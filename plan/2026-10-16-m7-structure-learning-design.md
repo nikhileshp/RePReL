@@ -80,15 +80,21 @@ reprel/structure/
 Greedy search following the ZPK pseudocode, deterministic special case:
 
 ```
-learn_rules(data, context, target, alpha=0.5, max_expansions=1000) -> RuleSet
-  rules = {}
-  while an unexplained transition remains:
-      ExplainExamples: seed a rule from it with the full depth-1 neighbourhood
-      DropLits / DropObjects: remove literals while the set stays consistent
-      SplitOnLits: if two covered transitions disagree, split on the literal that
-                   separates them (positive branch, negative branch)
-  score = explained - alpha * total literals; keep the best set seen
+learn_rules(context, target, examples, max_depth=2) -> tuple[Rule, ...]
+  rules = []
+  while an uncovered example remains:
+      ExplainExamples: seed a rule from it with its full depth-1 neighbourhood;
+                       if the seed is not pure, retry with depth 2; if still not pure,
+                       keep it whole and flag it `conflict`
+      DropLits:        remove literals one at a time while the rule stays pure and
+                       still covers its seed (negatives first)
+      retire every example the rule covers
 ```
+
+"Pure" means every example the rule covers carries the rule's label; it replaces the
+likelihood-minus-size score of the noisy algorithm, which has nothing to trade off when
+outcomes are deterministic. Splitting is implicit: the blocked and unblocked moves become
+two seeds with complementary `wall` literals.
 
 Static atoms are kept where they matter: without `wall(L1,Dir)` the `move(Dir)` rule has two
 effects on `at(taxi,·)` (moved / unchanged), so the split on `wall` is forced. Because the
@@ -99,9 +105,13 @@ wall) cannot drop it.
 
 - One statement per rule, `influences = preconditions ∪ {context action atom}`,
   `target = effect literal`, `operator` set for operator-scoped rules.
-- Variables: roles keep the operator's names; every other variable is renamed apart per
-  literal (`L1`, `L2`, ...) with its type recorded in `types`. This matches the hand YAML and
-  the projector, which matches patterns per literal (`DFOCIAbstraction.patterns`).
+- One statement per rule (several statements may share a target; the closure already
+  handles that). Variables: roles keep the operator's names; action variables and
+  existentials are typed names (`Dir1`, `Location2`), shared within a statement exactly as
+  the hand YAML shares `L1` between `at(taxi,L1)` and `wall(L1,Dir)`; the closure renames
+  them apart per statement itself. Types are recorded in `types`.
+- A rule learned identically (after canonical renaming) in every operator's slice and
+  mentioning no role is emitted once as a global statement; anything else is operator-scoped.
 - `reward_parents` and `operators[op].reward_parents` from the `R` rules;
   `operators[op].termination_parents` from `OperatorSpec.termination`.
 - `source: learned`, plus `learned_from: {log: ..., episodes: ..., git: ...}` (new optional key,
