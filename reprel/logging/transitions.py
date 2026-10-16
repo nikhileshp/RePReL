@@ -187,7 +187,9 @@ def iter_rows(path: str | Path) -> Iterable[dict[str, Any]]:
         return
     import pyarrow.parquet as pq
 
-    yield from pq.read_table(path).to_pylist()
+    reader = pq.ParquetFile(path)
+    for batch in reader.iter_batches(batch_size=50_000):
+        yield from batch.to_pylist()
 
 
 def read_transitions(path: str | Path, operator: str | None = None) -> list[TransitionRecord]:

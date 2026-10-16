@@ -42,10 +42,15 @@ class StructureResult:
     rules: Mapping[Context, Mapping[Target, tuple[Rule, ...]]]
     examples: int
     conflicts: int
+    noise: int = 0  # examples left to the default rule under min_purity < 1
 
 
 def drop_literals(
-    rule: Rule, seed: Example, examples: Sequence[Example], signature: Signature
+    rule: Rule,
+    seed: Example,
+    examples: Sequence[Example],
+    signature: Signature,
+    min_purity: float = 1.0,
 ) -> Rule:
     """Greedily remove preconditions while the rule stays pure and still covers ``seed``.
 
@@ -58,7 +63,9 @@ def drop_literals(
         ordered = sorted(rule.preconditions, key=lambda lit: (lit.positive, str(lit)))
         for lit in ordered:
             candidate = rule.without(lit)
-            if covers(candidate, seed, signature) and is_pure(candidate, examples, signature):
+            if covers(candidate, seed, signature) and is_pure(
+                candidate, examples, signature, min_purity
+            ):
                 rule = candidate
                 changed = True
     return rule
@@ -87,7 +94,8 @@ def learn_rules(
     examples: Sequence[Example],
     signature: Signature,
     max_depth: int = 2,
-) -> tuple[Rule, ...]:
+    min_purity: float = 1.0,
+) -> tuple[tuple[Rule, ...], int]:
     """Rules for every example whose label is not the default (the most common label).
 
     The default label needs no rule (Pasula et al.'s default rule has no preconditions);
@@ -96,20 +104,26 @@ def learn_rules(
     rules: list[Rule] = []
     default = Counter(ex.label for ex in examples).most_common(1)[0][0] if examples else None
     remaining = [ex for ex in examples if ex.label != default]
+    noise_budget = int((1.0 - min_purity) * len(examples))
+    noise = 0
     while remaining:
         seed = remaining[0]
         rule: Rule | None = None
         for depth in range(1, max_depth + 1):
             candidate = Rule(context, neighbourhood(seed, depth, signature), seed.label)
-            if is_pure(candidate, examples, signature):
-                rule = drop_literals(candidate, seed, examples, signature)
+            if is_pure(candidate, examples, signature, min_purity):
+                rule = drop_literals(candidate, seed, examples, signature, min_purity)
                 break
+        if rule is None and noise < noise_budget:
+            noise += 1  # left to the default rule, as the noisy learner would
+            remaining = remaining[1:]
+            continue
         if rule is None:
             whole = Rule(context, neighbourhood(seed, max_depth, signature), seed.label)
             rule = drop_redundant(whole, examples, signature)
         rules.append(rule)
         remaining = [ex for ex in remaining if not covers(rule, ex, signature)]
-    return tuple(rules)
+    return tuple(rules), noise
 
 
 def _group(
@@ -144,13 +158,17 @@ def learn_structure(
     domain: Domain,
     operators: Sequence[OperatorSpec],
     max_depth: int = 2,
+    min_purity: float = 1.0,
 ) -> StructureResult:
-    """Learn rule sets for every (context, target) in the log, plus a reward target each."""
+    """Learn rule sets for every (context, target) in the log, plus a reward target each.
+
+    ``min_purity`` below 1.0 tolerates that fraction of label deviations inside a rule.
+    """
     roles = {op.name: op.roles for op in operators}
     signature = domain.predicates
     groups, n_examples = _group(records, domain, roles)
     rules: dict[Context, dict[Target, tuple[Rule, ...]]] = {}
-    conflicts = 0
+    conflicts = noise = 0
     for ctx, items in groups.items():
         per_target: dict[Target, tuple[Rule, ...]] = {}
         for target in _targets(items):
@@ -158,11 +176,15 @@ def learn_structure(
                 Example(rec.state, theta, consts, lift_effect(rec, theta, consts, target))
                 for rec, theta, consts in items
             ]
-            per_target[target] = learn_rules(ctx, examples, signature, max_depth)
+            per_target[target], n = learn_rules(ctx, examples, signature, max_depth, min_purity)
+            noise += n
         reward_examples = [
             Example(rec.state, theta, consts, round(rec.reward, 6)) for rec, theta, consts in items
         ]
-        per_target[REWARD] = learn_rules(ctx, reward_examples, signature, max_depth)
+        per_target[REWARD], n = learn_rules(
+            ctx, reward_examples, signature, max_depth, min_purity
+        )
+        noise += n
         conflicts += sum(r.conflict for rs in per_target.values() for r in rs)
         rules[ctx] = per_target
-    return StructureResult(rules, n_examples, conflicts)
+    return StructureResult(rules, n_examples, conflicts, noise)

@@ -110,3 +110,18 @@ def test_conflict_rule_keeps_only_literals_that_change_its_coverage() -> None:
     rules = learn([good, bad]).rules[MOVE][AGENT_AT]
     conflict = next(r for r in rules if r.conflict)
     assert conflict.preconditions == ()
+
+
+def test_min_purity_absorbs_rare_deviations_as_noise() -> None:
+    # One stray record contradicts a moved example; exact learning flags a conflict and the
+    # tolerant learner keeps the ordinary wall rule and explains nothing else.
+    s = chain_state("c0", "c1")
+    stray = TransitionRecord(9, 0, "get", ("k",), s, "east", -1.0, False, s, False)
+    records = chain_records() + [stray]
+    exact = learn_structure(records, ChainDomain(), [GET])
+    assert exact.conflicts >= 1
+    tolerant = learn_structure(records, ChainDomain(), [GET], min_purity=0.8)
+    assert tolerant.conflicts == 0
+    assert _shapes(tolerant.rules[MOVE][AGENT_AT]) == {
+        frozenset({"at(a,Cell1)", "wall(Cell1,Dir1)"})
+    }

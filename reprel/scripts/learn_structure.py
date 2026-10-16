@@ -88,6 +88,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, default=0, help="example sampling seed")
     parser.add_argument("--max-depth", type=int, default=2)
     parser.add_argument(
+        "--min-purity",
+        type=float,
+        default=1.0,
+        help="fraction of a rule's covered examples that must carry its label (1.0 = exact)",
+    )
+    parser.add_argument(
         "--learner",
         choices=("own", "ndr"),
         default="own",
@@ -110,7 +116,9 @@ def main(argv: list[str] | None = None) -> int:
     else:
         if args.exclude:
             raise SystemExit("--exclude is only supported with --learner ndr")
-        result = learn_structure(records, domain, operators, max_depth=args.max_depth)
+        result = learn_structure(
+            records, domain, operators, max_depth=args.max_depth, min_purity=args.min_purity
+        )
     spec = export_spec(
         result,
         args.domain,
@@ -121,7 +129,9 @@ def main(argv: list[str] | None = None) -> int:
             "max_examples": args.max_examples,
             "examples": result.examples,
             "conflicts": result.conflicts,
+            "noise": result.noise,
             "learner": args.learner,
+            "min_purity": args.min_purity,
             "excluded": list(args.exclude),
             "git": git_info()["git_hash"],
         },
@@ -131,7 +141,7 @@ def main(argv: list[str] | None = None) -> int:
     spec.to_yaml(args.out)
     print(
         f"wrote {args.out}: {len(spec.statements)} statements, {result.examples} examples, "
-        f"{result.conflicts} conflicts",
+        f"{result.conflicts} conflicts, {result.noise} noise",
         flush=True,
     )
     if args.compare:

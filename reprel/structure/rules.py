@@ -192,6 +192,20 @@ def covers(rule: Rule, example: Example, signature: Signature) -> bool:
     return satisfied(rule.preconditions, example.state, example.theta, signature=signature)
 
 
-def is_pure(rule: Rule, examples: Sequence[Example], signature: Signature) -> bool:
-    """True if every example the rule covers carries the rule's label."""
-    return all(ex.label == rule.label for ex in examples if covers(rule, ex, signature))
+def is_pure(
+    rule: Rule, examples: Sequence[Example], signature: Signature, min_purity: float = 1.0
+) -> bool:
+    """True if the covered examples carrying the rule's label make up at least ``min_purity``.
+
+    At 1.0 every covered example must carry the label (exact structure). Below 1.0 rare
+    deviations are tolerated as noise, which is what the noisy rule learner's likelihood
+    score does; it reproduces hand abstractions that ignore rare interactions.
+    """
+    if min_purity >= 1.0:
+        return all(ex.label == rule.label for ex in examples if covers(rule, ex, signature))
+    covered = matching = 0
+    for ex in examples:
+        if covers(rule, ex, signature):
+            covered += 1
+            matching += ex.label == rule.label
+    return covered == 0 or matching / covered >= min_purity
