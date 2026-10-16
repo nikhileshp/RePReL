@@ -24,6 +24,7 @@ from reprel.execution import (
     RePReLExecutor,
     TRLExecutor,
 )
+from reprel.planning.operators import OperatorSpec
 from reprel.planning.planner import Planner
 
 
@@ -38,6 +39,15 @@ def build_planner(cfg: RunConfig) -> Planner:
 
         return make_taxi_planner(terminal_reward=cfg.agent.terminal_reward)
     raise ValueError(f"no planner registered for domain {cfg.domain.name!r}")
+
+
+def operator_specs(domain_name: str) -> tuple[OperatorSpec, ...]:
+    """The planning operators of a domain (used by structure learning)."""
+    if domain_name == "taxi":
+        from reprel.domains.taxi_planning import TAXI_OPERATORS
+
+        return TAXI_OPERATORS
+    raise ValueError(f"no operator specs registered for domain {domain_name!r}")
 
 
 def build_schedule(cfg: RunConfig) -> EpsilonSchedule:

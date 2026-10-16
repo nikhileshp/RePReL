@@ -102,6 +102,7 @@ class LoggingConfig:
 class ExploreConfig:
     episodes: int = 100
     max_operator_steps: int = 50
+    branch_all_actions: bool = False
 
 
 @dataclass(frozen=True)

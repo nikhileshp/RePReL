@@ -128,12 +128,14 @@ def export_spec(
         else:
             for op in ops:
                 op_reward[op].extend(p for p in parents if p not in op_reward[op])
-    for op in operators:
-        for role, t in op.params:
+    for spec in operators:
+        for role, t in spec.params:
             types[role] = t
     ops_out = {
-        op.name: OperatorParents(op.roles, tuple(op_reward[op.name]), tuple(op.termination))
-        for op in operators
+        spec.name: OperatorParents(
+            spec.roles, tuple(op_reward[spec.name]), tuple(spec.termination)
+        )
+        for spec in operators
     }
     return DFOCISpec(
         domain=domain_name,

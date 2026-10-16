@@ -247,3 +247,27 @@ def test_run_script_supports_trl_and_hrl(tmp_path: Path) -> None:
         )
         assert code == 0
         assert (out / "smoke" / condition / "seed_0" / "metrics.csv").exists()
+
+
+def test_learn_structure_cli_jsonl_and_episode_limit(tmp_path: Path) -> None:
+    import numpy as np
+
+    from reprel.abstraction import load_dfoci
+    from reprel.domains.taxi import TaxiConfig, TaxiDomain
+    from reprel.domains.taxi_planning import make_taxi_planner
+    from reprel.execution import ExplorationCollector
+    from reprel.scripts.learn_structure import main as learn_main
+
+    dom = TaxiDomain(TaxiConfig(num_passengers=1, max_steps=200))
+    log = tmp_path / "t.jsonl"
+    ExplorationCollector(dom, make_taxi_planner(), max_operator_steps=20).collect(
+        np.random.default_rng(0), 6, log
+    )
+    out = tmp_path / "learned.yaml"
+    report = tmp_path / "report.md"
+    args = ["--log", str(log), "--domain", "taxi", "--out", str(out)]
+    args += ["--compare", "taxi", "--report", str(report), "--episodes", "3"]
+    assert learn_main(args) == 0 and out.exists() and report.exists()
+    spec = load_dfoci(str(out))
+    assert spec.source == "learned" and spec.learned_from["episodes"] == 3
+    assert "| edges |" in report.read_text()

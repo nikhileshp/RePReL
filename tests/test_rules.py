@@ -98,3 +98,47 @@ def test_reward_label_is_a_float_and_rules_hash() -> None:
     r = Rule(ctx, (), -1.0)
     assert r.label == -1.0 and REWARD == "R"
     assert hash(r) == hash(Rule(ctx, (), -1.0))
+
+
+def test_neighbourhood_only_introduces_uniquely_determined_objects() -> None:
+    # Taxi: with the direction bound, every wall(l,north) atom would otherwise introduce its
+    # own location variable (one per wall in the grid) and matching would backtrack over all
+    # of them. Only objects uniquely determined by reached ones may be introduced.
+    import numpy as np
+
+    from reprel.domains.taxi import TaxiConfig, TaxiDomain
+    from reprel.structure.rules import lift_action
+
+    dom = TaxiDomain(TaxiConfig(num_passengers=2))
+    s = dom.reset(np.random.default_rng(0))
+    _, theta = lift_action(dom, "north", s)
+    theta["P"] = "p1"
+    ex = Example(s, theta, constants_of(s), frozenset())
+    d1 = neighbourhood(ex, 1, dom.predicates)
+    locations = {v for lit in d1 for v in lit.atom.variables() if v.startswith("Location")}
+    assert len(locations) <= 3  # taxi cell, passenger cell, destination
+    d2 = {str(lit) for lit in neighbourhood(ex, 2, dom.predicates)}
+    assert any(("wall(" in text) and "Dir1" in text for text in d2)
+
+
+def test_neighbourhood_reaches_an_object_sharing_a_cell_with_a_reached_one() -> None:
+    # Taxi and p2 are at the same cell; p2 is uniquely determined by at(?,cell) once the
+    # taxi's own atom (already reached) is discounted.
+    from reprel.core.atoms import Obj
+    from reprel.core.state import State
+
+    objects = frozenset(
+        [Obj("taxi", "taxi"), Obj("p1", "passenger"), Obj("p2", "passenger"),
+         Obj("l_0_0", "location"), Obj("l_1_1", "location"), Obj("north", "dir")]
+    )
+    atoms = [
+        Atom("at", ("taxi", "l_1_1")),
+        Atom("at", ("p2", "l_1_1")),
+        Atom("at", ("p1", "l_0_0")),
+    ]
+    s = State(frozenset(atoms), objects)
+    sig = {"at": ("object", "location"), "delivered": ("passenger",)}
+    ex = Example(s, {"P": "p1"}, constants_of(s), frozenset())
+    d2 = {str(lit) for lit in neighbourhood(ex, 2, sig)}
+    assert "at(Passenger1,Location2)" in d2 or "at(Passenger1,Location1)" in d2
+    assert any(text.startswith("not delivered(Passenger1)") for text in d2)

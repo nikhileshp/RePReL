@@ -33,7 +33,10 @@ def main(argv: list[str] | None = None) -> int:
         rng = seed_everything(seed)
         domain = build_domain(cfg)
         collector = ExplorationCollector(
-            domain, build_planner(cfg), max_operator_steps=cfg.explore.max_operator_steps
+            domain,
+            build_planner(cfg),
+            max_operator_steps=cfg.explore.max_operator_steps,
+            branch_all_actions=cfg.explore.branch_all_actions,
         )
         stats = collector.collect(
             rng,

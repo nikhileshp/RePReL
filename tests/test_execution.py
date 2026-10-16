@@ -257,3 +257,22 @@ def test_train_is_deterministic_for_a_seed() -> None:
 
     assert run() == run()
     assert len(run()) >= 3
+
+
+def test_exploration_collector_can_branch_every_action_at_each_state(tmp_path: object) -> None:
+    dom = TaxiDomain(TaxiConfig(num_passengers=1, layout="five", max_steps=40))
+    collector = ExplorationCollector(
+        dom, make_taxi_planner(), max_operator_steps=20, branch_all_actions=True
+    )
+    path = f"{tmp_path}/branch.jsonl"
+    stats = collector.collect(np.random.default_rng(0), episodes=2, path=path)
+    rows = read_transitions(path)
+    assert stats["transitions"] == len(rows)
+    by_state: dict[tuple[object, ...], set[str]] = {}
+    for r in rows:
+        by_state.setdefault((r.episode, r.t, r.operator, r.args, r.state), set()).add(r.action)
+    assert by_state and all(actions == set(dom.actions) for actions in by_state.values())
+    # the branched siblings describe the same state under the same operator, and are exact
+    rng = np.random.default_rng(0)
+    for r in rows:
+        assert dom.step(r.state, r.action, rng).next_state == r.next_state

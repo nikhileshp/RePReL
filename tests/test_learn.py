@@ -59,16 +59,12 @@ def _shapes(rules: tuple[Rule, ...]) -> set[frozenset[str]]:
     return {frozenset(str(lit) for lit in r.preconditions) for r in rules}
 
 
-def test_move_rules_keep_the_wall_and_the_agent_cell() -> None:
+def test_move_rules_explain_only_the_non_default_label() -> None:
+    # Moving is the most common outcome, so it is the default and needs no rule; the blocked
+    # case is explained by the wall at the agent's cell.
     rules = learn().rules[MOVE][AGENT_AT]
-    assert _shapes(rules) == {
-        frozenset({"at(a,Cell1)", "wall(Cell1,Dir1)"}),
-        frozenset({"at(a,Cell1)", "not wall(Cell1,Dir1)"}),
-    }
-    assert {r.label for r in rules} == {
-        frozenset(),
-        frozenset({Literal(AGENT_AT), Literal(AGENT_AT, False)}),
-    }
+    assert _shapes(rules) == {frozenset({"at(a,Cell1)", "wall(Cell1,Dir1)"})}
+    assert {r.label for r in rules} == {frozenset()}
     assert not any(r.conflict for r in rules)
 
 
@@ -80,8 +76,8 @@ def test_pick_rule_needs_agent_and_key_colocated() -> None:
 
 def test_reward_is_learned_as_a_target() -> None:
     result = learn()
-    assert {r.label for r in result.rules[MOVE][REWARD]} == {-1.0, -3.0}
-    assert {r.label for r in result.rules[PICK][REWARD]} == {-1.0, 4.0}
+    assert {r.label for r in result.rules[MOVE][REWARD]} == {-3.0}  # -1.0 is the default
+    assert {r.label for r in result.rules[PICK][REWARD]} == {4.0}  # -1.0 is the default
 
 
 def test_unchanged_predicate_produces_no_target() -> None:
@@ -102,3 +98,15 @@ def test_undeterminable_label_is_kept_as_conflict() -> None:
     result = learn([good, bad])
     rules = result.rules[MOVE][AGENT_AT]
     assert result.conflicts >= 1 and any(r.conflict for r in rules)
+
+
+def test_conflict_rule_keeps_only_literals_that_change_its_coverage() -> None:
+    # Both records come from the same state, so no literal separates them: the conflict rule
+    # should be reduced to the empty precondition rather than the whole neighbourhood.
+    s = chain_state("c0", "c1")
+    moved = chain_state("c1", "c1")
+    good = TransitionRecord(0, 0, "get", ("k",), s, "east", -1.0, False, moved, False)
+    bad = TransitionRecord(1, 0, "get", ("k",), s, "east", -1.0, False, s, False)
+    rules = learn([good, bad]).rules[MOVE][AGENT_AT]
+    conflict = next(r for r in rules if r.conflict)
+    assert conflict.preconditions == ()

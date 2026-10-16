@@ -9,6 +9,7 @@ neighbourhood cannot determine the label at ``max_depth`` are kept whole and fla
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
@@ -63,14 +64,38 @@ def drop_literals(
     return rule
 
 
+def drop_redundant(rule: Rule, examples: Sequence[Example], signature: Signature) -> Rule:
+    """Remove preconditions that do not change which examples the rule covers.
+
+    Used for conflict rules, whose label cannot be made pure: their full neighbourhood would
+    otherwise be exported literally, including every always-true negative literal.
+    """
+    covered = [covers(rule, ex, signature) for ex in examples]
+    changed = True
+    while changed:
+        changed = False
+        for lit in sorted(rule.preconditions, key=lambda lit: (lit.positive, str(lit))):
+            candidate = rule.without(lit)
+            if [covers(candidate, ex, signature) for ex in examples] == covered:
+                rule = candidate
+                changed = True
+    return Rule(rule.context, rule.preconditions, rule.label, conflict=True)
+
+
 def learn_rules(
     context: Context,
     examples: Sequence[Example],
     signature: Signature,
     max_depth: int = 2,
 ) -> tuple[Rule, ...]:
+    """Rules for every example whose label is not the default (the most common label).
+
+    The default label needs no rule (Pasula et al.'s default rule has no preconditions);
+    whatever separates the other labels from it is exactly the set of influences.
+    """
     rules: list[Rule] = []
-    remaining = list(examples)
+    default = Counter(ex.label for ex in examples).most_common(1)[0][0] if examples else None
+    remaining = [ex for ex in examples if ex.label != default]
     while remaining:
         seed = remaining[0]
         rule: Rule | None = None
@@ -80,9 +105,8 @@ def learn_rules(
                 rule = drop_literals(candidate, seed, examples, signature)
                 break
         if rule is None:
-            rule = Rule(
-                context, neighbourhood(seed, max_depth, signature), seed.label, conflict=True
-            )
+            whole = Rule(context, neighbourhood(seed, max_depth, signature), seed.label)
+            rule = drop_redundant(whole, examples, signature)
         rules.append(rule)
         remaining = [ex for ex in remaining if not covers(rule, ex, signature)]
     return tuple(rules)

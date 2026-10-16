@@ -134,28 +134,33 @@ def lift_effect(
 def neighbourhood(example: Example, depth: int, signature: Signature) -> tuple[Literal, ...]:
     """Lifted literals within ``depth`` object hops of the bound objects and constants.
 
-    Positive literals are the state atoms mentioning a reached object; objects they introduce
-    are reached at the next level. Negative literals are the absent atoms whose arguments are
-    all reached objects (typed by ``signature``).
+    Positive literals are the state atoms over reached objects, plus the *deictic* atoms that
+    mention a reached object and introduce new ones, provided the new objects are uniquely
+    determined by the reached ones (exactly one atom of that predicate shares the reached
+    arguments in those positions; the atom ``wall(l,north)`` does not qualify when ``north``
+    alone is reached, ``at(taxi,l)`` does). Introduced objects are reached at the next level.
+    Negative literals are the absent atoms whose arguments are all reached objects (typed by
+    ``signature``).
     """
     state = example.state
     namer = _Namer(_used_counts(example.theta))
     names: dict[str, str] = {c: c for c in example.constants} | example.inverse()
     reached: set[str] = set(names)
     positive: list[Atom] = []
-    frontier = set(reached)
     for _ in range(depth):
         new_objects: set[str] = set()
         for atom in sorted(state.atoms, key=str):
-            if atom in positive or not any(a in frontier for a in atom.args):
+            if atom in positive or not any(a in reached for a in atom.args):
+                continue
+            unreached = [a for a in atom.args if a not in reached]
+            if unreached and not _unique_deictic(atom, reached, state):
                 continue
             positive.append(atom)
-            new_objects.update(a for a in atom.args if a not in reached)
+            new_objects.update(unreached)
         for obj in sorted(new_objects):
             names[obj] = namer.fresh(state.type_of(obj))
         reached |= new_objects
-        frontier = new_objects
-        if not frontier:
+        if not new_objects:
             break
     lits = [Literal(Atom(a.pred, tuple(names[x] for x in a.args))) for a in positive]
     types = state.types()
@@ -166,6 +171,20 @@ def neighbourhood(example: Example, depth: int, signature: Signature) -> tuple[L
             if not state.holds(Atom(pred, objs)):
                 lits.append(Literal(Atom(pred, tuple(names[o] for o in objs)), False))
     return tuple(lits)
+
+
+def _unique_deictic(atom: Atom, reached: set[str], state: State) -> bool:
+    """True if ``atom`` is the only atom of its predicate that agrees with it on the reached
+    arguments and introduces an unreached object (atoms over reached objects only, such as the
+    taxi's own ``at`` when another object shares its cell, do not compete)."""
+    mask = tuple(a if a in reached else None for a in atom.args)
+    matching = sum(
+        1
+        for other in state.atoms_with(atom.pred)
+        if all(m is None or m == x for m, x in zip(mask, other.args, strict=True))
+        and any(x not in reached for x in other.args)
+    )
+    return matching == 1
 
 
 # ---------------------------------------------------------------- coverage
