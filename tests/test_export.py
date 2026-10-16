@@ -55,3 +55,11 @@ def test_operators_without_examples_still_get_termination_parents() -> None:
     spec = export_spec(learn(), "chain", [GET, other])
     assert spec.operators["drop"].termination_parents == (gone,)
     assert spec.relevant_literals("drop")  # at least the termination parent itself
+
+
+def test_canonical_keeps_roles_whose_names_end_in_a_digit() -> None:
+    ctx = Context("get", Atom("pick", ()))
+    rule = Rule(ctx, (Literal(Atom("at", ("B2", "Cell3"))), Literal(Atom("at", ("a", "Cell3")))),
+                frozenset())
+    canon = canonical(rule, roles=frozenset({"B2"}))
+    assert {str(lit) for lit in canon.preconditions} == {"at(B2,Cell1)", "at(a,Cell1)"}

@@ -271,7 +271,8 @@ def test_learn_structure_cli_jsonl_and_episode_limit(tmp_path: Path) -> None:
     args += ["--compare", "taxi", "--report", str(report), "--episodes", "3"]
     assert learn_main(args) == 0 and out.exists() and report.exists()
     spec = load_dfoci(str(out))
-    assert spec.source == "learned" and spec.learned_from["episodes"] == 3
+    assert spec.source == "learned" and spec.learned_from["episodes_read"] == 3
+    assert spec.learned_from["episodes"] <= 3 and "git_dirty" in spec.learned_from
     assert "| edges |" in report.read_text()
     assert spec.learned_from["learner"] == "own"
     with pytest.raises(SystemExit) as exc:  # --learner is parsed without needing the clone
@@ -292,15 +293,16 @@ def test_load_examples_streams_dedupes_and_caps_per_context(tmp_path: Path) -> N
     ExplorationCollector(
         dom, make_taxi_planner(), max_operator_steps=20, branch_all_actions=True
     ).collect(np.random.default_rng(0), 4, log)
-    everything = load_examples(log, episodes=None, max_examples=None, seed=0)
+    everything, episodes_read = load_examples(log, episodes=None, max_examples=None, seed=0)
+    assert episodes_read == 4
     distinct = {(r.operator, r.args, r.state, r.action, r.next_state, r.reward) for r in everything}
     assert len(everything) == len(distinct) < 4 * 60 * dom.n_actions  # deduped
-    two = load_examples(log, episodes=2, max_examples=None, seed=0)
-    assert {r.episode for r in two} == {0, 1}
-    capped = load_examples(log, episodes=None, max_examples=5, seed=0)
+    two, read = load_examples(log, episodes=2, max_examples=None, seed=0)
+    assert {r.episode for r in two} == {0, 1} and read == 2
+    capped, _ = load_examples(log, episodes=None, max_examples=5, seed=0)
     per_context: dict[tuple[str, str], int] = {}
     for r in capped:
         key = (r.operator, r.action)
         per_context[key] = per_context.get(key, 0) + 1
     assert per_context and max(per_context.values()) <= 5
-    assert load_examples(log, episodes=None, max_examples=5, seed=0) == capped  # seeded
+    assert load_examples(log, episodes=None, max_examples=5, seed=0)[0] == capped  # seeded

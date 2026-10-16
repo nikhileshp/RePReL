@@ -20,7 +20,7 @@ from typing import Final
 
 from reprel.core.atoms import Atom, Literal, type_compatible
 from reprel.core.domain import Domain
-from reprel.core.query import Signature, satisfied
+from reprel.core.query import Signature, matches
 from reprel.core.state import State
 from reprel.logging.transitions import TransitionRecord
 
@@ -197,7 +197,20 @@ def _unique_deictic(atom: Atom, reached: set[str], state: State) -> bool:
 
 # ---------------------------------------------------------------- coverage
 def covers(rule: Rule, example: Example, signature: Signature) -> bool:
-    return satisfied(rule.preconditions, example.state, example.theta, signature=signature)
+    """True if some binding of the rule's existentials satisfies its preconditions.
+
+    Predicate slots typed ``object`` accept anything, so a binding is also required to respect
+    each existential's own type (``Passenger1`` may not bind the taxi), the same typing the
+    abstraction applies when it projects a learned statement.
+    """
+    types = example.state.types()
+    for binding in matches(rule.preconditions, example.state, example.theta, signature=signature):
+        if all(
+            v in example.theta or type_compatible(types[obj], type_of_variable(v))
+            for v, obj in binding.items()
+        ):
+            return True
+    return False
 
 
 def is_pure(

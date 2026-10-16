@@ -24,17 +24,22 @@ _RuleKey = tuple[Atom, Atom, tuple[Literal, ...], object]
 _RewardKey = tuple[Atom, tuple[Literal, ...]]
 
 
-def _fixed(rule: Rule) -> set[str]:
-    """Variables that keep their names: action variables and operator roles."""
-    fixed = set(rule.context.action.variables())
-    for lit in rule.preconditions:
-        fixed.update(v for v in lit.atom.variables() if not v[-1].isdigit())
+def _fixed(rule: Rule, roles: frozenset[str]) -> set[str]:
+    """Variables that keep their names: action variables and operator roles.
+
+    ``roles`` comes from the operator specs; without it, any variable not ending in a digit is
+    assumed to be a role (the learner's own existentials always end in their index).
+    """
+    fixed = set(rule.context.action.variables()) | set(roles)
+    if not roles:
+        for lit in rule.preconditions:
+            fixed.update(v for v in lit.atom.variables() if not v[-1].isdigit())
     return fixed
 
 
-def canonical(rule: Rule) -> Rule:
+def canonical(rule: Rule, roles: frozenset[str] = frozenset()) -> Rule:
     """Renumber existential variables per type in a fixed order; roles/action vars untouched."""
-    fixed = _fixed(rule)
+    fixed = _fixed(rule, roles)
 
     def mask(lit: Literal) -> tuple[str, bool, tuple[str, ...]]:
         args = tuple(
@@ -76,7 +81,7 @@ def _record_types(lits: Iterable[Literal], roles: set[str], types: dict[str, str
 
 
 def _collect(
-    result: StructureResult,
+    result: StructureResult, roles: frozenset[str]
 ) -> tuple[dict[_RuleKey, list[str]], dict[_RewardKey, list[str]]]:
     """Group rules across operator slices by their canonical form."""
     seen: dict[_RuleKey, list[str]] = {}
@@ -84,13 +89,13 @@ def _collect(
     for ctx, per_target in result.rules.items():
         for target, rules in per_target.items():
             if target == REWARD:
-                lits = {lit for r in rules for lit in canonical(r).preconditions}
+                lits = {lit for r in rules for lit in canonical(r, roles).preconditions}
                 key = (ctx.action, tuple(sorted(lits, key=str)))
                 reward.setdefault(key, []).append(ctx.operator)
                 continue
             assert isinstance(target, Atom)
             for rule in rules:
-                c = canonical(rule)
+                c = canonical(rule, roles)
                 key_r = (ctx.action, target, c.preconditions, c.label)
                 seen.setdefault(key_r, []).append(ctx.operator)
     return seen, reward
@@ -107,7 +112,7 @@ def export_spec(
     specs = {op.name: op for op in operators}
     all_roles = {r for op in operators for r in op.roles}
     op_names = {op.name for op in operators}
-    seen, reward = _collect(result)
+    seen, reward = _collect(result, frozenset(all_roles))
     types: dict[str, str] = {}
     statements: list[Statement] = []
     for (action, target, pre, _label), ops in seen.items():

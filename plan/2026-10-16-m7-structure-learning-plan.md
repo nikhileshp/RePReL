@@ -1880,6 +1880,6 @@ git commit -m "feat(structure): adapter to the reference NDR learner for an agre
 ### Task 9: Finish the branch
 
 - [ ] Run the full gate: `uv run pytest -q && uv run ruff check . && uv run mypy reprel tests`
-- [ ] Rebuild the knowledge graph if the project instructions still ask for it (see `/home/nick/CLAUDE.md`; skip if `graphify-out/` does not exist in this repo).
+- [ ] Rebuild the knowledge graph if the project instructions still ask for it (skip if `graphify-out/` does not exist in this repo).
 - [ ] Re-read `results/structure/README.md` against the Global Constraints word ban and voice rules.
 - [ ] Do not merge: `git log --oneline master..feature/m7-structure` and report. Merge into `master` with `--no-ff` only when asked, after `feature/m6-office` has been merged and this branch rebased onto the result.

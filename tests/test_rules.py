@@ -142,3 +142,26 @@ def test_neighbourhood_reaches_an_object_sharing_a_cell_with_a_reached_one() -> 
     d2 = {str(lit) for lit in neighbourhood(ex, 2, sig)}
     assert "at(Passenger1,Location2)" in d2 or "at(Passenger1,Location1)" in d2
     assert any(text.startswith("not delivered(Passenger1)") for text in d2)
+
+
+def test_covers_binds_existentials_only_to_objects_of_their_type() -> None:
+    # at's first slot is `object`, so slot typing alone would let Passenger1 bind to the taxi.
+    from reprel.core.atoms import Obj
+    from reprel.core.state import State
+
+    objects = frozenset(
+        [Obj("taxi", "taxi"), Obj("p1", "passenger"), Obj("p2", "passenger"),
+         Obj("l_0_0", "location"), Obj("l_1_1", "location")]
+    )
+    sig = {"at": ("object", "location")}
+    alone = State(frozenset([Atom("at", ("taxi", "l_1_1")), Atom("at", ("p1", "l_0_0")),
+                             Atom("at", ("p2", "l_0_0"))]), objects)
+    shared = State(frozenset([Atom("at", ("taxi", "l_1_1")), Atom("at", ("p1", "l_0_0")),
+                              Atom("at", ("p2", "l_1_1"))]), objects)
+    rule = Rule(Context("pickup", Atom("pickup", ())),
+                (Literal(Atom("at", ("Passenger1", "Location2"))),
+                 Literal(Atom("at", ("taxi", "Location2")))), frozenset())
+    ex_alone = Example(alone, {"P": "p1"}, constants_of(alone), frozenset())
+    ex_shared = Example(shared, {"P": "p1"}, constants_of(shared), frozenset())
+    assert not covers(rule, ex_alone, sig)
+    assert covers(rule, ex_shared, sig)

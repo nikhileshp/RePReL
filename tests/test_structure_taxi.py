@@ -42,11 +42,32 @@ def test_learned_taxi_closure_contains_the_hand_closure(tmp_path: Path) -> None:
     assert move and all(any(lit.atom.pred == "wall" for lit in s.influences) for s in move)
 
 
-def test_two_passenger_pickup_conflicts_are_counted(tmp_path: Path) -> None:
-    dom, path = _explore(tmp_path, passengers=2, episodes=8)
-    result = learn_structure(read_transitions(path), dom, TAXI_OPERATORS)
-    assert result.conflicts >= 0  # documents that conflicts are counted, never raised
-    assert result.examples > 0
+def test_two_passenger_pickup_conflicts_are_counted() -> None:
+    # Both passengers wait at the taxi's cell: pickup boards p1 whichever passenger the
+    # operator targets. Under pickup(p2) the label of in(P,taxi) is "unchanged", under
+    # pickup(p1) it is "added", and no state atom tells the two apart: a conflict, not an error.
+    from reprel.core.atoms import Atom
+    from reprel.logging.transitions import TransitionRecord
+
+    dom = TaxiDomain(TaxiConfig(num_passengers=2, layout="five"))
+    rng = np.random.default_rng(0)
+    s = dom.reset(rng)
+    cell = next(a.args[1] for a in s.atoms_with("at") if a.args[0] == "taxi")
+    dest = next(a.args[1] for a in s.atoms_with("dest") if a.args[0] == "p1")
+    s = s.with_atoms(  # same cell, same destination: the state is symmetric in p1 and p2
+        add=[Atom("at", ("p1", cell)), Atom("at", ("p2", cell)), Atom("dest", ("p2", dest))],
+        remove=[a for a in s.atoms_with("at") if a.args[0] != "taxi"]
+        + [a for a in s.atoms_with("dest") if a.args[0] == "p2"],
+    )
+    tr = dom.step(s, "pickup", rng)
+    assert tr.next_state.holds(Atom("in", ("p1", "taxi")))
+    nxt = tr.next_state
+    records = [
+        TransitionRecord(0, 0, "pickup", ("p2",), s, "pickup", tr.reward, False, nxt, False),
+        TransitionRecord(1, 0, "pickup", ("p1",), s, "pickup", tr.reward, False, nxt, True),
+    ]
+    result = learn_structure(records, dom, TAXI_OPERATORS)
+    assert result.conflicts >= 1
 
 
 def test_learned_spec_runs_in_executor(tmp_path: Path) -> None:

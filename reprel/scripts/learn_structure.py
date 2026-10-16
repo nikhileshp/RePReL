@@ -45,9 +45,10 @@ def load_examples(
     episodes: int | None,
     max_examples: int | None,
     seed: int = 0,
-) -> list[TransitionRecord]:
+) -> tuple[list[TransitionRecord], int]:
     """Distinct transitions of the first ``episodes`` episodes, at most ``max_examples`` per
-    (operator, action) context (reservoir sampling with ``seed``), in log order."""
+    (operator, action) context (reservoir sampling with ``seed``), in log order, and the number
+    of episodes read."""
     rng = np.random.default_rng(seed)
     seen: set[_RowKey] = set()
     kept_episodes: list[tuple[str, int, int]] = []
@@ -73,7 +74,7 @@ def load_examples(
         if slot < max_examples:
             reservoir[slot] = (index, row)
     rows = sorted((item for items in reservoirs.values() for item in items), key=lambda t: t[0])
-    return [TransitionRecord.from_row(row) for _, row in rows]
+    return [TransitionRecord.from_row(row) for _, row in rows], len(kept_episodes)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -112,8 +113,9 @@ def main(argv: list[str] | None = None) -> int:
     domain = make_domain(args.domain)
     operators = operator_specs(args.domain)
     cap = args.max_examples or None
-    records = load_examples(args.log, args.episodes, cap, args.seed)
+    records, episodes_read = load_examples(args.log, args.episodes, cap, args.seed)
     episodes = len({(r.run_id, r.seed, r.episode) for r in records})
+    git = git_info()
     if args.learner == "ndr":
         from reprel.structure.external.ndr_adapter import learn_with_ndr
 
@@ -135,6 +137,7 @@ def main(argv: list[str] | None = None) -> int:
         operators,
         learned_from={
             "log": str(args.log),
+            "episodes_read": episodes_read,
             "episodes": episodes,
             "max_examples": args.max_examples,
             "examples": result.examples,
@@ -144,7 +147,8 @@ def main(argv: list[str] | None = None) -> int:
             "min_purity": args.min_purity,
             "ignore_role_types": args.ignore_role_types,
             "excluded": list(args.exclude),
-            "git": git_info()["git_hash"],
+            "git": git["git_hash"],
+            "git_dirty": git["git_dirty"],
         },
         signature=domain.predicates,
     )
