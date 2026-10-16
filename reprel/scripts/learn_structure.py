@@ -94,6 +94,11 @@ def main(argv: list[str] | None = None) -> int:
         help="fraction of a rule's covered examples that must carry its label (1.0 = exact)",
     )
     parser.add_argument(
+        "--ignore-role-types",
+        action="store_true",
+        help="never introduce objects of a role's type (the hand Taxi approximation)",
+    )
+    parser.add_argument(
         "--learner",
         choices=("own", "ndr"),
         default="own",
@@ -117,7 +122,12 @@ def main(argv: list[str] | None = None) -> int:
         if args.exclude:
             raise SystemExit("--exclude is only supported with --learner ndr")
         result = learn_structure(
-            records, domain, operators, max_depth=args.max_depth, min_purity=args.min_purity
+            records,
+            domain,
+            operators,
+            max_depth=args.max_depth,
+            min_purity=args.min_purity,
+            ignore_role_types=args.ignore_role_types,
         )
     spec = export_spec(
         result,
@@ -132,6 +142,7 @@ def main(argv: list[str] | None = None) -> int:
             "noise": result.noise,
             "learner": args.learner,
             "min_purity": args.min_purity,
+            "ignore_role_types": args.ignore_role_types,
             "excluded": list(args.exclude),
             "git": git_info()["git_hash"],
         },

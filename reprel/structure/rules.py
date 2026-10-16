@@ -131,7 +131,12 @@ def lift_effect(
     return frozenset(label)
 
 
-def neighbourhood(example: Example, depth: int, signature: Signature) -> tuple[Literal, ...]:
+def neighbourhood(
+    example: Example,
+    depth: int,
+    signature: Signature,
+    ignore_types: frozenset[str] = frozenset(),
+) -> tuple[Literal, ...]:
     """Lifted literals within ``depth`` object hops of the bound objects and constants.
 
     Positive literals are the state atoms over reached objects, plus the *deictic* atoms that
@@ -140,7 +145,8 @@ def neighbourhood(example: Example, depth: int, signature: Signature) -> tuple[L
     arguments in those positions; the atom ``wall(l,north)`` does not qualify when ``north``
     alone is reached, ``at(taxi,l)`` does). Introduced objects are reached at the next level.
     Negative literals are the absent atoms whose arguments are all reached objects (typed by
-    ``signature``).
+    ``signature``). Objects whose type is in ``ignore_types`` are never introduced (the hand
+    Taxi abstraction's approximation that other passengers do not exist).
     """
     state = example.state
     namer = _Namer(_used_counts(example.theta))
@@ -153,6 +159,8 @@ def neighbourhood(example: Example, depth: int, signature: Signature) -> tuple[L
             if atom in positive or not any(a in reached for a in atom.args):
                 continue
             unreached = [a for a in atom.args if a not in reached]
+            if any(state.type_of(a) in ignore_types for a in unreached):
+                continue
             if unreached and not _unique_deictic(atom, reached, state):
                 continue
             positive.append(atom)

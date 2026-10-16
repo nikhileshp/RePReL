@@ -65,3 +65,25 @@ def test_learned_spec_runs_in_executor(tmp_path: Path) -> None:
     for _ in range(3):
         executor.run_episode(rng, epsilon=0.5, learn=True)
     assert closure_of(load_dfoci(str(spec_path)))["pickup"]
+
+
+def _state_only(shapes: frozenset[str], dom: TaxiDomain) -> frozenset[str]:
+    return frozenset(s for s in shapes if s.lstrip("not ").split("(")[0] in dom.predicates)
+
+
+def test_ignoring_role_types_with_tolerance_reproduces_the_hand_closure(tmp_path: Path) -> None:
+    # The hand spec treats other passengers as non-existent (its own comment says so): never
+    # introducing objects of a role's type, and leaving the rare cases that then cannot be
+    # explained to the default rule, gives the same relevant literals over state predicates.
+    dom, path = _explore(tmp_path, passengers=2, episodes=8)
+    result = learn_structure(
+        read_transitions(path), dom, TAXI_OPERATORS, min_purity=0.9, ignore_role_types=True
+    )
+    assert result.conflicts == 0
+    learned = export_spec(result, "taxi", TAXI_OPERATORS, signature=dom.predicates)
+    report = compare_specs(load_dfoci("taxi"), learned)
+    hand_pickup = _state_only(report.closure_hand["pickup"], dom)
+    assert _state_only(report.closure_learned["pickup"], dom) == hand_pickup
+    hand_drop = _state_only(report.closure_hand["drop"], dom)
+    learned_drop = _state_only(report.closure_learned["drop"], dom)
+    assert learned_drop <= hand_drop and hand_drop - learned_drop <= {"in(P,taxi)"}

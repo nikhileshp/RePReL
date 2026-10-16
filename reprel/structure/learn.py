@@ -95,6 +95,7 @@ def learn_rules(
     signature: Signature,
     max_depth: int = 2,
     min_purity: float = 1.0,
+    ignore_types: frozenset[str] = frozenset(),
 ) -> tuple[tuple[Rule, ...], int]:
     """Rules for every example whose label is not the default (the most common label).
 
@@ -110,7 +111,9 @@ def learn_rules(
         seed = remaining[0]
         rule: Rule | None = None
         for depth in range(1, max_depth + 1):
-            candidate = Rule(context, neighbourhood(seed, depth, signature), seed.label)
+            candidate = Rule(
+                context, neighbourhood(seed, depth, signature, ignore_types), seed.label
+            )
             if is_pure(candidate, examples, signature, min_purity):
                 rule = drop_literals(candidate, seed, examples, signature, min_purity)
                 break
@@ -119,7 +122,9 @@ def learn_rules(
             remaining = remaining[1:]
             continue
         if rule is None:
-            whole = Rule(context, neighbourhood(seed, max_depth, signature), seed.label)
+            whole = Rule(
+                context, neighbourhood(seed, max_depth, signature, ignore_types), seed.label
+            )
             rule = drop_redundant(whole, examples, signature)
         rules.append(rule)
         remaining = [ex for ex in remaining if not covers(rule, ex, signature)]
@@ -159,12 +164,19 @@ def learn_structure(
     operators: Sequence[OperatorSpec],
     max_depth: int = 2,
     min_purity: float = 1.0,
+    ignore_role_types: bool = False,
 ) -> StructureResult:
     """Learn rule sets for every (context, target) in the log, plus a reward target each.
 
     ``min_purity`` below 1.0 tolerates that fraction of label deviations inside a rule.
+    ``ignore_role_types`` never introduces objects of a role's type (other passengers), the
+    approximation the hand Taxi statements make; combined with tolerance, the few cases that
+    then cannot be explained are left to the default rule.
     """
     roles = {op.name: op.roles for op in operators}
+    ignore: frozenset[str] = frozenset()
+    if ignore_role_types:
+        ignore = frozenset(t for op in operators for _, t in op.params)
     signature = domain.predicates
     groups, n_examples = _group(records, domain, roles)
     rules: dict[Context, dict[Target, tuple[Rule, ...]]] = {}
@@ -176,13 +188,15 @@ def learn_structure(
                 Example(rec.state, theta, consts, lift_effect(rec, theta, consts, target))
                 for rec, theta, consts in items
             ]
-            per_target[target], n = learn_rules(ctx, examples, signature, max_depth, min_purity)
+            per_target[target], n = learn_rules(
+                ctx, examples, signature, max_depth, min_purity, ignore
+            )
             noise += n
         reward_examples = [
             Example(rec.state, theta, consts, round(rec.reward, 6)) for rec, theta, consts in items
         ]
         per_target[REWARD], n = learn_rules(
-            ctx, reward_examples, signature, max_depth, min_purity
+            ctx, reward_examples, signature, max_depth, min_purity, ignore
         )
         noise += n
         conflicts += sum(r.conflict for rs in per_target.values() for r in rs)

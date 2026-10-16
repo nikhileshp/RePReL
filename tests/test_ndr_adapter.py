@@ -15,18 +15,20 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def test_reference_ndr_learner_keeps_wall_in_move_rules(tmp_path: Path) -> None:
+def test_reference_ndr_learner_finds_the_pickup_rule_on_wall_free_states(tmp_path: Path) -> None:
+    # On full Taxi states PDDLGym's assignment search does not terminate (the static wall
+    # atoms give the reference learner's nearby-object step dozens of free variables), so the
+    # bridge hides `wall`. Movement then has no learnable rule for it (the taxi's new cell is a
+    # fresh object every time, and its effects must be over referenced objects); pickup has.
     dom = TaxiDomain(TaxiConfig(num_passengers=1, layout="five", max_steps=100))
     log = tmp_path / "t.jsonl"
     ExplorationCollector(
         dom, make_taxi_planner(), max_operator_steps=50, branch_all_actions=True
     ).collect(np.random.default_rng(0), 4, log)
-    result = ndr_adapter.learn_with_ndr(read_transitions(log), dom, TAXI_OPERATORS)
+    result = ndr_adapter.learn_with_ndr(
+        read_transitions(log), dom, TAXI_OPERATORS, exclude=("wall",)
+    )
     spec = export_spec(result, "taxi", TAXI_OPERATORS, signature=dom.predicates)
-    move = [
-        s
-        for s in spec.statements
-        if s.target.atom.pred == "at" and s.target.atom.args[0] == "taxi"
-    ]
-    assert move and any(any(lit.atom.pred == "wall" for lit in s.influences) for s in move)
+    pickup = [s for s in spec.statements if s.operator == "pickup" and s.target.atom.pred == "in"]
+    assert pickup and all(any(lit.atom.pred == "at" for lit in s.influences) for s in pickup)
     assert not spec.reward_parents  # the reference learner has no reward target
