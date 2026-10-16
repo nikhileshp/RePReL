@@ -104,7 +104,7 @@ wall) cannot drop it.
   the projector, which matches patterns per literal (`DFOCIAbstraction.patterns`).
 - `reward_parents` and `operators[op].reward_parents` from the `R` rules;
   `operators[op].termination_parents` from `OperatorSpec.termination`.
-- `source: learned`, plus `provenance: {log: ..., episodes: ..., git: ...}` (new optional key,
+- `source: learned`, plus `learned_from: {log: ..., episodes: ..., git: ...}` (new optional key,
   ignored by the loader's key check — add it to the allowed keys).
 
 ### 2.4 `compare.py`
@@ -152,7 +152,7 @@ overrides it: `north/south/west/east -> move(<dir>)`, `pickup -> pickup()`,
   effect equality.
 - `test_learn.py`: 3-cell chain domain with one wall (hand-built transitions); expected rule
   sets for `move` and for a `pick` action; reward rules; alpha trade-off on a redundant literal.
-- `test_export.py`: rules -> spec -> YAML -> spec round trip; renaming apart; provenance key.
+- `test_export.py`: rules -> spec -> YAML -> spec round trip; renaming apart; learned_from key.
 - `test_compare.py`: metrics on two known specs with one extra and one missing edge.
 - `test_structure_taxi.py`: run the learner on a 30-episode in-memory exploration log;
   hand relevant set ⊆ learned relevant set for `pickup` and `drop`; `move` statement includes
