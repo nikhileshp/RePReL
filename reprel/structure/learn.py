@@ -1,0 +1,144 @@
+"""Deterministic rule learning: the noise-free case of Pasula et al.'s rule-set search.
+
+For each (context, target) the learner repeatedly seeds a rule from an uncovered example
+(its full depth-``k`` neighbourhood) and drops preconditions while the rule stays *pure*
+(every covered example has the rule's label) and still covers its seed. Seeds whose
+neighbourhood cannot determine the label at ``max_depth`` are kept whole and flagged
+``conflict``.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+
+from reprel.core.atoms import Atom
+from reprel.core.domain import Domain
+from reprel.core.query import Signature
+from reprel.logging.transitions import TransitionRecord
+from reprel.planning.operators import OperatorSpec
+
+from .rules import (
+    REWARD,
+    Context,
+    Example,
+    Rule,
+    Target,
+    constants_of,
+    covers,
+    is_pure,
+    lift_action,
+    lift_effect,
+    neighbourhood,
+    pattern_of,
+)
+
+_Item = tuple[TransitionRecord, dict[str, str], frozenset[str]]
+
+
+@dataclass(frozen=True)
+class StructureResult:
+    rules: Mapping[Context, Mapping[Target, tuple[Rule, ...]]]
+    examples: int
+    conflicts: int
+
+
+def drop_literals(
+    rule: Rule, seed: Example, examples: Sequence[Example], signature: Signature
+) -> Rule:
+    """Greedily remove preconditions while the rule stays pure and still covers ``seed``.
+
+    Negatives are tried first. The seed condition stops a rule from shrinking to one that
+    covers nothing (which is vacuously pure); such a rule would never retire its seed.
+    """
+    changed = True
+    while changed:
+        changed = False
+        ordered = sorted(rule.preconditions, key=lambda lit: (lit.positive, str(lit)))
+        for lit in ordered:
+            candidate = rule.without(lit)
+            if covers(candidate, seed, signature) and is_pure(candidate, examples, signature):
+                rule = candidate
+                changed = True
+    return rule
+
+
+def learn_rules(
+    context: Context,
+    examples: Sequence[Example],
+    signature: Signature,
+    max_depth: int = 2,
+) -> tuple[Rule, ...]:
+    rules: list[Rule] = []
+    remaining = list(examples)
+    while remaining:
+        seed = remaining[0]
+        rule: Rule | None = None
+        for depth in range(1, max_depth + 1):
+            candidate = Rule(context, neighbourhood(seed, depth, signature), seed.label)
+            if is_pure(candidate, examples, signature):
+                rule = drop_literals(candidate, seed, examples, signature)
+                break
+        if rule is None:
+            rule = Rule(
+                context, neighbourhood(seed, max_depth, signature), seed.label, conflict=True
+            )
+        rules.append(rule)
+        remaining = [ex for ex in remaining if not covers(rule, ex, signature)]
+    return tuple(rules)
+
+
+def _group(
+    records: Sequence[TransitionRecord], domain: Domain, roles: Mapping[str, tuple[str, ...]]
+) -> tuple[dict[Context, list[_Item]], int]:
+    seen: set[tuple[object, ...]] = set()
+    groups: dict[Context, list[_Item]] = {}
+    for rec in records:
+        key = (rec.operator, rec.args, rec.state, rec.action, rec.next_state, rec.reward)
+        if key in seen:
+            continue
+        seen.add(key)
+        action, theta = lift_action(domain, rec.action, rec.state)
+        theta.update(zip(roles[rec.operator], rec.args, strict=True))
+        groups.setdefault(Context(rec.operator, action), []).append(
+            (rec, theta, constants_of(rec.state))
+        )
+    return groups, len(seen)
+
+
+def _targets(items: Sequence[_Item]) -> list[Atom]:
+    targets: set[Atom] = set()
+    for rec, theta, consts in items:
+        inverse = {obj: var for var, obj in theta.items()}
+        added, removed = rec.effects()
+        targets |= {pattern_of(a, inverse, consts) for a in (*added, *removed)}
+    return sorted(targets, key=str)
+
+
+def learn_structure(
+    records: Sequence[TransitionRecord],
+    domain: Domain,
+    operators: Sequence[OperatorSpec],
+    max_depth: int = 2,
+) -> StructureResult:
+    """Learn rule sets for every (context, target) in the log, plus a reward target each."""
+    roles = {op.name: op.roles for op in operators}
+    signature = domain.predicates
+    groups, n_examples = _group(records, domain, roles)
+    rules: dict[Context, dict[Target, tuple[Rule, ...]]] = {}
+    conflicts = 0
+    for ctx, items in groups.items():
+        per_target: dict[Target, tuple[Rule, ...]] = {}
+        for target in _targets(items):
+            examples = [
+                Example(rec.state, theta, consts, lift_effect(rec, theta, consts, target))
+                for rec, theta, consts in items
+            ]
+            per_target[target] = learn_rules(ctx, examples, signature, max_depth)
+        reward_examples = [
+            Example(rec.state, theta, consts, round(rec.reward, 6)) for rec, theta, consts in items
+        ]
+        per_target[REWARD] = learn_rules(ctx, reward_examples, signature, max_depth)
+        conflicts += sum(r.conflict for rs in per_target.values() for r in rs)
+        rules[ctx] = per_target
+    return StructureResult(rules, n_examples, conflicts)
