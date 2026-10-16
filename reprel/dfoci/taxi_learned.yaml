@@ -1,0 +1,151 @@
+domain: taxi
+source: learned
+types:
+  Location1: location
+  Location0: location
+  Passenger1: passenger
+  Location2: location
+  Object0: object
+  Passenger0: passenger
+  Dir1: dir
+  P: passenger
+reward_parents:
+- move(Dir1)
+statements:
+- operator: pickup(P)
+  influences:
+  - at(P,Location1)
+  - at(taxi,Location1)
+  - pickup()
+  target: at(P,Location0)
+- operator: pickup(P)
+  influences:
+  - at(P,Location1)
+  - at(Passenger1,Location2)
+  - at(taxi,Location2)
+  - dest(P,Location2)
+  - dest(Passenger1,Location1)
+  - pickup()
+  target: at(Object0,Location0)
+- operator: pickup(P)
+  influences:
+  - at(P,Location1)
+  - at(taxi,Location2)
+  - not at(taxi,Location1)
+  - not dest(P,Location2)
+  - pickup()
+  target: at(Object0,Location0)
+- operator: pickup(P)
+  influences:
+  - at(taxi,Location1)
+  - dest(P,Location1)
+  - pickup()
+  target: at(Object0,Location0)
+- operator: pickup(P)
+  influences:
+  - at(P,Location1)
+  - at(taxi,Location1)
+  - pickup()
+  target: in(P,taxi)
+- operator: pickup(P)
+  influences:
+  - at(P,Location1)
+  - at(Passenger1,Location2)
+  - at(taxi,Location2)
+  - dest(P,Location2)
+  - dest(Passenger1,Location1)
+  - pickup()
+  target: in(Passenger0,taxi)
+- operator: pickup(P)
+  influences:
+  - at(P,Location1)
+  - at(taxi,Location2)
+  - not at(taxi,Location1)
+  - not dest(P,Location2)
+  - pickup()
+  target: in(Passenger0,taxi)
+- operator: pickup(P)
+  influences:
+  - at(taxi,Location1)
+  - dest(P,Location1)
+  - pickup()
+  target: in(Passenger0,taxi)
+- operator: pickup(P)
+  influences:
+  - at(P,Location1)
+  - at(taxi,Location1)
+  - in(Passenger1,taxi)
+  - dropoff()
+  target: at(Object0,Location0)
+- operator: pickup(P)
+  influences:
+  - at(P,Location1)
+  - at(taxi,Location1)
+  - in(Passenger1,taxi)
+  - dropoff()
+  target: delivered(Passenger0)
+- operator: pickup(P)
+  influences:
+  - at(P,Location1)
+  - at(taxi,Location1)
+  - in(Passenger1,taxi)
+  - dropoff()
+  target: in(Passenger0,taxi)
+- influences:
+  - at(taxi,Location1)
+  - wall(Location1,Dir1)
+  - move(Dir1)
+  target: at(taxi,Location0)
+- operator: drop(P)
+  influences:
+  - at(taxi,Location1)
+  - dest(P,Location1)
+  - dropoff()
+  target: at(P,Location0)
+- operator: drop(P)
+  influences:
+  - at(taxi,Location1)
+  - dest(P,Location1)
+  - dropoff()
+  target: delivered(P)
+- operator: drop(P)
+  influences:
+  - at(taxi,Location1)
+  - dest(P,Location1)
+  - dropoff()
+  target: in(P,taxi)
+operators:
+  pickup(P):
+    reward_parents:
+    - at(P,Location1)
+    - at(Passenger1,Location2)
+    - at(taxi,Location1)
+    - at(taxi,Location2)
+    - dest(P,Location1)
+    - dest(Passenger1,Location1)
+    - not at(taxi,Location1)
+    - not dest(P,Location2)
+    - pickup()
+    - in(Passenger1,taxi)
+    - dropoff()
+    termination_parents:
+    - in(P,taxi)
+  drop(P):
+    reward_parents:
+    - at(taxi,Location1)
+    - dest(P,Location1)
+    - dropoff()
+    - pickup()
+    termination_parents:
+    - delivered(P)
+learned_from:
+  log: outputs/taxi_explore/seed_0/transitions.parquet
+  episodes: 196
+  max_examples: 4000
+  examples: 48000
+  conflicts: 9
+  noise: 0
+  learner: own
+  min_purity: 1.0
+  excluded: []
+  git: fd4a309ddc999eab41895f6adcbd272b75c227d6
