@@ -17,7 +17,7 @@
 - Frozen dataclasses for data; no module-level RNG; no mutable default arguments.
 - Files ≤ 400 lines; split when exceeded.
 - Conventional Commits; **no AI attribution lines in any commit, file, or PR** (project rule from the design spec §0, overrides any harness default).
-- The word "provenance" is banned everywhere (code, docs, comments, chat). Say "origin" or "learned_from". The one existing use in `reprel/logging/__init__.py` is removed in Task 1.
+- Banned word: the term the first draft used for the learned spec's origin block (now `learned_from`) must not appear anywhere (code, docs, comments, chat). Say "origin" or "where it came from". Its one existing use, in the docstring of `reprel/logging/__init__.py`, is replaced in Task 1 with "run metadata".
 - Branch `feature/m7-structure`, based on `master` (c8e2b75). Do not touch files that the unmerged M6 branch adds (`reprel/domains/office*.py`, `boxworld*.py`, their configs and YAMLs).
 - The learned YAML must load through the existing `load_dfoci` / `DFOCISpec.from_yaml` and run under `DFOCIAbstraction` with no changes other than the `learned_from` key.
 
