@@ -27,6 +27,7 @@ commas, so lists must use block style (or quoted strings)::
       pickup(P):
         reward_parents: [in(P,taxi)]
         termination_parents: [in(P,taxi)]
+    learned_from: {}        # optional: log, episodes, git of a learned spec
 """
 
 from __future__ import annotations
@@ -47,7 +48,9 @@ from reprel.planning.operators import OperatorInstance
 from .abstraction import Abstraction, register_abstraction
 
 SOURCES = ("hand", "learned")
-TOP_KEYS = {"domain", "source", "types", "reward_parents", "statements", "operators"}
+TOP_KEYS = {
+    "domain", "source", "types", "reward_parents", "statements", "operators", "learned_from"
+}
 STATEMENT_KEYS = {"operator", "if", "influences", "target"}
 OPERATOR_KEYS = {"reward_parents", "termination_parents"}
 _APART = "__"  # separator used to rename statement-local variables apart
@@ -139,6 +142,7 @@ class DFOCISpec:
     reward_parents: tuple[Literal, ...] = ()
     types: Mapping[str, str] = field(default_factory=dict)
     source: str = "hand"
+    learned_from: Mapping[str, Any] = field(default_factory=dict)
 
     # ------------------------------------------------------------------ I/O
     @classmethod
@@ -166,6 +170,7 @@ class DFOCISpec:
             reward_parents=_lits(data.get("reward_parents"), "reward_parents"),
             types=dict(data.get("types") or {}),
             source=source,
+            learned_from=dict(data.get("learned_from") or {}),
         )
 
     @classmethod
@@ -174,7 +179,7 @@ class DFOCISpec:
             return cls.from_dict(yaml.safe_load(fh) or {})
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "domain": self.domain,
             "source": self.source,
             "types": dict(self.types),
@@ -188,6 +193,9 @@ class DFOCISpec:
                 for name, op in self.operators.items()
             },
         }
+        if self.learned_from:
+            out["learned_from"] = dict(self.learned_from)
+        return out
 
     def to_yaml(self, path: str | Path) -> None:
         with open(path, "w", encoding="utf-8") as fh:

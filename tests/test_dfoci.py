@@ -297,3 +297,12 @@ def test_variable_type_object_matches_any_object() -> None:
         s, toy_op().instantiate(("p2",))
     )
     assert key == frozenset({Atom.parse("at(p1,la)"), Atom.parse("at(taxi,lb)")})
+
+
+def test_learned_from_key_round_trips_and_is_optional() -> None:
+    spec = load_dfoci("taxi")
+    assert spec.learned_from == {} and "learned_from" not in spec.to_dict()
+    data = {**spec.to_dict(), "source": "learned", "learned_from": {"log": "a.parquet"}}
+    back = DFOCISpec.from_dict(data)
+    assert back.learned_from == {"log": "a.parquet"}
+    assert back.to_dict()["learned_from"] == {"log": "a.parquet"}
