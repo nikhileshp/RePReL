@@ -1,4 +1,4 @@
-"""Learning-curve metrics (CSV) and run provenance (config, git hash, seed, environment)."""
+"""Learning-curve metrics (CSV) and run metadata (config, git hash, seed, environment)."""
 
 from __future__ import annotations
 

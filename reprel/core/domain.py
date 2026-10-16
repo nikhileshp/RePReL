@@ -14,7 +14,7 @@ from typing import Any, ClassVar, TypeVar
 
 import numpy as np
 
-from .atoms import Literal
+from .atoms import Atom, Literal
 from .state import State
 
 Action = str
@@ -76,6 +76,15 @@ class Domain(ABC):
     @property
     def n_actions(self) -> int:
         return len(self.actions)
+
+    def action_atom(self, action: Action) -> Atom:
+        """Ground atom naming ``action`` for structure learning.
+
+        Arguments must be objects present in every state (so they can be lifted to typed
+        variables). The default is a zero-arity atom named after the action.
+        """
+        self.validate_action(action)
+        return Atom(action, ())
 
 
 D = TypeVar("D", bound=type[Domain])

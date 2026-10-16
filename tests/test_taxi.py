@@ -232,3 +232,13 @@ def test_grid_is_hashable() -> None:
 def test_config_rejects_non_positive_passenger_count() -> None:
     with pytest.raises(ValueError):
         TaxiConfig(num_passengers=0)
+
+
+def test_taxi_action_atoms_name_moves_with_their_direction() -> None:
+    dom = TaxiDomain(TaxiConfig(num_passengers=1))
+    assert dom.action_atom("north") == Atom("move", ("north",))
+    assert dom.action_atom("east") == Atom("move", ("east",))
+    assert dom.action_atom("pickup") == Atom("pickup", ())
+    assert dom.action_atom("dropoff") == Atom("dropoff", ())
+    s = dom.reset(np.random.default_rng(0))
+    assert all(a in s.types() for a in dom.action_atom("south").args)

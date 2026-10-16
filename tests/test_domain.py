@@ -69,3 +69,10 @@ def test_goal_alias_is_exported() -> None:
     from reprel.core.domain import Goal
 
     assert Goal == frozenset[Literal]
+
+
+def test_default_action_atom_is_zero_arity() -> None:
+    dom = ToyDomain()
+    assert Domain.action_atom(dom, "right") == Atom("right", ())
+    with pytest.raises(ValueError):
+        Domain.action_atom(dom, "fly")

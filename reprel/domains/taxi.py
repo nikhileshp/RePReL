@@ -124,6 +124,12 @@ class TaxiDomain(Domain):
     def is_success(self, state: State) -> bool:
         return all(state.holds(Atom("delivered", (p,))) for p in state.objects_of_type("passenger"))
 
+    def action_atom(self, action: Action) -> Atom:
+        self.validate_action(action)
+        if action in DIRECTIONS:
+            return Atom("move", (action,))
+        return Atom(action, ())
+
     # ------------------------------------------------------------------ dynamics
     @staticmethod
     def _taxi_location(state: State) -> str:
