@@ -6,4 +6,4 @@
 | operator | extra literals | missing literals |
 |---|---|---|
 | drop | dropoff(), pickup() | in(P,taxi) |
-| pickup | at(V0,V1), dest(P,V0), dest(V0,V1), dropoff(), in(V0,taxi), not at(taxi,V0), not dest(P,V0), pickup() | - |
+| pickup | at(V0,V1), dest(P,V0), dest(V0,V1), dropoff(), in(V0,taxi), not at(taxi,V0), not dest(V0,V1), pickup() | - |

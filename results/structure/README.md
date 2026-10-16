@@ -4,6 +4,11 @@ Can the D-FOCI statements that the Taxi abstraction runs on be learned from expl
 data instead of transcribed from the paper's Table 1? This directory holds the learned specs,
 their comparison with the hand spec, and learning curves of RePReL running on each.
 
+Every number below has a file here: `compare_*.md` (comparison tables printed by
+`reprel.scripts.learn_structure`), `sweep_taxi.csv`, `explore_stats.json`,
+`taxi_p2_hand_vs_learned*_summary.csv` and `metrics/` (per-seed learning curves). Wall-clock
+times and peak memory are from one machine (32 cores) and are indicative only.
+
 ## 1. Setup
 
 **Data.** `reprel/configs/taxi_explore.yaml`: 2-passenger Taxi, `eight` layout, 200 episodes
@@ -11,9 +16,10 @@ of up to 1000 steps, a uniform random policy inside each planned subtask, replan
 steps in one subtask. At every visited state the outcome of every other action is logged too
 (`branch_all_actions`), because a random walk alone never performs `dropoff` at the destination:
 in trajectory-only logs of 12 to 36 episodes the `delivered` literal never changed once, and the
-drop statement would have had no data. The log has 1,188,828 transitions (10 of the 200
-episodes delivered both passengers). The script streams it, drops duplicate rows, and samples at
-most 4000 distinct examples per (operator, action) context, 48,000 in all.
+drop statement would have had no data. The log has 1,188,828 transitions; 10 of the 200
+episodes delivered both passengers (`explore_stats.json`). The script streams the log, drops
+duplicate rows, and samples at most 4000 distinct examples per (operator, action) context,
+48,000 in all (`learned_from` in each YAML records what was read and kept).
 
 **Learner** (`reprel/structure`). A transition under operator `o(args)` and action `a` is lifted
 with the operator's roles and the action's arguments bound to variables. For each target (a
@@ -21,12 +27,14 @@ lifted changed-atom pattern, or the reward) the learner seeds a rule from an exa
 non-default label (the most common label needs no rule), using the depth-2 deictic
 neighbourhood of the bound objects (an object is introduced only when it is uniquely determined
 by already reached ones), then drops preconditions while every covered example keeps the rule's
-label and the seed stays covered. This is the deterministic case of the rule search of Pasula,
-Zettlemoyer and Kaelbling (2007). Each rule becomes one statement: influences are its
-preconditions plus the action atom, the target is its effect; termination parents are copied from
-the planner's operators. Two options reproduce what the hand spec assumes: `--min-purity 0.9`
-tolerates up to 10% deviating examples per rule (the noisy learner's noise outcome), and
-`--ignore-role-types` never introduces objects of a role's type, i.e. other passengers.
+label and the seed stays covered. Coverage binds each existential only to objects of its own
+type, as the abstraction does when it projects. This is the deterministic case of the rule
+search of Pasula, Zettlemoyer and Kaelbling (2007). Each rule becomes one statement: influences
+are its preconditions plus the action atom, the target is its effect; termination parents are
+copied from the planner's operators. Two options reproduce what the hand spec assumes:
+`--min-purity 0.9` tolerates up to 10% deviating examples per rule (the noisy learner's noise
+outcome), and `--ignore-role-types` never introduces objects of a role's type, i.e. other
+passengers.
 
 **Comparison** (`reprel/structure/compare.py`). Two views against `reprel/dfoci/taxi.yaml`:
 statement edges `(scope, target predicate, influence predicate)`, and the per-operator relevant
@@ -34,9 +42,9 @@ sets the abstraction keys on (`DFOCISpec.relevant_literals`, variables canonical
 literal). Precision is the fraction of learned items that are in the hand spec, recall the
 fraction of hand items that were learned.
 
-## 2. Exact structure (`reprel/dfoci/taxi_learned.yaml`)
+## 2. Exact structure (`reprel/dfoci/taxi_learned.yaml`, `compare_taxi.md`)
 
-15 statements from 48,000 examples, 9 conflict rules.
+13 statements from 48,000 examples, 3 conflict rules.
 
 | view | precision | recall | learned only | hand only |
 |---|---|---|---|---|
@@ -45,7 +53,7 @@ fraction of hand items that were learned.
 
 | operator | extra literals in the relevant set | missing literals |
 |---|---|---|
-| pickup | `at(V0,V1)`, `in(V0,taxi)`, `dest(V0,V1)`, `dest(P,V0)`, `not dest(P,V0)`, `not at(taxi,V0)`, `pickup()`, `dropoff()` | none |
+| pickup | `at(V0,V1)`, `in(V0,taxi)`, `dest(V0,V1)`, `not dest(V0,V1)`, `dest(P,V0)`, `not at(taxi,V0)`, `pickup()`, `dropoff()` | none |
 | drop | `pickup()`, `dropoff()` | `in(P,taxi)` |
 
 What the learner got exactly right: `at(taxi,·) <- at(taxi,L1), wall(L1,Dir), move(Dir)` as a
@@ -63,10 +71,12 @@ The differences, one by one:
   true dynamics. The hand spec ignores them on purpose (its own comment: "pickup/drop rewards
   that depend on other passengers' positions are deliberately ignored; that is the approximation
   the abstraction makes").
-- **9 conflicts.** When both passengers wait at the taxi's cell, which one boards depends on
+- **3 conflicts.** When both passengers wait at the taxi's cell, which one boards depends on
   their index order, which no state atom encodes. Those seeds cannot be made pure at any depth;
-  they are kept with the literals that affect their coverage and flagged `conflict`. The odd
-  literals `dest(P,·)` and `not dest(P,·)` in the pickup set come from these rules.
+  they are kept with the literals that affect their coverage and flagged `conflict`
+  (`learned_from.conflicts`). The `dest` literals in the pickup set come from these rules and
+  from the other-passenger rules: with two passengers, a passenger's destination happens to
+  separate the examples the learner sees.
 - **`in(P,taxi)` on drop.** The planner only runs `drop(P)` while `P` is aboard, so `in(P,taxi)`
   is true in every example of the drop slice and nothing in the data can show that it matters.
   Leaving it out of the drop key loses nothing: it never varies within the subtask.
@@ -75,10 +85,11 @@ The differences, one by one:
   it beyond the action. The pickup and drop rewards do have parents (`at(P,L1), at(taxi,L1)` and
   `at(taxi,L1), dest(P,L1)`), which the hand spec reduces to the termination literal.
 
-## 3. The hand approximation, learned (`reprel/dfoci/taxi_learned_tolerant.yaml`)
+## 3. The hand approximation, learned (`reprel/dfoci/taxi_learned_tolerant.yaml`, `compare_taxi_tolerant.md`)
 
 `--min-purity 0.9 --ignore-role-types`: 6 statements, 0 conflicts, 121 of 48,000 examples left
-to the default rule as noise (the other-passenger cases).
+to the default rule as noise (the other-passenger cases; examples that a tolerant rule covers
+with a different label are absorbed by that rule and not counted here).
 
 | view | precision | recall |
 |---|---|---|
@@ -87,37 +98,44 @@ to the default rule as noise (the other-passenger cases).
 
 The pickup relevant set is now *equal* to the hand spec's over state predicates; the only extras
 are the action atoms `pickup()` and `dropoff()`, which project nothing. Drop again lacks
-`in(P,taxi)`. Purity tolerance alone (`--min-purity 0.95`, no role-type option) removes the 9
-conflicts but changes nothing else: the other-passenger rules are pure and explain their
-examples, so a noise tolerance has no reason to drop them, and the original NDR score (each
-explained transition is worth about 18 nats against a 0.5 nat penalty per literal) would keep
-them too. What makes the hand spec small is not noise tolerance but the decision to treat other
-passengers as non-existent.
+`in(P,taxi)`. Purity tolerance alone (`--min-purity 0.95`, no role-type option,
+`compare_taxi_p095.md`) removes the 3 conflicts and changes nothing else: 13 statements and the
+same relevant sets as section 2. The other-passenger rules are pure and explain their examples,
+so a noise tolerance has no reason to drop them, and the original NDR score would keep them as
+well (each explained transition is worth about -ln(1e-8), about 18 nats, against the 0.5 nats
+per literal it charges; both constants are in the reference implementation's `learn.py`). What
+makes the hand spec small is not noise tolerance but the decision to treat other passengers as
+non-existent.
 
-## 4. Data efficiency
+Against the design's criteria: containment of the hand relevant sets and stability with data are
+met by the exact spec (section 2 and 4; drop minus the slice-invariant `in(P,taxi)`), and the
+learning-curve match by the tolerant spec (section 5).
+
+## 4. Data efficiency (`sweep_taxi.csv`, `compare_taxi_<n>_episodes.md`)
 
 Exact learner, first *n* episodes of the same log, cap 4000 examples per context:
 
-| episodes | distinct examples | statements | conflicts | closure precision / recall | time |
-|---|---|---|---|---|---|
-| 25 | 11,238 | 13 | 6 | 0.50 / 0.91 | 65 s |
-| 50 | 20,562 | 15 | 9 | 0.50 / 0.91 | 101 s |
-| 100 | 35,412 | 15 | 9 | 0.50 / 0.91 | 155 s |
-| 200 | 48,000 | 15 | 9 | 0.50 / 0.91 | 251 s |
+| episodes | distinct examples | statements | conflicts | closure precision / recall | time | peak RSS |
+|---|---|---|---|---|---|---|
+| 25 | 11,238 | 13 | 3 | 0.50 / 0.91 | 46 s | 1.7 GB |
+| 50 | 20,562 | 13 | 3 | 0.50 / 0.91 | 83 s | 2.3 GB |
+| 100 | 35,412 | 13 | 3 | 0.50 / 0.91 | 155 s | 3.3 GB |
+| 200 | 48,000 | 13 | 3 | 0.50 / 0.91 | 262 s | 4.3 GB |
 
-The relevant sets are identical at every size: the structure is settled by 25 episodes (about
-150k logged transitions). More data only adds the rarer two-passengers-at-one-depot conflicts.
-Peak memory is 4.3 GB (the log is read by row group).
+The statements and relevant sets are identical at every size: the structure is settled by 25
+episodes (about 150k logged transitions). The log is read by row group, so memory grows with
+the distinct examples kept, not with the log.
 
 ## 5. Learning curves: RePReL on the learned specs
 
 2 passengers, 1.5M steps, 5 seeds, the protocol of `results/taxi` (`taxi_reprel_dfoci.yaml`,
-`domain.num_passengers=2`, eval every 20k steps). `hand` is the committed M5 run; re-running the
-hand spec on this branch reproduces it to the decimal, at both learning rates.
+`domain.num_passengers=2`, eval every 20k steps). `hand` is the committed M5 run
+(`results/taxi/metrics`); re-running the hand spec on this branch reproduces it to the decimal
+at both learning rates (`metrics/taxi_p2_hand_now_a001__*` for alpha 0.01).
 
 ![](taxi_p2_hand_vs_learned_success.png) ![](taxi_p2_hand_vs_learned_return.png)
 
-alpha = 0.1 (the M5 main setting):
+alpha = 0.1 (the M5 main setting; `taxi_p2_hand_vs_learned_summary.csv`):
 
 | spec | steps to 90% success (median) | seeds reaching 90% | final success | final return |
 |---|---|---|---|---|
@@ -125,7 +143,7 @@ alpha = 0.1 (the M5 main setting):
 | learned, tolerant + roles ignored | 80k | 5 / 5 | 1.00 | 55.7 +/- 0.1 |
 | learned, exact | not reached (median) | 2 / 5 | 0.80 +/- 0.15 | 12.9 +/- 26.4 |
 
-alpha = 0.01 (the paper's value; `taxi_p2_hand_vs_learned_a001_*`):
+alpha = 0.01 (the paper's value; `taxi_p2_hand_vs_learned_a001_summary.csv`):
 
 | spec | steps to 90% success (median) | seeds reaching 90% | final success | final return |
 |---|---|---|---|---|
@@ -140,7 +158,7 @@ abstraction for tabular RL, not a wrong one: its pickup key carries every passen
 passengers again, which is precisely what the paper's abstraction was designed to avoid. Per
 seed at alpha 0.1 the exact spec ends at success 0.9, 0.6, 1.0, 0.85, 0.65.
 
-## 6. The reference NDR learner
+## 6. The reference NDR learner (`compare_ndr_vs_hand.md`, `compare_ndr_vs_own.md`)
 
 `reprel/structure/external/ndr_adapter.py` bridges the logs to Tom Silver's implementation of
 the noisy deictic rule learner (github.com/tomsilver/ndr, cloned into the gitignored
@@ -154,14 +172,15 @@ the noisy deictic rule learner (github.com/tomsilver/ndr, cloned into the gitign
   object every time, so movement is noise to it and it learns no `at(taxi,·)` rule. It also has
   no reward target.
 
-With 150 examples per context from the first 20 episodes (411 s): 5 statements, the pickup and
-drop rules. `compare_ndr_vs_hand.md`: edge precision 0.25, recall 0.29. `compare_ndr_vs_own.md`
-(against the tolerant spec): edge precision 0.81, recall 0.54; every edge it finds is one of
-ours except that it writes the drop rule with `in(P,·)` as a precondition, and its pickup rule is
-role-free (any passenger co-located with the taxi boards), i.e. the other-passenger rule of
-section 2 without the role. Variable names in `outputs/structure/taxi_ndr.yaml` are recovered
-from predicate signatures (the bridge gives every entity one PDDLGym type), so the lifted taxi
-appears as `Object1` rather than the constant `taxi`.
+With 150 examples per context from the first 20 episodes (about 7 minutes; 600 per context had
+not finished after 40 minutes): 5 statements, the pickup and drop rules. Against the hand spec:
+edge precision 0.25, recall 0.29. Against our tolerant spec: edge precision 0.81, recall 0.54;
+every edge it finds is one of ours except that it writes the drop rule with `in(P,·)` as a
+precondition, and its pickup rule is role-free (any passenger co-located with the taxi boards),
+i.e. the other-passenger rule of section 2 without the role. Variable names in
+`outputs/structure/taxi_ndr.yaml` are recovered from predicate signatures (the bridge gives
+every entity one PDDLGym type), so the lifted taxi appears as `Object1` rather than the
+constant `taxi`.
 
 ## 7. Limits
 
