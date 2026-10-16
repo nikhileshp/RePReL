@@ -2,6 +2,8 @@ import csv
 import json
 from pathlib import Path
 
+import pytest
+
 from reprel.scripts import explore as explore_script
 from reprel.scripts import plot as plot_script
 from reprel.scripts import run as run_script
@@ -271,3 +273,34 @@ def test_learn_structure_cli_jsonl_and_episode_limit(tmp_path: Path) -> None:
     spec = load_dfoci(str(out))
     assert spec.source == "learned" and spec.learned_from["episodes"] == 3
     assert "| edges |" in report.read_text()
+    assert spec.learned_from["learner"] == "own"
+    with pytest.raises(SystemExit) as exc:  # --learner is parsed without needing the clone
+        learn_main(["--help"])
+    assert exc.value.code == 0
+
+
+def test_load_examples_streams_dedupes_and_caps_per_context(tmp_path: Path) -> None:
+    import numpy as np
+
+    from reprel.domains.taxi import TaxiConfig, TaxiDomain
+    from reprel.domains.taxi_planning import make_taxi_planner
+    from reprel.execution import ExplorationCollector
+    from reprel.scripts.learn_structure import load_examples
+
+    dom = TaxiDomain(TaxiConfig(num_passengers=1, layout="five", max_steps=60))
+    log = tmp_path / "t.jsonl"
+    ExplorationCollector(
+        dom, make_taxi_planner(), max_operator_steps=20, branch_all_actions=True
+    ).collect(np.random.default_rng(0), 4, log)
+    everything = load_examples(log, episodes=None, max_examples=None, seed=0)
+    distinct = {(r.operator, r.args, r.state, r.action, r.next_state, r.reward) for r in everything}
+    assert len(everything) == len(distinct) < 4 * 60 * dom.n_actions  # deduped
+    two = load_examples(log, episodes=2, max_examples=None, seed=0)
+    assert {r.episode for r in two} == {0, 1}
+    capped = load_examples(log, episodes=None, max_examples=5, seed=0)
+    per_context: dict[tuple[str, str], int] = {}
+    for r in capped:
+        key = (r.operator, r.action)
+        per_context[key] = per_context.get(key, 0) + 1
+    assert per_context and max(per_context.values()) <= 5
+    assert load_examples(log, episodes=None, max_examples=5, seed=0) == capped  # seeded

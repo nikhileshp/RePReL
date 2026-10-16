@@ -2,6 +2,10 @@
 
 python -m reprel.scripts.learn_structure --log outputs/taxi_explore/seed_0/transitions.parquet \\
     --domain taxi --out reprel/dfoci/taxi_learned.yaml --compare taxi --report compare.md
+
+The log is streamed: rows are deduplicated on their raw content and sampled per
+(operator, action) context down to ``--max-examples`` before any State is built, so a
+million-row log fits in memory and the learner's cost is bounded.
 """
 
 from __future__ import annotations
@@ -9,31 +13,67 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
+from typing import Any
+
+import numpy as np
 
 import reprel.domains  # noqa: F401  (registers domains)
 from reprel.abstraction import load_dfoci
 from reprel.core.domain import make_domain
 from reprel.logging.metrics import git_info
-from reprel.logging.transitions import TransitionRecord, read_transitions
+from reprel.logging.transitions import TransitionRecord, iter_rows
 from reprel.structure import compare_specs, export_spec, learn_structure
 
 from .common import operator_specs
 
+_RowKey = tuple[Any, ...]
 
-def first_episodes(records: list[TransitionRecord], n: int | None) -> list[TransitionRecord]:
-    """Keep the records of the first ``n`` distinct episodes (whole episodes, log order)."""
-    if n is None:
-        return records
-    keep: list[tuple[str, int, int]] = []
-    out: list[TransitionRecord] = []
-    for rec in records:
-        key = (rec.run_id, rec.seed, rec.episode)
-        if key not in keep:
-            if len(keep) == n:
+
+def _row_key(row: dict[str, Any]) -> _RowKey:
+    return (
+        row["operator"],
+        tuple(row["args"]),
+        tuple(row["state"]),
+        row["action"],
+        tuple(row["next_state"]),
+        float(row["reward"]),
+    )
+
+
+def load_examples(
+    path: str | Path,
+    episodes: int | None,
+    max_examples: int | None,
+    seed: int = 0,
+) -> list[TransitionRecord]:
+    """Distinct transitions of the first ``episodes`` episodes, at most ``max_examples`` per
+    (operator, action) context (reservoir sampling with ``seed``), in log order."""
+    rng = np.random.default_rng(seed)
+    seen: set[_RowKey] = set()
+    kept_episodes: list[tuple[str, int, int]] = []
+    reservoirs: dict[tuple[str, str], list[tuple[int, dict[str, Any]]]] = {}
+    counts: dict[tuple[str, str], int] = {}
+    for index, row in enumerate(iter_rows(path)):
+        episode = (str(row["run_id"]), int(row["seed"]), int(row["episode"]))
+        if episode not in kept_episodes:
+            if episodes is not None and len(kept_episodes) == episodes:
                 break
-            keep.append(key)
-        out.append(rec)
-    return out
+            kept_episodes.append(episode)
+        key = _row_key(row)
+        if key in seen:
+            continue
+        seen.add(key)
+        context = (str(row["operator"]), str(row["action"]))
+        counts[context] = counts.get(context, 0) + 1
+        reservoir = reservoirs.setdefault(context, [])
+        if max_examples is None or len(reservoir) < max_examples:
+            reservoir.append((index, row))
+            continue
+        slot = int(rng.integers(counts[context]))
+        if slot < max_examples:
+            reservoir[slot] = (index, row)
+    rows = sorted((item for items in reservoirs.values() for item in items), key=lambda t: t[0])
+    return [TransitionRecord.from_row(row) for _, row in rows]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -43,15 +83,34 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", required=True)
     parser.add_argument("--compare", default=None, help="hand spec name or path")
     parser.add_argument("--report", default=None, help="markdown report path")
-    parser.add_argument("--episodes", type=int, default=None)
+    parser.add_argument("--episodes", type=int, default=None, help="use the first N episodes")
+    parser.add_argument("--max-examples", type=int, default=4000, help="per context; 0 = all")
+    parser.add_argument("--seed", type=int, default=0, help="example sampling seed")
     parser.add_argument("--max-depth", type=int, default=2)
+    parser.add_argument(
+        "--learner",
+        choices=("own", "ndr"),
+        default="own",
+        help="own: reprel.structure; ndr: tomsilver/ndr via third_party (needs pddlgym)",
+    )
+    parser.add_argument(
+        "--exclude", nargs="*", default=[], help="predicates hidden from the learner"
+    )
     args = parser.parse_args(argv)
 
     domain = make_domain(args.domain)
     operators = operator_specs(args.domain)
-    records = first_episodes(read_transitions(args.log), args.episodes)
+    cap = args.max_examples or None
+    records = load_examples(args.log, args.episodes, cap, args.seed)
     episodes = len({(r.run_id, r.seed, r.episode) for r in records})
-    result = learn_structure(records, domain, operators, max_depth=args.max_depth)
+    if args.learner == "ndr":
+        from reprel.structure.external.ndr_adapter import learn_with_ndr
+
+        result = learn_with_ndr(records, domain, operators, exclude=tuple(args.exclude))
+    else:
+        if args.exclude:
+            raise SystemExit("--exclude is only supported with --learner ndr")
+        result = learn_structure(records, domain, operators, max_depth=args.max_depth)
     spec = export_spec(
         result,
         args.domain,
@@ -59,8 +118,11 @@ def main(argv: list[str] | None = None) -> int:
         learned_from={
             "log": str(args.log),
             "episodes": episodes,
+            "max_examples": args.max_examples,
             "examples": result.examples,
             "conflicts": result.conflicts,
+            "learner": args.learner,
+            "excluded": list(args.exclude),
             "git": git_info()["git_hash"],
         },
         signature=domain.predicates,
