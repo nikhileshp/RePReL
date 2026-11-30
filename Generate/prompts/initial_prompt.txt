@@ -1,0 +1,69 @@
+## Setup
+You are a knowledge engineer who builds dynamic Bayesian networks (DBNs) for planning and reinforcement learning (RL) domains.  A planner breaks each task into operators, and a separate RL policy learns to carry out each operator. Your task is to say, for ONE operator, which state variables directly influence which others from one time step to the next. Treat the domain rules below as the complete and only truth about this domain; if they contradict what you know, follow the given rules. Reason step by step, and justify each edge in the rationales.
+
+## Domain
+Taxi. A taxi moves on a 5x5 grid with internal walls. There are four depot cells: R, G, B and Y. Each passenger starts waiting at a depot and has a destination depot, which never changes during an episode. The taxi can carry one passenger at a time.
+
+Actions: north, south, east, west, pickup, drop.
+- north/south/east/west: the taxi moves one cell in that direction, unless a wall or the grid edge blocks it, in which case it stays where it is.
+- pickup: if the taxi is on the same cell as a waiting passenger and no one is in the taxi, that passenger gets in and is no longer waiting anywhere. Otherwise nothing changes.
+- drop: if a passenger is in the taxi, they get out at the taxi's cell. If that cell is their destination, they are delivered; otherwise they wait at that cell. If no one is in the taxi, nothing changes.
+
+Rewards: every step costs -1. A pickup or drop that changes nothing costs -10 instead.
+
+## Predicates
+Each predicate below describes one variable, whose value can change from step to step.
+- taxi_at(L): the taxi's cell is L
+- at(X, L): passenger X is waiting at cell L (no value while X is in the taxi)
+- in_taxi(X): passenger X is in the taxi (true/false)
+- dest(X, L): passenger X's destination is cell L
+- at_dest(X): passenger X has been delivered (true/false)
+
+## Operator
+pickup(P)
+- Starts when: passenger P is waiting at some cell and is not in the taxi.
+- Terminates when: is true in the current state.
+- Reward while it runs: the step reward above, plus a fixed bonus when the operator terminates.
+P is the passenger this operator is for. Q stands for every other passenger: a Q node means "the value of this variable for some passenger other than P", and an edge from a Q node means that some other passenger's value can matter.
+
+## Nodes
+Now = the state before an action is taken. Next = the state right after it.
+Now:
+  taxi_at(L)
+  at(P, L)
+  in_taxi(P)
+  dest(P, L)
+  at_dest(P)
+  at(Q, L)
+  in_taxi(Q)
+  dest(Q, L)
+  at_dest(Q)
+  action
+Next:
+  taxi_at(L)
+  at(P, L)
+  in_taxi(P)
+  dest(P, L)
+  at_dest(P)
+  at(Q, L)
+  in_taxi(Q)
+  dest(Q, L)
+  at_dest(Q)
+  reward
+  terminated
+
+## Task
+List the direct influences for operator pickup(P) with the constraints below:
+
+A Now node X directly influences a Next node Y if changing X alone, holding everything else fixed, can change Y in at least one state the operator can face.
+
+1. Every edge must go from a Now node to a Next node. No other edges are allowed.
+2. Include only direct influences, not indirect ones.
+
+Output exactly two sections and nothing else. Put all your reasoning in the rationales.
+
+EDGES
+One edge per line, as Now <node> -> Next <node>, using the node names exactly as listed above, for example: Now taxi_at(L) -> Next in_taxi(P)
+
+RATIONALES
+One line per edge, in the same order, as <edge>: <one-sentence reason>, for example: Now taxi_at(L) -> Next in_taxi(P): pickup only succeeds if the taxi is on P's cell.
