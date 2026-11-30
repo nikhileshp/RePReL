@@ -28,89 +28,76 @@
   "edges": [
     {
       "from": "taxi_at(L)",
-      "to": "taxi_at(L)",
-      "rationale": "The taxi's next location depends on its current location, even though pickup itself does not move the taxi."
-    },
-    {
-      "from": "taxi_at(L)",
-      "to": "at(P, L)",
-      "rationale": "Whether passenger P is removed from the waiting location depends on whether the taxi is at that location when pickup is performed."
-    },
-    {
-      "from": "taxi_at(L)",
       "to": "in_taxi(P)",
-      "rationale": "Passenger P enters the taxi only if the taxi occupies P's waiting location when pickup is performed."
-    },
-    {
-      "from": "taxi_at(L)",
-      "to": "reward",
-      "rationale": "The taxi's location determines whether a pickup action succeeds or changes nothing, affecting the step reward."
-    },
-    {
-      "from": "taxi_at(L)",
-      "to": "terminated",
-      "rationale": "The taxi's location determines whether pickup succeeds and therefore whether the operator terminates."
-    },
-    {
-      "from": "at(P, L)",
-      "to": "at(P, L)",
-      "rationale": "Passenger P remains waiting at the same location unless a successful pickup removes them."
+      "rationale": "Pickup succeeds only when the taxi is at the same cell as passenger P."
     },
     {
       "from": "at(P, L)",
       "to": "in_taxi(P)",
-      "rationale": "Passenger P enters the taxi only if they are waiting at the taxi's current location when pickup is performed."
+      "rationale": "Passenger P must be waiting at the taxi's cell for pickup to succeed."
     },
     {
-      "from": "at(P, L)",
-      "to": "reward",
-      "rationale": "Whether P is waiting at the taxi's location determines whether pickup succeeds or incurs the no-change penalty."
-    },
-    {
-      "from": "at(P, L)",
-      "to": "terminated",
-      "rationale": "Passenger P must be waiting at the taxi's location for pickup to succeed and the operator to terminate."
-    },
-    {
-      "from": "action",
-      "to": "taxi_at(L)",
-      "rationale": "The selected action determines whether the taxi moves or remains in its current cell."
-    },
-    {
-      "from": "action",
-      "to": "at(P, L)",
-      "rationale": "The selected action determines whether pickup is attempted and potentially removes P from the waiting location."
-    },
-    {
-      "from": "action",
+      "from": "in_taxi(Q)",
       "to": "in_taxi(P)",
-      "rationale": "The selected action determines whether a pickup is attempted and can put P in the taxi."
+      "rationale": "If another passenger Q is in the taxi, there is no available capacity and P cannot be picked up."
     },
     {
-      "from": "action",
+      "from": "at(P, L)",
+      "to": "at(P, L)",
+      "rationale": "Passenger P's waiting location persists unless pickup succeeds, in which case P is no longer waiting anywhere."
+    },
+    {
+      "from": "taxi_at(L)",
+      "to": "at(P, L)",
+      "rationale": "The taxi's location determines whether it is at P's waiting cell and can successfully pick P up, removing P from that cell."
+    },
+    {
+      "from": "in_taxi(Q)",
+      "to": "at(P, L)",
+      "rationale": "If another passenger Q is in the taxi, pickup cannot succeed, so P remains waiting at the same cell."
+    },
+    {
+      "from": "taxi_at(L)",
       "to": "reward",
-      "rationale": "The selected action determines the step cost or no-change penalty and whether the operator's termination bonus is earned."
+      "rationale": "The taxi's location determines whether it is at P's cell and whether pickup succeeds or incurs the unsuccessful-pickup penalty."
     },
     {
-      "from": "action",
+      "from": "at(P, L)",
+      "to": "reward",
+      "rationale": "Whether P is waiting at the taxi's cell determines whether pickup succeeds or incurs the unsuccessful-pickup penalty."
+    },
+    {
+      "from": "in_taxi(Q)",
+      "to": "reward",
+      "rationale": "If another passenger is already in the taxi, pickup fails and incurs the unsuccessful-pickup penalty instead of the successful-pickup reward and termination bonus."
+    },
+    {
+      "from": "taxi_at(L)",
       "to": "terminated",
-      "rationale": "The selected action determines whether pickup is attempted and can successfully complete the operator."
+      "rationale": "The taxi's location determines whether it can pick up P and thereby satisfy the operator's termination condition."
+    },
+    {
+      "from": "at(P, L)",
+      "to": "terminated",
+      "rationale": "Passenger P must be waiting at the taxi's cell for pickup to succeed and terminate the operator."
+    },
+    {
+      "from": "in_taxi(Q)",
+      "to": "terminated",
+      "rationale": "If another passenger is in the taxi, P cannot be picked up, so the operator cannot terminate through this action."
     }
   ],
   "parents": {
-    "taxi_at(L)": [
-      "taxi_at(L)",
-      "action"
-    ],
+    "taxi_at(L)": [],
     "at(P, L)": [
-      "taxi_at(L)",
       "at(P, L)",
-      "action"
+      "taxi_at(L)",
+      "in_taxi(Q)"
     ],
     "in_taxi(P)": [
       "taxi_at(L)",
       "at(P, L)",
-      "action"
+      "in_taxi(Q)"
     ],
     "dest(P, L)": [],
     "at_dest(P)": [],
@@ -121,12 +108,12 @@
     "reward": [
       "taxi_at(L)",
       "at(P, L)",
-      "action"
+      "in_taxi(Q)"
     ],
     "terminated": [
       "taxi_at(L)",
       "at(P, L)",
-      "action"
+      "in_taxi(Q)"
     ]
   }
 }
