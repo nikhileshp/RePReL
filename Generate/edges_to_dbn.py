@@ -33,7 +33,7 @@ INVISIBLE = dict.fromkeys(map(ord, "​‌‍⁠﻿­"))
 
 
 def header(ln: str) -> str:
-    """Normalise a heading line: drop invisible chars (pasted LLM output), '#', '*', ':' and case."""
+    """Normalise a heading line: drop invisible chars, '#', '*', ':' and case."""
     return ln.translate(INVISIBLE).strip().strip("#*: ").strip().upper()
 
 
@@ -54,8 +54,10 @@ def norm(label: str) -> str:
 
 
 # "Now taxi_at(L) -> Next in_taxi(P)" (current prompt) or "n1,c3" (older ID-based prompts).
-NAMED_EDGE = re.compile(r"\s*[-*\d.)]*\s*now\s+(.+?)\s*(?:->|→|=>)\s*next\s+([^:]+?)\s*(?::\s*(.*))?$",
-                        re.IGNORECASE)
+NAMED_EDGE = re.compile(
+    r"\s*[-*\d.)]*\s*now\s+(.+?)\s*(?:->|→|=>)\s*next\s+([^:]+?)\s*(?::\s*(.*))?$",
+    re.IGNORECASE,
+)
 ID_EDGE = re.compile(r"\s*[-*]?\s*([nc]\d+)\s*,\s*([nc]\d+)\s*(?::\s*(.*))?$")
 
 
@@ -196,7 +198,7 @@ def plot(dbn: dict, path: Path) -> None:
     for c, label in dbn["next"].items():
         ax.text(1, pos[c][1], f"  {label}", ha="left", va="center", color=color[c],
                 weight="bold")
-    ax.scatter(*zip(*pos.values()), s=30, color="black", zorder=3)
+    ax.scatter(*zip(*pos.values(), strict=True), s=30, color="black", zorder=3)
     ax.text(0, rows + 1, "t", ha="center", weight="bold")
     ax.text(1, rows + 1, "t+1", ha="center", weight="bold")
     ax.set_title(f"DBN for {dbn['operator']}")
