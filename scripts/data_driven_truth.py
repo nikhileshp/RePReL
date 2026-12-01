@@ -7,7 +7,10 @@ For each domain, operator and failure setting it prints two derivations: over th
 can contain (instances whose precondition holds), and over every instance in every state.
 The second shows parents that cannot vary in scope.
 
-    uv run python scripts/data_driven_truth.py [--out results/data_driven/e0/truth]
+    uv run python scripts/data_driven_truth.py [--out results/data_driven/e0/truth] \
+        [--on-cell any|required] [--only LABEL ...]
+
+``--on-cell`` selects the definition of ``others:on_agent_cell`` (default: the E0 one).
 """
 
 from __future__ import annotations
@@ -59,10 +62,12 @@ def as_data(truth: Truth) -> dict[str, Any]:
 
 
 @traced
-def run(out: Path) -> dict[str, Any]:
+def run(out: Path, on_cell: str = "any", only: tuple[str, ...] = ()) -> dict[str, Any]:
     """Derive and print every truth table; write them to ``out/truth.json``."""
     result: dict[str, Any] = {}
     for label, domain, planner, hints, draws in settings():
+        if only and label not in only:
+            continue
         states = list(make_adapter(domain).enumerate_states())  # type: ignore[attr-defined]
         node_sets = build_node_sets(domain, planner.operator_specs)
         for spec in planner.operator_specs:
@@ -70,7 +75,8 @@ def run(out: Path) -> dict[str, Any]:
                 semantics = SubtaskSemantics(
                     reward="intrinsic", step_cost=STEP_COST, fail_on_precondition_break=failing
                 )
-                lifter = Lifter(domain, spec, node_sets[spec.name], semantics, hints)
+                nodes = node_sets[spec.name]
+                lifter = Lifter(domain, spec, nodes, semantics, hints, on_cell=on_cell)
                 for in_scope in (True, False):
                     truth = derive_truth(domain, lifter, states, in_scope=in_scope, draws=draws)
                     key = f"{label}/{spec.name}/fail={failing}/{'in_scope' if in_scope else 'all'}"
@@ -99,9 +105,11 @@ def main(argv: list[str] | None = None) -> int:
     """Parse the command line and run inside a run log."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default="results/data_driven/e0/truth")
+    parser.add_argument("--on-cell", default="any", choices=("any", "required"))
+    parser.add_argument("--only", nargs="*", default=[], help="domain labels to derive")
     args = parser.parse_args(argv)
     with run_log("data_driven_truth", args.out, argv):
-        run(Path(args.out))
+        run(Path(args.out), args.on_cell, tuple(args.only))
     return 0
 
 

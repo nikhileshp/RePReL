@@ -10,7 +10,11 @@ table. Noisy: the true parents (false-alarm rate of the three tests) and ``locke
 removed (detection, the blame loop, and the association of the other columns with it).
 
     uv run python scripts/data_driven_e0b.py [--out results/data_driven/e0b] [--workers 10] \
-        [--seeds 10] [--noisy-seeds 200] [--sizes 100 300 1000 3000 10000] [--hours 2.0]
+        [--seeds 10] [--noisy-seeds 200] [--sizes 100 300 1000 3000 10000] [--hours 2.0] \
+        [--on-cell any|required] [--only LABEL ...]
+
+``--on-cell`` selects the definition of ``others:on_agent_cell`` (default: the one E0 and E0b
+ran with); the answer key in ``<out>/truth`` must have been derived with the same rule.
 
 Writes ``<out>/raw/<domain>.json``, ``<out>/meta.json`` and ``<out>/logs/``. Tables are made
 by ``scripts/summarise_data_driven_e0b.py``. Exit code 2 when the time limit stopped the run.
@@ -47,7 +51,7 @@ MAX_EXAMPLES = 2
 # The removed parent of the stochastic domain.
 LOCKED = "locked(S)"
 
-Task = tuple[str, int, int, int, bool, dict[str, Any], dict[str, Any]]
+Task = tuple[str, int, int, int, bool, dict[str, Any], dict[str, Any], str]
 
 
 def report_data(report: MixedReport, table: Table, examples: bool) -> dict[str, Any]:
@@ -153,7 +157,7 @@ def association(table: Table, rng: np.random.Generator) -> dict[str, Any]:
 
 def run_task(task: Task) -> list[dict[str, Any]]:
     """One log (domain, size, seed): every operator, failure setting and candidate."""
-    label, size_index, n, seed, only_true, old_truths, new_truths = task
+    label, size_index, n, seed, only_true, old_truths, new_truths, on_cell = task
     domain, planner, hints = build(label)
     # The same generator seeds as E0, so the log is the E0 log.
     seeds = [seed, LABELS.index(label), size_index]
@@ -166,7 +170,8 @@ def run_task(task: Task) -> list[dict[str, Any]]:
             semantics = SubtaskSemantics(
                 reward="intrinsic", step_cost=STEP_COST, fail_on_precondition_break=failing
             )
-            lifter = Lifter(domain, spec, node_sets[spec.name], semantics, hints)
+            nodes = node_sets[spec.name]
+            lifter = Lifter(domain, spec, nodes, semantics, hints, on_cell=on_cell)
             table = Table(lifter.columns, lifter.rows(steps))
             key = f"{label}/{spec.name}/fail={failing}/in_scope"
             new, old = new_truths[key], old_truths[key]
@@ -237,7 +242,9 @@ def run(out: Path, args: argparse.Namespace) -> int:
             # Size indices are those of E0, so a subset of sizes still gives the E0 logs.
             if n in args.sizes:
                 for seed in range(count):
-                    tasks.append((label, size_index, n, seed, seed >= args.seeds, old, new))
+                    tasks.append(
+                        (label, size_index, n, seed, seed >= args.seeds, old, new, args.on_cell)
+                    )
     tasks.sort(key=lambda t: -t[2])
     note(f"{len(tasks)} tasks, {args.workers} workers, limit {args.hours} h")
     started = time.monotonic()
@@ -276,7 +283,7 @@ def run(out: Path, args: argparse.Namespace) -> int:
         "log_seed": "numpy default_rng([seed, domain index, size index]) (as E0)",
         "test_seed": "numpy default_rng([seed, domain index, size index, failure, 2])",
         "wall_seconds": round(time.monotonic() - started, 1),
-        "stopped_by_time_limit": stopped, "tasks": len(tasks),
+        "stopped_by_time_limit": stopped, "tasks": len(tasks), "on_cell": args.on_cell,
     }  # fmt: skip
     (out / "meta.json").write_text(json.dumps(meta, indent=2))
     return 2 if stopped else 0
@@ -293,6 +300,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sizes", type=int, nargs="*", default=[100, 300, 1000, 3000, 10000])
     parser.add_argument("--only", nargs="*", default=[], help="domain labels to run")
     parser.add_argument("--hours", type=float, default=2.0)
+    parser.add_argument("--on-cell", default="any", choices=("any", "required"))
     args = parser.parse_args(argv)
     with run_log("data_driven_e0b", args.out, argv):
         return run(Path(args.out), args)
