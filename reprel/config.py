@@ -10,7 +10,7 @@ from typing import Any
 
 import yaml
 
-CONDITIONS = ("flat", "reprel_none", "reprel_dfoci", "trl", "hrl")
+CONDITIONS = ("flat", "reprel_none", "reprel_dfoci", "reprel_dbn", "trl", "hrl")
 TOP_KEYS = {
     "name",
     "condition",

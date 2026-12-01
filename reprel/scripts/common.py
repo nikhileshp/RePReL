@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
 import reprel.domains  # noqa: F401  (registers domains)
-from reprel.abstraction import make_abstraction
+from reprel.abstraction import Abstraction, NodeAbstraction, load_dbn, make_abstraction
+from reprel.abstraction.nodes import build_node_sets
 from reprel.agents import (
     AgentPool,
     ConstantSchedule,
@@ -53,6 +55,26 @@ def build_pool(cfg: RunConfig, domain: Domain) -> AgentPool:
     return AgentPool(lambda: QLearningAgent(domain.n_actions, cfg.agent.alpha, cfg.agent.gamma))
 
 
+def build_dbn_abstraction(cfg: RunConfig, domain: Domain, planner: Planner) -> NodeAbstraction:
+    """Abstraction from one DBN file per operator: ``<path>/<operator>.json``.
+
+    ``abstraction`` config keys: ``path`` (required), ``max_depth``, ``other_names``,
+    ``aliases`` (other spellings of node names -> canonical names).
+    """
+    params = cfg.abstraction.params
+    if "path" not in params:
+        raise ValueError("condition reprel_dbn needs abstraction.path, a folder of DBN files")
+    node_sets = build_node_sets(domain, planner.operator_specs)
+    kept: dict[str, frozenset[str]] = {}
+    for operator, nodes in node_sets.items():
+        file = Path(params["path"]) / f"{operator}.json"
+        if not file.exists():
+            raise FileNotFoundError(f"no DBN for operator {operator!r}: expected {file}")
+        dbn = load_dbn(file, nodes, aliases=params.get("aliases"))
+        kept[operator] = dbn.kept(params.get("max_depth"))
+    return NodeAbstraction(kept, node_sets, other_names=params.get("other_names", "kept"))
+
+
 def build_runner(
     cfg: RunConfig, domain: Domain, pool: AgentPool | None = None, planner: Planner | None = None
 ) -> tuple[EpisodeRunner, AgentPool]:
@@ -77,9 +99,12 @@ def build_runner(
             domain, options, pool, meta_alpha=cfg.agent.alpha, gamma=cfg.agent.gamma
         ), pool
     planner = planner or build_planner(cfg)
+    abstraction: Abstraction
     if cfg.condition == "reprel_none":
         none_params = {k: v for k, v in cfg.abstraction.params.items() if k == "include_binding"}
         abstraction = make_abstraction("none", **none_params)
+    elif cfg.condition == "reprel_dbn":
+        abstraction = build_dbn_abstraction(cfg, domain, planner)
     else:
         params = {"spec": cfg.domain.name, **cfg.abstraction.params}
         abstraction = make_abstraction("dfoci", signature=domain.predicates, **params)

@@ -162,11 +162,9 @@ TURN_ON = OperatorSpec(
 class SwitchesPlanner(Planner):
     """Turn on the switches that are off, in index order."""
 
-    operators: tuple[OperatorSpec, ...] = (TURN_ON,)
-
     def __init__(self, terminal_reward: float = 10.0) -> None:
         self.spec = replace(TURN_ON, terminal_reward=terminal_reward)
-        self.operators = (self.spec,)
+        self.operator_specs = (self.spec,)
 
     def plan(self, state: State, goal: Goal) -> list[OperatorInstance]:
         off = sorted(
@@ -316,7 +314,7 @@ class GrabberPlanner(Planner):
     def __init__(self, terminal_reward: float = 10.0) -> None:
         self.get = replace(GET, terminal_reward=terminal_reward)
         self.put = replace(PUT, terminal_reward=terminal_reward)
-        self.operators: tuple[OperatorSpec, ...] = (self.get, self.put)
+        self.operator_specs = (self.get, self.put)
 
     def plan(self, state: State, goal: Goal) -> list[OperatorInstance]:
         plan: list[OperatorInstance] = []

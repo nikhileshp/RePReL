@@ -66,6 +66,7 @@ class TaxiDomain(Domain):
         "wall": ("location", "dir"),
     }
     actions: ClassVar[tuple[Action, ...]] = ("north", "south", "west", "east", "pickup", "dropoff")
+    static_predicates: ClassVar[frozenset[str]] = frozenset({"wall"})
 
     def __init__(self, config: TaxiConfig | None = None, **overrides: Any) -> None:
         self.cfg = replace(config or TaxiConfig(), **overrides)
