@@ -101,3 +101,8 @@ def test_core_file_is_domain_free(path: Path) -> None:
     if not path.exists():
         pytest.skip("not written yet")
     assert violations(path.read_text()) == []
+
+
+def test_every_listed_core_file_exists() -> None:
+    missing = [f for f in CORE_FILES if not (ROOT / f).exists()]
+    assert missing == []
