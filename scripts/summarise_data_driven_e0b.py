@@ -246,7 +246,8 @@ class Summary:
                 )
                 line = [domain, operator, onoff(failure), f"`{column}`"]
                 for label, variant, minimum in (
-                    ("E0 rule", "e0", 1),
+                    ("E0 rule, any support", "e0", 0),
+                    ("E0b, any support", "e0b", 0),
                     ("E0b, support >= 1", "e0b", 1),
                     ("E0b, support >= 2", "e0b", 2),
                 ):
@@ -255,7 +256,7 @@ class Summary:
                         at = [r for r in recs if r["n"] == n]
                         hits = sum(self.detected(r, column, minimum, variant) for r in at)
                         cells.append(f"{hits}/{len(at)}")
-                        if column == "others:count" and label == "E0b, support >= 1":
+                        if column == "others:count" and label == "E0b, any support":
                             q2[n] = hits
                     (special if column == "others:count" else rows).append([*line, label, *cells])
                 for r in recs:

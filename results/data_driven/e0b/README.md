@@ -158,3 +158,76 @@ n = 300, 1,000, 3,000 and 10,000 is tabulated with the other two tests. (E0, fai
 
 The score, V*, Taxi, Office, the reachable-set statement (due before E1), a decision on which
 test to use later (taken at the stochastic Taxi experiment, from its negative control).
+
+---
+
+## 9. Results (added after the run; sections 1 to 8 above are unchanged)
+
+Run: `uv run python scripts/data_driven_e0b.py --out results/data_driven/e0b --workers 11
+--seeds 10 --noisy-seeds 200 --hours 2.0`; 1,150 logs; wall time 2,317 s; not stopped by the
+time limit. The run was started at commit `8f52b96`. `meta.json` says `2120ecc`, because the
+hash is read when the run ends and the summariser was committed in between; that commit does
+not touch the run script or the library. Tables: `tables.md`. Example: `examples.json`.
+The check "the E0 variant blames what the E0 instrument blames" held on every log.
+
+Raw records (`raw/`, ignored in git; seeds 0 to 9, Noisy true parents 0 to 199), sha256:
+
+    00f54535325a27bb09cb64cf5d831c4de1ffddadce53171af10a85c4c967c3b9  raw/grabber_distinct.json
+    a53fb482a94e1ba1511c7cd72b53b455e227323abfc6118920510154a26b7e9e  raw/grabber_shared.json
+    814c34296d8cd7c121f9438435f4d916c2103c0869c45b032501cc947233996a  raw/noisy.json
+    2aa4338106350c0fb64f2e1a0bbb3d212858b93106e847063b7b83197fa54983  raw/switches.json
+
+| Prediction | Result | Number |
+|---|---|---|
+| Q1 | held | 0 blames on `next:others:required` in 200 checks; the target is a function of its parents in every log (0 unexplained conflicts) |
+| Q2 | held | `others:count` detected in 2, 5, 10, 10, 10 of 10 runs (E0 rule on the same logs: 2, 7, 10, 8, 6) |
+| Q3 | held | the 6 wrong blames at n = 100 have 1 supporting pair each; with a minimum of two: 0 |
+| Q4, P1a | held | 0 blames and 0 unexplained conflicts on own targets in 300 checks |
+| Q4, P3 class A | held | 0 blames in 100 checks |
+| Q4, P4 | held | coverage 0 and `untested` for every constant column |
+| Q4, P5 | held | unexplained conflicts in 10 of 10 runs from n = 1,000; 0 exact blames, 0 loop blames |
+| Q5 | held | primary false-alarm rate 0.011 to 0.048 (mean over draws); no draw has its interval above 0.05 |
+| Q6, primary | held | 7 of 10 at n = 100 (thinned: 0 of 10) |
+| Q6, fallback | **failed** | 0 of 10 at n = 100 |
+| Cause, by order of Cramér's V | **failed at n = 3,000**, held at n = 10,000 | n = 3,000: `others:required` rejects 24 of 40 with V 0.082, `others:count` 20 of 40 with V 0.104 |
+
+### Things the predictions did not ask for but the tables show
+
+- **The fallback test is not sound as built.** With the true parents on Noisy its
+  false-alarm rate rises with n: 0.009, 0.053, 0.114, 0.152, 0.253. Not investigated.
+- **Change A moves the wrong blames on Switches instead of removing them.** With a summary
+  column added, the E0b rule gives 0 exact blames on summary targets, but the loop blames
+  `locked(S)` in 48 to 74 of 100 checks per target and `dusty(S)` in 12 to 16 of 100, at
+  every n (240 loop blames in all). Round 0 on these targets: `locked(S)` rejects in 46 of 60
+  tests at n = 10,000 with the primary test, 28 of 60 thinned, 47 of 60 fallback; `dusty(S)`
+  10 of 60 primary, 0 of 60 thinned. On Grabber summary targets the loop blames nothing.
+- **Change A costs detection at small n for two own parents.** `get`, failure on, n = 100:
+  `at(X,Pos)` 10 of 10 with the E0 rule, 7 of 10 with the E0b rule; `at(hand,Pos)` 10 and 9.
+  From n = 1,000 all are 10 of 10.
+- **Support.** Requiring one pair from different trajectories already drops some E0
+  detections at n = 100 (`at(hand,Pos)`, `get`, failure off: 8 to 5 of 10): those blames
+  rested on rows of one trajectory. Requiring two gives 0 or 1 of 10 at n = 100 for every
+  parent, and 10 of 10 from n = 1,000.
+- **The loop on Noisy.** It adds `locked(S)` first in 28 of 40 target-runs at n = 100 and in
+  40 of 40 from n = 300. Of 137 primary rejections of other columns, 129 stop after
+  `locked(S)` is added and 8 remain.
+- **Thinned test.** False-alarm rate 0.000 to 0.055; detection of `locked(S)` 0 of 10 at
+  n = 100 and 300, 10 of 10 from n = 1,000.
+
+### Not checked
+
+- Why the fallback test over-rejects, and why `locked(S)` and `dusty(S)` reject on the
+  Switches summary targets (a real link through the time in the episode, or rows of one
+  trajectory not being independent when the parents are not sufficient).
+- Whether a rerun gives the same raw bytes.
+- The score, V*, Taxi, Office; logs above 10,000 steps.
+- Q2, Q6 and the cause rest on 10 seeds.
+- The support number is a greedy lower bound, not the largest matching.
+
+## 10. Changes to thresholds or measures after seeing data
+
+- The first table build counted a removed parent as detected by the "E0 rule" only when the
+  blame had at least one supporting pair. That did not reproduce E0. The row was relabelled
+  and a row "any support" added for both rules. Q2 was written with no minimum support and is
+  judged that way; with a minimum of one its numbers are the same.
+- No threshold was changed.
