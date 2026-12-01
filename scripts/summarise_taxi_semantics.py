@@ -24,6 +24,9 @@ RUNS = {
     "taxi_p2_intrinsic": (ROOT / "results/taxi_semantics/metrics", "taxi_p2_intrinsic"),
     "taxi_p2_both": (ROOT / "results/taxi_semantics/metrics", "taxi_p2_both"),
     "baseline p3 (env, no failure, tR 10)": (ROOT / "results/taxi/metrics", "taxi_p3"),
+    # The baseline subtask (env reward, no failure) rerun with terminal reward 11, so that
+    # the comparison with taxi_p3_fail differs in failure termination only.
+    "taxi_p3_env_tr11": (ROOT / "results/taxi_semantics/metrics", "taxi_p3_env_tr11"),
     "taxi_p3_fail": (ROOT / "results/taxi_semantics/metrics", "taxi_p3_fail"),
     "taxi_p3_both": (ROOT / "results/taxi_semantics/metrics", "taxi_p3_both"),
 }

@@ -55,6 +55,15 @@ affects the other passenger. "Greedy policy optimal" is checked on those states 
    boarding the other passenger pays +10 and costs the subtask nothing. Acting greedily on
    the key is then not optimal for the subtask. This is a property of the subtask as RePReL
    defines it, not of the abstraction.
+   The wrong pickup is *strictly* the best action there, not tied with another
+   (`wrong_pickup_values.txt`, from `scripts/print_wrong_pickup_values.py`, terminal reward
+   10): in all 216 such (state, pickup) pairs over the two instances it beats every other
+   action, by at least 0.495. The "smallest margin 0.000" in the table is the amount by which
+   an exception action *loses* to the best action, which is zero when it is the best; it does
+   not mean a tie. In the state printed in that file, the optimal continuation of
+   `pickup(p1)` after boarding p2 is to drive p2 to its destination, drop it (+20), and only
+   then go and pick up p1: 24 steps, value 41.28. The next-best first actions (north or
+   west, into a wall) are worth 40.77 because the pickup is then taken one step later.
 3. **Failure termination removes that.** With the subtask ending as failed when another
    passenger boards, none of the 108 `away` pairs is optimal, under either reward, and the
    greedy policy on the key is optimal. The margin is 1.27 with the environment reward and
