@@ -28,7 +28,7 @@ from reprel.core.state import State
 from reprel.data_driven.exact import CachedLifter, Witness, build_table
 from reprel.data_driven.reach import check_reset_states, reachable, taxi_reset_states
 from reprel.data_driven.rows import OTHERS_COUNT, OTHERS_ON_CELL, OTHERS_REQUIRED
-from reprel.data_driven.taxi import taxi_hints
+from reprel.data_driven.taxi import OTHERS_IN_TAXI, TaxiControlLifter, taxi_hints
 from reprel.domains.taxi import TaxiDomain
 from reprel.domains.taxi_adapter import TaxiAdapter
 from reprel.domains.taxi_planning import make_taxi_planner
@@ -50,10 +50,18 @@ KEPT: dict[str, tuple[str, ...]] = {
     "hand + all three summary columns": (
         TAXI_AT, P_AT, P_IN, OTHERS_REQUIRED, OTHERS_ON_CELL, OTHERS_COUNT,
     ),
+    # A column outside the three fixed ones, for the control of the out-of-scope table.
+    "hand + others:in_taxi": (TAXI_AT, P_AT, P_IN, OTHERS_IN_TAXI),
 }  # fmt: skip
+# The episode cap of the short logs of source (a).
+SHORT_CAP = 50
 # Draws from ``reset`` used to compare the listed start states with the real ones.
 RESET_DRAWS = 400_000
 Task = tuple[int, str, bool, str]
+
+
+class ControlLifter(CachedLifter, TaxiControlLifter):
+    """The cached lifter with the extra control column."""
 
 
 def make(passengers: int) -> tuple[TaxiDomain, Any]:
@@ -116,10 +124,12 @@ def exact(task: Task) -> dict[str, Any]:
     semantics = SubtaskSemantics(
         reward=reward, step_cost=STEP_COST, fail_on_precondition_break=failing
     )
-    lifter = CachedLifter(domain, spec, nodes, semantics, taxi_hints(), on_cell=on_cell)
+    lifter = ControlLifter(domain, spec, nodes, semantics, taxi_hints(), on_cell=on_cell)
     table = build_table(domain, lifter, TaxiAdapter(domain).enumerate_states())
     reached = reachable(domain, taxi_reset_states(domain))
     from_reset = table.entries_of(lambda s: s in reached)
+    # States at most SHORT_CAP steps from a start state: what a log with that cap can visit.
+    near = table.entries_of(lambda s: reached.get(s, SHORT_CAP + 1) <= SHORT_CAP - 1)
     everything = table.in_scope | ~table.in_scope
     sets: dict[str, Any] = {}
     for name, kept in KEPT.items():
@@ -127,6 +137,7 @@ def exact(task: Task) -> dict[str, Any]:
         all_reachable = table.count(kept, everything)
         scope_reset = table.count(kept, table.in_scope & from_reset)
         all_reset = table.count(kept, from_reset)
+        scope_near = table.count(kept, table.in_scope & near)
         per_instance = {}
         for args in sorted({a for _, a in table.states}):
             mine = table.entries_of(lambda s: True) & _of_instance(table, args)
@@ -138,6 +149,8 @@ def exact(task: Task) -> dict[str, Any]:
             "violating_all_reachable": len(all_reachable.violating),
             "violating_from_reset": len(scope_reset.violating),
             "violating_all_reachable_from_reset": len(all_reset.violating),
+            "violating_within_short_cap": len(scope_near.violating),
+            "in_scope_entries_beyond_short_cap": int((table.in_scope & ~near).sum()),
             "per_instance": per_instance,
             "violating_cells": sorted(repr(c) for c in scope.violating),
             "violating_cells_all_reachable": sorted(repr(c) for c in all_reachable.violating),

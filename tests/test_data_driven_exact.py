@@ -86,3 +86,23 @@ def test_search_from_reset_reaches_only_legal_states_and_every_in_scope_one() ->
     adapter = TaxiAdapter(domain)
     assert all(adapter.is_valid(s) for s in depth)
     assert all(s in depth for s, _ in table.states)
+
+
+def test_control_column_says_whether_another_passenger_rides() -> None:
+    """``others:in_taxi`` is true exactly when a passenger other than P is in the taxi."""
+    from reprel.core.atoms import Atom
+    from reprel.data_driven.taxi import OTHERS_IN_TAXI, TaxiControlLifter
+
+    domain = TaxiDomain(num_passengers=2, layout="five", distinct_pickups=True)
+    planner = make_taxi_planner(terminal_reward=11.0)
+    spec = next(s for s in planner.operator_specs if s.name == "pickup")
+    nodes = build_node_sets(domain, planner.operator_specs)[spec.name]
+    lifter = TaxiControlLifter(domain, spec, nodes, SubtaskSemantics(), taxi_hints())
+    assert lifter.columns[-1] == OTHERS_IN_TAXI
+    state = taxi_reset_states(domain)[0]
+    p1, p2 = spec.instantiate(("p1",)), spec.instantiate(("p2",))
+    assert lifter.values(state, p1)[-1] is False
+    where = next(a for a in state.atoms_with("at") if a.args[0] == "p2")
+    riding = state.with_atoms(add=[Atom("in", ("p2", "taxi"))], remove=[where])
+    assert lifter.values(riding, p1)[-1] is True
+    assert lifter.values(riding, p2)[-1] is False
