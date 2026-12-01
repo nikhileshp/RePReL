@@ -22,6 +22,7 @@ from typing import Any
 
 from reprel.config import load_config, parse_overrides
 from reprel.execution import ExecutorConfig
+from reprel.logging.runlog import note, run_log, traced
 from reprel.verification import make_adapter
 from reprel.verification.counters import Counters
 from reprel.verification.ground import ExactSolutions, dominance_report
@@ -37,6 +38,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-states", type=int, default=2_000_000)
     parser.add_argument("--set", nargs="*", default=[], help="dotted overrides key=value")
     args = parser.parse_args(argv)
+    # Everything below runs inside a run log: script name first, then each traced function.
+    with run_log("ground_check", args.out or "outputs/ground", argv):
+        code = run(args)
+        note(f"exit code {code}")
+        return code
+
+
+@traced
+def run(args: argparse.Namespace) -> int:
+    """The script's work, given parsed arguments. Returns the process exit code."""
     try:
         cfg = load_config(args.config, parse_overrides(args.set))
         domain = build_domain(cfg)

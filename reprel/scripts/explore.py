@@ -13,6 +13,7 @@ from pathlib import Path
 from reprel.config import load_config, parse_overrides
 from reprel.execution import ExplorationCollector
 from reprel.logging import write_run_metadata
+from reprel.logging.runlog import note, run_log, traced
 from reprel.seeding import seed_everything
 
 from .common import build_domain, build_planner
@@ -24,6 +25,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--set", nargs="*", default=[])
     parser.add_argument("--out", default=None)
     args = parser.parse_args(argv)
+    # Everything below runs inside a run log: script name first, then each traced function.
+    with run_log("explore", args.out or "outputs", argv):
+        code = run(args)
+        note(f"exit code {code}")
+        return code
+
+
+@traced
+def run(args: argparse.Namespace) -> int:
+    """The script's work, given parsed arguments. Returns the process exit code."""
     cfg = load_config(args.config, parse_overrides(args.set))
     out = Path(args.out or cfg.output_dir)
     for seed in cfg.seeds:

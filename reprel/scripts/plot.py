@@ -16,6 +16,8 @@ import matplotlib
 import pandas as pd
 import yaml
 
+from reprel.logging.runlog import note, run_log, traced
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
@@ -127,6 +129,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", default="plots")
     parser.add_argument("--name", default=None, help="output file prefix")
     args = parser.parse_args(argv)
+    # Everything below runs inside a run log: script name first, then each traced function.
+    with run_log("plot", args.out, argv):
+        code = run(args)
+        note(f"exit code {code}")
+        return code
+
+
+@traced
+def run(args: argparse.Namespace) -> int:
+    """The script's work, given parsed arguments. Returns the process exit code."""
     experiments = [Path(e) for e in args.experiment]
     multi = len(experiments) > 1
     df = pd.concat(

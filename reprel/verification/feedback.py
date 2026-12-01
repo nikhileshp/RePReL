@@ -13,6 +13,7 @@ from reprel.abstraction.dbn import DBN
 from reprel.abstraction.nodes import Node, NodeSet
 from reprel.core.state import State
 from reprel.execution.subtask import SubtaskOutcome
+from reprel.logging.runlog import traced
 
 from .refine import RefineResult
 from .report import Counterexample
@@ -98,6 +99,7 @@ def _variable_notes(nodes: NodeSet) -> str:
     return "\n".join(lines)
 
 
+@traced
 def render_prompt(nodes: NodeSet, text: PromptText) -> str:
     """The first prompt for one operator: rules, operator, the generated nodes, the task."""
     operator = f"{nodes.operator}({','.join(nodes.roles)})"
@@ -183,6 +185,7 @@ def render_counterexample(
     return "\n".join(lines) + "\n"
 
 
+@traced
 def render_round_prompt(
     base_prompt: str, dbn: DBN, shown: Sequence[Counterexample], *, hint: str
 ) -> str:

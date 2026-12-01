@@ -28,6 +28,7 @@ import numpy as np
 from reprel.core.atoms import Atom
 from reprel.core.domain import Domain
 from reprel.core.state import State
+from reprel.logging.runlog import traced
 from reprel.planning.operators import OperatorSpec
 
 KIND_ORDER = ("global", "role", "other")
@@ -254,6 +255,7 @@ def sample_states(domain: Domain, rng: np.random.Generator, n: int = 200) -> lis
     return states
 
 
+@traced
 def build_node_sets(
     domain: Domain,
     operators: Iterable[OperatorSpec],

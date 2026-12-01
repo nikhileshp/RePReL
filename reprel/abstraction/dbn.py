@@ -12,6 +12,8 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from reprel.logging.runlog import traced
+
 from .nodes import REWARD, TERMINATED, NodeSet, normalise
 
 
@@ -110,6 +112,7 @@ def make_dbn(
     return DBN(nodes, {name: frozenset(ps) for name, ps in result.items()})
 
 
+@traced
 def load_dbn(
     path: str | Path, nodes: NodeSet, *, aliases: Mapping[str, str] | None = None
 ) -> DBN:
@@ -138,6 +141,7 @@ def _heading(line: str) -> str:
     return line.translate(_INVISIBLE).strip().strip("#*: ").strip().upper()
 
 
+@traced
 def parse_edges(
     text: str, nodes: NodeSet, *, aliases: Mapping[str, str] | None = None
 ) -> DBN:

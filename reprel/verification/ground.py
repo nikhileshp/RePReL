@@ -19,6 +19,7 @@ from reprel.abstraction.abstraction import Abstraction
 from reprel.core.domain import Action, Domain
 from reprel.core.state import State
 from reprel.execution.subtask import SubtaskSemantics, subtask_step
+from reprel.logging.runlog import traced
 from reprel.planning.operators import OperatorInstance, OperatorSpec
 
 from .adapter import DomainAdapter, is_enumerable
@@ -75,6 +76,7 @@ class GroundSolution:
         return values
 
 
+@traced
 def solve_subtask(
     domain: Domain,
     op: OperatorInstance,
@@ -217,6 +219,7 @@ class DominanceReport:
         return dict(self.__dict__)
 
 
+@traced
 def dominance_report(
     solution: GroundSolution, abstraction: Abstraction, gamma: float
 ) -> DominanceReport:
@@ -356,6 +359,7 @@ class ExactSolutions:
         self._solutions: dict[tuple[str, tuple[str, ...]], GroundSolution] = {}
         self._specs = {spec.name: spec for spec in specs}
 
+    @traced
     def solution(self, op: OperatorInstance) -> GroundSolution:
         if op.key not in self._solutions:
             signature = self.domain.predicates

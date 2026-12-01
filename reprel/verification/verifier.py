@@ -23,6 +23,7 @@ from reprel.execution.subtask import (
     SubtaskSemantics,
     subtask_step,
 )
+from reprel.logging.runlog import traced
 from reprel.planning.operators import OperatorInstance, OperatorSpec
 from reprel.planning.planner import Planner
 
@@ -117,6 +118,7 @@ class Verifier:
         assert self._bases is not None
         return self._bases.get(operator, [])
 
+    @traced
     def _prepare(self) -> None:
         rng = np.random.default_rng(self.seed)
         explored = explored_states(
@@ -158,6 +160,7 @@ class Verifier:
         return is_exception(spec.instantiate(cx.args), cx)
 
     # ------------------------------------------------------------------ verification
+    @traced
     def verify(
         self,
         spec: OperatorSpec,

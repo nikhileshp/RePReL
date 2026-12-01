@@ -22,6 +22,7 @@ from typing import Any
 from reprel.config import RunConfig, load_config, parse_overrides
 from reprel.execution import TrainingPoint, train
 from reprel.logging import MetricsLogger, TransitionLogger, write_run_metadata
+from reprel.logging.runlog import note, run_log, traced
 from reprel.seeding import seed_everything
 
 from .common import build_domain, build_runner, build_schedule
@@ -41,6 +42,7 @@ def validate(cfg: RunConfig) -> None:
     build_runner(cfg, build_domain(cfg))
 
 
+@traced
 def run_seed(cfg: RunConfig, seed: int, out_root: Path, overwrite: bool = False) -> Path:
     run_dir = out_root / cfg.name / cfg.condition / f"seed_{seed}"
     if (run_dir / "metrics.csv").exists() and not overwrite:
@@ -109,8 +111,11 @@ def run_seed(cfg: RunConfig, seed: int, out_root: Path, overwrite: bool = False)
 
 def _worker(args: tuple[RunConfig, int, str, bool]) -> tuple[int, str | None]:
     cfg, seed, out, overwrite = args
+    # Each seed writes its own log inside its run folder (seeds may run in separate processes).
+    run_dir = Path(out) / cfg.name / cfg.condition / f"seed_{seed}"
     try:
-        run_seed(cfg, seed, Path(out), overwrite)
+        with run_log("run", run_dir, [f"--seed={seed}", f"--config-name={cfg.name}"]):
+            run_seed(cfg, seed, Path(out), overwrite)
         return seed, None
     except Exception:  # noqa: BLE001 - reported to the parent, which exits non-zero
         return seed, traceback.format_exc()
@@ -125,6 +130,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--workers", type=int, default=1, help="parallel seeds")
     parser.add_argument("--overwrite", action="store_true", help="redo runs that have results")
     args = parser.parse_args(argv)
+    # Everything below runs inside a run log: script name first, then each traced function.
+    with run_log("run", args.out or "outputs", argv):
+        code = run(args)
+        note(f"exit code {code}")
+        return code
+
+
+@traced
+def run(args: argparse.Namespace) -> int:
+    """The script's work, given parsed arguments. Returns the process exit code."""
     cfg = load_config(args.config, parse_overrides(args.set))
     out = Path(args.out or cfg.output_dir)
     seeds = [args.seed] if args.seed is not None else list(cfg.seeds)

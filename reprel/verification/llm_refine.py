@@ -15,6 +15,7 @@ from typing import Any
 from reprel.abstraction.dbn import DBN, DBNError, make_dbn, parse_edges
 from reprel.abstraction.node_abstraction import NodeAbstraction
 from reprel.abstraction.nodes import NodeSet
+from reprel.logging.runlog import traced
 from reprel.planning.operators import OperatorSpec
 
 from .bank import CounterexampleBank
@@ -122,6 +123,7 @@ class _Caller:
         self.calls = self.prompt_chars = self.response_chars = 0
         self.last_prompt = self.last_response = ""
 
+    @traced
     def _send(self, prompt: str) -> str:
         response = self.reviser.revise(prompt)
         self.calls += 1
@@ -142,6 +144,7 @@ class _Caller:
             return None
 
 
+@traced
 def llm_refine(
     verifier: Verifier,
     spec: OperatorSpec,

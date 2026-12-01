@@ -26,6 +26,7 @@ from reprel.execution import (
     RePReLExecutor,
     TRLExecutor,
 )
+from reprel.logging.runlog import traced
 from reprel.planning.operators import OperatorSpec
 from reprel.planning.planner import Planner
 from reprel.planning.registry import PLANNERS, make_planner
@@ -37,11 +38,13 @@ from reprel.verification.reviser import EndpointConfig, EndpointReviser, Transcr
 from reprel.verification.verifier import Verifier
 
 
+@traced
 def build_domain(cfg: RunConfig, overrides: Mapping[str, Any] | None = None) -> Domain:
     params = {**cfg.domain.params, **(overrides or {})}
     return make_domain(cfg.domain.name, **params)
 
 
+@traced
 def build_planner(cfg: RunConfig) -> Planner:
     if cfg.domain.name == "taxi":
         from reprel.domains.taxi_planning import make_taxi_planner
@@ -65,6 +68,7 @@ def build_pool(cfg: RunConfig, domain: Domain) -> AgentPool:
     return AgentPool(lambda: QLearningAgent(domain.n_actions, cfg.agent.alpha, cfg.agent.gamma))
 
 
+@traced
 def build_dbn_abstraction(cfg: RunConfig, domain: Domain, planner: Planner) -> NodeAbstraction:
     """Abstraction from one DBN file per operator: ``<path>/<operator>.json``.
 
@@ -85,6 +89,7 @@ def build_dbn_abstraction(cfg: RunConfig, domain: Domain, planner: Planner) -> N
     return NodeAbstraction(kept, node_sets, other_names=params.get("other_names", "kept"))
 
 
+@traced
 def build_abstraction(cfg: RunConfig, domain: Domain, planner: Planner) -> Abstraction:
     """The abstraction of a RePReL condition: full state, D-FOCI, or kept nodes from DBNs."""
     if cfg.condition == "reprel_none":
@@ -96,6 +101,7 @@ def build_abstraction(cfg: RunConfig, domain: Domain, planner: Planner) -> Abstr
     return make_abstraction("dfoci", signature=domain.predicates, **params)
 
 
+@traced
 def build_verifier(
     cfg: RunConfig, domain: Domain, planner: Planner, *, seed: int | None = None
 ) -> Verifier:
@@ -125,6 +131,7 @@ def find_operator(planner: Planner, name: str) -> OperatorSpec:
     raise KeyError(f"unknown operator {name!r}; valid: {valid}")
 
 
+@traced
 def build_policy(mode: str, verifier: Verifier, cfg: RunConfig) -> ExceptionPolicy:
     """Exception policy by name. ``dominated`` solves the subtasks exactly, which needs a
     domain whose adapter can enumerate states."""
@@ -141,6 +148,7 @@ def build_policy(mode: str, verifier: Verifier, cfg: RunConfig) -> ExceptionPoli
     return ExceptionPolicy("dominated", solutions.dominated)
 
 
+@traced
 def build_reviser(cfg: RunConfig, kind: str, directory: str | Path) -> TranscriptReviser:
     """The LLM call for a run: ``endpoint`` (the ``llm`` block) or ``file`` (manual).
 
@@ -165,6 +173,7 @@ def build_reviser(cfg: RunConfig, kind: str, directory: str | Path) -> Transcrip
     return TranscriptReviser(directory, EndpointReviser(endpoint))
 
 
+@traced
 def load_prompt_text(cfg: RunConfig, operator: str) -> PromptText:
     """Hand-written prompt text of ``operator`` from ``llm.prompt_dir``.
 
@@ -186,6 +195,7 @@ def load_prompt_text(cfg: RunConfig, operator: str) -> PromptText:
     return PromptText(texts["rules"], texts["operator"], texts.get("predicates", ""))
 
 
+@traced
 def build_runner(
     cfg: RunConfig, domain: Domain, pool: AgentPool | None = None, planner: Planner | None = None
 ) -> tuple[EpisodeRunner, AgentPool]:

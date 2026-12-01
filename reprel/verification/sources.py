@@ -8,12 +8,14 @@ import numpy as np
 
 from reprel.core.domain import Action, Domain
 from reprel.core.state import State
+from reprel.logging.runlog import traced
 from reprel.planning.operators import OperatorInstance
 from reprel.planning.planner import Planner, PlanningFailure
 
 from .counters import Counters
 
 
+@traced
 def explored_states(
     domain: Domain,
     planner: Planner,

@@ -19,6 +19,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
+from reprel.logging.runlog import traced
+
 RETRYABLE = (408, 409, 429, 500, 502, 503, 504)
 
 
@@ -67,6 +69,7 @@ class EndpointReviser:
         """Settings to store beside a transcript (no secret is among them)."""
         return asdict(self.cfg)
 
+    @traced
     def revise(self, prompt: str) -> str:
         cfg = self.cfg
         headers = {"Content-Type": "application/json"}
@@ -145,6 +148,7 @@ class TranscriptReviser:
         if callable(describe):
             (self.directory / "endpoint.json").write_text(json.dumps(describe(), indent=2))
 
+    @traced
     def revise(self, prompt: str) -> str:
         folder = self.directory / f"call_{self.calls:03d}"
         self.calls += 1

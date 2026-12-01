@@ -17,6 +17,7 @@ import numpy as np
 from reprel.abstraction.abstraction import Abstraction
 from reprel.abstraction.node_abstraction import NodeAbstraction
 from reprel.core.state import State
+from reprel.logging.runlog import traced
 from reprel.planning.operators import OperatorInstance, OperatorSpec
 
 from .counters import Counters
@@ -114,6 +115,7 @@ def partitions_agree(
     return len(groupings) <= 1
 
 
+@traced
 def refine(
     verifier: Verifier,
     spec: OperatorSpec,

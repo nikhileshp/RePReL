@@ -20,6 +20,7 @@ import yaml
 
 from reprel.abstraction import load_dbn
 from reprel.config import load_config, parse_overrides
+from reprel.logging.runlog import note, run_log, traced
 from reprel.verification.feedback import render_feedback
 from reprel.verification.refine import refine
 
@@ -36,6 +37,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", default=None)
     parser.add_argument("--set", nargs="*", default=[], help="dotted overrides key=value")
     args = parser.parse_args(argv)
+    # Everything below runs inside a run log: script name first, then each traced function.
+    with run_log("refine", args.out or "outputs/refine", argv):
+        code = run(args)
+        note(f"exit code {code}")
+        return code
+
+
+@traced
+def run(args: argparse.Namespace) -> int:
+    """The script's work, given parsed arguments. Returns the process exit code."""
     try:
         cfg = load_config(args.config, parse_overrides(args.set))
         domain = build_domain(cfg)
