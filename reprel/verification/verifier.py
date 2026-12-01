@@ -29,6 +29,7 @@ from reprel.planning.planner import Planner
 from .adapter import DomainAdapter
 from .attribution import attribute
 from .counters import Counters
+from .exceptions import is_exception
 from .perturb import Perturbation, Perturber, groundings, perturber_for, transplant
 from .report import (
     NEVER_CONTRASTED,
@@ -143,8 +144,18 @@ class Verifier:
 
     # ------------------------------------------------------------------ hooks
     def classify(self, cx: Counterexample) -> bool:
-        """Whether ``cx`` is in the exception set. Overridden once exceptions are defined."""
-        return False
+        """Whether ``cx`` is in the exception set.
+
+        Two conditions: the two sides differ in their effect on other objects (see
+        :func:`reprel.verification.exceptions.is_exception`), and every responsible node is
+        about other objects. The second keeps a missing fact about the operator's own object
+        ordinary even when, as a consequence, the action lands on another object on one side.
+        """
+        nodes = {n.name: n for n in self.node_sets[cx.operator].state_nodes()}
+        if any(nodes[name].kind != "other" for name in cx.responsible):
+            return False
+        spec = next(s for s in self.planner.operator_specs if s.name == cx.operator)
+        return is_exception(spec.instantiate(cx.args), cx)
 
     # ------------------------------------------------------------------ verification
     def verify(
