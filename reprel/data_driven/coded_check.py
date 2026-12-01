@@ -136,7 +136,7 @@ def _pair_support(sides: Sequence[set[int]]) -> int:
 def cell_conflicts(view: View, kept: Sequence[str], operator: str) -> dict[str, Any]:
     """Cells of ``kept`` with two outcomes among the rows of ``view`` (see the module text).
 
-    Returns the number of cells seen, and per conflicting cell: its name, the rows per
+    Returns the number of cells seen, the rows per cell and outcome, and per conflicting cell: its name, the rows per
     outcome, the step of the first conflict, the step at which support reached two (or
     ``None``), the final support and two ground rows.
     """
@@ -190,12 +190,15 @@ def cell_conflicts(view: View, kept: Sequence[str], operator: str) -> dict[str, 
                 for _, r in shown
             ],
         }
-    # Rows per cell, for the cells a caller asks about later (rows in V* cells).
-    seen, rows_per = np.unique(cell, return_counts=True)
-    per_cell = {
-        repr((keys[int(c) // n_actions], view.table.actions[int(c) % n_actions])): int(n)
-        for c, n in zip(seen, rows_per, strict=True)
-    }
+    # Rows per cell and outcome (the stored counts): cell -> rows of each outcome, largest
+    # first.
+    both, rows_per = np.unique(np.stack([cell, out]), axis=1, return_counts=True)
+    per_cell: dict[str, list[int]] = {}
+    for c, n in zip(both[0].tolist(), rows_per.tolist(), strict=True):
+        name = repr((keys[c // n_actions], view.table.actions[c % n_actions]))
+        per_cell.setdefault(name, []).append(n)
+    for counts_of_cell in per_cell.values():
+        counts_of_cell.sort(reverse=True)
     return {
         "cells": len(cells), "rows": len(cell), "conflicts": conflicts, "rows_per_cell": per_cell
     }  # fmt: skip
