@@ -137,3 +137,44 @@ records (`raw/`, ignored in git), sha256:
 ## 8. Changes to thresholds or measures after seeing data
 
 None.
+
+## 9. The differing verdicts by target (added on review; existing records only, nothing run)
+
+`scripts/classify_data_driven_e0c.py --reference <old-rule rerun>`; table: `by_target.md`.
+Expected before looking: shared `get`, none on own targets; `put`, only the change of
+`others:on_agent_cell` from varying to constant.
+
+| setting | checks that differ on an own target | on a summary target |
+|---|---|---|
+| distinct `get` | 0 | 0 |
+| distinct `put` | 170 | 0 |
+| shared `get` | **1** | 496 |
+| shared `put` | 176 | 0 |
+
+- **`put`: as expected.** Every own-target difference is of one of two kinds. (a) The coverage
+  of `others:on_agent_cell` itself goes to 0 (828 and 856 target entries). (b) Exact blames
+  that become equal once `others:on_agent_cell` is taken out of the old blames (192 and 208):
+  an old joint blame that included the column is now a joint blame without it, or a blame of
+  the one column left. Support and group counts were not compared for kind (b), because pairs
+  that differed only in the dropped column no longer count.
+- **Shared `get`: one check is not as expected.** Failure on, n = 100, seed 7, candidate
+  "`others:on_agent_cell` removed", `E0b` rule, targets reward and done. Under the old rule
+  the loop added `others:on_agent_cell` for done and nothing for reward; under the new rule
+  it added it for reward and nothing for done. The data of the two targets are the same under
+  both rules in what the record shows: 208 rows, 2 trajectories, 1 unexplained profile each,
+  the same strength for every column (0.02265 for `others:on_agent_cell`). What differs is
+  the permutation draws: the five p-values of the column are 0.048 to 0.058 (reward) and
+  0.037 to 0.059 (done) under the old rule, 0.043 to 0.056 and 0.044 to 0.062 under the new
+  one, so the median falls on the other side of 0.05. The test generator is shared by all
+  checks of a log, and an earlier check drew a different number of values under the new rule.
+  This is a 100-step log, below the 1,000 steps from which a decision is taken (E0b decision
+  5). **Stopped here for review, as instructed.**
+- All other differences of shared `get` (496 checks) are on the summary target
+  `next:others:on_agent_cell`.
+
+## 10. This machine (for the note on raw checksums in section 7)
+
+Python 3.12.13 (uv 0.11.2), numpy 2.5.3 (SIMD extensions found: X86_V3, X86_V4, AVX512_ICL),
+pandas 3.0.6, pyarrow 25.0.1, pyyaml 6.0.3; Linux 6.19.0 x86_64, glibc 2.41; AMD Ryzen AI
+Max+ 395, 32 logical cores. The versions of the first machine are not recorded in the
+repository. On this machine the E0b tables are reproduced and the raw checksums are not.
