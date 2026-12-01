@@ -17,10 +17,15 @@ NO_GROUNDINGS, NEVER_CONTRASTED = "no_groundings", "never_contrasted"
 # Statuses that allow a pass: the node was tested on enough pairs, or it cannot vary at all.
 # ``under_sampled`` and ``never_contrasted`` mean too little evidence, and block a pass.
 SUFFICIENT = (COVERED, FIXED, NO_GROUNDINGS)
+# Real attempts to vary a node, all failing, needed before it is called fixed.
+MIN_FIXED_ATTEMPTS = 30
 
 
 def upper_bound(clean_pairs: int, confidence: float = 0.95) -> float:
     """One-sided upper bound on a violation rate after ``clean_pairs`` pairs with none found.
+
+    The formula treats the pairs as independent draws. They are not quite: several pairs
+    share a base state. Read the bound as a guide to how much was tested, per sampled pair.
 
     With no clean pair nothing is known and the bound is 1. The value is about ``3 / n`` at
     95% confidence, and holds for states drawn the way the verifier draws them.
@@ -35,25 +40,27 @@ def upper_bound(clean_pairs: int, confidence: float = 0.95) -> float:
 
 
 def coverage_status(
-    has_groundings: bool, attempts: int, in_scope: int, contrasted: int, bound: float,
-    max_violation_rate: float,
+    has_groundings: bool, can_change: bool, attempts: int, in_scope: int, contrasted: int,
+    bound: float, max_violation_rate: float, min_attempts: int = MIN_FIXED_ATTEMPTS,
 ) -> str:  # fmt: skip
     """Coverage of one hidden node.
 
-    ``no_groundings``: no object fits the node. ``fixed``: every attempt to vary it gave an
-    illegal or out-of-scope state, so it is constant where the operator runs.
-    ``never_contrasted``: it could vary but no tested pair differed in it.
-    ``under_sampled``: tested and clean, on too few pairs for the bound. ``covered``:
-    otherwise.
+    ``no_groundings``: no object fits the node. ``fixed``: it is constant where the operator
+    runs, either because the domain's ranges allow it no other value (``can_change`` false)
+    or because at least ``min_attempts`` real attempts to vary it all gave an illegal or
+    out-of-scope state. ``never_contrasted``: no tested pair differed in it, and there is
+    not enough evidence to call it fixed. ``under_sampled``: tested, on too few clean pairs
+    for the bound. ``covered``: otherwise.
     """
     # The order of the checks matters: each one assumes the earlier ones did not apply.
     # No object fits the node at this problem size, so it cannot be tested (and says
     # nothing about larger problems).
     if not has_groundings:
         return NO_GROUNDINGS
-    # The perturber tried to vary the node, and not one legal state within the operator's
-    # precondition differed in it: treated as constant there.
-    if in_scope == 0 and attempts > 0:
+    # No legal state within the operator's precondition differed in the node. It is called
+    # constant there if the domain's ranges say so, or after enough real attempts; a
+    # handful of failed attempts is not evidence and falls through to "never contrasted".
+    if in_scope == 0 and (not can_change or attempts >= min_attempts):
         return FIXED
     # Legal, in-scope states that differ in the node exist (or it was never tried), but no
     # same-key pair differing in it was tested: no evidence either way.
@@ -173,6 +180,8 @@ class OperatorReport:
     # Per hidden node: tested pairs that differed in it, the upper bound on its violation
     # rate, and its coverage status.
     contrasted: Mapping[str, int]
+    # Of those, pairs that showed no ordinary violation at all: the evidence for the bound.
+    clean_pairs: Mapping[str, int]
     bound: Mapping[str, float]
     coverage: Mapping[str, str]
     # Number of counterexamples per set of responsible nodes.
@@ -224,6 +233,7 @@ class OperatorReport:
             "violations": self.violations,
             "exception_violations": self.exception_violations,
             "contrasted": dict(self.contrasted),
+            "clean_pairs": dict(self.clean_pairs),
             "bound": dict(self.bound),
             "coverage": dict(self.coverage),
             "blame": {" & ".join(k): v for k, v in self.blame.items()},

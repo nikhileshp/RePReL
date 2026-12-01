@@ -132,13 +132,21 @@ def run(args: argparse.Namespace) -> int:
     # One summary line: the final kept set, how many counterexamples the policy left alone
     # (the residual), whether all pruning orders gave the same set, and what the run cost in
     # verifier calls and simulator steps.
+    # Hidden nodes that were tested too little for the pass rule, even after a focused check.
+    thin = sorted(
+        n for n, s in result.evidence.items() if s in ("under_sampled", "never_contrasted")
+    )
     print(
-        f"{spec.name}: kept {sorted(result.final)}; residual {len(result.residual)}; "
+        f"{spec.name}: {'PASSED' if result.passed else 'NOT PASSED'}; kept "
+        f"{sorted(result.final)}; unresolved {len(result.unresolved)}; left alone "
+        f"{len(result.residual)}; thin evidence {thin}; "
         f"orders agree: {result.order_invariant}; verifier calls "
         f"{result.counters.verifier_calls}, simulator steps {result.counters.simulator_steps}"
     )
     # Finishing is success even with a residual; the residual is reported, not judged here.
-    return 0
+    # 0 only when the loop's own pass rule is met; 1 says the kept set was written but is
+    # not confirmed (something unresolved, or too little evidence for some node).
+    return 0 if result.passed else 1
 
 
 # Run the command when the file is executed as ``python -m reprel.scripts.refine``.

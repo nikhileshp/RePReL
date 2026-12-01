@@ -9,7 +9,7 @@ repeat until one removes nothing, because a node can be needed only while anothe
 from __future__ import annotations
 
 from collections.abc import Hashable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
@@ -86,6 +86,15 @@ class RefineResult:
     residual: tuple[Counterexample, ...]
     counters: Counters
     report: OperatorReport
+    # Counterexamples of the final set that the policy acts on and that adding a node could
+    # fix: the loop ended although these were found (in the final checks). Empty normally.
+    unresolved: tuple[Counterexample, ...] = ()
+    # Hidden node -> how well it was tested in the end, after a focused check of every node
+    # the final report had too few pairs for.
+    evidence: Mapping[str, str] = field(default_factory=dict)
+    # The loop's verdict: nothing left to act on, and sufficient evidence for every hidden
+    # node. False means "no violation found, but not enough was tested to say more".
+    passed: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         """The result as JSON-ready data."""
@@ -102,6 +111,9 @@ class RefineResult:
             "residual": [c.to_dict() for c in self.residual],
             "counters": self.counters.to_dict(),
             "report": self.report.to_dict(),
+            "unresolved": [c.to_dict() for c in self.unresolved],
+            "evidence": dict(self.evidence),
+            "passed": self.passed,
         }
 
 
@@ -301,6 +313,12 @@ def refine(
     )
     # The different pruned sets reached; a single one means the order did not matter.
     distinct = set(final_by_order.values())
+    # The loop's own verdict on the final set: a focused check of every hidden node that the
+    # final report sampled too little, and anything still to act on that turned up.
+    final_evidence, unresolved, passed = confirm(
+        verifier, spec, make(final), final, final_report, policy
+    )
+    note(f"{spec.name}: final check passed={passed} unresolved={len(unresolved)}")
     # Total cost of the run. It can exceed the last logged step's cost: only the generation
     # order is logged step by step, and the other pruning orders are paid for as well.
     counters = verifier.counters.snapshot()
@@ -320,6 +338,9 @@ def refine(
         residual=residual,
         counters=counters,
         report=final_report,
+        unresolved=unresolved,
+        evidence=final_evidence,
+        passed=passed,
     )
 
 
@@ -342,3 +363,47 @@ def _fixable(
     key cannot separate the two states whatever is added.
     """
     return [cx for cx in counterexamples if any(name not in kept for name in cx.responsible)]
+
+
+def confirm(
+    verifier: Verifier,
+    spec: OperatorSpec,
+    abstraction: Abstraction,
+    kept: frozenset[str],
+    report: OperatorReport,
+    policy: ExceptionPolicy,
+) -> tuple[dict[str, str], tuple[Counterexample, ...], bool]:
+    """Decide whether a kept set meets the pass rule, topping up thin evidence first.
+
+    An unfocused report spreads its pairs over all hidden nodes, so some are usually
+    "under_sampled" or "never_contrasted". For each such node one focused call is made, in
+    which every tested pair differs in that node. A kept set passes when no counterexample
+    is left that the policy acts on and a node could fix, the report is not vacuous, base
+    states exist, and every hidden node ends with sufficient evidence.
+
+    Returns:
+        The final evidence per hidden node, the counterexamples still to act on, and the
+        verdict.
+    """
+    evidence = dict(report.coverage)
+    unresolved = _fixable(_acted_on(report, policy), kept)
+    for node, status in report.coverage.items():
+        if status in SUFFICIENT:
+            continue
+        # All pairs of this call differ in ``node``: the whole budget answers one question.
+        focused = verifier.verify(spec, abstraction, focus=frozenset({node}))
+        evidence[node] = focused.coverage.get(node, status)
+        # A focused draw can also turn up a violation the unfocused one missed.
+        unresolved += _fixable(_acted_on(focused, policy), kept)
+    # The same pair may be found by several calls; report each once.
+    distinct: dict[tuple[str, State, State], Counterexample] = {}
+    for cx in unresolved:
+        distinct.setdefault((cx.action, cx.state_a, cx.state_b), cx)
+    remaining = tuple(distinct.values())
+    passed = (
+        not remaining
+        and not report.vacuous
+        and report.base_states > 0
+        and all(status in SUFFICIENT for status in evidence.values())
+    )
+    return evidence, remaining, passed

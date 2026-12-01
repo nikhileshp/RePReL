@@ -150,8 +150,8 @@ def test_exception_pairs_can_be_split_by_a_domain_supplied_kind() -> None:
         solutions.solution(planner.get.instantiate(("i2",))), abstraction, 0.9, kind=kind
     )
     assert set(report.by_kind) == {"away", "tie"}
-    pairs = sum(count for count, _ in report.by_kind.values())
-    optimal = sum(best for _, best in report.by_kind.values())
+    pairs = sum(count for count, _, _ in report.by_kind.values())
+    optimal = sum(best for _, best, _ in report.by_kind.values())
     assert pairs == report.exception_pairs
     # with i1 on the wanted item's position, grabbing fails and nothing better exists there:
     # those states are unachievable, so they are not counted as optimal choices
@@ -329,3 +329,115 @@ def test_without_out_the_log_is_written_where_the_results_go(tmp_path: object) -
     results = root / "results" / "verify" / "toy"
     assert (results / "report.json").exists()
     assert list((results / "logs").glob("verify-*.log"))
+
+
+# ------------------------------------------------------------------ findings of the final review
+def test_every_cause_of_a_violation_has_a_stored_example_even_past_the_cap() -> None:
+    """The loops act on stored counterexamples, so no cause may be left without one."""
+    v = make_verifier(Grabber(n_items=3), pairs=320, max_counterexamples=1)
+    report = verify_kept(v, "get", frozenset({"at(hand,Pos)"}))
+    assert len(report.blame) > 1  # several distinct causes were found
+    assert {cx.responsible for cx in report.counterexamples} == set(report.blame)
+
+
+def test_fixed_needs_real_attempts_or_a_range_that_allows_no_change() -> None:
+    """A node is called constant in scope only on evidence, not after a single try."""
+    from reprel.verification.report import coverage_status
+
+    # one failed attempt to vary the node says almost nothing
+    assert coverage_status(True, True, 1, 0, 0, 1.0, 0.01) == "never_contrasted"
+    # many attempts that all left the scope or were illegal: constant where the operator runs
+    assert coverage_status(True, True, 40, 0, 0, 1.0, 0.01) == "fixed"
+    # the domain's own ranges allow no other value: constant by domain knowledge
+    assert coverage_status(True, False, 0, 0, 0, 1.0, 0.01) == "fixed"
+
+
+def test_a_proposal_counts_for_a_node_only_if_it_changed_that_node() -> None:
+    """Copying identical atoms from a donor is not an attempt to vary a node."""
+    from reprel.verification.adapter import make_adapter
+    from reprel.verification.perturb import DefaultPerturber
+
+    dom = Grabber(n_items=3)
+    v = make_verifier(dom, pairs=50)
+    bases = v.bases("get")
+    nodes = v.node_sets["get"].state_nodes()
+    kept = [n for n in nodes if n.name in GRABBER_ROLE]
+    hidden = [n for n in nodes if n.name not in GRABBER_ROLE]
+    perturber = DefaultPerturber(make_adapter(dom), bases, kinds=("donor",))
+    rng = np.random.default_rng(0)
+    for state, op in bases[:40]:
+        list(perturber.perturb(state, op, hidden, kept, rng, 4))
+    # the marker never moves, so no donor ever offers a different value for it
+    assert perturber.proposals[("donor", "at(m1,Pos)")] == 0
+    assert perturber.proposals[("donor", "at(Q,Pos)")] > 0
+
+
+def test_a_violating_pair_is_not_clean_evidence_for_any_node_it_changes() -> None:
+    """A pair that showed an ordinary violation proves nothing clean about its other nodes."""
+    report = verify_kept(make_verifier(pairs=320), "turn_on", frozenset({"on(S)"}))
+    assert report.violations > 0
+    # some pairs changed both the lock (the cause) and the dust flag; they are not clean
+    assert report.clean_pairs["dusty(S)"] < report.contrasted["dusty(S)"]
+    assert report.clean_pairs["locked(S)"] < report.contrasted["locked(S)"]
+
+
+def test_refine_says_whether_its_result_meets_the_pass_rule() -> None:
+    """The loop's own verdict: nothing left to act on, on enough evidence for every node."""
+    from tests.synthetic_domains import TURN_ON
+
+    enough = refine(make_verifier(pairs=320), TURN_ON, frozenset())
+    assert enough.passed and enough.unresolved == ()
+    assert set(enough.evidence.values()) <= {"covered", "fixed", "no_groundings"}
+    thin = refine(make_verifier(pairs=20), TURN_ON, frozenset({"locked(S)"}))
+    assert not thin.passed and "under_sampled" in thin.evidence.values()
+    data = thin.to_dict()
+    assert data["passed"] is False and data["unresolved"] == []
+
+
+def test_llm_refine_passes_only_when_the_verifiers_rule_is_met() -> None:
+    """No violation found on thin evidence is reported as such, not as a pass."""
+    from reprel.abstraction.dbn import make_dbn
+    from reprel.verification.llm_refine import llm_refine
+    from reprel.verification.reviser import RecordedReviser
+    from tests.synthetic_domains import SWITCHES_DBN, TURN_ON
+
+    def run(pairs: int) -> object:
+        v = make_verifier(pairs=pairs)
+        dbn = make_dbn(v.node_sets["turn_on"], SWITCHES_DBN)
+        return llm_refine(v, TURN_ON, dbn, RecordedReviser([]), base_prompt="first prompt")
+
+    assert run(5).status == "no_violation_found"  # type: ignore[attr-defined]
+    full = run(320)
+    assert full.status == "passed"  # type: ignore[attr-defined]
+    assert set(full.evidence.values()) <= {"covered", "fixed", "no_groundings"}  # type: ignore[attr-defined]
+
+
+def test_exact_report_also_counts_wrong_object_steps_that_are_best_anywhere() -> None:
+    """In a tie state the wrong grab can be the best action there, although the subtask
+    cannot be completed from it; the report must not read as "never a best action"."""
+    from reprel.abstraction.node_abstraction import NodeAbstraction
+    from reprel.abstraction.nodes import build_node_sets
+    from reprel.verification.adapter import make_adapter
+    from reprel.verification.ground import ExactSolutions, dominance_report
+    from tests.synthetic_domains import hand_position
+
+    def kind(op: OperatorInstance, state: State) -> str:
+        own = [a.args[1] for a in state.atoms_with("at") if a.args[0] == op.args[0]]
+        return "tie" if own and own[0] == hand_position(state) else "away"
+
+    dom = Grabber(n_items=2)
+    planner = GrabberPlanner()
+    abstraction = NodeAbstraction(
+        {"get": GRABBER_ROLE}, build_node_sets(dom, planner.operator_specs)
+    )
+    solutions = ExactSolutions(
+        dom, make_adapter(dom), planner.operator_specs, FAIL, 0.9, Counters()
+    )
+    report = dominance_report(
+        solutions.solution(planner.get.instantiate(("i2",))), abstraction, 0.9, kind=kind
+    )
+    pairs, on_achievable, anywhere = report.by_kind["tie"]
+    # no tie pair is optimal in a state from which the item can still be fetched ...
+    assert pairs > 0 and on_achievable == 0
+    # ... but in the tie states themselves the failing grab is the best there is
+    assert anywhere > 0 and report.exception_pairs_best_anywhere >= anywhere

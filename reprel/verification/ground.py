@@ -261,7 +261,9 @@ class DominanceReport:
         exception_pairs: (state, action) members of violating cells whose step affects
             another object.
         exception_pairs_optimal: Of those, in achievable states, the ones that are a best
-            action. Zero means such steps never change what an optimal agent does.
+            action. Zero means such steps never change what an optimal agent does in a
+            state from which the subtask can be completed. It says nothing about states
+            where it cannot (see ``exception_pairs_best_anywhere``).
         min_gap: Smallest amount by which a member of a violating cell loses to the best
             action, over achievable states (infinite when there is none).
         unachievable_states: In-scope states from which the subtask cannot be completed
@@ -282,8 +284,12 @@ class DominanceReport:
     unachievable_states: int
     aggregated_max_error: float
     policy_optimal_on_achievable: bool
-    # Label -> (exception pairs, of which optimal), when the domain supplies a labelling.
-    by_kind: Mapping[str, tuple[int, int]] = field(default_factory=dict)
+    # Exception pairs that are a best action in their own state, achievable or not. A tie
+    # state is such a case: the wrong grab fails, yet nothing better exists there.
+    exception_pairs_best_anywhere: int = 0
+    # Label -> (exception pairs, of which optimal in an achievable state, of which a best
+    # action in their own state), when the domain supplies a labelling.
+    by_kind: Mapping[str, tuple[int, int, int]] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         """The fields as a plain dictionary, for writing to JSON."""
@@ -343,8 +349,8 @@ def dominance_report(
     violating_reachable = sum(len(outcomes) > 1 for outcomes in cells_reachable.values())
     # Part 2: ask whether the unpredictable actions could ever be chosen by an optimal
     # agent. Counters for the report, and the smallest loss seen so far.
-    exception_pairs = optimal = 0
-    by_kind: dict[str, tuple[int, int]] = {}
+    exception_pairs = optimal = best_anywhere = 0
+    by_kind: dict[str, tuple[int, int, int]] = {}
     min_gap = float("inf")
     for s in range(n_states):
         # Again in-scope states only.
@@ -365,14 +371,21 @@ def dominance_report(
             # count is zero, exceptions never matter to an optimal agent.
             if solution.touches[s, a]:
                 exception_pairs += 1
-                best = bool(achievable[s]) and gap <= OPTIMALITY_TOLERANCE
+                best_here = gap <= OPTIMALITY_TOLERANCE
+                best = bool(achievable[s]) and best_here
                 if best:
                     optimal += 1
+                if best_here:
+                    best_anywhere += 1
                 # With a labelling from the domain, keep the same two counts per label.
                 if kind is not None:
                     label = kind(op, solution.states[s])
-                    count, count_best = by_kind.get(label, (0, 0))
-                    by_kind[label] = (count + 1, count_best + int(best))
+                    count, count_best, count_here = by_kind.get(label, (0, 0, 0))
+                    by_kind[label] = (
+                        count + 1,
+                        count_best + int(best),
+                        count_here + int(best_here),
+                    )
     # Part 3: what would an agent learn with one table entry per key? Solve the MDP in
     # which all states of a key are merged, then compare it with the true values.
     q_agg = _aggregated(solution, key_of, len(key_ids), gamma)
@@ -407,6 +420,7 @@ def dominance_report(
         unachievable_states=int(np.sum(scope & ~achievable)),
         aggregated_max_error=error,
         policy_optimal_on_achievable=policy_ok,
+        exception_pairs_best_anywhere=best_anywhere,
         by_kind=by_kind,
     )
 

@@ -263,8 +263,8 @@ def test_bound_formula_and_thresholds() -> None:
     assert upper_bound(300) == pytest.approx(1 - 0.05 ** (1 / 300))
     # arguments: has groundings, attempts, in scope, contrasted, bound, allowed rate.
     # 10 clean pairs are too few for a 1% bound, 300 are enough.
-    assert coverage_status(True, 50, 10, 10, upper_bound(10), 0.01) == "under_sampled"
-    assert coverage_status(True, 400, 300, 300, upper_bound(300), 0.01) == "covered"
+    assert coverage_status(True, True, 50, 10, 10, upper_bound(10), 0.01) == "under_sampled"
+    assert coverage_status(True, True, 400, 300, 300, upper_bound(300), 0.01) == "covered"
 
 
 def test_abstract_state_count_is_reported() -> None:

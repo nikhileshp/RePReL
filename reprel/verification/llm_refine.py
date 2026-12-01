@@ -9,7 +9,7 @@ round stays resolved.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from reprel.abstraction.dbn import DBN, DBNError, make_dbn, parse_edges
@@ -22,12 +22,13 @@ from .bank import CounterexampleBank
 from .counters import Counters
 from .exceptions import ExceptionPolicy
 from .feedback import render_round_prompt
+from .refine import confirm
 from .report import Counterexample, OperatorReport
 from .reviser import Reviser
 from .verifier import Verifier
 
 # The four ways a run can end; see ``LLMRefineResult`` for what each one means.
-STATUSES = ("passed", "round_limit", "parse_failure", "no_change")
+STATUSES = ("passed", "no_violation_found", "round_limit", "parse_failure", "no_change")
 # Text appended to a prompt when the first answer could not be parsed. ``{error}`` is
 # replaced by the parser's message (for example the unknown node name), so the LLM is told
 # what was wrong and is reminded of the required format. This is prompt text: changing a
@@ -105,6 +106,11 @@ class LLMRefineResult:
     prompt_chars: int
     response_chars: int
     counters: Counters
+    # Hidden node -> how well it was tested when the run ended with nothing to act on.
+    evidence: Mapping[str, str] = field(default_factory=dict)
+    # Counterexamples the final focused checks still found (they make the status
+    # ``no_violation_found`` instead of ``passed``).
+    unresolved: tuple[Counterexample, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         """The result as JSON-ready data."""
@@ -120,6 +126,8 @@ class LLMRefineResult:
             "llm_calls": self.llm_calls,
             "prompt_chars": self.prompt_chars,
             "response_chars": self.response_chars,
+            "evidence": dict(self.evidence),
+            "unresolved": [c.to_dict() for c in self.unresolved],
             "counters": self.counters.to_dict(),
         }
 
@@ -209,6 +217,10 @@ def llm_refine(
     caller = _Caller(reviser, nodes, aliases)
     bank = CounterexampleBank()
     rounds: list[LLMRound] = []
+    # Filled when a round finds nothing to act on: the evidence per hidden node after the
+    # focused checks, and anything those checks still turned up.
+    evidence: dict[str, str] = {}
+    unresolved: tuple[Counterexample, ...] = ()
 
     def finish(status: str, dbn: DBN, residual: tuple[Counterexample, ...]) -> LLMRefineResult:
         """Build the result from the final state of the run."""
@@ -225,6 +237,8 @@ def llm_refine(
             prompt_chars=caller.prompt_chars,
             response_chars=caller.response_chars,
             counters=verifier.counters.snapshot(),
+            evidence=dict(evidence),
+            unresolved=unresolved,
         )
 
     if initial is None:
@@ -299,9 +313,13 @@ def llm_refine(
             f"pending={len(pending)} shown={len(shown)} edges_added={len(added)} "
             f"edges_omitted={omitted} llm_calls={caller.calls}"
         )
-        # Exit 1: the verifier found nothing the policy acts on. The DBN is accepted.
+        # Exit 1: the verifier found nothing the policy acts on. Whether that is a pass
+        # depends on the evidence: nodes the report sampled too little get a focused check,
+        # and only if every hidden node is then sufficiently tested is the DBN accepted as
+        # passed. Otherwise the honest status is "no violation found".
         if not pending:
-            status = "passed"
+            evidence, unresolved, ok = confirm(verifier, spec, abstraction, kept, report, policy)
+            status = "passed" if ok else "no_violation_found"
             break
         # Exit 2: violations remain but the round budget is spent (status ``round_limit``).
         if not calling:

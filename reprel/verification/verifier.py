@@ -31,7 +31,14 @@ from .adapter import DomainAdapter
 from .attribution import attribute
 from .counters import Counters
 from .exceptions import is_exception
-from .perturb import Perturbation, Perturber, groundings, perturber_for, transplant
+from .perturb import (
+    Perturbation,
+    Perturber,
+    can_change,
+    groundings,
+    perturber_for,
+    transplant,
+)
 from .report import (
     NEVER_CONTRASTED,
     Counterexample,
@@ -50,6 +57,8 @@ PER_SIGNATURE = 5
 # Passes over the base states allowed per call, without and with a focus.
 MAX_PASSES = 3
 MAX_PASSES_FOCUSED = 10
+# Base states inspected to decide whether a node's value range allows any change.
+RANGE_SAMPLE = 50
 # A base: a recorded state together with the operator instance that was active in it.
 Base = tuple[State, OperatorInstance]
 
@@ -279,11 +288,12 @@ class Verifier:
         # Per hidden node: how well it was tested, and the bound on its violation rate.
         coverage: dict[str, str] = {}
         bound: dict[str, float] = {}
+        clean: dict[str, int] = {}
         for node in hidden:
-            # Clean pairs: tested pairs that differ in this node and for which no
-            # counterexample blamed it. The bound follows from their number.
-            clean = run.contrasted[node.name] - run.dirty[node.name]
-            bound[node.name] = upper_bound(clean)
+            # Clean pairs: tested pairs that differ in this node and showed no ordinary
+            # violation at all. The bound follows from their number.
+            clean[node.name] = run.contrasted[node.name] - run.dirty[node.name]
+            bound[node.name] = upper_bound(clean[node.name])
             # The operator was never met in exploration, so the node was not tested.
             if not bases:
                 coverage[node.name] = NEVER_CONTRASTED
@@ -294,8 +304,14 @@ class Verifier:
             # Attempts to vary this node. A custom perturber may keep no such counts; the
             # in-scope count then stands in, which means "fixed" is never reported.
             tried = attempts.get(node.name, run.in_scope[node.name])
+            # Whether the domain's ranges allow the node any other value, checked on a
+            # sample of base states (False means constant by the domain's own description).
+            changeable = any(
+                can_change(node, s, o.binding, self.adapter) for s, o in bases[:RANGE_SAMPLE]
+            )
             coverage[node.name] = coverage_status(
                 bool(groundings(node, state, op.binding)),
+                changeable,
                 tried,
                 run.in_scope[node.name],
                 run.contrasted[node.name],
@@ -327,6 +343,7 @@ class Verifier:
             violations=run.violations,
             exception_violations=run.exception_violations,
             contrasted={n.name: run.contrasted[n.name] for n in hidden},
+            clean_pairs=clean,
             bound=bound,
             coverage=coverage,
             blame=dict(run.blame),
@@ -456,7 +473,8 @@ class _Run:
             for name in p.changed:
                 self.contrasted[name] += 1
             # Nodes found responsible for a violation of this pair, over all actions.
-            blamed: set[str] = set()
+            # Whether any action showed an ordinary violation for this pair.
+            violated = False
             for action in v.domain.actions:
                 # Step the base once per action; the result serves all its pairs.
                 if action not in base_outcomes:
@@ -464,16 +482,16 @@ class _Run:
                 # Compare the two sides for this action; any difference comes back as
                 # counterexamples already reduced to the responsible nodes.
                 found = self._test_action(base, op, key, p, action, base_outcomes[action])
-                for cx in found:
-                    # Only ordinary violations count against a node's evidence. Exceptions
-                    # are a category of their own: they are counted and reported, and whether
-                    # to act on them is the policy's decision, not a matter of sampling.
-                    if not cx.in_exception_set:
-                        blamed |= set(cx.responsible)
-            # A pair is dirty for a node at most once, however many actions showed it; the
-            # bound of a node is computed from its pairs that are not dirty.
-            for name in blamed:
-                self.dirty[name] += 1
+                # Only ordinary violations count against the evidence. Exceptions are a
+                # category of their own: they are counted and reported, and whether to act
+                # on them is the policy's decision, not a matter of sampling.
+                violated = violated or any(not cx.in_exception_set for cx in found)
+            # A violating pair is not clean evidence for ANY node it changes, not only for
+            # the nodes blamed: when a node could not be isolated (the state with only that
+            # node changed is illegal), the pair says nothing about it either way.
+            if violated:
+                for name in p.changed:
+                    self.dirty[name] += 1
 
     def _test_action(
         self,
@@ -556,9 +574,11 @@ class _Run:
             # Only a bounded sample is stored: limited overall, and limited per cause so
             # that one frequent cause does not fill the sample.
             signature_key = (cx.responsible, exception)
-            if (
-                len(self.stored) < v.max_counterexamples
-                and self._per_signature[signature_key] < PER_SIGNATURE
+            # The first example of every cause is always stored, even past the overall cap:
+            # the loops act on stored examples, so no cause may go unrepresented.
+            first_of_its_cause = self._per_signature[signature_key] == 0
+            if self._per_signature[signature_key] < PER_SIGNATURE and (
+                len(self.stored) < v.max_counterexamples or first_of_its_cause
             ):
                 self._per_signature[signature_key] += 1
                 self.stored.append(cx)

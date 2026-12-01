@@ -113,6 +113,32 @@ def groundings(node: Node, state: State, binding: Mapping[str, str]) -> list[Ato
     return [Atom(node.pattern.pred, combo) for combo in product(*choices)]
 
 
+def can_change(
+    node: Node, state: State, binding: Mapping[str, str], adapter: DomainAdapter
+) -> bool:
+    """Whether the domain's own ranges allow ``node`` to take other atoms in ``state``.
+
+    A node without free variables is a yes/no fact about fixed objects and can always be
+    toggled in principle. A node with free variables can change only if one of its atoms has
+    another allowed value at a free position (``adapter.argument_values``). False therefore
+    means: constant by the domain's own description, such as a landmark that never moves.
+    """
+    pattern = node.pattern
+    if pattern is None:
+        return False
+    # Yes/no facts: any grounding could be switched on or off.
+    if not node.free_vars:
+        return bool(groundings(node, state, binding))
+    # Positions of the free variables in the pattern.
+    slots = [i for i, arg in enumerate(pattern.args) if arg in node.free_vars]
+    for atom in node_atoms(node, state, binding):
+        for index in slots:
+            # Another value than the current one is allowed at this position.
+            if any(v != atom.args[index] for v in adapter.argument_values(state, atom, index)):
+                return True
+    return False
+
+
 def transplant(
     state: State, donor: State, op: OperatorInstance, nodes: Sequence[Node]
 ) -> State:
@@ -212,10 +238,14 @@ class DefaultPerturber:
             # This kind could not make a proposal here; draw again.
             if proposal is None:
                 continue
-            # ``touched`` names the nodes the proposal tried to change. They are counted
-            # before any filter, so the count means "attempts to vary this node".
-            candidate, touched = proposal
-            for name in touched:
+            # An attempt to vary a node is counted only when the proposal really gives that
+            # node other atoms than the base has. A donor with the same atoms, for instance,
+            # is not an attempt: counting it would make "we tried and it could not vary"
+            # true after no real try at all. Counted before the legality filter, so the
+            # count means "real attempts to vary this node".
+            candidate, _ = proposal
+            differing = changed_nodes(state, candidate, op, hidden)
+            for name in differing:
                 self.proposals[(kind, name)] += 1
             # Skip a proposal that changed nothing or repeats one already yielded.
             if candidate == state or candidate in seen:
@@ -224,9 +254,8 @@ class DefaultPerturber:
             if not self.adapter.is_valid(candidate):
                 self.invalid += 1
                 continue
-            # The nodes that really differ. This can be fewer than ``touched``: a donor may
-            # have the same atoms as the base for some of the transplanted nodes.
-            changed = changed_nodes(state, candidate, op, hidden)
+            # The nodes that really differ (computed above, before the legality filter).
+            changed = differing
             # The states differ, but in no hidden node: not a usable second state.
             if not changed:
                 continue
