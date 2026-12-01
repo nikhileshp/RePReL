@@ -272,3 +272,22 @@ comes only from the random thinning and permutation draws.
 ## 11. Changes to thresholds or measures after seeing data
 
 None.
+
+## 12. Raw records (added with E0b)
+
+`raw/` is ignored in git. To write the files again (git hash `183ff66`, seeds 0 to 9, Noisy
+P1 seeds 0 to 199, log generator `default_rng([seed, domain index, size index])`):
+
+    uv run python scripts/data_driven_e0.py --out results/data_driven/e0 --workers 10 \
+        --seeds 10 --noisy-seeds 200 --sizes 100 300 1000 3000 10000
+
+sha256 of the files this README's tables were made from:
+
+    0b9650560858069dac4558fded349cc11e8032b623e39aa45961c8840783ce8f  raw/grabber_distinct.json
+    babf6f1af0b831985093cb21d8baf41e727df3ec8bc587fe822f2d3ca9ff7b2e  raw/grabber_shared.json
+    c6ef40dcb0a346a160bfc63c7ca048c53408e919761d3877c9c5d113c6f8d787  raw/noisy.json
+    818ec792187ffd441b3d242fda3786434508301b2dd466f4e9653203744dd801  raw/switches.json
+
+Whether a rerun gives the same bytes was not checked. `others:count` (`get`, failure on) is a
+parent of a summary target only; from E0b on it is reported separately from the other
+removed parents and stays a failed prediction of E0.
