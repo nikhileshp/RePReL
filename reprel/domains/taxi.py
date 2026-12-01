@@ -31,6 +31,7 @@ class TaxiConfig:
     pickup_reward: float = 10.0
     drop_reward: float = 20.0
     illegal_reward: float = -1.0
+    distinct_pickups: bool = False
 
     def __post_init__(self) -> None:
         if self.num_passengers < 1:
@@ -74,6 +75,11 @@ class TaxiDomain(Domain):
             raise ValueError(f"unknown layout {self.cfg.layout!r}; known: {sorted(LAYOUTS)}")
         self.grid: Grid = LAYOUTS[self.cfg.layout]
         self.max_steps = self.cfg.max_steps
+        if self.cfg.distinct_pickups and self.cfg.num_passengers > len(self.grid.depots):
+            raise ValueError(
+                f"distinct_pickups needs one depot per passenger: {self.cfg.num_passengers} "
+                f"passengers, {len(self.grid.depots)} depots"
+            )
         self._objects, self._static_atoms = self._build_static()
 
     # ------------------------------------------------------------------ static parts
@@ -99,6 +105,15 @@ class TaxiDomain(Domain):
         taxi_cell = starts[int(rng.integers(len(starts)))]
         atoms = set(self._static_atoms)
         atoms.add(Atom("at", (TAXI, loc_name(taxi_cell))))
+        if self.cfg.distinct_pickups:
+            # every passenger waits at a depot of its own; the destination is another depot
+            picks = rng.permutation(len(depots))[: self.cfg.num_passengers]
+            for i, pick in enumerate(picks, start=1):
+                others = [k for k in range(len(depots)) if k != int(pick)]
+                dest = others[int(rng.integers(len(others)))]
+                atoms.add(Atom("at", (passenger_name(i), loc_name(depots[int(pick)]))))
+                atoms.add(Atom("dest", (passenger_name(i), loc_name(depots[dest]))))
+            return State(frozenset(atoms), self._objects)
         for i in range(1, self.cfg.num_passengers + 1):
             pick, dest = rng.choice(len(depots), size=2, replace=False)
             atoms.add(Atom("at", (passenger_name(i), loc_name(depots[pick]))))

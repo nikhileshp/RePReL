@@ -232,3 +232,37 @@ def test_grid_is_hashable() -> None:
 def test_config_rejects_non_positive_passenger_count() -> None:
     with pytest.raises(ValueError):
         TaxiConfig(num_passengers=0)
+
+
+# ------------------------------------------------------------------ distinct pickup depots
+def _reset_atoms(dom: TaxiDomain, seed: int, count: int) -> list[list[str]]:
+    rng = np.random.default_rng(seed)
+    return [sorted(str(a) for a in dom.reset(rng).atoms if a.pred != "wall") for _ in range(count)]
+
+
+def test_default_resets_are_those_of_the_reference_commit() -> None:
+    import json
+    from pathlib import Path
+
+    golden = json.loads((Path(__file__).parent / "data" / "golden_resets.json").read_text())
+    for key, expected in golden.items():
+        n, seed = (int(x) for x in key.split(":"))
+        assert _reset_atoms(TaxiDomain(num_passengers=n), seed, 20) == expected
+
+
+@pytest.mark.parametrize("n", [1, 2, 3, 4])
+def test_distinct_pickups_never_share_a_depot_and_differ_from_the_destination(n: int) -> None:
+    dom = TaxiDomain(num_passengers=n, distinct_pickups=True)
+    rng = np.random.default_rng(n)
+    for _ in range(1000):
+        s = dom.reset(rng)
+        pick = {a.args[0]: a.args[1] for a in s.atoms_with("at") if a.args[0] != "taxi"}
+        dest = {a.args[0]: a.args[1] for a in s.atoms_with("dest")}
+        assert len(set(pick.values())) == n
+        assert all(pick[p] != dest[p] for p in pick)
+
+
+def test_distinct_pickups_with_more_passengers_than_depots_is_an_error() -> None:
+    with pytest.raises(ValueError, match=r"5.*4"):
+        TaxiDomain(num_passengers=5, distinct_pickups=True)
+    TaxiDomain(num_passengers=5)  # allowed when depots may be shared
