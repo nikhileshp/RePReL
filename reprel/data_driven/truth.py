@@ -13,7 +13,7 @@ over all such states (and, in a stochastic domain, over repeated draws).
 from __future__ import annotations
 
 from collections.abc import Hashable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -38,6 +38,9 @@ class Truth:
         never_alone: Columns that never differ between two situations that agree in all
             other columns: whether they are parents cannot be decided by this test.
         situations: Number of distinct (columns, action) situations.
+        group_parents: Target -> groups of columns (two or three, at least one of them in
+            ``never_alone``) that change the target's outcome when changed together, while no
+            column of the group is a parent alone. The single-column rule cannot see these.
     """
 
     columns: tuple[str, ...]
@@ -46,6 +49,14 @@ class Truth:
     constant: frozenset[str]
     never_alone: frozenset[str]
     situations: int
+    group_parents: dict[str, tuple[tuple[str, ...], ...]] = field(default_factory=dict)
+
+    def extended(self) -> dict[str, frozenset[str]]:
+        """Parents per target with the columns of every group parent added."""
+        return {
+            target: frozenset(single | {c for g in self.group_parents.get(target, ()) for c in g})
+            for target, single in self.parents.items()
+        }
 
 
 def derive_truth(
@@ -111,4 +122,46 @@ def derive_truth(
         constant,
         frozenset(never_alone),
         len(frozen),
+        _group_parents(columns, frozen, parents, never_alone - constant),
     )
+
+
+# Largest group of columns compared together.
+MAX_GROUP = 3
+
+
+def _group_parents(
+    columns: tuple[str, ...],
+    frozen: dict[tuple[tuple[Hashable, ...], str], dict[str, frozenset[Hashable]]],
+    parents: dict[str, set[str]],
+    movable: frozenset[str] | set[str],
+) -> dict[str, tuple[tuple[str, ...], ...]]:
+    """Groups of columns that are parents only together (see :class:`Truth`).
+
+    ``movable`` are the columns that vary but never alone. Two situations with the same
+    action that differ in exactly two or three columns, one of them movable, are compared.
+    """
+    found: dict[str, list[tuple[str, ...]]] = {t: [] for t in parents}
+    if not movable:
+        return {t: () for t in parents}
+    # Group of differing columns -> targets whose outcome differs for some such pair.
+    differing: dict[tuple[str, ...], set[str]] = {}
+    by_action: dict[str, list[tuple[tuple[Hashable, ...], dict[str, frozenset[Hashable]]]]] = {}
+    for (now, action), outcomes in frozen.items():
+        by_action.setdefault(action, []).append((now, outcomes))
+    for entries in by_action.values():
+        for i, (now_a, out_a) in enumerate(entries):
+            for now_b, out_b in entries[i + 1 :]:
+                group = tuple(c for c, x, y in zip(columns, now_a, now_b, strict=True) if x != y)
+                if not 2 <= len(group) <= MAX_GROUP or not movable & set(group):
+                    continue
+                changed = differing.setdefault(group, set())
+                changed |= {t for t in parents if out_a[t] != out_b[t]}
+    # Smallest groups first, so that a larger group containing an accepted one is skipped.
+    for group in sorted(differing, key=lambda g: (len(g), g)):
+        for target in differing[group]:
+            alone = parents[target] & set(group)
+            inside = any(set(g) <= set(group) for g in found[target])
+            if not alone and not inside:
+                found[target].append(tuple(sorted(group)))
+    return {t: tuple(sorted(set(groups))) for t, groups in found.items()}

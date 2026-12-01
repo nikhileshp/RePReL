@@ -51,6 +51,9 @@ def as_data(truth: Truth) -> dict[str, Any]:
         "not_a_function": sorted(truth.not_a_function),
         "constant": sorted(truth.constant),
         "never_alone": sorted(truth.never_alone),
+        # Added for E0b: parents that only change together, and the parents with them added.
+        "group_parents": {t: [list(g) for g in gs] for t, gs in truth.group_parents.items()},
+        "extended_parents": {t: sorted(p) for t, p in truth.extended().items()},
         "situations": truth.situations,
     }
 
@@ -82,6 +85,9 @@ def run(out: Path) -> dict[str, Any]:
                         )
                         listed = ", ".join(sorted(parents)) or "(action only)"
                         print(f"   {target:<26} <- {listed}{flag}")
+                    for target, groups in truth.group_parents.items():
+                        for group in groups:
+                            print(f"   group parent of {target}: {' & '.join(group)}")
                     print(f"   constant: {sorted(truth.constant)}")
                     print(f"   never differs alone: {sorted(truth.never_alone)}")
     out.mkdir(parents=True, exist_ok=True)

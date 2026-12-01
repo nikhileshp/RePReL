@@ -342,3 +342,19 @@ def test_brute_force_truth_on_switches() -> None:
     # in scope the switch is always off, so on(S) cannot be seen to matter there
     scoped = derive_truth(dom, lifter, states, in_scope=True)
     assert "on(S)" in scoped.constant and scoped.parents[REWARD] == {"locked(S)"}
+
+
+def test_truth_finds_parents_that_only_change_together() -> None:
+    """``others:required`` never changes without ``others:count``; together they decide the
+    next value of ``others:required`` for ``get``, and the extended key says so."""
+    dom, lifter = grabber_lifter(distinct=True)
+    states = list(make_adapter(dom).enumerate_states())  # type: ignore[attr-defined]
+    truth = derive_truth(dom, lifter, states, in_scope=True)
+    target = NEXT + "others:required"
+    # the single-column rule misses both columns for this target
+    assert not {"others:required", "others:count"} & truth.parents[target]
+    assert ("others:count", "others:required") in truth.group_parents[target]
+    assert {"others:required", "others:count"} <= truth.extended()[target]
+    # a target that already has its parents gets no group, and its parents do not change
+    assert truth.group_parents[REWARD] == ()
+    assert truth.extended()[REWARD] == truth.parents[REWARD]
