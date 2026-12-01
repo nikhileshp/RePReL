@@ -253,11 +253,22 @@ def render_counterexample(
 
 @traced
 def render_round_prompt(
-    base_prompt: str, dbn: DBN, shown: Sequence[Counterexample], *, hint: str
+    base_prompt: str,
+    dbn: DBN,
+    shown: Sequence[Counterexample],
+    *,
+    hint: str,
+    kept: frozenset[str] | None = None,
 ) -> str:
-    """Prompt of one refinement round: first prompt, current edges, counterexamples, task."""
-    # The kept set the current DBN implies, computed without a depth limit.
-    kept = dbn.kept()
+    """Prompt of one refinement round: first prompt, current edges, counterexamples, task.
+
+    ``kept`` is the kept set the verifier tested; it differs from the DBN's full closure
+    when a depth limit is in use. When omitted, the full closure is taken.
+    """
+    # The prompt must describe the key that was tested, or the kept/hidden split shown to
+    # the LLM would not match the pairs it is shown.
+    if kept is None:
+        kept = dbn.kept()
     # Start with the whole first prompt, so that the LLM sees the rules and the node list
     # again (each call is independent and has no memory of earlier rounds). Then the
     # current edges, in the format the LLM itself must answer in.

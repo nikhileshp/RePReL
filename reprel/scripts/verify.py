@@ -19,7 +19,7 @@ from reprel.config import RunConfig, load_config, parse_overrides
 from reprel.logging.runlog import note, run_log, traced
 from reprel.verification.report import OperatorReport
 
-from .common import build_abstraction, build_domain, build_planner, build_verifier
+from .common import build_abstraction, build_domain, build_planner, build_verifier, results_folder
 
 # Added to the verification seed for the second, held-out pass. A different seed gives
 # different explored states and different pairs, so a pass cannot be an accident of one sample.
@@ -57,7 +57,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--set", nargs="*", default=[], help="dotted overrides key=value")
     args = parser.parse_args(argv)
     # Everything below runs inside a run log: script name first, then each traced function.
-    with run_log("verify", args.out or "outputs/verify", argv):
+    # Fix the output folder now, so that the log is written beside the results.
+    args.out = args.out or str(results_folder(args.config, args.set, "verify"))
+    with run_log("verify", args.out, argv):
         code = run(args)
         # Record the outcome in the log, so the log alone tells whether the check passed.
         note(f"exit code {code}")

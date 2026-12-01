@@ -98,6 +98,8 @@ class LLMRefineResult:
     rounds: tuple[LLMRound, ...]
     status: str
     final: DBN
+    # Nodes the final DBN keeps under the run's depth limit (the key that would be used).
+    final_kept: frozenset[str]
     residual: tuple[Counterexample, ...]
     llm_calls: int
     prompt_chars: int
@@ -113,7 +115,7 @@ class LLMRefineResult:
             "status": self.status,
             "rounds": [r.to_dict() for r in self.rounds],
             "final_edges": [list(e) for e in self.final.edges()],
-            "final_kept": sorted(self.final.kept()),
+            "final_kept": sorted(self.final_kept),
             "residual": [c.to_dict() for c in self.residual],
             "llm_calls": self.llm_calls,
             "prompt_chars": self.prompt_chars,
@@ -217,6 +219,7 @@ def llm_refine(
             rounds=tuple(rounds),
             status=status,
             final=dbn,
+            final_kept=dbn.kept(max_depth),
             residual=residual,
             llm_calls=caller.calls,
             prompt_chars=caller.prompt_chars,
@@ -272,7 +275,9 @@ def llm_refine(
             # Pick a few counterexamples with different causes, and build the round prompt:
             # first prompt, current edges, the counterexamples, the revision task.
             shown = tuple(CounterexampleBank.select(pending, max_examples))
-            answer = caller.ask(render_round_prompt(base_prompt, dbn, shown, hint=hint))
+            answer = caller.ask(
+                render_round_prompt(base_prompt, dbn, shown, hint=hint, kept=kept)
+            )
             # Texts of the exchange (of the retry, if there was one) for the record.
             prompt, response = caller.last_prompt, caller.last_response
             if answer is not None:

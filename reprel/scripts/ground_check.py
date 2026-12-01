@@ -27,7 +27,7 @@ from reprel.verification import make_adapter
 from reprel.verification.counters import Counters
 from reprel.verification.ground import ExactSolutions, dominance_report
 
-from .common import build_abstraction, build_domain, build_planner, find_operator
+from .common import build_abstraction, build_domain, build_planner, find_operator, results_folder
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -45,7 +45,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--set", nargs="*", default=[], help="dotted overrides key=value")
     args = parser.parse_args(argv)
     # Everything below runs inside a run log: script name first, then each traced function.
-    with run_log("ground_check", args.out or "outputs/ground", argv):
+    # Fix the output folder now, so that the log is written beside the results.
+    args.out = args.out or str(results_folder(args.config, args.set, "ground"))
+    with run_log("ground_check", args.out, argv):
         code = run(args)
         # Record the outcome in the log, so the log alone tells how the run ended.
         note(f"exit code {code}")

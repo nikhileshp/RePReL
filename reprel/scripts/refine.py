@@ -24,7 +24,14 @@ from reprel.logging.runlog import note, run_log, traced
 from reprel.verification.feedback import render_feedback
 from reprel.verification.refine import refine
 
-from .common import build_domain, build_planner, build_policy, build_verifier, find_operator
+from .common import (
+    build_domain,
+    build_planner,
+    build_policy,
+    build_verifier,
+    find_operator,
+    results_folder,
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -44,7 +51,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--set", nargs="*", default=[], help="dotted overrides key=value")
     args = parser.parse_args(argv)
     # Everything below runs inside a run log: script name first, then each traced function.
-    with run_log("refine", args.out or "outputs/refine", argv):
+    # Fix the output folder now, so that the log is written beside the results.
+    args.out = args.out or str(results_folder(args.config, args.set, "refine"))
+    with run_log("refine", args.out, argv):
         code = run(args)
         # Record the outcome in the log, so the log alone tells how the run ended.
         note(f"exit code {code}")

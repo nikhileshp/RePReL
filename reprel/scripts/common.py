@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +16,7 @@ from reprel.agents import (
     LinearSchedule,
     QLearningAgent,
 )
-from reprel.config import RunConfig
+from reprel.config import RunConfig, load_config, parse_overrides
 from reprel.core.domain import Domain, make_domain
 from reprel.execution import (
     EpisodeRunner,
@@ -36,6 +36,23 @@ from reprel.verification.feedback import PromptText
 from reprel.verification.ground import ExactSolutions
 from reprel.verification.reviser import EndpointConfig, EndpointReviser, TranscriptReviser
 from reprel.verification.verifier import Verifier
+
+
+def results_folder(config: str, overrides: Sequence[str], kind: str | None) -> Path:
+    """Folder a script writes to when ``--out`` is not given.
+
+    ``<output_dir>/<kind>/<name>`` from the config for the verification scripts, or the
+    config's ``output_dir`` itself when ``kind`` is None (training and exploration). It is
+    computed before the run log is opened, so that the log lands beside the results. A config
+    that cannot be read gives ``outputs`` (or ``outputs/<kind>``); the script reports the
+    config error itself afterwards, inside the log.
+    """
+    try:
+        cfg = load_config(config, parse_overrides(overrides))
+    except Exception:  # noqa: BLE001 - any config problem is reported later by the script
+        return Path("outputs") / kind if kind else Path("outputs")
+    root = Path(cfg.output_dir)
+    return root / kind / cfg.name if kind else root
 
 
 @traced

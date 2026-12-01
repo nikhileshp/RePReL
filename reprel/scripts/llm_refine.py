@@ -145,7 +145,8 @@ def run(args: argparse.Namespace) -> int:
         # The message says which file to fill in; rerunning the same command continues.
         print(str(pending), file=sys.stderr)
         return 3
-    except (ValueError, KeyError, FileNotFoundError) as exc:
+    # RuntimeError covers a failed LLM call and a missing API-key variable.
+    except (ValueError, KeyError, FileNotFoundError, RuntimeError) as exc:
         # Bad input (config, operator name, DBN file, prompt text): exit code 2, no traceback.
         print(f"llm_refine failed: {exc}", file=sys.stderr)
         return 2

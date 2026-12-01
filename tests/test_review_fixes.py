@@ -250,3 +250,82 @@ def test_erased_names_suffice_when_objects_cannot_share_a_position() -> None:
     result = _erased_run(distinct=True)
     assert "at(Q,Pos)" in result.final  # type: ignore[attr-defined]
     assert result.residual == () and result.report.violations == 0  # type: ignore[attr-defined]
+
+
+def test_round_prompt_shows_the_kept_set_that_was_actually_tested() -> None:
+    """With a depth limit the closure is smaller; the prompt must describe that smaller set.
+
+    The DBN below keeps ``on(S)`` directly and ``locked(S)`` only one step further back. At
+    depth 0 the verifier tests the key {on(S)}, so the prompt has to say exactly that, and
+    the result has to report the same set as finally kept.
+    """
+    from reprel.abstraction.dbn import make_dbn
+    from reprel.verification.llm_refine import llm_refine
+    from reprel.verification.reviser import RecordedReviser
+    from tests.synthetic_domains import TURN_ON
+
+    v = make_verifier(pairs=320)
+    dbn = make_dbn(v.node_sets["turn_on"], {"reward": ["on(S)"], "on(S)": ["locked(S)"]})
+    reviser = RecordedReviser(["EDGES\nNow on(S) -> Next reward\nRATIONALES\n"])
+    result = llm_refine(v, TURN_ON, dbn, reviser, base_prompt="first prompt", max_depth=0)
+    assert "kept nodes: on(S)\n" in reviser.prompts[0]
+    assert result.final_kept == frozenset({"on(S)"})
+    assert result.to_dict()["final_kept"] == ["on(S)"]
+
+
+def _toy_llm_config(tmp_path: object, extra: str = "") -> object:
+    """A Switches config whose LLM endpoint is a closed local port, plus prompt text files."""
+    from pathlib import Path
+
+    root = Path(str(tmp_path))
+    prompts = root / "prompts"
+    prompts.mkdir()
+    (prompts / "switches_rules.txt").write_text("A flip toggles a switch unless blocked.\n")
+    (prompts / "switches_turn_on.txt").write_text("Ends when switch S is on.\n")
+    cfg = root / "cfg.yaml"
+    cfg.write_text(
+        "name: toy\ncondition: reprel_dbn\ndomain: {name: switches}\n"
+        f"output_dir: {root / 'results'}\n"
+        "verification: {pairs: 200, explore_episodes: 30}\n"
+        f"llm: {{base_url: 'http://127.0.0.1:9/v1', model: toy, retries: 0, timeout_s: 5, "
+        f"prompt_dir: {prompts}}}\n" + extra
+    )
+    return cfg
+
+
+def test_llm_refine_reports_an_unreachable_endpoint_and_exits_two(
+    tmp_path: object, capsys: object
+) -> None:
+    """A failed LLM call is a reported error with exit code 2, not a traceback."""
+    from pathlib import Path
+
+    import tests.synthetic_domains  # noqa: F401  (registers the toy domain)
+    from reprel.scripts import llm_refine as script
+
+    cfg = _toy_llm_config(tmp_path)
+    rounds = Path(str(tmp_path)) / "rounds"
+    code = script.main(["--config", str(cfg), "--operator", "turn_on", "--rounds", str(rounds)])
+    assert code == 2
+    assert "LLM call failed" in capsys.readouterr().err  # type: ignore[attr-defined]
+
+
+def test_without_out_the_log_is_written_where_the_results_go(tmp_path: object) -> None:
+    """The run log belongs in the results folder derived from the config, not elsewhere."""
+    import json
+    from pathlib import Path
+
+    import tests.synthetic_domains  # noqa: F401  (registers the toy domain)
+    from reprel.scripts import verify as verify_script
+    from tests.synthetic_domains import SWITCHES_DBN
+
+    root = Path(str(tmp_path))
+    folder = root / "dbn"
+    folder.mkdir()
+    (folder / "turn_on.json").write_text(
+        json.dumps({"operator": "turn_on(S)", "parents": SWITCHES_DBN})
+    )
+    cfg = _toy_llm_config(tmp_path, f"abstraction: {{name: nodes, path: {folder}}}\n")
+    verify_script.main(["--config", str(cfg)])
+    results = root / "results" / "verify" / "toy"
+    assert (results / "report.json").exists()
+    assert list((results / "logs").glob("verify-*.log"))

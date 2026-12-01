@@ -16,7 +16,7 @@ from reprel.logging import write_run_metadata
 from reprel.logging.runlog import note, run_log, traced
 from reprel.seeding import seed_everything
 
-from .common import build_domain, build_planner
+from .common import build_domain, build_planner, results_folder
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -28,7 +28,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     # Everything below runs inside a run log: script name first, then each traced function.
     # The log file is created under ``<out>/logs/``.
-    with run_log("explore", args.out or "outputs", argv):
+    # Fix the output folder now, so that the log is written beside the results.
+    args.out = args.out or str(results_folder(args.config, args.set, None))
+    with run_log("explore", args.out, argv):
         # ``run`` does the work; main only parses arguments and owns the log.
         code = run(args)
         # Record the outcome in the log, so the log alone tells how the run ended.
