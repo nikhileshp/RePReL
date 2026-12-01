@@ -140,7 +140,9 @@ def run(args: argparse.Namespace) -> int:
         f"{spec.name}: {'PASSED' if result.passed else 'NOT PASSED'}; kept "
         f"{sorted(result.final)}; unresolved {len(result.unresolved)}; left alone "
         f"{len(result.residual)}; thin evidence {thin}; "
-        f"orders agree: {result.order_invariant}; verifier calls "
+        f"set from order {result.final_order}; discarded orders "
+        f"{sorted(n for n, ok in result.confirmed_by_order.items() if not ok)}; "
+        f"confirmed orders agree: {result.order_invariant}; verifier calls "
         f"{result.counters.verifier_calls}, simulator steps {result.counters.simulator_steps}"
     )
     # Finishing is success even with a residual; the residual is reported, not judged here.

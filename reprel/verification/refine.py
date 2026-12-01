@@ -65,11 +65,17 @@ class RefineResult:
     """Outcome of :func:`refine`.
 
     Attributes:
-        initial, grown, final: The starting set, the set after the add phase, and the set
-            after pruning in generation order.
-        final_by_order: Pruned set for every order tried.
-        order_invariant: The pruned sets are equal.
-        partition_invariant: The pruned sets group the explored states identically (two
+        initial, grown, final: The starting set, the set after the add phase, and the
+            pruned set of ``final_order``.
+        final_by_order: Pruned set for every order tried, confirmed or not.
+        confirmed_by_order: Whether each order's pruned set met the pass rule in the final
+            check. An order that did not is discarded: its set is not reported as ``final``
+            and takes no part in the two comparisons below.
+        final_order: The order whose set is reported: the first confirmed one (generation
+            order first), or ``generation`` when no order was confirmed.
+        order_invariant: The pruned sets of the confirmed orders are equal (of all orders
+            when none was confirmed).
+        partition_invariant: Those sets group the explored states identically (two
             different sets can be the same abstraction).
         residual: Counterexamples of the final set that the policy left alone.
         report: The verifier's report on ``final``.
@@ -95,6 +101,10 @@ class RefineResult:
     # The loop's verdict: nothing left to act on, and sufficient evidence for every hidden
     # node. False means "no violation found, but not enough was tested to say more".
     passed: bool = False
+    # Pruning order -> its pruned set met the pass rule (see the class docstring).
+    confirmed_by_order: Mapping[str, bool] = field(default_factory=dict)
+    # The order whose pruned set is ``final``.
+    final_order: str = "generation"
 
     def to_dict(self) -> dict[str, Any]:
         """The result as JSON-ready data."""
@@ -114,6 +124,8 @@ class RefineResult:
             "unresolved": [c.to_dict() for c in self.unresolved],
             "evidence": dict(self.evidence),
             "passed": self.passed,
+            "confirmed_by_order": dict(self.confirmed_by_order),
+            "final_order": self.final_order,
         }
 
 
@@ -264,6 +276,8 @@ def refine(
     # The pruned set each order ends with.
     final_by_order: dict[str, frozenset[str]] = {}
     for name, order in orders.items():
+        # The sequence itself goes to the run log: a shuffle cannot be told otherwise.
+        note(f"{spec.name}: pruning order {name} tries {order}")
         # Every order starts again from the full grown set.
         current = grown
         removed_one = True
@@ -300,17 +314,39 @@ def refine(
                     # only on enough evidence, otherwise a rarely sampled node would be
                     # pruned by accident. The reason records the coverage status.
                     decision, reason = "keep", status
-                # Only the generation order is logged step by step; it is the order whose
-                # result is reported as ``final``. The other orders serve as a check.
+                # Only the generation order is stored step by step in the result; the
+                # other orders serve as a check and write their decisions to the run log.
                 if name == "generation":
                     record(decision, node, reason, evidence)
+                else:
+                    note(f"{spec.name}: [{name}] {decision} {node} ({reason})")
         # This order is finished: no single remaining node can be removed.
         final_by_order[name] = current
         note(f"{spec.name}: pruning order {name} ends at {sorted(current)}")
-    # The reported set is the one from generation order; verify it once without focus to
-    # get the report that goes into the result (a cached report is reused if there is one).
-    final = final_by_order["generation"]
+    # A pruning trial tests one node on one sample, and a rare violation can be missing
+    # from it. So the pruned set of EVERY order gets the loop's final check: an unfocused
+    # report, then a focused check of every hidden node that report sampled too little.
+    # Orders that end at the same set share one check.
+    checks: dict[frozenset[str], tuple[dict[str, str], tuple[Counterexample, ...], bool]] = {}
+    confirmed_by_order: dict[str, bool] = {}
+    for name, pruned in final_by_order.items():
+        if pruned not in checks:
+            checks[pruned] = confirm(
+                verifier, spec, make(pruned), pruned, report_for(pruned), policy
+            )
+        confirmed_by_order[name] = checks[pruned][2]
+        # An order whose set fails the check is discarded; the log says so and why.
+        note(
+            f"{spec.name}: final check of order {name}: passed={checks[pruned][2]} "
+            f"unresolved={len(checks[pruned][1])} set={sorted(pruned)}"
+        )
+    # The reported set: that of the first confirmed order, generation order first. When no
+    # order is confirmed, the generation order's set is reported with ``passed`` False.
+    final_order = next((n for n, ok in confirmed_by_order.items() if ok), "generation")
+    final = final_by_order[final_order]
     final_report = report_for(final)
+    final_evidence, unresolved, passed = checks[final]
+    note(f"{spec.name}: final set from order {final_order}; passed={passed}")
     # What is still wrong with the final set but the policy chose to leave alone.
     # That includes counterexamples no added node can fix (they blame kept nodes only).
     residual = tuple(
@@ -318,14 +354,11 @@ def refine(
         for cx in final_report.counterexamples
         if not policy.acts_on(cx) or not _fixable([cx], final)
     )
-    # The different pruned sets reached; a single one means the order did not matter.
-    distinct = set(final_by_order.values())
-    # The loop's own verdict on the final set: a focused check of every hidden node that the
-    # final report sampled too little, and anything still to act on that turned up.
-    final_evidence, unresolved, passed = confirm(
-        verifier, spec, make(final), final, final_report, policy
+    # The different pruned sets among the confirmed orders (among all orders when none was
+    # confirmed); a single one means the order did not matter.
+    distinct = {s for n, s in final_by_order.items() if confirmed_by_order[n]} or set(
+        final_by_order.values()
     )
-    note(f"{spec.name}: final check passed={passed} unresolved={len(unresolved)}")
     # Total cost of the run. It can exceed the last logged step's cost: only the generation
     # order is logged step by step, and the other pruning orders are paid for as well.
     counters = verifier.counters.snapshot()
@@ -348,6 +381,8 @@ def refine(
         unresolved=unresolved,
         evidence=final_evidence,
         passed=passed,
+        confirmed_by_order=confirmed_by_order,
+        final_order=final_order,
     )
 
 

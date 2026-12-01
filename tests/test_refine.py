@@ -5,13 +5,17 @@ and leaves it out if nothing breaks and the verifier saw enough evidence. Most t
 Switches, where the right answer for ``turn_on(S)`` is known in advance.
 """
 
+from dataclasses import replace
 from functools import cache
+from typing import Any
 
 import pytest
 
 from reprel.execution.subtask import SubtaskSemantics
 from reprel.verification.exceptions import ExceptionPolicy
 from reprel.verification.refine import RefineResult, partitions_agree, refine
+from reprel.verification.report import COVERED, OperatorReport
+from reprel.verification.verifier import Verifier
 from tests.synthetic_domains import GET, TURN_ON, Grabber, SwitchesJoint, SwitchesMirror
 from tests.verification_helpers import abstraction_for, make_verifier
 
@@ -210,3 +214,67 @@ def test_always_adds_the_other_object_node_and_ends_without_violations() -> None
     assert "at(Q,Pos)" in result.final and {"at(hand,Pos)", "at(X,Pos)"} <= result.final
     # and nothing is left: the larger key is fully predictable
     assert result.residual == () and result.report.violations == 0
+
+
+# ------------------------------------------------------------------ every order is confirmed
+def lying_verifier(trigger: str | None) -> Verifier:
+    """A Switches verifier whose focused test of ``locked(S)`` wrongly finds nothing.
+
+    It stands in for a sampling miss: the call that hides ``locked(S)`` and tests only pairs
+    differing in it returns "covered, no violation". With ``trigger`` set, it lies only while
+    the node ``trigger`` is still kept, which happens in some pruning orders and not others;
+    with ``None`` it lies in every order. Unfocused calls stay honest.
+    """
+    v = make_verifier(pairs=PAIRS)
+    honest = v.verify
+
+    def verify(spec: Any, abstraction: Any, kept: Any = None, focus: Any = None) -> OperatorReport:
+        """The honest report, or a falsely clean one for the call described above."""
+        report = honest(spec, abstraction, kept, focus)
+        current = abstraction.kept[spec.name]
+        # Lie only in a pruning trial of locked(S): focus on it while it is hidden.
+        lie = focus == frozenset({"locked(S)"}) and "locked(S)" not in current
+        if lie and (trigger is None or trigger in current):
+            clean = {**report.coverage, "locked(S)": COVERED}
+            return replace(report, counterexamples=(), coverage=clean)
+        return report
+
+    v.verify = verify  # type: ignore[method-assign]
+    return v
+
+
+def test_order_that_pruned_a_needed_node_is_discarded() -> None:
+    """Every order's result gets the final check; an order that fails it does not count."""
+    # on(S) is still kept when the reverse order tries locked(S), and already pruned when
+    # the generation order does: only the reverse order is misled.
+    v = lying_verifier("on(S)")
+    result = refine(v, TURN_ON, all_nodes(v, "turn_on"))
+    # the raw result of the misled order is still on record, and it is wrong
+    assert "locked(S)" not in result.final_by_order["reverse"]
+    assert result.confirmed_by_order["generation"] and not result.confirmed_by_order["reverse"]
+    # the reported set comes from a confirmed order and the verdict stands
+    assert result.final == MINIMAL and result.final_order == "generation" and result.passed
+    # agreement is judged among the confirmed orders only
+    assert result.order_invariant
+    assert result.to_dict()["confirmed_by_order"]["reverse"] is False
+
+
+def test_final_set_comes_from_a_confirmed_order_when_generation_fails() -> None:
+    """If the generation order's result fails the check, a confirmed order's result is used."""
+    # dusty(S) is still kept when the generation order tries locked(S); the reverse order
+    # has pruned it by then.
+    v = lying_verifier("dusty(S)")
+    result = refine(v, TURN_ON, all_nodes(v, "turn_on"))
+    assert not result.confirmed_by_order["generation"]
+    assert result.confirmed_by_order["reverse"] and result.final_order != "generation"
+    assert result.final == MINIMAL and result.passed
+
+
+def test_no_confirmed_order_means_not_passed() -> None:
+    """With every order's result failing the check, the run reports that it did not pass."""
+    v = lying_verifier(None)
+    result = refine(v, TURN_ON, all_nodes(v, "turn_on"))
+    assert not any(result.confirmed_by_order.values())
+    # the generation order's set is reported, marked as not passed, with what was found
+    assert result.final == result.final_by_order["generation"] and not result.passed
+    assert result.unresolved and "locked(S)" in result.unresolved[0].responsible
