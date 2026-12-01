@@ -331,3 +331,16 @@ class GrabberPlanner(Planner):
         for item in pending:
             plan += [self.get.instantiate((item,)), self.put.instantiate((item,))]
         return plan
+
+
+# A correct hand-written DBN for turn_on(S) in Switches: Next node -> Now parents.
+SWITCHES_DBN: dict[str, list[str]] = {
+    "on(S)": ["on(S)", "locked(S)", "action"],
+    "locked(S)": ["locked(S)"],
+    "dusty(S)": ["dusty(S)", "action"],
+    "on(Q)": ["on(Q)", "locked(Q)", "action"],
+    "locked(Q)": ["locked(Q)"],
+    "dusty(Q)": ["dusty(Q)", "action"],
+    "reward": ["on(S)", "locked(S)", "action"],
+    "terminated": ["on(S)", "locked(S)", "action"],
+}
