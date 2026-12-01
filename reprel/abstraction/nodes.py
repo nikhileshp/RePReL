@@ -89,6 +89,7 @@ class NodeSet:
     roles: tuple[str, ...]
     now: tuple[Node, ...]
     next: tuple[Node, ...]
+    role_types: tuple[str, ...] = ()
 
     def get(self, text: str) -> Node:
         """Now node by name, ignoring whitespace."""
@@ -234,7 +235,7 @@ def generate_nodes(
     ordered = [n for kind in KIND_ORDER for n in dynamic if n.kind == kind]
     now = (*ordered, *fixed, Node(ACTION, ACTION))
     nxt = (*ordered, Node(REWARD, REWARD), Node(TERMINATED, TERMINATED))
-    return NodeSet(spec.name, spec.roles, now, nxt)
+    return NodeSet(spec.name, spec.roles, now, nxt, tuple(t for _, t in spec.params))
 
 
 def sample_states(domain: Domain, rng: np.random.Generator, n: int = 200) -> list[State]:

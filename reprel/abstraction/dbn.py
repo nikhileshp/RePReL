@@ -7,6 +7,7 @@ operator matches). Whether its edges are right is the verifier's question, not t
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -125,3 +126,40 @@ def load_dbn(
     if declared not in (nodes.operator, expected):
         raise DBNError(f"{path}: DBN is for operator {declared!r}, expected {expected!r}")
     return make_dbn(nodes, data.get("parents", {}), aliases=aliases)
+
+
+_INVISIBLE = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u2060\ufeff\u00ad"))
+_EDGE = re.compile(
+    r"\s*[-*\d.)]*\s*now\s+(.+?)\s*(?:->|\u2192|=>)\s*next\s+([^:]+?)\s*(?::.*)?$", re.IGNORECASE
+)
+
+
+def _heading(line: str) -> str:
+    return line.translate(_INVISIBLE).strip().strip("#*: ").strip().upper()
+
+
+def parse_edges(
+    text: str, nodes: NodeSet, *, aliases: Mapping[str, str] | None = None
+) -> DBN:
+    """Read a DBN from a response with an ``EDGES`` section of ``Now x -> Next y`` lines.
+
+    Lines up to a ``RATIONALES`` heading are read; anything that is not an edge line is
+    ignored. Unlike a lenient reader, an edge that names an unknown node is an error, so a
+    response in the wrong vocabulary is noticed.
+
+    Raises:
+        DBNError: if there is no ``EDGES`` heading or an edge is malformed.
+    """
+    lines = text.translate(_INVISIBLE).splitlines()
+    start = next((i for i, line in enumerate(lines) if _heading(line) == "EDGES"), None)
+    if start is None:
+        raise DBNError("the response has no EDGES section")
+    parents: dict[str, list[str]] = {}
+    for line in lines[start + 1 :]:
+        if _heading(line) == "RATIONALES":
+            break
+        match = _EDGE.match(line)
+        if match is not None:
+            parents.setdefault(match.group(2), []).append(match.group(1).strip("` "))
+    cleaned = {child.strip("` "): ps for child, ps in parents.items()}
+    return make_dbn(nodes, cleaned, aliases=aliases)

@@ -4,7 +4,8 @@
         [--policy never|always|dominated] [--prune-orders 3] [--out DIR] [--set key=value ...]
 
 ``PATH`` is a DBN file; its kept set is the starting point. Writes ``<out>/refine.json`` (every
-step, the residual and the cost) and ``<out>/<operator>.kept.yaml``. Exit code 0 on success,
+step, the residual and the cost), ``<out>/feedback.txt`` (the same in words) and
+``<out>/<operator>.kept.yaml``. Exit code 0 on success,
 2 when the config, the operator or the DBN is invalid.
 """
 
@@ -19,6 +20,7 @@ import yaml
 
 from reprel.abstraction import load_dbn
 from reprel.config import load_config, parse_overrides
+from reprel.verification.feedback import render_feedback
 from reprel.verification.refine import refine
 
 from .common import build_domain, build_planner, build_policy, build_verifier, find_operator
@@ -72,6 +74,7 @@ def main(argv: list[str] | None = None) -> int:
         "result": result.to_dict(),
     }
     (out / "refine.json").write_text(json.dumps(payload, indent=2))
+    (out / "feedback.txt").write_text(render_feedback(result, nodes))
     with open(out / f"{spec.name}.kept.yaml", "w", encoding="utf-8") as fh:
         yaml.safe_dump({"operator": spec.name, "kept": sorted(result.final)}, fh)
     print(
