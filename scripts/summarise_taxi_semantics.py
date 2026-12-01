@@ -95,7 +95,8 @@ def main() -> None:
         )
         if args.failures and not label.startswith("baseline"):
             per_episode, extra_ops = failures(prefix)
-            line += f" | failures/episode {per_episode:.3f} | extra operators/episode {extra_ops:.3f}"
+            line += f" | failures/episode {per_episode:.3f}"
+            line += f" | extra operators/episode {extra_ops:.3f}"
         print(line)
 
 
