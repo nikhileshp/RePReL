@@ -15,7 +15,7 @@ from typing import Any
 from reprel.abstraction.dbn import DBN, DBNError, make_dbn, parse_edges
 from reprel.abstraction.node_abstraction import NodeAbstraction
 from reprel.abstraction.nodes import NodeSet
-from reprel.logging.runlog import traced
+from reprel.logging.runlog import note, traced
 from reprel.planning.operators import OperatorSpec
 
 from .bank import CounterexampleBank
@@ -229,6 +229,11 @@ def llm_refine(
                 index, dbn, kept, report, shown, reopened, prompt, response, len(added), omitted,
                 verifier.counters.snapshot(),
             )  # fmt: skip
+        )
+        note(
+            f"{spec.name}: round {index} kept={sorted(kept)} violations={report.violations} "
+            f"pending={len(pending)} shown={len(shown)} edges_added={len(added)} "
+            f"edges_omitted={omitted} llm_calls={caller.calls}"
         )
         if not pending:
             status = "passed"

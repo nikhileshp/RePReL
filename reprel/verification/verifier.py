@@ -23,7 +23,7 @@ from reprel.execution.subtask import (
     SubtaskSemantics,
     subtask_step,
 )
-from reprel.logging.runlog import traced
+from reprel.logging.runlog import note, traced
 from reprel.planning.operators import OperatorInstance, OperatorSpec
 from reprel.planning.planner import Planner
 
@@ -222,6 +222,12 @@ class Verifier:
                 bound[node.name],
                 self.max_violation_rate,
             )
+        note(
+            f"{spec.name}: kept={sorted(n.name for n in kept_nodes)} focus={sorted(focus or [])} "
+            f"bases={len(bases)} pairs_tested={run.tested} rejected={run.rejected} "
+            f"out_of_scope={run.out_of_scope} violations={run.violations} "
+            f"exceptions={run.exception_violations} blame={dict(run.blame)}"
+        )
         return OperatorReport(
             operator=spec.name,
             kept=tuple(sorted(n.name for n in kept_nodes)),

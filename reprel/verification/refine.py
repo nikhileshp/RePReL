@@ -17,7 +17,7 @@ import numpy as np
 from reprel.abstraction.abstraction import Abstraction
 from reprel.abstraction.node_abstraction import NodeAbstraction
 from reprel.core.state import State
-from reprel.logging.runlog import traced
+from reprel.logging.runlog import note, traced
 from reprel.planning.operators import OperatorInstance, OperatorSpec
 
 from .counters import Counters
@@ -162,6 +162,7 @@ def refine(
 
     def record(action: str, node: str, reason: str, cx: Counterexample | None) -> None:
         steps.append(RefineStep(action, node, reason, cx, verifier.counters.snapshot()))
+        note(f"{spec.name}: {action} {node} ({reason})")
 
     # ---------------------------------------------------------------- add phase
     kept = frozenset(initial)
@@ -217,6 +218,7 @@ def refine(
                 if name == "generation":
                     record(decision, node, reason, evidence)
         final_by_order[name] = current
+        note(f"{spec.name}: pruning order {name} ends at {sorted(current)}")
     final = final_by_order["generation"]
     final_report = report_for(final)
     residual = tuple(cx for cx in final_report.counterexamples if not policy.acts_on(cx))

@@ -14,6 +14,7 @@ are not, so that logs stay readable and runs stay fast.
 
 from __future__ import annotations
 
+import argparse
 import functools
 import inspect
 import os
@@ -92,6 +93,10 @@ def summarise(value: Any) -> str:
         return f"{type(value).__name__}[{len(value)}]"
     if isinstance(value, dict):
         return f"dict[{len(value)}]"
+    if isinstance(value, argparse.Namespace):
+        # parsed command-line arguments: show every option and its value
+        fields = " ".join(f"{k}={summarise(v)}" for k, v in sorted(vars(value).items()))
+        return f"Namespace({fields})"
     # Objects are named by their type; a ``name`` attribute (operators, domains) is added.
     name = getattr(value, "name", None)
     label = type(value).__name__
