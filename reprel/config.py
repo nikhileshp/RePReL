@@ -26,6 +26,7 @@ TOP_KEYS = {
     "output_dir",
     "explore",
     "verification",
+    "llm",
 }
 
 
@@ -137,6 +138,34 @@ class VerificationConfig:
 
 
 @dataclass(frozen=True)
+class LLMConfig:
+    """The LLM endpoint and the settings of LLM-driven refinement.
+
+    ``base_url`` is the root of an OpenAI-compatible API (a hosted service or a local
+    server). ``api_key_env`` names the environment variable holding the key; the key itself
+    never appears in a config. ``prompt_dir`` holds the hand-written prompt text:
+    ``<domain>_rules.txt``, ``<domain>_<operator>.txt`` and optionally
+    ``<domain>_predicates.txt``.
+    """
+
+    base_url: str = "http://localhost:11434/v1"
+    model: str = ""
+    api_key_env: str | None = None
+    temperature: float = 0.0
+    max_tokens: int = 2000
+    timeout_s: float = 120.0
+    retries: int = 2
+    prompt_dir: str = "Generate/prompts"
+    hint: str = "diff"
+    max_rounds: int = 10
+    max_examples: int = 3
+
+    def __post_init__(self) -> None:
+        if self.hint not in ("none", "diff", "node"):
+            raise ValueError(f"llm.hint must be none, diff or node, got {self.hint!r}")
+
+
+@dataclass(frozen=True)
 class TransferStage:
     domain_params: dict[str, Any]
     total_steps: int
@@ -180,6 +209,7 @@ class RunConfig:
     logging: LoggingConfig = field(default_factory=LoggingConfig)
     explore: ExploreConfig = field(default_factory=ExploreConfig)
     verification: VerificationConfig = field(default_factory=VerificationConfig)
+    llm: LLMConfig = field(default_factory=LLMConfig)
     seeds: tuple[int, ...] = (0,)
     transfer: TransferConfig | None = None
     output_dir: str = "outputs"
@@ -212,6 +242,7 @@ class RunConfig:
             logging=_dc(LoggingConfig, data.get("logging"), "logging"),
             explore=_dc(ExploreConfig, data.get("explore"), "explore"),
             verification=_dc(VerificationConfig, data.get("verification"), "verification"),
+            llm=_dc(LLMConfig, data.get("llm"), "llm"),
             seeds=_seeds(data.get("seeds", [0])),
             transfer=transfer,
             output_dir=str(data.get("output_dir", "outputs")),
@@ -230,6 +261,7 @@ class RunConfig:
             "logging": vars(self.logging),
             "explore": vars(self.explore),
             "verification": vars(self.verification),
+            "llm": vars(self.llm),
             "seeds": list(self.seeds),
             "output_dir": self.output_dir,
         }

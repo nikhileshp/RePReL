@@ -31,7 +31,9 @@ from reprel.planning.planner import Planner
 from reprel.planning.registry import PLANNERS, make_planner
 from reprel.verification import make_adapter
 from reprel.verification.exceptions import ExceptionPolicy
+from reprel.verification.feedback import PromptText
 from reprel.verification.ground import ExactSolutions
+from reprel.verification.reviser import EndpointConfig, EndpointReviser, TranscriptReviser
 from reprel.verification.verifier import Verifier
 
 
@@ -137,6 +139,51 @@ def build_policy(mode: str, verifier: Verifier, cfg: RunConfig) -> ExceptionPoli
         verifier.counters,
     )
     return ExceptionPolicy("dominated", solutions.dominated)
+
+
+def build_reviser(cfg: RunConfig, kind: str, directory: str | Path) -> TranscriptReviser:
+    """The LLM call for a run: ``endpoint`` (the ``llm`` block) or ``file`` (manual).
+
+    Either way every call is stored under ``directory`` and replayed on a rerun.
+    """
+    if kind == "file":
+        return TranscriptReviser(directory, None)
+    if kind != "endpoint":
+        raise ValueError(f"reviser must be 'endpoint' or 'file', got {kind!r}")
+    llm = cfg.llm
+    if not llm.model:
+        raise ValueError("llm.model is not set; name the model the endpoint should use")
+    endpoint = EndpointConfig(
+        base_url=llm.base_url,
+        model=llm.model,
+        api_key_env=llm.api_key_env,
+        temperature=llm.temperature,
+        max_tokens=llm.max_tokens,
+        timeout_s=llm.timeout_s,
+        retries=llm.retries,
+    )
+    return TranscriptReviser(directory, EndpointReviser(endpoint))
+
+
+def load_prompt_text(cfg: RunConfig, operator: str) -> PromptText:
+    """Hand-written prompt text of ``operator`` from ``llm.prompt_dir``.
+
+    Files: ``<domain>_rules.txt`` and ``<domain>_<operator>.txt`` (both required), and
+    ``<domain>_predicates.txt`` (optional).
+    """
+    folder, domain = Path(cfg.llm.prompt_dir), cfg.domain.name
+    texts: dict[str, str] = {}
+    for part, name, required in (
+        ("rules", f"{domain}_rules.txt", True),
+        ("operator", f"{domain}_{operator}.txt", True),
+        ("predicates", f"{domain}_predicates.txt", False),
+    ):
+        file = folder / name
+        if file.exists():
+            texts[part] = file.read_text(encoding="utf-8")
+        elif required:
+            raise FileNotFoundError(f"prompt text missing: {file}")
+    return PromptText(texts["rules"], texts["operator"], texts.get("predicates", ""))
 
 
 def build_runner(
