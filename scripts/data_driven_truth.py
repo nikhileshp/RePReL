@@ -80,9 +80,8 @@ def run(out: Path) -> dict[str, Any]:
                             if target in truth.not_a_function
                             else ""
                         )
-                        print(
-                            f"   {target:<26} <- {', '.join(sorted(parents)) or '(action only)'}{flag}"
-                        )
+                        listed = ", ".join(sorted(parents)) or "(action only)"
+                        print(f"   {target:<26} <- {listed}{flag}")
                     print(f"   constant: {sorted(truth.constant)}")
                     print(f"   never differs alone: {sorted(truth.never_alone)}")
     out.mkdir(parents=True, exist_ok=True)
