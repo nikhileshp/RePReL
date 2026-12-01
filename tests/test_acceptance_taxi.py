@@ -87,13 +87,20 @@ def test_r4_fixing_exceptions_adds_where_other_passengers_wait_and_little_else()
     assert result.report.abstract_states > plain.report.abstract_states
 
 
-def test_r8_without_failure_termination_more_about_other_passengers_is_needed() -> None:
-    """If the subtask carries on with the wrong passenger aboard, more of them matters."""
+def test_r8_without_failure_termination_the_sampled_result_is_the_same() -> None:
+    """Finding: switching failure termination off does not change what the loop keeps.
+
+    The expectation was that more about other passengers would be needed, because the subtask
+    then carries on with the wrong passenger aboard. The loop does not see that: a state with
+    another passenger aboard breaks the precondition of pickup(P), so it is outside the scope
+    the verifier tests. What goes wrong there shows up only in the exact check, as violating
+    cells over all reachable states (results/taxi_ground/README.md, and
+    tests/test_review_fixes.py::test_dominance_report_also_counts_violating_cells_outside_the_scope).
+    """
     result = taxi_refine("pickup", "empty", "always", fail=False)
     with_failure = taxi_refine("pickup", "empty", "always")
-    assert "at(Q,Location)" in result.final
-    assert len(result.final) > len(with_failure.final)
-    assert {"dest(Q,Location)", "in(Q,taxi)"} & result.final
+    assert result.final == with_failure.final
+    assert "at(Q,Location)" in result.final and result.report.violations == 0
 
 
 # ------------------------------------------------------------------ R5: an ordinary violation
