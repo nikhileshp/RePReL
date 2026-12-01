@@ -20,7 +20,11 @@ from reprel.planning.operators import OperatorInstance, OperatorSpec
 
 # Names of the three summary columns about objects the operator is not for.
 OTHERS_REQUIRED = "others:required"  # at least one other is in the state required of P
-OTHERS_ON_CELL = "others:on_agent_cell"  # at least one other is on the agent's cell
+# At least one other is on the agent's cell. Two definitions (``Lifter(on_cell=...)``):
+# "any" (E0 and E0b: any other object, whatever its state) and "required" (only others in
+# the state required of P count).
+OTHERS_ON_CELL = "others:on_agent_cell"
+ON_CELL_RULES = ("any", "required")
 OTHERS_COUNT = "others:count"  # how many others are in the required state, capped
 COUNT_CAP = 3
 # Values of the ``done`` target.
@@ -95,6 +99,8 @@ class Lifter:
         nodes: The operator's node set (from ``build_node_sets``).
         semantics: Subtask reward and ending; the checks use the intrinsic reward.
         hints: Domain knowledge (see :class:`DomainHints`).
+        on_cell: Which others count for ``others:on_agent_cell``: ``"any"`` (the definition
+            of E0 and E0b) or ``"required"`` (only others in the state required of P).
     """
 
     def __init__(
@@ -104,12 +110,17 @@ class Lifter:
         nodes: NodeSet,
         semantics: SubtaskSemantics,
         hints: DomainHints | None = None,
+        *,
+        on_cell: str = "any",
     ) -> None:
         """Fix the column list of the operator."""
         self.domain = domain
         self.spec = spec
         self.semantics = semantics
         self.hints = hints or DomainHints()
+        if on_cell not in ON_CELL_RULES:
+            raise ValueError(f"on_cell must be one of {ON_CELL_RULES}, got {on_cell!r}")
+        self.on_cell = on_cell
         # Columns about the operator's own objects and about global things.
         self._nodes: tuple[Node, ...] = tuple(
             n for n in nodes.state_nodes() if n.kind in ("role", "global")
@@ -186,9 +197,11 @@ class Lifter:
         if OTHERS_ON_CELL in self.columns:
             assert self.hints.agent_cell is not None and self.hints.object_cell is not None
             here = self.hints.agent_cell(state)
+            # Under "required" only the others in the required state count.
+            names = required if self.on_cell == "required" else [name for _, name in others]
             row.append(
                 here is not None
-                and any(self.hints.object_cell(state, name) == here for _, name in others)
+                and any(self.hints.object_cell(state, name) == here for name in names)
             )
         row.append(min(len(required), COUNT_CAP))
         return tuple(row)
