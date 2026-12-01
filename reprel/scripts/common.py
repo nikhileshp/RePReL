@@ -31,6 +31,7 @@ from reprel.planning.planner import Planner
 from reprel.planning.registry import PLANNERS, make_planner
 from reprel.verification import make_adapter
 from reprel.verification.exceptions import ExceptionPolicy
+from reprel.verification.ground import ExactSolutions
 from reprel.verification.verifier import Verifier
 
 
@@ -122,11 +123,20 @@ def find_operator(planner: Planner, name: str) -> OperatorSpec:
     raise KeyError(f"unknown operator {name!r}; valid: {valid}")
 
 
-def build_policy(
-    mode: str, verifier: Verifier, spec: OperatorSpec, cfg: RunConfig
-) -> ExceptionPolicy:
-    """Exception policy by name. ``dominated`` needs an exact solution of the subtask."""
-    return ExceptionPolicy(mode)
+def build_policy(mode: str, verifier: Verifier, cfg: RunConfig) -> ExceptionPolicy:
+    """Exception policy by name. ``dominated`` solves the subtasks exactly, which needs a
+    domain whose adapter can enumerate states."""
+    if mode != "dominated":
+        return ExceptionPolicy(mode)
+    solutions = ExactSolutions(
+        verifier.domain,
+        verifier.adapter,
+        verifier.planner.operator_specs,
+        verifier.semantics,
+        cfg.agent.gamma,
+        verifier.counters,
+    )
+    return ExceptionPolicy("dominated", solutions.dominated)
 
 
 def build_runner(

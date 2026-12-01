@@ -49,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
             dbn = load_dbn(args.start, nodes, aliases=cfg.abstraction.params.get("aliases"))
             initial = dbn.kept(cfg.abstraction.params.get("max_depth"))
         mode = args.policy or cfg.verification.policy
-        policy = build_policy(mode, verifier, spec, cfg)
+        policy = build_policy(mode, verifier, cfg)
         result = refine(
             verifier,
             spec,
