@@ -1,0 +1,252 @@
+"""Regression tests for problems found while reading the code after it was written.
+
+Each test names the problem it pins down. They use the small synthetic domains of
+``tests/synthetic_domains.py``.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from reprel.core.state import State
+from reprel.execution.subtask import SubtaskSemantics
+from reprel.planning.operators import Goal, OperatorInstance
+from reprel.verification.counters import Counters
+from reprel.verification.exceptions import ExceptionPolicy
+from reprel.verification.refine import refine
+from reprel.verification.sources import explored_states
+from tests.synthetic_domains import GET, Grabber, GrabberPlanner, Switches
+from tests.verification_helpers import GRABBER_ROLE, abstraction_for, make_verifier, verify_kept
+
+# Subtask semantics used on Grabber here: a wrong grab ends the subtask as failed.
+FAIL = SubtaskSemantics(fail_on_precondition_break=True)
+
+
+def test_ignored_exceptions_do_not_count_against_the_evidence_for_a_node() -> None:
+    """Evidence for hiding a node is about ordinary violations, not about exceptions.
+
+    With only the role nodes kept on Grabber, every violation caused by another item's
+    position is an exception. Those pairs used to be subtracted from the clean pairs, which
+    left the node "under_sampled" and unprunable under the ``never`` policy.
+    """
+    v = make_verifier(Grabber(n_items=3), pairs=320, semantics=FAIL)
+    report = v.verify(
+        GET, abstraction_for(v, "get", GRABBER_ROLE), focus=frozenset({"at(Q,Pos)"})
+    )
+    # there are violations, and all of them are wrong-object steps
+    assert report.violations > 0 and report.violations == report.exception_violations
+    # so the node is sufficiently sampled as far as ordinary violations go
+    assert report.coverage["at(Q,Pos)"] == "covered"
+
+
+def test_from_everything_the_never_policy_prunes_other_object_nodes() -> None:
+    """Starting with all nodes and leaving exceptions alone ends at the role nodes."""
+    v = make_verifier(Grabber(n_items=3), pairs=320, semantics=FAIL)
+    everything = frozenset(n.name for n in v.node_sets["get"].state_nodes())
+    result = refine(v, GET, everything, policy=ExceptionPolicy("never"))
+    assert result.final == GRABBER_ROLE
+    # what was left alone is reported, and it is all exceptions
+    assert result.residual and all(cx.in_exception_set for cx in result.residual)
+
+
+def test_a_pair_is_counted_once_however_often_it_is_drawn() -> None:
+    """Repeated draws of one pair must not inflate the number of pairs tested.
+
+    With a single switch and only ``locked(S)`` kept, a base state has exactly one legal,
+    in-scope second state (the one with ``dusty(S)`` flipped). The budget of 600 pairs cannot
+    be met, and the count must stop at one pair per base state.
+    """
+    v = make_verifier(Switches(n=1), pairs=600)
+    report = verify_kept(v, "turn_on", frozenset({"locked(S)"}))
+    assert 0 < report.pairs_tested <= report.base_states
+    assert report.contrasted["dusty(S)"] == report.pairs_tested
+
+
+def test_exploration_ends_when_the_planned_operator_cannot_run() -> None:
+    """A planner that keeps proposing an operator whose precondition is false must not hang.
+
+    The stub always plans ``get(i2)``. Once random play has grabbed ``i1``, the precondition
+    of ``get(i2)`` (nothing held) is false and no step can be taken for it; the episode has to
+    end there instead of asking the planner again for ever.
+    """
+
+    class _Stubborn(GrabberPlanner):
+        def plan(self, state: State, goal: Goal) -> list[OperatorInstance]:
+            return [self.get.instantiate(("i2",))]
+
+    dom = Grabber(n_items=2, max_steps=30)
+    found = explored_states(dom, _Stubborn(), np.random.default_rng(0), 20, Counters())
+    assert found  # it returned, with the in-scope states met before each dead end
+    assert all(op.precondition_holds(s, signature=dom.predicates) for s, op in found)
+
+
+def test_boolean_overrides_are_read_as_booleans() -> None:
+    """``--set key=false`` must give False, not the non-empty (hence true) string "false"."""
+    from reprel.config import parse_overrides
+
+    parsed = parse_overrides(["domain.distinct_pickups=false", "a.b=true", "c=null", "d=False"])
+    assert parsed == {"domain": {"distinct_pickups": False}, "a": {"b": True}, "c": None,
+                      "d": False}  # fmt: skip
+    # other values are unchanged: numbers, lists and plain words
+    assert parse_overrides(["x=3", "y=[0,1]", "z=eight"]) == {"x": 3, "y": [0, 1], "z": "eight"}
+
+
+def test_dominance_report_also_counts_violating_cells_outside_the_scope() -> None:
+    """Without failure termination a subtask runs on after a wrong grab, outside its scope.
+
+    Cells counted over in-scope states alone miss what happens there, so the report gives
+    both counts. With failure termination the subtask never leaves its scope and the two
+    counts are equal.
+    """
+    from reprel.abstraction.node_abstraction import NodeAbstraction
+    from reprel.abstraction.nodes import build_node_sets
+    from reprel.verification.adapter import make_adapter
+    from reprel.verification.ground import ExactSolutions, dominance_report
+
+    dom = Grabber(n_items=2, distinct=True)
+    planner = GrabberPlanner()
+    abstraction = NodeAbstraction(
+        {"get": GRABBER_ROLE}, build_node_sets(dom, planner.operator_specs)
+    )
+    op = planner.get.instantiate(("i2",))
+    reports = {}
+    for failing in (False, True):
+        semantics = SubtaskSemantics(reward="intrinsic", fail_on_precondition_break=failing)
+        solutions = ExactSolutions(
+            dom, make_adapter(dom), planner.operator_specs, semantics, 0.9, Counters()
+        )
+        reports[failing] = dominance_report(solutions.solution(op), abstraction, 0.9)
+    # carrying on with the wrong item held: more goes wrong than the in-scope count shows
+    assert reports[False].violating_cells_reachable > reports[False].violating_cells
+    # with failure termination nothing is reachable outside the scope
+    assert reports[True].violating_cells_reachable == reports[True].violating_cells > 0
+
+
+def test_exception_pairs_can_be_split_by_a_domain_supplied_kind() -> None:
+    """The exact report splits wrong-object pairs by a label the domain chooses.
+
+    On Grabber with shared positions the label says whether the hand is on the wanted item's
+    position ("tie": the lower-numbered item wins) or elsewhere ("away").
+    """
+    from reprel.abstraction.node_abstraction import NodeAbstraction
+    from reprel.abstraction.nodes import build_node_sets
+    from reprel.verification.adapter import make_adapter
+    from reprel.verification.ground import ExactSolutions, dominance_report
+    from tests.synthetic_domains import hand_position
+
+    def kind(op: OperatorInstance, state: State) -> str:
+        own = [a.args[1] for a in state.atoms_with("at") if a.args[0] == op.args[0]]
+        return "tie" if own and own[0] == hand_position(state) else "away"
+
+    dom = Grabber(n_items=2)  # items may share a position
+    planner = GrabberPlanner()
+    abstraction = NodeAbstraction(
+        {"get": GRABBER_ROLE}, build_node_sets(dom, planner.operator_specs)
+    )
+    solutions = ExactSolutions(
+        dom, make_adapter(dom), planner.operator_specs, FAIL, 0.9, Counters()
+    )
+    report = dominance_report(
+        solutions.solution(planner.get.instantiate(("i2",))), abstraction, 0.9, kind=kind
+    )
+    assert set(report.by_kind) == {"away", "tie"}
+    pairs = sum(count for count, _ in report.by_kind.values())
+    optimal = sum(best for _, best in report.by_kind.values())
+    assert pairs == report.exception_pairs
+    # with i1 on the wanted item's position, grabbing fails and nothing better exists there:
+    # those states are unachievable, so they are not counted as optimal choices
+    assert optimal == report.exception_pairs_optimal == 0
+    # for get(i1) the lower-numbered item is the wanted one, so there is no tie at all
+    first = dominance_report(
+        solutions.solution(planner.get.instantiate(("i1",))), abstraction, 0.9, kind=kind
+    )
+    assert set(first.by_kind) == {"away"}
+
+
+def test_taxi_adapter_labels_wrong_pickups_as_away_or_tie() -> None:
+    """Taxi's label: "tie" when the taxi stands on the wanted passenger's cell."""
+    from reprel.core.atoms import Atom
+    from reprel.domains.taxi import TaxiDomain
+    from reprel.domains.taxi_adapter import TaxiAdapter
+    from reprel.domains.taxi_planning import PICKUP
+
+    dom = TaxiDomain(num_passengers=2, layout="five")
+    adapter = TaxiAdapter(dom)
+    base = dom.reset(np.random.default_rng(0))
+    walls = {a for a in base.atoms if a.pred == "wall"}
+
+    def state(taxi: str) -> State:
+        atoms = {f"at(taxi,{taxi})", "at(p1,l_4_0)", "dest(p1,l_0_4)", "at(p2,l_4_0)",
+                 "dest(p2,l_0_0)"}  # fmt: skip
+        return State(frozenset(walls | {Atom.parse(t) for t in atoms}), base.objects)
+
+    op = PICKUP.instantiate(("p2",))
+    assert adapter.exception_kind(op, state("l_4_0")) == "tie"
+    assert adapter.exception_kind(op, state("l_2_2")) == "away"
+
+
+class _MiddleFirst(GrabberPlanner):
+    """Fetches item 2 first, then 1, then 3. While item 2 is fetched, a lower-numbered and
+    a higher-numbered item are both still lying around, so the two can be swapped. (The
+    standard planner goes in ascending order, under which a lower-numbered item is never
+    left to win a tie.)"""
+
+    ORDER = ("i2", "i1", "i3")
+
+    def plan(self, state: State, goal: Goal) -> list[OperatorInstance]:
+        plan = super().plan(state, goal)
+        # A held item is still stored first: its ``put`` is the plan's first operator and
+        # has no ``get`` before it. The remaining items are taken in the order above.
+        first = plan[:1] if plan and plan[0].name == "put" else []
+        rest = plan[len(first) :]
+        items = [name for name in self.ORDER if any(op.args[0] == name for op in rest)]
+        ordered = list(first)
+        for item in items:
+            ordered += [op for op in rest if op.args[0] == item]
+        return ordered
+
+
+def _erased_run(distinct: bool, middle_first: bool = False) -> object:
+    """Refine get(X) on Grabber, fixing exceptions, with other items' names erased."""
+    from reprel.abstraction.nodes import build_node_sets
+    from reprel.verification.adapter import make_adapter
+    from reprel.verification.verifier import Verifier
+
+    dom = Grabber(n_items=3, distinct=distinct)
+    planner = _MiddleFirst() if middle_first else GrabberPlanner()
+    v = Verifier(
+        dom, planner, make_adapter(dom), build_node_sets(dom, planner.operator_specs), FAIL,
+        pairs=320, explore_episodes=60,
+    )  # fmt: skip
+    return refine(v, GET, frozenset(), policy=ExceptionPolicy("always"), other_names="erased")
+
+
+def test_erased_names_are_tested_by_swapping_other_objects() -> None:
+    """With names erased, two states that swap other items share a key and must be compared.
+
+    When items may share a position and a lower-numbered item can still be lying there,
+    which item ``grab`` takes depends on its number, which an erased key does not hold. The
+    verifier has to produce such pairs (by also perturbing the kept other-object nodes) and
+    report what no added node can fix.
+    """
+    result = _erased_run(distinct=False, middle_first=True)
+    assert "at(Q,Pos)" in result.final  # type: ignore[attr-defined]
+    left = result.residual  # type: ignore[attr-defined]
+    assert left and any("at(Q,Pos)" in cx.responsible for cx in left)
+    skipped = [s for s in result.steps if s.action == "skip"]  # type: ignore[attr-defined]
+    assert any(s.reason == "already kept" for s in skipped)
+
+
+def test_under_the_ascending_planner_the_tie_never_arises() -> None:
+    """Fetching in ascending order, every lower-numbered item is stored before X is fetched,
+    so even with shared positions the erased key leaves nothing unfixed."""
+    result = _erased_run(distinct=False)
+    assert "at(Q,Pos)" in result.final  # type: ignore[attr-defined]
+    assert result.residual == () and result.report.violations == 0  # type: ignore[attr-defined]
+
+
+def test_erased_names_suffice_when_objects_cannot_share_a_position() -> None:
+    """Without ties, the erased key with the other items' positions has no violation left."""
+    result = _erased_run(distinct=True)
+    assert "at(Q,Pos)" in result.final  # type: ignore[attr-defined]
+    assert result.residual == () and result.report.violations == 0  # type: ignore[attr-defined]

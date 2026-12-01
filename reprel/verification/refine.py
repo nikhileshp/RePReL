@@ -25,6 +25,8 @@ from .exceptions import ExceptionPolicy
 from .report import COVERED, SUFFICIENT, Counterexample, OperatorReport
 from .verifier import Verifier
 
+# Fewest pruning orders allowed: generation order, its reverse, and at least one shuffle.
+# With fewer, "the result does not depend on the order" would rest on too little.
 MIN_PRUNE_ORDERS = 3
 
 
@@ -47,6 +49,8 @@ class RefineStep:
     counters: Counters
 
     def to_dict(self) -> dict[str, Any]:
+        """The step as JSON-ready data."""
+        # The nested objects have their own ``to_dict``; a step without evidence stores None.
         return {
             "action": self.action,
             "node": self.node,
@@ -84,6 +88,8 @@ class RefineResult:
     report: OperatorReport
 
     def to_dict(self) -> dict[str, Any]:
+        """The result as JSON-ready data."""
+        # Sets are written as sorted lists so that two runs give identical files.
         return {
             "operator": self.operator,
             "initial": sorted(self.initial),
@@ -105,12 +111,17 @@ def partitions_agree(
     """True if all ``abstractions`` group the given states into the same classes."""
 
     def grouping(abstraction: Abstraction) -> tuple[int, ...]:
+        """For each base state, the position of the first base state with the same key."""
+        # Keys of two abstractions cannot be compared directly (they are different atom
+        # sets). Replacing each key by the index of the first state that had it gives a
+        # description of the grouping that does not depend on what the keys look like.
         first: dict[Hashable, int] = {}
         return tuple(
             first.setdefault(abstraction.abstract(state, op), i)
             for i, (state, op) in enumerate(bases)
         )
 
+    # All abstractions agree when they produce one single grouping (or there are none).
     groupings = {grouping(a) for a in abstractions}
     return len(groupings) <= 1
 
@@ -144,88 +155,160 @@ def refine(
         RuntimeError: if ``max_iters`` add steps did not remove every acted-on violation.
         ValueError: if ``prune_orders`` is below 3.
     """
+    # Refuse a run that could not support the order-invariance claim (see the constant).
     if prune_orders < MIN_PRUNE_ORDERS:
         raise ValueError(f"prune_orders must be at least {MIN_PRUNE_ORDERS}, got {prune_orders}")
+    # Default policy: exceptions (wrong-object violations) are reported, not refined on.
     policy = policy or ExceptionPolicy("never")
+    # Verifier reports already computed, keyed by (kept set, focus node). The same kept set
+    # is asked about many times, above all across pruning orders, and a report is costly.
     cache: dict[tuple[frozenset[str], str | None], OperatorReport] = {}
+    # The log of decisions, in the order they were taken.
     steps: list[RefineStep] = []
 
     def make(kept: frozenset[str]) -> NodeAbstraction:
+        """The abstraction of this operator whose key consists of the nodes in ``kept``."""
+        # Only this operator gets a kept set; the verifier is asked about nothing else.
         return NodeAbstraction({spec.name: kept}, verifier.node_sets, other_names=other_names)
 
     def report_for(kept: frozenset[str], focus: str | None = None) -> OperatorReport:
         """Report on ``kept``; with ``focus``, only pairs differing in that node are tested."""
         if (kept, focus) not in cache:
+            # The verifier takes a set of focus nodes; here it is one node or no focus.
             only = None if focus is None else frozenset({focus})
             cache[(kept, focus)] = verifier.verify(spec, make(kept), focus=only)
         return cache[(kept, focus)]
 
     def record(action: str, node: str, reason: str, cx: Counterexample | None) -> None:
+        """Append one decision to ``steps`` and write it to the run log."""
+        # The snapshot fixes the cumulative cost at this moment, so that the steps give a
+        # cost curve of the run.
         steps.append(RefineStep(action, node, reason, cx, verifier.counters.snapshot()))
         note(f"{spec.name}: {action} {node} ({reason})")
 
     # ---------------------------------------------------------------- add phase
+    # Grow the kept set until the verifier finds no violation the policy acts on. One
+    # counterexample is handled per iteration; the range allows ``max_iters`` add steps plus
+    # one final check.
     kept = frozenset(initial)
     for _ in range(max_iters + 1):
-        pending = _acted_on(report_for(kept), policy)
+        # Counterexamples to act on, the one with the fewest responsible nodes first.
+        # A counterexample that blames only kept nodes cannot be fixed by adding a node (it
+        # arises with erased names, where the identity of another object matters); those
+        # are set aside here and reported below.
+        pending = _fixable(_acted_on(report_for(kept), policy), kept)
+        # The nodes blamed by the first counterexample only (``pending[:1]`` is empty when
+        # there is none). The others are left for the next report: adding these nodes
+        # often resolves them as well.
         new = [name for cx in pending[:1] for name in cx.responsible if name not in kept]
+        # Nothing to add: no pending counterexample that a new node could fix.
         if not new:
             break
+        # There is still something to add after ``max_iters`` iterations that added
+        # nodes: give up loudly rather than return a set known to be wrong.
         if len([s for s in steps if s.action == "add"]) >= max_iters:
             raise RuntimeError(
                 f"max_iters={max_iters} reached; pending counterexample blames "
                 f"{', '.join(pending[0].responsible)}"
             )
+        # Log one ``add`` step per node, with the counterexample as evidence, then keep them.
         for name in new:
             record("add", name, "violation", pending[0])
         kept = kept | frozenset(new)
+    # ``grown`` is the result of the add phase and the starting point of every pruning order.
     grown = kept
+    # Log the counterexamples the policy leaves alone (exceptions), once per distinct tuple
+    # of responsible nodes, so the output says what was seen and deliberately not fixed.
     seen: set[tuple[str, ...]] = set()
     for cx in report_for(grown).counterexamples:
-        if not policy.acts_on(cx) and cx.responsible not in seen:
+        if cx.responsible in seen:
+            continue
+        if not policy.acts_on(cx):
             seen.add(cx.responsible)
             record("skip", " & ".join(cx.responsible), "exception", cx)
+        elif not _fixable([cx], grown):
+            # Acted on in principle, but every node it blames is already kept.
+            seen.add(cx.responsible)
+            record("skip", " & ".join(cx.responsible), "already kept", cx)
 
     # ---------------------------------------------------------------- pruning
+    # The add phase can keep nodes that are not needed (the initial set may contain some,
+    # and a node added early can be made redundant by a later one). Try to remove each kept
+    # node. The result may depend on the order of the attempts, so several orders are run
+    # and compared. "Generation order" is the order in which the node set lists its nodes.
     generation = [n.name for n in verifier.node_sets[spec.name].state_nodes() if n.name in grown]
     orders: dict[str, list[str]] = {"generation": generation, "reverse": generation[::-1]}
+    # The remaining orders are seeded random shuffles: ``prune_orders - 2`` of them.
     rng = np.random.default_rng(seed)
     for k in range(1, prune_orders - 1):
         orders[f"shuffle_{k}"] = [generation[int(i)] for i in rng.permutation(len(generation))]
+    # The pruned set each order ends with.
     final_by_order: dict[str, frozenset[str]] = {}
     for name, order in orders.items():
+        # Every order starts again from the full grown set.
         current = grown
         removed_one = True
         while removed_one:  # repeat until a whole pass removes nothing: no single node can go
             removed_one = False
             for node in order:
+                # Already pruned in an earlier pass of this order.
                 if node not in current:
                     continue
+                # Hide this one node and ask the verifier whether that breaks anything. The
+                # focus spends the whole test budget on pairs that differ in this node.
                 trial = current - {node}
                 report = report_for(trial, focus=node)
-                pending = _acted_on(report, policy)
+                # Counterexamples that no node could fix were there before the removal and
+                # say nothing about this node, so they do not keep it.
+                pending = _fixable(_acted_on(report, policy), trial)
+                # How well the verifier could test the hidden node. A node missing from
+                # the coverage table is treated as covered.
                 status = report.coverage.get(node, COVERED)
                 evidence: Counterexample | None = None
                 if pending:
+                    # Hiding the node produced a violation: the node is needed.
                     decision, reason, evidence = "keep", "violation", pending[0]
                 elif status in SUFFICIENT:
+                    # No violation, and the evidence is enough to believe it: either many
+                    # clean pairs differed in the node (covered), or the node cannot vary
+                    # where the operator runs (fixed, no groundings). The node goes.
                     reason = "no new violation" if status == COVERED else status
                     decision = "prune"
                     current = trial
                     removed_one = True
                 else:
+                    # No violation, but too few pairs tested the node. A node is dropped
+                    # only on enough evidence, otherwise a rarely sampled node would be
+                    # pruned by accident. The reason records the coverage status.
                     decision, reason = "keep", status
+                # Only the generation order is logged step by step; it is the order whose
+                # result is reported as ``final``. The other orders serve as a check.
                 if name == "generation":
                     record(decision, node, reason, evidence)
+        # This order is finished: no single remaining node can be removed.
         final_by_order[name] = current
         note(f"{spec.name}: pruning order {name} ends at {sorted(current)}")
+    # The reported set is the one from generation order; verify it once without focus to
+    # get the report that goes into the result (a cached report is reused if there is one).
     final = final_by_order["generation"]
     final_report = report_for(final)
-    residual = tuple(cx for cx in final_report.counterexamples if not policy.acts_on(cx))
+    # What is still wrong with the final set but the policy chose to leave alone.
+    # That includes counterexamples no added node can fix (they blame kept nodes only).
+    residual = tuple(
+        cx
+        for cx in final_report.counterexamples
+        if not policy.acts_on(cx) or not _fixable([cx], final)
+    )
+    # The different pruned sets reached; a single one means the order did not matter.
     distinct = set(final_by_order.values())
+    # Total cost of the run, including the orders that were not logged step by step. The
+    # last logged step is rewritten to carry this total, so that the cost curve read from
+    # ``steps`` ends at the full cost of the run.
     counters = verifier.counters.snapshot()
     if steps:
         steps[-1] = RefineStep(**{**steps[-1].__dict__, "counters": counters})
+    # Two different kept sets may still be the same abstraction (the same grouping of
+    # states), so the partitions are compared as well, on the verifier's explored states.
     return RefineResult(
         operator=spec.name,
         initial=frozenset(initial),
@@ -245,5 +328,20 @@ def refine(
 
 def _acted_on(report: OperatorReport, policy: ExceptionPolicy) -> list[Counterexample]:
     """Stored counterexamples the policy acts on, smallest and fully reduced causes first."""
+    # Drop the counterexamples the exception policy says to leave alone.
     pending = [cx for cx in report.counterexamples if policy.acts_on(cx)]
+    # Fewest responsible nodes first, so the add phase adds as little as possible; among
+    # equals, pairs reduced to a minimal difference before those that could not be reduced
+    # (``not cx.minimal`` is False, which sorts first, for a minimal pair).
     return sorted(pending, key=lambda cx: (len(cx.responsible), not cx.minimal))
+
+
+def _fixable(
+    counterexamples: Sequence[Counterexample], kept: frozenset[str]
+) -> list[Counterexample]:
+    """The counterexamples that blame at least one node outside ``kept``.
+
+    Only those can be resolved by adding a node. One that blames kept nodes alone means the
+    key cannot separate the two states whatever is added.
+    """
+    return [cx for cx in counterexamples if any(name not in kept for name in cx.responsible)]
