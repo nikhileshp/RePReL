@@ -163,6 +163,7 @@ class Verifier:
         spec: OperatorSpec,
         abstraction: Abstraction,
         kept: frozenset[str] | None = None,
+        focus: frozenset[str] | None = None,
     ) -> OperatorReport:
         """Test ``abstraction`` for the operator ``spec``.
 
@@ -172,6 +173,9 @@ class Verifier:
             kept: Names of the state nodes the abstraction keeps; the others are perturbed.
                 Read from a :class:`NodeAbstraction` when omitted; for any other
                 abstraction every node is perturbed and the keys decide which pairs count.
+            focus: When given, only pairs that differ in one of these hidden nodes are
+                tested. Used when one node has just been hidden and the question is whether
+                that node matters: the whole budget then goes to pairs that can answer it.
         """
         bases = self.bases(spec.name)
         self.counters.verifier_calls += 1
@@ -182,7 +186,7 @@ class Verifier:
         state_nodes = self.node_sets[spec.name].state_nodes()
         kept_nodes = [n for n in state_nodes if kept is not None and n.name in kept]
         hidden = [n for n in state_nodes if n not in kept_nodes]
-        run = _Run(self, abstraction, hidden)
+        run = _Run(self, abstraction, hidden, focus)
         attempts_before = _proposal_counts(perturber)
         totals_before = _totals(perturber)
         rng = np.random.default_rng([self.seed, 1])
@@ -255,9 +259,14 @@ class _Run:
     """Mutable tallies of one ``verify`` call."""
 
     def __init__(
-        self, verifier: Verifier, abstraction: Abstraction, hidden: Sequence[Node]
+        self,
+        verifier: Verifier,
+        abstraction: Abstraction,
+        hidden: Sequence[Node],
+        focus: frozenset[str] | None = None,
     ) -> None:
         self.v = verifier
+        self.focus = focus
         self.abstraction = abstraction
         self.hidden = list(hidden)
         self.by_name = {n.name: n for n in hidden}
@@ -303,6 +312,8 @@ class _Run:
                 self.in_scope[name] += 1
             if self.abstraction.abstract(p.state, op) != key:
                 self.rejected += 1
+                continue
+            if self.focus is not None and not (p.changed & self.focus):
                 continue
             self.tested += 1
             for name in p.changed:

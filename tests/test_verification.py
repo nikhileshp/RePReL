@@ -200,3 +200,15 @@ def test_abstract_state_count_is_reported() -> None:
     large = verify_kept(v, "turn_on", SWITCHES_MINIMAL)
     assert 0 < small.abstract_states < large.abstract_states
     assert np.isfinite(small.abstract_states)
+
+
+def test_focus_spends_the_whole_budget_on_pairs_that_differ_in_the_named_node() -> None:
+    v = make_verifier(pairs=300)
+    spread = verify_kept(v, "turn_on", SWITCHES_MINIMAL)
+    from tests.verification_helpers import abstraction_for
+
+    focused = v.verify(
+        TURN_ON, abstraction_for(v, "turn_on", SWITCHES_MINIMAL), focus=frozenset({"locked(Q)"})
+    )
+    assert spread.contrasted["locked(Q)"] < 300 == focused.contrasted["locked(Q)"]
+    assert focused.pairs_tested == 300 and focused.coverage["locked(Q)"] == "covered"
