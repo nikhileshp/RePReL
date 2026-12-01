@@ -229,7 +229,7 @@ the command above with the same seeds writes them again).
 | P3 class A | held | 0 conflicts; coverage of `dusty(S)` for reward at least 5 |
 | P3 class B, C on own targets | held | 0 conflicts |
 | P3 (Noisy) | one cell above 5% | `others:count` added, failure off, n = 1,000: 5 of 20; the other 29 cells are not above 5% |
-| P4 | held | 22 column settings, 7,300 checks: coverage 0 and `untested` (Noisy: 0 applicable tests) in all |
+| P4 | held | 22 column settings, 8,200 checks: coverage 0 and `untested` (Noisy: 0 applicable tests) in all |
 | P5 | held | `get`: unexplained conflicts in 10 of 10 runs from n = 1,000 (9 of 10 at n = 100 and 300); 0 blamed, 0 jointly blamed |
 | P6 | **failed** | 3,834 blamed or jointly blamed conflicts on summary targets, all with an added summary column; 0 with the true parents |
 
