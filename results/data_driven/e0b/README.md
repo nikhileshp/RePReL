@@ -231,3 +231,70 @@ Raw records (`raw/`, ignored in git; seeds 0 to 9, Noisy true parents 0 to 199),
   and a row "any support" added for both rules. Q2 was written with no minimum support and is
   judged that way; with a minimum of one its numbers are the same.
 - No threshold was changed.
+
+---
+
+## 11. Decisions after E0b (given on review; they apply from E1 on)
+
+E0b was accepted. Nothing in sections 1 to 10 is changed by this section.
+
+1. **Primary test: all rows, no thinning**, for reward, done and the targets that are the next
+   value of an own or global column.
+2. **The per-trajectory fallback test is dropped.** With the true parents on Noisy it
+   over-rejects (false-alarm rate 0.009, 0.053, 0.114, 0.152, 0.253 as n grows, section 9).
+   It is not used from now on. The cause was not investigated.
+3. **The thinned test** (one random row per trajectory per group) is kept only as a secondary
+   that is reported beside the primary.
+4. **Summary-column targets: no blame and no loop.** For the next value of a kept summary
+   column a report gives only (a) whether the target is a function of its parents in the log
+   and (b) the share of groups with mixed outcomes. Every report states that the next value
+   of a kept summary column is **not certified**.
+5. **Support.** A blame is acted on only with support of at least two. A blame with support
+   of one is reported as "seen once". No decision is taken on a log of fewer than 1,000
+   steps.
+6. **The E0b rule** (change A: no group is set aside) is used from now on.
+7. **N = 2 hours** of wall time per step and **B = 100,000** logged steps for E1 are confirmed.
+
+Not built yet: decisions 4 and 5 change what the instrument reports; the code is changed with
+E1, after its questions are answered.
+
+## 12. `locked(S)` by step number inside an episode (recorded, not a test)
+
+**Open point.** The cause of the `locked(S)` rejections on the Switches summary targets
+(section 9) is untested. This section only records one number that bears on it.
+
+**What was counted.** For every Switches log of E0b (seeds 0 to 9, each n): the lifted rows of
+`turn_on(S)` per bin of step numbers inside the episode (step 0 is the first step after
+`reset`), and the share of them with `locked(S)` true. No check and no test was run. The logs
+were not stored, so they were collected again from the same generator seeds; the number of
+lifted rows at n = 10,000 (220,528 over 10 seeds) equals the E0 table (mean 22,052.8).
+Script: `scripts/data_driven_e0b_locked_by_step.py`, git hash `e666dab`. Full table, with
+`dusty(S)` and all n: `locked_by_step.md`.
+
+Rows pooled over the 10 seeds:
+
+| step in episode | n = 1,000: rows | share `locked(S)` | n = 10,000: rows | share `locked(S)` | n = 10,000: min to max over seeds | n = 10,000: share `dusty(S)` |
+|---|---|---|---|---|---|---|
+| 0 to 4 | 3,235 | 0.374 | 31,863 | 0.359 | 0.300 to 0.391 | 0.494 |
+| 5 to 9 | 2,580 | 0.469 | 25,396 | 0.451 | 0.388 to 0.481 | 0.487 |
+| 10 to 14 | 2,354 | 0.514 | 23,207 | 0.493 | 0.422 to 0.517 | 0.497 |
+| 15 to 19 | 2,248 | 0.532 | 21,904 | 0.522 | 0.465 to 0.547 | 0.500 |
+| 20 to 24 | 2,142 | 0.551 | 21,022 | 0.544 | 0.506 to 0.573 | 0.501 |
+| 25 to 29 | 2,008 | 0.582 | 20,219 | 0.565 | 0.539 to 0.598 | 0.510 |
+| 30 to 34 | 2,004 | 0.577 | 19,842 | 0.575 | 0.539 to 0.597 | 0.504 |
+| 35 to 39 | 1,971 | 0.581 | 19,354 | 0.589 | 0.543 to 0.611 | 0.498 |
+| 40 to 44 | 1,914 | 0.598 | 18,964 | 0.601 | 0.570 to 0.639 | 0.498 |
+| 45 to 49 | 1,838 | 0.623 | 18,757 | 0.608 | 0.570 to 0.630 | 0.511 |
+| all steps | 22,294 | 0.528 | 220,528 | 0.518 | | 0.499 |
+
+**What the table shows.** The share of rows with `locked(S)` true rises with the step number,
+from 0.36 in steps 0 to 4 to 0.61 in steps 45 to 49 at n = 10,000 (at reset a switch is
+locked with probability 0.3). A row exists only while its switch is off, and an unlocked
+switch leaves the table when it is turned on. The share of rows with `dusty(S)` true stays
+between 0.49 and 0.51.
+
+**What it does not show.** That the step number is the cause of the rejections. `locked(S)`
+goes with the step number, which is needed for that explanation and does not prove it.
+`dusty(S)` does not go with the step number in this table, and it was still blamed by the loop
+in 12 to 16 of 100 checks; this table gives no account of that. Not done: a test of
+`locked(S)` against the summary targets given the step number, and the same count on Noisy.
