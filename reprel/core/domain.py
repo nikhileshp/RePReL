@@ -40,12 +40,14 @@ class Domain(ABC):
         predicates: Predicate -> argument types (``"object"`` accepts any type).
         actions: Primitive actions, in a fixed order (the agent's action index).
         max_steps: Default episode length limit enforced by the executor.
+        static_predicates: Predicates whose atoms never change during an episode.
     """
 
     name: ClassVar[str]
     types: ClassVar[Mapping[str, str | None]]
     predicates: ClassVar[Mapping[str, tuple[str, ...]]]
     actions: ClassVar[tuple[Action, ...]]
+    static_predicates: ClassVar[frozenset[str]] = frozenset()
     max_steps: int
 
     @abstractmethod
