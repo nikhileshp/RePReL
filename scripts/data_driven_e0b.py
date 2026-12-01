@@ -86,7 +86,8 @@ def report_data(report: MixedReport, table: Table, examples: bool) -> dict[str, 
         "examples": [
             {
                 "target": b.target, "kind": b.kind, "columns": list(b.columns),
-                "row_a": describe(b.row_a, table.columns), "row_b": describe(b.row_b, table.columns),
+                "row_a": describe(b.row_a, table.columns),
+                "row_b": describe(b.row_b, table.columns),
             }
             for b in report.blames[:MAX_EXAMPLES]
         ] if examples else [],
@@ -141,7 +142,8 @@ def association(table: Table, rng: np.random.Generator) -> dict[str, Any]:
             "cramers_v": cramers_v(values, locked),
             "p_plain": [
                 permutation_test(
-                    actions, trajectories, values, locked, rng, permutations=PERMUTATIONS, thin=False
+                    actions, trajectories, values, locked, rng,
+                    permutations=PERMUTATIONS, thin=False,
                 )
                 for _ in range(DRAWS)
             ],
