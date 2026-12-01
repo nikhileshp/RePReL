@@ -82,3 +82,58 @@ If any prediction fails: stop and report; E1 does not start.
 ## 6. Not part of E0c
 
 Switches and Noisy (no such column). Any change to a threshold of E0 or E0b. Taxi.
+
+---
+
+## 7. Results (added after the run; sections 1 to 6 above are unchanged)
+
+**Reference run (old rule).** `uv run python scripts/data_driven_e0b.py --out <scratch>
+--workers 11 --seeds 10 --noisy-seeds 200 --hours 2.0` at git hash `1cce62f`, all four
+domains, 1,150 logs, wall time 299 s. Its `tables.md`, made by
+`scripts/summarise_data_driven_e0b.py`, is equal to the committed `../e0b/tables.md` in every
+line below the run header, so every table and verdict of E0b is reproduced on this machine.
+Its raw files are not equal to the first machine's (sha256 of all four differ from
+`../e0b/README.md`); which fields differ could not be checked, because the first machine's
+records are not here. The reference records were kept outside the repository.
+
+**Run under the new rule.** `uv run python scripts/data_driven_truth.py --out
+results/data_driven/e0c/truth --on-cell required --only grabber_distinct grabber_shared`, then
+`uv run python scripts/data_driven_e0b.py --out results/data_driven/e0c --old-truth
+results/data_driven/e0c/truth/truth.json --workers 11 --seeds 10 --only grabber_distinct
+grabber_shared --on-cell required`; git hash `1cce62f`; 100 logs; wall time 68.5 s. Verdicts
+and tables: `tables.md` (`scripts/compare_data_driven_e0c.py --reference <scratch>`). Raw
+records (`raw/`, ignored in git), sha256:
+
+    27a740dd0ebd77e905ea9bf9011e0ca9390708ffffddd3875b23509ef453290b  raw/grabber_distinct.json
+    e7943325907b8aa3d85468377132c76027cb516c27f5091f2d0645282aafe926  raw/grabber_shared.json
+
+| Prediction | Result | Number |
+|---|---|---|
+| R1 | held | 600 checks of distinct `get`: 0 on one side only, 0 with another verdict, 0 answer-key fields differ. The 600 records are equal in every field, p-values included |
+| R2 | held | `put`, 200 checks x 2 variants per domain: the column is masked, `untested` and has coverage 0 in 400 of 400 (distinct) and 400 of 400 (shared); in no blame; never run as an added candidate; constant in the answer key |
+| R3 | held | shared `get`, true parents: unexplained conflicts on reward and on done in 10 of 10 runs at n = 1,000, 3,000 and 10,000, failure off and on (9 of 10 at n = 100 and 300); 0 exact blames and 0 loop blames on reward or done |
+
+### Reported without a prediction
+
+- **`put`.** 100 of the 300 old checks per domain no longer exist: they were the checks with
+  `others:on_agent_cell` added as a varying non-parent, and the column is now constant in
+  scope. Of the other 200, 170 (distinct) and 176 (shared) have another verdict: the coverage
+  and the status of the column (in all of them) and the blames (48 and 52 checks).
+- **Shared `get`.** 497 of 600 checks have another verdict. The answer key changes in one
+  place: `at(X,Pos)` is no longer a parent of `next:others:on_agent_cell`. The number of
+  unexplained profiles differs in 480 checks, the blames in 362 (`E0` rule) and 90 (`E0b`
+  rule), the columns added by the loop in 334. R3 was the only prediction for this setting;
+  the other E0b statements about shared `get` were not judged again.
+- **Distinct `get`.** Nothing differs.
+
+### Not checked
+
+- Which targets carry the changed verdicts of shared `get` and of `put` (own targets or
+  summary targets).
+- The E0b predictions Q1 to Q4 as a whole under the new rule. Only R1 to R3 were judged. For
+  distinct `get` they follow from R1 (identical records).
+- Why the first machine's raw files differ from this machine's.
+
+## 8. Changes to thresholds or measures after seeing data
+
+None.
