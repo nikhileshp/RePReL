@@ -23,7 +23,10 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from itertools import product
 
+import numpy as np
+
 from reprel.core.atoms import Atom
+from reprel.core.domain import Domain
 from reprel.core.state import State
 from reprel.planning.operators import OperatorSpec
 
@@ -232,3 +235,50 @@ def generate_nodes(
     now = (*ordered, *fixed, Node(ACTION, ACTION))
     nxt = (*ordered, Node(REWARD, REWARD), Node(TERMINATED, TERMINATED))
     return NodeSet(spec.name, spec.roles, now, nxt)
+
+
+def sample_states(domain: Domain, rng: np.random.Generator, n: int = 200) -> list[State]:
+    """States from uniformly random play, restarting at the end of an episode."""
+    states: list[State] = []
+    state = domain.reset(rng)
+    steps = 0
+    while len(states) < n:
+        states.append(state)
+        tr = domain.step(state, domain.actions[int(rng.integers(domain.n_actions))], rng)
+        steps += 1
+        if tr.done or steps >= domain.max_steps:
+            state, steps = domain.reset(rng), 0
+        else:
+            state = tr.next_state
+    return states
+
+
+def build_node_sets(
+    domain: Domain,
+    operators: Iterable[OperatorSpec],
+    *,
+    states: Iterable[State] | None = None,
+    seed: int = 0,
+) -> dict[str, NodeSet]:
+    """Node set of every operator for ``domain``, with broad slots resolved from play.
+
+    Args:
+        domain: Supplies the predicate signature, the static predicates and the objects.
+        operators: The planner's lifted operators.
+        states: States to read the observed slot types from; sampled when omitted.
+        seed: Seed of the private generator used for sampling.
+    """
+    rng = np.random.default_rng(seed)
+    observed = list(states) if states is not None else sample_states(domain, rng)
+    slot_types = observed_slot_types(observed, domain.predicates)
+    objects = dict(observed[0].types())
+    return {
+        spec.name: generate_nodes(
+            spec,
+            domain.predicates,
+            objects,
+            static=domain.static_predicates,
+            slot_types=slot_types,
+        )
+        for spec in operators
+    }
