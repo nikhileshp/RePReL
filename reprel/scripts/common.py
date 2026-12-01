@@ -26,9 +26,11 @@ from reprel.execution import (
     RePReLExecutor,
     TRLExecutor,
 )
+from reprel.planning.operators import OperatorSpec
 from reprel.planning.planner import Planner
 from reprel.planning.registry import PLANNERS, make_planner
 from reprel.verification import make_adapter
+from reprel.verification.exceptions import ExceptionPolicy
 from reprel.verification.verifier import Verifier
 
 
@@ -109,6 +111,22 @@ def build_verifier(
         max_counterexamples=v.max_counterexamples,
         seed=v.seed if seed is None else seed,
     )
+
+
+def find_operator(planner: Planner, name: str) -> OperatorSpec:
+    """The planner's operator called ``name``; an error lists the valid names."""
+    for spec in planner.operator_specs:
+        if spec.name == name:
+            return spec
+    valid = ", ".join(s.name for s in planner.operator_specs)
+    raise KeyError(f"unknown operator {name!r}; valid: {valid}")
+
+
+def build_policy(
+    mode: str, verifier: Verifier, spec: OperatorSpec, cfg: RunConfig
+) -> ExceptionPolicy:
+    """Exception policy by name. ``dominated`` needs an exact solution of the subtask."""
+    return ExceptionPolicy(mode)
 
 
 def build_runner(
