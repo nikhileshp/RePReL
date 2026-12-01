@@ -457,3 +457,19 @@ for _cls in (Switches, SwitchesJoint, SwitchesMirror, Noisy, Grabber):
 for _name in ("switches", "switches_joint", "switches_mirror", "noisy"):
     register_planner(_name)(SwitchesPlanner)
 register_planner("grabber")(GrabberPlanner)
+
+
+# Hand-written DBNs for Grabber, role facts only: Next node -> Now parents, per operator.
+GRABBER_DBN: dict[str, dict[str, list[str]]] = {
+    "get": {
+        "reward": ["at(hand,Pos)", "at(X,Pos)", "action"],
+        "terminated": ["at(hand,Pos)", "at(X,Pos)", "action"],
+        "at(hand,Pos)": ["at(hand,Pos)", "action"],
+        "at(X,Pos)": ["at(X,Pos)", "at(hand,Pos)", "action"],
+    },
+    "put": {
+        "reward": ["at(hand,Pos)", "held(X)", "action"],
+        "terminated": ["at(hand,Pos)", "held(X)", "action"],
+        "at(hand,Pos)": ["at(hand,Pos)", "action"],
+    },
+}
