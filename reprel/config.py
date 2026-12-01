@@ -83,6 +83,16 @@ class ExecutorSettings:
     max_operator_steps: int | None = None
     replan_on_timeout: bool = True
     max_replans: int = 10
+    subtask_reward: str = "env"
+    step_cost: float = -0.1
+    fail_on_precondition_break: bool = False
+    failure_reward: float | None = None
+
+    def __post_init__(self) -> None:
+        if self.subtask_reward not in ("env", "intrinsic"):
+            raise ValueError(
+                f"executor.subtask_reward must be 'env' or 'intrinsic', got {self.subtask_reward!r}"
+            )
 
 
 @dataclass(frozen=True)

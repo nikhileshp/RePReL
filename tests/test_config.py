@@ -81,3 +81,24 @@ def test_scalar_seed_and_float_ints_are_coerced(tmp_path: Path) -> None:
     )
     assert cfg.seeds == (3,)
     assert cfg.training.total_steps == 1000 and isinstance(cfg.training.total_steps, int)
+
+
+def test_executor_accepts_the_subtask_keys(tmp_path: Path) -> None:
+    extra = (
+        "executor: {subtask_reward: intrinsic, step_cost: -1.0, "
+        "fail_on_precondition_break: true, failure_reward: -11.0}\n"
+    )
+    cfg = load_config(write(tmp_path, MINIMAL + extra))
+    assert cfg.executor.subtask_reward == "intrinsic" and cfg.executor.step_cost == -1.0
+    assert cfg.executor.fail_on_precondition_break and cfg.executor.failure_reward == -11.0
+
+
+def test_executor_defaults_leave_the_subtask_unchanged(tmp_path: Path) -> None:
+    cfg = load_config(write(tmp_path, MINIMAL))
+    assert cfg.executor.subtask_reward == "env"
+    assert not cfg.executor.fail_on_precondition_break and cfg.executor.failure_reward is None
+
+
+def test_unknown_subtask_reward_is_rejected(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="subtask_reward"):
+        load_config(write(tmp_path, MINIMAL + "executor: {subtask_reward: shaped}\n"))

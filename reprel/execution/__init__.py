@@ -6,6 +6,7 @@ from .explore import ExplorationCollector
 from .flat import FlatExecutor
 from .options import HRLExecutor, ReachOption, TRLExecutor
 from .results import EpisodeResult, EvalResult, TrainingPoint
+from .subtask import SubtaskOutcome, SubtaskSemantics, subtask_step
 
 __all__ = [
     "EpisodeResult",
@@ -18,7 +19,10 @@ __all__ = [
     "ReachOption",
     "TRLExecutor",
     "RePReLExecutor",
+    "SubtaskOutcome",
+    "SubtaskSemantics",
     "TrainingPoint",
     "evaluate",
+    "subtask_step",
     "train",
 ]

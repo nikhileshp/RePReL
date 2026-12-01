@@ -15,15 +15,34 @@ from reprel.planning.operators import Goal, OperatorInstance
 from reprel.planning.planner import Planner, PlanningFailure
 
 from .results import EpisodeResult
+from .subtask import SubtaskSemantics, subtask_step
 
 
 @dataclass(frozen=True)
 class ExecutorConfig:
-    """Failure handling. The original RePReL had no operator budget and never replanned."""
+    """Failure handling and subtask semantics.
+
+    The original RePReL had no operator budget and never replanned. The last four fields
+    select the subtask's reward and whether a broken precondition fails it; their defaults
+    reproduce the original behaviour (see :class:`SubtaskSemantics`).
+    """
 
     max_operator_steps: int | None = None
     replan_on_timeout: bool = True
     max_replans: int = 10
+    subtask_reward: str = "env"
+    step_cost: float = -0.1
+    fail_on_precondition_break: bool = False
+    failure_reward: float | None = None
+
+    @property
+    def semantics(self) -> SubtaskSemantics:
+        return SubtaskSemantics(
+            self.subtask_reward,
+            self.step_cost,
+            self.fail_on_precondition_break,
+            self.failure_reward,
+        )
 
 
 class RePReLExecutor:
@@ -59,6 +78,7 @@ class RePReLExecutor:
         initial_state: State | None = None,
     ) -> EpisodeResult:
         domain, cfg = self.domain, self.config
+        semantics = cfg.semantics
         state = initial_state if initial_state is not None else domain.reset(rng)
         goal = domain.goal(state)
         episode = self.episode_counter
@@ -81,14 +101,13 @@ class RePReLExecutor:
             while True:
                 action_idx = agent.act(key, rng, epsilon)
                 action = domain.actions[action_idx]
-                tr = domain.step(state, action, rng)
+                out = subtask_step(domain, op, state, action, rng, semantics)
                 steps += 1
                 op_steps += 1
-                terminated = op.is_terminated(tr.next_state, signature=domain.predicates)
-                reward = tr.reward + (op.spec.terminal_reward if terminated else 0.0)
-                next_key = self.abstraction.abstract(tr.next_state, op)
+                terminated = out.terminated
+                next_key = self.abstraction.abstract(out.next_state, op)
                 if learn:
-                    agent.update(key, action_idx, reward, next_key, terminal=terminated or tr.done)
+                    agent.update(key, action_idx, out.reward, next_key, terminal=out.terminal)
                 if logger is not None:
                     logger.log(
                         TransitionRecord(
@@ -98,22 +117,25 @@ class RePReLExecutor:
                             op.args,
                             state,
                             action,
-                            tr.reward,
-                            tr.done,
-                            tr.next_state,
+                            out.env_reward,
+                            out.done,
+                            out.next_state,
                             terminated,
                         )
                     )
-                env_return += tr.reward
-                state, key = tr.next_state, next_key
+                env_return += out.env_reward
+                state, key = out.next_state, next_key
                 if terminated:
                     idx += 1
-                if tr.done or steps >= domain.max_steps:
+                if out.done or steps >= domain.max_steps:
                     episode_over = True  # checked before moving on: never step a finished episode
                     break
                 if terminated:
                     break
-                if cfg.max_operator_steps is not None and op_steps >= cfg.max_operator_steps:
+                timed_out = (
+                    cfg.max_operator_steps is not None and op_steps >= cfg.max_operator_steps
+                )
+                if out.failed or timed_out:
                     failures += 1
                     if cfg.replan_on_timeout and replans < cfg.max_replans:
                         replans += 1
