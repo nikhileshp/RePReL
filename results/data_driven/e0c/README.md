@@ -178,3 +178,11 @@ Python 3.12.13 (uv 0.11.2), numpy 2.5.3 (SIMD extensions found: X86_V3, X86_V4, 
 pandas 3.0.6, pyarrow 25.0.1, pyyaml 6.0.3; Linux 6.19.0 x86_64, glibc 2.41; AMD Ryzen AI
 Max+ 395, 32 logical cores. The versions of the first machine are not recorded in the
 repository. On this machine the E0b tables are reproduced and the raw checksums are not.
+
+## 11. Decision on the one exception of section 9 (given on review)
+
+It is treated as a borderline permutation draw on a 100-step log, not as a change of an
+own-target verdict by the new column rule. E1 proceeds. From E1 on the test generator is
+seeded per check, from (log, candidate, target), and a column whose five p-values fall on
+both sides of 0.05 is labelled "borderline" and does not trigger an addition in the loop
+(`../e1/README.md`, section 11a). E0, E0b and E0c ran with one generator per log.

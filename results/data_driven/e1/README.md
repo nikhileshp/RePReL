@@ -248,3 +248,51 @@ example per failed prediction.
   least 5 rows; at most 3 loop additions per target.
 - Not part of E1: the score (not in E1's report list), `drop`, shared depots (the `tie`
   case), the environment reward, Office, directed exploration.
+
+## 11a. Additions made on review, before any log was collected
+
+Sections 1 to 11 are unchanged. Where this section differs from them, this section holds.
+No E1 log existed when it was written.
+
+**Positive control: new horizon (replaces the horizon in section 7).** Found = one of the 4
+true violating cells of the positive control has two outcomes with support two, within the
+first **10,000** steps at cap 50, failure on, in every seed. *Fails* for a passenger count if
+one seed has none. Reason for the change, made before any log: 1,000 steps at cap 50 is about
+20 episodes. The values at 1,000 and 3,000 steps are still reported, and so is cap 1,000.
+
+**P7, blame of the masked parent (separate; it does not decide the positive control).**
+Positive control, source (a), cap 50, failure on: at n = 100,000 the per-target check blames
+`at(P,Location)` alone with support of at least two, on some own target, in every seed.
+*Fails* for a passenger count if one seed has no such blame.
+
+**P8, the score (reported; not part of the gate).** Split by trajectory, 80/20, seed 0. Each
+target is predicted by the most frequent outcome of its group (parents and action) in the
+training part. *Errors* = held-out rows whose outcome differs from the prediction, summed
+over the own targets of the candidate (reward, done, next value of kept own or global
+columns). *Size* = 1 per kept column that is not about the operator's own argument P: so
+`at(taxi,Location)` and every summary column cost 1, and `at(P,Location)` and `in(P,taxi)`
+cost 0. Score = errors + size; lower is better. Held-out rows whose group was not in the
+training part are counted as *unseen*, not as errors. Errors on the next value of a kept
+summary column are reported beside the score and are not in it (not certified).
+Predictions, failure on, in-scope rows: the negative-control set N has a lower score than the
+hand-written set H, and the positive control has the highest of the three. Judged on the
+mean over seeds, for source (a) at n = 100,000 (each cap) and for source (b) over the whole
+run, each passenger count; the number of seeds that agree is given beside it. Errors, size
+and unseen rows are reported separately.
+
+**Changes to fixed choices (continuing section 9).**
+
+9. **The test generator is seeded per check**, from (log, candidate, target): source, cap or
+   failure setting of the run, passengers, seed, prefix or third, candidate and target. E0,
+   E0b and E0c used one generator per log, so one check's draws depended on the checks before
+   it (`../e0c/README.md`, sections 9 and 11).
+10. **Borderline.** When the five p-values of a column for a target fall on both sides of
+    0.05, the result is labelled "borderline" in the output and does not trigger an addition
+    in the loop. A column is added only if all five p-values are below 0.05; among such
+    columns the one with the strongest dependence is added, as before.
+11. **The score's errors are summed over own targets only** (the prompt: over all targets),
+    following E0b decision 4.
+
+**Simulator counterexamples.** If the existing sampling verifier does not give counterexamples
+that can be matched by abstract state and action, the measure is left out and that is
+reported. The verifier is not changed.
