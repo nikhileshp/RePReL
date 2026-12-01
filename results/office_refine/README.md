@@ -108,6 +108,32 @@ states exactly as the hand-written D-FOCI key does.
 8. **Failure termination never fired**, as expected: no Office precondition mentions another
    item.
 
+## Exact check of the hand-written D-FOCI key
+
+`reprel.scripts.ground_check` with `reprel/configs/office_reprel_dfoci.yaml` on both tasks
+(outputs in `results/office_ground/`). Every state is listed and each instance is solved by
+value iteration; a cell is a (key, action) pair and is violating when its states do not all
+give the same subtask reward, ending and next key. Failure termination makes no difference
+to any row, so it is not shown.
+
+| task | instance | subtask reward | violating cells | greedy policy on the key optimal |
+|---|---|---|---|---|
+| deliver_both | pickup(mail), pickup(coffee) | env | 4 of 428 / 424 | no |
+| deliver_both | pickup(mail), pickup(coffee) | intrinsic | 4 of 428 / 424 | no |
+| deliver_both | deliver(mail), deliver(coffee) | env | 8 of 856 | no |
+| deliver_both | deliver(mail), deliver(coffee) | intrinsic | 0 of 856 | yes |
+| visit_abcd | pickup(a) to pickup(d) | env | 4 of 428 | no |
+| visit_abcd | pickup(a) to pickup(d) | intrinsic | 0 of 428 | yes |
+
+- The hand-written key is exact for `deliver` on `deliver_both` and for `pickup` on
+  `visit_abcd` under the intrinsic reward, and not under the environment reward. This agrees
+  with findings 4 and 6.
+- `pickup` on `deliver_both` has 4 violating cells under both rewards. What they are has not
+  been worked out; the end of the episode on reaching the goal during a pickup is the
+  suspected cause, unverified.
+- The exact check works per operator instance, like the sampling verifier, so it does not
+  speak to finding 1.
+
 ## Not done
 
 - The LLM method on Office (plan B2d): no endpoint is configured.
