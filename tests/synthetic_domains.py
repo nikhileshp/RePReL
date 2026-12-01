@@ -342,3 +342,88 @@ SWITCHES_DBN: dict[str, list[str]] = {
     "reward": ["on(S)", "locked(S)", "action"],
     "terminated": ["on(S)", "locked(S)", "action"],
 }
+
+
+# ---------------------------------------------------------------------------- adapters
+from collections.abc import Iterator, Sequence  # noqa: E402
+from itertools import product  # noqa: E402
+
+from reprel.verification.adapter import register_adapter  # noqa: E402
+
+
+class SwitchesAdapter:
+    """Every combination of the boolean predicates is legal, except a broken mirror."""
+
+    def __init__(self, domain: Switches) -> None:
+        self.domain = domain
+
+    def is_valid(self, state: State) -> bool:
+        if any(a.pred not in self.domain.predicates for a in state.atoms):
+            return False
+        return self.domain.close(state) == state
+
+    def argument_values(self, state: State, atom: Atom, index: int) -> Sequence[str]:
+        return self.domain.switches
+
+    def describe(self, state: State) -> str:
+        return " ".join(state.to_strings())
+
+    def enumerate_states(self) -> Iterator[State]:
+        free = [p for p in self.domain.predicates if p != "sealed"]
+        bits = [Atom(p, (s,)) for p in free for s in self.domain.switches]
+        objects = self.domain.reset(np.random.default_rng(0)).objects
+        for mask in product((False, True), repeat=len(bits)):
+            atoms = frozenset(b for b, on in zip(bits, mask, strict=True) if on)
+            yield self.domain.close(State(atoms, objects))
+
+
+class GrabberAdapter:
+    """Legal: the hand on one position, the marker on the last one, every item exactly one of
+    lying on a position other than the bin, held, or stored, and at most one item held."""
+
+    def __init__(self, domain: Grabber) -> None:
+        self.domain = domain
+
+    def is_valid(self, state: State) -> bool:
+        where: dict[str, list[str]] = {}
+        for a in state.atoms_with("at"):
+            where.setdefault(a.args[0], []).append(a.args[1])
+        if where.get(MARKER) != [POSITIONS[-1]] or len(where.get(HAND, [])) != 1:
+            return False
+        held = {a.args[0] for a in state.atoms_with("held")}
+        stored = {a.args[0] for a in state.atoms_with("stored")}
+        if len(held) > 1:
+            return False
+        for item in self.domain.items:
+            spots = where.get(item, [])
+            if len(spots) + (item in held) + (item in stored) != 1 or BIN in spots:
+                return False
+        lying = [s for item in self.domain.items for s in where.get(item, [])]
+        return not self.domain.cfg.distinct or len(set(lying)) == len(lying)
+
+    def argument_values(self, state: State, atom: Atom, index: int) -> Sequence[str]:
+        if atom.pred != "at" or index != 1:
+            return (atom.args[index],)
+        if atom.args[0] == HAND:
+            return POSITIONS
+        return (POSITIONS[-1],) if atom.args[0] == MARKER else POSITIONS[1:]
+
+    def describe(self, state: State) -> str:
+        return " ".join(a for a in state.to_strings() if not a.startswith(f"at({MARKER}"))
+
+    def enumerate_states(self) -> Iterator[State]:
+        objects = self.domain.reset(np.random.default_rng(0)).objects
+        options = [*(("at", p) for p in POSITIONS[1:]), ("held", ""), ("stored", "")]
+        for hand in POSITIONS:
+            for combo in product(options, repeat=len(self.domain.items)):
+                atoms = {Atom("at", (MARKER, POSITIONS[-1])), Atom("at", (HAND, hand))}
+                for item, (kind, pos) in zip(self.domain.items, combo, strict=True):
+                    atoms.add(Atom("at", (item, pos)) if kind == "at" else Atom(kind, (item,)))
+                state = State(frozenset(atoms), objects)
+                if self.is_valid(state):
+                    yield state
+
+
+for _name in ("switches", "switches_joint", "switches_mirror", "noisy"):
+    register_adapter(_name)(SwitchesAdapter)
+register_adapter("grabber")(GrabberAdapter)
