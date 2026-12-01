@@ -209,3 +209,66 @@ min to max. Each table records git hash, config, seeds and command.
 
 Not part of E0: the score (built and unit-tested, reported from E1), V*, and anything on Taxi
 or Office.
+
+---
+
+## 10. Results (added after the run; sections 1 to 9 above are unchanged)
+
+Run: git hash `183ff66`; `uv run python scripts/data_driven_e0.py --out results/data_driven/e0
+--workers 10 --seeds 10 --noisy-seeds 200 --hours 1.0`; 1,150 logs; wall time 746 s; not
+stopped by the time limit. Tables: `tables.md` (made by `scripts/summarise_data_driven_e0.py`).
+One example per failed check: `examples.json`. Raw records: `raw/` (16 MB, not committed;
+the command above with the same seeds writes them again).
+
+| Prediction | Result | Number |
+|---|---|---|
+| P1a | held | 0 conflicts on own targets in 300 checks of the true parents |
+| P1 (Noisy) | held | thinned test: 0.000 to 0.053 over the 10 settings; no interval above 0.05; conservative at n <= 1,000 |
+| P2 (deterministic) | **failed for one column** | 9 of 10 removed parents: 10 of 10 at n = 10,000, 0 wrong blames. `others:count` (`get`, failure on): 2, 7, 10, 8, 6 of 10 as n grows |
+| P2 (Noisy) | held at n >= 3,000 | thinned: detection 0/10 at n = 100, 10/10 from n = 3,000; other columns 0 to 3 of 60. Not thinned: other columns reject in up to 28 of 60 |
+| P3 class A | held | 0 conflicts; coverage of `dusty(S)` for reward at least 5 |
+| P3 class B, C on own targets | held | 0 conflicts |
+| P3 (Noisy) | one cell above 5% | `others:count` added, failure off, n = 1,000: 5 of 20; the other 29 cells are not above 5% |
+| P4 | held | 22 column settings, 7,300 checks: coverage 0 and `untested` (Noisy: 0 applicable tests) in all |
+| P5 | held | `get`: unexplained conflicts in 10 of 10 runs from n = 1,000 (9 of 10 at n = 100 and 300); 0 blamed, 0 jointly blamed |
+| P6 | **failed** | 3,834 blamed or jointly blamed conflicts on summary targets, all with an added summary column; 0 with the true parents |
+
+### The failed checks
+
+**P6, Grabber (3,828 conflicts).** All are on `next:others:required` with `others:required`
+added, and all jointly blame `others:required & others:count`. The number grows with n, so
+this is not chance. The cause is in the answer key, not in the blame rule: the next value of
+`others:required` does depend on `others:required` and `others:count`, but these two never
+change alone, so the brute force (which changes one column at a time) did not list them as
+parents. The candidate built from the key therefore lacked a real parent pair, and the
+instrument named that pair. Example: `get(i1)`, hand at `x0`, `i1` at `x3`, action `left`;
+with two other items lying on cells the next value is true, with both others stored it is
+false.
+
+**P6, Switches (6 conflicts, all at n = 100).** `locked(S)` blamed alone for
+`next:others:count` (4, in 1 of 10 runs per setting) and `locked(S) & dusty(S)` jointly for
+`next:others:required` (2). This is the chance case of section 9: `flip_other` on an
+unlocked other switch lowers the count, on a locked one it does not, and in a 100-step log
+the two profiles happened to differ only in `locked(S)`. None at n >= 300.
+
+**P2, `others:count` in `get` with failure on.** Detection goes down after n = 1,000
+(10, 8, 6 of 10). With more rows, both outcomes appear inside one profile, the profile is
+set aside as `not explained by any column`, and no pair of clean profiles is left to blame
+the column. Foreseen in section 9.
+
+**P3 (Noisy), one cell.** 5 of 20 tests at n = 1,000, failure off. The same logs with failure
+on give 0 of 20; on this domain the two settings have the same outcomes, so the difference
+comes only from the random thinning and permutation draws.
+
+### Not checked
+
+- The score (reported from E1), V*, Taxi, Office.
+- Whether the Grabber P6 conflicts disappear when the pair is added as parents: not run.
+- No group test for columns that cannot change alone.
+- P2 and P3 on Noisy rest on 10 seeds; their intervals are wide.
+- The tests inside one log share rows; the binomial intervals are approximate.
+- Logs larger than 10,000 steps.
+
+## 11. Changes to thresholds or measures after seeing data
+
+None.
