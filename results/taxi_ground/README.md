@@ -66,11 +66,15 @@ affects the other passenger. "Greedy policy optimal" is checked on those states 
    not counted; counted over all reachable states there are violating cells (the "all
    reachable" column), and the subtask cannot complete from them.
 5. **The tie exists only for the higher-numbered passenger with shared depots** (36 pairs for
-   `pickup(p2)`, none for `pickup(p1)`, none with distinct depots). Those states are ones
-   where `pickup(p2)` cannot be completed at all, which is why none counts as optimal; but
-   the margin of 0.000 shows the cost: the *correct* action (pickup on P's cell) shares a
-   cell with them, so its learned value mixes success and failure. Under the index-ordered
-   planner these states do not occur, because `p1` is delivered before `pickup(p2)` runs.
+   `pickup(p2)`, none for `pickup(p1)`, none with distinct depots). The "of which optimal"
+   column counts only states from which `pickup(p2)` can still be completed, and tie states
+   are not among them, hence the 0. That 0 must not be read as "never a best action": in a
+   tie state pressing pickup is as good as anything else there, because nothing can complete
+   the subtask (the `ground.json` files written since record this as a third count per kind,
+   "best in its own state"). The cost of the tie is that the *correct* action (pickup on P's
+   cell) shares a cell with these states, so its learned value mixes success and failure;
+   that is the margin of 0.000. Under the index-ordered planner these states do not occur,
+   because `p1` is delivered before `pickup(p2)` runs.
 
 ## Consequence for the claims (plan, C1 table)
 
