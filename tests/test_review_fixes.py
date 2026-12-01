@@ -441,3 +441,35 @@ def test_exact_report_also_counts_wrong_object_steps_that_are_best_anywhere() ->
     assert pairs > 0 and on_achievable == 0
     # ... but in the tie states themselves the failing grab is the best there is
     assert anywhere > 0 and report.exception_pairs_best_anywhere >= anywhere
+
+
+def test_add_phase_also_fixes_what_only_the_focused_check_finds() -> None:
+    """A rare violation can be absent from the broad sample and present in a focused one.
+
+    The verifier below hides every counterexample of its unfocused calls and reports the
+    planted node as too thinly sampled, which is what a rare violation looks like. The loop
+    must then run the focused check itself, find the violation, and add the node, instead of
+    ending with it listed as unresolved.
+    """
+    from dataclasses import replace
+
+    from reprel.verification.verifier import Verifier
+    from tests.synthetic_domains import TURN_ON
+
+    class _BroadSampleMisses(Verifier):
+        def verify(self, spec, abstraction, kept=None, focus=None):  # type: ignore[no-untyped-def]
+            report = super().verify(spec, abstraction, kept, focus)
+            if focus is not None or "locked(S)" not in report.coverage:
+                return report
+            coverage = {**report.coverage, "locked(S)": "under_sampled"}
+            return replace(
+                report, counterexamples=(), violations=0, blame={}, coverage=coverage
+            )
+
+    base = make_verifier(pairs=320)
+    v = _BroadSampleMisses(
+        base.domain, base.planner, base.adapter, base.node_sets, pairs=320, explore_episodes=60
+    )
+    result = refine(v, TURN_ON, frozenset())
+    assert result.final == frozenset({"locked(S)"})
+    assert result.unresolved == () and result.passed

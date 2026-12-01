@@ -275,6 +275,15 @@ def llm_refine(
         # The violations to work on: those the exception policy does not set aside. They
         # are stored in the bank so that later rounds can re-test them.
         pending = [cx for cx in report.counterexamples if policy.acts_on(cx)]
+        # The broad sample shows nothing to act on. A rare violation can be missing from it,
+        # so run the focused checks (one per thinly sampled hidden node); what they find is
+        # shown to the LLM like any other counterexample.
+        confirmed = False
+        if not pending:
+            evidence, unresolved, confirmed = confirm(
+                verifier, spec, abstraction, kept, report, policy
+            )
+            pending = list(unresolved)
         bank.add(pending)
         # Defaults for the round record, valid when no LLM call is made in this round.
         shown: tuple[Counterexample, ...] = ()
@@ -318,8 +327,7 @@ def llm_refine(
         # and only if every hidden node is then sufficiently tested is the DBN accepted as
         # passed. Otherwise the honest status is "no violation found".
         if not pending:
-            evidence, unresolved, ok = confirm(verifier, spec, abstraction, kept, report, policy)
-            status = "passed" if ok else "no_violation_found"
+            status = "passed" if confirmed else "no_violation_found"
             break
         # Exit 2: violations remain but the round budget is spent (status ``round_limit``).
         if not calling:

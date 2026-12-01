@@ -213,6 +213,13 @@ def refine(
         # there is none). The others are left for the next report: adding these nodes
         # often resolves them as well.
         new = [name for cx in pending[:1] for name in cx.responsible if name not in kept]
+        # The broad sample shows nothing to add. A rare violation can still be missing from
+        # it, so before leaving the add phase run the focused checks of ``confirm`` (one per
+        # thinly sampled hidden node) and act on whatever they find.
+        if not new:
+            _, found, _ = confirm(verifier, spec, make(kept), kept, report_for(kept), policy)
+            pending = sorted(found, key=lambda cx: (len(cx.responsible), not cx.minimal))
+            new = [name for cx in pending[:1] for name in cx.responsible if name not in kept]
         # Nothing to add: no pending counterexample that a new node could fix.
         if not new:
             break
