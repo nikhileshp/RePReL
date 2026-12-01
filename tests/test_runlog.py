@@ -62,7 +62,10 @@ def test_traced_function_is_logged_as_file_and_function_on_entry_and_exit(tmp_pa
     # the entry line names the file and function and lists the arguments by name
     assert "| demo | tests/test_runlog.py:add | enter | a=2 b=3" in text
     # the exit line is there (it also carries the time taken, in seconds)
-    assert "| demo | tests/test_runlog.py:add | exit |" in text and "s" in text
+    # the exit line carries the elapsed time in seconds and the summarised result
+    import re
+
+    assert re.search(r"\| demo \| tests/test_runlog.py:add \| exit \| \d+\.\d{3}s -> 5", text)
 
 
 def test_methods_are_named_with_their_class_and_notes_carry_the_caller(tmp_path: Path) -> None:

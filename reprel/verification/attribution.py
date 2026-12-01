@@ -16,7 +16,9 @@ class Attribution:
         responsible: Names of the nodes that, changed together, reproduce the violation.
         state: The base state with only those nodes changed.
         minimal: False when a smaller set could not be ruled out because the state it
-            would need is not legal.
+            would need cannot be used: it is not legal, lies outside the operator's
+            precondition, or has another key. The reduction is one greedy pass, so True
+            means that no single node could be removed in that pass.
     """
 
     responsible: tuple[str, ...]

@@ -6,7 +6,6 @@ ending of the subtask, or a different next key. For ``turn_on(S)`` in Switches t
 answer is planted: ``locked(S)`` matters and ``dusty(S)`` does not.
 """
 
-import numpy as np
 import pytest
 
 from reprel.abstraction import make_abstraction
@@ -275,7 +274,7 @@ def test_abstract_state_count_is_reported() -> None:
     large = verify_kept(v, "turn_on", SWITCHES_MINIMAL)
     # keeping one more node that varies gives more distinct keys
     assert 0 < small.abstract_states < large.abstract_states
-    assert np.isfinite(small.abstract_states)
+    assert isinstance(small.abstract_states, int)
 
 
 def test_focus_spends_the_whole_budget_on_pairs_that_differ_in_the_named_node() -> None:

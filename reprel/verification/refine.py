@@ -301,12 +301,9 @@ def refine(
     )
     # The different pruned sets reached; a single one means the order did not matter.
     distinct = set(final_by_order.values())
-    # Total cost of the run, including the orders that were not logged step by step. The
-    # last logged step is rewritten to carry this total, so that the cost curve read from
-    # ``steps`` ends at the full cost of the run.
+    # Total cost of the run. It can exceed the last logged step's cost: only the generation
+    # order is logged step by step, and the other pruning orders are paid for as well.
     counters = verifier.counters.snapshot()
-    if steps:
-        steps[-1] = RefineStep(**{**steps[-1].__dict__, "counters": counters})
     # Two different kept sets may still be the same abstraction (the same grouping of
     # states), so the partitions are compared as well, on the verifier's explored states.
     return RefineResult(

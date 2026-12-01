@@ -81,5 +81,5 @@ def test_a_subset_that_is_not_legal_is_skipped_and_the_result_marked_not_minimal
     # same joint cause as above, but the state that would prove b is not needed is missing
     out = attribute(marked(all_three), all_three, lambda s: {"a", "c"} <= changed_in(s), apply)
     # b cannot be ruled out, so all three stay blamed, flagged as possibly not minimal
-    assert out[0].responsible == ("a", "b", "c") or not out[0].minimal
+    assert out[0].responsible == ("a", "b", "c")
     assert not out[0].minimal

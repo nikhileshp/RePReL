@@ -94,7 +94,6 @@ def _variable_notes(nodes: NodeSet) -> str:
     # Variable name -> type name, collected over all Now nodes: every variable, the
     # "other" variables (any object of the type except the operator's own, e.g. another
     # passenger) and the free variables (any object of the type, e.g. any location).
-    types: dict[str, str] = {}
     other: dict[str, str] = {}
     free: dict[str, str] = {}
     for node in nodes.now:
@@ -105,7 +104,6 @@ def _variable_notes(nodes: NodeSet) -> str:
             other[name] = var_types[name]
         for name in node.free_vars:
             free[name] = var_types[name]
-        types.update(var_types)
     lines: list[str] = []
     # "Other" variables need the longer explanation: a node about another object and an
     # edge from such a node are the least obvious things in the node list. Names are
@@ -302,7 +300,10 @@ def render_feedback(result: RefineResult, nodes: NodeSet) -> str:
         lines.append(f"- {step.node}")
         # Print the evidence indented under its node, with the responsible node named.
         if step.counterexample is not None:
-            block = render_counterexample(step.counterexample, i, nodes, kept, hint="node")
+            # Show the pair as it looked before this node was added: with the node still
+            # hidden, the two states agree on everything that was kept at the time.
+            before = kept - {step.node}
+            block = render_counterexample(step.counterexample, i, nodes, before, hint="node")
             lines += [f"    {line}" for line in block.splitlines()]
     # Nodes that pruning removed and that are not in the final set. The subtraction
     # guards against listing a node that is in ``kept`` after all.

@@ -360,7 +360,7 @@ def test_failure_with_no_replans_left_ends_the_episode() -> None:
     assert (res.env_steps, res.subtask_failures, res.replans) == (1, 1, 0)
 
 
-def test_after_a_failure_the_real_planner_continues_until_the_step_limit() -> None:
+def test_with_the_real_planner_the_right_grab_is_not_a_failure() -> None:
     """With the real planner the same start produces no failure at all.
 
     The planner asks for i1 first, so the grab that takes i1 is the right one. The option
