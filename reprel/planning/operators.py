@@ -94,6 +94,10 @@ class OperatorInstance:
     def is_terminated(self, state: State, *, signature: Signature | None = None) -> bool:
         return satisfied(self.spec.termination, state, self.binding, signature=signature)
 
+    def precondition_holds(self, state: State, *, signature: Signature | None = None) -> bool:
+        """True if the operator's precondition holds in ``state`` for this grounding."""
+        return self.spec.applicable(state, self.binding, signature=signature) is not None
+
     def subtask_reward(
         self, env_reward: float, next_state: State, *, signature: Signature | None = None
     ) -> float:
