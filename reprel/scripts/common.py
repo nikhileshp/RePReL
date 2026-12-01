@@ -27,6 +27,9 @@ from reprel.execution import (
     TRLExecutor,
 )
 from reprel.planning.planner import Planner
+from reprel.planning.registry import PLANNERS, make_planner
+from reprel.verification import make_adapter
+from reprel.verification.verifier import Verifier
 
 
 def build_domain(cfg: RunConfig, overrides: Mapping[str, Any] | None = None) -> Domain:
@@ -39,6 +42,8 @@ def build_planner(cfg: RunConfig) -> Planner:
         from reprel.domains.taxi_planning import make_taxi_planner
 
         return make_taxi_planner(terminal_reward=cfg.agent.terminal_reward)
+    if cfg.domain.name in PLANNERS:
+        return make_planner(cfg.domain.name, terminal_reward=cfg.agent.terminal_reward)
     raise ValueError(f"no planner registered for domain {cfg.domain.name!r}")
 
 
@@ -75,6 +80,37 @@ def build_dbn_abstraction(cfg: RunConfig, domain: Domain, planner: Planner) -> N
     return NodeAbstraction(kept, node_sets, other_names=params.get("other_names", "kept"))
 
 
+def build_abstraction(cfg: RunConfig, domain: Domain, planner: Planner) -> Abstraction:
+    """The abstraction of a RePReL condition: full state, D-FOCI, or kept nodes from DBNs."""
+    if cfg.condition == "reprel_none":
+        none_params = {k: v for k, v in cfg.abstraction.params.items() if k == "include_binding"}
+        return make_abstraction("none", **none_params)
+    if cfg.condition == "reprel_dbn":
+        return build_dbn_abstraction(cfg, domain, planner)
+    params = {"spec": cfg.domain.name, **cfg.abstraction.params}
+    return make_abstraction("dfoci", signature=domain.predicates, **params)
+
+
+def build_verifier(
+    cfg: RunConfig, domain: Domain, planner: Planner, *, seed: int | None = None
+) -> Verifier:
+    """Verifier for ``domain`` with the config's subtask semantics and sampling settings."""
+    v = cfg.verification
+    return Verifier(
+        domain,
+        planner,
+        make_adapter(domain),
+        build_node_sets(domain, planner.operator_specs),
+        ExecutorConfig(**vars(cfg.executor)).semantics,
+        pairs=v.pairs,
+        per_state=v.per_state,
+        explore_episodes=v.explore_episodes,
+        max_violation_rate=v.max_violation_rate,
+        max_counterexamples=v.max_counterexamples,
+        seed=v.seed if seed is None else seed,
+    )
+
+
 def build_runner(
     cfg: RunConfig, domain: Domain, pool: AgentPool | None = None, planner: Planner | None = None
 ) -> tuple[EpisodeRunner, AgentPool]:
@@ -99,15 +135,7 @@ def build_runner(
             domain, options, pool, meta_alpha=cfg.agent.alpha, gamma=cfg.agent.gamma
         ), pool
     planner = planner or build_planner(cfg)
-    abstraction: Abstraction
-    if cfg.condition == "reprel_none":
-        none_params = {k: v for k, v in cfg.abstraction.params.items() if k == "include_binding"}
-        abstraction = make_abstraction("none", **none_params)
-    elif cfg.condition == "reprel_dbn":
-        abstraction = build_dbn_abstraction(cfg, domain, planner)
-    else:
-        params = {"spec": cfg.domain.name, **cfg.abstraction.params}
-        abstraction = make_abstraction("dfoci", signature=domain.predicates, **params)
+    abstraction = build_abstraction(cfg, domain, planner)
     executor = RePReLExecutor(
         domain, planner, abstraction, pool, ExecutorConfig(**vars(cfg.executor))
     )

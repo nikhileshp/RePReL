@@ -25,6 +25,7 @@ TOP_KEYS = {
     "transfer",
     "output_dir",
     "explore",
+    "verification",
 }
 
 
@@ -115,6 +116,27 @@ class ExploreConfig:
 
 
 @dataclass(frozen=True)
+class VerificationConfig:
+    """Settings of the verifier and of the refinement loops (see ``reprel.verification``)."""
+
+    pairs: int = 2000
+    per_state: int = 4
+    explore_episodes: int = 100
+    max_violation_rate: float = 0.01
+    max_counterexamples: int = 50
+    seed: int = 0
+    policy: str = "never"
+    prune_orders: int = 3
+    max_iters: int = 50
+
+    def __post_init__(self) -> None:
+        if self.policy not in ("never", "always", "dominated"):
+            raise ValueError(
+                f"verification.policy must be never, always or dominated, got {self.policy!r}"
+            )
+
+
+@dataclass(frozen=True)
 class TransferStage:
     domain_params: dict[str, Any]
     total_steps: int
@@ -157,6 +179,7 @@ class RunConfig:
     training: TrainingConfig = field(default_factory=TrainingConfig)
     logging: LoggingConfig = field(default_factory=LoggingConfig)
     explore: ExploreConfig = field(default_factory=ExploreConfig)
+    verification: VerificationConfig = field(default_factory=VerificationConfig)
     seeds: tuple[int, ...] = (0,)
     transfer: TransferConfig | None = None
     output_dir: str = "outputs"
@@ -188,6 +211,7 @@ class RunConfig:
             training=training,
             logging=_dc(LoggingConfig, data.get("logging"), "logging"),
             explore=_dc(ExploreConfig, data.get("explore"), "explore"),
+            verification=_dc(VerificationConfig, data.get("verification"), "verification"),
             seeds=_seeds(data.get("seeds", [0])),
             transfer=transfer,
             output_dir=str(data.get("output_dir", "outputs")),
@@ -205,6 +229,7 @@ class RunConfig:
             "training": vars(self.training),
             "logging": vars(self.logging),
             "explore": vars(self.explore),
+            "verification": vars(self.verification),
             "seeds": list(self.seeds),
             "output_dir": self.output_dir,
         }

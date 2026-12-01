@@ -427,3 +427,33 @@ class GrabberAdapter:
 for _name in ("switches", "switches_joint", "switches_mirror", "noisy"):
     register_adapter(_name)(SwitchesAdapter)
 register_adapter("grabber")(GrabberAdapter)
+
+
+# ---------------------------------------------------------------------- counting wrappers
+class CountingSwitches(Switches):
+    """Counts calls to ``step`` so tests can check the verifier's own step counters."""
+
+    calls = 0
+
+    def step(self, state: State, action: Action, rng: np.random.Generator) -> Transition:
+        self.calls += 1
+        return super().step(state, action, rng)
+
+
+class CountingGrabber(Grabber):
+    calls = 0
+
+    def step(self, state: State, action: Action, rng: np.random.Generator) -> Transition:
+        self.calls += 1
+        return super().step(state, action, rng)
+
+
+# ------------------------------------------------------------------- registry entries
+from reprel.core.domain import register_domain  # noqa: E402
+from reprel.planning.registry import register_planner  # noqa: E402
+
+for _cls in (Switches, SwitchesJoint, SwitchesMirror, Noisy, Grabber):
+    register_domain(_cls.name)(_cls)
+for _name in ("switches", "switches_joint", "switches_mirror", "noisy"):
+    register_planner(_name)(SwitchesPlanner)
+register_planner("grabber")(GrabberPlanner)
