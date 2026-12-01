@@ -1,0 +1,17 @@
+# Verification and refinement of Taxi abstractions (plan step B1), with the settings agreed
+# for Taxi: a subtask fails when its precondition breaks (another passenger boards), the
+# terminal reward is 11 and its negative is paid on failure, passengers start at different
+# depots. Used by reprel.scripts.verify / refine / llm_refine / ground_check.
+name: taxi_verify
+condition: reprel_dbn
+domain: {name: taxi, num_passengers: 2, layout: eight, max_steps: 1000, distinct_pickups: true}
+# One DBN file per operator; `other_names: kept` leaves other passengers under their names.
+abstraction: {name: nodes, path: Generate/dbn/taxi, other_names: kept}
+agent: {alpha: 0.1, gamma: 0.99, terminal_reward: 11.0}
+executor: {fail_on_precondition_break: true}
+# 600 pairs per verifier call: enough for the 1% bound when all pairs differ in one node.
+verification: {pairs: 600, per_state: 4, explore_episodes: 100, max_violation_rate: 0.01, seed: 0}
+# The LLM endpoint is not set here; give llm.model (and llm.base_url, llm.api_key_env) with
+# --set or in a copy of this file. Prompt text is read from Generate/prompts.
+llm: {prompt_dir: Generate/prompts, hint: diff, max_rounds: 10, max_examples: 3}
+output_dir: results/taxi_refine

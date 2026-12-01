@@ -16,6 +16,8 @@ import matplotlib
 import pandas as pd
 import yaml
 
+from reprel.logging.runlog import note, run_log, traced
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
@@ -122,11 +124,26 @@ def summary(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Parse the command line, open the run log and call :func:`run`. Returns the exit code."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--experiment", nargs="+", required=True)
     parser.add_argument("--out", default="plots")
     parser.add_argument("--name", default=None, help="output file prefix")
     args = parser.parse_args(argv)
+    # Everything below runs inside a run log: script name first, then each traced function.
+    # The log file is created under ``<out>/logs/``.
+    with run_log("plot", args.out, argv):
+        # ``run`` does the work; main only parses arguments and owns the log.
+        code = run(args)
+        # Record the outcome in the log, so the log alone tells how the run ended.
+        note(f"exit code {code}")
+        return code
+
+
+# ``@traced`` writes one log line when ``run`` starts and one when it returns or raises.
+@traced
+def run(args: argparse.Namespace) -> int:
+    """The script's work, given parsed arguments. Returns the process exit code."""
     experiments = [Path(e) for e in args.experiment]
     multi = len(experiments) > 1
     df = pd.concat(

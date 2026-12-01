@@ -114,3 +114,47 @@ def test_applicable_rejects_unknown_object_even_for_untyped_role() -> None:
     s = make_state("at(taxi,l_0_0)")
     assert spec.applicable(s, {"X": "ghost"}, signature=SIGNATURE) is None
     assert spec.applicable(s, {"X": "taxi"}, signature=SIGNATURE) == {"X": "taxi"}
+
+
+# A pickup operator whose precondition says where the subtask makes sense (its scope): the
+# taxi is somewhere, P is waiting somewhere, nobody is aboard, and P is not yet delivered.
+# In "not in(Q,taxi)" the variable Q is not a parameter, so the literal means "there is no
+# passenger at all in the taxi". The executor's failure rule and the verifier both evaluate
+# this precondition on single states.
+PICKUP_WITH_SCOPE = OperatorSpec(
+    name="pickup",
+    params=(("P", "passenger"),),
+    preconditions=(
+        Literal.parse("at(taxi,L0)"),
+        Literal.parse("at(P,L)"),
+        Literal.parse("not in(Q,taxi)"),
+        Literal.parse("not delivered(P)"),
+    ),
+    add=(Atom.parse("in(P,taxi)"),),
+    delete=(Atom.parse("at(P,L)"),),
+    termination=(Literal.parse("in(P,taxi)"),),
+)
+
+
+def test_precondition_holds_while_nobody_is_aboard() -> None:
+    """``precondition_holds`` is true when every precondition literal can be satisfied."""
+    op = PICKUP_WITH_SCOPE.instantiate(("p1",))
+    # p1 waits at one cell, p2 waits at the taxi's cell, and the taxi is empty
+    s = make_state("at(taxi,l_0_0)", "at(p1,l_0_1)", "at(p2,l_0_0)")
+    assert op.precondition_holds(s, signature=SIGNATURE)
+
+
+def test_precondition_fails_when_another_passenger_is_aboard() -> None:
+    """A negated literal with a free variable fails as soon as any object satisfies it."""
+    op = PICKUP_WITH_SCOPE.instantiate(("p1",))
+    # p2 rides: "not in(Q,taxi)" is false with Q = p2, although the operator is about p1
+    s = make_state("at(taxi,l_0_0)", "at(p1,l_0_1)", "in(p2,taxi)")
+    assert not op.precondition_holds(s, signature=SIGNATURE)
+
+
+def test_precondition_fails_when_the_role_object_is_delivered() -> None:
+    """A negated literal about the operator's own object is checked for that object."""
+    op = PICKUP_WITH_SCOPE.instantiate(("p1",))
+    # p1 is already delivered, so picking it up is out of scope
+    s = make_state("at(taxi,l_0_0)", "at(p1,l_0_1)", "delivered(p1)")
+    assert not op.precondition_holds(s, signature=SIGNATURE)

@@ -232,3 +232,54 @@ def test_grid_is_hashable() -> None:
 def test_config_rejects_non_positive_passenger_count() -> None:
     with pytest.raises(ValueError):
         TaxiConfig(num_passengers=0)
+
+
+# ------------------------------------------------------------------ distinct pickup depots
+# ``distinct_pickups`` is an optional start-state rule: no two passengers wait at the same
+# depot. It is off by default, and the default placement must stay exactly as it was.
+def _reset_atoms(dom: TaxiDomain, seed: int, count: int) -> list[list[str]]:
+    """The first ``count`` start states for ``seed``, each as sorted atom texts, walls left out."""
+    # one generator for all resets, so the states are consecutive draws from one stream
+    rng = np.random.default_rng(seed)
+    return [sorted(str(a) for a in dom.reset(rng).atoms if a.pred != "wall") for _ in range(count)]
+
+
+def test_default_resets_are_those_of_the_reference_commit() -> None:
+    """With the option off, ``reset`` draws exactly the start states it drew before.
+
+    The expected states were stored at the reference commit, before the option was added,
+    so earlier results remain reproducible seed for seed.
+    """
+    import json
+    from pathlib import Path
+
+    golden = json.loads((Path(__file__).parent / "data" / "golden_resets.json").read_text())
+    # each key is "<number of passengers>:<seed>"; its value is the first 20 start states
+    for key, expected in golden.items():
+        n, seed = (int(x) for x in key.split(":"))
+        assert _reset_atoms(TaxiDomain(num_passengers=n), seed, 20) == expected
+
+
+# From one passenger up to four, the number of depots.
+@pytest.mark.parametrize("n", [1, 2, 3, 4])
+def test_distinct_pickups_never_share_a_depot_and_differ_from_the_destination(n: int) -> None:
+    """With the option on, every passenger waits at a depot of its own, not its destination."""
+    dom = TaxiDomain(num_passengers=n, distinct_pickups=True)
+    rng = np.random.default_rng(n)
+    # 1000 start states per passenger count
+    for _ in range(1000):
+        s = dom.reset(rng)
+        # where each passenger waits and where it wants to go
+        pick = {a.args[0]: a.args[1] for a in s.atoms_with("at") if a.args[0] != "taxi"}
+        dest = {a.args[0]: a.args[1] for a in s.atoms_with("dest")}
+        # n passengers occupy n different depots
+        assert len(set(pick.values())) == n
+        # nobody starts at its own destination (that would be a delivered passenger)
+        assert all(pick[p] != dest[p] for p in pick)
+
+
+def test_distinct_pickups_with_more_passengers_than_depots_is_an_error() -> None:
+    """Five passengers cannot wait at four depots without sharing; the error gives both numbers."""
+    with pytest.raises(ValueError, match=r"5.*4"):
+        TaxiDomain(num_passengers=5, distinct_pickups=True)
+    TaxiDomain(num_passengers=5)  # allowed when depots may be shared

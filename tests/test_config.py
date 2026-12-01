@@ -81,3 +81,32 @@ def test_scalar_seed_and_float_ints_are_coerced(tmp_path: Path) -> None:
     )
     assert cfg.seeds == (3,)
     assert cfg.training.total_steps == 1000 and isinstance(cfg.training.total_steps, int)
+
+
+def test_executor_accepts_the_subtask_keys(tmp_path: Path) -> None:
+    """The four ``executor`` keys that define how a subtask rewards and ends are read."""
+    # an executor block that sets every new key to a value other than its default
+    extra = (
+        "executor: {subtask_reward: intrinsic, step_cost: -1.0, "
+        "fail_on_precondition_break: true, failure_reward: -11.0}\n"
+    )
+    cfg = load_config(write(tmp_path, MINIMAL + extra))
+    # each value arrives in the frozen config with its type intact
+    assert cfg.executor.subtask_reward == "intrinsic" and cfg.executor.step_cost == -1.0
+    assert cfg.executor.fail_on_precondition_break and cfg.executor.failure_reward == -11.0
+
+
+def test_executor_defaults_leave_the_subtask_unchanged(tmp_path: Path) -> None:
+    """A config without the new keys keeps the behaviour from before they existed."""
+    cfg = load_config(write(tmp_path, MINIMAL))
+    # environment reward passed through, no failure on a broken precondition, and no
+    # explicit failure penalty
+    assert cfg.executor.subtask_reward == "env"
+    assert not cfg.executor.fail_on_precondition_break and cfg.executor.failure_reward is None
+
+
+def test_unknown_subtask_reward_is_rejected(tmp_path: Path) -> None:
+    """A reward mode other than ``env`` or ``intrinsic`` fails when the config is loaded."""
+    # the error names the offending key, so a typo is found before a run starts
+    with pytest.raises(ValueError, match="subtask_reward"):
+        load_config(write(tmp_path, MINIMAL + "executor: {subtask_reward: shaped}\n"))
