@@ -73,6 +73,9 @@ class OfficeDomain(Domain):
         "wall": ("location", "dir"),
     }
     actions: ClassVar[tuple[Action, ...]] = ("up", "down", "left", "right")
+    # Predicates whose atoms never change during an episode. Item positions (``at``) are
+    # fixed as well, but the agent's are not, so ``at`` cannot be listed here.
+    static_predicates: ClassVar[frozenset[str]] = frozenset({"office", "plant", "wall"})
 
     def __init__(self, config: OfficeConfig | None = None, **overrides: Any) -> None:
         self.cfg = replace(config or OfficeConfig(), **overrides)
