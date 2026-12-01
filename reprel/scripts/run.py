@@ -110,18 +110,32 @@ def run_seed(cfg: RunConfig, seed: int, out_root: Path, overwrite: bool = False)
 
 
 def _worker(args: tuple[RunConfig, int, str, bool]) -> tuple[int, str | None]:
+    """Run one seed with its own run log; return (seed, traceback text or None).
+
+    The arguments come as one tuple because ``Pool.imap_unordered`` passes a single item.
+    """
     cfg, seed, out, overwrite = args
     # Each seed writes its own log inside its run folder (seeds may run in separate processes).
+    # A worker process started with ``spawn`` does not inherit the log opened in ``main``,
+    # so without this per-seed log a parallel run would leave no trace of what each seed did.
+    # The folder is the same one ``run_seed`` writes its results to.
     run_dir = Path(out) / cfg.name / cfg.condition / f"seed_{seed}"
     try:
+        # The list stands in for the command line in the first line of the log; it names
+        # the seed and the config of this run and is not parsed by anything.
         with run_log("run", run_dir, [f"--seed={seed}", f"--config-name={cfg.name}"]):
+            # ``run_seed`` is traced, so its entry, exit or exception lands in the log.
             run_seed(cfg, seed, Path(out), overwrite)
+        # No error text means the seed finished.
         return seed, None
     except Exception:  # noqa: BLE001 - reported to the parent, which exits non-zero
+        # Return the traceback as text instead of raising, so that one failing seed does
+        # not stop the others.
         return seed, traceback.format_exc()
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Parse the command line, open the run log and call :func:`run`. Returns the exit code."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True)
     parser.add_argument("--seed", type=int, default=None, help="run a single seed")
@@ -131,12 +145,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--overwrite", action="store_true", help="redo runs that have results")
     args = parser.parse_args(argv)
     # Everything below runs inside a run log: script name first, then each traced function.
+    # The log file is created under ``<out>/logs/``.
     with run_log("run", args.out or "outputs", argv):
+        # ``run`` does the work; main only parses arguments and owns the log.
         code = run(args)
+        # Record the outcome in the log, so the log alone tells how the run ended.
         note(f"exit code {code}")
         return code
 
 
+# ``@traced`` writes one log line when ``run`` starts and one when it returns or raises.
 @traced
 def run(args: argparse.Namespace) -> int:
     """The script's work, given parsed arguments. Returns the process exit code."""

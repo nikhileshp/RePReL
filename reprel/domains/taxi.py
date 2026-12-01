@@ -31,6 +31,9 @@ class TaxiConfig:
     pickup_reward: float = 10.0
     drop_reward: float = 20.0
     illegal_reward: float = -1.0
+    # When True, every passenger starts at a depot of its own (no two share a pickup
+    # depot). Needs at least as many depots as passengers. Default False: the original
+    # behaviour, where pickup depots are drawn independently and may coincide.
     distinct_pickups: bool = False
 
     def __post_init__(self) -> None:
@@ -75,6 +78,8 @@ class TaxiDomain(Domain):
             raise ValueError(f"unknown layout {self.cfg.layout!r}; known: {sorted(LAYOUTS)}")
         self.grid: Grid = LAYOUTS[self.cfg.layout]
         self.max_steps = self.cfg.max_steps
+        # Distinct pickup depots are impossible with more passengers than depots: refuse
+        # the configuration here instead of failing later inside reset.
         if self.cfg.distinct_pickups and self.cfg.num_passengers > len(self.grid.depots):
             raise ValueError(
                 f"distinct_pickups needs one depot per passenger: {self.cfg.num_passengers} "
@@ -107,12 +112,19 @@ class TaxiDomain(Domain):
         atoms.add(Atom("at", (TAXI, loc_name(taxi_cell))))
         if self.cfg.distinct_pickups:
             # every passenger waits at a depot of its own; the destination is another depot
+            # A random order of the depot indices, cut to one per passenger: sampling
+            # without replacement, so no depot is used for two pickups.
             picks = rng.permutation(len(depots))[: self.cfg.num_passengers]
             for i, pick in enumerate(picks, start=1):
+                # The destination is drawn uniformly from the depots other than the pickup
+                # depot. Destinations may coincide between passengers; only pickups differ.
                 others = [k for k in range(len(depots)) if k != int(pick)]
                 dest = others[int(rng.integers(len(others)))]
+                # Passenger i (numbered from 1) waits at its pickup depot and wants to go
+                # to the destination depot.
                 atoms.add(Atom("at", (passenger_name(i), loc_name(depots[int(pick)]))))
                 atoms.add(Atom("dest", (passenger_name(i), loc_name(depots[dest]))))
+            # Return here: the loop below is the default placement and must not run too.
             return State(frozenset(atoms), self._objects)
         for i in range(1, self.cfg.num_passengers + 1):
             pick, dest = rng.choice(len(depots), size=2, replace=False)

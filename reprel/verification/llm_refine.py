@@ -26,7 +26,12 @@ from .report import Counterexample, OperatorReport
 from .reviser import Reviser
 from .verifier import Verifier
 
+# The four ways a run can end; see ``LLMRefineResult`` for what each one means.
 STATUSES = ("passed", "round_limit", "parse_failure", "no_change")
+# Text appended to a prompt when the first answer could not be parsed. ``{error}`` is
+# replaced by the parser's message (for example the unknown node name), so the LLM is told
+# what was wrong and is reminded of the required format. This is prompt text: changing a
+# character changes what the LLM is sent.
 RETRY_NOTE = (
     "\n\nYour previous answer could not be used: {error}\n"
     "Answer again in the required format: an EDGES section with one "
@@ -64,6 +69,9 @@ class LLMRound:
     counters: Counters
 
     def to_dict(self) -> dict[str, Any]:
+        """The round as JSON-ready data, without the prompt and response texts."""
+        # The texts are left out because they are long and the transcript on disk already
+        # holds them. The DBN is written as its sorted edge list.
         return {
             "index": self.index,
             "edges": [list(e) for e in self.dbn.edges()],
@@ -97,6 +105,9 @@ class LLMRefineResult:
     counters: Counters
 
     def to_dict(self) -> dict[str, Any]:
+        """The result as JSON-ready data."""
+        # The final DBN is written twice over: as its edges, and as the kept set those
+        # edges give (computed without a depth limit).
         return {
             "operator": self.operator,
             "status": self.status,
@@ -117,30 +128,43 @@ class _Caller:
     def __init__(
         self, reviser: Reviser, nodes: NodeSet, aliases: Mapping[str, str] | None
     ) -> None:
+        """Remember how to call the LLM and how to read its answers."""
+        # ``reviser`` makes the call; ``nodes`` and ``aliases`` are what the parser needs
+        # to check that every name in an answer is a node of this operator.
         self.reviser = reviser
         self.nodes = nodes
         self.aliases = aliases
+        # Cost of the LLM side of the run: number of calls and characters sent and received.
         self.calls = self.prompt_chars = self.response_chars = 0
+        # The texts of the most recent call, so the loop can store them in its round record.
         self.last_prompt = self.last_response = ""
 
     @traced
     def _send(self, prompt: str) -> str:
+        """Make one LLM call and update the counts."""
         response = self.reviser.revise(prompt)
+        # Count the call and its sizes. A retry is a call of its own and is counted too.
         self.calls += 1
         self.prompt_chars += len(prompt)
         self.response_chars += len(response)
+        # Remember the exchange; after a retry these hold the retry, not the first attempt.
         self.last_prompt, self.last_response = prompt, response
         return response
 
     def ask(self, prompt: str) -> DBN | None:
         """The DBN in the answer to ``prompt``, or None if two answers could not be read."""
+        # First attempt. If the answer has no EDGES section or names an unknown node, build
+        # a second prompt: the same prompt followed by the parser's error message.
         try:
             return parse_edges(self._send(prompt), self.nodes, aliases=self.aliases)
         except DBNError as first:
             retry = prompt + RETRY_NOTE.format(error=first)
+        # Second and last attempt. The retry is made outside the ``except`` block above so
+        # that a failure here is not reported as raised while handling the first one.
         try:
             return parse_edges(self._send(retry), self.nodes, aliases=self.aliases)
         except DBNError:
+            # Two unreadable answers: the caller ends the run with ``parse_failure``.
             return None
 
 
@@ -174,13 +198,20 @@ def llm_refine(
         policy: Which violations are shown (default: exceptions are left alone).
         other_names, max_depth, aliases: As for the ``nodes`` abstraction and the DBN loader.
     """
+    # Default policy: exceptions (wrong-object violations) are not shown to the LLM.
     policy = policy or ExceptionPolicy("never")
+    # The candidate nodes of this operator; every DBN in the run is drawn over them.
     nodes = verifier.node_sets[spec.name]
+    # The LLM caller with its cost counts, the store of all counterexamples found, and the
+    # per-round records.
     caller = _Caller(reviser, nodes, aliases)
     bank = CounterexampleBank()
     rounds: list[LLMRound] = []
 
     def finish(status: str, dbn: DBN, residual: tuple[Counterexample, ...]) -> LLMRefineResult:
+        """Build the result from the final state of the run."""
+        # Reads ``rounds`` and ``caller`` as they are at the time of the call, so it must
+        # be called last. The counters are a snapshot of the verifier's cumulative cost.
         return LLMRefineResult(
             operator=spec.name,
             rounds=tuple(rounds),
@@ -194,57 +225,94 @@ def llm_refine(
         )
 
     if initial is None:
+        # No starting DBN: ask the LLM for one with the first prompt (no counterexamples).
         first = caller.ask(base_prompt)
+        # Without a readable first answer there is nothing to refine. Return an empty DBN
+        # and no rounds.
         if first is None:
             return finish("parse_failure", make_dbn(nodes, {}), ())
         dbn = first
     else:
+        # A DBN was supplied (for example loaded from a file): start from it, no call.
         dbn = initial
+    # The status that stands if the loop runs out of rounds; every other exit sets its own.
     status = "round_limit"
+    # Round ``index`` tests the current DBN and, if it fails, asks for more edges. There
+    # are ``max_rounds + 1`` passes because the DBN from the last allowed call must still
+    # be tested; in that final pass no call is made.
     for index in range(max_rounds + 1):
+        # The state key the DBN implies: the nodes that influence reward or termination,
+        # directly or through other kept nodes (up to ``max_depth`` steps back).
         kept = dbn.kept(max_depth)
         abstraction = NodeAbstraction(
             {spec.name: kept}, verifier.node_sets, other_names=other_names
         )
+        # Let the verifier look for pairs of states with one key and different outcomes.
         report = verifier.verify(spec, abstraction)
+        # Check the bank against the new abstraction. ``reopened`` must come first: it
+        # reports pairs that were resolved before this round and fail again (not expected
+        # while edges are only added). ``retest`` then marks the pairs this abstraction
+        # resolves; its return value is not needed here.
         reopened = bank.reopened(verifier, abstraction)
         bank.retest(verifier, abstraction)
+        # The violations to work on: those the exception policy does not set aside. They
+        # are stored in the bank so that later rounds can re-test them.
         pending = [cx for cx in report.counterexamples if policy.acts_on(cx)]
         bank.add(pending)
+        # Defaults for the round record, valid when no LLM call is made in this round.
         shown: tuple[Counterexample, ...] = ()
         prompt = response = ""
+        # Edges the answer adds, how many current edges it left out, and the parsed answer.
         added: set[tuple[str, str]] = set()
         omitted = 0
         answer: DBN | None = None
+        # Call the LLM only if something is wrong and the round budget is not used up.
         calling = bool(pending) and index < max_rounds
         if calling:
+            # Pick a few counterexamples with different causes, and build the round prompt:
+            # first prompt, current edges, the counterexamples, the revision task.
             shown = tuple(CounterexampleBank.select(pending, max_examples))
             answer = caller.ask(render_round_prompt(base_prompt, dbn, shown, hint=hint))
+            # Texts of the exchange (of the retry, if there was one) for the record.
             prompt, response = caller.last_prompt, caller.last_response
             if answer is not None:
+                # Compare the answer with the current DBN edge by edge. Only the new edges
+                # are used. Edges the LLM dropped are counted, to see how well it follows
+                # the instruction not to remove any, but they stay in the DBN.
                 current, proposed = set(dbn.edges()), set(answer.edges())
                 added, omitted = proposed - current, len(current - proposed)
+        # Record the round: the DBN that was tested, the verdict, and the exchange.
         rounds.append(
             LLMRound(
                 index, dbn, kept, report, shown, reopened, prompt, response, len(added), omitted,
                 verifier.counters.snapshot(),
             )  # fmt: skip
         )
+        # One line per round in the run log, enough to follow the run without the JSON.
         note(
             f"{spec.name}: round {index} kept={sorted(kept)} violations={report.violations} "
             f"pending={len(pending)} shown={len(shown)} edges_added={len(added)} "
             f"edges_omitted={omitted} llm_calls={caller.calls}"
         )
+        # Exit 1: the verifier found nothing the policy acts on. The DBN is accepted.
         if not pending:
             status = "passed"
             break
+        # Exit 2: violations remain but the round budget is spent (status ``round_limit``).
         if not calling:
             break
+        # Exit 3: the LLM's answer could not be read, even after the retry.
         if answer is None:
             status = "parse_failure"
             break
+        # Exit 4: the answer contained no new edge. The next round would test the same DBN
+        # and show the same counterexamples, so stop instead of repeating the call.
         if not added:
             status = "no_change"
             break
+        # Otherwise add the new edges (add-only: existing edges stay) and test again.
+        # Sorting makes the result independent of set iteration order.
         dbn = dbn.with_edges(sorted(added))
+    # ``dbn`` is the DBN tested in the last round on every exit. The residual is everything
+    # the last report found, including exceptions the policy left alone.
     return finish(status, dbn, tuple(rounds[-1].report.counterexamples))

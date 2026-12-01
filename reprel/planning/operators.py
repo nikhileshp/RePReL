@@ -96,6 +96,9 @@ class OperatorInstance:
 
     def precondition_holds(self, state: State, *, signature: Signature | None = None) -> bool:
         """True if the operator's precondition holds in ``state`` for this grounding."""
+        # ``applicable`` returns a substitution when the precondition can be satisfied with
+        # the roles bound to this instance's objects, and None when it cannot. Only the
+        # yes/no answer is needed here; the subtask step uses it to detect a failed subtask.
         return self.spec.applicable(state, self.binding, signature=signature) is not None
 
     def subtask_reward(
