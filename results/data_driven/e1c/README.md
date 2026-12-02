@@ -80,7 +80,7 @@ trajectories of the other outcome. No reason is given unless the rows show it.
 ## 5. Results (added after the run; sections 1 to 4a above are unchanged)
 
 **Domain type: deterministic** (checked in E1b step 0 on these rows). Every verdict comes from
-the conflict rule. Of the 100 additions made, 98 are direct blames with support two and 2 are
+the conflict rule. Of the 160 additions made, 158 are direct blames with support two and 2 are
 marked "tested" (the test chose among several variables, on 53 and 52 rows).
 
 **What was run.** `uv run python scripts/data_driven_e1c.py --what loop` (180 loops on the 80
