@@ -186,3 +186,9 @@ why this cell gets fewer such rows than the other 11.
 ## 6. Changes after seeing data
 
 None. E1c ran once.
+
+## Correction (added with E1d)
+
+The 80 logs with three starts each are **240 loops**, not 180. Every place above that says
+"180 loops" should read 240; all 240 were run and are in the tables and records. No other
+number changes: the wrong additions of E1b were 4 of 240, and E1c had none in 240.

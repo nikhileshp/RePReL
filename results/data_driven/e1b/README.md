@@ -410,3 +410,9 @@ action is the same for every merged state and the conflicting action is never a 
   and section 5 above describe the tested blame only for rows that "differ in several
   variables". The code is wider than that text: it also lets the test choose when a direct
   blame was seen once. This is reported as it ran.
+
+## Correction (added with E1d)
+
+The 80 logs with three starts each are **240 loops**, not 180. Every place above that says
+"180 loops" should read 240; all 240 were run and are in the tables and records. No other
+number changes: the wrong additions of E1b were 4 of 240, and E1c had none in 240.
