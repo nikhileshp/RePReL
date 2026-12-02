@@ -72,7 +72,7 @@ The loop was frozen after E1c and run unchanged in E1d (`run_waiting_loop` in
 | E0b | Q6, fallback test | found the removed parent in 0 of 10 runs at n = 100; it also over-rejects (0.009 to 0.253 as n grows) | not investigated; the test was dropped | no |
 | E0b | order of rejections follows Cramér's V | failed at n = 3,000, held at n = 10,000 | not investigated | no |
 | E1 | gate and P2 early, 2 passengers | recall 0.55 against 0.8; first third alone 0.54 | the rarer outcome of a cell has 1 to 4 rows with 2 passengers against 8 to 16 with 3 (E1b part b); why is not known | no |
-| E1 | P3, negative control N, per-target part | 572 missing edges reported, all on `next:at(P,Location)` | the candidate I built gave that target only itself as parent (my reading of `taxi.yaml`) | yes: E1b part a, N2 has 0 in 560 checks |
+| E1 | P3, negative control N, per-target part | 412 (random logs) and 160 (learner) missing edges reported, all on `next:at(P,Location)` | the candidate I built gave that target only itself as parent (my reading of `taxi.yaml`) | yes: E1b part a, N2 has 0 in 560 checks |
 | E1 | P8, positive control scores worst, learner's data | 281.8 against 1,846.7 for H | the same gap: 1,834 of H's errors are on `next:at(P,Location)` | yes: E1b part a, on reward and done the order is as predicted and N2 scores 2.0 |
 | E1 | control N-out on the table of all rows, 3 passengers | 31 cells with two outcomes | the executor runs `pickup(P)` for a passenger already delivered; those states are outside the answer key's set | yes, post hoc: E1b parts d and f, 0 cells after removing those calls |
 | E1b | b, no cell lacks support two in every seed (2 passengers) | 1 of 12 cells has it in 0 of 10 seeds | its failing outcome was seen in at most one row per run (E1c lists the rows); why is not known | no |
@@ -129,8 +129,8 @@ its README text.
 - Why the first machine's raw files differ from this machine's (the E0b tables are
   reproduced, the checksums are not); the first machine's versions.
 - Whether a rerun gives the same bytes of the stored rows (E1b's rerun gave E1's counts).
-- Everything rests on 10 seeds per setting (20 for Claim A over E1c and E1d); values at
-  prefixes of one seed are not independent.
+- Everything rests on 10 seeds per setting (Claim A: 20 learner runs with failure on in E1c
+  and 20 in E1d); values at prefixes of one seed are not independent.
 
 ## 5. Glossary
 
