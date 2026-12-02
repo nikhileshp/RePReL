@@ -9,7 +9,11 @@ step and operator call. Two checks are made on every log:
 - S2: no (ground state, action) of the raw steps is followed by two different outcomes.
 
     uv run python scripts/data_driven_e1b_rows.py [--out results/data_driven/e1b] \
-        [--e1 results/data_driven/e1] [--workers 11] [--seeds 10] [--passengers 2 3]
+        [--e1 results/data_driven/e1] [--workers 11] [--seeds 10] [--passengers 2 3] \
+        [--seed-list S ...] [--caps C ...]
+
+With ``--e1 ""`` nothing is compared with E1 (new seeds have no E1 record); only the
+determinism check is made. ``--seed-list`` and ``--caps`` choose other seeds and episode caps.
 
 Writes ``<out>/raw/<log>.npz``, ``<out>/raw/<log>.pkl`` and ``<out>/step0.json``. Exit code 1
 if S1 or S2 fails for a log.
@@ -78,7 +82,11 @@ def source_a(out: str, e1: str, passengers: int, cap: int, seed: int, steps: int
     check = Determinism()
     for step in log:
         check.add(step.state, step.action, (step.next_state, step.env_reward, step.done))
-    old = json.loads((Path(e1) / "raw" / f"a_{passengers}_{cap}_{seed}.json").read_text())
+    old = (
+        json.loads((Path(e1) / "raw" / f"a_{passengers}_{cap}_{seed}.json").read_text())
+        if e1
+        else None
+    )
     record: dict[str, Any] = {
         "source": "a", "passengers": passengers, "cap": cap, "seed": seed,
         "determinism": check.summary(), "compared": 0, "differences": [], "rows": {},
@@ -95,10 +103,11 @@ def source_a(out: str, e1: str, passengers: int, cap: int, seed: int, steps: int
                 table.add(lifter.lift(step, op), True)
         label = "on" if failing else "off"
         mine = cells_of(table, table.arrays(), np.ones(len(table), dtype=bool))
-        difference = differs(mine, old["settings"][label]["whole"]["H"]["cells"])
-        record["compared"] += 1
-        if difference:
-            record["differences"].append(f"failure {label}: {difference}")
+        if old is not None:
+            difference = differs(mine, old["settings"][label]["whole"]["H"]["cells"])
+            record["compared"] += 1
+            if difference:
+                record["differences"].append(f"failure {label}: {difference}")
         record["rows"][label] = len(table)
         save_rows(Path(out) / "raw" / f"a_{passengers}_{cap}_{seed}_{label}", table)
     return record
@@ -125,13 +134,13 @@ def source_b(
     )  # fmt: skip
     arrays = table.arrays()
     name = f"b_{passengers}_{str(failing).lower()}_{seed}"
-    old = json.loads((Path(e1) / "raw" / f"{name}.json").read_text())
+    old = json.loads((Path(e1) / "raw" / f"{name}.json").read_text()) if e1 else None
     record: dict[str, Any] = {
         "source": "b", "passengers": passengers, "failure": failing, "seed": seed,
         "steps": hook.steps, "rows": len(table), "determinism": hook.determinism.summary(),
         "compared": 0, "differences": [],
     }  # fmt: skip
-    if (hook.steps, len(table)) != (old["steps"], old["rows"]):
+    if old is not None and (hook.steps, len(table)) != (old["steps"], old["rows"]):
         record["differences"].append(
             f"steps and rows {hook.steps}, {len(table)} now; {old['steps']}, {old['rows']} in E1"
         )
@@ -147,6 +156,8 @@ def source_b(
         if not failing:
             selections.append(("all_rows", rows))
         for label, chosen in selections:
+            if old is None:
+                continue
             difference = differs(cells_of(table, arrays, chosen), old[label][part]["H"]["cells"])
             record["compared"] += 1
             if difference:
@@ -178,17 +189,18 @@ def run_task(task: tuple[Any, ...]) -> tuple[dict[str, Any] | None, str | None]:
 def run(out: Path, args: argparse.Namespace) -> int:
     """Collect every log again and write ``step0.json``."""
     (out / "raw").mkdir(parents=True, exist_ok=True)
+    seeds = args.seed_list or list(range(args.seeds))
     tasks: list[tuple[Any, ...]] = [
         ("b", str(out), args.e1, n, failing, seed, args.steps_b)
         for n in sorted(args.passengers, reverse=True)
         for failing in (True, False)
-        for seed in range(args.seeds)
+        for seed in seeds
     ]
     tasks += [
         ("a", str(out), args.e1, n, cap, seed, args.steps_a)
         for n in sorted(args.passengers, reverse=True)
-        for cap in CAPS
-        for seed in range(args.seeds)
+        for cap in (args.caps or CAPS)
+        for seed in seeds
     ]
     note(f"{len(tasks)} tasks, {args.workers} workers")
     started = time.monotonic()
@@ -215,8 +227,14 @@ def run(out: Path, args: argparse.Namespace) -> int:
     }  # fmt: skip
     (out / "step0.json").write_text(json.dumps(payload, indent=1))
     note(f"S1: {len(different)} logs differ from E1; S2: {len(two)} logs with two outcomes")
+    compared = sum(r["compared"] for r in records)
+    first = (
+        f"S1: {len(different)}/{len(records)} logs differ from E1."
+        if compared
+        else "S1: not made (no E1 record for these seeds)."
+    )
     print(
-        f"S1: {len(different)}/{len(records)} logs differ from E1. S2: {len(two)}/{len(records)} logs have a (state, action) with two outcomes. Errors: {len(errors)}."
+        f"{first} S2: {len(two)}/{len(records)} logs have a (state, action) with two outcomes. Errors: {len(errors)}."
     )
     return 1 if different or two or errors else 0
 
@@ -229,6 +247,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--workers", type=int, default=11)
     parser.add_argument("--seeds", type=int, default=10)
     parser.add_argument("--passengers", type=int, nargs="*", default=[2, 3])
+    parser.add_argument(
+        "--seed-list", type=int, nargs="*", default=[], help="seeds, in place of 0..seeds-1"
+    )
+    parser.add_argument(
+        "--caps", type=int, nargs="*", default=[], help="episode caps of source (a)"
+    )
     parser.add_argument("--steps-a", type=int, default=100_000)
     parser.add_argument("--steps-b", type=int, default=1_000_000)
     args = parser.parse_args(argv)
