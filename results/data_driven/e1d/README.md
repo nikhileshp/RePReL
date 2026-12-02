@@ -169,3 +169,15 @@ is the known answer (40/40). Claim B was not measured in E1d and stays not passe
 
 None to the rules or the predictions. The count of loops in the text (180) is corrected to
 240 in section 5.
+
+## 7. Verdict on review (recorded after E1d was accepted; nothing above is changed)
+
+- w1 stays "failed in one part, in 1 of 20 seeds", as written in section 5. The prediction is
+  not reworded.
+- A missing edge found by test, following the frozen rules and picking the right variable, is
+  acceptable for Claim A.
+- **Claim A on the new seeds: holds.** 19 of the 20 additions were found directly and 1 by
+  test on 58 rows.
+- From here on files say "missing edge" where this file says "blame": "found directly" when
+  the conflicting rows differ in exactly one variable, "found by test" when the test chooses.
+- The programme is paused after E1d. A summary of everything so far is in `../SUMMARY.md`.
