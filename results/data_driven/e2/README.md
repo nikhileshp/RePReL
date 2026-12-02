@@ -211,3 +211,23 @@ failure on, recall below 0.8 as in E1).
 actions that changes over time in another way; directed exploration; the environment
 reward; `drop`; shared depots; four or more passengers; whether a floor changes what the
 loop adds (the loop is not run); the stochastic rule.
+
+## 10. Additions before the run
+
+Added after your review of the predictions and before any E2 code was run or any E2 number
+existed. Sections 1 to 9 above are unchanged.
+
+1. **How the gate combines seeds.** As E1's gate did: for each of the four settings, the
+   **mean of REACH over the 10 seeds** at 1,000,000 steps must be at or above 0.8. The number
+   of seeds at or above 0.8 is reported beside it and does not decide the gate.
+2. **The 4 all-rows cells, failure off.** Floor 0.01 has prediction c11 (mean REACH on
+   `others:in_taxi` at least 0.9 for 2 and 3 passengers). For floors 0.05 and 0.2:
+   **c13:** mean REACH on `others:in_taxi` at least 0.9 for 2 and 3 passengers at both
+   floors. For the random logs on these 4 cells: **no prediction made.** These cells are
+   reported apart and are not in the gate.
+3. **Decisions 1 to 4 of my last message were accepted as written:** the reading of "each
+   with support two" (section 5), the bootstrap of the ratio over seeds drawn for both
+   floors, the cost while learning over the whole run and its last third, and seeds 2000 to
+   2009 for every floor and for the random logs.
+4. **Report layout.** The gate table shows the value at 100,000 steps next to the whole-log
+   value. The cost-while-learning table comes directly after the gate table.
