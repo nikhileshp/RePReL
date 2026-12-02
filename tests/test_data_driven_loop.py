@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from reprel.data_driven.coded_check import View, cell_conflicts
-from reprel.data_driven.loop import DIRECT, cell_blames, run_loop
+from reprel.data_driven.loop import DIRECT, cell_blames, run_loop, run_waiting_loop
 from reprel.data_driven.stored import Determinism, load_rows, save_rows
 from tests.test_data_driven_coded import HAND, ITEM, ON_CELL, grabber
 
@@ -75,3 +75,21 @@ def test_determinism_check_counts_groups_with_two_outcomes() -> None:
     check.add(example.state, "a", (example.state, 1.0, False))
     check.add(example.state, "a", (example.state, 2.0, False))
     assert check.summary() == {"steps": 4, "groups": 1, "two_outcomes": 1}
+
+
+def test_waiting_loop_adds_the_masked_parent_directly_and_nothing_to_the_true_parents() -> None:
+    """The loop of E1c on Grabber: the masked parent is added by a direct blame with support
+    two, not earlier than the plain loop adds it; the true parents get nothing."""
+    _, view, lifter = grabber(n=6000)
+    table, arrays = view.table, view.table.arrays()
+    rows = np.ones(len(table), dtype=bool)
+    plain = run_loop(table, arrays, rows, [HAND, ON_CELL], lifter.columns, "get", [0])
+    waiting = run_waiting_loop(table, arrays, rows, [HAND, ON_CELL], lifter.columns, "get", [0])
+    assert [a["variable"] for a in waiting["additions"]] == [ITEM]
+    assert waiting["additions"][0]["how"] == DIRECT and waiting["additions"][0]["support"] >= 2
+    assert waiting["additions"][0]["step"] >= plain["additions"][0]["step"]
+    assert waiting["conflicts_left"] == 0
+    nothing = run_waiting_loop(
+        table, arrays, rows, [HAND, ITEM, ON_CELL], lifter.columns, "get", [0]
+    )
+    assert nothing["additions"] == [] and nothing["waits"] == {}
