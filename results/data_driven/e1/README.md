@@ -296,3 +296,156 @@ and unseen rows are reported separately.
 **Simulator counterexamples.** If the existing sampling verifier does not give counterexamples
 that can be matched by abstract state and action, the measure is left out and that is
 reported. The verifier is not changed.
+
+---
+
+## 12. Results (added after the run; sections 1 to 11a above are unchanged)
+
+**What was run.** `uv run python scripts/data_driven_e1.py --workers 11`: 40 random logs of
+100,000 steps (source (a)), 40 training runs of 1,000,000 steps with 100 final episodes each
+(source (b)), and the existing sampling verifier once per passenger count. 82 tasks, no task
+error, wall time 1,621 s, not stopped by the time limit. The run started at git hash
+`e9678b0`; `meta.json` says `87131d7`, because the hash is read when the run ends and the
+summariser was committed in between (that commit adds only
+`scripts/summarise_data_driven_e1.py`). Tables: `tables.md`
+(`scripts/summarise_data_driven_e1.py`). One example per failed prediction: `examples.json`.
+Raw records: `raw/` (78 MB, ignored in git), sha256 of every file in `raw.sha256`. This
+machine: `../e0c/README.md`, section 10.
+
+| Prediction | Result | Number |
+|---|---|---|
+| P1, source (a) finds the away case within 100,000 steps | held | a V* cell with support two in 10/10 seeds, for 2 and 3 passengers, at both caps |
+| P2 early, source (b), first third alone, recall (support two) >= 0.8 | **failed for 2 passengers**, held for 3 | 2 passengers: 0.54 [0.50, 0.58] (0.42-0.67). 3 passengers: 1.00 in every seed |
+| P2 rarely late | held | rows in V* cells, first against last third, summed over seeds: 4,876 against 78 (2 passengers), 5,898 against 128 (3) |
+| P3, negative control N: no cell with two outcomes | held | 0 cells in 400 checks of source (a) and 160 of source (b) |
+| P3, negative control N: no blame on an own target, `dest(P)` in no conflict | **failed** | 412 blames (source (a)) and 160 (source (b)), all on `next:at(P,Location)` and all with `at(taxi,Location)`; 4 of them joint with `dest(P,Location)` |
+| P3, positive control, found within 10,000 steps at cap 50 | held | 10/10 seeds for 2 and for 3 passengers (within 1,000 steps: 2/10 and 1/10; within 3,000: 10/10 and 10/10) |
+| P4, `dest(P)` under H never blamed alone with support two; coverage above 0 | held | 0 blamed alone in 560 checks; in a joint blame in 244; coverage for reward 1,173 to 1,320 at the largest n, above 0 in 120/120 |
+| P5, H with failure off, in scope: no cell with two outcomes | held | 0 cells in 200 + 80 checks |
+| P6, `in(P,taxi)` reported `untested (constant in scope)` | held | 560/560 checks |
+| P7, positive control: `at(P,Location)` blamed alone with support two at 100,000 steps, cap 50 | held | 10/10 seeds for 2 and for 3 passengers |
+| P8, score: N better than H | held | all 6 settings, 10/10 seeds each |
+| P8, score: positive control worst | **failed on source (b)**, held on source (a) | source (b): 281.8 against 1,846.7 for H (2 passengers), 343.9 against 2,131.1 (3); 0/10 seeds |
+| N-out, failure off, table of all rows: no cell with two outcomes | **failed for 3 passengers**, held for 2 | 3 passengers: 1 to 5 cells per run (31 over the 10 whole runs). 2 passengers: 0 |
+| **Gate**: source (b), failure on, recall with support two at 1,000,000 steps >= 0.8 | **not passed for 2 passengers**, passed for 3 | 2 passengers: 0.55 [0.51, 0.59] (0.42-0.67), 0/10 seeds reach 0.8; with any support 0.85 [0.81, 0.89], 8/10 seeds. 3 passengers: 1.00, 10/10 |
+
+### Main tables (all of them: `tables.md`)
+
+**Recall of H, failure on** (mean over 10 seeds; V* = 12 cells; any support / support two):
+
+| source | passengers | 10,000 steps | 30,000 | 100,000 | end of run |
+|---|---|---|---|---|---|
+| (a), cap 50 | 2 | 0.87 / 0.59 | 1.00 / 0.97 | 1.00 / 1.00 | |
+| (a), cap 1,000 | 2 | 0.40 / 0.04 | 0.86 / 0.60 | 1.00 / 1.00 | |
+| (a), cap 50 | 3 | 0.96 / 0.82 | 1.00 / 1.00 | 1.00 / 1.00 | |
+| (a), cap 1,000 | 3 | 0.52 / 0.08 | 0.95 / 0.77 | 1.00 / 1.00 | |
+| (b) | 2 | 0.19 / 0.01 | 0.57 / 0.19 | 0.85 / 0.53 | 0.85 / 0.55 |
+| (b) | 3 | 0.29 / 0.01 | 0.84 / 0.38 | 1.00 / 1.00 | 1.00 / 1.00 |
+
+No cell outside V* has two outcomes, in any log of either source.
+
+**Steps to the first conflict in a V* cell** (mean; any support / support two): source (a),
+cap 50: 759 / 1,940 (2 passengers), 1,037 / 2,908 (3); cap 1,000: 2,830 / 11,014 and
+2,916 / 9,715. Source (b): 5,921 / 18,124 (2 passengers), 5,147 / 16,183 (3).
+
+**Source (b) by third, failure on** (recall from the rows of that third alone, any / two;
+rows in V* cells per seed): 2 passengers: 0.85 / 0.54 and 488 rows; 0.01 / 0.00 and 9;
+0.00 / 0.00 and 8. 3 passengers: 1.00 / 1.00 and 590; 0.11 / 0.00 and 13; 0.13 / 0.01 and 13.
+
+**Failure off, table of all rows, source (b)** (no threshold; cells of the 4 of V*-all found,
+any / support two): 2 passengers: whole run 4.0 / 3.9 (all 4 with support two in 9/10 seeds);
+thirds 4.0 / 3.9, 0.2 / 0.0, 0.1 / 0.0. 3 passengers: whole run 4.0 / 4.0 (10/10); thirds
+4.0 / 4.0, 3.1 / 1.8, 1.2 / 0.6.
+
+**Final policy (100 episodes at epsilon 0).** Failure on: it visits 0 of the 12 V* cells, in
+every seed. Failure off: it visits all 4 cells of V*-all; these cells contain the correct
+pickup (taxi on P's depot), so this says nothing about wrong steps. Every episode succeeds.
+
+**Simulator counterexamples.** The verifier stored 7 counterexamples in 6 distinct cells
+(2 passengers) and 4 in 4 cells (3 passengers); all are V* cells. The logs of source (a)
+contain every one of those cells as a conflict (6 of 6 and 4 of 4, in every seed); source (b)
+contains 5.3 of 6 (2 passengers) and 4 of 4 (3). The simulator blames `at(Q,Location)` (9 of
+11), once with `dest(Q,Location)` and once `delivered(Q)` with `dest(Q,Location)`; the log
+blames `others:on_agent_cell` for reward and done (Table 10).
+
+**Rule and support of every blame:** Table 10. In-scope rows: the exact rule fired for every
+own target of every candidate; the independence test fired only on the table of all rows
+(Table 9, second part). Under H at the largest n, `others:on_agent_cell` is blamed alone for
+reward and done in 10/10 seeds of every setting, with support 213 to 246 (source (a), cap 50,
+2 passengers), 28 to 40 (cap 1,000), 8 to 16 (source (b), 2 passengers).
+
+**Coverage per masked column:** Table 11. **Summary target of N** (function of its parents
+in 0 of 10 runs; not certified): Table 12.
+
+### The failed predictions
+
+**Gate and P2 early, 2 passengers.** The learner's own data shows two outcomes in 10.2 of
+the 12 V* cells on average and backs them with two independent pairs in 6.6. Nearly all of it
+comes from the first third (488 rows in V* cells per seed, against 9 and 8 later); recall does
+not grow after 100,000 steps. Example (`examples.json`, seed 0): cells in which the failing
+outcome was seen in one trajectory only. With 3 passengers the same measure is 1.00.
+
+**P3, negative control N, per-target part.** No cell of N has two outcomes, which is what the
+answer key certifies. The blames are all on the target `next:at(P,Location)`: N is H with one
+column added for reward and done, and H gives that target only itself as parent (my reading
+of `taxi.yaml`, section 4, caveat). When P boards, its `at` value changes, and that depends
+on the taxi's cell. I wrote the prediction "no blame on an own target" for a candidate that
+keeps this gap; the failure is in the candidate I built, and the prediction stands as failed.
+The same 80 blames appear under H with failure off (P5 counted cells only).
+
+**P8, positive control worst, source (b).** Of H's 1,846 errors (2 passengers), 1,834 are on
+`next:at(P,Location)`, the same gap: every successful pickup in a held-out episode is an
+error for H and for N. The positive control has no such target (`at(P,Location)` is masked)
+and so has fewer errors (281). On reward and done alone the order is as predicted: N 0, H 5.9,
+positive control 93.6 errors per target (2 passengers); N 0, H 23.4, positive 114.3 (3).
+H-json, which gives that target the taxi's cell as parent, has 11.8 and 46.8 errors.
+
+**N-out, table of all rows, 3 passengers.** All 31 conflicting cells have one row in which P
+is already delivered. With failure off the executor runs `pickup(P)` for a passenger that was
+delivered earlier, out of plan order; the operator's end is "P is in the taxi", which is
+false, so it starts although its precondition does not hold. The exact check starts only
+from states where the precondition holds, so these states are not in its reachable set. **For
+this table the log and the answer key do not use the same set of states.** Under H the same
+states add 7 conflicting cells outside V*-all (3 passengers, first third). With 2 passengers
+no such row made a cell conflict. The per-target blames of N-out (`others:in_taxi` for the
+next values of `at(P,Location)` and `in(P,taxi)`) come from adding the column to reward and
+done only.
+
+### H against H-json
+
+Cells with two outcomes and their first steps are the same in 560 of 560 checks. The blames
+differ on one target only: under H, `next:at(P,Location)` blames `at(taxi,Location)` (alone
+in 556 checks, jointly in 16); under H-json there is no such blame. The score differs for the
+same reason.
+
+### Not checked
+
+- Why 2 passengers give less recall than 3 in source (b). The planner serving passengers in
+  index order was named as a risk; it was not tested.
+- How many rows of the table of all rows have P already delivered, and whether the 4 cells of
+  V*-all with 3 passengers are found by riding passengers alone. In every run each of the 4
+  cells has rows with and without a rider.
+- A negative control whose per-target parents are complete (N with the taxi's cell as parent
+  of `next:at(P,Location)`). Not run.
+- The independence test and the loop on Taxi against a known answer; they fired only on the
+  table of all rows, where the answer key does not cover every state.
+- The score at other prefixes; the environment reward; shared depots; `drop`.
+- Recall, thirds and controls rest on 10 seeds. Values at prefixes of one seed are not
+  independent.
+- Whether a rerun gives the same raw bytes.
+
+### The decision the gate implies
+
+The gate is not passed for 2 passengers (0.55 against 0.8, with support two). By the rule
+fixed in the programme, **directed exploration is required before E5**. For 3 passengers the
+gate is passed. Random actions from `reset` reach recall 1.00 with support two within
+100,000 steps in every setting.
+
+## 13. Changes to thresholds or measures after seeing data
+
+- No threshold was changed.
+- The verdict of P3 (negative control N) is given in two parts, cells and per-target blames,
+  because one held and the other failed; the prediction in section 7 has both in one sentence.
+- The breakdown of the score's errors by target, the count of N-out conflicts with P already
+  delivered, and the table of blames per control were added after seeing the data, to explain
+  the failed predictions. They are not predictions.
