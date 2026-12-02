@@ -38,9 +38,7 @@ def test_greedy_pairs_equals_support_on_random_sides() -> None:
             sorted(set(rng.integers(0, 12, size=int(rng.integers(0, 9))).tolist()))
             for _ in range(n_sides)
         ]
-        expected = support(
-            (set(a), set(b)) for i, a in enumerate(sides) for b in sides[i + 1 :]
-        )
+        expected = support((set(a), set(b)) for i, a in enumerate(sides) for b in sides[i + 1 :])
         assert greedy_pairs(sides) == expected
 
 
@@ -59,6 +57,22 @@ def test_comparisons_counts_per_group() -> None:
     trajectory = np.array([1, 2, 3, 4, 4, 5, 6, 7, 7])
     assert comparisons(group, value, trajectory) == {0: 2}
     assert comparisons(group[:0], value[:0], trajectory[:0]) == {}
+
+
+def test_comparisons_with_sub_groups_share_trajectories_inside_a_group() -> None:
+    # One group, two sub-groups. Sub 0: trajectory 1 against 2. Sub 1: trajectory 1 against 3.
+    # Trajectory 1 is used in sub 0, so sub 1 gives no pair.
+    group = np.zeros(4, dtype=np.int64)
+    sub = np.array([0, 0, 1, 1])
+    value = np.array([0, 1, 0, 1])
+    trajectory = np.array([1, 2, 1, 3])
+    assert comparisons(group, value, trajectory, sub) == {0: 1}
+    # In two different groups the same trajectory may be used once each.
+    assert comparisons(sub, value, trajectory) == {0: 1, 1: 1}
+    # Rows that differ in the sub-group are never paired.
+    assert comparisons(group[:2], value[:2], trajectory[:2], np.array([0, 1])) == {}
+    # Without sub-groups: value 0 is in trajectory 1 only, so one pair.
+    assert comparisons(group, value, trajectory) == {0: 1}
 
 
 def test_old_coverage_and_groups_with_two_values() -> None:

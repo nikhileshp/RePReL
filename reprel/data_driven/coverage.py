@@ -70,14 +70,14 @@ def _pair_up(first: Sequence[int], second: Sequence[int], used: set[int]) -> int
     return count
 
 
-def greedy_pairs(sides: Sequence[Sequence[int]]) -> int:
+def greedy_pairs(sides: Sequence[Sequence[int]], used: set[int] | None = None) -> int:
     """Independent pairs of trajectories from different sides (greedy, a lower bound).
 
     ``sides`` holds, per value of the variable, the sorted trajectories that show it. The
     result equals ``mixed.support`` on every pair of sides in order, with one shared set of
-    used trajectories.
+    used trajectories. ``used`` (updated) carries trajectories already taken elsewhere.
     """
-    used: set[int] = set()
+    used = set() if used is None else used
     count = 0
     for i, first in enumerate(sides):
         for second in sides[i + 1 :]:
@@ -85,34 +85,53 @@ def greedy_pairs(sides: Sequence[Sequence[int]]) -> int:
     return count
 
 
-def comparisons(group: np.ndarray, value: np.ndarray, trajectory: np.ndarray) -> dict[int, int]:
+def comparisons(
+    group: np.ndarray,
+    value: np.ndarray,
+    trajectory: np.ndarray,
+    sub: np.ndarray | None = None,
+) -> dict[int, int]:
     """Per group with at least one pair: the greedy number of pairs that differ in ``value``.
 
-    The three arrays have one entry per row: the code of its group, the code of the
-    variable's value and its trajectory.
+    The arrays have one entry per row: the code of its group, the code of the variable's
+    value and its trajectory. No trajectory is used in two pairs of one group. With ``sub``
+    (a code per row) the two rows of a pair must also have the same ``sub``; the sub-groups
+    of a group are taken in the order of their codes.
     """
     if len(group) == 0:
         return {}
-    order = np.lexsort((trajectory, value, group))
-    g, v, t = group[order], value[order], trajectory[order]
-    # Distinct (group, value, trajectory), sorted.
+    if sub is None:
+        sub = np.zeros(len(group), dtype=np.int64)
+    order = np.lexsort((trajectory, value, sub, group))
+    g, s, v, t = group[order], sub[order], value[order], trajectory[order]
+    # Distinct (group, sub, value, trajectory), sorted.
     keep = np.ones(len(g), dtype=bool)
-    keep[1:] = (g[1:] != g[:-1]) | (v[1:] != v[:-1]) | (t[1:] != t[:-1])
-    g, v, t = g[keep], v[keep], t[keep]
-    # Starts of the runs of one (group, value) and of one group.
-    side_start = np.flatnonzero(np.r_[True, (g[1:] != g[:-1]) | (v[1:] != v[:-1])])
-    side_group = g[side_start]
-    group_start = np.flatnonzero(np.r_[True, side_group[1:] != side_group[:-1]])
-    sides_in_group = np.diff(np.r_[group_start, len(side_start)])
+    keep[1:] = (g[1:] != g[:-1]) | (s[1:] != s[:-1]) | (v[1:] != v[:-1]) | (t[1:] != t[:-1])
+    g, s, v, t = g[keep], s[keep], v[keep], t[keep]
+    # Starts of the runs of one (group, sub, value), of one (group, sub) and of one group.
+    new_part = (g[1:] != g[:-1]) | (s[1:] != s[:-1])
+    side_start = np.flatnonzero(np.r_[True, new_part | (v[1:] != v[:-1])])
+    side_group, side_sub = g[side_start], s[side_start]
+    part_start = np.flatnonzero(
+        np.r_[True, (side_group[1:] != side_group[:-1]) | (side_sub[1:] != side_sub[:-1])]
+    )
+    sides_in_part = np.diff(np.r_[part_start, len(side_start)])
+    part_group = side_group[part_start]
     bounds = np.r_[side_start, len(g)]
     found: dict[int, int] = {}
-    for first, n_sides in zip(group_start.tolist(), sides_in_group.tolist(), strict=True):
+    current = -1
+    used: set[int] = set()
+    for first, n_sides, code in zip(
+        part_start.tolist(), sides_in_part.tolist(), part_group.tolist(), strict=True
+    ):
         if n_sides < 2:
             continue
-        sides = [t[bounds[s] : bounds[s + 1]].tolist() for s in range(first, first + n_sides)]
-        pairs = greedy_pairs(sides)
+        if code != current:
+            current, used = code, set()
+        sides = [t[bounds[i] : bounds[i + 1]].tolist() for i in range(first, first + n_sides)]
+        pairs = greedy_pairs(sides, used)
         if pairs:
-            found[int(side_group[first])] = pairs
+            found[code] = found.get(code, 0) + pairs
     return found
 
 
