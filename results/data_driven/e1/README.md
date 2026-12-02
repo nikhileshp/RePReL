@@ -382,8 +382,8 @@ in 0 of 10 runs; not certified): Table 12.
 **Gate and P2 early, 2 passengers.** The learner's own data shows two outcomes in 10.2 of
 the 12 V* cells on average and backs them with two independent pairs in 6.6. Nearly all of it
 comes from the first third (488 rows in V* cells per seed, against 9 and 8 later); recall does
-not grow after 100,000 steps. Example (`examples.json`, seed 0): cells in which the failing
-outcome was seen in one trajectory only. With 3 passengers the same measure is 1.00.
+not grow after 100,000 steps. Example (`examples.json`, seed 2): 9 cells show two outcomes; in 4 of them the
+rarer outcome is one row of one trajectory, so they have support one. With 3 passengers the same measure is 1.00.
 
 **P3, negative control N, per-target part.** No cell of N has two outcomes, which is what the
 answer key certifies. The blames are all on the target `next:at(P,Location)`: N is H with one
@@ -391,7 +391,8 @@ column added for reward and done, and H gives that target only itself as parent 
 of `taxi.yaml`, section 4, caveat). When P boards, its `at` value changes, and that depends
 on the taxi's cell. I wrote the prediction "no blame on an own target" for a candidate that
 keeps this gap; the failure is in the candidate I built, and the prediction stands as failed.
-The same 80 blames appear under H with failure off (P5 counted cells only).
+The same blames appear under H with failure off (206 in source (a), 80 in source (b); P5
+counted cells only).
 
 **P8, positive control worst, source (b).** Of H's 1,846 errors (2 passengers), 1,834 are on
 `next:at(P,Location)`, the same gap: every successful pickup in a held-out episode is an
