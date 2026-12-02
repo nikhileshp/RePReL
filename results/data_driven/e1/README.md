@@ -450,3 +450,27 @@ gate is passed. Random actions from `reset` reach recall 1.00 with support two w
 - The breakdown of the score's errors by target, the count of N-out conflicts with P already
   delivered, and the table of blames per control were added after seeing the data, to explain
   the failed predictions. They are not predictions.
+
+## 14. Verdict on review (recorded after E1 was accepted; no number above is changed)
+
+- **Domain type: deterministic.** E1 took this on trust; no determinism check was run in E1.
+  E1b runs it on the same logs, collected again (`../e1b/README.md`).
+- **Gate: not passed.** The gate was written without "per passenger count", so one failure
+  decides: 2 passengers reach 0.55 with support two against 0.8. The gate is not reworded.
+  Directed exploration and E5 are not started.
+- **Two claims, reported separately from now on.** The gate carried two claims.
+  *Claim A (detection):* the learner's log gives at least one conflict with support two, the
+  blame is correct, and adding the blamed variable removes the conflicts.
+  *Claim B (reach):* the learner's log covers enough of the V* cells that "no conflict found"
+  can be trusted.
+  E1's gate measured Claim B, and it stays "not passed". E1b measures Claim A and looks at
+  what is behind Claim B. No E1 number is relabelled.
+- **Where E1 differs from the rule fixed for E1b** (E1 is not rerun under it): on the
+  failure-off table of all rows E1 let the independence test and the loop decide where rows
+  equal in every lifted variable had different outcomes; joint blames were not resolved by a
+  test; G and p-values were not computed under the exact rule.
+- **Open points answered on review.** The negative control is rerun with the taxi's cell as a
+  parent of `next:at(P,Location)`, as N2; N's result stays as recorded. The table of all rows
+  is rebuilt without the rows of operator calls that started with the precondition false, and
+  that table is labelled post hoc. Both are in E1b.
+- From E1b on, files say "variable" where this file says "column".

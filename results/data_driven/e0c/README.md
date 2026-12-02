@@ -186,3 +186,14 @@ own-target verdict by the new column rule. E1 proceeds. From E1 on the test gene
 seeded per check, from (log, candidate, target), and a column whose five p-values fall on
 both sides of 0.05 is labelled "borderline" and does not trigger an addition in the loop
 (`../e1/README.md`, section 11a). E0, E0b and E0c ran with one generator per log.
+
+## 12. A deleted log (recorded on review)
+
+The first attempt to run E0c stopped at once with "No such file or directory": the folder
+`truth/` did not exist yet when the answer-key script's output was redirected into it. It
+wrote no record. I then removed the folder `results/data_driven/e0c/logs` with
+`rm -rf` before the second attempt, so the run log of that failed attempt is gone. I also
+removed the log of a first run of `scripts/classify_data_driven_e0c.py` (`rm -f`) before
+running it again with a tidier table; its counts were the same. Neither file was tracked.
+Both should have been kept. From now on every log is kept, also of failed or repeated
+attempts, and renamed with a suffix where needed.
