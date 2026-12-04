@@ -4,7 +4,7 @@ import pytest
 from reprel.agents import AgentPool, ConstantSchedule, QLearningAgent
 from reprel.core.atoms import Atom
 from reprel.domains.taxi import TaxiConfig, TaxiDomain
-from reprel.domains.taxi_planning import make_taxi_planner, taxi_operator_target, taxi_reach_options
+from reprel.domains.taxi.planning import make_taxi_planner, taxi_operator_target, taxi_reach_options
 from reprel.execution import HRLExecutor, TRLExecutor, evaluate, train
 from reprel.execution.options import ReachOption
 

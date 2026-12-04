@@ -10,7 +10,7 @@ from reprel.execution.options import ReachOption
 from reprel.planning.htn_gtpyhop import GTPyhopPlanner, Method, Task
 from reprel.planning.operators import Goal, OperatorInstance, OperatorSpec
 
-from .taxi import TAXI, TaxiDomain, loc_name, passenger_order
+from .domain import TAXI, TaxiDomain, loc_name, passenger_order
 
 
 def _lits(*texts: str) -> tuple[Literal, ...]:

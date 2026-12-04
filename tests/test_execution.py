@@ -7,7 +7,7 @@ from reprel.core.atoms import Atom
 from reprel.core.domain import Transition
 from reprel.core.state import State
 from reprel.domains.taxi import TaxiConfig, TaxiDomain
-from reprel.domains.taxi_planning import make_taxi_planner
+from reprel.domains.taxi.planning import make_taxi_planner
 from reprel.execution import (
     EpisodeResult,
     ExecutorConfig,

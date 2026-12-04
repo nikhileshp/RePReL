@@ -3,7 +3,7 @@ import numpy as np
 from reprel.abstraction import ABSTRACTIONS, Abstraction, make_abstraction
 from reprel.abstraction.none import NoAbstraction
 from reprel.domains.taxi import TaxiConfig, TaxiDomain
-from reprel.domains.taxi_planning import PICKUP
+from reprel.domains.taxi.planning import PICKUP
 
 
 def test_registry() -> None:

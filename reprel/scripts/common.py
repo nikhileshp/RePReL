@@ -34,9 +34,13 @@ def build_domain(cfg: RunConfig, overrides: Mapping[str, Any] | None = None) -> 
 
 def build_planner(cfg: RunConfig) -> Planner:
     if cfg.domain.name == "taxi":
-        from reprel.domains.taxi_planning import make_taxi_planner
+        from reprel.domains.taxi.planning import make_taxi_planner
 
         return make_taxi_planner(terminal_reward=cfg.agent.terminal_reward)
+    if cfg.domain.name == "office":
+        from reprel.domains.office.planning import make_office_planner
+
+        return make_office_planner(terminal_reward=cfg.agent.terminal_reward)
     raise ValueError(f"no planner registered for domain {cfg.domain.name!r}")
 
 
@@ -65,7 +69,7 @@ def build_runner(
         if cfg.domain.name != "taxi":
             raise ValueError(f"no option baselines for domain {cfg.domain.name!r}")
         from reprel.domains.taxi import TaxiDomain
-        from reprel.domains.taxi_planning import taxi_operator_target, taxi_reach_options
+        from reprel.domains.taxi.planning import taxi_operator_target, taxi_reach_options
 
         assert isinstance(domain, TaxiDomain)
         options = taxi_reach_options(domain, cfg.agent.terminal_reward)

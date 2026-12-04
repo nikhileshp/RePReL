@@ -6,7 +6,7 @@ from reprel.abstraction.dfoci import DFOCIAbstraction, DFOCISpec, load_dfoci
 from reprel.core.atoms import Atom, Literal, Obj
 from reprel.core.state import State
 from reprel.domains.taxi import TaxiConfig, TaxiDomain
-from reprel.domains.taxi_planning import DROP, PICKUP
+from reprel.domains.taxi.planning import DROP, PICKUP
 from reprel.planning.operators import OperatorSpec
 
 

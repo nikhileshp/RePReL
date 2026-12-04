@@ -12,7 +12,7 @@ Status: under construction. See `plan/` for the design specification and milesto
 ```
 reprel/
   core/         atoms, immutable relational State, Domain interface + registry
-  domains/      Taxi (multi-passenger, relational) + its HTN model; Office and Box World to follow
+  domains/      one folder per domain (taxi/, office/): dynamics, layout, HTN model; Box World to follow
   planning/     OperatorSpec / OperatorInstance, Planner interface, GTPyhop HTN wrapper
   abstraction/  Abstraction interface + registry: `none` (full state) and `dfoci` (D-FOCI induced)
   dfoci/        hand-written D-FOCI statements per domain (YAML), e.g. taxi.yaml
@@ -47,7 +47,7 @@ print(state.to_strings())
 t = dom.step(state, "north", rng)
 print(t.reward, t.done)
 
-from reprel.domains.taxi_planning import make_taxi_planner
+from reprel.domains.taxi.planning import make_taxi_planner
 plan = make_taxi_planner().plan(state, dom.goal(state))
 print([str(op) for op in plan])  # ['pickup(p1)', 'drop(p1)', 'pickup(p2)', 'drop(p2)']
 

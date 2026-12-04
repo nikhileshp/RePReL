@@ -4,7 +4,7 @@ import pytest
 from reprel.core.atoms import Atom, Literal
 from reprel.core.state import State
 from reprel.domains.taxi import TaxiConfig, TaxiDomain
-from reprel.domains.taxi_planning import TAXI_OPERATORS, make_taxi_planner
+from reprel.domains.taxi.planning import TAXI_OPERATORS, make_taxi_planner
 from reprel.planning.operators import Goal, OperatorInstance
 from reprel.planning.planner import Planner, PlanningFailure
 

@@ -5,7 +5,7 @@ from reprel.core.atoms import Atom, Literal
 from reprel.core.domain import make_domain
 from reprel.core.state import State
 from reprel.domains.taxi import TaxiConfig, TaxiDomain
-from reprel.domains.taxi_layouts import EIGHT, LAYOUTS, parse_layout
+from reprel.domains.taxi.layouts import EIGHT, LAYOUTS, parse_layout
 
 
 def A(text: str) -> Atom:

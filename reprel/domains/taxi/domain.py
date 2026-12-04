@@ -17,7 +17,7 @@ from reprel.core.atoms import Atom, Literal, Obj
 from reprel.core.domain import Action, Domain, Transition, register_domain
 from reprel.core.state import State
 
-from .taxi_layouts import DIRECTIONS, LAYOUTS, Cell, Grid
+from .layouts import DIRECTIONS, LAYOUTS, Cell, Grid
 
 TAXI = "taxi"
 
