@@ -200,3 +200,20 @@ def test_the_generation_table_shows_answers_retries_failures_tokens_and_time(
     assert (named["tokens per call"], named["seconds per call"]) == ("200", "7.5")
     assert (named["reasoning tokens"], named["answer tokens"]) == ("260", "140")
     assert named["token split"] == "estimated_by_chars"
+
+
+def test_the_llm_tables_with_both_a_generation_and_a_run(tmp_path: Path) -> None:
+    # Regression: a helper of the generation table once shadowed the run table's ``total``.
+    gen.generate("switches", tmp_path, ENDPOINT, 1, 0, inner=RecordedReviser([WEAK]))
+    measured = {
+        "rounds_until_no_open_tie": 1, "starting_candidates": 3, "open_ties_at_end": 0,
+        "picks_all": {"correct": 1, "wrong": 0, "unconfirmed": 0,
+                      "no_true_parent_among_candidates": 0},
+        "removals_all": {"removed": 2, "harmful": 0, "removed_then_added_again": 0},
+        "top_two_ranking": "-", "group_shares": [], "wrong_edges_best": 0,
+        "wrong_edges_all": 0, "ranks": {"best_changed": 0},
+    }  # fmt: skip
+    run = {"condition": "1b", "setting": "switches", "llm": {"operators": {"turn_on": measured}}}
+    lines = analyse.llm_tables([run], tmp_path)
+    row = next(line for line in lines if line.startswith("| 1b | switches | turn_on |"))
+    assert "| 1 / 0 / 0 / 0 |" in row and "| 2 / 0 / 0 |" in row

@@ -535,7 +535,7 @@ def llm_tables(runs: list[dict[str, Any]], out: Path) -> list[str]:
                 found = values(key)
                 return f"{sum(found) / len(found):.{digits}f}" if found else "-"
 
-            def total(key: str) -> str:
+            def summed(key: str) -> str:
                 found = values(key)
                 return str(int(sum(found))) if found else "-"
 
@@ -545,7 +545,7 @@ def llm_tables(runs: list[dict[str, Any]], out: Path) -> list[str]:
                      g["calls"], len(g["unreadable"]), g.get("retries", "-"),
                      len(g.get("failures", [])), len(g["duplicates"]),
                      per_call("completion_tokens", 0), per_call("elapsed_s", 1),
-                     total("reasoning_tokens"), total("answer_tokens"),
+                     summed("reasoning_tokens"), summed("answer_tokens"),
                      ", ".join(splits) or "-")  # fmt: skip
             lines.append("| " + " | ".join(str(c) for c in cells) + " |")
     found = [r for r in runs if r.get("llm")]
