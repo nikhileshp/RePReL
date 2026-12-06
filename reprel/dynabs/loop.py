@@ -17,7 +17,7 @@ the single-difference rule is valid only in a deterministic domain.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from math import ceil
 from typing import Any
@@ -237,6 +237,14 @@ def collect(
     problem: Problem, model: ModelSet, settings: Settings, seed: Sequence[int]
 ) -> tuple[RoundHook, list[TrainingPoint]]:
     """Train a fresh Q-learner on the abstraction of ``model`` and log every step."""
+    hook, history, _ = collect_with_sizes(problem, model, settings, seed)
+    return hook, history
+
+
+def collect_with_sizes(
+    problem: Problem, model: ModelSet, settings: Settings, seed: Sequence[int]
+) -> tuple[RoundHook, list[TrainingPoint], dict[str, int]]:
+    """As ``collect``, and the number of keys in every operator's Q-table at the end."""
     domain = problem.domain
     lifters = problem.lifters({op: dbn.nodes for op, dbn in model.dbns.items()})
     # The hook also stores what a later certificate needs (ground id, return-to-go, ending).
@@ -255,7 +263,7 @@ def collect(
         logger=hook,  # type: ignore[arg-type]
     )
     hook.finish()
-    return hook, history
+    return hook, history, {name: pool.get(name).n_keys for name in problem.operators}
 
 
 @traced
@@ -266,6 +274,7 @@ def run(
     seed: int,
     *,
     tie_breaker: TieBreaker | None = None,
+    on_round: Callable[[int, RoundHook], None] | None = None,
 ) -> RunResult:
     """The round loop (see the module text).
 
@@ -276,6 +285,8 @@ def run(
         settings: See :class:`Settings`.
         seed: Seed of the run; round r trains with the generator of ``[seed, r]``.
         tie_breaker: Asked for ties under ``tie_break="llm"``.
+        on_round: Called with the round number and the hook of its log, before the log is
+            evaluated (a script stores the rows with it).
     """
     missing = [op for op in problem.operators if not candidates.get(op)]
     if missing:
@@ -290,6 +301,8 @@ def run(
     for r in range(settings.round_limit):
         model = ModelSet({op: current[op][best[op]] for op in problem.operators})
         hook, history = collect(problem, model, settings, [seed, r])
+        if on_round is not None:
+            on_round(r, hook)
         determinism = hook.determinism.summary()
         records: dict[str, tuple[CandidateRecord, ...]] = {}
         changed = 0
