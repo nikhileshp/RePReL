@@ -13,7 +13,9 @@ The words in the figures are those of the glossary of the README, not the code n
 from __future__ import annotations
 
 import ast
+import functools
 import json
+import textwrap
 from pathlib import Path
 from typing import Any
 
@@ -23,14 +25,18 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+from dynabs_plots_grabber import figure_d_long, figure_e_diagonal, load_long  # noqa: E402
 from dynabs_plots_style import (  # noqa: E402
+    ADDED_BY,
     BLUE,
     CHECKPOINT,
     EVIDENCE,
     GREY,
     KINDS,
     LAYOUT,
+    NOT_KEPT,
     ORANGE,
+    PAIR_AXIS,
     PLACES,
     RED,
     SETTINGS,
@@ -40,16 +46,19 @@ from dynabs_plots_style import (  # noqa: E402
     style,
 )
 from dynabs_plots_training import figure_f, figure_g  # noqa: E402
+from dynabs_problems import STEPS, make_problem  # noqa: E402
 from matplotlib.axes import Axes  # noqa: E402
 from matplotlib.colors import ListedColormap  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
 
+from reprel.abstraction.dbn import make_dbn  # noqa: E402
 from reprel.data_driven.coded_check import cell_conflicts  # noqa: E402
 from reprel.data_driven.stored import load_rows  # noqa: E402
 from reprel.domains.taxi_layouts import LAYOUTS  # noqa: E402
 from reprel.dynabs.render import FONT  # noqa: E402
 from reprel.dynabs.rows import view_of  # noqa: E402
+from reprel.dynabs.unroll import unroll  # noqa: E402
 from reprel.logging.runlog import note, traced  # noqa: E402
 
 __all__ = ["FIGURES", "style"]
@@ -127,12 +136,31 @@ def parts_of(name: str) -> list[str]:
 # --- B: start DBN against final DBN ---------------------------------------------------
 
 
-def draw_dbn(ax: Axes, parents: dict[str, list[str]], marks: dict[tuple[str, str], Any]) -> None:
+@functools.cache
+def node_sets_of(domain: str, passengers: int | None) -> dict[str, Any]:
+    """The node set of every operator of one setting (needed to read a stored DBN)."""
+    return make_problem(domain, passengers or 1).node_sets()
+
+
+def kept_of(record: dict[str, Any], operator: str, parents: dict[str, list[str]]) -> set[str]:
+    """The kept variables of a stored DBN: what its reward and subtask end depend on."""
+    nodes = node_sets_of(record["domain"], record["passengers"])[operator]
+    return set(unroll(make_dbn(nodes, parents)))
+
+
+def draw_dbn(
+    ax: Axes,
+    parents: dict[str, list[str]],
+    marks: dict[tuple[str, str], Any],
+    kept: set[str],
+    words: dict[tuple[str, str], str],
+) -> None:
     """Draw a DBN as two columns: the variables now (left) and what they decide (right).
 
     ``marks`` gives (colour, dashed) for the edges (parent, target) to set apart; every
     other edge is thin and grey. A marked edge that is not in ``parents`` is still drawn
-    (an edge that is missing).
+    (an edge that is missing), and ``words`` puts a short label on an edge. A variable
+    that is not in ``kept`` is written in grey: no check looks at its edges.
     """
     targets = [t for t in parents if t not in TARGETS] + [t for t in TARGETS if t in parents]
     left = ["action"] + [t for t in targets if t not in TARGETS]
@@ -150,13 +178,26 @@ def draw_dbn(ax: Axes, parents: dict[str, list[str]], marks: dict[tuple[str, str
             linewidth=3.2 if (parent, target) in marks else 1.3,
             linestyle="--" if dashed else "-", zorder=3 if (parent, target) in marks else 1,
         )  # fmt: skip
+    for (parent, target), word in words.items():
+        # The label sits on the edge, nearer to its target, on a white patch.
+        y = 0.3 * y_left[parent] + 0.7 * y_right[target]
+        ax.text(0.7, y, word, ha="center", va="center", fontsize=FONT, fontweight="bold",
+                color=marks[parent, target][0], zorder=5,
+                bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.5})  # fmt: skip
+
+    def shade(name: str) -> str:
+        """Black for a kept variable (and action, reward, subtask end), grey otherwise."""
+        return "black" if name in kept or name in TARGETS or name == "action" else NOT_KEPT
+
     for name, y in y_left.items():
-        ax.text(-0.04, y, name, ha="right", va="center", fontsize=FONT)
+        ax.text(-0.04, y, name, ha="right", va="center", fontsize=FONT, color=shade(name))
     for name, y in y_right.items():
         label = TARGETS.get(name, f"next {name}")
-        ax.text(1.04, y, label, ha="left", va="center", fontsize=FONT)
-    ax.scatter([0] * len(y_left), list(y_left.values()), color="black", s=40, zorder=4)
-    ax.scatter([1] * len(y_right), list(y_right.values()), color="black", s=40, zorder=4)
+        ax.text(1.04, y, label, ha="left", va="center", fontsize=FONT, color=shade(name))
+    ax.scatter([0] * len(y_left), list(y_left.values()), s=40, zorder=4,
+               color=[shade(n) for n in y_left])  # fmt: skip
+    ax.scatter([1] * len(y_right), list(y_right.values()), s=40, zorder=4,
+               color=[shade(n) for n in y_right])  # fmt: skip
     ax.set_xlim(-1.0, 2.1)
     ax.set_ylim(-0.6, rows - 0.4)
     ax.axis("off")
@@ -185,30 +226,36 @@ def dbn_figure(
     # Start: the edge taken away is dashed. Final: every change in its evidence's colour,
     # and the edge taken away stays dashed when it did not come back.
     start_marks: dict[tuple[str, str], Any] = {dropped: (RED, True)} if dropped else {}
+    start_words = {dropped: "taken away"} if dropped else {}
     final_marks: dict[tuple[str, str], Any] = {}
+    final_words: dict[tuple[str, str], str] = {}
     for action, parent, target, basis in changes:
         final_marks[(parent, target)] = (EVIDENCE[basis][1], action == "remove")
     if dropped and dropped not in final_marks:
+        # Not an edge of the final DBN: dashed and labelled, so it is not read as one.
         final_marks[dropped] = (RED, True)
+        final_words[dropped] = "still missing"
+    kept_start, kept_final = kept_of(record, operator, start), kept_of(record, operator, final)
     fig, axes = plt.subplots(1, 2, figsize=(17, 1.6 + 0.75 * (len(start) + 1)))
-    draw_dbn(axes[0], start, start_marks)
-    draw_dbn(axes[1], final, final_marks)
-    axes[0].set_title("Start DBN")
+    draw_dbn(axes[0], start, start_marks, kept_start, start_words)
+    draw_dbn(axes[1], final, final_marks, kept_final, final_words)
+    axes[0].set_title(f"Start DBN (seed {run['seed']})")
     axes[1].set_title("Final DBN")
     used = sorted({basis for _, _, _, basis in changes}, key=list(EVIDENCE).index)
     key: list[Any] = [Line2D([0], [0], color="#C8C8C8", linewidth=1.3, label="edge, unchanged")]
     key += [
-        Line2D([0], [0], color=EVIDENCE[b][1], linewidth=3.2, label=f"added: {EVIDENCE[b][0]}")
+        Line2D([0], [0], color=EVIDENCE[b][1], linewidth=3.2,
+               label=ADDED_BY.get(b, f"added: {EVIDENCE[b][0]}"))
         for b in used
-    ]
+    ]  # fmt: skip
     if dropped:
-        key.append(Line2D([0], [0], color=RED, linewidth=3.2, linestyle="--",
-                          label="edge taken away before the run (missing)"))  # fmt: skip
+        word = "edge taken away before the run (not an edge of the DBN)"
+        key.append(Line2D([0], [0], color=RED, linewidth=3.2, linestyle="--", label=word))
+    word = "grey name: not a kept variable, so its edges are never checked"
+    key.append(Line2D([], [], linestyle="none", marker="o", color=NOT_KEPT, label=word))
     fig.legend(handles=key, loc="lower center", ncol=1, frameon=False,
                bbox_to_anchor=(0.5, -0.02 - 0.05 * len(key)))  # fmt: skip
     setting = SETTINGS[run["setting"]]
-    fig.suptitle(f"{setting}, {operator}, seed {run['seed']}")
-    save(fig, figs, name)
     # How many runs of the same kind made exactly these changes.
     same_kind = [
         r for r in runs
@@ -217,6 +264,21 @@ def dbn_figure(
     ]  # fmt: skip
     same = sum(changes_of(r, operator) == set(changes) for r in same_kind)
     added = sum(a != "remove" for a, _, _, _ in changes)
+    alike = f"{same} of {len(same_kind)} seeds alike"
+    if not dropped:
+        takeaway = f"the loop added {added} edge(s) to the start DBN ({alike})"
+    elif dropped in {(p, t) for _, p, t, _ in changes}:
+        takeaway = f"the edge taken away came back ({alike})"
+    elif dropped[1] not in kept_final and dropped[1] not in TARGETS:
+        takeaway = (
+            "the edge taken away is still missing: its target is not a kept variable, "
+            f"so no check looks at it ({alike})"
+        )
+    else:
+        why = run["restoration"]["exposure"]["class"]
+        takeaway = f"the edge taken away is still missing ({why}; {alike})"
+    fig.suptitle("\n".join(textwrap.wrap(f"{setting}, {operator}: {takeaway}", 95)))
+    save(fig, figs, name)
     text = (
         f"{setting}, {operator}, seed {run['seed']}: start DBN and final DBN; {added} edge(s) added"
     )
@@ -274,6 +336,7 @@ def figure_c(out: Path, figs: Path) -> Captions:
         return []
     fig, ax = plt.subplots(figsize=(11, 7))
     labels, example, rows_known, unvisited = [], "", True, 0
+    means: list[float] = []
     for x, ((setting, operator), runs) in enumerate(groups.items()):
         keys = [r["operators"][operator]["answer_key"] for r in runs]
         total = np.array([k["violating_groups"] for k in keys], dtype=float)
@@ -285,6 +348,7 @@ def figure_c(out: Path, figs: Path) -> Captions:
             else k["violating_groups_detected"] for k in keys
         ]) / total  # fmt: skip
         parts = [detected.mean(), (seen - detected).mean(), (1 - seen).mean()]
+        means.append(float(detected.mean()))
         unvisited += int(round(float(((1 - seen) * total).sum())))
         bottom = 0.0
         for share, colour in zip(parts, (BLUE, ORANGE, GREY), strict=True):
@@ -318,7 +382,13 @@ def figure_c(out: Path, figs: Path) -> Captions:
         ),
     ]
     ax.legend(handles=key, loc="upper center", bbox_to_anchor=(0.5, -0.2), frameon=False)
-    ax.set_title("Violating pairs: detected, visited only, never visited (mean over seeds)")
+    misses = (
+        "misses are pairs seen with one result only" if unvisited == 0
+        else "misses are pairs seen with one result only or never visited"
+    )  # fmt: skip
+    ax.set_title(
+        f"The log contained {min(means):.0%} to {max(means):.0%} of the violating pairs; {misses}"
+    )
     save(fig, figs, "C_detected_visited")
     extra = (
         ""
@@ -404,6 +474,7 @@ def figure_d(out: Path, figs: Path) -> Captions:
         return []
     fig, axes = plt.subplots(1, len(curves), figsize=(8 * len(curves), 6.5), squeeze=False)
     example, differ = "", 0
+    lengths: dict[str, int] = {}
     for ax, (name, by_seed) in zip(axes[0], curves.items(), strict=True):
         setting, operator = name.split("|")
         for seed, curve in sorted(by_seed.items()):
@@ -413,6 +484,8 @@ def figure_d(out: Path, figs: Path) -> Captions:
         ax.set_title(title_of(setting, operator))
         ax.set_xlabel("training steps of the round")
         ax.set_ylim(0, 1.03)
+        family = SETTINGS[setting].split(",")[0]
+        lengths[family] = STEPS[family.lower()]
         ax.grid(True, alpha=0.3)
         if not example:
             seed, curve = sorted(by_seed.items())[0]
@@ -428,6 +501,24 @@ def figure_d(out: Path, figs: Path) -> Captions:
     fig.legend(
         handles, labels, loc="lower center", ncol=5, frameon=False, bbox_to_anchor=(0.5, -0.12)
     )
+    rounds = " and ".join(f"about {n:,} steps in {family}" for family, n in lengths.items())
+    long_captions = figure_d_long(out, figs)
+    # Did a Grabber seed detect more in the long round than in its round of the experiment?
+    long = load_long(out) if long_captions else None
+    short = curves.get("grabber|get", {})
+    more = long is not None and any(
+        long["runs"][seed]["detected"][-1] > curve["detected"][-1]
+        for seed, curve in short.items() if seed in long["runs"] and curve["detected"]
+    )  # fmt: skip
+    fig.suptitle(
+        f"Detected pairs over one round: a round is {rounds}"
+        + (
+            "\nGrabber's round ends before detection does (see D_grabber_long_round)"
+            if more
+            else ""
+        ),
+        y=1.04,
+    )
     save(fig, figs, "D_detection_over_steps")
     check = (
         "The last point of every line equals the count stored with the run."
@@ -438,8 +529,8 @@ def figure_d(out: Path, figs: Path) -> Captions:
         "Figure D (`D_detection_over_steps`): detected pairs / violating pairs after every "
         f"{CHECKPOINT:,} training steps of the round, one line per seed, counted from the "
         "stored rows. "
-        f"{example}. {check}",
-    )]  # fmt: skip
+        f"A round is {rounds}. {example}. {check}",
+    ), *long_captions]  # fmt: skip
 
 
 # --- E: share of seeds that detected each violating pair --------------------------------
@@ -474,6 +565,7 @@ def figure_e(out: Path, figs: Path) -> Captions:
         1, len(groups), figsize=(9.5 * len(groups), 8), squeeze=False, gridspec_kw={"wspace": 0.45}
     )
     example, image = "", None
+    shares: dict[tuple[str, str, str], float] = {}
     for ax, ((setting, operator), runs) in zip(axes[0], groups.items(), strict=True):
         found = pair_shares(out, setting, operator, runs)
         if any(len(parts_of(name)) != 2 for name in found["share"]):
@@ -483,6 +575,7 @@ def figure_e(out: Path, figs: Path) -> Captions:
             continue
         placed = [v for v in found["kept"] if v in PLACES] or found["kept"]
         cells = {tuple(parts_of(name)): share for name, share in found["share"].items()}
+        shares.update({(setting, a, b): share for (a, b), share in cells.items()})
         rows = sorted({a for a, _ in cells})
         columns = sorted({b for _, b in cells})
         grid = np.full((len(rows), len(columns)), np.nan)
@@ -509,8 +602,14 @@ def figure_e(out: Path, figs: Path) -> Captions:
         fig.colorbar(
             image, ax=list(axes[0]), shrink=0.7, label="share of seeds that detected the pair"
         )
+    never = [cell for cell, share in shares.items() if share == 0]
+    always = sum(share == 1 for share in shares.values())
+    same_place = bool(never) and all(a == b for _, a, b in never)
     fig.suptitle(
-        "Violating pairs: share of seeds that detected each one (grey: not a violating pair)"
+        f"{always} of {len(shares)} violating pairs were detected by every seed; {len(never)} by "
+        "no seed"
+        + (", all with both places equal" if same_place else "")
+        + "\n(share of seeds that detected each violating pair; grey: not a violating pair)"
     )
     save(fig, figs, "E_detected_per_pair")
     return [(
@@ -519,7 +618,7 @@ def figure_e(out: Path, figs: Path) -> Captions:
         "detected it. "
         "A pair has two places (taxi and passenger, or hand and item), so it is one cell of a "
         f"matrix of places, not one cell of the grid. {example}.",
-    )]  # fmt: skip
+    ), *figure_e_diagonal(out, figs)]  # fmt: skip
 
 
 # --- H: the edges taken away in condition 1e ---------------------------------------------
@@ -565,7 +664,14 @@ def figure_h(out: Path, figs: Path) -> Captions:
     key = [Patch(color=c, label=f"{n}: {k} runs")
            for c, n, k in zip((BLUE, GREY, RED), names, counts, strict=True)]  # fmt: skip
     ax.legend(handles=key, loc="upper center", bbox_to_anchor=(0.3, -0.12), frameon=False)
-    ax.set_title("One needed edge taken away at the start: did the loop put it back?")
+    back = sum(bool((row == 0).all()) for row in grid)
+    title = (
+        f"The edge taken away came back in {counts[0]} of {sum(counts)} runs "
+        f"({back} of {len(edges)} edges, in every seed); in {counts[1]} runs it was never exposed"
+    )
+    if counts[2]:
+        title += f"; in {counts[2]} it was exposed but did not come back"
+    ax.set_title(title)
     save(fig, figs, "H_edges_restored")
     lost = sorted({e for e in edges if grid[edges.index(e)].max() >= 1})
     example = ""
@@ -610,6 +716,7 @@ def figure_i(out: Path, figs: Path) -> Captions:
         gridspec_kw={"wspace": 0.42},
     )  # fmt: skip
     example = ""
+    seen_kinds: dict[str, set[str]] = {}
     for ax, ((setting, operator), (runs, totals)) in zip(axes[0], groups.items(), strict=True):
         names = sorted(totals)
         left = np.zeros(len(names))
@@ -622,7 +729,12 @@ def figure_i(out: Path, figs: Path) -> Captions:
         )
         ax.invert_yaxis()
         ax.set_xlabel(f"ground state mismatches, summed over {len(runs)} seeds")
+        ax.set_ylabel(PAIR_AXIS["taxi" if setting.startswith("taxi") else setting])
         ax.set_title(title_of(setting, operator))
+        family = SETTINGS[setting].split(",")[0]
+        seen_kinds.setdefault(family, set()).update(
+            KINDS[k][0] for k in KINDS if any(totals[name][k] for name in names)
+        )
         ax.grid(True, axis="x", alpha=0.3)
         if not example:
             name = names[0]
@@ -631,9 +743,18 @@ def figure_i(out: Path, figs: Path) -> Captions:
             example = f"{title_of(setting, operator)}, the pair {where}: {said}"
     key = [Patch(color=c, label=f"{word} mismatch") for word, c in KINDS.values()]
     fig.legend(handles=key, loc="lower center", ncol=4, frameon=False, bbox_to_anchor=(0.5, -0.06))
-    fig.suptitle(
-        "Detected pairs: kinds of ground state mismatch (labels: the two places of the pair)"
-    )
+    order = [word for word, _ in KINDS.values()]
+    said_kinds = "; ".join(
+        f"{family}: " + ("only " if len(kinds) == 1 else "") + " and ".join(
+            sorted(kinds, key=order.index)) + " mismatches"
+        for family, kinds in seen_kinds.items()
+    )  # fmt: skip
+    suspects = any("suspect" in k for kinds in seen_kinds.values() for k in kinds)
+    head = (
+        "Kinds of ground state mismatch per detected pair" if suspects
+        else "After the last repair no detected pair has a one-suspect mismatch left"
+    )  # fmt: skip
+    fig.suptitle(f"{head}\n({said_kinds})", y=1.03)
     save(fig, figs, "I_mismatch_kinds")
     return [(
         "I_mismatch_kinds",

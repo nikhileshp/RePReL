@@ -235,9 +235,9 @@ def figure_a(data: dict[str, Any], figs: Path) -> str:
     taxi, passenger = tuple(data["taxi"]), tuple(data["passenger"])
     subtask = SUBTASKS.get(operator, operator + " for {p}").format(p=instance)
     fig.suptitle(
+        "Same abstract state and action, two ground states, two results\n"
         f"Abstract state: taxi at ({taxi[0]},{taxi[1]}), {instance} at "
-        f"({passenger[0]},{passenger[1]}).  Action: {operator}.  Subtask: {subtask}.\n"
-        "Same abstract state and action, two ground states, two results.",
+        f"({passenger[0]},{passenger[1]}).  Action: {operator}.  Subtask: {subtask}.",
         fontsize=FONT + 4, y=0.985,
     )  # fmt: skip
     passengers = sorted(first.objects_of_type("passenger"))

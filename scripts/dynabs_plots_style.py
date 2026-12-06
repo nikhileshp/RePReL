@@ -34,6 +34,19 @@ EVIDENCE = {
     "tie_llm": ("LLM pick among several suspects", PURPLE),
     "removal": ("removal", RED),
 }
+# Figure B's key for the two kinds of evidence that add an edge (stored name -> words).
+ADDED_BY = {
+    "proven": "added by the model-irrelevance test",
+    "edge_check_missing": "added by the parent check",
+}
+# Colour of a variable that is not kept (figure B).
+NOT_KEPT = "#B0B0B0"
+# Axis label of a pair's two places (figure I).
+PAIR_AXIS = {
+    "taxi": "taxi's place / passenger's place",
+    "grabber": "hand's place / item's place",
+    "switches": "pair",
+}
 # Kinds of ground state mismatch (stored name -> glossary word and colour).
 KINDS = {
     "proven": ("one-suspect", BLUE), "tie": ("several-suspects", ORANGE),
