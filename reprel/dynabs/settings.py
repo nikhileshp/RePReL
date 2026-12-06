@@ -1,0 +1,101 @@
+"""Every setting of the modular loop in one frozen object.
+
+The first block holds the values the new code decides with. The second block holds the
+remaining values of the settings table in ``results/data_driven/CODE_MAP.md`` (section 3).
+They belong to statistical tests and to summary variables, which the new code does not use;
+they are kept here so that one object records every value an earlier result depended on.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+# The two ways to treat a tie between variables that could each explain a conflict.
+WAIT, LLM = "wait", "llm"
+TIE_BREAKS = (WAIT, LLM)
+
+
+@dataclass(frozen=True)
+class Settings:
+    """Settings of evaluate, update and the round loop.
+
+    Attributes:
+        min_support: Independent pairs of trajectories a conflict, and the evidence for a
+            missing edge, must have before anything is done about it.
+        tie_break: ``"wait"`` adds nothing for a tie; ``"llm"`` asks the LLM to pick.
+        remove_edges: Remove an unsupported edge when the model test still passes without it.
+        removal_min_varied: An unsupported edge is removed only if the rows compared two
+            values of its parent, the other parents and the action being equal, in at least
+            this many groups. 0 asks for nothing beyond the model test.
+        full_state: Use the pair-level rule: every pair of rows with different outcomes is
+            compared over the full ground state, and an edge is added only for a pair that
+            differs in exactly one variable, which is in scope. Needs rows that recorded
+            the out-of-scope part. Off: the earlier rule, which compares rows in scope only.
+        edge_check: Run the edge check and act on the missing edges it finds.
+        k_candidates: Starting DBNs asked of a generator, per operator.
+        round_limit: Most rounds of one run.
+        check_interval: Feed a log in order and decide every this many environment steps;
+            ``None`` decides once, on the whole log.
+        steps_per_round: Environment steps of the training run of one round.
+        in_scope_only: Use only the rows in which the operator's precondition holds.
+        joint_search: Rows per outcome searched for tie sets (the value the existing code
+            uses for its search of the closest pair).
+    """
+
+    min_support: int = 2
+    tie_break: str = WAIT
+    remove_edges: bool = False
+    removal_min_varied: int = 0
+    full_state: bool = True
+    edge_check: bool = True
+    k_candidates: int = 1
+    round_limit: int = 10
+    check_interval: int | None = None
+    steps_per_round: int = 100_000
+    in_scope_only: bool = True
+    joint_search: int = 300
+
+    # ---- recorded only: tests and summary variables, not used in any decision here ----
+    # Rows the independence test needed before it could choose a variable.
+    min_test_rows: int = 50
+    # Level of the independence test, its permutations and its repeated draws.
+    test_level: float = 0.05
+    permutations: int = 1000
+    draws: int = 5
+    # Two G statistics closer than this counted as a tie.
+    g_tie: float = 1e-9
+    # Rows a value needed in a group to count for the old coverage.
+    coverage_min_rows: int = 5
+    # Cap of the summary variable that counted other objects, and its on-cell rule.
+    count_cap: int = 3
+    on_cell: str = "required"
+    # Most variables the per-target blame loop added, and the largest group of variables
+    # that cannot change alone in the brute-force answer key.
+    max_added: int = 3
+    max_group: int = 3
+    # Share of trajectories held out by the score.
+    held_out: float = 0.2
+
+    def __post_init__(self) -> None:
+        """Reject values the code cannot act on."""
+        if self.tie_break not in TIE_BREAKS:
+            raise ValueError(f"tie_break must be one of {TIE_BREAKS}, got {self.tie_break!r}")
+        if self.min_support < 1:
+            raise ValueError("min_support must be at least 1")
+        if self.round_limit < 1 or self.k_candidates < 1:
+            raise ValueError("round_limit and k_candidates must be at least 1")
+        if self.check_interval is not None and self.check_interval < 1:
+            raise ValueError("check_interval must be positive or None")
+
+
+# The settings of the frozen loop of the earlier experiments (gate 0): support two, a check
+# every 1,000 steps, waiting on ties, no removal, no edge check, and rows compared over the
+# variables in scope only (the earlier loop did not look at the rest of the ground state).
+FROZEN = Settings(
+    min_support=2,
+    tie_break=WAIT,
+    remove_edges=False,
+    edge_check=False,
+    check_interval=1000,
+    full_state=False,
+)

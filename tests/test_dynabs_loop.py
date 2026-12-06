@@ -1,0 +1,124 @@
+"""Tests of the dynabs loop: feeding one log, and rounds of training on a toy domain."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from reprel.dynabs.loop import NO_CHANGE, NOT_DETERMINISTIC, ROUND_LIMIT, feed, run
+from reprel.dynabs.replay import additions, start_dbn
+from reprel.dynabs.settings import FROZEN, Settings
+from reprel.dynabs.unroll import unroll
+from reprel.dynabs.update import B_EDGE_CHECK, B_PROVEN
+from tests.dynabs_helpers import (
+    DUSTY,
+    LOCKED,
+    ON,
+    TRUE_SWITCHES,
+    dbn_of,
+    hand_rows,
+    switches_nodes,
+    switches_problem,
+    switches_rows,
+)
+from tests.test_dynabs_evaluate import V, row
+
+
+def test_feed_on_the_whole_log_repeats_until_nothing_changes() -> None:
+    table, view, nodes = switches_rows()
+    rows = np.ones(len(table), dtype=bool)
+    result = feed(table, table.arrays(), rows, start_dbn(nodes, [ON]), Settings(min_support=2))
+    changes = result.state.changes
+    # The model test finds locked(S) for three targets; the edge check then finds that
+    # locked(S), now kept, has no parents.
+    assert [(c.parent, c.basis) for c in changes] == [(LOCKED, B_PROVEN)] * 3 + [
+        (LOCKED, B_EDGE_CHECK)
+    ]
+    assert unroll(result.dbn) == {ON, LOCKED} and result.ledger.conflicts == ()
+    assert result.checks == 3 and result.open_ties == ()
+    assert additions(result.state) == [(LOCKED, int(table.arrays()["step"].max()) + 1)]
+    # A second feed of the same log changes nothing.
+    again = feed(
+        table, table.arrays(), rows, result.dbn, Settings(min_support=2), state=result.state
+    )
+    assert again.new_changes(result.state) == 0
+
+
+def test_feed_by_interval_acts_at_the_first_check_with_support() -> None:
+    table, view, nodes = switches_rows()
+    rows = np.ones(len(table), dtype=bool)
+    result = feed(table, table.arrays(), rows, start_dbn(nodes, [ON]), FROZEN)
+    assert additions(result.state) == [(LOCKED, 1000)]
+    assert unroll(result.dbn) == {ON, LOCKED}
+    # Starting from the answer, nothing is added and no check is needed.
+    done = feed(table, table.arrays(), rows, start_dbn(nodes, [ON, LOCKED]), FROZEN)
+    assert done.state.changes == () and done.checks == 0
+    with pytest.raises(ValueError, match="edge check"):
+        feed(table, table.arrays(), rows, result.dbn, Settings(check_interval=1000))
+
+
+def test_feed_by_interval_waits_for_the_second_pair() -> None:
+    # The first pair of trajectories is complete at step 1, the second at step 5.
+    specs = [row(1, (0, 0, 0), 0.0), row(2, (0, 1, 0), 1.0), row(3, (0, 0, 1), 0.0),
+             row(3, (0, 0, 1), 0.0), row(3, (0, 0, 0), 0.0), row(4, (0, 1, 0), 1.0)]  # fmt: skip
+    view, nodes = hand_rows(V, specs)
+    rows = np.ones(6, dtype=bool)
+    two = Settings(min_support=2, edge_check=False, check_interval=2)
+    result = feed(view.table, view.table.arrays(), rows, start_dbn(nodes, ["x"]), two)
+    assert additions(result.state) == [("y", 6)]
+    one = Settings(min_support=1, edge_check=False, check_interval=2)
+    result = feed(view.table, view.table.arrays(), rows, start_dbn(nodes, ["x"]), one)
+    assert additions(result.state) == [("y", 2)]
+
+
+def test_feed_uses_only_the_selected_rows() -> None:
+    table, view, nodes = switches_rows()
+    none = np.zeros(len(table), dtype=bool)
+    result = feed(table, table.arrays(), none, start_dbn(nodes, [ON]), Settings(min_support=2))
+    assert result.state.changes == () and result.ledger.rows == 0
+
+
+def test_rounds_on_switches() -> None:
+    nodes = switches_nodes()
+    weak, wide = start_dbn(nodes, [ON]), start_dbn(nodes, [ON, LOCKED, DUSTY])
+    true = dbn_of(nodes, TRUE_SWITCHES)
+    settings = Settings(min_support=2, steps_per_round=3000, round_limit=4)
+    result = run(switches_problem(), {"turn_on": [weak, wide, true]}, settings, seed=5)
+    # Round 0 repairs the weak DBN; round 1, trained on the repaired one, changes nothing.
+    assert result.stop == NO_CHANGE and len(result.rounds) == 2
+    first, second = result.rounds
+    assert first.trained_on["turn_on"]["parents"] != second.trained_on["turn_on"]["parents"]
+    assert first.determinism["two_outcomes"] == 0 and first.rows["turn_on"] == first.steps
+    assert [c.changes for c in first.candidates["turn_on"]] == [4, 1, 0]
+    assert [c.changes for c in second.candidates["turn_on"]] == [0, 0, 0]
+    assert all(c.ranked.unresolved == 0 for c in second.candidates["turn_on"])
+    # Fewest kept variables, then fewest edges: the repaired weak DBN is ranked first.
+    assert [c.rank for c in second.candidates["turn_on"]] == [0, 2, 1]
+    assert unroll(result.final["turn_on"]) == {ON, LOCKED}
+    # Every change carries its round; the counts list every basis.
+    state = result.states["turn_on"][0]
+    assert {c.round for c in state.changes} == {0}
+    assert state.counts()[B_PROVEN] == 3 and state.counts()[B_EDGE_CHECK] == 1
+    # The same seed gives the same run.
+    again = run(switches_problem(), {"turn_on": [weak, wide, true]}, settings, seed=5)
+    assert [r.steps for r in again.rounds] == [r.steps for r in result.rounds]
+    assert again.states == result.states
+
+
+def test_round_limit_and_missing_candidates() -> None:
+    nodes = switches_nodes()
+    settings = Settings(min_support=2, steps_per_round=3000, round_limit=1)
+    result = run(switches_problem(), {"turn_on": [start_dbn(nodes, [ON])]}, settings, seed=5)
+    assert result.stop == ROUND_LIMIT and len(result.rounds) == 1
+    with pytest.raises(ValueError, match="no starting DBN"):
+        run(switches_problem(), {}, settings, seed=5)
+
+
+def test_a_log_with_two_outcomes_stops_the_run() -> None:
+    nodes = switches_nodes()
+    settings = Settings(min_support=2, steps_per_round=2000, round_limit=3)
+    result = run(switches_problem(noisy=True), {"turn_on": [start_dbn(nodes, [ON])]}, settings, 5)
+    assert result.stop == NOT_DETERMINISTIC and len(result.rounds) == 1
+    assert result.rounds[0].determinism["two_outcomes"] > 0
+    # Nothing was evaluated or changed on that log.
+    assert result.rounds[0].candidates == {} and result.states["turn_on"][0].changes == ()
