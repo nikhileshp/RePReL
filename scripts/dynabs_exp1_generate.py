@@ -49,13 +49,14 @@ from typing import Any
 
 from dynabs_problems import DOMAINS, EXP1_PROMPT_DIR, llm_problem, make_problem
 
+from reprel.dynabs.answer import READER
+from reprel.dynabs.endpoint import MeasuredEndpoint, MeasuredTranscript
 from reprel.dynabs.generate import LLMGenerator
 from reprel.dynabs.model import to_dict
 from reprel.dynabs.settings import Settings
 from reprel.logging.runlog import _git_hash, note, run_log, traced
 from reprel.verification.reviser import (
     EndpointConfig,
-    EndpointReviser,
     RecordedReviser,
     Reviser,
     TranscriptReviser,
@@ -65,6 +66,8 @@ from reprel.verification.reviser import (
 K = 3
 # Independent generations per domain; a run with seed s uses generation s mod GENERATIONS.
 GENERATIONS = 3
+# Retries of a call after an unreadable answer, before the call counts as failed.
+MAX_RETRIES = 2
 
 
 def sha256(text: str) -> str:
@@ -85,6 +88,7 @@ def endpoint_of(args: argparse.Namespace, temperature: float) -> EndpointConfig:
         api_key_env=args.api_key_env,
         temperature=temperature,
         max_tokens=args.max_tokens,
+        timeout_s=args.timeout,
     )
 
 
@@ -110,12 +114,14 @@ def generate(
     max_calls: int,
     generation: int,
     inner: Reviser | None = None,
+    server: dict[str, Any] | None = None,
 ) -> tuple[Path, bool]:
     """Sample one generation of starting DBNs of every operator and store them.
 
     ``inner`` makes the calls; without it the endpoint is called (a test passes a scripted
-    reviser). Returns the path of ``generation.json`` and whether every operator got at
-    least one DBN.
+    reviser). ``server`` holds settings of the model server that the endpoint does not
+    send (the context length); they are recorded and checked like the endpoint. Returns the
+    path of ``generation.json`` and whether every operator got at least one DBN.
     """
     if endpoint.temperature <= 0:
         # At temperature 0 the generations (and the calls of one) would be the same sample.
@@ -126,6 +132,8 @@ def generate(
     record: dict[str, Any] = {
         "domain": domain, "generation": generation, "git_hash": _git_hash(), "k": K,
         "max_calls": max_calls, "endpoint": dataclasses.asdict(endpoint),
+        "server": dict(server or {}),
+        "reader": READER, "max_retries": MAX_RETRIES,
         "prompt_dir": str(EXP1_PROMPT_DIR),
         "python_hash_seed": os.environ.get("PYTHONHASHSEED"),
         "rules_sha256": sha256(next(iter(prompts.values())).rules),
@@ -138,8 +146,9 @@ def generate(
     if path.exists():
         # Written once: runs may have used it, and their records carry its hash.
         stored = json.loads(path.read_text())
-        for name in ("endpoint", "rules_sha256", "prompt_sha256", "max_calls"):
-            if stored[name] != record[name]:
+        for name in ("endpoint", "server", "reader", "max_retries", "rules_sha256",
+                     "prompt_sha256", "max_calls"):  # fmt: skip
+            if stored.get(name, {}) != record[name]:
                 raise RuntimeError(
                     f"{path} was written with another {name}; keep it and use another "
                     "generation number or output folder"
@@ -159,11 +168,17 @@ def generate(
     for operator in problem.operators:
         # One transcript folder per generation and operator: a rerun finds the same call
         # numbers, and another generation never replays these answers.
-        reviser = TranscriptReviser(
-            transcripts / operator,
-            inner if inner is not None else EndpointReviser(endpoint),
+        # ``MeasuredEndpoint`` keeps the reasoning and each call's time and tokens, and
+        # ``MeasuredTranscript`` stores that record beside the call.
+        reviser = MeasuredTranscript(
+            TranscriptReviser(
+                transcripts / operator,
+                inner if inner is not None else MeasuredEndpoint(endpoint),
+            )
         )
-        generator = LLMGenerator(reviser, problem.node_sets(), prompts, max_calls=max_calls)
+        generator = LLMGenerator(
+            reviser, problem.node_sets(), prompts, max_calls=max_calls, max_retries=MAX_RETRIES
+        )
         found = generator.propose(operator, K)
         texts = [json.dumps(to_dict(dbn), indent=1) for dbn in found]
         (folder / operator).mkdir(parents=True, exist_ok=True)
@@ -185,7 +200,13 @@ def generate(
             "llm_calls_with_retries": reviser.calls,
             "replayed_from_disk": reviser.replayed,
             "duplicates": [list(d) for d in generator.duplicates],
-            "unreadable": [list(f) for f in generator.failures],
+            # Answers not in the required format, the retries they caused, and the calls
+            # that stayed unreadable after the last retry (these gave no DBN).
+            "unreadable": [list(u) for u in generator.unreadable],
+            "retries": generator.retries.get(operator, 0),
+            "failures": [list(f) for f in generator.failures],
+            # One entry per answer: readable or not, time and tokens (``call_record``).
+            "attempts": generator.attempts,
         }
     path.write_text(json.dumps(record, indent=1))
     return path, complete
@@ -203,6 +224,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--api-key-env", default=None)
     parser.add_argument("--temperature", type=float, default=defaults.generate_temperature)
     parser.add_argument("--max-tokens", type=int, default=2000)
+    parser.add_argument("--timeout", type=float, default=120.0, help="seconds per call")
+    parser.add_argument(
+        "--context-length", type=int, default=None,
+        help="the server's context length (recorded; set it on the server, e.g. "
+        "OLLAMA_CONTEXT_LENGTH)",
+    )  # fmt: skip
     parser.add_argument("--max-calls", type=int, default=defaults.max_generate_calls)
     parser.add_argument("--show", action="store_true", help="write the prompts, call nothing")
     parser.add_argument("--out", default="results/dynabs/exp1")
@@ -216,7 +243,13 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if endpoint is None or args.generation is None:
             parser.error("--base-url, --model and --generation are needed for a real call")
-        path, complete = generate(args.domain, out, endpoint, args.max_calls, args.generation)
+        if args.context_length is None:
+            # The server's context length is part of the model's settings and is recorded.
+            parser.error("--context-length is needed for a real call (the server's setting)")
+        path, complete = generate(
+            args.domain, out, endpoint, args.max_calls, args.generation,
+            server={"context_length": args.context_length} if args.context_length else None,
+        )  # fmt: skip
         note(f"wrote {path}")
         # An operator without any DBN is a result to report, and no run can start from it.
         return 0 if complete else 1

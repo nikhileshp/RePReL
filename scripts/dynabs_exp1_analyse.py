@@ -396,7 +396,9 @@ def generation_rows(out: Path) -> list[dict[str, Any]]:
             rows.append(
                 {"domain": record["domain"], "generation": record["generation"],
                  "operator": operator, "model": record["endpoint"]["model"],
-                 "temperature": record["endpoint"]["temperature"], **found}
+                 "temperature": record["endpoint"]["temperature"],
+                 "max_tokens": record["endpoint"].get("max_tokens"),
+                 "context": record.get("server", {}).get("context_length"), **found}
             )  # fmt: skip
     return rows
 
@@ -514,14 +516,26 @@ def llm_tables(runs: list[dict[str, Any]], out: Path) -> list[str]:
     lines: list[str] = []
     generations = generation_rows(out)
     if generations:
+        columns = ("domain", "generation", "operator", "model", "temperature", "max tokens",
+                   "context", "distinct DBNs", "calls", "unreadable answers", "retries",
+                   "failures", "duplicates", "answer tokens", "reasoning tokens", "seconds")
         lines += ["", "## Starting DBNs from the LLM, per generation", "",
-                  "| domain | generation | operator | model | temperature | distinct DBNs | calls | calls with retries | duplicates | unreadable |", "|" + "---|" * 10]  # fmt: skip
+                  "| " + " | ".join(columns) + " |", "|" + "---|" * len(columns)]  # fmt: skip
         for g in generations:
-            lines.append(
-                f"| {g['domain']} | {g['generation']} | {g['operator']} | {g['model']} | "
-                f"{g['temperature']} | {g['distinct']} | {g['calls']} | "
-                f"{g['llm_calls_with_retries']} | {len(g['duplicates'])} | {len(g['unreadable'])} |"
-            )
+            attempts = g.get("attempts", [])
+            # Sums over every answer received (retries included); "-" if never reported.
+            def total(key: str, attempts: list[dict[str, Any]] = attempts) -> str:
+                values = [a[key] for a in attempts if a.get(key) is not None]
+                if not values:
+                    return "-"
+                return f"{sum(values):.1f}" if key == "elapsed_s" else str(int(sum(values)))
+
+            cells = (g["domain"], g["generation"], g["operator"], g["model"], g["temperature"],
+                     g.get("max_tokens", "-"), g.get("context") or "-", g["distinct"],
+                     g["calls"], len(g["unreadable"]), g.get("retries", "-"),
+                     len(g.get("failures", [])), len(g["duplicates"]),
+                     total("answer_tokens"), total("reasoning_tokens"), total("elapsed_s"))  # fmt: skip
+            lines.append("| " + " | ".join(str(c) for c in cells) + " |")
     found = [r for r in runs if r.get("llm")]
     if not found:
         return lines

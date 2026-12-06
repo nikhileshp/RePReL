@@ -2,7 +2,9 @@
 
 ``FileGenerator`` reads one DBN file per operator. ``LLMGenerator`` asks an LLM: it sends
 the existing prompt text for the operator, drawn over the variables in scope, and reads the
-answer with the existing parser. Each of the ``k`` candidates is one independent call.
+answer strictly (``answer.read_answer``): an answer that is not in the required format is
+retried with a note, at most twice, and then the call fails. Each of the ``k`` candidates is
+one independent call.
 
 The caller supplies the reviser. For a real run it must be a ``TranscriptReviser``, which
 stores every call and replays it on a rerun; the tests use ``RecordedReviser``.
@@ -13,15 +15,16 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
-from reprel.abstraction.dbn import DBN, DBNError, load_dbn, parse_edges
+from reprel.abstraction.dbn import DBN, load_dbn
 from reprel.abstraction.nodes import NodeSet
 from reprel.logging.runlog import note
 from reprel.verification.feedback import PromptText, render_prompt
 from reprel.verification.llm_refine import RETRY_NOTE
 from reprel.verification.reviser import Reviser
 
+from .answer import UnreadableAnswer, read_answer
 from .model import restrict, same
 
 
@@ -66,8 +69,15 @@ class LLMGenerator:
         node_sets: Operator name -> its full node set.
         prompts: Operator name -> the hand-written prompt text of the operator.
         aliases: Other spellings of node names -> canonical names.
-        max_calls: Most calls per operator (a retry of an unreadable answer is not counted).
-        failures: Answers that could not be read, as (operator, call number, error).
+        max_calls: Most calls per operator (retries of unreadable answers are not counted).
+        max_retries: Most retries of one call after an unreadable answer.
+        failures: Calls whose every attempt was unreadable, as (operator, call, last error).
+            They give no DBN and do not count towards the ``k`` distinct DBNs.
+        unreadable: Every unreadable answer, as (operator, call, attempt, error).
+        retries: Operator name -> retries sent for it.
+        attempts: One entry per answer received: operator, call, attempt, whether it was
+            readable, the error, and what the reviser reports about the call (``last_call``:
+            time and tokens), when it reports anything.
         duplicates: Calls whose DBN an earlier call had already given, as
             (operator, call number, position of the earlier DBN).
         calls: Operator name -> number of calls made for it.
@@ -78,7 +88,11 @@ class LLMGenerator:
     prompts: Mapping[str, PromptText]
     aliases: Mapping[str, str] | None = None
     max_calls: int = 6
+    max_retries: int = 2
     failures: list[tuple[str, int, str]] = field(default_factory=list)
+    unreadable: list[tuple[str, int, int, str]] = field(default_factory=list)
+    retries: dict[str, int] = field(default_factory=dict)
+    attempts: list[dict[str, Any]] = field(default_factory=list)
     duplicates: list[tuple[str, int, int]] = field(default_factory=list)
     calls: dict[str, int] = field(default_factory=dict)
 
@@ -105,17 +119,37 @@ class LLMGenerator:
         return found
 
     def _one(self, operator: str, call: int) -> DBN | None:
-        """The DBN of one call, with one retry of an answer that could not be read."""
+        """The DBN of one call; an unreadable answer is retried at most ``max_retries`` times.
+
+        Each retry is the operator's prompt plus a note that quotes what was wrong and
+        restates the format. A call whose every answer is unreadable is a failure.
+        """
         nodes = restrict(self.node_sets[operator])
         prompt = self.prompt(operator)
-        try:
-            return parse_edges(self.reviser.revise(prompt), nodes, aliases=self.aliases)
-        except DBNError as first:
-            # The same prompt followed by what was wrong, once.
-            retry = prompt + RETRY_NOTE.format(error=first)
-        try:
-            return parse_edges(self.reviser.revise(retry), nodes, aliases=self.aliases)
-        except DBNError as second:
-            self.failures.append((operator, call, str(second)))
-            note(f"generate: call {call} for {operator} could not be read: {second}")
-            return None
+        self.retries.setdefault(operator, 0)
+        sent = prompt
+        error = ""
+        for attempt in range(self.max_retries + 1):
+            response = self.reviser.revise(sent)
+            # A retry counts once it has been answered.
+            if attempt:
+                self.retries[operator] += 1
+            stats = getattr(self.reviser, "last_call", None) or {}
+            entry: dict[str, Any] = {"operator": operator, "call": call, "attempt": attempt}
+            # The transcript's call number (``call_<n>``), when the reviser keeps one.
+            stored = getattr(self.reviser, "calls", None)
+            if isinstance(stored, int):
+                entry["transcript_call"] = stored - 1
+            try:
+                dbn = read_answer(response, nodes, aliases=self.aliases)
+            except UnreadableAnswer as exc:
+                error = str(exc)
+                self.unreadable.append((operator, call, attempt, error))
+                self.attempts.append({**entry, "readable": False, "error": error, **stats})
+                sent = prompt + RETRY_NOTE.format(error=error)
+                continue
+            self.attempts.append({**entry, "readable": True, "error": None, **stats})
+            return dbn
+        self.failures.append((operator, call, error))
+        note(f"generate: call {call} for {operator} could not be read: {error}")
+        return None

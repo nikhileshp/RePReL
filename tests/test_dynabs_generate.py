@@ -85,13 +85,13 @@ def test_llm_generator_stops_at_the_call_limit() -> None:
     assert Settings().max_generate_calls == 6 and Settings().generate_temperature == 0.7
 
 
-def test_llm_generator_retries_once_and_records_a_failure() -> None:
+def test_llm_generator_retries_and_records_a_failure() -> None:
     problem = taxi_problem()
-    reviser = RecordedReviser([BAD, ANSWER, BAD, BAD])
+    reviser = RecordedReviser([BAD, ANSWER, BAD, BAD, BAD])
     generator = LLMGenerator(reviser, problem.node_sets(), problem.prompts(), max_calls=2)
     found = generator.propose("pickup", 2)
-    # Call 0 was read on its retry; call 1 failed twice and gives no DBN.
-    assert len(found) == 1 and len(reviser.prompts) == 4
+    # Call 0 was read on its first retry; call 1 failed three times and gives no DBN.
+    assert len(found) == 1 and len(reviser.prompts) == 5
     assert (
         reviser.prompts[1].startswith(reviser.prompts[0]) and "no_such_node" in reviser.prompts[1]
     )
