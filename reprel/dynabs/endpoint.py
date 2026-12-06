@@ -17,12 +17,14 @@ Both kinds count as reasoning tokens in the record.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from typing import Any
 
 from reprel.verification.reviser import RETRYABLE, EndpointReviser, TranscriptReviser
@@ -31,6 +33,19 @@ from reprel.verification.reviser import RETRYABLE, EndpointReviser, TranscriptRe
 _THINK_BLOCK = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
 _THINK_OPEN = re.compile(r"<think>", re.IGNORECASE)
 _THINK_CLOSE = re.compile(r"</think>", re.IGNORECASE)
+
+
+# How each call's seed is made; stored with every generation.
+SEED_SCHEME = "seed = sha256('model|domain|g<generation>|operator|call') mod 2**31"
+
+
+def call_seed(model: str, domain: str, generation: int, operator: str, call: int) -> int:
+    """The sampling seed of one call (``call``: its number in the operator's transcript).
+
+    The operator is part of it because each operator's transcript numbers its calls from 0.
+    """
+    key = f"{model}|{domain}|g{generation}|{operator}|{call}".encode()
+    return int.from_bytes(hashlib.sha256(key).digest()[:8], "big") % 2**31
 
 
 def strip_reasoning(text: str) -> str:
@@ -103,12 +118,16 @@ class MeasuredEndpoint(EndpointReviser):
             HTTP attempt (``elapsed_last_attempt_s``); ``elapsed_s`` covers the whole call,
             failed attempts and waits included.
         last_reasoning: The separate reasoning field of the last reply ("" if none).
+        seed: Sampling seed sent with the next calls (the request's ``seed``; Ollama's seed
+            option); ``None`` sends none, and the request is then exactly
+            ``EndpointReviser``'s.
     """
 
     def __init__(self, cfg: Any) -> None:
         super().__init__(cfg)
         self.last_call: dict[str, Any] = {}
         self.last_reasoning = ""
+        self.seed: int | None = None
 
     def revise(self, prompt: str) -> str:
         """Send ``prompt``; return the reply's content ("" when the content is null).
@@ -123,14 +142,15 @@ class MeasuredEndpoint(EndpointReviser):
             if not key:
                 raise RuntimeError(f"environment variable {cfg.api_key_env} is not set")
             headers["Authorization"] = f"Bearer {key}"
-        body = json.dumps(
-            {
-                "model": cfg.model,
-                "messages": [{"role": "user", "content": prompt}],
-                "temperature": cfg.temperature,
-                "max_tokens": cfg.max_tokens,
-            }
-        ).encode()
+        request_body: dict[str, Any] = {
+            "model": cfg.model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": cfg.temperature,
+            "max_tokens": cfg.max_tokens,
+        }
+        if self.seed is not None:
+            request_body["seed"] = self.seed
+        body = json.dumps(request_body).encode()
         url = cfg.base_url.rstrip("/") + "/chat/completions"
         pause = cfg.pause_s
         problem = "no attempt made"
@@ -153,6 +173,7 @@ class MeasuredEndpoint(EndpointReviser):
                     now - call_started, attempt + 1,
                 )  # fmt: skip
                 self.last_call["elapsed_last_attempt_s"] = round(now - started, 3)
+                self.last_call["seed"] = self.seed
                 return content
             except urllib.error.HTTPError as exc:
                 problem = f"HTTP {exc.code} from {url}"
@@ -175,10 +196,16 @@ class MeasuredTranscript:
     A new call's record (from the inner reviser's ``last_call``) goes to
     ``call_<n>/call.json`` and its separate reasoning to ``call_<n>/reasoning.txt``. A
     replayed call reads ``call.json`` back. ``last_call`` carries ``replayed``.
+
+    With ``seed_of``, call ``n`` is sent with seed ``seed_of(n)`` (set on the inner reviser
+    when it takes one, such as ``MeasuredEndpoint``) and the seed is recorded.
     """
 
-    def __init__(self, transcript: TranscriptReviser) -> None:
+    def __init__(
+        self, transcript: TranscriptReviser, seed_of: Callable[[int], int] | None = None
+    ) -> None:
         self.transcript = transcript
+        self.seed_of = seed_of
         self.last_call: dict[str, Any] = {}
 
     @property
@@ -193,7 +220,12 @@ class MeasuredTranscript:
 
     def revise(self, prompt: str) -> str:
         """Answer through the transcript, then store or read back the call's record."""
-        folder = self.transcript.directory / f"call_{self.transcript.calls:03d}"
+        number = self.transcript.calls
+        folder = self.transcript.directory / f"call_{number:03d}"
+        seed = self.seed_of(number) if self.seed_of is not None else None
+        inner = self.transcript.inner
+        if inner is not None and hasattr(inner, "seed"):
+            inner.seed = seed
         before = self.transcript.replayed
         response = self.transcript.revise(prompt)
         record_file = folder / "call.json"
@@ -201,8 +233,7 @@ class MeasuredTranscript:
             stored = json.loads(record_file.read_text()) if record_file.exists() else {}
             self.last_call = {**stored, "replayed": True}
             return response
-        inner = self.transcript.inner
-        record = dict(getattr(inner, "last_call", None) or {})
+        record = {**(getattr(inner, "last_call", None) or {}), "seed": seed}
         if record:
             record_file.write_text(json.dumps(record, indent=1))
         reasoning = getattr(inner, "last_reasoning", "")

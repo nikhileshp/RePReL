@@ -50,7 +50,7 @@ from typing import Any
 from dynabs_problems import DOMAINS, EXP1_PROMPT_DIR, llm_problem, make_problem
 
 from reprel.dynabs.answer import READER
-from reprel.dynabs.endpoint import MeasuredEndpoint, MeasuredTranscript
+from reprel.dynabs.endpoint import SEED_SCHEME, MeasuredEndpoint, MeasuredTranscript, call_seed
 from reprel.dynabs.generate import LLMGenerator
 from reprel.dynabs.model import to_dict
 from reprel.dynabs.settings import Settings
@@ -133,7 +133,7 @@ def generate(
         "domain": domain, "generation": generation, "git_hash": _git_hash(), "k": K,
         "max_calls": max_calls, "endpoint": dataclasses.asdict(endpoint),
         "server": dict(server or {}),
-        "reader": READER, "max_retries": MAX_RETRIES,
+        "reader": READER, "max_retries": MAX_RETRIES, "seed_scheme": SEED_SCHEME,
         "prompt_dir": str(EXP1_PROMPT_DIR),
         "python_hash_seed": os.environ.get("PYTHONHASHSEED"),
         "rules_sha256": sha256(next(iter(prompts.values())).rules),
@@ -146,7 +146,7 @@ def generate(
     if path.exists():
         # Written once: runs may have used it, and their records carry its hash.
         stored = json.loads(path.read_text())
-        for name in ("endpoint", "server", "reader", "max_retries", "rules_sha256",
+        for name in ("endpoint", "server", "reader", "max_retries", "seed_scheme", "rules_sha256",
                      "prompt_sha256", "max_calls"):  # fmt: skip
             if stored.get(name, {}) != record[name]:
                 raise RuntimeError(
@@ -170,11 +170,16 @@ def generate(
         # numbers, and another generation never replays these answers.
         # ``MeasuredEndpoint`` keeps the reasoning and each call's time and tokens, and
         # ``MeasuredTranscript`` stores that record beside the call.
+        # Each call is seeded from (model, domain, generation, operator, call number).
+        def seed_of(call: int, operator: str = operator) -> int:
+            return call_seed(endpoint.model, domain, generation, operator, call)
+
         reviser = MeasuredTranscript(
             TranscriptReviser(
                 transcripts / operator,
                 inner if inner is not None else MeasuredEndpoint(endpoint),
-            )
+            ),
+            seed_of,
         )
         generator = LLMGenerator(
             reviser, problem.node_sets(), prompts, max_calls=max_calls, max_retries=MAX_RETRIES

@@ -21,6 +21,7 @@ from reprel.dynabs.endpoint import (
     MeasuredEndpoint,
     MeasuredTranscript,
     call_record,
+    call_seed,
     strip_reasoning,
 )
 from reprel.dynabs.generate import LLMGenerator
@@ -227,3 +228,46 @@ def test_measured_endpoint_sends_what_endpoint_reviser_sends(
     assert new_requests == old_requests and len(old_requests) >= 1
     assert new_outcome == old_outcome
     assert old_requests[0]["headers"]["Authorization"] == "Bearer sk-test"
+
+
+# ------------------------------------------------------------------ seeds
+def test_call_seed_is_fixed_by_model_domain_generation_operator_and_call() -> None:
+    seed = call_seed("gpt-oss:120b", "taxi", 0, "pickup", 0)
+    assert seed == call_seed("gpt-oss:120b", "taxi", 0, "pickup", 0)
+    assert 0 <= seed < 2**31
+    others = {call_seed("gpt-oss:120b", "taxi", 0, "pickup", 1),
+              call_seed("gpt-oss:120b", "taxi", 0, "drop", 0),
+              call_seed("gpt-oss:120b", "taxi", 1, "pickup", 0),
+              call_seed("gpt-oss:120b", "grabber", 0, "pickup", 0),
+              call_seed("llama3.3:70b", "taxi", 0, "pickup", 0)}  # fmt: skip
+    assert seed not in others and len(others) == 5
+
+
+def test_a_set_seed_is_sent_and_recorded(stub: Any) -> None:
+    stub.replies = [OK]
+    endpoint = MeasuredEndpoint(cfg(stub))
+    endpoint.seed = 1234
+    endpoint.revise("p")
+    assert stub.requests[0]["body"]["seed"] == 1234 and endpoint.last_call["seed"] == 1234
+
+
+def test_without_a_seed_none_is_sent(stub: Any) -> None:
+    stub.replies = [OK]
+    endpoint = MeasuredEndpoint(cfg(stub))
+    endpoint.revise("p")
+    assert "seed" not in stub.requests[0]["body"] and endpoint.last_call["seed"] is None
+
+
+def test_the_transcript_seeds_each_call_and_replays_the_seed(tmp_path: Path) -> None:
+    def seed_of(call: int) -> int:
+        return 100 + call
+
+    first = MeasuredTranscript(TranscriptReviser(tmp_path, RecordedReviser(["a", "b"])), seed_of)
+    first.revise("p0")
+    first.revise("p1")
+    assert first.last_call["seed"] == 101
+    stored = json.loads((tmp_path / "call_000" / "call.json").read_text())
+    assert stored["seed"] == 100
+    again = MeasuredTranscript(TranscriptReviser(tmp_path, RecordedReviser([])), seed_of)
+    again.revise("p0")
+    assert again.last_call["seed"] == 100 and again.last_call["replayed"]

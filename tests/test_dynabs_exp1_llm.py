@@ -26,6 +26,7 @@ from dynabs_problems import (  # noqa: E402
     make_problem,
 )
 
+from reprel.dynabs.endpoint import call_seed  # noqa: E402
 from reprel.dynabs.settings import Settings  # noqa: E402
 from reprel.verification.reviser import EndpointConfig, RecordedReviser  # noqa: E402
 
@@ -66,6 +67,11 @@ def test_generations_are_separate_and_a_rerun_replays(tmp_path: Path) -> None:
     assert record["server"] == SERVER and record["endpoint"]["timeout_s"] == 120.0
     # How answers are read is part of the record and of the rerun check.
     assert record["reader"] == "strict-v1" and record["max_retries"] == 2
+    # Every call is seeded from (model, domain, generation, operator, transcript call).
+    assert "seed" in record["seed_scheme"]
+    assert [a["seed"] for a in record["operators"]["turn_on"]["attempts"]] == [
+        call_seed("scripted", "switches", 0, "turn_on", call) for call in range(4)
+    ]
     assert record["endpoint"]["max_tokens"] == 2000
     found = record["operators"]["turn_on"]
     # Three distinct DBNs after four calls; the second call repeated the first.
