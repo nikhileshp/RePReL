@@ -1,6 +1,6 @@
 # Experiment 1: tables
 
-Git hash `5874bea`. Domain type: deterministic. 155 runs.
+Git hash `69f742d`. Domain type: deterministic. 155 runs.
 
 Numbers written a / b / c are the smallest, the median and the largest over the runs of the row.
 
@@ -26,7 +26,7 @@ Numbers written a / b / c are the smallest, the median and the largest over the 
 | 1a | switches | 10 | {'no_change': 10} | 2 / 2 / 2 | 0 | 0 / 0 / 0 | - (never: 10) | -50 / -50 / -50 | yes | 2000 |
 | 1a | taxi_p1 | 10 | {'no_change': 10} | 1 / 1 / 1 | 0 | 0.9 / 1 / 1 | 100002 / 100020 / 100059 (never: 0) | -84.01 / 5.8125 / 27.93 | yes | 20000 |
 | 1a | taxi_p2 | 10 | {'no_change': 10} | 1 / 1 / 1 | 0 | 0.75 / 0.9 / 1 | 100047 / 100079 / 100148 (never: 3) | -214.52 / -42.3325 / 44.145 | yes | 20000 |
-| 1a | taxi_p3 | 10 | {'no_change': 10} | 1 / 1 / 1 | 0 | 0.3 / 0.825 / 0.95 | 100007 / 100030 / 100123 (never: 6) | -588.355 / -83.815 / 30.6 | partial | 20000 |
+| 1a | taxi_p3 | 10 | {'no_change': 10} | 1 / 1 / 1 | 0 | 0.3 / 0.825 / 0.95 | 100007 / 100030 / 100123 (never: 6) | -588.355 / -83.815 / 30.6 | yes | 20000 |
 
 "First evaluation with success 0.9" has the resolution of the evaluation interval. In 1a and 1e the Taxi interval is 20,000 steps of a 100,000-step run, so those numbers are limited by it and say little about learning speed; 1b to 1d evaluate every 5,000 steps.
 
@@ -43,8 +43,8 @@ Edge changes are summed over the runs of the row; correct and wrong are against 
 | 1a | taxi_p1 | pickup | {'at(P,Location), at(taxi,Location)': 10} | 0 / 0 / 0 | none | 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 10 of 10 | 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | no violating pair | no violating pair | none | none | 0 / 0 / 0 | 0.337 / 0.424 / 0.497 | none |
 | 1a | taxi_p2 | drop | {'at(taxi,Location), dest(P,Location), in(P,taxi)': 10} | 0 / 0 / 0 | none | 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 10 of 10 | 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | no violating pair | no violating pair | none | none | 0 / 0 / 0 | 0.687 / 0.8415 / 0.897 | none |
 | 1a | taxi_p2 | pickup | {'at(P,Location), at(taxi,Location)': 10} | 0 / 0 / 0 | none | 0 / 0 | 9 / 10 / 12 | 0 / 0 / 0 | 0 / 0 / 1 | 0 / 0 / 0 | 1 of 10 | 0 | 0 / 2 / 3 | 12 / 12 / 12 | 0.05455 / 0.05455 / 0.05455 | 0.75 / 0.875 / 1 | 1 / 1 / 1 | none | none | 252 / 334 / 428 | 0.463 / 0.6095 / 0.648 | none |
-| 1a | taxi_p3 | drop | {'at(taxi,Location), dest(P,Location), in(P,taxi)': 10} | 0 / 0 / 0 | none | - | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | no simulator check | no simulator check | no simulator check | no simulator check | no simulator check | no simulator check | no simulator check | none | none | 0 / 0 / 0 | 0.658 / 0.8675 / 1.87 | none |
-| 1a | taxi_p3 | pickup | {'at(P,Location), at(taxi,Location)': 10} | 0 / 0 / 0 | none | - | 12 / 12 / 12 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 10 of 10 | 0 | 0 / 0 / 0 | 12 / 12 / 12 | not stored | 1 / 1 / 1 | 1 / 1 / 1 | none | none | 926 / 1258 / 1472 | 0.484 / 0.6035 / 0.711 | none |
+| 1a | taxi_p3 | drop | {'at(taxi,Location), dest(P,Location), in(P,taxi)': 10} | 0 / 0 / 0 | none | 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 10 of 10 | 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | no violating pair | no violating pair | none | none | 0 / 0 / 0 | 0.658 / 0.8675 / 1.87 | none |
+| 1a | taxi_p3 | pickup | {'at(P,Location), at(taxi,Location)': 10} | 0 / 0 / 0 | none | 0 / 0 | 12 / 12 / 12 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 10 of 10 | 0 | 0 / 0 / 0 | 12 / 12 / 12 | 0.05455 / 0.05455 / 0.05455 | 1 / 1 / 1 | 1 / 1 / 1 | none | none | 926 / 1258 / 1472 | 0.484 / 0.6035 / 0.711 | none |
 
 ## Condition 1e: one needed edge taken away
 
@@ -96,8 +96,10 @@ Ground states are counted per operator instance, over the states in which the op
 | taxi_p2 | pickup | at(P,Location), at(taxi,Location) | 1320 | 12 | 0.05455 |
 | taxi_p2 | drop | every Skolem-constant variable | 1320 | 0 | 0.0 |
 | taxi_p2 | drop | at(taxi,Location), dest(P,Location), in(P,taxi) | 1320 | 0 | 0.0 |
-| taxi_p3 | pickup | every Skolem-constant variable | not in the stored partial simulator check | | |
-| taxi_p3 | pickup | at(P,Location), at(taxi,Location) | 1320 | 12 | not stored |
+| taxi_p3 | pickup | every Skolem-constant variable | 3960 | 36 | 0.05455 |
+| taxi_p3 | pickup | at(P,Location), at(taxi,Location) | 1320 | 12 | 0.05455 |
+| taxi_p3 | drop | every Skolem-constant variable | 1320 | 0 | 0.0 |
+| taxi_p3 | drop | at(taxi,Location), dest(P,Location), in(P,taxi) | 1320 | 0 | 0.0 |
 
 ## Reference rows (no loop)
 

@@ -155,10 +155,12 @@ Notes on 1a:
 - Switches: the final abstraction is exact (no violating pair), yet success is 0 and the
   return is -50 in every run. My reading, not verified: one table is shared over the
   switches while the actions name the ground switch.
-- 3 passengers: the simulator check of `pickup` is partial. It is the stored check of the
-  earlier experiment (`results/data_driven/e1/truth/truth.json`), which holds the 12
-  violating pairs of the hand-written kept set and no true parents, so edges cannot be
-  marked and the share of ground states is not stored. `drop` has no simulator check.
+- 3 passengers: the full simulator check fits (18 minutes, 2.8 GB, 1,686,960 entries for
+  `pickup` and 871,200 for `drop`). `pickup` has 12 violating pairs of 1,320 (5.455% of
+  ground states; 36 of 3,960 with every Skolem-constant variable kept), `drop` has none.
+  The 12 pairs are the same as in the stored check of the earlier experiment
+  (`results/data_driven/e1/truth/truth.json`), which was used first and is kept as
+  `keys_stored/taxi_p3_partial_from_stored.json`.
 
 ### 3.2 The simulator check with every Skolem-constant variable kept
 
@@ -222,7 +224,7 @@ does for 1 passenger and gets worse with more passengers, where its violating pa
    variable, they equal the violating pairs, and no edge is added for them.* "No edge
    added": **passed** (0 edges in 20 runs). "Equal": **failed for 2 passengers** (equal in
    1 of 10 runs; in the others a subset, 0 to 3 violating pairs not detected, none wrong),
-   **passed for 3 passengers** on the partial simulator check of `pickup` (10 of 10).
+   **passed for 3 passengers** (10 of 10 runs, full simulator check).
 3. *1c fixes several-suspects pairs in fewer rounds than 1b.* Not run.
 4. *1d: no harmful removal.* Not run.
 5. *1e: a one-suspect mismatch restores the edge in every run, and no other edge is
@@ -241,7 +243,7 @@ detects, that every detected pair got the right status, the restoration counts o
 all success and return numbers.
 
 Not verified: the reason for Switches' zero success; one printed pair of full ground
-states for a one-suspect mismatch; the 3-passenger `drop` operator (no simulator check).
+states for a one-suspect mismatch.
 
 ## 6. Changes from the plan, and provenance
 
