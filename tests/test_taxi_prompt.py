@@ -11,7 +11,7 @@ from reprel.domains.taxi_planning import make_taxi_planner
 from reprel.verification.feedback import PromptText, render_prompt
 
 # Folder with the hand-written Taxi texts and the prompts generated from them.
-PROMPTS = Path(__file__).resolve().parents[1] / "Generate" / "prompts"
+PROMPTS = Path(__file__).resolve().parents[1] / "Generate" / "prompts" / "taxi"
 # Folder with the test data files.
 DATA = Path(__file__).parent / "data"
 # The state nodes expected for both Taxi operators, in generation order: one global node,

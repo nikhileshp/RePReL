@@ -1,9 +1,9 @@
 """Prompt a LLM and build a DBN from its response.
 
-python run_llm_dbn.py prompts/initial_prompt.txt --out dbn/pickup --png                 # local Ollama
-python run_llm_dbn.py prompts/initial_prompt.txt --backend groq --model llama-3.3-70b-versatile --out dbn/pickup
-python run_llm_dbn.py prompts/initial_prompt.txt --backend openai --model gpt-4o --out dbn/pickup
-python run_llm_dbn.py prompts/initial_prompt.txt --backend gemini --model gemini-2.5-flash --out dbn/pickup
+python run_llm_dbn.py prompts/taxi/initial_prompt.txt --out dbn/pickup --png                 # local Ollama
+python run_llm_dbn.py prompts/taxi/initial_prompt.txt --backend groq --model llama-3.3-70b-versatile --out dbn/pickup
+python run_llm_dbn.py prompts/taxi/initial_prompt.txt --backend openai --model gpt-4o --out dbn/pickup
+python run_llm_dbn.py prompts/taxi/initial_prompt.txt --backend gemini --model gemini-2.5-flash --out dbn/pickup
 """
 
 from __future__ import annotations

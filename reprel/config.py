@@ -194,7 +194,7 @@ class LLMConfig:
     timeout_s: float = 120.0
     # How many times a failed request is sent again.
     retries: int = 2
-    # Folder with the hand-written prompt text files (see the class description).
+    # Folder with one domain's prompt text files, e.g. Generate/prompts/taxi.
     prompt_dir: str = "Generate/prompts"
     # How much a counterexample shown to the LLM gives away: "none" shows only the two
     # states and outcomes, "diff" also lists the atoms that differ, "node" also names the

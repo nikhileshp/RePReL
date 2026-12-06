@@ -1,6 +1,6 @@
 """Convert an LLM EDGES/RATIONALES response into a two-slice DBN (JSON) and a D-FOCI spec (YAML).
 
-python edges_to_dbn.py prompts/initial_prompt.txt responses/sample_response.txt --out dbn/pickup [--png]
+python edges_to_dbn.py prompts/taxi/initial_prompt.txt responses/sample_response.txt --out dbn/pickup [--png]
 """
 
 from __future__ import annotations
