@@ -186,3 +186,51 @@ worktree; the stored runs are not changed.
 ## Tests (`tests/test_dynabs_exp1_analyse.py`, hand-made dicts)
 - reach / visited; `drop_exposure` per class and the uncertain flag; partial key;
   `key_table`; `dense_eval`; `feed` keeps the first edge report.
+
+---
+
+# PLAN 3: figures B to I of Experiment 1, from stored records only
+
+Output of the `architect` subagent, 2026-12-06 (third call), shortened. Paths are relative
+to `results/dynabs/exp1/`.
+
+## Facts that shape what can be shown
+- All 50 runs of 1a stop with "no_change". No 1a Taxi run changes an edge: the start DBN
+  equals the final one. Edges change only in Grabber (`get`, `put`) and Switches (`turn_on`).
+- For 1a Taxi, `final_training` equals the matching `reference/dfoci_*` run.
+- Violating pairs exist only for Grabber `get` (16), Taxi 2 `pickup` (12), Taxi 3 `pickup`
+  (12). Visited is 1 for all, so "never visited" is 0 everywhere.
+- 1e: 75 of 105 runs restore the edge in round 0; the other 30 (6 edges) are "never
+  exposed". No run is "exposed but not restored".
+- The stored ledger of a round is the one after its repair.
+
+## Per figure
+- **B** start vs final DBN: start `rounds[0].candidates[op][0].before.parents`, final
+  `final[op].dbn.parents`, basis in `candidates[op][best].changes[]`, removed edge
+  `dropped_edge`. Two-slice graph; unchanged edges grey, added edges coloured by basis, the
+  1e edge dashed. Draw Grabber, Switches and 1e runs; Taxi 1a would show equal panels.
+- **C** stacked bars of detected / visited only / never visited from `summary.json`
+  (`answer_key.violating_groups*`), medians with min-max over seeds. Three bars only.
+- **D** detected / violating against steps from `raw/` with
+  `coded_check.cell_conflicts(view, kept, op)["conflicts"][key]["first"]`; a pair is
+  detected at t if `first <= t`. Check the last point against the stored count. Cache the
+  curves as JSON for computers without `raw/`.
+- **E** not a per-cell heatmap (a pair has a taxi cell and a passenger cell): a matrix
+  taxi depot x passenger depot; Grabber the same over its positions.
+- **F** success against steps from `reference/` and `final_training.evaluations`, mean and
+  min-max band; the loop's Taxi curve equals hand-written D-FOCI.
+- **G** `table_sizes` (abstract states the learner's table holds) against `final_return`.
+- **H** 21 x 5 grid from `measures()` -> `restoration`; third category kept with 0 runs.
+- **I** `ledger.groups[].pairs` per detected pair, summed over seeds; after-repair ledger.
+
+## Layout
+- `scripts/dynabs_plots.py`: command line, figure A, captions, dispatch.
+- `scripts/dynabs_plots_data.py`: readers returning plain data, importing the measures of
+  `dynabs_exp1_analyse`.
+- `scripts/dynabs_plots_figs.py`: `figure_b` ... `figure_i`, each returning its caption.
+- Test: a small fixture in `tmp_path`, `--figure all`, PNG and PDF and a caption each.
+
+## What the stored data cannot support as requested
+E as a per-cell heatmap; C's "never visited" share (always 0); B for Taxi 1a (nothing
+changes); F as a separate loop curve for Taxi; G as a full table size; H's "not restored"
+as an outcome distinct from "never exposed".

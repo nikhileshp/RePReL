@@ -1,5 +1,11 @@
 """Figures of Experiment 1, drawn from stored records only (no run, no LLM call).
 
+Figures B to I are in ``scripts/dynabs_plots_figs.py``: B start DBN against final DBN,
+C detected / visited only / never visited, D detected pairs against training steps,
+E share of seeds that detected each violating pair, F success against steps per
+abstraction, G table size against final return, H the edges taken away in condition 1e,
+I kinds of ground state mismatch per detected pair.
+
 Figure A: one detected pair as two grids side by side. A detected pair is an
 abstract-state-action pair for which the learner's log holds a ground state mismatch: two
 ground states with the same abstract state whose results for the action differ. The
@@ -10,12 +16,13 @@ in git). What was read is written to ``<out>/figs/A_detected_pair.json``; when t
 rows are not there, the figure is drawn from that file instead.
 
 Usage:
-    PYTHONHASHSEED=0 uv run python scripts/dynabs_plots.py --figure A \
+    PYTHONHASHSEED=0 uv run python scripts/dynabs_plots.py [--figure all|A|B|...|I] \
         [--run 1a_taxi_p2_3000] [--operator pickup] [--instance p1] \
         [--taxi 7,5] [--passenger 0,0] [--out results/dynabs/exp1]
 
-Writes ``<out>/figs/A_detected_pair.png``, ``.pdf`` and ``.json``, and the caption into
-``<out>/figs/captions.md``. The run log goes to ``<out>/logs``.
+Writes every figure as ``<out>/figs/<name>.png`` and ``.pdf`` and one caption line per
+figure into ``<out>/figs/captions.md``. A figure whose records are missing is skipped
+with a line in the log. The run log goes to ``<out>/logs``.
 """
 
 from __future__ import annotations
@@ -31,6 +38,7 @@ import matplotlib
 # Draw into files; no window is opened.
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+from dynabs_plots_figs import FIGURES, style  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
 
@@ -233,6 +241,7 @@ def figure_a(data: dict[str, Any], figs: Path) -> str:
         fontsize=FONT + 4, y=0.985,
     )  # fmt: skip
     passengers = sorted(first.objects_of_type("passenger"))
+
     def ring(colour: str, filled: bool, edge: str, width: float, label: str) -> Line2D:
         """A circle for the key: filled for a passenger, dashed and empty for a destination."""
         return Line2D(
@@ -283,6 +292,22 @@ def write_caption(figs: Path, name: str, caption: str) -> None:
     path.write_text(head + "\n".join(sorted(lines)) + "\n")
 
 
+def draw_a(args: argparse.Namespace, out: Path, figs: Path) -> list[tuple[str, str]]:
+    """Figure A: from the stored rows, or from the pair read from them earlier."""
+    stored = figs / f"{NAME_A}.json"
+    if (out / "raw" / args.run).exists():
+        data = find_pair(out, args.run, args.operator, args.instance, args.taxi, args.passenger)
+        figs.mkdir(parents=True, exist_ok=True)
+        stored.write_text(json.dumps(data, indent=1))
+    elif stored.exists():
+        # The stored rows are not in git; the pair read from them earlier is.
+        note(f"no stored rows of {args.run}; drawing from {stored}")
+        data = json.loads(stored.read_text())
+    else:
+        raise FileNotFoundError(f"neither the stored rows of {args.run} nor {stored} exist")
+    return [(NAME_A, figure_a(data, figs))]
+
+
 def cell(text: str) -> tuple[int, int]:
     """A "row,column" command-line value as a cell."""
     row, column = text.split(",")
@@ -292,7 +317,7 @@ def cell(text: str) -> tuple[int, int]:
 def main(argv: list[str] | None = None) -> int:
     """Parse the command line and draw inside a run log."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--figure", choices=["A"], default="A")
+    parser.add_argument("--figure", choices=["A", *FIGURES, "all"], default="all")
     parser.add_argument("--run", default="1a_taxi_p2_3000")
     parser.add_argument("--operator", default="pickup")
     parser.add_argument("--instance", default="p1", help="the passenger of the subtask")
@@ -302,21 +327,19 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     out = Path(args.out)
     figs = out / "figs"
+    wanted = ["A", *FIGURES] if args.figure == "all" else [args.figure]
     with run_log("dynabs_plots", out, sys.argv[1:] if argv is None else argv):
-        stored = figs / f"{NAME_A}.json"
-        if (out / "raw" / args.run).exists():
-            data = find_pair(out, args.run, args.operator, args.instance, args.taxi, args.passenger)
-            figs.mkdir(parents=True, exist_ok=True)
-            stored.write_text(json.dumps(data, indent=1))
-        elif stored.exists():
-            # The stored rows are not in git; the pair read from them earlier is.
-            note(f"no stored rows of {args.run}; drawing from {stored}")
-            data = json.loads(stored.read_text())
-        else:
-            raise FileNotFoundError(f"neither the stored rows of {args.run} nor {stored} exist")
-        caption = figure_a(data, figs)
-        write_caption(figs, NAME_A, caption)
-        note(f"wrote {figs / NAME_A}.png and .pdf; detected: {data['detected_by_the_loop']}")
+        style()
+        for letter in wanted:
+            try:
+                captions = draw_a(args, out, figs) if letter == "A" else FIGURES[letter](out, figs)
+            except FileNotFoundError as missing:
+                # One figure without its records must not stop the others.
+                note(f"figure {letter} skipped: {missing}")
+                continue
+            for name, caption in captions:
+                write_caption(figs, name, caption)
+            note(f"figure {letter}: wrote {', '.join(name for name, _ in captions) or 'nothing'}")
     return 0
 
 
