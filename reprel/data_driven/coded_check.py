@@ -136,9 +136,9 @@ def _pair_support(sides: Sequence[set[int]]) -> int:
 def cell_conflicts(view: View, kept: Sequence[str], operator: str) -> dict[str, Any]:
     """Cells of ``kept`` with two outcomes among the rows of ``view`` (see the module text).
 
-    Returns the number of cells seen, the rows per cell and outcome, and per conflicting cell: its name, the rows per
-    outcome, the step of the first conflict, the step at which support reached two (or
-    ``None``), the final support and two ground rows.
+    Returns the number of cells seen, the rows per cell and outcome, and per conflicting
+    cell: its name, the rows per outcome, the step of the first conflict, the step at
+    which support reached two (or ``None``), the final support and two ground rows.
     """
     key_codes, keys = view.project(list(kept))
     next_codes, nexts = view.project([c for c in kept if c in view.own])

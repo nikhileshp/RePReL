@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from reprel.dynabs import loop
+from reprel.dynabs.evaluate import MISSING
 from reprel.dynabs.loop import CYCLE, NO_CHANGE, NOT_DETERMINISTIC, ROUND_LIMIT, feed, run
 from reprel.dynabs.model import same
 from reprel.dynabs.replay import additions, start_dbn
@@ -41,6 +42,11 @@ def test_feed_on_the_whole_log_repeats_until_nothing_changes() -> None:
     ]
     assert unroll(result.dbn) == {ON, LOCKED} and result.ledger.conflicts == ()
     assert result.checks == 3 and result.open_ties == ()
+    # The edge report of the DBN as it came in still names the missing edge; the final
+    # report, taken after the repair, no longer does.
+    assert result.first_edge_report is not None and result.edge_report is not None
+    first = {(e.variable, e.target) for e in result.first_edge_report.of_kind(MISSING)}
+    assert (LOCKED, ON) in first and result.edge_report.of_kind(MISSING) == ()
     assert additions(result.state) == [(LOCKED, int(table.arrays()["step"].max()) + 1)]
     # A second feed of the same log changes nothing.
     again = feed(

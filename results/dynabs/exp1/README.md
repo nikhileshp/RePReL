@@ -7,6 +7,41 @@ abstract state and action have the same reward, ending and next abstract state.
 This file was started before any run. Section 1 (settings) and section 2 (predictions)
 were written first; the results are added below them.
 
+## 0. Words used
+
+Sections 1 and 2 were written before the runs with older words and are kept as written:
+"answer key" there is the simulator check, a "group" is an abstract-state-action pair, a
+"conflict" is a ground state mismatch, "in scope" means Skolem-constant variables,
+"unfixable in scope" is "needs an other-object variable", an "open (tie)" pair is
+"undecided (several suspects)", an "open (hidden)" pair is "undecided (mixed)", a "proven
+pair" is a one-suspect mismatch and a "tie" is a several-suspects mismatch.
+
+- **ground state**: the full state (all ground atoms).
+- **abstract-state-action pair**: an abstract state x together with one action a.
+- **result of a in s**: (reward, ended, abstract next state).
+- **ground state mismatch**: two ground states s1, s2 with the same abstract state x whose
+  results for action a differ.
+- **simulator check**: the ground truth computed by setting every reachable ground state in
+  the simulator. It is never used in a decision.
+- **violating pair**: an abstract-state-action pair for which the simulator check finds a
+  ground state mismatch among all reachable ground states.
+- **detected pair**: an abstract-state-action pair for which the learner's log contains a
+  ground state mismatch. Detected pairs are a subset of the violating pairs.
+- **reach**: detected pairs / violating pairs. **Visited**: share of violating pairs whose
+  abstract state and action appear in the log at all.
+- **Skolem-constant variable**: a variable whose arguments are the operator's Skolem
+  constants or fixed objects (at(P,L), at(taxi,L) for pickup(P)).
+- **other-object variable**: a variable about any other object (at(Q,L)).
+- Kinds of ground state mismatch. D_in: the Skolem-constant variables that differ between
+  s1 and s2; D_out: the other-object variables that differ.
+  - **one-suspect mismatch**: D_out empty, one variable in D_in. That variable is needed.
+  - **several-suspects mismatch**: D_out empty, two or more in D_in. At least one is needed.
+  - **mixed mismatch**: both non-empty. No conclusion.
+  - **other-object mismatch**: D_in empty. No Skolem-constant variable can fix the pair.
+- Status of an abstract-state-action pair at the end: **fixed** (the added variables
+  separate every mismatch), **undecided (several suspects)**, **undecided (mixed)**,
+  **needs an other-object variable**.
+
 ## 1. Settings, fixed before the runs
 
 - Rule: pair-level, over the full ground state. Support one (one observed difference is a
@@ -64,3 +99,162 @@ Not predictions, noted before the runs from two trial runs on the toy domains (s
 outside the result folder): proven pairs do occur there, and Grabber's `get` showed groups
 unfixable in scope (another item decides what a grab does). No prediction was made for the
 toy domains.
+
+## 3. Results so far: conditions 1a and 1e, and the reference rows
+
+All tables are in `tables.md` (written by `scripts/dynabs_exp1_analyse.py`), every number
+per run in `summary.json`. 1a: 50 runs. 1e: 105 runs. Reference: 60 runs. No run failed and
+none was stopped. 1b, 1c and 1d have not been run: no LLM call has been made.
+
+### 3.1 Condition 1a (the file's DBN as the start)
+
+| setting, operator | edges added (all correct) | violating pairs | detected pairs | reach | visited | pairs found to need an other-object variable are exactly the violating pairs |
+|---|---|---|---|---|---|---|
+| Taxi 1 passenger, both | 0 | 0 | 0 | - | - | 10 of 10 |
+| Taxi 2 passengers, `pickup` | 0 | 12 | 9 / 10.5 / 12 | 0.75 / 0.875 / 1 | 1 / 1 / 1 | 1 of 10 |
+| Taxi 3 passengers, `pickup` | 0 | 12 | 12 / 12 / 12 | 1 / 1 / 1 | 1 / 1 / 1 | 10 of 10 |
+| Switches, `turn_on` | 40 | 0 | 0 | - | - | 10 of 10 |
+| Grabber, `get` | 90 | 16 | 5 / 10 / 12 | 0.31 / 0.625 / 0.75 | 1 / 1 / 1 | 0 of 10 |
+| Grabber, `put` | 40 | 0 | 0 | - | - | 10 of 10 |
+
+Numbers a / b / c are the smallest, the median and the largest over the 10 seeds. Every
+detected pair was given the status "needs an other-object variable", except one pair in one
+2-passenger run that stayed "undecided (mixed)"; that pair is one of the 12 violating pairs.
+No run marked a pair that the simulator check does not list. So where the loop missed a
+violating pair, the log held no ground state mismatch for it: every violating pair was
+visited, but with one result only.
+
+Example (Taxi, 2 passengers, seed 3000, `pickup` for p1). Abstract state: taxi at cell
+(7,5), p1 at cell (0,0). Action: `pickup`. Ground state 1: p2 is also at (7,5); the action
+picks up p2, the reward is -11.1 and the subtask fails. Ground state 2: p2 is at (0,7);
+nothing is picked up, the reward is -0.1 and the subtask goes on. The two ground states
+agree on every Skolem-constant variable of `pickup(p1)` (also on the destination of p1), so
+this is an other-object mismatch: the pair needs to know where p2 is.
+
+Example (Grabber, seed 3000, `get`). Abstract state: the hand at x1, the item at x4, not
+held. Action: `grab`. Ground state 1 (item i2): the other item i1 is already stored; the
+grab takes nothing, reward -1, the subtask goes on. Ground state 2 (item i1): the other
+item i2 lies at x1 under the hand; the grab takes i2, reward -11, the subtask fails.
+
+Example of a repair (Switches, seed 3000, `turn_on`). The start keeps only on(S). Abstract
+state: S is off. Action: flip S. For switch s1, which is not locked, the flip turns it on
+(reward 9, the subtask ends). For s3, which is locked, nothing happens (reward -1). The loop
+counted 111 one-suspect mismatches naming locked(S) in that log and added it for the reward,
+the ending and the next value of on(S). Not verified: the two full ground states of one of
+those 111 were not printed (the stored examples keep one ground state per coded row).
+
+Notes on 1a:
+
+- **Taxi in 1a equals the D-FOCI reference by construction.** The file's DBN gives the
+  hand-written kept set, no edge is added, and the final training run uses the same seeds.
+  The success and return numbers are identical to the reference rows. For Taxi, 1a tests
+  only that the loop adds nothing wrong.
+- "First evaluation with success 0.9" is limited by the evaluation interval: 20,000 steps
+  of a 100,000-step run for Taxi in 1a and 1e. It says little about learning speed. 1b to
+  1d (and Experiment 2) evaluate every 5,000 steps; the toy domains already use 2,000.
+- Switches: the final abstraction is exact (no violating pair), yet success is 0 and the
+  return is -50 in every run. My reading, not verified: one table is shared over the
+  switches while the actions name the ground switch.
+- 3 passengers: the simulator check of `pickup` is partial. It is the stored check of the
+  earlier experiment (`results/data_driven/e1/truth/truth.json`), which holds the 12
+  violating pairs of the hand-written kept set and no true parents, so edges cannot be
+  marked and the share of ground states is not stored. `drop` has no simulator check.
+
+### 3.2 The simulator check with every Skolem-constant variable kept
+
+| setting, operator | abstract-state-action pairs | violating pairs | share of ground states in a violating pair |
+|---|---|---|---|
+| Taxi 2 passengers, `pickup`, every Skolem-constant variable | 3,960 | 36 | 5.455% |
+| Taxi 2 passengers, `pickup`, the loop's kept set | 1,320 | 12 | 5.455% |
+| Grabber, `get`, every Skolem-constant variable | 80 | 16 | 80% |
+| Grabber, `get`, the loop's kept set | 80 | 16 | 80% |
+
+Keeping every Skolem-constant variable does not remove one violating ground state: the
+share is the same as with the loop's kept set. In the Grabber example above no variable
+about the hand or the wanted item tells the two ground states apart; only the place of the
+other item does.
+
+### 3.3 Condition 1e (one needed edge taken away; Taxi, 1 passenger, 21 edges, 5 seeds each)
+
+| target of the edge taken away | edges | runs | restored | exposed in round 0 by a one-suspect mismatch | by several-suspects mismatches only | never exposed |
+|---|---|---|---|---|---|---|
+| compared (a kept variable, the reward or the ending) | 15 | 75 | 75 | 75 | 0 | 0 |
+| not compared (the next value of a variable that is not kept) | 6 | 30 | 0 | 0 | 0 | 30 |
+
+Every restored edge came back in round 0, and no other edge was added in any run. The six
+edges that were never restored go into in(P,taxi) for `pickup` (2 edges) and into at(P,L)
+and delivered(P) for `drop` (4 edges). Those variables are not kept by the operator's
+abstraction, so their next value is never a target and no mismatch can name the edge.
+
+Example. `pickup`, edge at(taxi,L) -> at(P,L) taken away: restored in 5 of 5 runs, because
+at(P,L) is kept and its next value changes on the step that completes the pickup. Edge
+at(taxi,L) -> in(P,taxi) taken away: restored in 0 of 5 runs, because in(P,taxi) is not
+kept in `pickup`.
+
+Two checks asked for:
+
+- (a) Next values on the steps that end the subtask are compared; no step is left out.
+- (b) The simulator check needs the two edges into in(P,taxi) for the DBN only (in(P,taxi)
+  does depend on both), not for the kept set: no kept set has a violating pair without
+  them. The same holds for the four `drop` edges. No single removal among the 21 changes
+  the kept set.
+
+All 75 restorations came from the check of a target's own parents (a one-suspect mismatch
+on a variable that is already kept), none from a mismatch that adds a new kept variable.
+The stored record holds the report after the repair, so "one-suspect" is read off the
+change itself; later runs also store the report from before the repair.
+
+### 3.4 Reference rows (Taxi, no loop)
+
+| abstraction | passengers | final success (min / median / max) | runs that never reach 0.9 |
+|---|---|---|---|
+| hand-written D-FOCI | 1 / 2 / 3 | 1.0 / 0.9 / 0.825 (medians) | 0 / 3 / 6 |
+| full ground state | 1 / 2 / 3 | 0.15 / 0.0 / 0.0 (medians) | 10 / 10 / 10 |
+
+Within 100,000 steps the full ground state does not learn the task; the small abstraction
+does for 1 passenger and gets worse with more passengers, where its violating pairs are.
+
+## 4. Predictions
+
+1. *1 passenger: no pair needs an other-object variable and none is undecided.* **Passed**
+   (10 of 10 runs).
+2. *2 and 3 passengers: the pairs where another passenger matters need an other-object
+   variable, they equal the violating pairs, and no edge is added for them.* "No edge
+   added": **passed** (0 edges in 20 runs). "Equal": **failed for 2 passengers** (equal in
+   1 of 10 runs; in the others a subset, 0 to 3 violating pairs not detected, none wrong),
+   **passed for 3 passengers** on the partial simulator check of `pickup` (10 of 10).
+3. *1c fixes several-suspects pairs in fewer rounds than 1b.* Not run.
+4. *1d: no harmful removal.* Not run.
+5. *1e: a one-suspect mismatch restores the edge in every run, and no other edge is
+   added.* "No other edge": **passed** (105 of 105). "In every run": **failed** (75 of
+   105). The 30 misses are the six edges whose target is not compared; they cannot be
+   restored by design.
+
+## 5. Proven vs measured
+
+Proven (follows from the rule, deterministic domains): a detected pair is a violating
+pair; a one-suspect mismatch names a variable the result depends on; an other-object
+mismatch cannot be fixed by any Skolem-constant variable.
+
+Measured (these runs only): reach, visited, how many violating pairs a 100,000-step log
+detects, that every detected pair got the right status, the restoration counts of 1e, and
+all success and return numbers.
+
+Not verified: the reason for Switches' zero success; one printed pair of full ground
+states for a one-suspect mismatch; the 3-passenger `drop` operator (no simulator check).
+
+## 6. Changes from the plan, and provenance
+
+- The prompts of 1b to 1d differ from those of earlier experiments: `Generate/prompts/exp1/`
+  holds copies in which only the `Rewards:` line of each rules file is rewritten to the
+  intrinsic subtask reward (step cost; each operator adds its own bonus or penalty). The
+  earlier files are untouched.
+- 1b to 1d use three independent generations of starting DBNs per domain; seed s uses
+  generation s mod 3. The LLM pick among several suspects (1c) uses temperature 0.0.
+- Code of the runs: the 105 runs of 1e and 21 of the 50 runs of 1a used the runner of
+  commit 5874bea; the other 29 runs of 1a used the runner of cb093f0. All records name
+  cb093f0, the commit checked out at the time. Two 1a runs written by the later runner were
+  rerun from cb093f0 and gave the same content (the later records carry two extra empty
+  fields). `provenance/` holds the patch and the hashes of the sources during 1e.
+- The machine slept for 5 h 16 min during 1e (lid closed); no run failed. Later batches run
+  with sleep blocked.

@@ -69,7 +69,9 @@ class FeedResult:
     """What ``feed`` made of one DBN on one log.
 
     ``ledger`` and ``edge_report`` are those of the final DBN on all the rows; ``checks``
-    is the number of decisions taken.
+    is the number of decisions taken. ``first_edge_report`` is the edge report of the DBN
+    as it came in, before any repair (decisions on the whole log with the edge check only):
+    it shows the missing edges that the final report no longer has.
     """
 
     dbn: DBN
@@ -78,6 +80,7 @@ class FeedResult:
     edge_report: EdgeReport | None
     open_ties: tuple[OpenTie, ...]
     checks: int
+    first_edge_report: EdgeReport | None = None
 
     def new_changes(self, before: UpdateState | None) -> int:
         """Number of edge changes made by this feed."""
@@ -121,6 +124,7 @@ def feed(
     whole = view_of(table, arrays, rows, columns)
     last = int(arrays["step"].max()) + 1 if len(arrays["step"]) else 0
     checks = 0
+    first_report: EdgeReport | None = None
     if settings.check_interval is None:
         # One decision on the whole log, repeated while it changes an edge. No DBN over
         # these variables can change more often than it has possible edges.
@@ -131,6 +135,8 @@ def feed(
                 if settings.edge_check
                 else None
             )
+            if checks == 0:
+                first_report = report
             done = decide(
                 ledger, report, dbn, settings, state=state, view=whole, tie_breaker=tie_breaker
             )
@@ -187,7 +193,7 @@ def feed(
         else None
     )
     state = confirm_picks(whole, dbn, state, settings)
-    return FeedResult(dbn, state, ledger, report, open_ties(ledger, settings), checks)
+    return FeedResult(dbn, state, ledger, report, open_ties(ledger, settings), checks, first_report)
 
 
 # ------------------------------------------------------------------ rounds
@@ -204,6 +210,8 @@ class CandidateRecord:
     open_ties: tuple[OpenTie, ...]
     rank: int
     ranked: Ranked
+    # The edge report before any repair in this round (see ``FeedResult``).
+    first_edge_report: EdgeReport | None = None
 
 
 @dataclass(frozen=True)
@@ -342,6 +350,7 @@ def run(
                         f.open_ties,
                         place[i][0],
                         place[i][1],
+                        f.first_edge_report,
                     )  # fmt: skip
                     for i, f in enumerate(fed)
                 )

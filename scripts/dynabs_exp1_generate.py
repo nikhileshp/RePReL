@@ -1,0 +1,226 @@
+"""Experiment 1: one generation of the LLM's starting DBNs of one domain (1b, 1c, 1d).
+
+There are three independent generations per domain (``--generation 0|1|2``); a run with
+seed s starts from generation s mod 3. Each generation has its own transcript folder, so
+its calls are new samples and not replays of another generation.
+
+The prompt text is that of ``Generate/prompts/exp1`` (the rules give the intrinsic subtask
+reward; see the README there).
+
+For every operator the same prompt is sent until three different DBNs have come back or
+six calls were made, whichever is first (``LLMGenerator``). Every call goes through
+``TranscriptReviser``: prompt and answer are stored, and a second run of this script
+replays them without calling the endpoint.
+
+The key is read from the environment variable named by ``--api-key-env``; only the name
+of that variable is stored, never the key.
+
+With ``--show`` nothing is called: the endpoint settings and every prompt are written to
+``<out>/starts/<domain>/prompts/`` and the script ends.
+
+Usage:
+    PYTHONHASHSEED=0 uv run python scripts/dynabs_exp1_generate.py --domain taxi --show
+    PYTHONHASHSEED=0 uv run python scripts/dynabs_exp1_generate.py --domain taxi \
+        --generation 0 --base-url URL --model NAME --api-key-env VARIABLE \
+        [--temperature 0.7] [--out results/dynabs/exp1]
+
+Writes ``<out>/starts/<domain>/g<g>/<operator>/candidate_<i>.json`` (the form ``load_dbn``
+reads), ``<out>/starts/<domain>/g<g>/generation.json`` (endpoint without key, calls,
+duplicates, unreadable answers, hashes of the prompts) and the transcripts under
+``<out>/transcripts/generate_<domain>_g<g>/<operator>/``.
+
+A generation is written once and never rewritten or deleted. When its ``generation.json``
+exists, the script checks that the endpoint and the prompts asked for are the stored ones
+(it stops if not) and ends without a call. A run that stopped half-way has no
+``generation.json``; running it again replays the stored calls and goes on from there.
+Exit code 1 when an operator got no readable DBN at all.
+"""
+
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import hashlib
+import json
+import os
+import sys
+from pathlib import Path
+from typing import Any
+
+from dynabs_problems import DOMAINS, EXP1_PROMPT_DIR, llm_problem, make_problem
+
+from reprel.dynabs.generate import LLMGenerator
+from reprel.dynabs.model import to_dict
+from reprel.dynabs.settings import Settings
+from reprel.logging.runlog import _git_hash, note, run_log, traced
+from reprel.verification.reviser import (
+    EndpointConfig,
+    EndpointReviser,
+    RecordedReviser,
+    Reviser,
+    TranscriptReviser,
+)
+
+# Candidates asked for per operator.
+K = 3
+# Independent generations per domain; a run with seed s uses generation s mod GENERATIONS.
+GENERATIONS = 3
+
+
+def sha256(text: str) -> str:
+    """Hash of a text, to notice later that a prompt or a file has changed."""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def start_folder(out: Path, domain: str, generation: int) -> Path:
+    """Folder of one generation's starting DBNs."""
+    return out / "starts" / domain / f"g{generation}"
+
+
+def endpoint_of(args: argparse.Namespace, temperature: float) -> EndpointConfig:
+    """The endpoint settings of the command line (the key's variable name, not the key)."""
+    return EndpointConfig(
+        base_url=args.base_url,
+        model=args.model,
+        api_key_env=args.api_key_env,
+        temperature=temperature,
+        max_tokens=args.max_tokens,
+    )
+
+
+@traced
+def show(domain: str, folder: Path, endpoint: EndpointConfig | None) -> None:
+    """Write every prompt of the domain, and the endpoint settings, without any call."""
+    problem = llm_problem(make_problem(domain))
+    generator = LLMGenerator(RecordedReviser([]), problem.node_sets(), problem.prompts())
+    prompts = folder / "prompts"
+    prompts.mkdir(parents=True, exist_ok=True)
+    for operator in problem.operators:
+        (prompts / f"{operator}.txt").write_text(generator.prompt(operator), encoding="utf-8")
+    described = dataclasses.asdict(endpoint) if endpoint else None
+    (prompts / "endpoint.json").write_text(json.dumps(described, indent=1))
+    note(f"wrote {len(problem.operators)} prompt(s) to {prompts}; no call was made")
+
+
+@traced
+def generate(
+    domain: str,
+    out: Path,
+    endpoint: EndpointConfig,
+    max_calls: int,
+    generation: int,
+    inner: Reviser | None = None,
+) -> tuple[Path, bool]:
+    """Sample one generation of starting DBNs of every operator and store them.
+
+    ``inner`` makes the calls; without it the endpoint is called (a test passes a scripted
+    reviser). Returns the path of ``generation.json`` and whether every operator got at
+    least one DBN.
+    """
+    if endpoint.temperature <= 0:
+        # At temperature 0 the generations (and the calls of one) would be the same sample.
+        raise ValueError("the sampling temperature must be above 0")
+    problem = llm_problem(make_problem(domain))
+    prompts = problem.prompts()
+    folder = start_folder(out, domain, generation)
+    record: dict[str, Any] = {
+        "domain": domain, "generation": generation, "git_hash": _git_hash(), "k": K,
+        "max_calls": max_calls, "endpoint": dataclasses.asdict(endpoint),
+        "prompt_dir": str(EXP1_PROMPT_DIR),
+        "python_hash_seed": os.environ.get("PYTHONHASHSEED"),
+        "rules_sha256": sha256(next(iter(prompts.values())).rules),
+        "prompt_sha256": {}, "operators": {},
+    }  # fmt: skip
+    # The prompts as they would be sent now, hashed before anything is called.
+    asking = LLMGenerator(RecordedReviser([]), problem.node_sets(), prompts)
+    record["prompt_sha256"] = {op: sha256(asking.prompt(op)) for op in problem.operators}
+    path = folder / "generation.json"
+    if path.exists():
+        # Written once: runs may have used it, and their records carry its hash.
+        stored = json.loads(path.read_text())
+        for name in ("endpoint", "rules_sha256", "prompt_sha256", "max_calls"):
+            if stored[name] != record[name]:
+                raise RuntimeError(
+                    f"{path} was written with another {name}; keep it and use another "
+                    "generation number or output folder"
+                )
+        note(f"{path} exists and matches; nothing was called or written")
+        return path, all(found["distinct"] for found in stored["operators"].values())
+    transcripts = out / "transcripts" / f"generate_{domain}_g{generation}"
+    for operator in problem.operators:
+        # Candidate files without the calls that gave them: stop before any new call.
+        orphans = list((folder / operator).glob("candidate_*.json"))
+        if orphans and not list((transcripts / operator).glob("call_*/response.txt")):
+            raise RuntimeError(
+                f"{folder / operator} holds candidate files but {transcripts / operator} "
+                "has no stored call; keep them and use another generation number"
+            )
+    complete = True
+    for operator in problem.operators:
+        # One transcript folder per generation and operator: a rerun finds the same call
+        # numbers, and another generation never replays these answers.
+        reviser = TranscriptReviser(
+            transcripts / operator,
+            inner if inner is not None else EndpointReviser(endpoint),
+        )
+        generator = LLMGenerator(reviser, problem.node_sets(), prompts, max_calls=max_calls)
+        found = generator.propose(operator, K)
+        texts = [json.dumps(to_dict(dbn), indent=1) for dbn in found]
+        (folder / operator).mkdir(parents=True, exist_ok=True)
+        stored = sorted((folder / operator).glob("candidate_*.json"))
+        if stored and [p.read_text() for p in stored] != texts:
+            # Never overwrite or delete starting DBNs that runs may already have used.
+            raise RuntimeError(
+                f"{folder / operator} already holds other candidate files; keep them and "
+                "use another generation number or output folder"
+            )
+        for i, text in enumerate(texts):
+            (folder / operator / f"candidate_{i}.json").write_text(text)
+        if not found:
+            complete = False
+            note(f"generation {generation}: no readable DBN for {operator}")
+        record["operators"][operator] = {
+            "distinct": len(found),
+            "calls": generator.calls[operator],
+            "llm_calls_with_retries": reviser.calls,
+            "replayed_from_disk": reviser.replayed,
+            "duplicates": [list(d) for d in generator.duplicates],
+            "unreadable": [list(f) for f in generator.failures],
+        }
+    path.write_text(json.dumps(record, indent=1))
+    return path, complete
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Parse the command line and run inside a run log."""
+    defaults = Settings()
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--domain", choices=DOMAINS, required=True)
+    parser.add_argument("--generation", type=int, choices=range(GENERATIONS), default=None)
+    # The URL is stored with the results: it must not carry a key (keys go in the variable).
+    parser.add_argument("--base-url", default="")
+    parser.add_argument("--model", default="")
+    parser.add_argument("--api-key-env", default=None)
+    parser.add_argument("--temperature", type=float, default=defaults.generate_temperature)
+    parser.add_argument("--max-tokens", type=int, default=2000)
+    parser.add_argument("--max-calls", type=int, default=defaults.max_generate_calls)
+    parser.add_argument("--show", action="store_true", help="write the prompts, call nothing")
+    parser.add_argument("--out", default="results/dynabs/exp1")
+    args = parser.parse_args(argv)
+    out = Path(args.out)
+    with run_log("dynabs_exp1_generate", out, sys.argv[1:] if argv is None else argv):
+        named = bool(args.base_url and args.model)
+        endpoint = endpoint_of(args, args.temperature) if named else None
+        if args.show:
+            show(args.domain, out / "starts" / args.domain, endpoint)
+            return 0
+        if endpoint is None or args.generation is None:
+            parser.error("--base-url, --model and --generation are needed for a real call")
+        path, complete = generate(args.domain, out, endpoint, args.max_calls, args.generation)
+        note(f"wrote {path}")
+        # An operator without any DBN is a result to report, and no run can start from it.
+        return 0 if complete else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

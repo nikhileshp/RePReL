@@ -6,6 +6,7 @@ the tests; they are set up here in the same way.
 
 from __future__ import annotations
 
+import dataclasses
 from pathlib import Path
 
 from reprel.agents.schedules import ConstantSchedule
@@ -22,6 +23,9 @@ STEPS = {"taxi": 100_000, "switches": 10_000, "grabber": 10_000}
 TOY_STEP_COST, TOY_ALPHA, TOY_GAMMA, TOY_EPSILON = -1.0, 0.1, 0.99, 0.3
 TOY_EVAL_EVERY, TOY_EVAL_EPISODES = 2_000, 20
 PROMPT_DIR = Path("Generate/prompts")
+# Prompt text of the LLM conditions of Experiment 1: copies in which the rules give the
+# intrinsic subtask reward, which is what the learner and its rows use (see the README there).
+EXP1_PROMPT_DIR = Path("Generate/prompts/exp1")
 
 
 def _toy(name: str) -> Problem:
@@ -54,6 +58,29 @@ def make_problem(domain: str, passengers: int = 1) -> Problem:
     if domain in ("switches", "grabber"):
         return _toy(domain)
     raise ValueError(f"unknown domain {domain!r}; known: {DOMAINS}")
+
+
+def llm_problem(problem: Problem) -> Problem:
+    """``problem`` with the prompt text of Experiment 1; nothing else differs.
+
+    Used by the scripts that call the LLM only, so that the file conditions and the
+    earlier experiments keep the prompt folder they always had.
+    """
+    return dataclasses.replace(problem, prompt_dir=EXP1_PROMPT_DIR)
+
+
+# Steps between evaluations where learning speed is measured (the LLM conditions of
+# Experiment 1, and Experiment 2). The toy domains keep their interval, which is shorter.
+DENSE_EVAL_EVERY = {"taxi": 5_000, "switches": TOY_EVAL_EVERY, "grabber": TOY_EVAL_EVERY}
+
+
+def dense_eval(problem: Problem) -> Problem:
+    """``problem`` evaluated every 5,000 steps (Taxi); nothing else differs.
+
+    An evaluation has its own random generator, does not learn and logs no row, so the
+    training run is the same whatever the interval.
+    """
+    return dataclasses.replace(problem, eval_every=DENSE_EVAL_EVERY[problem.name])
 
 
 def setting_name(domain: str, passengers: int) -> str:

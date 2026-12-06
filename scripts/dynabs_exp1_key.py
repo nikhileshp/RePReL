@@ -19,11 +19,17 @@ Usage (one setting per process; the 3-passenger Taxi key needs several GB):
         [--out results/dynabs/exp1]
 
 Writes ``<out>/keys/<setting>.json``.
+
+With ``--stored-p3`` nothing is enumerated: the 3-passenger Taxi key of ``pickup`` is
+taken from the stored key of the earlier experiment (``results/data_driven/e1/truth``),
+which holds the violating groups of one kept set. The file is marked ``partial``: it has
+no true parents, so edges cannot be marked against it.
 """
 
 from __future__ import annotations
 
 import argparse
+import ast
 import dataclasses
 import json
 import sys
@@ -79,7 +85,14 @@ def shares(table: ExactTable, kept: tuple[str, ...], violating: set[Any]) -> dic
     scope = table.in_scope
     states = np.unique(table.state[scope])
     hit = np.unique(table.state[scope & inside])
+    # Distinct (abstract state, action) among the in-scope entries: what a log of in-scope
+    # rows can show at most.
+    groups = {
+        (tuple(table.values[now][i] for i in positions), action)
+        for now, action in zip(table.now[scope].tolist(), table.action[scope].tolist(), strict=True)
+    }
     return {
+        "groups_in_scope": len(groups),
         "ground_states_in_scope": len(states),
         "ground_states_in_violating": len(hit),
         "share_of_ground_states": round(len(hit) / len(states), 5) if len(states) else None,
@@ -162,16 +175,77 @@ def operator_key(problem: Problem, operator: str, out: Path, setting: str) -> di
     }
 
 
+STORED_TRUTH = Path("results/data_driven/e1/truth/truth.json")
+# The kept set of the stored key, and the one of the file's DBN of ``pickup``. In scope
+# (the passenger waits) ``in(P,taxi)`` is always false, so the groups of the two sets are
+# the same groups, named with and without that constant third part.
+STORED_KEPT = ["at(taxi,Location)", "at(P,Location)", "in(P,taxi)"]
+PICKUP_KEPT = ["at(taxi,Location)", "at(P,Location)"]
+
+
+@traced
+def stored_p3_key(out: Path) -> Path:
+    """Write the partial 3-passenger key from the stored key (nothing is computed)."""
+    truth = json.loads(STORED_TRUTH.read_text())
+    problem = make_problem("taxi", 3)
+    settings = problem.executor
+    # The entry with the learner's reward, failure rule and reading of the precondition.
+    (entry,) = [
+        e for e in truth["exact"]
+        if e["passengers"] == 3 and e["reward"] == settings.subtask_reward
+        and e["failure"] == settings.fail_on_precondition_break and e["on_cell"] == "required"
+    ]  # fmt: skip
+    same_task = (truth["layout"], truth["terminal_reward"], truth["step_cost"]) == (
+        "eight", 11.0, settings.step_cost,
+    )  # fmt: skip
+    hand = entry["sets"]["hand (taxi.yaml)"]
+    if not same_task or hand["kept"] != STORED_KEPT:
+        raise ValueError(f"{STORED_TRUTH} is not the key of this task and kept set")
+    groups = []
+    for name in hand["violating_cells"]:
+        values, action = ast.literal_eval(name)
+        if values[2] != ():
+            raise ValueError(f"{name}: in(P,taxi) is not false, the two kept sets differ here")
+        groups.append(repr((values[:2], action)))
+    columns = list(problem.lifters(problem.node_sets())["pickup"].columns)
+    if len(set(groups)) != hand["violating"] or columns[:2] != PICKUP_KEPT:
+        raise ValueError(f"{STORED_TRUTH}: the violating pairs or the variables do not fit")
+    path = out / "keys" / "taxi_p3.json"
+    if path.exists() and not json.loads(path.read_text()).get("partial"):
+        raise ValueError(f"{path} holds a full simulator check; it is not replaced")
+    record = {
+        "setting": "taxi_p3", "partial": True, "git_hash": _git_hash(),
+        "source": str(STORED_TRUTH), "source_git_hash": truth["git_hash"],
+        "operators": {"pickup": {
+            "partial": True, "variables": columns, "true_parents": None,
+            "file_edges_needed": None, "entries": entry["entries"],
+            "kept_sets": [{
+                "kept": PICKUP_KEPT, "groups": hand["cells"], "violating": hand["violating"],
+                "violating_groups": sorted(groups), "groups_in_scope": hand["cells"],
+                "ground_states_in_scope": entry["pairs_in_scope"],
+                "ground_states_in_violating": None, "share_of_ground_states": None,
+            }],
+        }},
+    }  # fmt: skip
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(record, indent=1))
+    return path
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parse the command line and run inside a run log."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--domain", choices=DOMAINS, required=True)
+    parser.add_argument("--domain", choices=DOMAINS, default="taxi")
+    parser.add_argument("--stored-p3", action="store_true", help="partial key from the store")
     parser.add_argument("--passengers", type=int, default=1)
     parser.add_argument("--out", default="results/dynabs/exp1")
     args = parser.parse_args(argv)
     out = Path(args.out)
     setting = setting_name(args.domain, args.passengers)
     with run_log("dynabs_exp1_key", out, sys.argv[1:] if argv is None else argv):
+        if args.stored_p3:
+            note(f"wrote {stored_p3_key(out)}")
+            return 0
         problem = make_problem(args.domain, args.passengers)
         began = time.monotonic()
         operators = {op: operator_key(problem, op, out, setting) for op in problem.operators}

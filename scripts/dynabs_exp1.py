@@ -7,14 +7,15 @@ A run is one domain setting, one seed and one condition:
   otherwise as 1a.
 
 - ``1b``: the LLM's starting DBNs (up to three per operator, sampled beforehand by
-  ``scripts/dynabs_exp1_generate.py``), ties wait, no removal. At the end the two
+  ``scripts/dynabs_exp1_generate.py``; a run with seed s uses generation s mod 3), ties
+  wait, no removal. At the end the two
   best-placed candidates are each trained on their own and ranked again on their own logs;
 - ``1c``: as 1b, and the LLM is asked to pick among tied variables (temperature 0);
 - ``1d``: as 1b with removal of unsupported edges on.
 
 This script makes LLM calls in condition 1c only (the tie-break), every one through
 ``TranscriptReviser`` under ``<out>/transcripts/<run>/``. The endpoint is the one the
-starting DBNs came from (``<out>/starts/<domain>/generation.json``); the key is read
+starting DBNs came from (``<out>/starts/<domain>/g<g>/generation.json``); the key is read
 from the environment variable named there and is never stored.
 
 Settings of every run: support one, pair-level rule, edge check on. Every round's rows are
@@ -26,7 +27,9 @@ Nothing here uses an answer key: that is ``scripts/dynabs_exp1_analyse.py``.
 Usage, one run per process:
     PYTHONHASHSEED=0 uv run python scripts/dynabs_exp1.py --domain taxi --passengers 1 \
         --seed 3000 --condition 1a [--drop "pickup|at(P,Location)|reward"] \
-        [--out results/dynabs/exp1]
+        [--out results/dynabs/exp1] [--overwrite]
+
+A run whose record already exists is refused unless ``--overwrite`` is given.
 
 Writes ``<out>/runs/<run>.json`` and ``<out>/raw/<run>/round_<r>_<operator>.npz|.pkl``
 (not in git). The run log goes to ``<out>/logs``.
@@ -36,6 +39,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import hashlib
 import json
 import os
 import sys
@@ -43,7 +47,14 @@ import time
 from pathlib import Path
 from typing import Any
 
-from dynabs_problems import DOMAINS, STEPS, make_problem, setting_name
+from dynabs_problems import (
+    DOMAINS,
+    STEPS,
+    dense_eval,
+    llm_problem,
+    make_problem,
+    setting_name,
+)
 
 from reprel.abstraction.dbn import DBN, load_dbn
 from reprel.data_driven.stored import save_rows
@@ -67,7 +78,12 @@ from reprel.dynabs.unroll import unroll
 from reprel.dynabs.update import UpdateState
 from reprel.execution.results import TrainingPoint
 from reprel.logging.runlog import _git_hash, note, run_log, traced
-from reprel.verification.reviser import EndpointConfig, EndpointReviser, TranscriptReviser
+from reprel.verification.reviser import (
+    EndpointConfig,
+    EndpointReviser,
+    Reviser,
+    TranscriptReviser,
+)
 
 # Tie-break and removal per condition.
 CONDITIONS: dict[str, dict[str, Any]] = {
@@ -79,6 +95,22 @@ CONDITIONS: dict[str, dict[str, Any]] = {
 }
 # The conditions that start from the LLM's stored DBNs.
 FROM_LLM = ("1b", "1c", "1d")
+# Outcome of ranking the two best-placed candidates again on their own logs.
+HOLDS, LEVEL, FLIPS, ONE_CANDIDATE = "holds", "level", "flips", "one candidate"
+# Independent generations of starting DBNs per domain.
+GENERATIONS = 3
+
+
+def generation_of(seed: int) -> int:
+    """The generation of starting DBNs a seed uses: seed modulo three."""
+    return seed % GENERATIONS
+
+
+def sha256(text: str) -> str:
+    """Hash of a text, to notice that a stored file or prompt is not the one used before."""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
 # Seed element of the training run on the final abstraction (the rounds use 0, 1, ...).
 FINAL_RUN = 1000
 # Success rate of an evaluation from which a task counts as solved.
@@ -106,9 +138,31 @@ def run_name(domain: str, passengers: int, condition: str, seed: int, drop: str)
 
 
 @traced
-def llm_starting(problem: Problem, out: Path) -> dict[str, list[DBN]]:
-    """The LLM's stored starting DBNs per operator, in the order they were first given."""
-    folder = out / "starts" / problem.name
+def load_generation(problem: Problem, out: Path, generation: int) -> tuple[dict[str, Any], str]:
+    """The record of one stored generation and the hash of its file.
+
+    Read before a run starts, so that a generation that was never finished, or one written
+    with other rules than today's, stops the run at once and not after its training.
+    """
+    file = out / "starts" / problem.name / f"g{generation}" / "generation.json"
+    if not file.exists():
+        raise FileNotFoundError(
+            f"{file} is missing; run scripts/dynabs_exp1_generate.py --generation "
+            f"{generation} first"
+        )
+    text = file.read_text()
+    stored: dict[str, Any] = json.loads(text)
+    # The rules of Experiment 1 (intrinsic reward), the same text the generation saw.
+    rules = next(iter(llm_problem(problem).prompts().values())).rules
+    if sha256(rules) != stored["rules_sha256"]:
+        raise RuntimeError(f"the rules text has changed since {file} was written")
+    return stored, sha256(text)
+
+
+def llm_starting(problem: Problem, out: Path, generation: int) -> dict[str, list[DBN]]:
+    """One generation's stored starting DBNs per operator, in the order first given."""
+    load_generation(problem, out, generation)
+    folder = out / "starts" / problem.name / f"g{generation}"
     node_sets = problem.node_sets()
     found: dict[str, list[DBN]] = {}
     for operator in problem.operators:
@@ -116,19 +170,37 @@ def llm_starting(problem: Problem, out: Path) -> dict[str, list[DBN]]:
         if not files:
             raise FileNotFoundError(
                 f"no stored starting DBN for {operator} under {folder}; run "
-                "scripts/dynabs_exp1_generate.py first"
+                f"scripts/dynabs_exp1_generate.py --generation {generation} first"
             )
         found[operator] = [load_dbn(path, restrict(node_sets[operator])) for path in files]
     return found
 
 
-def tie_breaker_of(problem: Problem, out: Path, name: str, settings: Settings) -> LLMTieBreaker:
-    """The LLM tie-break of one run, on the endpoint the starting DBNs came from."""
-    stored = json.loads((out / "starts" / problem.name / "generation.json").read_text())
+def tie_breaker_of(
+    problem: Problem,
+    out: Path,
+    name: str,
+    settings: Settings,
+    generation: int,
+    inner: Reviser | None = None,
+) -> LLMTieBreaker:
+    """The LLM tie-break of one run, on the endpoint its starting DBNs came from.
+
+    ``inner`` makes the calls; without it the endpoint is called (a test passes a scripted
+    reviser).
+    """
+    stored, used = load_generation(problem, out, generation)
+    rules = next(iter(llm_problem(problem).prompts().values())).rules
     # Same endpoint and model; only the temperature differs (0 for a pick).
     endpoint = EndpointConfig(**{**stored["endpoint"], "temperature": settings.tie_temperature})
-    reviser = TranscriptReviser(out / "transcripts" / name, EndpointReviser(endpoint))
-    rules = next(iter(problem.prompts().values())).rules
+    folder = out / "transcripts" / name
+    # A transcript belongs to one generation file: replaying it after the starting DBNs
+    # were made anew would pair old answers with other questions.
+    mark = folder / "start.json"
+    if mark.exists() and json.loads(mark.read_text())["generation_sha256"] != used:
+        raise RuntimeError(f"{folder} was recorded with other starting DBNs; keep it and move on")
+    reviser = TranscriptReviser(folder, inner if inner is not None else EndpointReviser(endpoint))
+    mark.write_text(json.dumps({"generation": generation, "generation_sha256": used}))
     return LLMTieBreaker(reviser, rules=rules)
 
 
@@ -173,30 +245,39 @@ def retrain_top_two(
              "table_sizes": sizes, "determinism": hook.determinism.summary(),
              "own_log": {op: {"groups_by_status": ledgers[op][place].group_counts(support),
                               "open_or_unfixable": ledgers[op][place].open(support),
+                              "rows_in_scope": ledgers[op][place].rows,
                               "kept": list(ledgers[op][place].kept)}
                          for op in problem.operators}}
         )  # fmt: skip
-    holds: dict[str, dict[str, Any] | None] = {}
+    holds: dict[str, dict[str, Any]] = {}
     for op in problem.operators:
         if len(last.candidates[op]) < 2:
-            holds[op] = None  # one candidate only: nothing to rank
+            holds[op] = {"outcome": ONE_CANDIDATE}  # nothing to rank
             continue
-        again = rank(chosen[op], ledgers[op], support)
-        # The rule's three numbers per place; "holds" when place 0 is still first.
-        holds[op] = {"first_on_own_logs": again[0].index, "holds": again[0].index == 0,
-                     "numbers": [dataclasses.asdict(r) for r in again]}  # fmt: skip
-    return {"runs": runs, "ranking": holds}
+        again = {r.index: r for r in rank(chosen[op], ledgers[op], support)}
+        # The rule's three numbers of each place, taken on its own log. Three outcomes: the
+        # first place is still strictly ahead, the two are level on all three numbers, or
+        # the order has turned round. (Kept variables and edges do not depend on the log.)
+        numbers = [(again[i].unresolved, again[i].kept, again[i].edges) for i in (0, 1)]
+        outcome = HOLDS if numbers[0] < numbers[1] else LEVEL if numbers[0] == numbers[1] else FLIPS
+        holds[op] = {"outcome": outcome, "numbers_open_kept_edges": numbers}
+    # On the shared log each candidate was first repaired by the loop; on its own log here
+    # the model test is run as it is, with no repair. The two are not the same measure.
+    return {"runs": runs, "ranking": holds, "repair_on_own_logs": False}
 
 
 @traced
-def starting(problem: Problem, drop: str, condition: str, out: Path) -> dict[str, list[DBN]]:
+def starting(
+    problem: Problem, drop: str, condition: str, out: Path, seed: int
+) -> dict[str, list[DBN]]:
     """The starting DBNs per operator.
 
     The file's DBN (with ``drop`` one edge of one operator is taken away), or in the LLM
-    conditions the stored DBNs of ``scripts/dynabs_exp1_generate.py``.
+    conditions the stored DBNs of ``scripts/dynabs_exp1_generate.py`` (the generation of
+    ``seed``).
     """
     if condition in FROM_LLM:
-        return llm_starting(problem, out)
+        return llm_starting(problem, out, generation_of(seed))
     assert problem.dbn_dir is not None
     generator = FileGenerator(problem.dbn_dir, problem.node_sets())
     found = {op: generator.propose(op) for op in problem.operators}
@@ -269,6 +350,8 @@ def state_of(state: UpdateState) -> dict[str, Any]:
     """The edge changes of one candidate, with counts per basis and the LLM picks."""
     return {
         "changes": [dataclasses.asdict(c) for c in state.changes],
+        # Every tie seen so far, also one that a later edge has met.
+        "ties_seen": [dataclasses.asdict(t) for t in state.ties],
         "counts_per_basis": state.counts(),
         "picks": [dataclasses.asdict(p) for p in state.picks],
         "unconfirmed_picks": [dataclasses.asdict(p) for p in state.unconfirmed()],
@@ -290,6 +373,8 @@ def round_of(record: RoundRecord, support: int) -> dict[str, Any]:
                 {"index": c.index, "before": c.before, "after": c.after, "changes": c.changes,
                  "rank": c.rank, "ranked": dataclasses.asdict(c.ranked),
                  "ledger": ledger_of(c.ledger, support), "edge_report": report_of(c.edge_report),
+                 # Before any repair in this round: what the starting DBN was missing.
+                 "first_edge_report": report_of(c.first_edge_report),
                  "open_ties": [dataclasses.asdict(t) for t in c.open_ties]}
                 for c in found
             ]
@@ -332,9 +417,20 @@ def one_run(
     settings = settings_of(domain, condition)
     raw = out / "raw" / name
     began = time.monotonic()
-    breaker = tie_breaker_of(problem, out, name, settings) if condition == "1c" else None
+    from_llm = condition in FROM_LLM
+    if from_llm:
+        # Learning speed is measured in these conditions: evaluate every 5,000 steps.
+        problem = dense_eval(problem)
+    generation = generation_of(seed) if from_llm else None
+    # Hash of the generation file as it is before the run (None in the file conditions).
+    used = load_generation(problem, out, generation)[1] if generation is not None else None
+    breaker = None
+    if condition == "1c":
+        assert generation is not None
+        breaker = tie_breaker_of(problem, out, name, settings, generation)
+    starts = starting(problem, drop, condition, out, seed)
     result: RunResult = run(
-        problem, starting(problem, drop, condition, out), settings, seed, tie_breaker=breaker,
+        problem, starts, settings, seed, tie_breaker=breaker,
         on_round=(lambda r, hook: store(raw, f"round_{r}", hook)) if rows else None,
     )  # fmt: skip
     loop_seconds = round(time.monotonic() - began, 1)
@@ -357,7 +453,7 @@ def one_run(
         "run": name, "domain": domain, "passengers": passengers if domain == "taxi" else None,
         "seed": seed, "condition": condition, "dropped_edge": drop or None,
         "git_hash": _git_hash(), "python_hash_seed": os.environ.get("PYTHONHASHSEED"),
-        "settings": dataclasses.asdict(settings),
+        "settings": dataclasses.asdict(settings), "eval_every": problem.eval_every,
         "stop": result.stop, "detail": result.detail, "loop_seconds": loop_seconds,
         "rounds": [round_of(r, support) for r in result.rounds],
         "candidates": {
@@ -378,6 +474,11 @@ def one_run(
         },
         "tie_breaker": asked,
         "top_two_retrained": retrained,
+        # The LLM conditions only (None otherwise): which stored starting DBNs were used.
+        "generation": generation,
+        "generation_sha256": used,
+        "starting": {op: [to_dict(d) for d in found] for op, found in starts.items()}
+        if from_llm else None,
     }  # fmt: skip
     path = out / "runs" / f"{name}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -395,10 +496,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--drop", default="", help='"operator|parent|target" (condition 1e)')
     parser.add_argument("--out", default="results/dynabs/exp1")
     parser.add_argument("--no-rows", action="store_true", help="do not store the rows")
+    parser.add_argument("--overwrite", action="store_true", help="replace an existing record")
     args = parser.parse_args(argv)
     if (args.condition == "1e") != bool(args.drop):
         parser.error("--drop goes with condition 1e, and only with it")
     out = Path(args.out)
+    name = run_name(args.domain, args.passengers, args.condition, args.seed, args.drop)
+    if (out / "runs" / f"{name}.json").exists() and not args.overwrite:
+        parser.error(f"the record of {name} exists; pass --overwrite to replace it")
     with run_log("dynabs_exp1", out, sys.argv[1:] if argv is None else argv):
         path = one_run(
             args.domain,
