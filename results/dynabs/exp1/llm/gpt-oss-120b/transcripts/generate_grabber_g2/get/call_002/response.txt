@@ -1,0 +1,55 @@
+**EDGES**
+Now at(hand,Pos) -> Next at(hand,Pos)  
+Now at(hand,Pos) -> Next at(X,Pos)  
+Now at(hand,Pos) -> Next held(X)  
+Now at(hand,Pos) -> Next terminated  
+Now at(hand,Pos) -> Next reward  
+
+Now at(m1,Pos) -> Next at(m1,Pos)  
+
+Now at(X,Pos) -> Next at(X,Pos)  
+Now at(X,Pos) -> Next held(X)  
+Now at(X,Pos) -> Next terminated  
+Now at(X,Pos) -> Next reward  
+
+Now held(X) -> Next held(X)  
+Now held(X) -> Next at(X,Pos)  
+Now held(X) -> Next terminated  
+Now held(X) -> Next reward  
+
+Now action -> Next at(hand,Pos)  
+Now action -> Next at(X,Pos)  
+Now action -> Next held(X)  
+Now action -> Next stored(X)  
+Now action -> Next reward  
+Now action -> Next terminated  
+
+Now stored(X) -> Next stored(X)  
+
+**RATIONALES**
+Now at(hand,Pos) -> Next at(hand,Pos): the hand’s current position together with the chosen action determines where the hand will be in the next step.  
+Now at(hand,Pos) -> Next at(X,Pos): if the action is grab, the hand’s position decides whether X is removed from its location.  
+Now at(hand,Pos) -> Next held(X): a grab succeeds (making X held) only when the hand is on X’s position.  
+Now at(hand,Pos) -> Next terminated: the operator finishes when a grab makes X held, which depends on the hand’s location.  
+Now at(hand,Pos) -> Next reward: the completion bonus (or failure penalty) is awarded on the step that grabs X, which requires the hand to be at X’s position.  
+
+Now at(m1,Pos) -> Next at(m1,Pos): the marker never moves, so its next value copies the current one.  
+
+Now at(X,Pos) -> Next at(X,Pos): a grab action can delete X’s location, so the current position of X influences whether it remains on a position next step.  
+Now at(X,Pos) -> Next held(X): X becomes held only if it currently lies on the hand’s position when a grab is executed.  
+Now at(X,Pos) -> Next terminated: the operator fails if X ceases to lie on any position without becoming held, which depends on X’s current location.  
+Now at(X,Pos) -> Next reward: a failure penalty is given when X disappears from the line, which is determined by its present position.  
+
+Now held(X) -> Next held(X): if X is already held, it stays held unless a release action occurs.  
+Now held(X) -> Next at(X,Pos): when X is held it no longer has a location, so the held flag directly determines that the next at‑predicate is undefined.  
+Now held(X) -> Next terminated: the operator completes as soon as X becomes held, so the held flag directly triggers termination.  
+Now held(X) -> Next reward: the completion bonus is awarded on the step that makes X held, so the held status directly affects the reward.  
+
+Now action -> Next at(hand,Pos): left/right actions move the hand, while grab/release leave it unchanged, so the chosen action directly determines the next hand position.  
+Now action -> Next at(X,Pos): a grab action can remove X from its position, so the action choice directly influences X’s next location.  
+Now action -> Next held(X): only a grab action can set held(X) to true, so the action directly affects the held status.  
+Now action -> Next stored(X): a release action at the bin stores the held item, so the action directly determines whether X becomes stored.  
+Now action -> Next reward: the step‑cost is constant, but the operator’s bonus or penalty is applied on the action that completes or fails, making the reward depend on the action.  
+Now action -> Next terminated: completion or failure occurs on the specific action (grab that succeeds or fails), so the action directly decides termination.  
+
+Now stored(X) -> Next stored(X): once an item is stored it remains stored, so the current stored flag copies to the next step.

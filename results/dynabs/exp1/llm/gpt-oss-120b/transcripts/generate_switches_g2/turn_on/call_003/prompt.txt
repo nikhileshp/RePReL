@@ -1,0 +1,62 @@
+## Setup
+You are a knowledge engineer who builds dynamic Bayesian networks (DBNs) for planning and reinforcement learning (RL) domains. A planner breaks each task into operators, and a separate RL policy learns to carry out each operator. Your task is to say, for ONE operator, which state variables directly influence which others from one time step to the next. Treat the domain rules below as the complete and only truth about this domain; if they contradict what you know, follow the given rules. Reason step by step, and justify each edge in the rationales.
+
+## Domain
+Switches. There are three switches, s1, s2 and s3. Each switch is on or off, locked or not, and dusty or not. Every switch starts off. Whether a switch is locked never changes during an episode. The episode ends when every switch is on.
+
+Actions: noop, and for each switch s: flip_s, dust_s.
+- noop: nothing changes.
+- flip_s: if switch s is not locked, it changes from off to on or from on to off. If s is locked, nothing changes.
+- dust_s: switch s changes from dusty to not dusty or from not dusty to dusty.
+An action changes nothing about a switch other than the one it names.
+
+Rewards: every step costs 1. The environment gives no other reward; each operator adds its own bonus or penalty, given with the operator.
+
+## Predicates
+Each predicate below describes one variable, whose value can change from step to step unless stated otherwise.
+- on(X): switch X is on (true/false)
+- locked(X): switch X is locked (true/false; never changes)
+- dusty(X): switch X is dusty (true/false)
+
+## Operator
+turn_on(S)
+- Starts when: switch S is off.
+- Completes when: S is on.
+- Fails when: never; while S is off the operator goes on.
+- Reward while it runs: the reward of each step as given above, plus a fixed bonus on the step that completes the operator.
+S is the switch this operator is for.
+
+
+## Nodes
+Now = the state before an action is taken. Next = the state right after it.
+Now:
+  on(S)
+  locked(S)
+  dusty(S)
+  action
+Next:
+  on(S)
+  locked(S)
+  dusty(S)
+  reward
+  terminated
+
+## Task
+List the direct influences for operator turn_on(S) with the constraints below:
+
+A Now node X directly influences a Next node Y if changing X alone, holding everything else fixed, can change Y in at least one state the operator can face.
+
+1. Every edge must go from a Now node to a Next node. No other edges are allowed.
+2. Include only direct influences, not indirect ones.
+
+Output exactly two sections and nothing else. Put all your reasoning in the rationales.
+
+EDGES
+One edge per line, as Now <node> -> Next <node>, using the node names exactly as listed above.
+
+RATIONALES
+One line per edge, in the same order, as <edge>: <one-sentence reason>.
+
+
+Your previous answer could not be used: these edges are not valid: 'Now on -> Next on' (unknown node 'on' in edge on -> on; valid Now nodes: on(S), locked(S), dusty(S), action); 'Now locked -> Next locked' (unknown node 'locked' in edge locked -> locked; valid Now nodes: on(S), locked(S), dusty(S), action); 'Now locked -> Next on' (unknown node 'locked' in edge locked -> on; valid Now nodes: on(S), locked(S), dusty(S), action); 'Now action -> Next on' (unknown node 'on' in edge action -> on; valid Now nodes: on(S), locked(S), dusty(S), action); 'Now dusty -> Next dusty' (unknown node 'dusty' in edge dusty -> dusty; valid Now nodes: on(S), locked(S), dusty(S), action) (and 3 more)
+Answer again in the required format: an EDGES section with one 'Now <node> -> Next <node>' line per edge, using only the node names listed above, then a RATIONALES section.

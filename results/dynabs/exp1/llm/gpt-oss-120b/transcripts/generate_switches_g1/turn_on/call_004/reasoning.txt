@@ -1,0 +1,115 @@
+We need to list direct influences for operator turn_on(S). Variables: Now on(S), locked(S), dusty(S), action. Next nodes: on(S), locked(S), dusty(S), reward, terminated.
+
+We must consider operator turn_on(S) which is an operator that runs until switch S is on. The operator likely corresponds to selecting action flip_S repeatedly? Actually operator turn_on(S) likely uses the primitive actions flip_S, dust_S, noop. The operator runs until S is on, starting when off. While running, each step we can take actions (maybe the policy). But we need to consider influences: which Now variables affect which Next variables after one step of the operator.
+
+We need to think about DBN for a single operator step: At time t (Now), we have state variables and an action chosen (by the operator's policy). The Next variables are after that action.
+
+We need to decide influences:
+
+- Now action influences Next on(S) because flip_S changes on/off depending on locked. Also dust_S changes dusty.
+
+- Now on(S) influences Next on(S) perhaps indirectly? If action is noop, then on(S) stays same. Changing now on(S) alone while holding action same (noop) leads to same next on(S) (i.e., same as now). So does now on(S) directly influence next on(S)? The definition: X directly influences Y if changing X alone can change Y in at least one state the operator can face. If we change now on(S) while action fixed (say noop) then next on(S) = now on(S) (since noop does nothing). So Y changes because X changed (they are equal). That counts as direct influence? Typically DBNs include self-loops because variable persists. So yes, now on(S) directly influences next on(S) because without change action, the next value equals the now value. Changing now changes next.
+
+Similarly, now dusty(S) influences next dusty(S) via persistence unless dust action changes it. So yes.
+
+Now locked(S) never changes; but does it influence next locked(S)? Since locked never changes, next locked(S) = now locked(S). Changing now locked(S) alone would change next locked(S). However locked never changes during episode, but it's a state variable that is fixed. The operator can face states where locked is true or false (some switches may be locked). So now locked influences next locked (self-loop). So include edge.
+
+Now action influences next on(S), dusty(S), reward, terminated. Also maybe locked(S) influences next on(S) because flip action outcome depends on locked. However action is already considered; but locked also matters: if action is flip_S and locked is true, on doesn't change. So now locked influences next on(S) given same action. So there is a direct influence from now locked to next on. Similarly, now locked influences terminated? Terminated is true when operator completes, i.e., when S is on. That depends on on(S) after action, which depends on locked. So indirectly via on. But direct influence definition: if changing locked alone (action same) can change terminated. If locked changes from false to true, and action is flip_S, then next on may differ, leading to terminated difference. So locked directly influences terminated as well (since it can affect termination condition). However we must be careful: definition of direct influence is about "changing X alone, holding everything else fixed, can change Y". If we change locked from false to true while action = flip_S, then next on may change, and thus terminated may change (if on becomes true). So yes, locked directly influences terminated.
+
+Now dusty does not affect on or termination, but action dust_S changes dusty. So dusty influences next dusty (self-loop) and maybe reward? Reward each step is -1 plus maybe bonus on completion. The reward depends on termination (bonus) but not on dusty directly. So dusty does not directly influence reward.
+
+Now action influences reward (step cost -1 plus possible bonus). So action influences reward.
+
+Now action influences terminated? The operator terminates when S is on. Whether the operator terminates depends on the result of the action (on). Action indirectly influences termination via on. Changing action alone (e.g., flip vs noop) can change termination (if flip turns on). So action directly influences terminated (since changing action alone can change termination). So include edge.
+
+Now action influences next locked? No, locked never changes.
+
+Now action influences next on (as described). Also action influences next dusty.
+
+Now now on influences terminated? Since termination condition is S is on after action. If now on is true before action, operator would have already completed? Actually operator starts when off, so initial condition is off. But after first step, if on is true, operator would have terminated previously. However in DBN step while operator runs, now on could be true only if operator just completed? The operator may still be considered running until termination detection after step. The rule: terminated is a Next node indicating if operator completes at this step. So now on can influence terminated because if now on is true (i.e., already on before action), then operator would have already completed before this step? But the operator would not be running. However the definition of operator turn_on(S) says starts when off, completes when on. So if now on is true, operator wouldn't be active. So maybe the operator never faces a state where now on is true. But the definition of direct influence is "in at least one state the operator can face". Since operator only faces states where now on is false (off), then now on cannot influence anything because it's always false. However we might still consider that the operator could be in a state where now on is true due to earlier steps? Not possible because it would have terminated. So we might exclude edges from now on to terminated because operator never sees on true. But direct influence definition: if there exists a state the operator can face where changing X alone changes Y. Since now on is always false, we cannot change it to true while holding others fixed because that would be a state the operator cannot face. So we cannot claim influence. However we could still consider influence on next on (self-loop) because even if now on is always false, the edge exists conceptually? The operator can face off; if we change now on to true (which cannot happen), then next on would be true. But that's not a reachable state. The definition restricts to states the operator can face. So we must consider reachable states under operator's preconditions. Since operator only runs when now on is false. So reachable now on is false. Changing now on from false to true would be a state the operator cannot face. So not count. Thus we should not include edges from now on to any Next nodes? But self-loop edges are usually included regardless. The spec says "changing X alone, holding everything else fixed, can change Y in at least one state the operator can face." If X cannot vary (e.g., locked never changes, but can be true or false across episodes), that's fine because operator can face both locked true and false depending on initial environment. So for locked, reachable both values. For on, operator only sees off. So cannot vary. Therefore no direct influence from now on to any Next nodes (since on is constant false). However there is still action flip_S could change on regardless of now on. So on may not be needed.
+
+Thus edges:
+
+Now locked -> Next on (because locked determines whether flip works)
+Now locked -> Next terminated (because determines if on becomes true)
+Now locked -> Next locked (self-loop)
+Now dusty -> Next dusty (self-loop)
+Now action -> Next on
+Now action -> Next dusty
+Now action -> Next reward
+Now action -> Next terminated
+Now locked? also influences reward? reward is -1 per step, independent of lock. So no.
+
+Now action influences terminated as said.
+
+Now now on maybe influences terminated? Not reachable, so exclude.
+
+Now now locked influences reward? No.
+
+Now now dusty influences terminated? No.
+
+Now now locked influences next dusty? No.
+
+Now now dusty influences next on? No.
+
+Now now locked influences next locked (self-loop) yes.
+
+Now now dusty influences next locked? No.
+
+Now now action influences next locked? No.
+
+Also now locked influences next on via action? Already accounted.
+
+Do we need edge from now locked to next locked? yes.
+
+Now action influences next on: yes.
+
+Now action influences next dusty: yes.
+
+Now action influences next reward: yes.
+
+Now action influences next terminated: yes.
+
+Now locked influences next on: yes.
+
+Now locked influences next terminated: yes.
+
+Now locked influences next locked: yes.
+
+Now dusty influences next dusty: yes.
+
+Do we also need edge from now on to next on? Not reachable, exclude.
+
+Now on influences terminated? Not reachable.
+
+Now on influences reward? reward independent.
+
+Now on influences next locked? No.
+
+Now on influences next dusty? No.
+
+Thus list edges.
+
+Edge list order: maybe as we enumerated.
+
+Now locked -> Next on
+Now locked -> Next terminated
+Now locked -> Next locked
+Now dusty -> Next dusty
+Now action -> Next on
+Now action -> Next dusty
+Now action -> Next reward
+Now action -> Next terminated
+
+Check if any missing: Could now locked influence next dusty? No.
+
+Now action -> Next locked? No.
+
+Now locked -> Next reward? No.
+
+Now dusty -> Next terminated? No.
+
+Ok.
+
+Now produce output sections.
+

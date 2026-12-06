@@ -1,0 +1,45 @@
+EDGES
+Now at(taxi,Location) -> Next at(taxi,Location)
+Now at(taxi,Location) -> Next at(P,Location)
+Now at(P,Location) -> Next at(P,Location)
+Now in(P,taxi) -> Next at(P,Location)
+Now action -> Next at(P,Location)
+Now at(taxi,Location) -> Next in(P,taxi)
+Now at(P,Location) -> Next in(P,taxi)
+Now in(P,taxi) -> Next in(P,taxi)
+Now action -> Next in(P,taxi)
+Now dest(P,Location) -> Next dest(P,Location)
+Now delivered(P) -> Next delivered(P)
+Now at(taxi,Location) -> Next reward
+Now at(P,Location) -> Next reward
+Now in(P,taxi) -> Next reward
+Now delivered(P) -> Next reward
+Now action -> Next reward
+Now at(taxi,Location) -> Next terminated
+Now at(P,Location) -> Next terminated
+Now in(P,taxi) -> Next terminated
+Now delivered(P) -> Next terminated
+Now action -> Next terminated
+
+RATIONALES
+Now at(taxi,Location) -> Next at(taxi,Location): the taxi’s location persists unchanged during a pickup action.  
+Now at(taxi,Location) -> Next at(P,Location): if the taxi moves onto the passenger’s cell, the passenger can be removed from the cell after a successful pickup.  
+Now at(P,Location) -> Next at(P,Location): the passenger’s current cell determines whether they remain there or disappear when picked up.  
+Now in(P,taxi) -> Next at(P,Location): a passenger already in the taxi cannot be on any cell, so this variable decides the next “at” status.  
+Now action -> Next at(P,Location): only the pickup action can cause the passenger to leave the cell.  
+Now at(taxi,Location) -> Next in(P,taxi): the passenger is taken into the taxi only when the taxi is on the same cell.  
+Now at(P,Location) -> Next in(P,taxi): the passenger must be on the taxi’s cell to be loaded, so their location influences the “in” status.  
+Now in(P,taxi) -> Next in(P,taxi): if the passenger is already in the taxi, they stay in; otherwise they may become in after a successful pickup.  
+Now action -> Next in(P,taxi): the pickup action is what can set the passenger’s “in” flag to true.  
+Now dest(P,Location) -> Next dest(P,Location): the destination never changes, so it copies from the current state.  
+Now delivered(P) -> Next delivered(P): delivery status is unchanged by a pickup, so it carries over directly.  
+Now at(taxi,Location) -> Next reward: the reward includes a bonus/penalty that depends on whether the taxi is at the passenger’s location.  
+Now at(P,Location) -> Next reward: the passenger’s location determines if the pickup succeeds and thus whether the bonus or penalty is applied.  
+Now in(P,taxi) -> Next reward: being already in the taxi prevents a successful pickup, affecting the reward amount.  
+Now delivered(P) -> Next reward: a delivered passenger cannot be picked up, so the reward is just the step cost.  
+Now action -> Next reward: the step cost is always incurred and the bonus/penalty is only added on the pickup action.  
+Now at(taxi,Location) -> Next terminated: the operator terminates when the taxi is on the passenger’s cell and pickup succeeds.  
+Now at(P,Location) -> Next terminated: the passenger’s location must match the taxi’s for termination upon success.  
+Now in(P,taxi) -> Next terminated: if the passenger is already in the taxi, the operator has already completed.  
+Now delivered(P) -> Next terminated: a delivered passenger makes the pickup operator finish immediately (cannot succeed).  
+Now action -> Next terminated: only the pickup action can cause the operator to finish (either success or failure).

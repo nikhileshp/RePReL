@@ -1,0 +1,37 @@
+EDGES
+Now at(hand,Pos) -> Next at(hand,Pos)
+Now action -> Next at(hand,Pos)
+Now at(hand,Pos) -> Next held(X)
+Now at(X,Pos) -> Next held(X)
+Now action -> Next held(X)
+Now held(X) -> Next held(X)
+Now at(X,Pos) -> Next at(X,Pos)
+Now held(X) -> Next at(X,Pos)
+Now action -> Next at(X,Pos)
+Now action -> Next reward
+Now at(hand,Pos) -> Next reward
+Now at(X,Pos) -> Next reward
+Now held(X) -> Next reward
+Now action -> Next terminated
+Now at(hand,Pos) -> Next terminated
+Now at(X,Pos) -> Next terminated
+Now held(X) -> Next terminated
+
+RATIONALES
+Now at(hand,Pos) -> Next at(hand,Pos): the hand’s current position determines where it can end up after the action (it may stay or move).  
+Now action -> Next at(hand,Pos): left/right actions move the hand, changing its position in the next state.  
+Now at(hand,Pos) -> Next held(X): if the action is grab, whether the hand is on X’s position decides if the grab succeeds and X becomes held.  
+Now at(X,Pos) -> Next held(X): a grab succeeds only when the hand’s position matches X’s position, so X’s location influences holding.  
+Now action -> Next held(X): the grab action can set held(X) to true; other actions leave it unchanged.  
+Now held(X) -> Next held(X): if the hand is already holding X, the next state will still reflect that fact (no action changes it).  
+Now at(X,Pos) -> Next at(X,Pos): when no grab occurs, X’s position is carried over unchanged.  
+Now held(X) -> Next at(X,Pos): once X is held, it no longer lies on any position, so the at‑predicate becomes undefined in the next state.  
+Now action -> Next at(X,Pos): a successful grab removes X from its position, altering the at‑predicate.  
+Now action -> Next reward: the step cost is always 1, and a bonus or penalty is added on the step that completes or fails the operator, which depends on the taken action.  
+Now at(hand,Pos) -> Next reward: the hand’s position together with the action determines whether the operator finishes this step (granting bonus/penalty).  
+Now at(X,Pos) -> Next reward: if the hand is at X’s position a grab can finish the operator, affecting the reward.  
+Now held(X) -> Next reward: when X is already held the operator is terminating, changing the reward on that step.  
+Now action -> Next terminated: the operator ends on a grab that succeeds (completion) or on a grab that fails (failure); thus the action decides termination.  
+Now at(hand,Pos) -> Next terminated: termination on a grab requires the hand to be on X’s position, so hand location influences termination.  
+Now at(X,Pos) -> Next terminated: if X is not on any position (e.g., already stored) the operator fails, so X’s location influences termination.  
+Now held(X) -> Next terminated: once X is held the operator is considered completed, so holding status directly determines termination.

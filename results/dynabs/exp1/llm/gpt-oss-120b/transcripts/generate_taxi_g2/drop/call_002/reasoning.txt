@@ -1,0 +1,75 @@
+We need to list direct influences for operator drop(P). Variables: Now nodes: at(taxi,Location), at(P,Location), in(P,taxi), dest(P,Location), delivered(P), action (the action being taken? For operator drop(P), action is drop). Next nodes: at(taxi,Location), at(P,Location), in(P,taxi), dest(P,Location), delivered(P), reward, terminated.
+
+We must consider which Now variables can directly affect each Next variable when the operator runs.
+
+Operator drop(P): starts when passenger P is in taxi (in(P,taxi) true). Completes when P delivered (delivered(P) becomes true) if taxi is on passenger's destination. So the effect of action is: if at(taxi,Location) equals dest(P,Location) and in(P,taxi) true, then on this step, delivered(P) becomes true, in(P,taxi) becomes false, and at(P,Location) maybe becomes dest location? Actually description: "if a passenger is in the taxi and the taxi is on that passenger's destination, the passenger gets out there and is delivered." It says delivered(P) true. Also passenger is no longer in taxi, and is delivered there. The predicate at(P,Location) is defined as "passenger X is on cell Location, waiting there or delivered there (no value while X is in the taxi)". So after drop, passenger is delivered, and at(P,Location) becomes the destination location. So Next at(P,Location) should be dest location (if drop succeeded). If drop fails (taxi not at destination), then nothing changes: delivered remains false, in remains true, at(P,Location) unchanged (no value? Actually when passenger is in taxi, at(P,Location) has no value. So maybe we treat it as undefined; but we can say it stays undefined). So influences.
+
+Also reward: each step costs 0.1 plus maybe a bonus on completion. So reward depends on whether operator completes (i.e., whether delivered becomes true). That depends on Now at(taxi,Location), dest(P,Location), and in(P,taxi) (must be true; but precondition ensures it's true). So reward depends on those Now variables.
+
+Terminated: operator terminates when completed, i.e., when delivered becomes true. So terminated depends on same condition.
+
+Now, which Now nodes influence which Next nodes:
+
+Consider Next at(taxi,Location): taxi does not move during drop action. So its location stays same regardless of other variables. So Now at(taxi,Location) directly influences Next at(taxi,Location) (identity). Also no other Now variable influences it. So edge: Now at(taxi,Location) -> Next at(taxi,Location). Reason: taxi position remains unchanged by drop action.
+
+Next at(P,Location): If drop succeeds, passenger appears at destination location. So Now dest(P,Location) influences Next at(P,Location) (the location becomes dest). Also Now at(taxi,Location) influences it because drop only succeeds when taxi location equals dest. So both affect the resulting at(P,Location). Also maybe Now in(P,taxi) influences: if passenger not in taxi (but precondition says it is), then at(P,Location) would stay whatever (maybe unchanged). However under operator drop(P), we assume start condition satisfied. But direct influence definition: changing X alone, holding everything else fixed, can change Y in at least one state the operator can face. So if we vary in(P,taxi) while others fixed, can that change Next at(P,Location)? In states where operator can face, the start condition requires in(P,taxi) true. So states where it's false are not reachable for this operator. So we only consider states where precondition holds. Thus varying in(P,taxi) is not allowed because would violate start condition, thus not a state the operator can face. So we don't consider it. So edges: Now dest(P,Location) -> Next at(P,Location); Now at(taxi,Location) -> Next at(P,Location) (since if taxi not at dest, passenger remains in taxi, so at(P,Location) stays undefined; but the change is whether it becomes defined). So yes.
+
+Next in(P,taxi): After successful drop, becomes false. So Now at(taxi,Location) and Now dest(P,Location) influence it (because drop condition). Also maybe Now in(P,taxi) influences next (if false initially, remains false). But as before, operator only runs when in true. So we don't consider it. So edges: Now at(taxi,Location) -> Next in(P,taxi); Now dest(P,Location) -> Next in(P,taxi). Also maybe Now delivered(P) influences? If already delivered, operator wouldn't start (since passenger wouldn't be in taxi). So not relevant.
+
+Next delivered(P): becomes true if drop succeeds. So depends on Now at(taxi,Location) and dest(P,Location). Also maybe Now delivered(P) (if already true). But not possible. So edges: Now at(taxi,Location) -> Next delivered(P); Now dest(P,Location) -> Next delivered(P).
+
+Next reward: reward = -0.1 each step + maybe bonus if operator completes. So reward depends on whether drop succeeds (i.e., at(taxi) == dest). So depends on Now at(taxi,Location) and dest(P,Location). Possibly also on action (but action is drop). Since action is fixed for this operator, we may not need edge. But rule says action is a Now node; it could influence reward (since reward includes operator's bonus). However the bonus is fixed for this operator regardless of state; so reward does not vary with action beyond being drop. Since action is always drop for this operator, varying action while holding others fixed would change reward (if we changed action to something else, reward would be different). But the operator is drop(P), so action is fixed to drop. But still in DBN we may include edge from Now action to Next reward because reward depends on which operator is being executed. The definition: "Reward while it runs: the reward of each step as given above, plus a fixed bonus on the step that completes the operator." The fixed bonus is per operator. So reward depends on operator type (action). So edge: Now action -> Next reward.
+
+Also reward depends on whether completed; which depends on at and dest. So edges: Now at(taxi,Location) -> Next reward; Now dest(P,Location) -> Next reward; maybe Now in(P,taxi) influences? Not needed.
+
+Next terminated: true if operator completes (i.e., delivered). So depends on at and dest (and maybe in). So edges: Now at(taxi,Location) -> Next terminated; Now dest(P,Location) -> Next terminated.
+
+Also maybe Now delivered(P) influences terminated (if already delivered, operator would be considered finished?). But not reachable. So ignore.
+
+Now wall nodes never change, but they are not parents to any Next variable for drop (no movement). So no edges.
+
+Now summarizing edges list:
+
+Now at(taxi,Location) -> Next at(taxi,Location)
+Now dest(P,Location) -> Next at(P,Location)
+Now at(taxi,Location) -> Next at(P,Location)
+Now at(taxi,Location) -> Next in(P,taxi)
+Now dest(P,Location) -> Next in(P,taxi)
+Now at(taxi,Location) -> Next delivered(P)
+Now dest(P,Location) -> Next delivered(P)
+Now action -> Next reward
+Now at(taxi,Location) -> Next reward
+Now dest(P,Location) -> Next reward
+Now at(taxi,Location) -> Next terminated
+Now dest(P,Location) -> Next terminated
+
+Check if any missing: Next dest(P,Location) never changes, so no edges into it (or from it). Could have Now dest(P,Location) -> Next dest(P,Location) identity, but since dest never changes, it's a deterministic identity; but direct influence still holds? Usually identity edges are included. The rule: "A Now node X directly influences a Next node Y if changing X alone, holding everything else fixed, can change Y in at least one state the operator can face." Since dest never changes, changing Now dest cannot change Next dest (it stays same as Now). So does that count as influence? Changing Now dest changes Next dest because Next dest equals Now dest (identical). So yes, it directly influences because Next dest equals Now dest. Even though it's deterministic, it's still a direct influence. So we should include edge Now dest(P,Location) -> Next dest(P,Location). Similarly for other variables that stay same: at(taxi) stays same, in(P,taxi) may change, delivered may change, at(P,Location) may change. The identity edges for those that stay same: Now at(taxi,Location) -> Next at(taxi,Location) (already). Now dest(P,Location) -> Next dest(P,Location). Also Now in(P,taxi) -> Next in(P,taxi) maybe identity when drop fails (but can also change). So it directly influences because its value determines next (if drop fails, remains true). So we should include edge Now in(P,taxi) -> Next in(P,taxi). However operator precondition requires in true; but still next may be false (if succeed) or true (if fail). So changing Now in(P,taxi) (but not allowed) cannot happen. So not a state the operator can face. So we exclude.
+
+Now delivered(P) -> Next delivered(P) identity when not completed? But operator ensures delivered false initially. So not needed.
+
+Thus include edge for dest identity.
+
+Also Next reward maybe also depends on action (already). Maybe also Now delivered(P) influences reward (if already delivered, maybe no bonus). Not reachable.
+
+Now terminated also may be true if completed else false; identity not needed.
+
+Thus final edge list:
+
+1. Now at(taxi,Location) -> Next at(taxi,Location)
+2. Now dest(P,Location) -> Next dest(P,Location)
+3. Now dest(P,Location) -> Next at(P,Location)
+4. Now at(taxi,Location) -> Next at(P,Location)
+5. Now at(taxi,Location) -> Next in(P,taxi)
+6. Now dest(P,Location) -> Next in(P,taxi)
+7. Now at(taxi,Location) -> Next delivered(P)
+8. Now dest(P,Location) -> Next delivered(P)
+9. Now action -> Next reward
+10. Now at(taxi,Location) -> Next reward
+11. Now dest(P,Location) -> Next reward
+12. Now at(taxi,Location) -> Next terminated
+13. Now dest(P,Location) -> Next terminated
+
+Check if any edge duplicates: maybe also Now in(P,taxi) -> Next in(P,taxi) identity but we excluded. We'll keep as is.
+
+Now produce output sections.
+

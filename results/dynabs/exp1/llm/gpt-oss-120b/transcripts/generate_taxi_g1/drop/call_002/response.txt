@@ -1,0 +1,45 @@
+EDGES
+Now at(taxi,Location) -> Next at(taxi,Location)
+Now at(taxi,Location) -> Next at(P,Location)
+Now at(taxi,Location) -> Next in(P,taxi)
+Now at(taxi,Location) -> Next delivered(P)
+Now at(taxi,Location) -> Next reward
+Now at(taxi,Location) -> Next terminated
+Now dest(P,Location) -> Next dest(P,Location)
+Now dest(P,Location) -> Next at(P,Location)
+Now dest(P,Location) -> Next in(P,taxi)
+Now dest(P,Location) -> Next delivered(P)
+Now dest(P,Location) -> Next reward
+Now dest(P,Location) -> Next terminated
+Now in(P,taxi) -> Next at(P,Location)
+Now in(P,taxi) -> Next in(P,taxi)
+Now in(P,taxi) -> Next delivered(P)
+Now in(P,taxi) -> Next reward
+Now in(P,taxi) -> Next terminated
+Now delivered(P) -> Next delivered(P)
+Now delivered(P) -> Next reward
+Now delivered(P) -> Next terminated
+Now action -> Next reward
+
+RATIONALES
+Now at(taxi,Location) -> Next at(taxi,Location): Drop does not move the taxi, so its location carries over unchanged.  
+Now at(taxi,Location) -> Next at(P,Location): If the drop succeeds, the passenger appears on the taxi’s cell, making the passenger’s next location equal to the taxi’s current location.  
+Now at(taxi,Location) -> Next in(P,taxi): The passenger leaves the taxi only when the taxi is at the destination, so the taxi’s location determines whether in(P,taxi) becomes false.  
+Now at(taxi,Location) -> Next delivered(P): Delivery occurs only when the taxi is at the passenger’s destination, thus depends on the taxi’s location.  
+Now at(taxi,Location) -> Next reward: The drop bonus is awarded only on the step that completes delivery, which requires the taxi to be at the destination, so the reward depends on the taxi’s location.  
+Now at(taxi,Location) -> Next terminated: The operator terminates exactly when the drop succeeds, which is conditioned on the taxi being at the destination location.  
+Now dest(P,Location) -> Next dest(P,Location): The passenger’s destination never changes, so it is copied forward unchanged.  
+Now dest(P,Location) -> Next at(P,Location): When the drop succeeds, the passenger is placed at its destination, making the next passenger location equal to dest(P).  
+Now dest(P,Location) -> Next in(P,taxi): The passenger exits the taxi only if the taxi’s cell matches the destination, so the destination influences the next in‑taxi status.  
+Now dest(P,Location) -> Next delivered(P): Delivery is true only when the taxi is at the passenger’s destination, so the destination determines the next delivered flag.  
+Now dest(P,Location) -> Next reward: The bonus reward is given only when the taxi is at the destination, so the reward depends on dest(P).  
+Now dest(P,Location) -> Next terminated: Completion (termination) occurs only when the taxi reaches the destination, making termination dependent on dest(P).  
+Now in(P,taxi) -> Next at(P,Location): If the passenger is in the taxi and the drop succeeds, the passenger appears on the grid; thus the passenger’s next location depends on whether it was in the taxi.  
+Now in(P,taxi) -> Next in(P,taxi): Drop removes the passenger from the taxi, so the next in‑taxi value directly depends on its current value.  
+Now in(P,taxi) -> Next delivered(P): Delivery can become true only if the passenger was in the taxi and the drop succeeds, so the next delivered flag depends on the current in‑taxi status.  
+Now in(P,taxi) -> Next reward: The drop bonus is awarded only when a passenger is in the taxi and the drop succeeds, so the reward depends on the current in‑taxi flag.  
+Now in(P,taxi) -> Next terminated: The operator can terminate only if a passenger is in the taxi and the drop succeeds, making termination directly dependent on the current in‑taxi status.  
+Now delivered(P) -> Next delivered(P): The delivered flag is carried forward unchanged unless the drop changes it, so its current value directly influences the next value.  
+Now delivered(P) -> Next reward: If the passenger is already delivered, no drop bonus is given; thus the reward depends on the current delivered status.  
+Now delivered(P) -> Next terminated: If the passenger has already been delivered, the operator is already finished, so termination reflects the current delivered flag.  
+Now action -> Next reward: The reward function includes a bonus specific to the drop operator, so changing the action changes whether that bonus is applied.
