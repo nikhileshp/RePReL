@@ -7,11 +7,13 @@ import pytest
 
 from reprel.data_driven.coded_check import View
 from reprel.dynabs.evaluate import (
+    ANY_TARGET,
     EXPLAINED,
     GROUP_STATUSES,
     HIDDEN,
     MISSING,
-    OPEN,
+    OPEN_HIDDEN,
+    OPEN_TIE,
     PROVEN,
     RESOLVED,
     UNFIXABLE,
@@ -69,7 +71,7 @@ def test_tie_pair() -> None:
     ledger, conflict = checked(TIE_ROWS, [HERE] * 4)
     assert conflict.pair_counts == PairCounts(tie=1)
     assert conflict.proven == () and conflict.constraints == (("y", "z"),)
-    assert conflict.status == OPEN and ledger.open(1) == 1
+    assert conflict.status == OPEN_TIE and ledger.open(1) == 1
     assert added(TIE_ROWS, [HERE] * 4) == []
     assert open_ties(ledger, ONE) == (OpenTie("reward", ("y", "z")),)
 
@@ -80,9 +82,9 @@ def test_hidden_pair() -> None:
     ledger, conflict = checked(SINGLE_ROWS, hidden)
     assert conflict.pair_counts == PairCounts(hidden=1) and conflict.hidden_pairs == 1
     assert conflict.proven == () and conflict.constraints == ()
-    assert conflict.status == OPEN
+    assert conflict.status == OPEN_HIDDEN
     assert ledger.pair_counts(1) == {"proven": 0, "tie": 0, HIDDEN: 1, "unexplained": 0}
-    assert ledger.status_counts(1) == {**dict.fromkeys(GROUP_STATUSES, 0), OPEN: 1}
+    assert ledger.status_counts(1) == {**dict.fromkeys(GROUP_STATUSES, 0), OPEN_HIDDEN: 1}
     view, nodes = hand_rows(V, SINGLE_ROWS, hidden=hidden)
     dbn = start_dbn(nodes, ["x"])
     done = decide(ledger, None, dbn, ONE, view=view)
@@ -189,3 +191,21 @@ def test_out_of_scope_part_of_a_taxi_state() -> None:
     assert "wall" not in text and "taxi" not in text.replace("in(Q,taxi)", "")
     # The same state seen from another passenger has another hidden part.
     assert out_of_scope(state, spec.instantiate(("p2",)), static) != first
+
+
+def test_a_pair_of_rows_is_counted_once_and_identical_rows_are_compared_once() -> None:
+    # The second kind of row differs from the first in y, in the reward and in the ending.
+    low: Spec = (1, (0, 0, 0), "a", (0, 0, 0), 0.0, "none")
+    high: Spec = (2, (0, 1, 0), "a", (0, 1, 0), 1.0, "completes")
+    specs = [low, high, (3, *low[1:]), (4, *high[1:]), (5, *low[1:])]
+    view, nodes = hand_rows(V, specs, hidden=[HERE] * 5)
+    ledger = model_test(view, start_dbn(nodes, ["x"]), full_state=True)
+    # One conflict per target; each holds the same pair of ground states.
+    assert sorted(c.target for c in ledger.conflicts) == ["reward", "terminated"]
+    assert ledger.pair_counts(1, per_target=True)["proven"] == 2
+    assert ledger.pair_counts(1)["proven"] == 1 and ledger.pairs_compared == 2
+    # Five logged rows stand behind two distinct ground states.
+    (group,) = ledger.joint
+    assert (group.target, group.distinct, group.rows) == (ANY_TARGET, 2, 5)
+    assert group.status == RESOLVED and ledger.group_counts(1)[RESOLVED] == 1
+    assert ledger.seconds >= 0.0

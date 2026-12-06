@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+import dataclasses
+from typing import Any
+
 import numpy as np
 import pytest
 
-from reprel.dynabs.loop import NO_CHANGE, NOT_DETERMINISTIC, ROUND_LIMIT, feed, run
+from reprel.dynabs import loop
+from reprel.dynabs.loop import CYCLE, NO_CHANGE, NOT_DETERMINISTIC, ROUND_LIMIT, feed, run
+from reprel.dynabs.model import same
 from reprel.dynabs.replay import additions, start_dbn
 from reprel.dynabs.settings import FROZEN, Settings
 from reprel.dynabs.unroll import unroll
-from reprel.dynabs.update import B_EDGE_CHECK, B_PROVEN
+from reprel.dynabs.update import ADD, B_EDGE_CHECK, B_PROVEN, B_REMOVAL, REMOVE, EdgeChange
 from tests.dynabs_helpers import (
     DUSTY,
     LOCKED,
@@ -122,3 +127,28 @@ def test_a_log_with_two_outcomes_stops_the_run() -> None:
     assert result.rounds[0].determinism["two_outcomes"] > 0
     # Nothing was evaluated or changed on that log.
     assert result.rounds[0].candidates == {} and result.states["turn_on"][0].changes == ()
+
+
+def test_a_return_to_an_earlier_dbn_stops_the_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    nodes = switches_nodes()
+    true = dbn_of(nodes, TRUE_SWITCHES)
+    wide = true.with_edges([(DUSTY, "reward")])
+    real = loop.feed
+
+    def flip(*args: Any, state: Any = None, **kwargs: Any) -> Any:
+        """The real feed, then one edge added or taken away again, turn by turn."""
+        result = real(*args, state=state, **kwargs)
+        back = not same(args[3], true)
+        change = EdgeChange(REMOVE if back else ADD, DUSTY, "reward", B_REMOVAL)
+        changes = (*result.state.changes, change)
+        return dataclasses.replace(
+            result, dbn=true if back else wide, state=dataclasses.replace(state, changes=changes)
+        )
+
+    monkeypatch.setattr(loop, "feed", flip)
+    settings = Settings(min_support=2, steps_per_round=1000, round_limit=6)
+    result = run(switches_problem(), {"turn_on": [true]}, settings, seed=5)
+    # Round 0 adds the edge, round 1 takes it away: the DBN of the start is back.
+    assert result.stop == CYCLE and len(result.rounds) == 2
+    assert result.detail == "turn_on, candidate 0, round 1"
+    assert same(result.final["turn_on"], true)

@@ -32,6 +32,8 @@ here for reports and is used in no decision.
 
 from __future__ import annotations
 
+import dataclasses
+import time
 from collections.abc import Sequence
 
 import numpy as np
@@ -45,12 +47,14 @@ from .compare import (
     _groups,
     _row_target,
     _two_outcomes,
+    group_pairs,
     label,
     outcome_support,
     pair_support,
     single_difference,
 )
 from .ledger import (
+    ANY_TARGET,
     EXPLAINED,
     GROUP_STATUSES,
     HIDDEN,
@@ -58,7 +62,8 @@ from .ledger import (
     JOINT_SEARCH,
     MISSING,
     NO_PARENTS,
-    OPEN,
+    OPEN_HIDDEN,
+    OPEN_TIE,
     PAIR_KINDS,
     PROVEN,
     RESOLVED,
@@ -95,7 +100,10 @@ __all__ = [
     "Ledger",
     "MISSING",
     "NO_PARENTS",
-    "OPEN",
+    "ANY_TARGET",
+    "OPEN_HIDDEN",
+    "OPEN_TIE",
+    "group_pairs",
     "PAIR_KINDS",
     "PROVEN",
     "PairCounts",
@@ -143,6 +151,7 @@ def model_test(
     operator = operator or dbn.nodes.operator
     kept, compared, not_compared = _kept(view, dbn)
     targets = (REWARD, TERMINATED, *compared)
+    began = time.perf_counter()
     conflicts: list[Conflict] = []
     evidence: list[Evidence] = []
     cells = 0
@@ -151,9 +160,14 @@ def model_test(
         cells = found.groups
         conflicts += found.conflicts
         evidence += found.evidence
+    joint = group_pairs(view, operator, kept, targets, limit) if full_state else ()
+    compared_pairs = sum(
+        sum(dataclasses.astuple(c.pair_counts)) for c in conflicts if c.pair_counts
+    )
     return Ledger(
         operator, tuple(kept), targets, len(view), cells, tuple(conflicts), tuple(evidence),
-        tuple(not_compared), full_state,
+        tuple(not_compared), full_state, joint, compared_pairs,
+        round(time.perf_counter() - began, 3),
     )  # fmt: skip
 
 

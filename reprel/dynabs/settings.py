@@ -32,7 +32,12 @@ class Settings:
             differs in exactly one variable, which is in scope. Needs rows that recorded
             the out-of-scope part. Off: the earlier rule, which compares rows in scope only.
         edge_check: Run the edge check and act on the missing edges it finds.
-        k_candidates: Starting DBNs asked of a generator, per operator.
+        k_candidates: Different starting DBNs asked of a generator, per operator.
+        generate_temperature: Sampling temperature of the calls that propose DBNs. Above
+            zero, so that repeated calls can give different DBNs.
+        max_generate_calls: Most calls per operator while fewer than ``k_candidates``
+            different DBNs have been given.
+        tie_temperature: Sampling temperature of a tie-break call.
         round_limit: Most rounds of one run.
         check_interval: Feed a log in order and decide every this many environment steps;
             ``None`` decides once, on the whole log.
@@ -49,6 +54,9 @@ class Settings:
     full_state: bool = True
     edge_check: bool = True
     k_candidates: int = 1
+    generate_temperature: float = 0.7
+    max_generate_calls: int = 6
+    tie_temperature: float = 0.0
     round_limit: int = 10
     check_interval: int | None = None
     steps_per_round: int = 100_000

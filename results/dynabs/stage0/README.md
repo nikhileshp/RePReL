@@ -53,6 +53,23 @@ The three that differ:
   that target, so its support can reach two earlier. The earlier loop, run again on the new
   rows, gives the stored 9,000. No gate run is affected.
 
+### The expected failure in the gate test
+
+`tests/test_dynabs_gate0.py` has 40 cases: 20 for the gate itself (all pass) and 20 that
+replay the stored loops of the earlier experiment, hand-written start, summary variables
+allowed, on the re-collected rows. Of the second 20, 19 pass and one is marked as an
+expected failure:
+
+- Case: `test_stored_records_replay_on_the_recollected_rows[3_passengers_seed_1009]`.
+- Stored addition: `others:on_agent_cell` at step 23,000, recorded as `tested`: at that
+  check no single variable had support two, and the earlier loop let an independence test
+  choose among the tied variables.
+- New code: adds `others:on_agent_cell` at step 33,000, when a single difference with
+  support two names it. It takes no decision from a statistical test, so it cannot give
+  the earlier step. The variable is the same; only the step differs.
+- The case is not part of the gate: the gate allows node variables only, and there both
+  loops add `dest(P,Location)` at step 15,000 for this run.
+
 ## The pair-level rule on three logs (3 passengers, seeds 1000 to 1002)
 
 Start: taxi cell, passenger cell, passenger in taxi. Support two, as in the gate.

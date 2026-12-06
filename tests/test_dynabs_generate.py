@@ -34,6 +34,8 @@ ANSWER = (
     "Reasoning first.\n\nEDGES\nNow in(P,taxi) -> Next reward\nNow action -> Next reward\n"
     "Now at(taxi,Location) -> Next at(taxi,Location)\n\nRATIONALES\nBecause.\n"
 )
+OTHER = ANSWER.replace("Now action -> Next reward\n", "")
+THIRD = ANSWER.replace("Now in(P,taxi) -> Next reward", "Now at(P,Location) -> Next reward")
 BAD = "EDGES\nNow in(P,taxi) -> Next no_such_node\n"
 
 
@@ -58,22 +60,35 @@ def test_file_generator_reads_the_starting_dbn() -> None:
     assert unroll(drop) == {"at(taxi,Location)", "dest(P,Location)", "in(P,taxi)"}
 
 
-def test_llm_generator_makes_k_independent_calls() -> None:
+def test_llm_generator_samples_until_k_distinct_dbns() -> None:
     problem = taxi_problem()
-    reviser = RecordedReviser([ANSWER, ANSWER, ANSWER])
+    # The second answer repeats the first; the fourth is the third distinct DBN.
+    reviser = RecordedReviser([ANSWER, ANSWER, OTHER, THIRD, ANSWER])
     generator = LLMGenerator(reviser, problem.node_sets(), problem.prompts())
     found = generator.propose("pickup", 3)
-    assert len(found) == 3 and all(same(found[0], dbn) for dbn in found)
+    assert len(found) == 3 and not any(same(found[0], dbn) for dbn in found[1:])
     assert unroll(found[0]) == {"in(P,taxi)"}
+    assert generator.calls == {"pickup": 4} and generator.duplicates == [("pickup", 1, 0)]
     # The same prompt each time: the existing template over the variables in scope.
-    assert reviser.prompts == [generator.prompt("pickup")] * 3
+    assert reviser.prompts == [generator.prompt("pickup")] * 4
     assert "in(P,taxi)" in reviser.prompts[0] and "(Q" not in reviser.prompts[0]
+
+
+def test_llm_generator_stops_at_the_call_limit() -> None:
+    problem = taxi_problem()
+    reviser = RecordedReviser([ANSWER] * 6)
+    generator = LLMGenerator(reviser, problem.node_sets(), problem.prompts())
+    found = generator.propose("pickup", 3)
+    # Six calls, one distinct DBN, five duplicates of it.
+    assert len(found) == 1 and generator.calls == {"pickup": 6}
+    assert generator.duplicates == [("pickup", call, 0) for call in range(1, 6)]
+    assert Settings().max_generate_calls == 6 and Settings().generate_temperature == 0.7
 
 
 def test_llm_generator_retries_once_and_records_a_failure() -> None:
     problem = taxi_problem()
     reviser = RecordedReviser([BAD, ANSWER, BAD, BAD])
-    generator = LLMGenerator(reviser, problem.node_sets(), problem.prompts())
+    generator = LLMGenerator(reviser, problem.node_sets(), problem.prompts(), max_calls=2)
     found = generator.propose("pickup", 2)
     # Call 0 was read on its retry; call 1 failed twice and gives no DBN.
     assert len(found) == 1 and len(reviser.prompts) == 4

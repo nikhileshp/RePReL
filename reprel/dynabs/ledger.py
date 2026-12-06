@@ -6,7 +6,7 @@ See :mod:`reprel.dynabs.evaluate` for what they mean and how they are computed.
 from __future__ import annotations
 
 from collections.abc import Hashable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from reprel.data_driven.coded import Code
@@ -18,8 +18,11 @@ EXPLAINED, TIE, UNEXPLAINED = "explained", "tie", "unexplained"
 PROVEN, HIDDEN = "proven", "hidden"
 PAIR_KINDS = (PROVEN, TIE, HIDDEN, UNEXPLAINED)
 # Status of a group under the pair-level rule (for reports only).
-UNFIXABLE, RESOLVED, OPEN = "unfixable in scope", "resolved", "open"
-GROUP_STATUSES = (UNFIXABLE, OPEN, RESOLVED)
+UNFIXABLE, RESOLVED = "unfixable in scope", "resolved"
+OPEN_TIE, OPEN_HIDDEN = "open (tie)", "open (hidden)"
+GROUP_STATUSES = (UNFIXABLE, OPEN_TIE, OPEN_HIDDEN, RESOLVED)
+# Stands for the target of a group-level record: a pair counts when any target differs.
+ANY_TARGET = "any target"
 # Status of a group under the earlier rule, which compares rows in scope only.
 STATUSES = (EXPLAINED, TIE, UNEXPLAINED)
 # Kind of evidence: one variable alone separates two outcomes, or only several together.
@@ -90,8 +93,14 @@ class Conflict:
 
     The status of the group, for reports only: ``unfixable in scope`` if it has an
     unexplained pair; otherwise ``resolved`` if its proven variables separate every pair
-    (keeping them meets every tie constraint and ends the conflict); otherwise ``open``.
-    ``candidates`` equals ``proven``.
+    (keeping them meets every tie constraint and ends the conflict); otherwise
+    ``open (tie)`` if a tie pair is left that the proven variables do not separate, else
+    ``open (hidden)`` (only hidden pairs are left). ``candidates`` equals ``proven``.
+
+    Rows with the same full ground state and action are the same evidence under
+    determinism, so they are compared once: ``distinct`` is the number of distinct
+    (values in scope, out-of-scope part) of the group and ``rows`` the number of logged
+    rows they stand for.
 
     **Earlier rule** (rows compared in scope only): ``explained`` when one variable alone
     separates two rows (``candidates`` lists every such variable), else ``tie`` with the
@@ -111,6 +120,8 @@ class Conflict:
     pair_counts: PairCounts | None = None
     constraints: tuple[tuple[str, ...], ...] = ()
     hidden: tuple[tuple[str, ...], tuple[str, ...]] = ((), ())
+    distinct: int = 0
+    rows: int = 0
 
     @property
     def hidden_pairs(self) -> int:
@@ -158,6 +169,14 @@ class Ledger:
     evidence: tuple[Evidence, ...]
     not_compared: tuple[str, ...]
     pair_level: bool = False
+    # Pair-level rule: one record per (abstract state, action) with two joint outcomes,
+    # its target being ``any target``. A pair of rows is counted here once, however many
+    # targets it differs in.
+    joint: tuple[Conflict, ...] = ()
+    # Pairs with different outcomes that were classified, summed over the targets.
+    pairs_compared: int = 0
+    # Time the model test took (not part of equality).
+    seconds: float = field(default=0.0, compare=False)
 
     def supported(self, min_support: int) -> tuple[Conflict, ...]:
         """The conflicts with at least ``min_support``."""
@@ -169,23 +188,39 @@ class Ledger:
         names = GROUP_STATUSES if self.pair_level else STATUSES
         return {status: sum(c.status == status for c in found) for status in names}
 
-    def pair_counts(self, min_support: int) -> dict[str, int]:
-        """Pairs per kind over the conflicts with ``min_support`` (pair-level rule)."""
-        found = [c.pair_counts for c in self.supported(min_support) if c.pair_counts]
+    def pair_counts(self, min_support: int, per_target: bool = False) -> dict[str, int]:
+        """Pairs of rows per kind over the groups with ``min_support`` (pair-level rule).
+
+        Each pair of rows is counted once. With ``per_target`` a pair is counted once for
+        every target it differs in.
+        """
+        source = self.supported(min_support) if per_target else self.joint_supported(min_support)
+        found = [c.pair_counts for c in source if c.pair_counts]
         return {kind: sum(getattr(counts, kind) for counts in found) for kind in PAIR_KINDS}
 
+    def joint_supported(self, min_support: int) -> tuple[Conflict, ...]:
+        """The group-level records with at least ``min_support``."""
+        return tuple(c for c in self.joint if c.support >= min_support)
+
+    def group_counts(self, min_support: int) -> dict[str, int]:
+        """Groups with ``min_support`` per status (pair-level rule; every status listed)."""
+        found = self.joint_supported(min_support)
+        return {status: sum(c.status == status for c in found) for status in GROUP_STATUSES}
+
     def groups(self, min_support: int, statuses: Sequence[str]) -> set[tuple[Any, str]]:
-        """The (abstract state, action) groups with a supported conflict of these statuses."""
-        return {
-            (c.abstract_key, c.action) for c in self.supported(min_support) if c.status in statuses
-        }
+        """The (abstract state, action) groups with these statuses.
+
+        Pair-level rule: the status of the group. Earlier rule: of any of its conflicts.
+        """
+        source = self.joint_supported if self.pair_level else self.supported
+        return {(c.abstract_key, c.action) for c in source(min_support) if c.status in statuses}
 
     def open(self, min_support: int) -> int:
         """Groups that are not dealt with: open or unfixable in scope.
 
         Under the earlier rule: groups with a conflict that is not ``explained``.
         """
-        waiting = (OPEN, UNFIXABLE) if self.pair_level else (TIE, UNEXPLAINED)
+        waiting = (OPEN_TIE, OPEN_HIDDEN, UNFIXABLE) if self.pair_level else (TIE, UNEXPLAINED)
         return len(self.groups(min_support, waiting))
 
     def unresolved(self, min_support: int) -> int:

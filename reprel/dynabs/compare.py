@@ -20,9 +20,11 @@ from reprel.data_driven import instrument, mixed
 from reprel.data_driven.coded_check import View, _label
 
 from .ledger import (
+    ANY_TARGET,
     EXPLAINED,
     JOINT,
-    OPEN,
+    OPEN_HIDDEN,
+    OPEN_TIE,
     RESOLVED,
     SINGLE,
     TIE,
@@ -146,21 +148,31 @@ class _Prepared:
     out_values: list[Hashable]
     free: list[str]
     profiled: _Profiled
+    # group -> number of logged rows in it
+    weight: dict[int, int]
 
 
-def _prepare(view: View, group_vars: Sequence[str], target: str, with_hidden: bool) -> _Prepared:
+def _prepare(
+    view: View,
+    group_vars: Sequence[str],
+    target: str,
+    with_hidden: bool,
+    outcome: Outcome | None = None,
+) -> _Prepared:
     """Group the rows by (``group_vars``, action) and keep the groups with two outcomes.
 
     With ``with_hidden`` the out-of-scope part of a row is the last element of its key.
+    ``outcome`` replaces the outcome codes of ``target`` (used for the joint outcome).
     """
     group, keys = _groups(view, group_vars)
-    out, out_values = view.outcome(_row_target(target))
+    out, out_values = outcome if outcome is not None else view.outcome(_row_target(target))
     conflicting, n_groups = _two_outcomes(group, out)
     # Variables outside the grouping; a row's values of them are its profile.
     free = [c for c in view.columns if c not in group_vars]
     profiled: _Profiled = {}
+    weight: dict[int, int] = {}
     if len(conflicting) == 0:
-        return _Prepared(n_groups, keys, out_values, free, profiled)
+        return _Prepared(n_groups, keys, out_values, free, profiled, weight)
     profile_codes, profiles = view.project(free)
     profile = profile_codes[view.now]
     keep = np.isin(group, conflicting)
@@ -168,11 +180,15 @@ def _prepare(view: View, group_vars: Sequence[str], target: str, with_hidden: bo
     hidden = view.hidden if isinstance(view, GroundView) and with_hidden else np.zeros_like(group)
     # One entry per distinct (group, profile, hidden part, outcome, trajectory), with its
     # first row.
-    found_rows, first = np.unique(
+    found_rows, first, counts = np.unique(
         np.stack([group[keep], profile[keep], hidden[keep], out[keep], view.trajectory[keep]]),
         axis=1,
         return_index=True,
+        return_counts=True,
     )
+    # Logged rows per group: what the distinct entries of the group stand for.
+    for g, n in zip(found_rows[0].tolist(), counts.tolist(), strict=True):
+        weight[g] = weight.get(g, 0) + n
     # In the order of the rows: the greedy support depends on the order of the evidence.
     order = np.argsort(first, kind="stable")
     entries = zip(found_rows.T[order].tolist(), first[order].tolist(), strict=True)
@@ -180,7 +196,7 @@ def _prepare(view: View, group_vars: Sequence[str], target: str, with_hidden: bo
         key = (*profiles[p], h) if with_hidden else profiles[p]
         rows = profiled.setdefault(g, {}).setdefault(key, {})
         rows.setdefault(o, []).append(RowRef(t, view.code(int(kept_rows[at])), h))
-    return _Prepared(n_groups, keys, out_values, free, profiled)
+    return _Prepared(n_groups, keys, out_values, free, profiled, weight)
 
 
 def _conflict_head(
@@ -249,6 +265,8 @@ def _analyse(view: View, operator: str, group_vars: Sequence[str], target: str) 
     return _Analysis(prepared.groups, tuple(conflicts), evidence)
 
 
+# Outcome codes per row and the value of each code.
+Outcome = tuple[np.ndarray, list[Hashable]]
 # One (values in scope, hidden part, outcome) of a group, with its rows' trajectories.
 _Item = tuple[tuple[Hashable, ...], Hashable, Hashable, frozenset[int], RowRef]
 # The trajectories on the two sides of one piece of evidence.
@@ -317,14 +335,19 @@ def _tie_sets(
 
 
 def _analyse_pairs(
-    view: View, operator: str, group_vars: Sequence[str], target: str, limit: int
+    view: View,
+    operator: str,
+    group_vars: Sequence[str],
+    target: str,
+    limit: int,
+    outcome: Outcome | None = None,
 ) -> _Analysis:
     """The pair-level rule: every pair with different outcomes, over the full ground state."""
     if not isinstance(view, GroundView):
         raise ValueError("full_state needs rows that recorded the out-of-scope part")
     if len(view) == 0:
         return _Analysis(0, (), ())
-    prepared = _prepare(view, group_vars, target, with_hidden=True)
+    prepared = _prepare(view, group_vars, target, with_hidden=True, outcome=outcome)
     free = prepared.free
     conflicts: list[Conflict] = []
     # Pooled over the groups: evidence pieces per proven variable and per tie set.
@@ -372,10 +395,16 @@ def _analyse_pairs(
             tie_groups[tuple(free[j] for j in d)] += 1
         # Pairs the proven variables do not separate.
         left, _ = _different(items, lambda item, js=tuple(proven): tuple(item[0][j] for j in js))
+        # Of those, the pairs that also agree outside the scope: ties left open.
+        left_tie, _ = _different(
+            items, lambda item, js=tuple(proven): (tuple(item[0][j] for j in js), item[1])
+        )
         if unexplained:
             status = UNFIXABLE
+        elif proven and left == 0:
+            status = RESOLVED
         else:
-            status = RESOLVED if proven and left == 0 else OPEN
+            status = OPEN_TIE if left_tie else OPEN_HIDDEN
         # Two rows to show: of an unexplained pair, else of a proven pair, else any two.
         shown_from = (blind or same or [b for found in proven.values() for b in found] or [items])[
             0
@@ -391,6 +420,7 @@ def _analyse_pairs(
                 # One observed pair is a conflict, also inside one trajectory.
                 max(support, 1), status, names, names, counts, constraints,
                 _hidden_difference(view, shown[0], shown[1]),
+                len({(item[0], item[1]) for item in items}), prepared.weight[g],
             )
         )  # fmt: skip
     evidence = [
@@ -404,6 +434,26 @@ def _analyse_pairs(
         if not set(names) & set(proven_pieces)
     ]
     return _Analysis(prepared.groups, tuple(conflicts), tuple(evidence))
+
+
+def group_pairs(
+    view: View, operator: str, group_vars: Sequence[str], targets: Sequence[str], limit: int
+) -> tuple[Conflict, ...]:
+    """One record per group with two joint outcomes, each pair of rows counted once.
+
+    The joint outcome of a row is its outcomes of all ``targets`` together, so a pair of
+    rows is a pair here when any target differs. The kind of a pair does not depend on the
+    target: it is read from the two ground states alone.
+    """
+    if len(view) == 0 or not targets:
+        return ()
+    codes, values = zip(*(view.outcome(_row_target(t)) for t in targets), strict=True)
+    distinct, inverse = np.unique(np.stack(codes), axis=1, return_inverse=True)
+    joint_values: list[Hashable] = [
+        tuple(values[i][code] for i, code in enumerate(column)) for column in distinct.T.tolist()
+    ]
+    outcome = (np.asarray(inverse).ravel(), joint_values)
+    return _analyse_pairs(view, operator, group_vars, ANY_TARGET, limit, outcome).conflicts
 
 
 def _compare(
