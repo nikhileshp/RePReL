@@ -298,6 +298,7 @@ states for a one-suspect mismatch.
   commit 5874bea; the other 29 runs of 1a used the runner of cb093f0. All records name
   cb093f0, the commit checked out at the time. Two 1a runs written by the later runner were
   rerun from cb093f0 and gave the same content (the later records carry two extra empty
-  fields). `provenance/` holds the patch and the hashes of the sources during 1e.
+  fields). `code_at_1e/` holds the patch and the hashes of the sources during 1e (the code that
+  produced the 1e records).
 - The machine slept for 5 h 16 min during 1e (lid closed); no run failed. Later batches run
   with sleep blocked.
