@@ -100,6 +100,47 @@ outside the result folder): proven pairs do occur there, and Grabber's `get` sho
 unfixable in scope (another item decides what a grab does). No prediction was made for the
 toy domains.
 
+## 2b. Predictions for 1b to 1d with local models, written before any generation call
+
+Written 2026-12-06, before any call of step 4 of `NEXT_STEPS.md`. Three local models
+(Ollama on this computer), one output folder each under `results/dynabs/exp1/llm/`:
+`llama3.3:70b`, `qwen3:30b` (Qwen3-30B-A3B Thinking) and `gpt-oss:120b`. Same prompts for
+every model; each model's max tokens, timeout and context length are in `NEXT_STEPS.md`
+and are recorded in every `generation.json`. Answers are read strictly (only the final
+answer; every EDGES line `Now x -> Next y` over known nodes; at least one edge); an
+unreadable answer is retried at most twice, then the call fails.
+
+Words used here, beyond section 0: a **needed edge** is an edge the simulator check marks
+as needed; a **spurious edge** is an edge of a DBN that the simulator check does not mark
+as needed; a **wrong edge** is a spurious edge the loop adds; an edge is **exposed** when
+the run's log has a mismatch (one-suspect or several-suspects) with that edge's parent
+among the suspects for that edge's target; a **readable call** is one whose first answer
+is readable; a **failed call** is one with no readable answer after the two retries.
+
+1. *Format.* `llama3.3:70b` and `gpt-oss:120b`: readable on the first try in at least
+   90% of calls. `qwen3:30b`: at least one retry in some calls. At most one failed call
+   per model and domain.
+2. *Starting DBNs, against the simulator check.* Every model misses at least one needed
+   edge, and has at least one spurious edge, in at least one operator.
+3. *1b.* For every model: 0 wrong edges; at the end, every needed edge into a kept
+   variable is present wherever the log exposed it; spurious edges of the start stay (the
+   loop only adds).
+4. *Other-object variables.* For every model, the pairs that need an other-object
+   variable equal the violating pairs wherever reach is 1.
+5. *1c.* Ties are settled in fewer rounds than in 1b, with no more wrong edges (section 2,
+   prediction 3, for each model).
+6. *1d.* Harmful removals = 0 (section 2, prediction 4, for each model), and at least one
+   spurious edge is removed.
+7. *Across models.* The models differ in starting quality (needed edges missing,
+   spurious edges) and in final size (edges at the end), not in correctness (wrong edges,
+   harmful removals, the pairs of prediction 4).
+
+Not predictions, noted before this section from one probe call per model on the Taxi
+`pickup` prompt (stored apart in `llm/probes/`, never used as a sample of any
+generation): `llama3.3:70b` 149 s, readable, 14 edges; `qwen3:30b` with 16,384 max tokens
+226 s, not in the format (`x -> y` without Now and Next); `gpt-oss:120b` 88 s, readable,
+9 edges.
+
 ## 3. Results so far: conditions 1a and 1e, and the reference rows
 
 All tables are in `tables.md` (written by `scripts/dynabs_exp1_analyse.py`), every number
