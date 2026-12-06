@@ -110,6 +110,27 @@ def test_rounds_on_switches() -> None:
     assert again.states == result.states
 
 
+def test_the_round_callback_sees_every_log_and_table_sizes_are_reported() -> None:
+    nodes = switches_nodes()
+    settings = Settings(min_support=2, steps_per_round=3000, round_limit=4)
+    seen: list[tuple[int, int]] = []
+    result = run(
+        switches_problem(),
+        {"turn_on": [start_dbn(nodes, [ON])]},
+        settings,
+        seed=5,
+        on_round=lambda r, hook: seen.append((r, hook.steps)),
+    )
+    # One call per round, with the hook of that round's log.
+    assert seen == [(r.round, r.steps) for r in result.rounds]
+    # A training run on the final abstraction: one table entry per abstract state seen.
+    hook, history, sizes = loop.collect_with_sizes(
+        switches_problem(), result.final, settings, [5, 1000]
+    )
+    assert set(sizes) == {"turn_on"} and 1 <= sizes["turn_on"] <= 4
+    assert hook.steps >= settings.steps_per_round and history
+
+
 def test_round_limit_and_missing_candidates() -> None:
     nodes = switches_nodes()
     settings = Settings(min_support=2, steps_per_round=3000, round_limit=1)
