@@ -25,7 +25,12 @@ from reprel.dynabs.endpoint import (
 )
 from reprel.dynabs.generate import LLMGenerator
 from reprel.dynabs.taxi import taxi_problem
-from reprel.verification.reviser import EndpointConfig, RecordedReviser, TranscriptReviser
+from reprel.verification.reviser import (
+    EndpointConfig,
+    EndpointReviser,
+    RecordedReviser,
+    TranscriptReviser,
+)
 
 GOOD = "EDGES\nNow in(P,taxi) -> Next reward\n\nRATIONALES\nBecause.\n"
 DRAFT = "EDGES\nin(P,taxi) -> reward\n"  # a draft in the wrong format, inside the reasoning
@@ -36,8 +41,18 @@ class _Stub(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802 - name fixed by BaseHTTPRequestHandler
         server: Any = self.server
-        self.rfile.read(int(self.headers["Content-Length"]))
+        body = self.rfile.read(int(self.headers["Content-Length"]))
+        server.requests.append(
+            {"path": self.path, "body": json.loads(body), "headers": dict(self.headers)}
+        )
         reply = server.replies.pop(0)
+        if isinstance(reply, bytes):
+            # A reply that is not JSON.
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(reply)))
+            self.end_headers()
+            self.wfile.write(reply)
+            return
         if isinstance(reply, int):
             self.send_response(reply)
             self.end_headers()
@@ -56,7 +71,7 @@ class _Stub(BaseHTTPRequestHandler):
 @pytest.fixture
 def stub() -> Iterator[Any]:
     server: Any = HTTPServer(("127.0.0.1", 0), _Stub)
-    server.replies = []
+    server.replies, server.requests = [], []
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     yield server
@@ -174,3 +189,41 @@ def test_the_answer_is_read_from_the_content_and_reasoning_is_recorded_apart(
     assert attempt["readable"] and attempt["transcript_call"] == 0
     assert attempt["reasoning_tokens"] > attempt["answer_tokens"] > 0
     assert attempt["reasoning_tokens"] + attempt["answer_tokens"] == 120
+
+
+# ------------------------------------------------------------------ contract with reviser.py
+OK = reply(GOOD, completion_tokens=5)
+
+
+@pytest.mark.parametrize(
+    "replies",
+    [[OK],  # answered at once
+     [500, 503, OK],  # retryable statuses, then an answer
+     [500, 500, 500],  # retryable statuses until the retries run out
+     [400],  # a status that is not retried
+     [b"not json"],  # a malformed reply, not retried
+     [{"choices": []}]],  # a reply without a choice, not retried
+    ids=["ok", "retried", "exhausted", "not-retried", "malformed", "no-choice"],
+)  # fmt: skip
+def test_measured_endpoint_sends_what_endpoint_reviser_sends(
+    stub: Any, monkeypatch: pytest.MonkeyPatch, replies: list[Any]
+) -> None:
+    """The same call through both must give the same requests, retries and outcome.
+
+    ``MeasuredEndpoint`` copies the request loop of ``EndpointReviser.revise``; this test
+    catches a later change to one that is not made to the other.
+    """
+    monkeypatch.setenv("TOY_KEY", "sk-test")
+    settings = cfg(stub, retries=2, max_tokens=321, api_key_env="TOY_KEY")
+    seen = []
+    for reviser in (EndpointReviser(settings), MeasuredEndpoint(settings)):
+        stub.replies, stub.requests = list(replies), []
+        try:
+            outcome = ("answer", reviser.revise("the prompt"))
+        except RuntimeError as exc:
+            outcome = ("error", str(exc))
+        seen.append((outcome, stub.requests))
+    (old_outcome, old_requests), (new_outcome, new_requests) = seen
+    assert new_requests == old_requests and len(old_requests) >= 1
+    assert new_outcome == old_outcome
+    assert old_requests[0]["headers"]["Authorization"] == "Bearer sk-test"

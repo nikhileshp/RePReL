@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -169,13 +170,27 @@ def test_the_generation_table_shows_answers_retries_failures_tokens_and_time(
     tmp_path: Path,
 ) -> None:
     bad = WEAK.replace("Now action -> Next on(S)", "action -> on(S)")
-    gen.generate("switches", tmp_path, ENDPOINT, 1, 0, inner=RecordedReviser([bad, WEAK]))
+    # Two answers as an Ollama endpoint reports them: total tokens only, split estimated.
+    stats = [{"completion_tokens": 300, "elapsed_s": 10.0, "reasoning_tokens": 200,
+              "answer_tokens": 100, "token_split": "estimated_by_chars"},
+             {"completion_tokens": 100, "elapsed_s": 5.0, "reasoning_tokens": 60,
+              "answer_tokens": 40, "token_split": "estimated_by_chars"}]  # fmt: skip
+
+    class Measured(RecordedReviser):
+        """Scripted answers that report a call record, as ``MeasuredTranscript`` does."""
+
+        @property
+        def last_call(self) -> dict[str, Any]:
+            return stats[len(self.prompts) - 1]
+
+    gen.generate("switches", tmp_path, ENDPOINT, 1, 0, inner=Measured([bad, WEAK]))
     lines = analyse.llm_tables([], tmp_path)
     header = next(line for line in lines if line.startswith("| domain"))
-    for column in ("unreadable answers", "retries", "failures", "answer tokens",
-                   "reasoning tokens", "seconds"):  # fmt: skip
-        assert f"| {column} |" in header
     row = next(line for line in lines if line.startswith("| switches"))
-    cells = [c.strip() for c in row.strip("|").split("|")]
-    named = dict(zip([c.strip() for c in header.strip("|").split("|")], cells, strict=True))
+    names = [c.strip() for c in header.strip("|").split("|")]
+    named = dict(zip(names, [c.strip() for c in row.strip("|").split("|")], strict=True))
     assert (named["unreadable answers"], named["retries"], named["failures"]) == ("1", "1", "0")
+    # The main numbers are per call; the split keeps its label.
+    assert (named["tokens per call"], named["seconds per call"]) == ("200", "7.5")
+    assert (named["reasoning tokens"], named["answer tokens"]) == ("260", "140")
+    assert named["token split"] == "estimated_by_chars"

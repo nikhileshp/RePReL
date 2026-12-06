@@ -516,25 +516,37 @@ def llm_tables(runs: list[dict[str, Any]], out: Path) -> list[str]:
     lines: list[str] = []
     generations = generation_rows(out)
     if generations:
+        # Main numbers: tokens and seconds per answer received (retries included). The
+        # reasoning/answer split follows, with how it was obtained: Ollama gives only the
+        # total, so there the split is an estimate by characters.
         columns = ("domain", "generation", "operator", "model", "temperature", "max tokens",
                    "context", "distinct DBNs", "calls", "unreadable answers", "retries",
-                   "failures", "duplicates", "answer tokens", "reasoning tokens", "seconds")
+                   "failures", "duplicates", "tokens per call", "seconds per call",
+                   "reasoning tokens", "answer tokens", "token split")  # fmt: skip
         lines += ["", "## Starting DBNs from the LLM, per generation", "",
                   "| " + " | ".join(columns) + " |", "|" + "---|" * len(columns)]  # fmt: skip
         for g in generations:
             attempts = g.get("attempts", [])
-            # Sums over every answer received (retries included); "-" if never reported.
-            def total(key: str, attempts: list[dict[str, Any]] = attempts) -> str:
-                values = [a[key] for a in attempts if a.get(key) is not None]
-                if not values:
-                    return "-"
-                return f"{sum(values):.1f}" if key == "elapsed_s" else str(int(sum(values)))
 
+            def values(key: str, attempts: list[dict[str, Any]] = attempts) -> list[float]:
+                return [a[key] for a in attempts if a.get(key) is not None]
+
+            def per_call(key: str, digits: int) -> str:
+                found = values(key)
+                return f"{sum(found) / len(found):.{digits}f}" if found else "-"
+
+            def total(key: str) -> str:
+                found = values(key)
+                return str(int(sum(found))) if found else "-"
+
+            splits = sorted({a["token_split"] for a in attempts if a.get("token_split")})
             cells = (g["domain"], g["generation"], g["operator"], g["model"], g["temperature"],
                      g.get("max_tokens", "-"), g.get("context") or "-", g["distinct"],
                      g["calls"], len(g["unreadable"]), g.get("retries", "-"),
                      len(g.get("failures", [])), len(g["duplicates"]),
-                     total("answer_tokens"), total("reasoning_tokens"), total("elapsed_s"))  # fmt: skip
+                     per_call("completion_tokens", 0), per_call("elapsed_s", 1),
+                     total("reasoning_tokens"), total("answer_tokens"),
+                     ", ".join(splits) or "-")  # fmt: skip
             lines.append("| " + " | ".join(str(c) for c in cells) + " |")
     found = [r for r in runs if r.get("llm")]
     if not found:
