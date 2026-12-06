@@ -6,18 +6,22 @@ atoms, the taxi and the waiting passengers from ``at``, the carried ones from ``
 destinations from ``dest`` and the delivered ones from ``delivered``. Nothing here needs
 the domain object or the layout text, so a ground state stored in a log can be drawn.
 
-A cell is split into three bands, top to bottom: the taxi (with the passengers it
-carries), the passengers standing in the cell (a filled box with the name), and the
-destinations that lie in the cell (a dashed empty box with the passenger's name).
+A cell is split into three bands, top to bottom: the taxi (a small car, with the
+passengers it carries beside it), the passengers standing in the cell (a filled circle
+and the name), and the destinations that lie in the cell (a dashed empty circle with the
+passenger's name).
+
+The depots (R, G, Y, B) are not part of a ground state. When the caller passes them, their
+cells are shaded in the depot's colour (the caller's key says which colour is which).
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from matplotlib.axes import Axes
-from matplotlib.patches import FancyBboxPatch, Rectangle
+from matplotlib.patches import Circle, FancyBboxPatch, Rectangle
 
 from reprel.core.state import State
 
@@ -25,8 +29,18 @@ Cell = tuple[int, int]
 
 # Smallest font size of anything drawn (points).
 FONT = 14
-# One colour per passenger, in name order (Okabe-Ito: readable with colour blindness).
-PASSENGER_COLOURS = ("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#56B4E9")
+# One colour per passenger, in name order; none of them is a depot colour.
+PASSENGER_COLOURS = ("#6A3D9A", "#D55E00", "#1B7F79", "#8C564B", "#333333")
+# Light shade of each depot's cell.
+DEPOT_SHADES: dict[str, str] = {
+    "R": "#F8D0D0",
+    "G": "#D3EFD3",
+    "B": "#D0E0F8",
+    "Y": "#FBF3BF",
+}
+OTHER_DEPOT_SHADE = "#E6E6E6"
+# Radius of a passenger or destination circle, in cells.
+RADIUS = 0.09
 TAXI_COLOUR = "#F0C000"
 BLOCKED_COLOUR = "#4D4D4D"
 # The side of a cell a wall atom names, as ((x0, y0), (x1, y1)) offsets from the cell's
@@ -110,40 +124,63 @@ def colour_of(passenger: str, passengers: tuple[str, ...]) -> str:
     return PASSENGER_COLOURS[passengers.index(passenger) % len(PASSENGER_COLOURS)]
 
 
-def _boxes(
+def _circles(
     ax: Axes,
-    cell: Cell,
-    band: int,
+    centre_y: float,
+    left: float,
+    right: float,
     labels: list[tuple[str, str]],
     filled: bool,
     marked: frozenset[str],
 ) -> None:
-    """Draw the name boxes of one band of a cell, side by side.
+    """Draw named circles side by side between ``left`` and ``right`` at height ``centre_y``.
 
-    ``labels`` is (text, colour) per box; ``band`` is 1 (passengers standing here) or 2
-    (destinations). A filled box is a passenger, a dashed empty one a destination. A box
-    whose text is in ``marked`` gets a heavy black edge.
+    ``labels`` is (passenger, colour) per circle. A filled circle is a passenger, a dashed
+    empty one a destination. A circle whose passenger is in ``marked`` gets a heavy black
+    edge.
     """
-    row, column = cell
-    share = 1.0 / len(labels)
-    for i, (text, colour) in enumerate(labels):
-        x = column + share * (i + 0.5)
-        y = row + (band + 0.5) / 3.0
-        heavy = text.split()[0] in marked
+    share = (right - left) / len(labels)
+    for i, (name, colour) in enumerate(labels):
+        # The circle sits left of the middle of its share, the name right of it; with
+        # several in one band the circle moves to the left edge of its share.
+        x = left + share * i + (share / 2 - 0.13 if len(labels) == 1 else 0.07)
+        heavy = name in marked
+        ax.add_patch(
+            Circle(
+                (x, centre_y), RADIUS, facecolor=colour if filled else "white",
+                edgecolor="black" if heavy else colour, linewidth=3.0 if heavy else 1.8,
+                linestyle="-" if filled else "--", zorder=5,
+            )
+        )  # fmt: skip
         ax.text(
-            x, y, text, ha="center", va="center", fontsize=FONT, fontweight="bold",
-            color="white" if filled else colour, zorder=5,
-            bbox={
-                "boxstyle": "round,pad=0.18", "facecolor": colour if filled else "white",
-                "edgecolor": "black" if heavy else colour,
-                "linewidth": 3.0 if heavy else 1.8,
-                "linestyle": "-" if filled else "--",
-            },
+            x + RADIUS + 0.04, centre_y, name, ha="left", va="center", fontsize=FONT,
+            fontweight="bold", color=colour, zorder=6,
         )  # fmt: skip
 
 
+def _taxi(ax: Axes, cell: Cell) -> None:
+    """Draw a small car in the top-left part of a cell."""
+    row, column = cell
+    x, y = column + 0.07, row + 0.06
+    # The cabin, then the body below it, then two wheels.
+    ax.add_patch(
+        FancyBboxPatch((x + 0.10, y + 0.02), 0.22, 0.12, boxstyle="round,pad=0.015",
+                       facecolor="#DDEBF7", zorder=4, edgecolor="black", linewidth=1.5)
+    )  # fmt: skip
+    ax.add_patch(
+        FancyBboxPatch((x + 0.02, y + 0.12), 0.40, 0.11, boxstyle="round,pad=0.02",
+                       facecolor=TAXI_COLOUR, zorder=5, edgecolor="black", linewidth=1.5)
+    )  # fmt: skip
+    for wheel in (x + 0.11, x + 0.33):
+        ax.add_patch(Circle((wheel, y + 0.25), 0.045, facecolor="black", zorder=6))
+
+
 def draw_taxi_state(
-    ax: Axes, state: State, title: str = "", marked: Iterable[str] = ()
+    ax: Axes,
+    state: State,
+    title: str = "",
+    marked: Iterable[str] = (),
+    depots: Mapping[str, Cell] | None = None,
 ) -> TaxiPicture:
     """Draw one Taxi ground state on ``ax`` and return what was drawn.
 
@@ -151,21 +188,27 @@ def draw_taxi_state(
         ax: The axes to draw on.
         state: The ground state.
         title: Text above the grid.
-        marked: Passengers whose boxes get a heavy black edge (to point at what differs
+        marked: Passengers whose circles get a heavy black edge (to point at what differs
             between two ground states).
+        depots: Depot letter -> its cell (of the layout; a ground state does not hold
+            them). Each depot's cell is shaded in its colour.
 
     Returns:
         The plain data read from the state (useful for a caption or a check).
     """
     picture = picture_of(state)
     heavy = frozenset(marked)
-    # Cells: white when free, dark when blocked, with a thin line around each.
+    shade_of = {cell: letter for letter, cell in (depots or {}).items()}
+    # Cells: white when free (a depot's cell in its shade), dark when blocked.
     for row in range(picture.height):
         for column in range(picture.width):
-            free = (row, column) in picture.free
+            colour = "white" if (row, column) in picture.free else BLOCKED_COLOUR
+            letter = shade_of.get((row, column))
+            if letter is not None:
+                colour = DEPOT_SHADES.get(letter, OTHER_DEPOT_SHADE)
             ax.add_patch(
                 Rectangle(
-                    (column, row), 1, 1, facecolor="white" if free else BLOCKED_COLOUR,
+                    (column, row), 1, 1, facecolor=colour,
                     edgecolor="#B0B0B0", linewidth=0.8, zorder=1,
                 )
             )  # fmt: skip
@@ -176,34 +219,31 @@ def draw_taxi_state(
             [column + x0, column + x1], [row + y0, row + y1],
             color="black", linewidth=4, solid_capstyle="round", zorder=3,
         )  # fmt: skip
-    # Top band: the taxi, with the passengers it carries named inside.
+    colours = {p: colour_of(p, picture.passengers) for p in picture.passengers}
+    # Top band: the taxi, with the passengers it carries as circles to its right.
     if picture.taxi is not None:
         row, column = picture.taxi
-        ax.add_patch(
-            FancyBboxPatch(
-                (column + 0.06, row + 0.05), 0.88, 0.26, boxstyle="round,pad=0.02",
-                facecolor=TAXI_COLOUR, edgecolor="black", linewidth=1.5, zorder=4,
-            )
-        )  # fmt: skip
-        inside = " + " + ",".join(picture.carried) if picture.carried else ""
-        ax.text(
-            column + 0.5, row + 0.18, "taxi" + inside, ha="center", va="center",
-            fontsize=FONT, fontweight="bold", zorder=5,
-        )  # fmt: skip
+        _taxi(ax, picture.taxi)
+        if picture.carried:
+            inside = [(p, colours[p]) for p in picture.carried]
+            _circles(ax, row + 0.2, column + 0.52, column + 1.04, inside, True, heavy)
     # Middle band: passengers standing in a cell. Bottom band: destinations in a cell.
     standing: dict[Cell, list[tuple[str, str]]] = {}
     for passenger, cell in picture.waiting:
-        done = " ✓" if passenger in picture.delivered else ""
-        standing.setdefault(cell, []).append(
-            (passenger + done, colour_of(passenger, picture.passengers))
-        )
+        standing.setdefault(cell, []).append((passenger, colours[passenger]))
     targets: dict[Cell, list[tuple[str, str]]] = {}
     for passenger, cell in picture.destinations:
-        targets.setdefault(cell, []).append((passenger, colour_of(passenger, picture.passengers)))
-    for cell, labels in standing.items():
-        _boxes(ax, cell, 1, labels, filled=True, marked=heavy)
-    for cell, labels in targets.items():
-        _boxes(ax, cell, 2, labels, filled=False, marked=heavy)
+        targets.setdefault(cell, []).append((passenger, colours[passenger]))
+    for (row, column), labels in standing.items():
+        _circles(ax, row + 0.52, column, column + 1.0, labels, True, heavy)
+        # A delivered passenger gets a tick beside its circle.
+        for i, (name, _) in enumerate(labels):
+            if name in picture.delivered:
+                x = column + (i + 0.5) / len(labels) + 0.36
+                ax.text(x, row + 0.52, "\u2713", ha="center", va="center", fontsize=FONT,
+                        fontweight="bold", zorder=6)  # fmt: skip
+    for (row, column), labels in targets.items():
+        _circles(ax, row + 0.84, column, column + 1.0, labels, False, heavy)
     # Row and column numbers; row 0 at the top, as in the layout text.
     ax.set_xlim(-0.05, picture.width + 0.05)
     ax.set_ylim(picture.height + 0.05, -0.05)

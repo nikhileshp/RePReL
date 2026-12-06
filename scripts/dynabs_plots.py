@@ -37,7 +37,9 @@ from matplotlib.patches import Patch  # noqa: E402
 from reprel.core.atoms import Obj  # noqa: E402
 from reprel.core.state import State  # noqa: E402
 from reprel.data_driven.stored import load_rows  # noqa: E402
+from reprel.domains.taxi_layouts import LAYOUTS  # noqa: E402
 from reprel.dynabs.render import (  # noqa: E402
+    DEPOT_SHADES,
     FONT,
     PASSENGER_COLOURS,
     TAXI_COLOUR,
@@ -53,6 +55,8 @@ TAXI_AT, PASSENGER_AT = "at(taxi,Location)", "at(P,Location)"
 ENDINGS = {"fails": "the subtask fails", "continues": "the subtask goes on",
            "succeeds": "the subtask succeeds"}  # fmt: skip
 NAME_A = "A_detected_pair"
+# The Taxi layout of Experiment 1 (its README, section 1).
+LAYOUT = "eight"
 # What each subtask is, in plain words ({p} is the passenger of the subtask).
 SUBTASKS = {"pickup": "pick up {p}", "drop": "deliver {p}"}
 # The stored status names of a pair, in the words of the glossary.
@@ -156,7 +160,7 @@ def find_pair(
     ]  # fmt: skip
     return {
         "run": run, "log": label, "operator": operator, "instance": instance,
-        "taxi": list(taxi), "passenger": list(passenger),
+        "layout": LAYOUT, "taxi": list(taxi), "passenger": list(passenger),
         "detected_by_the_loop": entry is not None,
         "status": STATUSES.get(entry["status"], entry["status"]) if entry else None,
         "steps": steps,
@@ -196,7 +200,7 @@ def describe(step: dict[str, Any], number: int, others: list[str]) -> str:
     left = sorted(a.args[0] for a in after.atoms_with("delivered") - before.atoms_with("delivered"))
     changes = [f"{name} is picked up" for name in entered]
     changes += [f"{name} is delivered" for name in left]
-    change = ", ".join(changes) if changes else "no passenger is picked up or delivered"
+    change = ", ".join(changes) if changes else "nothing changes"
     ending = ENDINGS.get(step["ending"], step["ending"])
     lines.append(f"Result: reward {step['reward']:g}, {ending}; {change}")
     return "\n".join(lines)
@@ -208,11 +212,13 @@ def figure_a(data: dict[str, Any], figs: Path) -> str:
     first, second = (state_of(step["before"]) for step in data["steps"])
     instance, operator = data["instance"], data["operator"]
     others = differing_passengers(first, second, instance)
+    # The depots are not in a ground state; they come from the layout the run used.
+    depots = LAYOUTS[data.get("layout", LAYOUT)].depots
     fig, axes = plt.subplots(1, 2, figsize=(19, 11.5))
     for number, (ax, step, state) in enumerate(
         zip(axes, data["steps"], (first, second), strict=True), 1
     ):
-        draw_taxi_state(ax, state, marked=others)
+        draw_taxi_state(ax, state, marked=others, depots=depots)
         # The lines under the grid: what differs here and the result of the action.
         ax.text(
             0.5, -0.03, describe(step, number, others), transform=ax.transAxes,
@@ -227,16 +233,26 @@ def figure_a(data: dict[str, Any], figs: Path) -> str:
         fontsize=FONT + 4, y=0.985,
     )  # fmt: skip
     passengers = sorted(first.objects_of_type("passenger"))
-    key = [Patch(facecolor=TAXI_COLOUR, edgecolor="black", label="taxi")]
+    def ring(colour: str, filled: bool, edge: str, width: float, label: str) -> Line2D:
+        """A circle for the key: filled for a passenger, dashed and empty for a destination."""
+        return Line2D(
+            [], [], linestyle="none", marker="o", markersize=18, label=label,
+            markerfacecolor=colour if filled else "white", markeredgecolor=edge,
+            markeredgewidth=width,
+        )  # fmt: skip
+
+    key: list[Any] = [Patch(facecolor=TAXI_COLOUR, edgecolor="black", label="taxi")]
     for i, name in enumerate(passengers):
         colour = PASSENGER_COLOURS[i % len(PASSENGER_COLOURS)]
-        key.append(Patch(facecolor=colour, edgecolor=colour, label=f"{name} is here"))
-        key.append(Patch(facecolor="white", edgecolor=colour, linestyle="--", linewidth=1.8,
-                         label=f"destination of {name}"))  # fmt: skip
-    key.append(Patch(facecolor="white", edgecolor="black", linewidth=3,
-                     label="differs between the two ground states (heavy edge)"))  # fmt: skip
+        key.append(ring(colour, True, colour, 1.8, f"{name} is here"))
+        key.append(ring(colour, False, colour, 1.8, f"destination of {name} (dashed in the grid)"))
+    key.append(ring("white", False, "black", 3.0, "differs between the two ground states"))
     key.append(Line2D([0], [0], color="black", linewidth=4, label="wall"))
-    fig.legend(handles=key, loc="lower center", ncol=4, fontsize=FONT, frameon=False)
+    for letter in sorted(depots):
+        shade = DEPOT_SHADES.get(letter, "#E6E6E6")
+        key.append(Patch(facecolor=shade, edgecolor="#B0B0B0", label=f"depot {letter}"))
+    fig.legend(handles=key, loc="lower center", ncol=4, fontsize=FONT, frameon=False,
+               columnspacing=2.5, handletextpad=0.8)  # fmt: skip
     fig.subplots_adjust(left=0.05, right=0.98, top=0.87, bottom=0.24, wspace=0.12)
     figs.mkdir(parents=True, exist_ok=True)
     for suffix in ("png", "pdf"):

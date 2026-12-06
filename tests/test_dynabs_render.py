@@ -11,6 +11,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+from matplotlib.colors import to_hex  # noqa: E402
+from matplotlib.patches import Circle, Rectangle  # noqa: E402
 
 # The experiment scripts are not a package; they import each other by bare name.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -21,7 +23,14 @@ from reprel.core.atoms import Atom  # noqa: E402
 from reprel.core.state import State  # noqa: E402
 from reprel.data_driven.rows import GroundStep, LiftedRow  # noqa: E402
 from reprel.domains.taxi import TaxiDomain  # noqa: E402
-from reprel.dynabs.render import FONT, cell_of, draw_taxi_state, picture_of  # noqa: E402
+from reprel.dynabs.render import (  # noqa: E402
+    DEPOT_SHADES,
+    FONT,
+    RADIUS,
+    cell_of,
+    draw_taxi_state,
+    picture_of,
+)
 from reprel.dynabs.rows import LiftedActionRows, view_of  # noqa: E402
 
 
@@ -62,12 +71,22 @@ def test_carried_and_delivered_passengers() -> None:
 def test_drawing_names_every_passenger_with_large_fonts() -> None:
     _, state = a_state(passengers=3)
     fig, ax = plt.subplots()
-    draw_taxi_state(ax, state, title="a state", marked=["p2"])
+    domain, _ = a_state()
+    draw_taxi_state(ax, state, title="a state", marked=["p2"], depots=domain.grid.depots)
     texts = [t.get_text() for t in ax.texts]
     # Each passenger is named twice: where it stands and at its destination.
     for name in ("p1", "p2", "p3"):
         assert texts.count(name) == 2
-    assert "taxi" in texts
+    # Every depot's cell is shaded in its colour; passengers and destinations are circles.
+    shades = {
+        (int(r.get_y()), int(r.get_x())): to_hex(r.get_facecolor())
+        for r in ax.patches
+        if isinstance(r, Rectangle)
+    }
+    for letter, place in domain.grid.depots.items():
+        assert shades[place] == DEPOT_SHADES[letter].lower()
+    circles = [c for c in ax.patches if isinstance(c, Circle) and c.get_radius() == RADIUS]
+    assert len(circles) == 6
     assert all(float(t.get_fontsize()) >= FONT for t in ax.texts)
     assert ax.get_title() == "a state"
     plt.close(fig)
