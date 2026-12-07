@@ -1,6 +1,6 @@
 # Experiment 1: tables
 
-Git hash `2a01a18`. Domain type: deterministic. 155 runs.
+Git hash `08e2fc7`. Domain type: deterministic. 205 runs.
 
 Numbers written a / b / c are the smallest, the median and the largest over the runs of the row.
 
@@ -30,6 +30,11 @@ Numbers written a / b / c are the smallest, the median and the largest over the 
 | 1a | taxi_p1 | 10 | {'no_change': 10} | 1 / 1 / 1 | 0 | 0.9 / 1 / 1 | 100002 / 100020 / 100059 (never: 0) | -84.01 / 5.8125 / 27.93 | yes | 20000 |
 | 1a | taxi_p2 | 10 | {'no_change': 10} | 1 / 1 / 1 | 0 | 0.75 / 0.9 / 1 | 100047 / 100079 / 100148 (never: 3) | -214.52 / -42.3325 / 44.145 | yes | 20000 |
 | 1a | taxi_p3 | 10 | {'no_change': 10} | 1 / 1 / 1 | 0 | 0.3 / 0.825 / 0.95 | 100007 / 100030 / 100123 (never: 6) | -588.355 / -83.815 / 30.6 | yes | 20000 |
+| 1g | grabber | 10 | {'no_change': 10} | 2 / 2 / 2 | 0 | 1 / 1 / 1 | 2001 / 2013 / 4011 (never: 0) | 16.45 / 17.35 / 17.8 | yes | 2000 |
+| 1g | switches | 10 | {'no_change': 10} | 2 / 2 / 2 | 0 | 0.3 / 0.35 / 0.375 | - (never: 10) | -35.9 / -33.55 / -32.375 | yes | 2000 |
+| 1g | taxi_p1 | 10 | {'no_change': 10} | 2 / 2 / 2 | 0 | 0.95 / 1 / 1 | 85045 / 90030.5 / 100005 (never: 0) | -22.955 / 27.17 / 28.06 | yes | 5000 |
+| 1g | taxi_p2 | 10 | {'no_change': 10} | 2 / 2 / 2 | 0 | 0.8 / 0.9 / 1 | 90107 / 100056 / 100213 (never: 2) | -200.21 / -43.31 / 18.325 | yes | 5000 |
+| 1g | taxi_p3 | 10 | {'no_change': 10} | 2 / 2 / 3 | 0 | 0.55 / 0.775 / 1 | 90170 / 97662.5 / 100188 (never: 6) | -367.25 / -55.41 / 43.105 | yes | 5000 |
 
 "First evaluation with success 0.9" has the resolution of the evaluation interval. In 1a and 1e the Taxi interval is 20,000 steps of a 100,000-step run, so those numbers are limited by it and say little about learning speed; 1b to 1d evaluate every 5,000 steps.
 
@@ -48,6 +53,15 @@ Edge changes are summed over the runs of the row; correct and wrong are against 
 | 1a | taxi_p2 | pickup | {'at(P,Location), at(taxi,Location)': 10} | 0 / 0 / 0 | none | 0 / 0 | 9 / 10 / 12 | 0 / 0 / 0 | 0 / 0 / 1 | 0 / 0 / 0 | 1 of 10 | 0 | 0 / 2 / 3 | 12 / 12 / 12 | 0.05455 / 0.05455 / 0.05455 | 0.75 / 0.875 / 1 | rows not stored | none | none | 252 / 334 / 428 | 0.463 / 0.6095 / 0.648 | none |
 | 1a | taxi_p3 | drop | {'at(taxi,Location), dest(P,Location), in(P,taxi)': 10} | 0 / 0 / 0 | none | 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 10 of 10 | 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | no violating pair | no violating pair | none | none | 0 / 0 / 0 | 0.658 / 0.8675 / 1.87 | none |
 | 1a | taxi_p3 | pickup | {'at(P,Location), at(taxi,Location)': 10} | 0 / 0 / 0 | none | 0 / 0 | 12 / 12 / 12 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 10 of 10 | 0 | 0 / 0 / 0 | 12 / 12 / 12 | 0.05455 / 0.05455 / 0.05455 | 1 / 1 / 1 | rows not stored | none | none | 926 / 1258 / 1472 | 0.484 / 0.6035 / 0.711 | none |
+| 1g | grabber | get | {'at(X,Pos), at(hand,Pos)': 10} | 70 / 0 / 0 | {'one-suspect mismatch': 40, "one-suspect mismatch on a target's own parents": 30} | 70 / 0 | 5 / 10 / 12 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | no simulator check | no simulator check | no simulator check | no simulator check | no simulator check | no simulator check | no simulator check | none | none | 38 / 77 / 86 | 0.009 / 0.01 / 0.014 | none |
+| 1g | grabber | put | {'at(hand,Pos)': 10} | 30 / 0 / 0 | {'one-suspect mismatch': 20, "one-suspect mismatch on a target's own parents": 10} | 30 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | no simulator check | no simulator check | no simulator check | no simulator check | no simulator check | no simulator check | no simulator check | none | none | 0 / 0 / 0 | 0.006 / 0.007 / 0.007 | none |
+| 1g | switches | turn_on | {'locked(S)': 10} | 30 / 0 / 0 | {'one-suspect mismatch': 20, "one-suspect mismatch on a target's own parents": 10} | 30 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | no simulator check | no simulator check | no simulator check | no simulator check | no simulator check | no simulator check | no simulator check | none | none | 0 / 0 / 0 | 0.012 / 0.013 / 0.014 | none |
+| 1g | taxi_p1 | drop | {'at(taxi,Location), dest(P,Location)': 10} | 60 / 0 / 0 | {'one-suspect mismatch': 40, "one-suspect mismatch on a target's own parents": 20} | 60 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | no simulator check | no simulator check | no simulator check | no simulator check | no simulator check | no simulator check | no simulator check | none | none | 0 / 0 / 0 | 0.023 / 0.0795 / 0.118 | none |
+| 1g | taxi_p1 | pickup | {'at(P,Location), at(taxi,Location)': 10} | 70 / 0 / 0 | {'one-suspect mismatch': 40, "one-suspect mismatch on a target's own parents": 30} | 70 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 10 of 10 | 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | no violating pair | no violating pair | none | none | 0 / 0 / 0 | 0.088 / 0.1265 / 0.19 | none |
+| 1g | taxi_p2 | drop | {'at(taxi,Location), dest(P,Location)': 10} | 60 / 0 / 0 | {'one-suspect mismatch': 40, "one-suspect mismatch on a target's own parents": 20} | 60 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | no simulator check | no simulator check | no simulator check | no simulator check | no simulator check | no simulator check | no simulator check | none | none | 0 / 0 / 0 | 0.059 / 0.104 / 0.122 | none |
+| 1g | taxi_p2 | pickup | {'at(P,Location), at(taxi,Location)': 10} | 70 / 0 / 0 | {'one-suspect mismatch': 40, "one-suspect mismatch on a target's own parents": 30} | 70 / 0 | 8 / 10 / 11 | 0 / 0 / 0 | 0 / 0 / 1 | 0 / 0 / 0 | 0 of 10 | 0 | 1 / 2 / 4 | 12 / 12 / 12 | 0.05455 / 0.05455 / 0.05455 | 0.6667 / 0.8333 / 1 | 1 / 1 / 1 | none | none | 200 / 290 / 384 | 0.092 / 0.112 / 0.154 | none |
+| 1g | taxi_p3 | drop | {'at(taxi,Location), dest(P,Location)': 10} | 60 / 0 / 0 | {'one-suspect mismatch': 40, "one-suspect mismatch on a target's own parents": 20} | 60 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | no simulator check | no simulator check | no simulator check | no simulator check | no simulator check | no simulator check | no simulator check | none | none | 0 / 0 / 0 | 0.067 / 0.108 / 0.128 | none |
+| 1g | taxi_p3 | pickup | {'at(P,Location), at(taxi,Location)': 10} | 70 / 0 / 0 | {'one-suspect mismatch': 38, "one-suspect mismatch on a target's own parents": 30, 'several suspects, later settled by data': 2} | 70 / 0 | 12 / 12 / 12 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 10 of 10 | 0 | 0 / 0 / 0 | 12 / 12 / 12 | 0.05455 / 0.05455 / 0.05455 | 1 / 1 / 1 | 1 / 1 / 1 | none | none | 188 / 1122 / 2100 | 0.089 / 0.096 / 0.147 | none |
 
 ## Condition 1e: one needed edge taken away
 
@@ -86,22 +100,28 @@ Ground states are counted per operator instance, over the states in which the op
 | setting | operator | kept variables | abstract-state-action pairs | violating pairs | share of ground states in a violating pair |
 |---|---|---|---|---|---|
 | grabber | get | every Skolem-constant variable | 80 | 16 | 0.8 |
+| grabber | get | at(X,Pos), at(hand,Pos) | not in the simulator check | | |
 | grabber | get | at(X,Pos), at(hand,Pos), held(X) | 80 | 16 | 0.8 |
 | grabber | put | every Skolem-constant variable | 20 | 0 | 0.0 |
+| grabber | put | at(hand,Pos) | not in the simulator check | | |
 | grabber | put | at(hand,Pos), stored(X) | 20 | 0 | 0.0 |
 | switches | turn_on | every Skolem-constant variable | 20 | 0 | 0.0 |
+| switches | turn_on | locked(S) | not in the simulator check | | |
 | switches | turn_on | locked(S), on(S) | 10 | 0 | 0.0 |
 | taxi_p1 | pickup | every Skolem-constant variable | 3960 | 0 | 0.0 |
 | taxi_p1 | pickup | at(P,Location), at(taxi,Location) | 1320 | 0 | 0.0 |
 | taxi_p1 | drop | every Skolem-constant variable | 1320 | 0 | 0.0 |
+| taxi_p1 | drop | at(taxi,Location), dest(P,Location) | not in the simulator check | | |
 | taxi_p1 | drop | at(taxi,Location), dest(P,Location), in(P,taxi) | 1320 | 0 | 0.0 |
 | taxi_p2 | pickup | every Skolem-constant variable | 3960 | 36 | 0.05455 |
 | taxi_p2 | pickup | at(P,Location), at(taxi,Location) | 1320 | 12 | 0.05455 |
 | taxi_p2 | drop | every Skolem-constant variable | 1320 | 0 | 0.0 |
+| taxi_p2 | drop | at(taxi,Location), dest(P,Location) | not in the simulator check | | |
 | taxi_p2 | drop | at(taxi,Location), dest(P,Location), in(P,taxi) | 1320 | 0 | 0.0 |
 | taxi_p3 | pickup | every Skolem-constant variable | 3960 | 36 | 0.05455 |
 | taxi_p3 | pickup | at(P,Location), at(taxi,Location) | 1320 | 12 | 0.05455 |
 | taxi_p3 | drop | every Skolem-constant variable | 1320 | 0 | 0.0 |
+| taxi_p3 | drop | at(taxi,Location), dest(P,Location) | not in the simulator check | | |
 | taxi_p3 | drop | at(taxi,Location), dest(P,Location), in(P,taxi) | 1320 | 0 | 0.0 |
 
 ## Reference rows (no loop)
@@ -123,3 +143,8 @@ Table sizes of the loop's final abstraction (final training run):
 - 1a, taxi_p1: {'pickup': '220 / 220 / 220', 'drop': '220 / 220 / 220'}
 - 1a, taxi_p2: {'pickup': '220 / 220 / 220', 'drop': '220 / 220 / 220'}
 - 1a, taxi_p3: {'pickup': '220 / 220 / 220', 'drop': '220 / 220 / 220'}
+- 1g, grabber: {'get': '20 / 20 / 20', 'put': '5 / 5 / 5'}
+- 1g, switches: {'turn_on': '2 / 2 / 2'}
+- 1g, taxi_p1: {'pickup': '220 / 220 / 220', 'drop': '220 / 220 / 220'}
+- 1g, taxi_p2: {'pickup': '220 / 220 / 220', 'drop': '220 / 220 / 220'}
+- 1g, taxi_p3: {'pickup': '220 / 220 / 220', 'drop': '220 / 220 / 220'}

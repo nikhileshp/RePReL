@@ -101,3 +101,15 @@ class Recorder:
 
     def log(self, record: Any) -> None:
         self.records.append(record)
+
+
+def test_the_evaluation_interval_does_not_change_training() -> None:
+    tables = []
+    for every in (500, 2000):
+        executor, pool, _ = learner(SWITCHES, abstraction(FINAL_1A))
+        train(executor, np.random.default_rng([3000, 1000]), total_steps=4000, eval_every=every,
+              eval_episodes=20, eval_epsilon=0.0, schedule=SWITCHES.schedule,
+              eval_rng=np.random.default_rng([3000, 1000, 7]))  # fmt: skip
+        tables.append(pool.get("turn_on").state_dict()["inner"]["q"])
+    assert tables[0].keys() == tables[1].keys()
+    assert all(np.array_equal(tables[0][k], tables[1][k]) for k in tables[0])
