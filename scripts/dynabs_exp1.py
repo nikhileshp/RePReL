@@ -241,13 +241,15 @@ def tie_breaker_of(
     settings: Settings,
     generation: int,
     inner: Reviser | None = None,
+    starts: Path | None = None,
 ) -> LLMTieBreaker:
     """The LLM tie-break of one run, on the endpoint its starting DBNs came from.
 
     ``inner`` makes the calls; without it the endpoint is called (a test passes a scripted
-    reviser).
+    reviser). ``starts`` is the folder of the stored generations (default ``out``); the
+    transcripts are kept under ``out``.
     """
-    stored, used = load_generation(problem, out, generation)
+    stored, used = load_generation(problem, starts or out, generation)
     rules = next(iter(llm_problem(problem).prompts().values())).rules
     # Same endpoint and model; only the temperature differs (0 for a pick).
     endpoint = EndpointConfig(**{**stored["endpoint"], "temperature": settings.tie_temperature})
@@ -543,7 +545,7 @@ def one_run(
     breaker = None
     if condition == "1c":
         assert generation is not None
-        breaker = tie_breaker_of(problem, out, name, settings, generation)
+        breaker = tie_breaker_of(problem, out, name, settings, generation, starts=starts_dir)
     starts = starting(problem, drop, condition, starts_dir, seed)
     result: RunResult = run(
         problem, starts, settings, seed, tie_breaker=breaker,
