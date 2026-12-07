@@ -1147,6 +1147,44 @@ Predictions.
    so (a) to (c) hold up. If any of 2 or 3 fails for a run but not for its reference, the
    edges were real dependencies the trajectories never exercised.
 
+### 3j results (`eval_missing/policies.csv`, script `scripts/dynabs_exp1_eval_missing.py`)
+
+| policy | role | trained p. | seed | tested p. | start states | success | mean return |
+|---|---|---|---|---|---|---|---|
+| 1b patience3 | missing edges | 3 | 3002 | 3 | 33048 of 33,048 | 0.9989 | 79.83 |
+| 1b patience3 | missing edges | 3 | 3002 | 4 | 5000 of 99,144 | 0.9978 | 107.40 |
+| 1b patience3 | reference (0 missing) | 3 | 3004 | 3 | 33048 of 33,048 | 0.9979 | 78.98 |
+| 1b patience3 | reference (0 missing) | 3 | 3004 | 4 | 5000 of 99,144 | 0.9980 | 106.78 |
+| 1b round0_largest | missing edges | 2 | 3002 | 2 | 5508 of 5,508 | 0.9985 | 52.94 |
+| 1b round0_largest | missing edges | 2 | 3002 | 3 | 33048 of 33,048 | 0.9994 | 80.79 |
+| 1b round0_largest | reference (0 missing) | 2 | 3001 | 2 | 5508 of 5,508 | 0.9984 | 51.39 |
+| 1b round0_largest | reference (0 missing) | 2 | 3001 | 3 | 33048 of 33,048 | 0.9994 | 79.85 |
+| 1b round0_largest | reference (0 missing) | 2 | 3003 | 2 | 5508 of 5,508 | 0.9987 | 54.36 |
+| 1b round0_largest | reference (0 missing) | 2 | 3003 | 3 | 33048 of 33,048 | 0.9992 | 82.29 |
+| D-FOCI (hand-written) | D-FOCI, same seed | 2 | 3001 | 2 | 5508 of 5,508 | 0.9984 | 51.39 |
+| D-FOCI (hand-written) | D-FOCI, same seed | 2 | 3001 | 3 | 33048 of 33,048 | 0.9994 | 79.85 |
+| D-FOCI (hand-written) | D-FOCI, same seed | 2 | 3002 | 2 | 5508 of 5,508 | 0.9985 | 52.94 |
+| D-FOCI (hand-written) | D-FOCI, same seed | 2 | 3002 | 3 | 33048 of 33,048 | 0.9994 | 80.79 |
+| D-FOCI (hand-written) | D-FOCI, same seed | 2 | 3003 | 2 | 5508 of 5,508 | 0.9987 | 54.36 |
+| D-FOCI (hand-written) | D-FOCI, same seed | 2 | 3003 | 3 | 33048 of 33,048 | 0.9992 | 82.29 |
+| D-FOCI (hand-written) | D-FOCI, same seed | 3 | 3002 | 3 | 33048 of 33,048 | 0.9989 | 79.83 |
+| D-FOCI (hand-written) | D-FOCI, same seed | 3 | 3002 | 4 | 5000 of 99,144 | 0.9978 | 107.40 |
+| D-FOCI (hand-written) | D-FOCI, same seed | 3 | 3004 | 3 | 33048 of 33,048 | 0.9979 | 78.98 |
+| D-FOCI (hand-written) | D-FOCI, same seed | 3 | 3004 | 4 | 5000 of 99,144 | 0.9980 | 106.78 |
+
+1. *Reproduced.* **Passed**: all 10 final trainings (5 loop runs, 5 D-FOCI) gave their
+   stored evaluation histories exactly.
+2. *(a) All start states.* **Passed**: success 0.998 to 0.999 for every policy; the runs
+   with missing edges are within 0.002 of their references in success and within 1.6 in
+   mean return (3 p.: 0.9989 / 79.83 against 0.9979 / 78.98; 2 p.: 0.9985 / 52.94 against
+   0.9984 / 51.39 and 0.9987 / 54.36).
+3. *(b) One more passenger.* **Passed**: 0.998 to 0.999 for every policy (4 passengers: a
+   uniform sample of 5,000 of 99,144 start states, as set; 3 passengers: all 33,048).
+4. *Verdict.* **Held**: the missing edges do not matter for this task family. Each loop
+   policy gives exactly the numbers of D-FOCI trained with the same seed, to every printed
+   digit: the two abstractions split the states the same way (the extra kept predicates are
+   constant in scope), so with the same seeds the learning runs are the same run.
+
 ## 3k. Carrying Q-values across rounds: settings and predictions, written before the runs
 
 Taxi 2 and 3 passengers, 1b and 1g, 10,000 and 25,000 steps per round, patience 3, cap 10,
@@ -1186,6 +1224,76 @@ Predictions (A's last-round success is 0.0 in all 40 runs).
 6. *Final training.* Where the last round reaches 0.95, the separate final training adds
    at most 0.05 success; elsewhere it still adds.
 
+### 3k results (80 new runs, no failure; `followups/warm_start/{runs.csv,per_round.csv}`, script `scripts/dynabs_exp1_warm_summary.py`)
+
+Mean (min-max) over 5 seeds. Environment steps: all rounds + the 100,000-step final
+training. In Taxi 2 p. 1b and 1g give the same runs in every variant (the Llama starts
+keep nothing, section 3.5).
+
+| steps per round | p. | cond. | variant | missing at end | rounds | environment steps (mean) | last-round success | last-round return | final training success |
+|---|---|---|---|---|---|---|---|---|---|
+| 10,000 | 2 | 1b | A fresh | 0.0 (0.0-0.0) | 6.4 (5.0-9.0) | 166,321 | 0.00 (0.00-0.00) | -586 (-789--460) | 0.99 (0.95-1.00) |
+| 10,000 | 2 | 1b | B projection | 1.2 (0.0-4.0) | 6.0 (5.0-7.0) | 161,358 | 0.00 (0.00-0.00) | -783 (-1043--597) | 0.59 (0.00-1.00) |
+| 10,000 | 2 | 1b | C offline | 0.4 (0.0-2.0) | 7.2 (5.0-10.0) | 173,542 | 0.81 (0.05-1.00) | -145 (-948-56) | 0.80 (0.00-1.00) |
+| 10,000 | 2 | 1g | A fresh | 0.0 (0.0-0.0) | 6.4 (5.0-9.0) | 166,321 | 0.00 (0.00-0.00) | -586 (-789--460) | 0.99 (0.95-1.00) |
+| 10,000 | 2 | 1g | B projection | 1.2 (0.0-4.0) | 6.0 (5.0-7.0) | 161,358 | 0.00 (0.00-0.00) | -783 (-1043--597) | 0.59 (0.00-1.00) |
+| 10,000 | 2 | 1g | C offline | 0.4 (0.0-2.0) | 7.2 (5.0-10.0) | 173,542 | 0.81 (0.05-1.00) | -145 (-948-56) | 0.80 (0.00-1.00) |
+| 10,000 | 3 | 1b | A fresh | 2.0 (0.0-4.0) | 6.4 (4.0-10.0) | 164,764 | 0.00 (0.00-0.00) | -622 (-778--467) | 0.40 (0.00-1.00) |
+| 10,000 | 3 | 1b | B projection | 3.2 (2.0-4.0) | 5.0 (4.0-6.0) | 150,000 | 0.00 (0.00-0.00) | -739 (-1006--214) | 0.20 (0.00-1.00) |
+| 10,000 | 3 | 1b | C offline | 2.0 (0.0-4.0) | 6.2 (5.0-8.0) | 162,449 | 0.40 (0.00-1.00) | -299 (-644-84) | 0.40 (0.00-1.00) |
+| 10,000 | 3 | 1g | A fresh | 2.4 (0.0-4.0) | 5.8 (4.0-10.0) | 158,588 | 0.00 (0.00-0.00) | -625 (-778--467) | 0.20 (0.00-1.00) |
+| 10,000 | 3 | 1g | B projection | 3.6 (2.0-4.0) | 4.6 (4.0-5.0) | 146,000 | 0.00 (0.00-0.00) | -802 (-1010--214) | 0.00 (0.00-0.00) |
+| 10,000 | 3 | 1g | C offline | 2.4 (0.0-4.0) | 6.2 (5.0-8.0) | 162,486 | 0.20 (0.00-1.00) | -496 (-901-84) | 0.20 (0.00-1.00) |
+| 25,000 | 2 | 1b | A fresh | 0.0 (0.0-0.0) | 5.0 (4.0-6.0) | 227,144 | 0.00 (0.00-0.00) | -667 (-734--478) | 0.99 (0.95-1.00) |
+| 25,000 | 2 | 1b | B projection | 0.0 (0.0-0.0) | 4.6 (4.0-5.0) | 216,609 | 0.02 (0.00-0.10) | -653 (-877--381) | 0.99 (0.95-1.00) |
+| 25,000 | 2 | 1b | C offline | 0.0 (0.0-0.0) | 4.6 (4.0-5.0) | 215,908 | 1.00 (1.00-1.00) | 56 (55-56) | 0.99 (0.95-1.00) |
+| 25,000 | 2 | 1g | A fresh | 0.0 (0.0-0.0) | 5.0 (4.0-6.0) | 227,144 | 0.00 (0.00-0.00) | -667 (-734--478) | 0.99 (0.95-1.00) |
+| 25,000 | 2 | 1g | B projection | 0.0 (0.0-0.0) | 4.6 (4.0-5.0) | 216,609 | 0.02 (0.00-0.10) | -653 (-877--381) | 0.99 (0.95-1.00) |
+| 25,000 | 2 | 1g | C offline | 0.0 (0.0-0.0) | 4.6 (4.0-5.0) | 215,908 | 1.00 (1.00-1.00) | 56 (55-56) | 0.99 (0.95-1.00) |
+| 25,000 | 3 | 1b | A fresh | 0.4 (0.0-2.0) | 5.8 (4.0-8.0) | 246,590 | 0.00 (0.00-0.00) | -738 (-917--635) | 0.80 (0.00-1.00) |
+| 25,000 | 3 | 1b | B projection | 0.0 (0.0-0.0) | 6.4 (4.0-8.0) | 260,855 | 0.00 (0.00-0.00) | -743 (-960--562) | 1.00 (1.00-1.00) |
+| 25,000 | 3 | 1b | C offline | 0.0 (0.0-0.0) | 6.2 (4.0-8.0) | 256,290 | 1.00 (1.00-1.00) | 84 (83-84) | 1.00 (1.00-1.00) |
+| 25,000 | 3 | 1g | A fresh | 0.4 (0.0-2.0) | 5.8 (4.0-8.0) | 246,590 | 0.00 (0.00-0.00) | -738 (-917--635) | 0.80 (0.00-1.00) |
+| 25,000 | 3 | 1g | B projection | 0.0 (0.0-0.0) | 6.4 (4.0-8.0) | 260,855 | 0.00 (0.00-0.00) | -743 (-960--562) | 1.00 (1.00-1.00) |
+| 25,000 | 3 | 1g | C offline | 0.0 (0.0-0.0) | 6.2 (4.0-8.0) | 256,290 | 1.00 (1.00-1.00) | 84 (83-84) | 1.00 (1.00-1.00) |
+
+Taxi 3 passengers, 10,000 steps per round, 1b and 1g pooled (round 0 is the same in all
+variants: median 2,909 new pairs, 9 conflicts):
+
+| variant | rounds from round 1 on (10 runs) | new (ground state, action) pairs per round: median / mean | conflicts found per round: median / mean |
+|---|---|---|---|
+| A fresh | 51 | 3,865 / 3,724 | 41 / 36.6 |
+| B projection | 38 | 2,202 / 2,319 | 34 / 36.9 |
+| C offline | 52 | 2,656 / 3,360 | 31 / 42.8 |
+
+1. *Last round at least 0.5 in 30 of 40, at least 0.95 in 20 of 40, for B and C.*
+   **Failed for B, passed for C**: B 0 of 40 at 0.5 or more; C 31 of 40 at 0.95 or more
+   (all 20 runs at 25,000 steps, 11 of 20 at 10,000).
+2. *Fallbacks.* **Passed**: B never fell back to zero (0 of 178 round transitions); the
+   kept set never shrank.
+3. *Missing edges within 1 of A, not lower at 3 p., 10,000.* **Failed for B, passed for
+   C.** B ends with more missing edges at 10,000 steps (2 p.: 1.2 against 0; 3 p. 1g: 3.6
+   against 2.4) and stops earlier at 3 p., 10,000 (median 5 rounds against 6). C is within
+   0.4 of A everywhere. At 25,000 steps, 3 p., both B and C end with 0 against A's 0.4.
+4. *Fewer new pairs from round 1 on (median at least 10% lower), no more conflicts.*
+   **Passed on medians**: new pairs -43% (B) and -31% (C); conflicts per round, median 34
+   (B) and 31 (C) against 41. C's mean is higher (42.8 against 36.6): a few rounds find
+   many conflicts.
+5. *Median rounds within 1 of A.* **Passed** in all 8 cells.
+6. *Final training.* **Passed**: in the 31 C runs whose last round reaches 0.95 the final
+   training adds nothing (final minus last: -0.05 to 0); where the last round is lower it
+   still adds.
+
+Why B does not learn (diagnostic, scratch only, not a stored result): round 0 keeps no
+predicate in 1g and in 1b (empty kept set), so its Q-table has one row; projection gives
+every key of round 1 that row, a uniform prior learned by a policy that never succeeded.
+It removes the optimism of zero initialization (an untried action no longer looks better),
+and training episodes stay at about 1,000 steps. Replaying Taxi 2 p. 1g seed 3001 at
+25,000 steps (the stored per-round models; "as run" reproduces the stored evaluations
+exactly) without the carry out of round 0: 83 training episodes in round 3 against 29, and
+success 0.2 against 0.0. Each round also restarts exploration at 0.75, so carried values
+improve slowly either way; C instead replays all of D 10 times under the new abstraction.
+
 ## 3l. Exact minimum DBN: settings and predictions, written before the computation
 
 For every finished run of 1b, 1c, 1d and 1g in the five settings (100,000 steps per
@@ -1207,6 +1315,45 @@ Predictions.
    parents; not unique where a non-singleton conflict set was never split (Taxi
    at(P,Location) / dest(P,Location)).
 4. *Time* under 60 s per run.
+
+### 3l results (200 runs, 2,440 targets; `min_dbn/targets.csv`, script `scripts/dynabs_exp1_min_dbn.py`)
+
+Compared targets only (reward, termination, predicates the final DBN keeps), mean
+(min-max) per run:
+
+| cond. | setting | runs | edges beyond the minimum per run | runs with any | runs whose final DBN contains a minimum on every compared target | seconds per run |
+|---|---|---|---|---|---|---|
+| 1b | switches | 10 | 2.0 (2.0-2.0) | 10 | 10 | 0.1 (0.1-0.1) |
+| 1b | grabber | 10 | 2.4 (0.0-4.0) | 6 | 10 | 0.2 (0.2-0.2) |
+| 1b | taxi_p1 | 10 | 0.6 (0.0-2.0) | 3 | 10 | 2.3 (2.1-2.6) |
+| 1b | taxi_p2 | 10 | 0.6 (0.0-2.0) | 3 | 10 | 2.5 (2.3-2.8) |
+| 1b | taxi_p3 | 10 | 0.6 (0.0-2.0) | 3 | 10 | 2.9 (2.4-4.4) |
+| 1c | switches | 10 | 2.0 (2.0-2.0) | 10 | 10 | 0.1 (0.1-0.1) |
+| 1c | grabber | 10 | 2.4 (0.0-4.0) | 6 | 10 | 0.2 (0.2-0.2) |
+| 1c | taxi_p1 | 10 | 0.6 (0.0-2.0) | 3 | 10 | 2.4 (2.2-2.9) |
+| 1c | taxi_p2 | 10 | 0.6 (0.0-2.0) | 3 | 10 | 2.5 (2.3-2.8) |
+| 1c | taxi_p3 | 10 | 0.6 (0.0-2.0) | 3 | 10 | 2.9 (2.5-4.5) |
+| 1d | switches | 10 | 0.0 (0.0-0.0) | 0 | 10 | 0.1 (0.1-0.1) |
+| 1d | grabber | 10 | 0.0 (0.0-0.0) | 0 | 10 | 0.2 (0.2-0.2) |
+| 1d | taxi_p1 | 10 | 0.0 (0.0-0.0) | 0 | 10 | 2.3 (2.1-2.6) |
+| 1d | taxi_p2 | 10 | 0.0 (0.0-0.0) | 0 | 10 | 2.6 (2.3-3.0) |
+| 1d | taxi_p3 | 10 | 0.0 (0.0-0.0) | 0 | 10 | 3.1 (2.6-4.5) |
+| 1g | switches | 10 | 0.0 (0.0-0.0) | 0 | 10 | 0.1 (0.1-0.1) |
+| 1g | grabber | 10 | 0.0 (0.0-0.0) | 0 | 10 | 0.2 (0.2-0.2) |
+| 1g | taxi_p1 | 10 | 0.0 (0.0-0.0) | 0 | 10 | 2.4 (2.2-2.8) |
+| 1g | taxi_p2 | 10 | 0.0 (0.0-0.0) | 0 | 10 | 2.5 (2.3-2.8) |
+| 1g | taxi_p3 | 10 | 0.0 (0.0-0.0) | 0 | 10 | 3.0 (2.5-4.4) |
+
+1. *1g's final DBN is a minimum.* **Passed**: no edge beyond the minimum in any 1g run.
+2. *1b and 1c carry edges beyond the minimum, 1d fewer.* **Passed**: 1b and 1c in 25 of
+   50 runs each (the same runs, the edges that enlarge the kept set, section 3g), 1d in
+   none.
+3. *Unique minimum where every parent has a singleton conflict set; not unique where a
+   non-singleton conflict set was never split.* **Passed, the second half vacuous**: the
+   minimum is unique for every compared target of every run; at 100,000 steps no
+   non-singleton conflict set stays unsplit. No final DBN misses an edge of its minimum.
+4. *Under 60 s per run.* **Passed**: 0.1 to 4.5 s per run, 201 s for all 200 (2 workers,
+   exhaustive search over at most 5 predicates).
 
 ## 4. Predictions
 
