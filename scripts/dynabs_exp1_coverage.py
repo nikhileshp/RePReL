@@ -8,9 +8,10 @@ Per run, round and operator, from the stored rows (``<out>/raw/<run>/round_<r>_<
   executions), distinct ground states and distinct (ground state, action) pairs in scope;
 - for each edge the final candidate added in that round: the first step at which the
   round's rows held a one-suspect pair for it, under any DBN the round passed through
-  before that change (edges of one decision share the DBN before the decision). Found by bisection over prefixes
-  of the round's log; ``None`` when the full log holds no such pair under those DBNs (an edge-check
-  addition, a several-suspects tie settled by data, or an LLM pick).
+  before that change (edges of one decision share the DBN before the decision). Found by
+  bisection over prefixes of the round's log; ``None`` when the full log holds no such pair
+  under those DBNs (an edge-check addition, a several-suspects tie settled by data, or an
+  LLM pick).
 
 The stored step of an edge change is the end of the log (decisions are made on the whole
 log under the edge check), so it cannot answer this; the bisection does.
@@ -112,9 +113,9 @@ def of_run(record: dict[str, Any], out: Path) -> list[dict[str, Any]]:
                 first = None
                 if change["action"] in ("add", "replace"):
                     for d in passed:
-                        def holds(n: int, d: DBN = d, c: dict[str, Any] = change) -> bool:
-                            view = view_of(table, arrays, scope & (arrays["step"] < n),
-                                           table.columns)  # fmt: skip
+                        def holds(n: int, d: DBN = d, c: dict[str, Any] = change,
+                                  t: Any = table, a: Any = arrays) -> bool:
+                            view = view_of(t, a, a["scope"] & (a["step"] < n), t.columns)
                             return _has_single(view, d, c["parent"], c["target"])
 
                         found_at = first_true([int(s) + 1 for s in steps], holds)
@@ -146,8 +147,8 @@ def lines_of(entries: list[dict[str, Any]]) -> list[str]:
         edges = "; ".join(f"{x['edge']} ({x['basis']}): {x['first_one_suspect_step']}"
                           for x in e["edges"] if x["action"] != "remove") or "-"  # fmt: skip
         lines.append(f"| {e['run']} | {e['operator']} | {e['round']} | {e['learners']} | "
-                     f"{e['steps']} | {e['training_episodes']} | {e['rows']} | {e['rows_in_scope']} "
-                     f"| {e['trajectories']} | {e['ground_states']} | "
+                     f"{e['steps']} | {e['training_episodes']} | {e['rows']} | "
+                     f"{e['rows_in_scope']} | {e['trajectories']} | {e['ground_states']} | "
                      f"{e['ground_state_action_pairs']} | {edges} |")  # fmt: skip
     return lines
 
