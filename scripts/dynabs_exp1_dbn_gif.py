@@ -31,11 +31,12 @@ from dynabs_dbn_draw import (
     BLUE,
     FONT,
     GREEN,
-    GREY,
     ORANGE,
     PURPLE,
     RED,
+    REMOVED,
     caption,
+    cross,
     draw_dbn,
     draw_state,
     figure,
@@ -44,6 +45,8 @@ from dynabs_dbn_draw import (
     rows_of,
     score_table,
     short,
+    taxi_legend,
+    taxi_names,
 )  # fmt: skip
 from dynabs_dbn_story import (
     Rows,
@@ -110,16 +113,15 @@ def pair_frame(ctx: dict[str, Any], rows: Rows, pair: tuple[int, int], target: s
     taxi = ctx["domain"] == "taxi"
     states = {a: rows.state(a), b: rows.state(b)}
     for k, (r, name) in enumerate(((a, "A"), (b, "B"))):
-        box = (0.005 + 0.27 * k, 0.50, 0.26, 0.38) if taxi else (0.01 + 0.235 * k, 0.40,
+        box = (0.005 + 0.315 * k, 0.43, 0.305, 0.455) if taxi else (0.01 + 0.235 * k, 0.40,
                                                                   0.225, 0.48)  # fmt: skip
         ax = fig.add_axes(box)
         draw_state(ax, ctx["domain"], states[r], rows.atoms(r), ctx["own"],
                    f"{name} (step {int(rows.step[r]):,})",
                    states[b if r == a else a])  # fmt: skip
     if taxi:
-        fig.text(0.27, 0.315, "rebuilt from the logged rows; (row,col) = location l_row_col",
-                 ha="center", va="top", fontsize=FONT, color=GREY, style="italic")
-    draw_dbn(fig.add_axes((0.56, 0.33, 0.43, 0.58) if taxi else (0.49, 0.36, 0.50, 0.56)),
+        taxi_legend(fig.add_axes((0.655, 0.295, 0.34, 0.21)), taxi_names(states[a], ctx["own"]))
+    draw_dbn(fig.add_axes((0.665, 0.52, 0.33, 0.39) if taxi else (0.49, 0.36, 0.50, 0.56)),
              dbn, marks, words, _kept(dbn), rows=ctx["rows"])  # fmt: skip
     columns = [short(c) for c in rows.columns] + ["action", next_name(target)]
     values = [[_place(rows.value(r, c)) for c in rows.columns]
@@ -221,7 +223,7 @@ LEGEND = (
     (BLUE, False, "added from one suspect (one suspect: proven)"),
     (ORANGE, True, "several suspects: at least one of them is needed"),
     (PURPLE, False, "LLM pick among several suspects (provisional, 1c)"),
-    (RED, True, "removed (1d), or an LLM pick replaced by data"),
+    (RED, REMOVED, "removed (1d), or an LLM pick replaced by data: crossed out"),
     (GREEN, False, "final frame: correct (needed, the simulator check)"),
     (RED, False, "final frame: wrong (added by the loop, not needed)"),
     (ORANGE, False, "final frame: spurious (left from the start, not needed)"),
@@ -245,17 +247,18 @@ def _legend(record: dict[str, Any]) -> Callable[[], Any]:
                  "differ between A and B; the target in red.\n"
                  "Ground states are rebuilt from the logged row\n"
                  "(other objects named in order).\n"
-                 "Taxi: yellow square = the taxi; disc = a passenger\n"
-                 "(P = the subtask's, Q1, Q2 = the others); ring of\n"
-                 "the same colour = its destination; disc on the\n"
-                 "taxi = carried; red dashed cell = differs from\n"
-                 "the other ground state; (row,col) = l_row_col.",
+                 "Taxi pictures have their own legend on each frame;\n"
+                 "(row,col) = location l_row_col.",
                  ha="left", va="top", fontsize=FONT, linespacing=1.4)  # fmt: skip
         ax = fig.add_axes((0.52, 0.14, 0.46, 0.74))
         for k, (colour, dashed, words) in enumerate(LEGEND):
             y = len(LEGEND) - k
-            ax.plot([0, 0.12], [y, y], color=colour, linewidth=3.5, linestyle="--" if dashed
-                    else "-")  # fmt: skip
+            if dashed == REMOVED:
+                ax.plot([0, 0.12], [y, y], color="#9A9A9A", linewidth=3)
+                cross(ax, 0.06, y)
+            else:
+                ax.plot([0, 0.12], [y, y], color=colour, linewidth=3.5,
+                        linestyle="--" if dashed else "-")  # fmt: skip
             ax.text(0.16, y, words, va="center", fontsize=FONT)
         ax.set_xlim(0, 1.6)
         ax.set_ylim(0.3, len(LEGEND) + 0.7)
@@ -335,7 +338,7 @@ def _edge(ctx: Any, record: Any, op: str, r: int, dbn_in: Any, c: Any, rows: Row
         edge = (c.parent, c.target)
         drop = [(c.replaced, c.target)] if c.replaced else []
         after = _with(dbn_in, [edge], drop)
-        marks = {edge: (BLUE, False), **{d: (RED, True) for d in drop}}
+        marks = {edge: (BLUE, False), **{d: (RED, REMOVED) for d in drop}}
         words = {edge: BASIS_WORDS.get(c.basis, "added"), **{d: "replaced" for d in drop}}
         how = (" (found by the check of the target's own parents)"
                if c.basis == "edge_check_missing" else "")  # fmt: skip
@@ -404,7 +407,7 @@ def _removal(ctx: Any, record: Any, op: str, r: int, dbn_in: Any, c: Any) -> Cal
     def draw() -> Any:
         edge = (c.parent, c.target)
         fig = figure(f"{record['run']}, {op}, round {r}: removal")
-        draw_dbn(fig.add_axes((0.25, 0.15, 0.5, 0.72)), dbn_in, {edge: (RED, True)},
+        draw_dbn(fig.add_axes((0.25, 0.15, 0.5, 0.72)), dbn_in, {edge: (RED, REMOVED)},
                  {edge: "removed"}, _kept(dbn_in), rows=record["_layout"][op])  # fmt: skip
         caption(fig, f"{short(c.parent)} → {next_name(c.target)} removed: the test still "
                      f"passes on the log without it (parent value combinations in the log: "

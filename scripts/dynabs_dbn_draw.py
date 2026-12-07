@@ -18,7 +18,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 from dynabs_plots_grabber import draw_line  # noqa: E402
 from matplotlib.axes import Axes  # noqa: E402
 from matplotlib.figure import Figure  # noqa: E402
-from matplotlib.patches import Circle, Rectangle  # noqa: E402
+from matplotlib.patches import Circle, FancyBboxPatch, Polygon, Rectangle  # noqa: E402
 
 from reprel.core.state import State  # noqa: E402
 from reprel.dynabs.render import cell_of, picture_of  # noqa: E402
@@ -75,6 +75,15 @@ def rows_of(order: Sequence[str], *dbns: dict[str, list[str]]) -> list[str]:
     return names + [t for t in SPECIAL if any(t in d for d in dbns)]
 
 
+REMOVED = "x"  # marks style of a removed edge: crossed out
+
+
+def cross(ax: Axes, x: float, y: float) -> None:
+    """A red X at (x, y), marking a removed edge."""
+    ax.plot([x], [y], marker="x", markersize=22, markeredgewidth=5, color="#E00000",
+            zorder=6)  # fmt: skip
+
+
 def draw_dbn(
     ax: Axes,
     parents: dict[str, list[str]],
@@ -88,7 +97,8 @@ def draw_dbn(
     next value sit on the same line; edges from ``action`` are left out. ``rows`` fixes
     the rows (``rows_of``), so drawings of one operator line up.
 
-    ``marks`` gives (colour, dashed) per edge; a marked edge not in ``parents`` is still
+    ``marks`` gives (colour, dashed) per edge, dashed ``REMOVED`` for a removed edge (grey,
+    crossed out with a red X); a marked edge not in ``parents`` is still
     drawn. Unmarked edges are grey. A variable not in ``kept`` is written in grey.
     """
     marks, words = marks or {}, words or {}
@@ -104,14 +114,27 @@ def draw_dbn(
             continue
         colour, dashed = marks.get((p, t), ("#C8C8C8", False))
         heavy = (p, t) in marks
+        if dashed == REMOVED:
+            # A removed edge: drawn in grey, crossed out with a red X.
+            ax.plot([0, 1], [y[p], y[t]], color="#9A9A9A", linewidth=3, zorder=3)
+            cross(ax, 0.25, y[p] + 0.25 * (y[t] - y[p]))
+            continue
         ax.plot([0, 1], [y[p], y[t]], color=colour, linewidth=3.5 if heavy else 1.4,
                 linestyle="--" if dashed else "-", zorder=3 if heavy else 1)  # fmt: skip
-    for (p, t), word in words.items():
-        if p in y and t in y:
-            ax.text(0.5, 0.5 * (y[p] + y[t]), word, ha="center", va="center", fontsize=FONT,
-                    fontweight="bold", color=marks.get((p, t), ("black", False))[0],
-                    zorder=5, bbox={"facecolor": "white", "edgecolor": "none",
-                                    "pad": 1})  # fmt: skip
+    # Edge words go under the DBN, each after a sample of its edge, so no name is covered.
+    shown = [(e, w) for e, w in words.items() if e[0] in y and e[1] in y]
+    for k, ((p, t), word) in enumerate(shown):
+        colour, dashed = marks.get((p, t), ("black", False))
+        yy = -0.9 - 0.75 * k
+        if dashed == REMOVED:
+            ax.plot([-1.0, -0.6], [yy, yy], color="#9A9A9A", linewidth=3)
+            cross(ax, -0.8, yy)
+        else:
+            ax.plot([-1.0, -0.6], [yy, yy], color=colour, linewidth=3.5,
+                    linestyle="--" if dashed else "-")  # fmt: skip
+        ax.text(-0.5, yy, word, ha="left", va="center",
+                fontsize=FONT, wrap=True, color=colour if dashed != REMOVED
+                else "#E00000")  # fmt: skip
     kept = kept if kept is not None else set(left)
     for name in left:
         ax.text(-0.05, y[name], short(name), ha="right", va="center", fontsize=FONT,
@@ -122,7 +145,7 @@ def draw_dbn(
     ax.scatter([0] * len(left), [y[v] for v in left], s=30, color="black", zorder=4)
     ax.scatter([1] * len(right), [y[v] for v in right], s=30, color="black", zorder=4)
     ax.set_xlim(-1.15, 2.15)
-    ax.set_ylim(-0.7, n - 0.3)
+    ax.set_ylim(-0.7 - 0.75 * len(shown), n - 0.3)
     ax.axis("off")
     if title:
         ax.set_title(title, fontsize=FONT + 1)
@@ -181,19 +204,55 @@ def _cell(c: tuple[int, int] | None) -> str:
     return "-" if c is None else f"({c[0]},{c[1]})"
 
 
+def car(ax: Axes, x: float, y: float, w: float, h: float, window: str = "#CFE8F7") -> None:
+    """A taxi: yellow body, a cabin whose window has ``window``'s colour, two wheels."""
+    ax.add_patch(FancyBboxPatch((x, y + 0.42 * h), w, 0.38 * h,
+                                boxstyle="round,pad=0,rounding_size=0.06", facecolor=TAXI_YELLOW,
+                                edgecolor="black", linewidth=1.3, zorder=3))  # fmt: skip
+    ax.add_patch(Polygon([(x + 0.22 * w, y + 0.44 * h), (x + 0.33 * w, y + 0.08 * h),
+                          (x + 0.70 * w, y + 0.08 * h), (x + 0.82 * w, y + 0.44 * h)],
+                         facecolor=TAXI_YELLOW, edgecolor="black", linewidth=1.3, zorder=3))
+    ax.add_patch(Polygon([(x + 0.33 * w, y + 0.42 * h), (x + 0.39 * w, y + 0.16 * h),
+                          (x + 0.65 * w, y + 0.16 * h), (x + 0.72 * w, y + 0.42 * h)],
+                         facecolor=window, edgecolor="black", linewidth=0.8, zorder=4))
+    for dx in (0.25, 0.75):
+        ax.add_patch(Circle((x + dx * w, y + 0.84 * h), 0.13 * h, color="black", zorder=4))
+
+
+def person(ax: Axes, cx: float, top: float, h: float, colour: str) -> None:
+    """A passenger: head and body in its colour."""
+    ax.add_patch(Circle((cx, top + 0.17 * h), 0.17 * h, color=colour, zorder=5))
+    ax.add_patch(Polygon([(cx - 0.32 * h, top + h), (cx - 0.24 * h, top + 0.38 * h),
+                          (cx + 0.24 * h, top + 0.38 * h), (cx + 0.32 * h, top + h)],
+                         color=colour, zorder=5))
+
+
+def flag(ax: Axes, x: float, top: float, h: float, colour: str) -> None:
+    """A destination: a flag in its passenger's colour."""
+    ax.plot([x, x], [top, top + h], color="black", linewidth=1.6, zorder=5)
+    ax.add_patch(Polygon([(x, top), (x + 0.45 * h, top + 0.2 * h), (x, top + 0.4 * h)],
+                         facecolor=colour, edgecolor="black", linewidth=0.6, zorder=5))
+
+
+def passenger_colours(names: dict[str, str]) -> dict[str, str]:
+    """Passenger -> colour: P blue, Q1 orange, Q2 green."""
+    return {p: PASSENGER_COLOURS[i % len(PASSENGER_COLOURS)]
+            for i, p in enumerate(sorted(names, key=lambda q: names[q]))}  # fmt: skip
+
+
 def draw_taxi(ax: Axes, state: State, own: str, cells: set[tuple[int, int]]) -> None:
-    """A Taxi ground state, large: the taxi a yellow square, each passenger a disc with its
-    label (P: the subtask's passenger), its destination a ring of the same colour, a
-    carried passenger a disc on the taxi; ``cells`` outlined in red (they differ)."""
+    """A Taxi ground state with icons: the taxi a car (lower half of its cell; the window in
+    a passenger's colour when that passenger is inside), a waiting passenger a person (top
+    left) with a small label, a destination a flag of its passenger's colour (top right);
+    ``cells`` (they differ from the other ground state) outlined in red."""
     picture = picture_of(state)
     names = taxi_names(state, own)
-    colour = {p: PASSENGER_COLOURS[i % len(PASSENGER_COLOURS)]
-              for i, p in enumerate(sorted(names, key=lambda q: names[q]))}  # fmt: skip
+    colour = passenger_colours(names)
     for r in range(picture.height):
         for c in range(picture.width):
             free = (r, c) in picture.free
             ax.add_patch(Rectangle((c, r), 1, 1, facecolor="white" if free else "#555555",
-                                   edgecolor="#D0D0D0", linewidth=0.8))  # fmt: skip
+                                   edgecolor="#D8D8D8", linewidth=0.8))  # fmt: skip
     for (r, c), side in picture.walls:
         (x0, y0), (x1, y1) = {"north": ((0, 0), (1, 0)), "south": ((0, 1), (1, 1)),
                               "west": ((0, 0), (0, 1)), "east": ((1, 0), (1, 1))}[side]
@@ -202,39 +261,71 @@ def draw_taxi(ax: Axes, state: State, own: str, cells: set[tuple[int, int]]) -> 
                            edgecolor="black", linewidth=4))  # fmt: skip
     if picture.taxi is not None:
         r, c = picture.taxi
-        ax.add_patch(Rectangle((c + 0.06, r + 0.06), 0.88, 0.88, facecolor=TAXI_YELLOW,
-                               edgecolor="black", linewidth=2, zorder=2))  # fmt: skip
-    sharing: dict[tuple[int, int], int] = {}
+        inside = [p for p in picture.carried]
+        car(ax, c + 0.06, r + 0.58, 0.88, 0.40, colour[inside[0]] if inside else "#CFE8F7")
+    # Upper half of a cell: a waiting passenger (left) with its label, its flag (right).
+    placed: dict[tuple[int, int], int] = {}
+    for p, (r, c) in picture.waiting:
+        k = placed.get((r, c), 0)
+        placed[(r, c)] = k + 1
+        person(ax, c + 0.2 + 0.2 * k, r + 0.03, 0.62, colour[p])
+        ax.text(c + 0.41 + 0.2 * k, r + 0.25, names[p], ha="left", va="center", fontsize=9,
+                color=colour[p], fontweight="bold", zorder=6)  # fmt: skip
+    flags: dict[tuple[int, int], int] = {}
     for p, (r, c) in picture.destinations:
         if p in picture.delivered:
             continue
-        # Several destinations in one cell: nested rings.
-        k = sharing.get((r, c), 0)
-        sharing[(r, c)] = k + 1
-        ax.add_patch(Circle((c + 0.5, r + 0.5), 0.45 - 0.09 * k, fill=False,
-                            edgecolor=colour[p], linewidth=3.5, zorder=3))  # fmt: skip
-    for p, (r, c) in picture.waiting:
-        ax.add_patch(Circle((c + 0.5, r + 0.5), 0.31, color=colour[p], zorder=4))
-        ax.text(c + 0.5, r + 0.5, names[p], ha="center", va="center", color="white",
-                fontsize=FONT, fontweight="bold", zorder=5)  # fmt: skip
-    if picture.taxi is not None:
-        r, c = picture.taxi
-        for k, p in enumerate(picture.carried):
-            x = c + 0.5 + 0.22 * (k - (len(picture.carried) - 1) / 2)
-            ax.add_patch(Circle((x, r + 0.5), 0.22, color=colour[p], zorder=4))
-            ax.text(x, r + 0.5, names[p], ha="center", va="center", color="white",
-                    fontsize=FONT - 2 if len(names[p]) > 1 else FONT, fontweight="bold",
-                    zorder=5)  # fmt: skip
+        k = flags.get((r, c), 0)
+        flags[(r, c)] = k + 1
+        flag(ax, c + 0.7 - 0.1 * k, r + 0.03, 0.62, colour[p])
     for r, c in cells:
-        ax.add_patch(Rectangle((c, r), 1, 1, fill=False, edgecolor=RED, linewidth=3.5,
-                               linestyle="--", zorder=6))  # fmt: skip
+        ax.add_patch(Rectangle((c, r), 1, 1, fill=False, edgecolor="#E00000", linewidth=3,
+                               zorder=7))  # fmt: skip
     for c in range(picture.width):
-        ax.text(c + 0.5, -0.15, str(c), ha="center", va="bottom", fontsize=FONT, color=GREY)
+        ax.text(c + 0.5, -0.15, str(c), ha="center", va="bottom", fontsize=11, color=GREY)
     for r in range(picture.height):
-        ax.text(-0.15, r + 0.5, str(r), ha="right", va="center", fontsize=FONT, color=GREY)
+        ax.text(-0.15, r + 0.5, str(r), ha="right", va="center", fontsize=11, color=GREY)
     ax.set_xlim(-0.6, picture.width + 0.05)
-    ax.set_ylim(picture.height + 0.05, -0.75)
+    ax.set_ylim(picture.height + 0.05, -0.6)
     ax.set_aspect("equal")
+    ax.axis("off")
+
+
+def taxi_legend(ax: Axes, names: dict[str, str]) -> None:
+    """What the icons of a Taxi picture mean, drawn with the same icons, in a box."""
+    colour = passenger_colours(names)
+    order = sorted(names, key=lambda q: names[q])
+    others = [p for p in order if names[p] != "P"]
+
+    def people(x: float, y: float) -> None:
+        for k, p in enumerate(others):
+            person(ax, x + 0.3 + 0.55 * k, y - 0.35, 0.75, colour[p])
+
+    items: list[tuple[Any, str]] = [
+        (lambda x, y: car(ax, x, y - 0.2, 0.9, 0.5), "taxi"),
+        (lambda x, y: car(ax, x, y - 0.2, 0.9, 0.5, colour[order[0]]),
+         "taxi carrying P (window in P's colour)"),
+        (lambda x, y: person(ax, x + 0.45, y - 0.35, 0.75, colour[order[0]]),
+         "P: the subtask's passenger (blue)"),
+    ]
+    if others:
+        items.append((people, ", ".join(names[p] for p in others) + ": other passengers"))
+    items += [
+        (lambda x, y: flag(ax, x + 0.3, y - 0.35, 0.7, colour[order[0]]),
+         "flag: a destination, in its passenger's colour"),
+        (lambda x, y: ax.add_patch(Rectangle((x + 0.1, y - 0.35), 0.7, 0.7, fill=False,
+                                             edgecolor="#E00000", linewidth=3)),
+         "red box: the cell differs between A and B"),
+    ]
+    for k, (draw, words) in enumerate(items):
+        draw(0.0, float(k))
+        ax.text(1.4, k, words, va="center", ha="left", fontsize=12)
+    ax.add_patch(Rectangle((-0.3, -0.7), 13.2, len(items) + 0.2, fill=False,
+                           edgecolor="#BBBBBB", linewidth=1))  # fmt: skip
+    ax.text(-0.3, -0.8, "Taxi pictures (rebuilt from the logged rows)", fontsize=12,
+            fontweight="bold", va="bottom")  # fmt: skip
+    ax.set_xlim(-0.4, 13.0)
+    ax.set_ylim(len(items) - 0.4, -1.6)
     ax.axis("off")
 
 
@@ -256,10 +347,13 @@ def draw_state(ax: Axes, domain: str, state: State, atoms: Sequence[str], own: s
         draw_taxi(ax, state, own, changed_cells(state, other) if other else set())
         mine = taxi_words(state, own)
         theirs = taxi_words(other, own) if other else mine
+        names = taxi_names(state, own)
+        colour = {names[p]: c for p, c in passenger_colours(names).items()}
         for k, line in enumerate(mine):
             differs = line not in theirs
-            ax.text(0.02, -0.03 - 0.08 * k, line, transform=ax.transAxes, ha="left",
-                    va="top", fontsize=FONT, color=RED if differs else "black",
+            ax.text(0.02, -0.03 - 0.08 * k, line + ("   ◀ changed" if differs else ""),
+                    transform=ax.transAxes, ha="left", va="top", fontsize=FONT,
+                    color=colour.get(line.split(" ")[0], "black"),
                     fontweight="bold" if differs else "normal")  # fmt: skip
     elif domain == "grabber":
         draw_line(ax, list(atoms), own)
