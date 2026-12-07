@@ -1,6 +1,6 @@
 # Experiment 1: tables
 
-Git hash `fab18dd`. Domain type: deterministic. 2 runs.
+Git hash `eeffbad`. Domain type: deterministic. 2 runs.
 
 Numbers written a / b / c are the smallest, the median and the largest over the runs of the row.
 
@@ -17,6 +17,9 @@ Numbers written a / b / c are the smallest, the median and the largest over the 
 - **Skolem-constant variable**: a variable whose arguments are the operator's Skolem constants or fixed objects (at(P,L), at(taxi,L) for pickup(P)). **Other-object variable**: a variable about any other object (at(Q,L)).
 - Kinds of ground state mismatch, by the variables that differ between s1 and s2 (D_in: Skolem-constant variables, D_out: other-object variables): **one-suspect** (D_out empty, one variable in D_in: it is needed); **several-suspects** (D_out empty, two or more in D_in: at least one is needed); **mixed** (both non-empty: no conclusion); **other-object** (D_in empty: no Skolem-constant variable can fix the pair).
 - Status of an abstract-state-action pair at the end: **fixed** (the added variables separate every mismatch); **undecided (several suspects)**; **undecided (mixed)**; **needs an other-object variable**.
+- **abstraction share**: the share of G (the distinct (ground state, action) of the round's shared log, the same for every candidate) that lies in an abstract-state-action pair of the candidate holding a several-suspects, mixed or other-object mismatch. Lower is better.
+- **DBN share**: per kept target, G is grouped by (the target's parents in the candidate, action); a group is open if it holds such a mismatch on the target. The share is the union over targets of the pairs of G in open groups, over |G|. Lower is better.
+- Candidates are ranked by abstraction share, then DBN share, then fewest kept variables, then fewest unsupported edges, then fewest edges. Runs recorded before this ranking are marked **old scoring**.
 
 ## Runs
 
@@ -71,7 +74,7 @@ Ground states are counted per operator instance, over the states in which the op
 
 Sums are over the runs of the row. "best" is the candidate placed first in the last round; "all" is every candidate.
 
-| condition | setting | operator | runs | starting candidates | wrong edges added (best / all) | rounds until no several-suspects constraint is left | runs that never got there | several-suspects constraints at the end | LLM picks among several suspects, all: correct / wrong / unconfirmed / no true parent offered | removals, all: removed / harmful / added again | how often the best candidate changed | top two ranked again on their own logs (runs per outcome) | share of the candidate's abstract-state-action pairs that appear in the shared log, last round |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1b | taxi_p1 | drop | 2 | 3 / 3 / 3 | 0 / 0 | 1 / 1 / 1 | 0 | 0 / 0 / 0 | 0 / 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | {'holds': 2} | 1 / 1 / 1 |
-| 1b | taxi_p1 | pickup | 2 | 3 / 3 / 3 | 0 / 0 | 1 / 1 / 1 | 0 | 0 / 0 / 0 | 0 / 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | {'holds': 1, 'level': 1} | 1 / 1 / 1 |
+| condition | setting | operator | runs | starting candidates | wrong edges added (best / all) | rounds until no several-suspects constraint is left | runs that never got there | several-suspects constraints at the end | LLM picks among several suspects, all: correct / wrong / unconfirmed / no true parent offered | removals, all: removed / harmful / added again | how often the best candidate changed | top two ranked again on their own logs (runs per outcome) | share of the candidate's abstract-state-action pairs that appear in the shared log, last round | scoring (runs) | groups resolved only through a mixed pair (best, last round) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1b | taxi_p1 | drop | 2 | 3 / 3 / 3 | 0 / 0 | 1 / 1 / 1 | 0 | 0 / 0 / 0 | 0 / 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | {'holds': 2} | 1 / 1 / 1 | {'old scoring': 2} | - |
+| 1b | taxi_p1 | pickup | 2 | 3 / 3 / 3 | 0 / 0 | 1 / 1 / 1 | 0 | 0 / 0 / 0 | 0 / 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | {'holds': 1, 'level': 1} | 1 / 1 / 1 | {'old scoring': 2} | - |
