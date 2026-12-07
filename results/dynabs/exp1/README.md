@@ -252,7 +252,7 @@ same strict reader, same retries as section 2b. What differs, recorded in every
 
 All tables are in `tables.md` (written by `scripts/dynabs_exp1_analyse.py`), every number
 per run in `summary.json`. 1a: 50 runs. 1e: 105 runs. Reference: 60 runs. No run failed and
-none was stopped. 1b, 1c and 1d have not been run: no LLM call has been made.
+none was stopped. 1b, 1c and 1d (Llama 3.3 70B) and 1g are in section 3.5.
 
 ### 3.1 Condition 1a (the file's DBN as the start)
 
@@ -364,6 +364,98 @@ change itself; later runs also store the report from before the repair.
 Within 100,000 steps the full ground state does not learn the task; the small abstraction
 does for 1 passenger and gets worse with more passengers, where its violating pairs are.
 
+### 3.5 Llama 3.3 70B: 1b, 1c, 1d, and 1g (the empty start)
+
+50 runs per condition (Grabber, Switches, Taxi with 1, 2 and 3 passengers; seeds 3000 to
+3009), no failure. 1b, 1c and 1d start from Llama's DBNs (`llm/llama3.3-70b/`), 1g from a
+DBN without edges (`runs/1g_*`). The same settings, seeds and evaluation interval
+otherwise. Tables: `llm/llama3.3-70b/compare.md` (per setting, per run, learning speed),
+`edges.md` in both folders. Switches runs are those after the fix of section 1.0. ⚑:
+includes Switches seeds 3002, 3005, 3008, whose generation has 2 distinct DBNs.
+
+| setting | cond. | edges added | added wrong | removed | removed needed | spurious at end | missing at end | rounds | final success (min / median / max) |
+|---|---|---|---|---|---|---|---|---|---|
+| Grabber | 1b / 1c / 1d / 1g | 76 / 76 / 77 / 100 | 0 | - / - / 33 / - | 0 | 76 / 76 / 56 / 0 | 0 | 2 | 1 / 1 / 1 |
+| Switches ⚑ | 1b / 1c / 1d / 1g | 27 / 27 / 27 / 30 | 0 | - / - / 20 / - | 0 | 20 / 20 / 0 / 0 | 0 | 2 | 0.3 / 0.35 / 0.375 |
+| Taxi 1 p. | 1b / 1c / 1d / 1g | 96 / 96 / 100 / 130 | 0 | - / - / 28 / - | 0 | 69 / 69 / 42 / 0 | 0 | 2 | 0.95 / 1 / 1 |
+| Taxi 2 p. | 1b / 1c / 1d / 1g | 96 / 96 / 100 / 130 | 0 | - / - / 20 / - | 0 | 69 / 69 / 46 / 0 | 0 | 2 | 0.8 / 0.9 / 1 |
+| Taxi 3 p. | 1b / 1c / 1d / 1g | 96 / 98 / 100 / 130 | 0 / 1 / 0 / 0 | - / - / 20 / - | 0 | 69 / 69 / 46 / 0 | 0 | 2-3 | 0.55 / 0.775 / 1 |
+
+"Missing at end" counts only edges between DBN variables (Skolem-constant variables): a
+missing other-object variable is not a DBN node and is not counted (section 7).
+
+- **Success is the same in all four conditions, seed by seed** (50 of 50 per pair of
+  conditions). The kept sets differ only by variables that never change the learner's key
+  (`in(P,taxi)` in `pickup`, `on(S)`, `held/stored` in `put`), so the final training is
+  the same; the learning curves of the final training are identical.
+- **1d against 1b.** No removed edge is needed (0 of 121 removals). 1d removes some of the
+  start's spurious edges, not all: Taxi 69 to 42-46, Grabber 76 to 56, Switches 20 to 0.
+- **1g** adds more edges (it starts from none) and ends with no spurious edge. It needs no
+  more rounds than 1b.
+- **Round 0 is the one place the start could matter.** Taxi: success 0 in round 0 in every
+  condition. Round 0 trains on each operator's first candidate, and none of Llama's first
+  candidates has an edge from a variable into the reward or the ending, so their kept set
+  is empty, as 1g's: round 0's logs of 1b and 1g are the same (`coverage_1b.md`,
+  `../../coverage_1g.md`). Grabber: 0 in round 0 in every condition. Switches: 1b and 1d
+  are at the ceiling in round 0 (mean 0.33 to 0.35), 1g is not (0.17 to 0.28; 5 of 10
+  runs at 0); one more round removes the difference.
+- **1c.** One run of 50 met a several-suspects tie (Taxi, 3 passengers, seed 3000; 6 calls
+  to Llama, all readable). In round 0 `pickup` had a mismatch on the reward and on the
+  ending in which `at(P,Location)` and `dest(P,Location)` changed together. Llama picked
+  `at(P,Location) -> reward` (correct) and `dest(P,Location) -> terminated` (wrong). In
+  round 1 the data named `at(P,Location)` alone for the ending, and the wrong pick was
+  replaced (rule below). Same final DBN, same 3 rounds and same success as 1b.
+- **How a pick is kept or dropped** (`reprel/dynabs/update.py`). A pick is stored with
+  status `unconfirmed` (class `Pick`, line 108). When later data adds an edge into the same
+  target from another candidate of the same tie, the pick's edge is removed and the change
+  is recorded as `replace` with basis `tie_data` (`decide`, inner `add`, lines 199-210):
+  that is the written rule that drops a pick. `confirm_picks` (lines 338-370, called by
+  `loop.feed`) marks a pick `confirmed` when, without its edge, the rows name the picked
+  variable alone. No rule drops a pick that the data never tests: it stays in the DBN as
+  `unconfirmed`. In the one run, the reward pick ended `unconfirmed` and the ending pick
+  `replaced`.
+
+**Taxi, 3 passengers, `pickup`: groups that need an other-object variable.** The same in
+1b, 1c, 1d and 1g (the final logs are the same, as the kept sets give the same keys): 12
+(abstract state, action) groups per run are "unfixable in scope" (every pair with two
+outcomes needs an other-object variable), 0 groups "open (hidden)" (mixed only), 120 in
+the 10 runs. Pairs over the 10 runs: 2,047 of the other-object kind, 4,099 mixed, 0
+one-suspect, 0 several-suspects. The simulator check's violating groups: 12 per run, all
+12 detected, and equal to the unfixable groups in 10 of 10 runs. 1g success on seeds 3000
+to 3009: 0.9, 0.95, 0.7, 1.0, 0.7, 0.65, 0.85, 0.85, 0.65, 0.55 (the same as 1b). With 2
+passengers, seed 3008 has reach 1 but 11 unfixable groups and 1 mixed-only group, so the
+two lists differ there (all four conditions).
+
+**What the simulator check can grade.** It steps the simulator from every ground state, so
+it grades the kept set's groups whatever causes a violation, another passenger included
+(the 12 violating groups above). Its true parents are computed over the DBN's nodes only,
+and the node set has no node about another object (`reprel/dynabs/model.py`, `restrict`).
+So it cannot name a missing other-object edge, and "missing 0" says nothing about one.
+
+**Coverage per round** (`coverage_1b.md`, `../../coverage_1g.md`; written by
+`scripts/dynabs_exp1_coverage.py`). One learner per round, trained on the round's best
+DBN. Round 0, 1b, min / median / max over the 10 seeds:
+
+| setting, operator | steps | training episodes | rows in scope | distinct ground states | distinct (ground state, action) | edges added | first one-suspect step of an added edge | added without a one-suspect pair |
+|---|---|---|---|---|---|---|---|---|
+| Grabber `get` | 10,025 | 197 | 8,859 | 115 | 425 | 50 | 6 / 99 / 337 | 9 (edge check) |
+| Grabber `put` | 10,025 | 197 | 1,164 | 50 | 169 | 26 | 23 / 80 / 149 | 18 (edge check) |
+| Switches `turn_on` | 10,029 | 291 | 10,029 | 110 | 279 | 27 | - | 27 (edge check) |
+| Taxi 1 p. `pickup` | 100,611 | 103 | 79,204 | 658 | 3,878 | 46 | 95 / 5,397 / 21,765 | 6 (edge check) |
+| Taxi 1 p. `drop` | 100,611 | 103 | 21,181 | 219 | 1,290 | 50 | 2,387 / 17,660 / 37,101 | 10 (edge check) |
+| Taxi 2 p. `pickup` | 100,399 | 100 | 62,966 | 2,829 | 13,612 | 46 | 79 / 6,168 / 49,592 | 6 (edge check) |
+| Taxi 2 p. `drop` | 100,399 | 100 | 37,981 | 1,920 | 9,219 | 50 | 843 / 15,300 / 54,186 | 10 (edge check) |
+| Taxi 3 p. `pickup` | 100,000 | 100 | 51,136 | 3,141 | 13,938 | 44 | 43 / 2,208 / 75,344 | 6 (edge check) |
+| Taxi 3 p. `drop` | 100,000 | 100 | 48,864 | 3,013 | 14,031 | 50 | 368 / 17,972 / 98,319 | 10 (edge check) |
+
+The step is the first prefix of the round's log that holds a one-suspect pair for the
+edge, under some DBN the round passed through before the edge was added; the stored step
+of an edge change is the end of the log, as decisions are made on the whole log. Single
+values are medians. Later rounds add no edge
+except Taxi 3 p. seed 3000 (round 1, `pickup`: 2 edges, first one-suspect pair at step
+31,129). The latest first pair, 98,319 of 100,000 steps (Taxi 3 p. `drop`), is close to the
+budget.
+
 ## 4. Predictions
 
 1. *1 passenger: no pair needs an other-object variable and none is undecided.* **Passed**
@@ -373,12 +465,44 @@ does for 1 passenger and gets worse with more passengers, where its violating pa
    added": **passed** (0 edges in 20 runs). "Equal": **failed for 2 passengers** (equal in
    1 of 10 runs; in the others a subset, 0 to 3 violating pairs not detected, none wrong),
    **passed for 3 passengers** (10 of 10 runs, full simulator check).
-3. *1c fixes several-suspects pairs in fewer rounds than 1b.* Not run.
-4. *1d: no harmful removal.* Not run.
+3. *1c fixes several-suspects pairs in fewer rounds than 1b.* **Failed** (Llama 3.3 70B;
+   section 4b, prediction 5).
+4. *1d: no harmful removal.* **Passed** (Llama 3.3 70B, 0 in 50 runs; section 4b,
+   prediction 6).
 5. *1e: a one-suspect mismatch restores the edge in every run, and no other edge is
    added.* "No other edge": **passed** (105 of 105). "In every run": **failed** (75 of
    105). The 30 misses are the six edges whose target is not compared; they cannot be
    restored by design.
+
+## 4b. Predictions of section 2b, Llama 3.3 70B
+
+Only `llama3.3:70b` was run through the loop; one LLM was asked for. `qwen3:30b` made no
+generation; `gpt-oss:120b` made its generations and 2 early 1b runs (Taxi, 1 passenger,
+seeds 3000 and 3001; its folder), used nowhere here. So each verdict below is for Llama,
+and prediction 7 was not tested.
+
+1. *Format.* **Passed** for Llama: 57 of 57 calls readable on the first try, no retry, no
+   failed call. Not tested for the other two.
+2. *Starts miss a needed edge and have a spurious one.* **Passed**: all 44 distinct starts
+   miss at least one needed edge and have at least one spurious edge (`starts.md`).
+3. *1b: 0 wrong edges, needed edges present where exposed, spurious edges of the start
+   stay.* **Passed**: 0 wrong edges in 50 runs; 0 needed edges missing at the end (between
+   DBN variables, section 7); every spurious edge of the start is still there at the end
+   (Grabber 76, Switches 20, Taxi 69 per setting; spurious at the end = spurious left from
+   the start).
+4. *Pairs that need an other-object variable equal the violating pairs wherever reach is
+   1.* **Failed in one run of 11**: with 3 passengers reach is 1 in 10 of 10 runs and the
+   two are equal in all 10; with 2 passengers reach is 1 in one run (seed 3008), where 11
+   of the 12 violating groups need an other-object variable and 1 is mixed only. The same
+   in 1b, 1c and 1d (and 1g).
+5. *1c settles ties in fewer rounds than 1b, with no more wrong edges.* **Failed**. One
+   tie in 50 runs. Rounds: 3 in 1c and 3 in 1b. Wrong edges: 1c added one (Llama's pick
+   `dest(P,Location) -> terminated`), which the data replaced in the next round; 1b added
+   none. One tie is too few to say more about LLM tie-breaking.
+6. *1d: no harmful removal, and at least one spurious edge removed.* **Passed**: 0 needed
+   edges removed in 121 removals; spurious edges removed in every setting (Grabber 33,
+   Switches 20, Taxi 28 / 20 / 20).
+7. *Across models.* Not tested (one model).
 
 ## 5. Proven vs measured
 
@@ -390,8 +514,8 @@ Measured (these runs only): reach, visited, how many violating pairs a 100,000-s
 detects, that every detected pair got the right status, the restoration counts of 1e, and
 all success and return numbers.
 
-Not verified: the reason for Switches' zero success; one printed pair of full ground
-states for a one-suspect mismatch.
+Not verified: one printed pair of full ground states for a one-suspect mismatch. (The
+reason for Switches' zero success was found: the learner's actions, section 1.0.)
 
 ## 6. Changes from the plan, and provenance
 
@@ -411,3 +535,31 @@ states for a one-suspect mismatch.
   with sleep blocked.
 - The ranking of candidates was replaced before the local-model 1b to 1d runs (section
   1.1). Runs recorded under the earlier ranking are kept and marked "old scoring".
+
+## 7. Caveats
+
+- **Switches before the fix are superseded.** The first Switches runs (full state, 1a,
+  Llama 1b and 1d) had the action-lifting bug (section 1.0): success 0, return -50 in every
+  run. They are kept in `superseded_action_lifting/` (both folders), marked "action-lifting
+  bug, superseded", and used in no table above. Switches success is at most about
+  0.7^3 = 0.343, as a locked switch never turns on.
+- **1g Taxi was rerun.** The first 30 Taxi 1g runs evaluated every 20,000 steps instead of
+  1b's 5,000. They are kept in `superseded_1g_eval_interval/`; the rerun evaluates every
+  5,000 steps. Training is the same either way (next point); only the evaluation sample
+  differs.
+- **Evaluation noise.** Evaluation has its own random generator (seeded from the run seed)
+  and never draws from the training generator: training is identical whatever the
+  interval (`diagnosis/eval_interval.txt`: the same Q-tables at 100,000 steps; test
+  `test_the_evaluation_interval_does_not_change_training`). But the final evaluation's
+  episodes depend on how many evaluations came before it. The same kept set, the same
+  training, gave 0.95 in one run and 1.0 in the other (a 1g Taxi run, superseded vs rerun).
+  With 20 to 200 evaluation episodes,
+  differences of one or two episodes (0.05 at 20 episodes) are noise.
+- **1c rests on one tie.** 49 of the 50 runs met no several-suspects tie, so 1c ran as 1b.
+- **What "missing" leaves out.** "Missing" counts needed edges between DBN variables into
+  the reward, the ending or a kept variable. It does not count a missing other-object
+  variable (not a node of the DBN; the simulator check cannot name one), edges into
+  variables that are not compared, or edges from `action`.
+- **Edges added by the edge check** (basis `edge_check_missing`) are not backed by a
+  one-suspect pair of the model test (coverage table, last column): the edge check names
+  them, testing each target against its parents (`reprel/dynabs/update.py`, `decide`).
