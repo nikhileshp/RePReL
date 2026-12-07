@@ -786,22 +786,51 @@ that are not kept; the loop never compares those targets, so no rule adds them. 
 in the CSV (`needed_all`, `present_all`) and left out of the share, which would otherwise
 cap 1g at 0.59 and credit the LLM starts for edges that do not shape the abstraction.
 
-| setting | N | share of needed edges present, mean (min-max): 1b / 1d / 1g | missing, mean |
-|---|---|---|---|
-| Taxi 2 p. | 0 | 0.26 / 0.26 / 0.00 | 8.0 |
-| | 10,000 | 0.65 / 0.65 / 0.50 | 3.8 |
-| | 100,000 | 1.00 / 1.00 / 1.00 | 0.0 |
-| Taxi 3 p. | 0 | 0.26 / 0.26 / 0.00 | 8.0 |
-| | 10,000 | 0.58 / 0.59 / 0.42 | 4.2-4.4 |
-| | 100,000 | 0.98 / 0.98 / 0.97 | 0.2 |
+Two "missing" columns, on different edge sets (`runs.csv`, `summary.csv`):
+
+- **missing among the 13** (`missing_among_needed`): the 13 needed edges above that the
+  DBN lacks, so share = 1 - missing / 13 (the same set as the share);
+- **missing compared** (`missing_compared`): needed edges into reward, termination or a
+  variable the replayed DBN itself keeps, that it lacks. This is the loop's own reading
+  (as in `dynabs_exp1_edges.py`); its set grows with the DBN's kept set. The empty DBN at
+  N = 0 keeps nothing, so only the 8 needed edges into reward and termination count.
+
+(The table here until 2026-12-07 showed only "missing compared" under the name "missing",
+next to the share of the 13; the two did not match, e.g. 8.0 at N = 0 for 1g.)
+
+| setting | N | share of the 13 present: 1b / 1d / 1g | missing among the 13: 1b / 1d / 1g | missing compared: 1b / 1d / 1g |
+|---|---|---|---|---|
+| Taxi 2 p. | 0 | 0.26 / 0.26 / 0.00 | 9.6 / 9.6 / 13.0 | 8.0 / 8.0 / 8.0 |
+| | 10,000 | 0.65 / 0.65 / 0.50 | 4.6 / 4.6 / 6.5 | 3.8 / 3.8 / 3.8 |
+| | 100,000 | 1.00 / 1.00 / 1.00 | 0.0 / 0.0 / 0.0 | 0.0 / 0.0 / 0.0 |
+| Taxi 3 p. | 0 | 0.26 / 0.26 / 0.00 | 9.6 / 9.6 / 13.0 | 8.0 / 8.0 / 8.0 |
+| | 10,000 | 0.58 / 0.59 / 0.42 | 5.4 / 5.3 / 7.6 | 4.4 / 4.2 / 4.4 |
+| | 100,000 | 0.98 / 0.98 / 0.97 | 0.2 / 0.2 / 0.4 | 0.2 / 0.2 / 0.2 |
+
+Means over 10 seeds; min-max in `summary.md`.
 
 - No wrong edge is added at any N in any run (all 480 replays).
-- Missing edges at each N are the same in 1b, 1d and 1g within 0.6 on average: the LLM
-  starts hold needed edges, but none that changes what the rule still has to find in
-  this log (their kept set is empty, section 3.5).
-- Spurious edges: the LLM starts bring 7; 1d's removal takes 1b's 6.6 down to 4.6 to 4.8 at
-  100,000, all harmless. 0.3 per run remain harmful in 1b at 100,000 (they change the
-  kept set); 1d has none at 100,000.
+- Missing compared is the same in 1b, 1d and 1g within 0.2 on average at every N: the LLM
+  starts hold needed edges, but none into a target the rule compares at that point
+  (their kept set is empty, section 3.5), so they do not change what the rule still has
+  to find in this log. Among the 13, the LLM starts are ahead by 2 to 3.4 edges up to
+  10,000 steps and level by 100,000.
+- Spurious edges: the LLM starts bring 7; 1d's removal takes 1b's 6.9 down to 4.6 to 4.8
+  at 100,000. Spurious edges that change the kept set at 100,000: 1b 0.3 per run, 1d none.
+  They are one edge in 6 of 20 1b runs (Taxi 2 and 3 p., seeds 3002, 3005, 3008 in both),
+  `pickup`: in(P,taxi) -> at(P,Location), which adds in(P,taxi) to the kept set. The
+  check finds in(P,taxi) constant wherever `pickup`'s precondition holds (false), so it
+  never splits a key: the kept set grows, the abstraction does not. Listed per run and N
+  in `runs.csv` (`harmful_edges`).
+- Final DBNs of the stored runs (not the replay; `replay_prefix/harmful_final.csv`,
+  script `scripts/dynabs_exp1_harmful_final.py`): a spurious edge that changes the kept
+  set is in 25 of 50 1b runs (Switches 10 of 10, Grabber 6, Taxi 1/2/3 p. 3 each), the
+  same 25 in 1c, and in 0 of 50 for 1d and for 1g. They are 3 edges, all from the LLM
+  start: Switches `turn_on` on(S) -> termination (adds on(S)); Grabber `put` held(X) ->
+  reward and stored(X) -> termination (add held(X), stored(X)); Taxi `pickup` in(P,taxi)
+  -> at(P,Location) (adds in(P,taxi)). Each added variable is constant in the operator's
+  scope by the check, so none changes the learner's key in any run (0 of 50). None of the
+  added variables is kept by the check's own DBN.
 
 This measures how much data the decision rule needs on a log collected by one learner;
 it is not a smaller budget (that is the sweep, section 3b).

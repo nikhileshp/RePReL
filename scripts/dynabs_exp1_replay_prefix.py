@@ -16,16 +16,21 @@ budget (that is the sweep, section 3b).
 Grading, per run and N, summed over the two operators (edges between variables only, as
 in ``dynabs_exp1_edges.py``):
 
-- needed: edges the check marks as needed into reward, the ending or a variable the
+- needed: edges the check marks as needed into reward, termination or a variable the
   check's DBN keeps (the edges that shape the abstraction); present = those in the DBN,
   share = present / needed. Needed edges into a variable that is not kept are never
   compared by the loop; they are counted apart (``needed_all``, ``present_all``);
-- missing: needed edges into reward, the ending or a kept variable that the DBN lacks;
+- missing among the 13 (``missing_among_needed``): needed - present, the same set as the
+  share;
+- missing compared (``missing_compared``): needed edges into reward, termination or a
+  variable the graded DBN itself keeps that it lacks (the loop's own reading, as in
+  ``dynabs_exp1_edges.py``). Its set grows with the DBN's kept set: the empty DBN keeps
+  nothing, so only the 8 needed edges into reward and termination count;
 - wrong: edges the update added that are not needed;
 - spurious: edges of the starting DBN still there that are not needed;
 - of wrong + spurious: harmful when taking the edge away changes the kept set, harmless
   otherwise;
-- ties seen (a several-suspects tie the update waited on, or one in the final ledger, as
+- ties seen (a non-singleton conflict set the update waited on, or one in the final ledger, as
   in the sweep) and left open (in the final ledger).
 
 At N = 0 the graded DBN is candidate 0, the one round 0 trains (no rows, so no ranking).
@@ -73,10 +78,10 @@ CONDITIONS = {"1b": ("1b (LLM start)", BLUE), "1d": ("1d (LLM start, removal)", 
 SEEDS = range(3000, 3010)
 # Where N = 0 is drawn on the log axis (left edge).
 ZERO_AT = 400
-FIELDS = ("setting", "condition", "seed", "N", "needed", "present", "share", "needed_all",
-          "present_all", "missing",
-          "wrong", "spurious", "harmful", "harmless", "ties_seen", "ties_open",
-          "best")  # fmt: skip
+FIELDS = ("setting", "condition", "seed", "N", "needed", "present", "share",
+          "missing_among_needed", "needed_all", "present_all", "missing_compared",
+          "wrong", "spurious", "harmful", "harmful_key_changing", "harmless", "ties_seen",
+          "ties_open", "best", "harmful_edges")  # fmt: skip
 
 
 def run_folder(condition: str) -> Path:
@@ -88,12 +93,12 @@ def edges_of(parents: dict[str, list[str]], variables: set[str]) -> set[tuple[st
 
 
 def grade(start: dict[str, list[str]], end_parents: dict[str, list[str]],
-          key: dict[str, Any]) -> dict[str, int]:  # fmt: skip
+          key: dict[str, Any]) -> dict[str, Any]:  # fmt: skip
     """One operator's DBN against its key (see the module text)."""
     variables = set(key["variables"])
     needed = {(p, dbn_target(t)) for t, found in key["true_parents"].items() for p in found
               if p in variables}  # fmt: skip
-    # The needed edges that matter for the abstraction: into reward, the ending, or a
+    # The needed edges that matter for the abstraction: into reward, termination, or a
     # variable the check's own DBN keeps. The others (into a variable that is not kept)
     # are never compared, so no rule adds them; they are counted apart (``present_all``).
     relevant = {(p, t) for p, t in needed if t in ("reward", "terminated")
@@ -102,12 +107,30 @@ def grade(start: dict[str, list[str]], end_parents: dict[str, list[str]],
     kept = kept_of(end, variables)
     compared = {(p, t) for p, t in needed if t in ("reward", "terminated") or t in kept}
     extra = end - needed
-    harmful = sum(kept_of(end - {e}, variables) != kept for e in extra)
+    # A spurious or wrong edge is harmful when taking it away changes the kept set: the
+    # variables it alone brings into the kept set are listed with it, each marked "(in
+    # check)" when the check's own DBN keeps it too and "(constant in scope)" when the
+    # check finds it constant wherever the operator's precondition holds (it then never
+    # changes the learner's key: the kept set grows, the abstraction does not).
+    truth = kept_of(needed, variables)
+    constant = set(key.get("constant", ()))
+    harmful_edges, key_changing = [], 0
+    for parent, target in sorted(extra):
+        alone = sorted(kept - kept_of(end - {(parent, target)}, variables))
+        if alone:
+            marked = [v + (" (in check)" if v in truth else "")
+                      + (" (constant in scope)" if v in constant else "")
+                      for v in alone]
+            harmful_edges.append(f"{parent} -> {target} [adds {', '.join(marked)}]")
+            key_changing += any(v not in constant for v in alone)
     return {"needed": len(relevant), "present": len(end & relevant),
+            "missing_among_needed": len(relevant - end),
             "needed_all": len(needed), "present_all": len(end & needed),
-            "missing": len(compared - end), "wrong": len(extra - begin),
-            "spurious": len(extra & begin), "harmful": harmful,
-            "harmless": len(extra) - harmful}  # fmt: skip
+            "missing_compared": len(compared - end), "wrong": len(extra - begin),
+            "spurious": len(extra & begin), "harmful": len(harmful_edges),
+            "harmless": len(extra) - len(harmful_edges),
+            "harmful_key_changing": key_changing,
+            "harmful_edges": harmful_edges}  # fmt: skip
 
 
 def one_run(job: tuple[str, int, int]) -> list[dict[str, Any]]:
@@ -146,7 +169,10 @@ def one_run(job: tuple[str, int, int]) -> list[dict[str, Any]]:
                                        (*fed[index].state.ties, *fed[index].open_ties)})
             graded["ties_open"] = len(fed[index].open_ties)
             for k, v in graded.items():
-                total[k] = total.get(k, 0) + v
+                if k == "harmful_edges":
+                    total.setdefault(k, []).extend(f"{op}: {e}" for e in v)
+                else:
+                    total[k] = total.get(k, 0) + v
         total["share"] = total["present"] / total["needed"]
         total["best"] = " ".join(f"{op}:{i}" for op, i in best.items())
         rows.append(total)
@@ -156,8 +182,9 @@ def one_run(job: tuple[str, int, int]) -> list[dict[str, Any]]:
 def summarise(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Mean, min and max per setting, condition and N."""
     out = []
-    measures = ("share", "present", "missing", "wrong", "spurious", "harmful", "harmless",
-                "ties_seen", "ties_open")  # fmt: skip
+    measures = ("share", "present", "missing_among_needed", "missing_compared", "wrong",
+                "spurious", "harmful", "harmful_key_changing", "harmless", "ties_seen",
+                "ties_open")  # fmt: skip
     for p in PASSENGERS:
         for cond in CONDITIONS:
             for n in PREFIXES:
@@ -187,9 +214,10 @@ def markdown(summary: list[dict[str, Any]]) -> str:
         "Mean over 10 seeds (min-max). Edges between variables, summed over pickup and "
         "drop. Script `scripts/dynabs_exp1_replay_prefix.py`; per run in `runs.csv`.",
         "",
-        "| setting | condition | N | needed present, share | missing | wrong | spurious | "
-        "harmful / harmless (of wrong + spurious) | ties seen / left open |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| setting | condition | N | needed present, share | missing among the 13 | "
+        "missing compared | wrong | spurious | harmful / harmless (of wrong + spurious) | "
+        "ties seen / left open |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for e in summary:
         def f(m: str, digits: int = 1, e: dict[str, Any] = e) -> str:
@@ -197,7 +225,8 @@ def markdown(summary: list[dict[str, Any]]) -> str:
                     f"{e[m + '_max']:.{digits}f})")  # fmt: skip
         lines.append(
             f"| {e['setting']} | {e['condition']} | {e['N']:,} | {f('share', 2)} of "
-            f"{e['needed']} | {f('missing')} | {f('wrong')} | {f('spurious')} | "
+            f"{e['needed']} | {f('missing_among_needed')} | {f('missing_compared')} | "
+            f"{f('wrong')} | {f('spurious')} | "
             f"{e['harmful_mean']:.1f} / {e['harmless_mean']:.1f} | "
             f"{e['ties_seen_mean']:.1f} / {e['ties_open_mean']:.1f} |"
         )
@@ -255,7 +284,8 @@ def main(argv: list[str] | None = None) -> int:
         jobs = [(c, p, s) for p in PASSENGERS for c in CONDITIONS for s in SEEDS]
         with ProcessPoolExecutor(args.workers) as pool:
             rows = [r for found in pool.map(one_run, jobs) for r in found]
-        write_csv(folder / "runs.csv", [{k: r[k] for k in FIELDS} for r in rows])
+        write_csv(folder / "runs.csv", [{k: "; ".join(r[k]) if k == "harmful_edges" else r[k]
+                                         for k in FIELDS} for r in rows])  # fmt: skip
         summary = summarise(rows)
         write_csv(folder / "summary.csv", summary)
         (folder / "summary.md").write_text(markdown(summary))
