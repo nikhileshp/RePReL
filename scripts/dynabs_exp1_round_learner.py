@@ -10,15 +10,18 @@ Reads stored records only; nothing is trained.
    (``sweep/steps_100000/fitted``, seeds 3000 to 3004 for 2 and 3 passengers). 1b and 1g
    are checked to have the same rounds, evaluation by evaluation.
 2. Learning curves, Taxi 2 and 3 passengers, on one axes: hand-written D-FOCI and the full
-   ground state (``reference_fitted``, fitted schedule) and the loop (1g; x = steps
+   ground state and the loop (1g; x = steps
    summed over rounds, y = success of the current round's learner). Median over the 10
    seeds, quartiles shaded; a loop point is drawn while at least half the runs have it.
+   Drawn twice when the fitted-round runs exist: all with the domain's schedule
+   (``reference``, ``runs``: ``round_learner_curves``) and all with the fitted schedule
+   (``reference_fitted``, ``followups/fitted_rounds/runs``: ``round_learner_curves_fitted``).
 
 Usage:
     uv run python scripts/dynabs_exp1_round_learner.py [--out results/dynabs/exp1]
 
 Writes ``<out>/round_learner/summary.md``, ``<out>/round_learner/runs.json`` and
-``<out>/figs/round_learner_curves.{png,pdf}``.
+``<out>/figs/round_learner_curves{,_fitted}.{png,pdf}``.
 """
 
 from __future__ import annotations
@@ -153,34 +156,48 @@ def _band(curves: list[list[tuple[int, float]]]) -> tuple[np.ndarray, ...]:
     return np.array(xs), np.array(med), np.array(lo), np.array(hi)
 
 
-def curves_figure(out: Path, figs: Path) -> list[Path]:
-    """Item 2: one axes, colour by condition, line style by passengers."""
-    fig, ax = plt.subplots(figsize=(12, 6.5))
+# The curves of one figure: (reference folder, loop run folder, schedule words, file name).
+DOMAIN_CURVES = ("reference", "runs", "domain schedule", "round_learner_curves")
+FITTED_CURVES = ("reference_fitted", "followups/fitted_rounds/runs", "fitted schedule",
+                 "round_learner_curves_fitted")  # fmt: skip
+NAMES = {"dfoci": "hand-written D-FOCI", "none": "full ground state",
+         "loop": "loop (1g), learner of the current round"}  # fmt: skip
+
+
+def curves_figure(out: Path, figs: Path, curves: tuple[str, str, str, str]) -> list[Path]:
+    """One axes, colour by condition, line style by passengers; 1600 x 900, no title."""
+    references, loop_runs, words, name = curves
+    plt.rcParams.update({"font.size": 18})
+    fig, ax = plt.subplots(figsize=(16, 9), dpi=100)
     for p in CURVE_PASSENGERS:
-        for cond, (label, colour) in CONDITIONS.items():
+        for cond, (_, colour) in CONDITIONS.items():
             if cond == "loop":
-                curves = [round_curve(load(out / f"runs/1g_taxi_p{p}_{s}.json")) for s in SEEDS]
+                curves_found = [round_curve(load(out / loop_runs / f"1g_taxi_p{p}_{s}.json"))
+                                for s in SEEDS]  # fmt: skip
             else:
-                curves = [[(e["steps"], e["success"]) for e in
-                           load(out / f"reference_fitted/{cond}_taxi_p{p}_{s}.json")["evaluations"]]
-                          for s in SEEDS]  # fmt: skip
-            x, med, lo, hi = _band(curves)
-            ax.plot(x, med, STYLE[p], color=colour, linewidth=2.2, marker="o" if cond != "loop"
-                    else None, markersize=5, label=f"{label}, {p} passengers")  # fmt: skip
+                files = [out / references / f"{cond}_taxi_p{p}_{s}.json" for s in SEEDS]
+                curves_found = [[(e["steps"], e["success"]) for e in load(f)["evaluations"]]
+                                for f in files]  # fmt: skip
+            x, med, lo, hi = _band(curves_found)
+            ax.plot(x, med, STYLE[p], color=colour, linewidth=3, marker="o" if cond != "loop"
+                    else None, markersize=8,
+                    label=NAMES[cond] if p == CURVE_PASSENGERS[0] else None)  # fmt: skip
             ax.fill_between(x, lo, hi, color=colour, alpha=0.12, linewidth=0)
-    ax.axvline(100_000, color=GREY, linestyle=":", linewidth=1.2)
-    ax.text(101_500, 0.02, "loop: round 1 starts", color=GREY, fontsize=11)
+    ax.axvline(100_000, color=GREY, linestyle=":", linewidth=2)
+    ax.text(102_000, 1.0, "round 1 starts", color="#555555", fontsize=18, va="top")
     ax.set_xlabel("environment steps (loop: summed over rounds)")
-    ax.set_ylabel("success (20 evaluation episodes, exploration 0.01)")
+    ax.set_ylabel("success (20 evaluation episodes)")
     ax.set_ylim(-0.03, 1.03)
     ax.xaxis.set_major_formatter(lambda v, _: f"{v / 1000:.0f}k")
     ax.grid(True, alpha=0.3)
-    ax.legend(loc="center right", fontsize=10, frameon=True)
-    ax.set_title("Taxi, 2 and 3 passengers: median of 10 seeds, quartiles shaded")
+    legend = ax.legend(loc="center left", bbox_to_anchor=(0.01, 0.6), fontsize=18,
+                       frameon=True, title=f"all: {words}\nsolid = 2 passengers, dashed = 3",
+                       title_fontsize=18)  # fmt: skip
+    legend._legend_box.align = "left"  # noqa: SLF001
     fig.tight_layout()
-    paths = [figs / "round_learner_curves.png", figs / "round_learner_curves.pdf"]
+    paths = [figs / f"{name}.png", figs / f"{name}.pdf"]
     for path in paths:
-        fig.savefig(path, dpi=150)
+        fig.savefig(path, dpi=100)
         note(f"wrote {path}")
     plt.close(fig)
     return paths
@@ -197,7 +214,9 @@ def main(argv: list[str] | None = None) -> int:
         (folder / "runs.json").write_text(json.dumps(rows, indent=1) + "\n")
         (folder / "summary.md").write_text(summary(rows))
         note(f"wrote {folder / 'summary.md'}")
-        curves_figure(args.out, args.out / "figs")
+        curves_figure(args.out, args.out / "figs", DOMAIN_CURVES)
+        if (args.out / FITTED_CURVES[1]).exists():
+            curves_figure(args.out, args.out / "figs", FITTED_CURVES)
     return 0
 
 
