@@ -436,22 +436,26 @@ So it cannot name a missing other-object edge, and "missing 0" says nothing abou
 `scripts/dynabs_exp1_coverage.py`). One learner per round, trained on the round's best
 DBN. Round 0, 1b, min / median / max over the 10 seeds:
 
-| setting, operator | steps | training episodes | rows in scope | distinct ground states | distinct (ground state, action) | edges added | first one-suspect step of an added edge | added without a one-suspect pair |
-|---|---|---|---|---|---|---|---|---|
-| Grabber `get` | 10,025 | 197 | 8,859 | 115 | 425 | 50 | 6 / 99 / 337 | 9 (edge check) |
-| Grabber `put` | 10,025 | 197 | 1,164 | 50 | 169 | 26 | 23 / 80 / 149 | 18 (edge check) |
-| Switches `turn_on` | 10,029 | 291 | 10,029 | 110 | 279 | 27 | - | 27 (edge check) |
-| Taxi 1 p. `pickup` | 100,611 | 103 | 79,204 | 658 | 3,878 | 46 | 95 / 5,397 / 21,765 | 6 (edge check) |
-| Taxi 1 p. `drop` | 100,611 | 103 | 21,181 | 219 | 1,290 | 50 | 2,387 / 17,660 / 37,101 | 10 (edge check) |
-| Taxi 2 p. `pickup` | 100,399 | 100 | 62,966 | 2,829 | 13,612 | 46 | 79 / 6,168 / 49,592 | 6 (edge check) |
-| Taxi 2 p. `drop` | 100,399 | 100 | 37,981 | 1,920 | 9,219 | 50 | 843 / 15,300 / 54,186 | 10 (edge check) |
-| Taxi 3 p. `pickup` | 100,000 | 100 | 51,136 | 3,141 | 13,938 | 44 | 43 / 2,208 / 75,344 | 6 (edge check) |
-| Taxi 3 p. `drop` | 100,000 | 100 | 48,864 | 3,013 | 14,031 | 50 | 368 / 17,972 / 98,319 | 10 (edge check) |
+| setting, operator | steps | training episodes | rows in scope | distinct ground states | distinct (ground state, action) | edges added | first one-suspect pair of an added edge (step) |
+|---|---|---|---|---|---|---|---|
+| Grabber `get` | 10,025 | 197 | 8,859 | 115 | 425 | 50 | 6 / 99 / 337 |
+| Grabber `put` | 10,025 | 197 | 1,164 | 50 | 169 | 26 | 20 / 37 / 149 |
+| Switches `turn_on` | 10,029 | 291 | 10,029 | 110 | 279 | 27 | 50 / 102 / 252 |
+| Taxi 1 p. `pickup` | 100,611 | 103 | 79,204 | 658 | 3,878 | 46 | 95 / 4,811 / 21,765 |
+| Taxi 1 p. `drop` | 100,611 | 103 | 21,181 | 219 | 1,290 | 50 | 1,222 / 17,621 / 37,101 |
+| Taxi 2 p. `pickup` | 100,399 | 100 | 62,966 | 2,829 | 13,612 | 46 | 79 / 3,539 / 49,592 |
+| Taxi 2 p. `drop` | 100,399 | 100 | 37,981 | 1,920 | 9,219 | 50 | 843 / 11,432 / 54,186 |
+| Taxi 3 p. `pickup` | 100,000 | 100 | 51,136 | 3,141 | 13,938 | 44 | 43 / 2,208 / 75,344 |
+| Taxi 3 p. `drop` | 100,000 | 100 | 48,864 | 3,013 | 14,031 | 50 | 368 / 15,334 / 98,319 |
 
-The step is the first prefix of the round's log that holds a one-suspect pair for the
-edge, under some DBN the round passed through before the edge was added; the stored step
-of an edge change is the end of the log, as decisions are made on the whole log. Single
-values are medians. Later rounds add no edge
+The step is that of the later row of the earliest pair in the round's log that shows the
+edge with one suspect: two rows with the same action and the same out-of-scope part that
+differ in the parent only, with different target values
+(`scripts/dynabs_dbn_story.py`, `pair_for`). Every edge added in 1b and 1g has such a pair,
+the edge-check additions included. (An earlier version of this table searched the model
+test's evidence under the DBN of the time and reported the edge-check additions as having
+no pair; that was wrong.) The stored step of an edge change is the end of the log, as
+decisions are made on the whole log. Single values are medians. Later rounds add no edge
 except Taxi 3 p. seed 3000 (round 1, `pickup`: 2 edges, first one-suspect pair at step
 31,129). The latest first pair, 98,319 of 100,000 steps (Taxi 3 p. `drop`), is close to the
 budget.
@@ -560,6 +564,10 @@ reason for Switches' zero success was found: the learner's actions, section 1.0.
   the reward, the ending or a kept variable. It does not count a missing other-object
   variable (not a node of the DBN; the simulator check cannot name one), edges into
   variables that are not compared, or edges from `action`.
-- **Edges added by the edge check** (basis `edge_check_missing`) are not backed by a
-  one-suspect pair of the model test (coverage table, last column): the edge check names
-  them, testing each target against its parents (`reprel/dynabs/update.py`, `decide`).
+- **Edges added by the edge check** (basis `edge_check_missing`) come from the check of
+  each target against its own parents, not from the model test; each also has a
+  one-suspect pair in the round's log (coverage table).
+- **1g's starting DBN lists other-object nodes.** 1g starts from `make_dbn` over the
+  operator's full node set, which lists nodes about other objects (`held(Q)`,
+  `at(Q,Location)`), with no edges; the LLM conditions use the node set without them. No
+  1g run added an edge to or from such a node (0 of 90 candidates), so no result changes.

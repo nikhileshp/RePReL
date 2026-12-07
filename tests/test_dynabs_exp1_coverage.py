@@ -1,30 +1,24 @@
-"""The bisection that finds the first step at which an edge had a one-suspect pair."""
+"""Coverage per round: every added edge's first one-suspect pair, found in the stored rows."""
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import dynabs_exp1_coverage as coverage  # noqa: E402
 
-
-def test_the_first_point_at_which_a_monotone_test_holds() -> None:
-    points = [1, 4, 9, 16, 25]
-    calls: list[int] = []
-
-    def holds(n: int) -> bool:
-        calls.append(n)
-        return n >= 9
-
-    assert coverage.first_true(points, holds) == 9
-    assert len(calls) <= 4
+OUT = Path("results/dynabs/exp1")
 
 
-def test_none_when_the_test_never_holds() -> None:
-    assert coverage.first_true([1, 2, 3], lambda n: False) is None
-    assert coverage.first_true([], lambda n: True) is None
-
-
-def test_the_first_point_when_it_holds_everywhere() -> None:
-    assert coverage.first_true([5, 6, 7], lambda n: True) == 5
+def test_edges_from_the_edge_check_also_have_a_one_suspect_pair() -> None:
+    record = json.loads((OUT / "runs" / "1g_grabber_3000.json").read_text())
+    entries = coverage.of_run(record, OUT)
+    added = [x for e in entries for x in e["edges"] if x["action"] == "add"]
+    assert added and {x["basis"] for x in added} >= {"proven", "edge_check_missing"}
+    # One learner per round; the first pair of every added edge lies inside the round.
+    assert all(e["learners"] == 1 for e in entries)
+    assert all(x["first_one_suspect_step"] is not None for x in added)
+    assert all(0 <= x["first_one_suspect_step"] <= e["steps"] for e in entries
+               for x in e["edges"] if x["action"] == "add")  # fmt: skip

@@ -6,15 +6,14 @@ Per run, round and operator, from the stored rows (``<out>/raw/<run>/round_<r>_<
   training episodes in the round;
 - rows logged, rows in scope (the rows the update reads), trajectories (operator
   executions), distinct ground states and distinct (ground state, action) pairs in scope;
-- for each edge the final candidate added in that round: the first step at which the
-  round's rows held a one-suspect pair for it, under any DBN the round passed through
-  before that change (edges of one decision share the DBN before the decision). Found by
-  bisection over prefixes of the round's log; ``None`` when the full log holds no such pair
-  under those DBNs (an edge-check addition, a several-suspects tie settled by data, or an
-  LLM pick).
+- for each edge the final candidate added in that round: the step at which the round's
+  log first held a one-suspect pair for it: two rows with the same action, the same
+  out-of-scope part and the same values of every variable in scope except the parent, with
+  different target values (the later row's step; ``dynabs_dbn_story.pair_for``). ``None``
+  when the round's log holds no such pair (an LLM pick, or a tie settled by data).
 
 The stored step of an edge change is the end of the log (decisions are made on the whole
-log under the edge check), so it cannot answer this; the bisection does.
+log under the edge check), so it cannot answer this.
 
 Usage:
     PYTHONHASHSEED=0 uv run python scripts/dynabs_exp1_coverage.py \
@@ -27,37 +26,15 @@ import argparse
 import dataclasses
 import json
 import sys
-from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
 import numpy as np
-from dynabs_exp1 import problem_of
 
-from reprel.abstraction.dbn import DBN, make_dbn
 from reprel.data_driven.coded import CodedRows
 from reprel.data_driven.stored import load_rows
-from reprel.dynabs.evaluate import model_test
-from reprel.dynabs.ledger import SINGLE
-from reprel.dynabs.model import restrict, without_edge
-from reprel.dynabs.rows import LiftedActionRows, view_of
+from reprel.dynabs.rows import LiftedActionRows
 from reprel.logging.runlog import run_log
-
-JOINT_SEARCH = 300
-
-
-def first_true(points: Sequence[int], holds: Callable[[int], bool]) -> int | None:
-    """The first point at which a monotone ``holds`` is true; ``None`` if it never is."""
-    if not points or not holds(points[-1]):
-        return None
-    lo, hi = 0, len(points) - 1
-    while lo < hi:
-        mid = (lo + hi) // 2
-        if holds(points[mid]):
-            hi = mid
-        else:
-            lo = mid + 1
-    return points[lo]
 
 
 def _table(path: Path) -> tuple[LiftedActionRows, dict[str, np.ndarray]]:
@@ -69,63 +46,30 @@ def _table(path: Path) -> tuple[LiftedActionRows, dict[str, np.ndarray]]:
     return table, arrays
 
 
-def _has_single(view: Any, dbn: DBN, parent: str, target: str) -> bool:
-    ledger = model_test(view, dbn, full_state=True, limit=JOINT_SEARCH)
-    return any(e.kind == SINGLE and e.target == target and e.variables == (parent,)
-               and e.support >= 1 for e in ledger.evidence)  # fmt: skip
-
-
-def _apply(dbn: DBN, change: dict[str, Any]) -> DBN:
-    parent, target = change["parent"], change["target"]
-    if change["action"] == "remove":
-        return without_edge(dbn, parent, target)
-    if change["action"] == "replace":
-        dbn = without_edge(dbn, change["replaced"], target)
-    return dbn.with_edges([(parent, target)])
-
-
 def of_run(record: dict[str, Any], out: Path) -> list[dict[str, Any]]:
     """One entry per round and operator (see the module text)."""
-    problem = problem_of(record["domain"], record["passengers"] or 1, record["condition"])
-    nodes = {op: restrict(n) for op, n in problem.node_sets().items()}
+    from dynabs_dbn_story import load as load_pairs
+    from dynabs_dbn_story import pair_for
+
     best = record["rounds"][-1]["best"]
     found = []
     for op, index in best.items():
         candidate = record["candidates"][op][index]
-        if record["condition"] == "1g":
-            parents: dict[str, list[str]] = {}
-        else:
-            start = (out / "starts" / record["domain"] / f"g{record['seed'] % 3}" / op
-                     / f"candidate_{index}.json")  # fmt: skip
-            parents = json.loads(start.read_text())["parents"]
-        dbn = make_dbn(nodes[op], parents)
         for r, round_record in enumerate(record["rounds"]):
             table, arrays = _table(out / "raw" / record["run"] / f"round_{r}_{op}")
             scope = arrays["scope"]
-            steps = np.unique(arrays["step"][scope])
             pairs = {(int(g), int(a)) for g, a in zip(arrays["ground"][scope],
                                                      arrays["action"][scope], strict=True)}
+            coded = load_pairs(out / "raw" / record["run"] / f"round_{r}_{op}")
             edges = []
-            # The DBNs the round passed through; several edges can come from one decision,
-            # so each edge is tested under every DBN before it and the earliest step kept.
-            passed = [dbn]
             for change in [c for c in candidate["changes"] if c["round"] == r]:
                 first = None
                 if change["action"] in ("add", "replace"):
-                    for d in passed:
-                        def holds(n: int, d: DBN = d, c: dict[str, Any] = change,
-                                  t: Any = table, a: Any = arrays) -> bool:
-                            view = view_of(t, a, a["scope"] & (a["step"] < n), t.columns)
-                            return _has_single(view, d, c["parent"], c["target"])
-
-                        found_at = first_true([int(s) + 1 for s in steps], holds)
-                        if found_at is not None and (first is None or found_at - 1 < first):
-                            first = found_at - 1
+                    pair = pair_for(coded, change["target"], [change["parent"]])
+                    first = None if pair is None else int(coded.step[pair[1]])
                 edges.append({"edge": f"{change['parent']} -> {change['target']}",
                               "action": change["action"], "basis": change["basis"],
                               "first_one_suspect_step": first})  # fmt: skip
-                dbn = _apply(dbn, change)
-                passed.append(dbn)
             found.append({
                 "run": record["run"], "operator": op, "round": r, "learners": 1,
                 "steps": int(round_record["steps"]),
