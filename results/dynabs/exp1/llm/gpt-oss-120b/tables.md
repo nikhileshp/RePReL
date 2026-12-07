@@ -1,6 +1,6 @@
 # Experiment 1: tables
 
-Git hash `eeffbad`. Domain type: deterministic. 2 runs.
+Git hash `f24ab7a`. Domain type: deterministic. 2 runs.
 
 Numbers written a / b / c are the smallest, the median and the largest over the runs of the row.
 
@@ -35,8 +35,8 @@ Edge changes are summed over the runs of the row; correct and wrong are against 
 
 | condition | setting | operator | final kept variables | edges added / removed / replaced | per reason | correct / wrong | abstract-state-action pairs at the end: needs an other-object variable | undecided (several suspects) | undecided (mixed) | fixed | runs in which the pairs needing an other-object variable are exactly the violating pairs | runs with such a pair that is not a violating pair | violating pairs not found to need an other-object variable | violating pairs | share of ground states in a violating pair | reach (detected pairs / violating pairs) | visited (violating pairs whose abstract state and action appear in the log) | several-suspects constraints left | kept variables found without parents | mismatches compared per log | seconds of the comparison per log | kept variables whose next value could not be compared |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1b | taxi_p1 | drop | {'at(taxi,Location), dest(P,Location)': 1, 'at(taxi,Location), delivered(P), dest(P,Location)': 1} | 2 / 0 / 0 | {"one-suspect mismatch on a target's own parents": 2} | 2 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 2 of 2 | 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | no violating pair | no violating pair | none | none | 0 / 0 / 0 | 0.023 / 0.1135 / 0.142 | none |
-| 1b | taxi_p1 | pickup | {'at(P,Location), at(taxi,Location)': 2} | 1 / 0 / 0 | {"one-suspect mismatch on a target's own parents": 1} | 1 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 2 of 2 | 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | no violating pair | no violating pair | none | none | 0 / 0 / 0 | 0.092 / 0.101 / 0.201 | none |
+| 1b | taxi_p1 | drop | {'at(taxi,Location), dest(P,Location)': 1, 'at(taxi,Location), delivered(P), dest(P,Location)': 1} | 2 / 0 / 0 | {"one-suspect mismatch on a target's own parents": 2} | 2 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 2 of 2 | 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | no violating pair | no violating pair | none | none | 0 / 0 / 0 | 0.053 / 0.2525 / 0.313 | none |
+| 1b | taxi_p1 | pickup | {'at(P,Location), at(taxi,Location)': 2} | 1 / 0 / 0 | {"one-suspect mismatch on a target's own parents": 1} | 1 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 2 of 2 | 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | no violating pair | no violating pair | none | none | 0 / 0 / 0 | 0.214 / 0.227 / 0.464 | none |
 
 ## Simulator check: violating pairs per kept set
 
@@ -76,5 +76,36 @@ Sums are over the runs of the row. "best" is the candidate placed first in the l
 
 | condition | setting | operator | runs | starting candidates | wrong edges added (best / all) | rounds until no several-suspects constraint is left | runs that never got there | several-suspects constraints at the end | LLM picks among several suspects, all: correct / wrong / unconfirmed / no true parent offered | removals, all: removed / harmful / added again | how often the best candidate changed | top two ranked again on their own logs (runs per outcome) | share of the candidate's abstract-state-action pairs that appear in the shared log, last round | scoring (runs) | groups resolved only through a mixed pair (best, last round) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1b | taxi_p1 | drop | 2 | 3 / 3 / 3 | 0 / 0 | 1 / 1 / 1 | 0 | 0 / 0 / 0 | 0 / 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | {'holds': 2} | 1 / 1 / 1 | {'old scoring': 2} | - |
-| 1b | taxi_p1 | pickup | 2 | 3 / 3 / 3 | 0 / 0 | 1 / 1 / 1 | 0 | 0 / 0 / 0 | 0 / 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | {'holds': 1, 'level': 1} | 1 / 1 / 1 | {'old scoring': 2} | - |
+| 1b | taxi_p1 | drop | 2 | 3 / 3 / 3 | 0 / 0 | 1 / 1 / 1 | 0 | 0 / 0 / 0 | 0 / 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | {'holds': 2} | 1 / 1 / 1 | {'shares': 2} | 0 |
+| 1b | taxi_p1 | pickup | 2 | 3 / 3 / 3 | 0 / 0 | 1 / 1 / 1 | 0 | 0 / 0 / 0 | 0 / 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | {'holds': 1, 'level': 1} | 1 / 1 / 1 | {'shares': 2} | 0 |
+
+## Scores of the candidates, per round
+
+Ranked by the first five numbers in order; the rest are for comparison only.
+
+| run | operator | round | candidate | place | abstraction share | DBN share | kept variables | unsupported edges | edges | abstraction share (rows) | DBN share (rows) | unresolved groups (earlier rule) | groups resolved only through a mixed pair | distinct (ground state, action) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1b_taxi_p1_3000 | pickup | 0 | 0 | 2 | 0.000 | 0.000 | 3 | 4 | 19 | 0.000 | 0.000 | 0 | 0 | 3923 |
+| 1b_taxi_p1_3000 | pickup | 0 | 1 | 0 | 0.000 | 0.000 | 2 | 0 | 11 | 0.000 | 0.000 | 0 | 0 | 3923 |
+| 1b_taxi_p1_3000 | pickup | 0 | 2 | 1 | 0.000 | 0.000 | 2 | 0 | 14 | 0.000 | 0.000 | 0 | 0 | 3923 |
+| 1b_taxi_p1_3000 | drop | 0 | 0 | 1 | 0.000 | 0.000 | 3 | 3 | 20 | 0.000 | 0.000 | 0 | 0 | 1320 |
+| 1b_taxi_p1_3000 | drop | 0 | 1 | 2 | 0.000 | 0.000 | 4 | 5 | 20 | 0.000 | 0.000 | 0 | 0 | 1320 |
+| 1b_taxi_p1_3000 | drop | 0 | 2 | 0 | 0.000 | 0.000 | 2 | 0 | 15 | 0.000 | 0.000 | 0 | 0 | 1320 |
+| 1b_taxi_p1_3000 | pickup | 1 | 0 | 2 | 0.000 | 0.000 | 3 | 4 | 19 | 0.000 | 0.000 | 0 | 0 | 3906 |
+| 1b_taxi_p1_3000 | pickup | 1 | 1 | 0 | 0.000 | 0.000 | 2 | 0 | 11 | 0.000 | 0.000 | 0 | 0 | 3906 |
+| 1b_taxi_p1_3000 | pickup | 1 | 2 | 1 | 0.000 | 0.000 | 2 | 0 | 14 | 0.000 | 0.000 | 0 | 0 | 3906 |
+| 1b_taxi_p1_3000 | drop | 1 | 0 | 1 | 0.000 | 0.000 | 3 | 3 | 20 | 0.000 | 0.000 | 0 | 0 | 1320 |
+| 1b_taxi_p1_3000 | drop | 1 | 1 | 2 | 0.000 | 0.000 | 4 | 5 | 20 | 0.000 | 0.000 | 0 | 0 | 1320 |
+| 1b_taxi_p1_3000 | drop | 1 | 2 | 0 | 0.000 | 0.000 | 2 | 0 | 15 | 0.000 | 0.000 | 0 | 0 | 1320 |
+| 1b_taxi_p1_3001 | pickup | 0 | 0 | 2 | 0.000 | 0.000 | 2 | 0 | 11 | 0.000 | 0.000 | 0 | 0 | 3903 |
+| 1b_taxi_p1_3001 | pickup | 0 | 1 | 0 | 0.000 | 0.000 | 2 | 0 | 10 | 0.000 | 0.000 | 0 | 0 | 3903 |
+| 1b_taxi_p1_3001 | pickup | 0 | 2 | 1 | 0.000 | 0.000 | 2 | 0 | 10 | 0.000 | 0.000 | 0 | 0 | 3903 |
+| 1b_taxi_p1_3001 | drop | 0 | 0 | 1 | 0.000 | 0.000 | 3 | 3 | 16 | 0.000 | 0.000 | 0 | 0 | 1303 |
+| 1b_taxi_p1_3001 | drop | 0 | 1 | 0 | 0.000 | 0.000 | 3 | 1 | 13 | 0.000 | 0.000 | 0 | 0 | 1303 |
+| 1b_taxi_p1_3001 | drop | 0 | 2 | 2 | 0.000 | 0.000 | 4 | 7 | 21 | 0.000 | 0.000 | 0 | 0 | 1303 |
+| 1b_taxi_p1_3001 | pickup | 1 | 0 | 2 | 0.000 | 0.000 | 2 | 0 | 11 | 0.000 | 0.000 | 0 | 0 | 3894 |
+| 1b_taxi_p1_3001 | pickup | 1 | 1 | 0 | 0.000 | 0.000 | 2 | 0 | 10 | 0.000 | 0.000 | 0 | 0 | 3894 |
+| 1b_taxi_p1_3001 | pickup | 1 | 2 | 1 | 0.000 | 0.000 | 2 | 0 | 10 | 0.000 | 0.000 | 0 | 0 | 3894 |
+| 1b_taxi_p1_3001 | drop | 1 | 0 | 1 | 0.000 | 0.000 | 3 | 3 | 16 | 0.000 | 0.000 | 0 | 0 | 1320 |
+| 1b_taxi_p1_3001 | drop | 1 | 1 | 0 | 0.000 | 0.000 | 3 | 1 | 13 | 0.000 | 0.000 | 0 | 0 | 1320 |
+| 1b_taxi_p1_3001 | drop | 1 | 2 | 2 | 0.000 | 0.000 | 4 | 7 | 21 | 0.000 | 0.000 | 0 | 0 | 1320 |
