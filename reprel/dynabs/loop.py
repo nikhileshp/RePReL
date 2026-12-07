@@ -55,6 +55,7 @@ from .update import (
     decide,
     open_ties,
 )
+from .warm import WarmStarter
 
 # Why a run stopped.
 NO_CHANGE, ROUND_LIMIT, CYCLE, NOT_DETERMINISTIC = (
@@ -244,6 +245,9 @@ class RoundRecord:
     # The round learner's schedule (``Settings.round_schedule``) and, when fitted, the
     # episodes of the counting run and of the fitted schedule.
     schedule: dict[str, Any] | None = None
+    # With ``Settings.warm_start`` other than "none": how the round's learner was started
+    # (:mod:`reprel.dynabs.warm`); None otherwise.
+    warm: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -298,14 +302,28 @@ def round_problem(
 
 
 def collect_with_sizes(
-    problem: Problem, model: ModelSet, settings: Settings, seed: Sequence[int]
+    problem: Problem,
+    model: ModelSet,
+    settings: Settings,
+    seed: Sequence[int],
+    warm: WarmStarter | None = None,
 ) -> tuple[RoundHook, list[TrainingPoint], dict[str, int]]:
-    """As ``collect``, and the number of keys in every operator's Q-table at the end."""
+    """As ``collect``, and the number of keys in every operator's Q-table at the end.
+
+    With ``warm`` the learner is started as :mod:`reprel.dynabs.warm` says and the round's
+    facts are left in ``warm.last``; without it the learner is a fresh one, as always.
+    """
     domain = problem.domain
     lifters = problem.lifters({op: dbn.nodes for op, dbn in model.dbns.items()})
     # The hook also stores what a later certificate needs (ground id, return-to-go, ending).
     hook = CertHook(domain, lifters, problem.gamma)
-    executor, pool, logger = learner(problem, abstraction(model), logger=hook)
+    made = abstraction(model)
+    if warm is None:
+        executor, pool, logger = learner(problem, made, logger=hook)
+    else:
+        tracker, make, info = warm.prepare(made, made.kept, problem.alpha, problem.gamma)
+        executor, pool, logger = learner(problem, tracker, logger=hook, make_agent=make)
+        warm.pretrain(executor, info)
     runner: Any = executor
     schedule = problem.schedule
     if settings.round_schedule == "steps":
@@ -325,6 +343,8 @@ def collect_with_sizes(
         logger=logger,
     )
     hook.finish()
+    if warm is not None:
+        warm.last = warm.finish(made, made.kept, pool, problem.operators, info)
     return hook, history, {name: pool.get(name).n_keys for name in problem.operators}
 
 
@@ -365,10 +385,15 @@ def run(
     seen = {op: [[dbn.edges()] for dbn in current[op]] for op in problem.operators}
     rounds: list[RoundRecord] = []
     stop, detail = ROUND_LIMIT, f"{settings.round_limit} rounds"
+    warm = (WarmStarter(settings.warm_start, settings.warm_sweeps)
+            if settings.warm_start != "none" else None)  # fmt: skip
     for r in range(settings.round_limit):
         model = ModelSet({op: current[op][best[op]] for op in problem.operators})
         learning, schedule = round_problem(problem, model, settings, [seed, r])
-        hook, history = collect(learning, model, settings, [seed, r])
+        if warm is None:
+            hook, history = collect(learning, model, settings, [seed, r])
+        else:
+            hook, history, _ = collect_with_sizes(learning, model, settings, [seed, r], warm)
         if on_round is not None:
             on_round(r, hook)
         determinism = hook.determinism.summary()
@@ -428,6 +453,7 @@ def run(
                 records,
                 dict(best),
                 schedule,
+                None if warm is None else warm.last,
             )  # fmt: skip
         )
         note(f"round {r}: {hook.steps} steps, {changed} edge change(s), best {best}")

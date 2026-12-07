@@ -22,6 +22,8 @@ SHARES, GROUPS = "shares", "groups"
 SCORINGS = (SHARES, GROUPS)
 # Which candidate round 0 trains (see Settings.round0).
 ROUND0 = ("first", "largest_kept")
+# Initialization of each round's learner (see Settings.warm_start).
+WARM_STARTS = ("none", "projection", "offline")
 # Exploration schedule of each round's learner (see Settings.round_schedule).
 ROUND_SCHEDULES = ("domain", "fitted", "steps")
 
@@ -68,6 +70,12 @@ class Settings:
             with the fitted schedule for that count (:mod:`reprel.dynabs.fitted`).
             ``"steps"``: exploration falls linearly with the round's environment steps,
             reaching 0.01 at 80% of ``steps_per_round``, then held; no counting run.
+        warm_start: ``"none"``: a fresh learner each round. ``"projection"``: unseen keys
+            start from the previous round's Q-row of their projection (when the new kept set
+            contains the old one, per operator). ``"offline"``: batch Q-learning over every
+            recorded training step of earlier rounds, ``warm_sweeps`` sweeps, before the
+            round (:mod:`reprel.dynabs.warm`).
+        warm_sweeps: Sweeps of the offline warm start.
     """
 
     min_support: int = 2
@@ -89,6 +97,8 @@ class Settings:
     joint_search: int = 300
     scoring: str = SHARES
     round_schedule: str = "domain"
+    warm_start: str = "none"
+    warm_sweeps: int = 10
 
     # ---- recorded only: tests and summary variables, not used in any decision here ----
     # Rows the independence test needed before it could choose a variable.
@@ -127,6 +137,10 @@ class Settings:
             raise ValueError(
                 f"round_schedule must be one of {ROUND_SCHEDULES}, got {self.round_schedule!r}"
             )
+        if self.warm_start not in WARM_STARTS:
+            raise ValueError(f"warm_start must be one of {WARM_STARTS}, got {self.warm_start!r}")
+        if self.warm_sweeps < 1:
+            raise ValueError(f"warm_sweeps must be at least 1, got {self.warm_sweeps}")
         if self.round0 not in ROUND0:
             raise ValueError(f"round0 must be one of {ROUND0}, got {self.round0!r}")
         if self.check_interval is not None and self.check_interval < 1:

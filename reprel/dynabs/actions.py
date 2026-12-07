@@ -198,16 +198,21 @@ def learner(
     made: Abstraction,
     logger: Any = None,
     learn_hints: DomainHints | None = None,
+    make_agent: Callable[[int], QLearningAgent] | None = None,
 ) -> tuple[RePReLExecutor, AgentPool, Any]:
     """The executor, agent pool and logger of one training run of ``problem``.
 
     Without ``problem.lift_actions`` these are the plain ones. With it, the learner's
     actions are lifted (``learn_hints``, default the problem's) and ``logger``, if given, is
     wrapped in an ``AgreementCheck`` that lifts the log's actions with the problem's hints.
+    ``make_agent`` (default: a plain Q-learner with the problem's alpha and gamma) makes the
+    Q-learner of ``n`` actions; :mod:`reprel.dynabs.warm` passes a warm-started one.
     """
     domain = problem.domain
 
     def make(n: int) -> QLearningAgent:
+        if make_agent is not None:
+            return make_agent(n)
         return QLearningAgent(n, problem.alpha, problem.gamma)
 
     if not problem.lift_actions:

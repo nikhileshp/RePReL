@@ -461,6 +461,8 @@ def round_of(record: RoundRecord, support: int) -> dict[str, Any]:
         "trained_on": record.trained_on,
         "best": record.best,
         "schedule": record.schedule,
+        # Only with a warm start (Settings.warm_start), so default records are unchanged.
+        **({"warm_start": record.warm} if record.warm is not None else {}),
         "candidates": {
             op: [
                 {"index": c.index, "before": c.before, "after": c.after, "changes": c.changes,
@@ -639,6 +641,10 @@ def main(argv: list[str] | None = None) -> int:
                         default=None, help="tie rule in place of the condition's")
     parser.add_argument("--round-schedule", choices=("domain", "fitted", "steps"), default=None,
                         help="schedule of each round's learner (default domain)")
+    parser.add_argument("--warm-start", choices=("none", "projection", "offline"), default=None,
+                        help="initialization of each round's learner (default none: fresh)")
+    parser.add_argument("--warm-sweeps", type=int, default=None,
+                        help="sweeps of the offline warm start (default 10)")
     parser.add_argument("--final-schedule", choices=FINAL_SCHEDULES, default="fitted",
                         help="schedule of the reported final training (default: fitted)")
     parser.add_argument("--starts", default=None,
@@ -666,6 +672,8 @@ def main(argv: list[str] | None = None) -> int:
             {k: v for k, v in (("patience", args.patience), ("round_limit", args.round_limit),
                                ("round0", args.round0),
                                ("round_schedule", args.round_schedule),
+                               ("warm_start", args.warm_start),
+                               ("warm_sweeps", args.warm_sweeps),
                                ("tie_break", args.tie_break)) if v is not None},
         )
         note(f"wrote {path}")
