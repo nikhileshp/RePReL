@@ -64,3 +64,23 @@
 | 1d | 3008 | pickup | no / no | no / no | yes; delivered(X); with(X) | 2 | 4 | 0 | 3 | 1.0 | 21.35 |
 | 1d | 3009 | deliver | yes / no | no (removed r0) / no | no; at(X,Location) | 2 | 4 | 0 | 1 | 1.0 | 28.4 |
 | 1d | 3009 | pickup | no / no | no / no | yes; delivered(X); with(X) | 2 | 4 | 0 | 3 | 1.0 | 28.4 |
+| 1g+static | 3000 | deliver | yes / yes | yes / yes | yes; reward; terminated | 2 | 3 | 0 | 0 | 1.0 | 41.0 |
+| 1g+static | 3000 | pickup | yes / yes | yes / yes | yes; reward; terminated | 2 | 2 | 0 | 0 | 1.0 | 41.0 |
+| 1g+static | 3001 | deliver | yes / yes | yes / yes | yes; reward; terminated | 2 | 3 | 0 | 0 | 1.0 | 35.5 |
+| 1g+static | 3001 | pickup | yes / yes | yes / yes | yes; reward; terminated | 2 | 2 | 0 | 0 | 1.0 | 35.5 |
+| 1g+static | 3002 | deliver | yes / yes | yes / yes | yes; reward; terminated | 2 | 3 | 0 | 0 | 1.0 | 43.5 |
+| 1g+static | 3002 | pickup | yes / yes | yes / yes | yes; reward; terminated | 2 | 2 | 0 | 0 | 1.0 | 43.5 |
+| 1g+static | 3003 | deliver | yes / yes | yes / yes | yes; reward; terminated | 2 | 3 | 0 | 0 | 1.0 | 41.1 |
+| 1g+static | 3003 | pickup | yes / yes | yes / yes | yes; reward; terminated | 2 | 2 | 0 | 0 | 1.0 | 41.1 |
+| 1g+static | 3004 | deliver | yes / yes | yes / yes | yes; reward; terminated | 2 | 3 | 0 | 0 | 1.0 | 14.65 |
+| 1g+static | 3004 | pickup | yes / yes | yes / yes | yes; reward; terminated | 2 | 2 | 0 | 0 | 1.0 | 14.65 |
+| 1g+static | 3005 | deliver | yes / yes | yes / yes | yes; reward; terminated | 2 | 3 | 0 | 0 | 1.0 | 20.8 |
+| 1g+static | 3005 | pickup | yes / yes | yes / yes | yes; reward; terminated | 2 | 2 | 0 | 0 | 1.0 | 20.8 |
+| 1g+static | 3006 | deliver | yes / yes | yes / yes | yes; reward; terminated | 2 | 3 | 0 | 0 | 1.0 | 36.3 |
+| 1g+static | 3006 | pickup | yes / yes | yes / yes | yes; reward; terminated | 2 | 2 | 0 | 0 | 1.0 | 36.3 |
+| 1g+static | 3007 | deliver | yes / yes | yes / yes | yes; reward; terminated | 2 | 3 | 0 | 0 | 1.0 | 29.1 |
+| 1g+static | 3007 | pickup | yes / yes | yes / yes | yes; reward; terminated | 2 | 2 | 0 | 0 | 1.0 | 29.1 |
+| 1g+static | 3008 | deliver | yes / yes | yes / yes | yes; reward; terminated | 2 | 3 | 0 | 0 | 1.0 | 28.4 |
+| 1g+static | 3008 | pickup | yes / yes | yes / yes | yes; reward; terminated | 2 | 2 | 0 | 0 | 1.0 | 28.4 |
+| 1g+static | 3009 | deliver | yes / yes | yes / yes | yes; reward; terminated | 2 | 3 | 0 | 0 | 1.0 | 26.75 |
+| 1g+static | 3009 | pickup | yes / yes | yes / yes | yes; reward; terminated | 2 | 2 | 0 | 0 | 1.0 | 26.75 |

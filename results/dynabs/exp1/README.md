@@ -956,6 +956,33 @@ only into compared targets: the reward, the termination, and kept predicates.
    **held** (4 of 4, `deliver`, round 0). *Those runs end with success below 0.5:*
    **failed** (1.0); `deliver` does not need the edge.
 
+### 3e results, part 3: Office 1g+static (10 runs, no failure; `office/summary.md`)
+
+All 10 runs end alike:
+- 2 rounds;
+- both operators keep `at(X,Location)` and `at(agent,Location)`;
+- `at(X,Location)` -> reward and -> termination from the start stay to the end;
+- 0 wrong and 0 spurious edges;
+- success 1.0 with the fitted schedule, with median return 33 in the last evaluation.
+
+Each run misses 5 edges:
+- `at(X,Location)` -> `at(X,Location)` in both operators: the predicate never changes, so no
+  pair of rows shows the edge;
+- `delivered(X)` -> termination in both operators;
+- `delivered(X)` -> reward in `deliver`.
+
+`delivered(X)` is constant within both operators' executions, and nothing in the abstract
+state needs it for success.
+
+So the predicates the domain description marks as static stand in for what the LLM supplies
+in 1b, here with no spurious edge (1b: 7-8).
+
+**Prediction 4:**
+- *`at(X,Location)` kept in all 10 runs:* **held**.
+- *At most 2 missing edges per run:* **failed** (5). The self-edge of the static predicate and
+  `delivered(X)` -> reward / termination were not foreseen.
+- *Median success at least 0.9:* **held** (1.0).
+
 ### 3e addendum (2026-12-07, after the predictions; not a prediction)
 
 **Three locks: not built.** An option instead: grade the loop only on the (abstract state,
