@@ -1,0 +1,43 @@
+EDGES
+Now action -> Next at(taxi,Location)
+Now action -> Next at(P,Location)
+Now action -> Next in(P,taxi)
+Now action -> Next reward
+Now at(taxi,Location) -> Next at(taxi,Location)
+Now at(taxi,Location) -> Next at(P,Location)
+Now at(taxi,Location) -> Next in(P,taxi)
+Now at(taxi,Location) -> Next reward
+Now at(P,Location) -> Next at(P,Location)
+Now at(P,Location) -> Next in(P,taxi)
+Now at(P,Location) -> Next reward
+Now in(P,taxi) -> Next in(P,taxi)
+Now in(P,taxi) -> Next reward
+Now dest(P,Location) -> Next dest(P,Location)
+Now delivered(P) -> Next delivered(P)
+Now delivered(P) -> Next at(P,Location)
+Now delivered(P) -> Next in(P,taxi)
+Now delivered(P) -> Next reward
+Now delivered(P) -> Next terminated
+Now wall(Location,Dir) -> Next at(taxi,Location)
+
+RATIONALES
+Now action -> Next at(taxi,Location): the north/south/west/east actions move the taxi, so the action choice changes the taxi's next cell.
+Now action -> Next at(P,Location): only the pickup action can change P's location (by loading P into the taxi), so choosing pickup versus another action changes P's next location.
+Now action -> Next in(P,taxi): only the pickup action can load P into the taxi, so the action directly determines whether in(P,taxi) becomes true.
+Now action -> Next reward: the pickup action determines whether the completion bonus or failure penalty is incurred on that step.
+Now at(taxi,Location) -> Next at(taxi,Location): the taxi's next cell is obtained by moving from its current cell, so the current cell directly determines the next cell.
+Now at(taxi,Location) -> Next at(P,Location): when the taxi is on P's cell with P waiting and the pickup action is taken, P is loaded and its location becomes "no value," so the taxi's current cell directly changes P's next location.
+Now at(taxi,Location) -> Next in(P,taxi): the taxi being on P's cell is the precondition for the pickup that sets in(P,taxi) to true.
+Now at(taxi,Location) -> Next reward: the taxi being on P's cell at the moment of a successful pickup determines whether the completion bonus is given.
+Now at(P,Location) -> Next at(P,Location): a waiting passenger stays on its cell unless picked up, so its current location persists into the next step.
+Now at(P,Location) -> Next in(P,taxi): pickup only succeeds if P is on the taxi's cell, so P's current location directly decides whether in(P,taxi) becomes true.
+Now at(P,Location) -> Next reward: P's current location determines whether a pickup succeeds and therefore whether the bonus or penalty applies on that step.
+Now in(P,taxi) -> Next in(P,taxi): passengers stay in the taxi until dropped off, so the current in-taxi status persists to the next step.
+Now in(P,taxi) -> Next reward: if P is already in the taxi, a pickup action does nothing and yields no completion bonus, so this flag directly changes the reward.
+Now dest(P,Location) -> Next dest(P,Location): the destination never changes, so the next destination equals the current destination (a persistence link).
+Now delivered(P) -> Next delivered(P): once delivered, a passenger stays delivered, so the current delivered flag persists into the next step.
+Now delivered(P) -> Next at(P,Location): a delivered passenger cannot be picked up, so whether delivered(P) is true decides whether pickup moves P into the taxi and changes its location.
+Now delivered(P) -> Next in(P,taxi): a delivered passenger cannot be picked up, so this flag directly blocks in(P,taxi) from becoming true.
+Now delivered(P) -> Next reward: a delivered passenger cannot be picked up, so this flag determines whether the pickup bonus is earned on that step.
+Now delivered(P) -> Next terminated: the episode ends when every passenger is delivered, so P's delivered flag directly contributes to the termination condition.
+Now wall(Location,Dir) -> Next at(taxi,Location): a wall blocks a move in direction Dir from Location, so the wall's presence directly determines whether the taxi stays put or moves.

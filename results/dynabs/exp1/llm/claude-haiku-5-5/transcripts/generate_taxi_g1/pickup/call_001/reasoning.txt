@@ -1,0 +1,28 @@
+I'm working out which edges run from the Now nodes to the Next nodes for the pickup(P) operator. The Now side has the taxi and passenger locations, whether the passenger is in the taxi, the destination, and the delivered flag, while wall stays fixed and may serve as a parent. On the Next side, the listed nodes are the taxi and passenger positions, in(P,taxi), dest(P), delivered(P), reward, and terminated.
+
+I'm checking which of the Next-side nodes can actually be affected by the pickup action. Taxi and passenger location, in(P,taxi), and possibly delivered(P) look like candidates, while dest(P) never changes so it gets no edge.
+
+I'm checking whether dropoff can ever flip delivered(P) during this operator, and it looks like it can't: P has to be in the taxi first, which only happens once the pickup is complete. Reward and terminated are still open, since the action clearly affects step cost and the bonus.
+
+I'm now checking the remaining Next nodes, reward and terminated. Reward clearly depends on the action: completing the pickup gives the bonus, so action -> reward gets an edge. Terminated depends on whether every passenger is delivered, which none of these variables capture, so action alone can't change it here and it gets no edge.
+
+I'm settling on terminated as the last open case: it depends on whether all passengers are delivered, which isn't captured here, so I'll leave it out. The reward is the one I'm still weighing against the taxi location, since the completion bonus hinges on whether the taxi is on P's cell when the pickup happens.
+
+I'm checking the taxi and passenger locations next: moving the taxi changes whether the pickup completes on P's cell, so at(taxi) and at(P) both get edges to reward. Whether in(P,taxi) should link to reward is still unclear, since the bonus has already been given by the time P is in the taxi, so I'm holding that question open.
+
+I'm now checking the taxi's own location: moving it changes its position, and with the pickup action it can also change where P ends up, so at(taxi) gets edges to both at(P) and in(P,taxi) in the Next layer.
+
+I'm checking the remaining edges from the Now side: the taxi's location can't change delivered(P) or dest(P), but it still feeds into reward. The passenger's own location carries over to the Next side unless a pickup happens, so at(P) keeps a direct edge to its Next copy, and I'm also tracing how at(P) relates to in(P,taxi).
+
+I'm deciding that the Now-to-Next edges from the passenger's location carry over: at(P) feeds both its own Next copy and in(P,taxi) when the taxi is on its cell, and it feeds reward too. For in(P,taxi) staying true, I'm keeping the persistence edge to its Next copy and leaving out any edge to at(P), since there's no location to carry once the passenger is in the taxi.
+
+I'm now checking the persistence edge for dest(P): it never changes during an episode, so its Next copy simply follows its Now value, and I'll keep that edge.
+
+I'm checking the wall nodes now: a wall(Location,Dir) in the Now layer can block the taxi's move, so it gets an edge to at(taxi) in the Next layer. I'm holding off on any edge from walls to reward, since that effect only passes through the taxi's location.
+
+Now I'm listing the remaining edges from the action node and the Now-side taxi and passenger positions into reward, along with the persistence edge for the taxi's own location.
+
+I'm listing the final edge set: the action feeds the Next positions of the taxi, passenger, and in(P,taxi), plus reward, and the Now-side taxi and passenger locations feed their Next copies and reward. The persistence edges for in(P), dest(P), and delivered(P) carry over as well.
+
+I'm settling the output format now: the edge list will be given in two sections, with each edge written as "Now at(taxi,Location) -> Next at(taxi,Location)" and a one-line reason beside it.
+

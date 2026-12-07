@@ -1,0 +1,34 @@
+I'm listing the edges for the drop operator on P: it applies when P is in the taxi and finishes once P is delivered. I'm setting out the Now-side facts I need: the taxi's and P's positions, whether P is in the taxi, P's destination, delivery status, and the walls that stay fixed. Now I'm starting to sketch the Next-side facts.
+
+I'm checking the dest and wall facts for edges as well. Dest never changes, so the Now dest node carries straight over to Next dest, and I'm adding that arc. Walls also never change, so I'm weighing whether a wall should feed into the taxi's Next position.
+
+I'm pulling the wall facts into the Next taxi position: a wall in a given direction keeps the taxi where it is. Then I'm checking whether the action itself could move P, which it can't while P is in the taxi, since pickup only matters when the taxi is empty.
+
+I'm checking which Next-side nodes the dropoff touches: it clears in(P,taxi), sets at(P,dest), and marks delivered(P). Whether the action should also link to the reward and terminated nodes is what I still need to settle.
+
+I'm working out whether the reward node belongs in the edges too, since the bonus is paid on the step that completes the operator, which is the step where delivered(P) turns true. I'm checking whether that completion can be read off the Now-side facts: it needs P in the taxi with the taxi at the destination and the dropoff action.
+
+I'm weighing whether the reward and terminated nodes belong among the edges, and the step cost and completion bonus make that unclear. I'm keeping the graph focused on the variables that drive reward: the action, the taxi's position against the destination, and in(P,taxi), possibly delivered(P) as well. I'm also checking whether episode termination follows from this operator's completion alone, since termination needs every passenger delivered.
+
+I'm checking whether terminated should be tied to delivered(P), since the episode ends only when every passenger is delivered, so this operator's delivery can end it only when P is the last one.
+
+I'm now weighing whether the reward node should carry edges too: the step cost is the same for every action, and the completion bonus only arises when a dropoff finishes the delivery with the taxi at the destination. So the reward depends on the action, the taxi's position against the destination, and whether P is in the taxi.
+
+I'm settling on the reward edges: the action, the taxi's position against the destination, the in(P,taxi) fact, and P's destination. I'm leaving out delivered(P), since it can't hold while P is still in the taxi. I'm also starting to link the Now at(P,L) fact to the Next side.
+
+I'm now checking how the taxi's current position feeds into the Next position of P, since the dropoff only delivers P when the taxi is at the destination.
+
+I'm checking the remaining edges from dest(P,L): it feeds into whether P ends up delivered, which in turn sets at(P,L) and in(P,taxi) on the Next side. I'm also keeping at(taxi) as a direct input to the Next position of P, since a dropoff only places P at the destination when the taxi is there.
+
+I'm working through the Now-to-Next edges that touch the taxi and passenger positions: the taxi's own position carries over, the action and walls can move it, and P's location is set by the dropoff only when the taxi is at the destination. I'm also checking how in(P,taxi) fits in, since P stays put while it's in the taxi and only gets placed once the dropoff happens.
+
+I'm going through the remaining edges that feed into the Next-side facts: the passenger's in-taxi status, whether P is delivered, and the destination, each tied to the dropoff action and the taxi's position at the destination. I'm also confirming the persistence links for in(P,taxi), delivered(P), and dest(P,L) that carry their values forward unchanged.
+
+I'm ruling out the delivered-to-in-taxi and at(P)-to-delivered edges, since a delivered passenger is never in the taxi and dropoff only fires with P in the taxi. Next I'm turning to the reward edges, which I'll tie to the action, the taxi's position, and whether P is in the taxi.
+
+I'm checking the terminated node now: it could flip if P's delivery is the last one, so delivered(P) feeds into it. I'm wondering whether the action alone feeds into terminated, or whether that effect only passes through delivered(P).
+
+I'm settling on the reward arcs: the action feeds in directly, since the bonus turns on the dropoff step. For terminated, only delivered(P) connects, and I'm leaving out a direct arc from the taxi's position.
+
+Now I'm writing out the edges as a list, one short rationale for each, and I'm checking the reward and terminated links against the list before I finalize it.
+

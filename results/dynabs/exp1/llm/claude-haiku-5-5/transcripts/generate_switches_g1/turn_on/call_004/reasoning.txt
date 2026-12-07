@@ -1,0 +1,34 @@
+I'm working out the dependency edges between the current and next state variables. I'm checking whether the current on(S) affects the next on(S) when the action is a flip and S isn't locked.
+
+I'm now checking whether a change to on(S) alone could also shift the terminated flag, since that depends on every switch being on. Reward is less clear: the bonus seems tied to the step where S turns on, so I need to pin down whether that means Next on true with Now on false.
+
+I'm checking whether Now on(S) affects Next reward: the bonus seems to land on the step where S turns on, so a change to Now on(S) with action noop would shift the bonus from present to absent. Next I'll look at Now locked(S), which should feed into Next on(S) under a flip, since a locked switch ignores the flip.
+
+I'm now checking whether locked(S) affects terminated: if S is locked the flip leaves it off, so the episode doesn't end, while unlocked it turns on and can end the episode when the other switches are on. So locked(S) directly reaches terminated as well as reward.
+
+I'm now weighing whether the terminated flag is a direct effect of locked(S), since that influence runs through Next on(S) within the same time step. I'm checking whether changing Now on(S) alone could shift terminated, and I'm stuck on whether the Next-to-Next dependency rules that out.
+
+I'm checking whether Now locked(S) reaches terminated directly or only through Next on(S), since the second route would count as indirect and be excluded.
+
+I'm now asking whether the terminated flag and the reward count as direct effects of the Now variables, or only as effects that pass through Next on(S). Terminated looks mediated, so I'm leaning toward excluding it, while reward still looks direct through the completion step. Locked's effect on reward seems to run through whether S turns on, so I'm unsure it counts. Dusty touches none of these.
+
+I'm checking the remaining edges: dusty(S) feeds Next dusty(S) directly, since the dust action toggles it. The action itself reaches Next on(S) through the flip, Next dusty(S) through the dust toggle, and reward through the completion bonus, though it's less clear whether it reaches terminated directly.
+
+I'm weighing whether changing Now locked(S) alone, with everything else held fixed, can shift the terminated flag at all, given that it only does so by way of Next on(S). The condition is on the whole state the operator can face, so I'm not yet sure whether that mediated route should count.
+
+I'm weighing whether reward's direct parents are only the Now variables that touch the completion condition, since locked(S) and the mediated routes through Next on(S) would count as indirect. Terminated seems to be reached only through Next on(S), so it looks excluded too.
+
+I'm now settling on a principled rule: a Next variable's direct parents are the Now variables it functionally depends on within the slice. Next on(S) depends on Now on, locked, and the action, and Next dusty depends on Now dusty and the action. Next locked just copies Now locked, since it never changes, so that edge counts as direct.
+
+I'm settling the locked switch case: Next locked simply copies Now locked since it never changes, so that edge counts as a direct persistence link. Now on and Now dusty similarly carry forward to their Next counterparts. For reward, I'm treating the completion bonus as coming from Now on and Next on together, so Now on is a direct parent there, while locked and the action only reach it through whether S turns on.
+
+I'm weighing whether reward's direct Now parents are just on(S), since the bonus fires on the step S turns on, while locked and the action only matter through that. For terminated, I'm noticing it depends on whether S is on in the next step, so it may have no direct Now parent here at all, which would leave it without any edges.
+
+I'm going with a simple rule: a direct edge is one that doesn't pass through another variable in this slice. Under that rule, Next on(S) mediates the effects of locked and action on reward and terminated, so I'm listing the direct edges: on to next on, locked to next on, dusty to next dusty, locked to next locked, and action to next on.
+
+I'm going back over the reward and terminated edges, since the bonus seems to depend on whether S goes from off to on, and I'm weighing whether that means Now on counts as a direct parent for reward while terminated only reaches the state through Next on.
+
+I'm settling on a rule where an edge counts as direct only if it doesn't pass through another variable in the slice. On that basis I'm listing the edges: on and locked into next on, locked into next locked, dusty into next dusty, action into next on and next dusty, and on into the reward. I'm still unsure whether the action should also reach the reward directly.
+
+I'm settling on the final edge list now: the flip, persistence of on, locked, and dusty, and the completion bonus from on into reward. Terminated has no direct edge under this rule, since it only moves through the next on flag.
+

@@ -1,0 +1,27 @@
+EDGES
+Now on(S) -> Next on(S)
+Now on(S) -> Next reward
+Now on(S) -> Next terminated
+Now locked(S) -> Next locked(S)
+Now locked(S) -> Next on(S)
+Now locked(S) -> Next reward
+Now locked(S) -> Next terminated
+Now dusty(S) -> Next dusty(S)
+Now action -> Next on(S)
+Now action -> Next dusty(S)
+Now action -> Next reward
+Now action -> Next terminated
+
+RATIONALES
+Now on(S) -> Next on(S): with flip_S on an unlocked switch, on(S) toggles, so the current value sets the next value.
+Now on(S) -> Next reward: the completion bonus is paid only on the step where S becomes on, so the current on(S) value changes whether that bonus is paid (e.g., under noop, a true current value yields completion and a false one does not).
+Now on(S) -> Next terminated: terminated requires every switch to be on, so the current on(S) value decides whether the episode ends when the other two switches are already on.
+Now locked(S) -> Next locked(S): locked never changes, so the next value copies the current value, and changing the current value changes the next value directly.
+Now locked(S) -> Next on(S): a locked switch ignores flip_S, so the current locked value determines whether flip_S can change on(S).
+Now locked(S) -> Next reward: locked(S) determines whether flip_S can complete the operator, so it can change whether the completion bonus is paid.
+Now locked(S) -> Next terminated: locked(S) determines whether flip_S can turn S on, which can make all switches on and end the episode (for example, when the other two are on and S is off and unlocked).
+Now dusty(S) -> Next dusty(S): dust_S toggles dusty(S) and other actions leave it unchanged, so the current dusty value carries over to the next state and changes it directly.
+Now action -> Next on(S): flip_S toggles an unlocked S, while noop and other actions leave on(S) unchanged, so the action directly sets the next on(S).
+Now action -> Next dusty(S): dust_S toggles dusty(S), while other actions leave it unchanged, so the action directly determines the next dusty(S).
+Now action -> Next reward: whether flip_S completes the operator (and triggers the bonus) depends on the action chosen, so the action can change the reward.
+Now action -> Next terminated: flip_S can turn S on and end the episode, while noop or dust_S cannot, so the action can change whether terminated holds.

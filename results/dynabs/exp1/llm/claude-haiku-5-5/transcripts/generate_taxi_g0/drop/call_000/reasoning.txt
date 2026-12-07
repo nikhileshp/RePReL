@@ -1,0 +1,36 @@
+I'm working out which edges lead into the drop(P) operator. The state variables are the taxi and passenger locations, whether P is in the taxi, P's destination, and whether P is delivered. Walls never change, but they still matter, since a wall can block the taxi's next position.
+
+I'm checking whether wall(Location,Dir) can be a parent of Next at(taxi,Location), since a wall changing alone would alter whether the taxi moves, so I'm including it. The Next nodes include reward and terminated as well, and I still have to decide whether edges go into those. For at(taxi,Loc) Next, the parents are the Now taxi location, action, and wall, while dest and in don't feed into it. Now I'm turning to whether at(P,Loc) Now affects at(P,Loc) Next, given that P sits in the taxi during drop.
+
+I'm checking whether at(P,Loc) Now matters for at(P,Loc) Next during drop. Since P is in the taxi throughout the operator, its own location has no value there, so the only thing that sets at(P) Next is the dropoff itself, which depends on the taxi's location, in(P,taxi), the action, and dest(P).
+
+I'm checking whether the passenger's own location changing could alter the location assigned after the drop, and deciding whether a change in in(P,taxi) would count as a valid parent edge for at(P,Loc) Next, since the operator only starts with P in the taxi.
+
+I'm checking whether the taxi's location, the action, and dest(P) changing would alter where the passenger ends up after a drop. A change in in(P,taxi) would matter too, but a delivered passenger means the dropoff does nothing, so delivered(P) would leave at(P) unchanged.
+
+I'm now weighing whether delivered(P) Now feeds into at(P) Next. My sense is that while the operator runs, delivered stays false, so the only question is what changing it would do. If it were true, a dropoff would have no effect, which would leave at(P) Next unchanged.
+
+I'm checking whether delivered(P) Now feeds into delivered(P) Next. Since delivered Next is delivered Now or a successful dropoff, a change to delivered Now would change Next whenever the dropoff does not succeed, so that edge counts, even as a self-persistence link.
+
+I'm now checking whether delivered(P) Now feeds into delivered(P) Next, since the persistence edge counts whenever changing that value would change the Next value. Next delivered also depends on whether the passenger is in the taxi, the taxi's location, and the action, because a successful dropoff is what flips it to true.
+
+I'm now checking which parents feed into the next in(P,taxi): the current in value persists, and the action matters because a dropoff at the destination sets it to false. The taxi's location and dest(P) matter too, since they decide whether that dropoff succeeds, and delivered(P) matters because an already-delivered passenger makes the dropoff do nothing.
+
+I'm ruling out delivered(P) Now as a parent of in(P,taxi) Next, since the dropoff rule doesn't depend on delivered. Walls only shape the taxi's movement, so they don't feed directly into in(P,taxi). Next I'm noting that dest(P) Now carries straight over to dest(P) Next, since it never changes.
+
+I'm now looking at the reward node, which seems to depend on whether this step completes the operator through a dropoff at the destination with the passenger in the taxi. That makes the relevant parents action, in(P,taxi), at(taxi), dest(P), and delivered.
+
+I'm now deciding whether the reward node should carry edges from action, in(P,taxi), at(taxi), dest(P), and delivered(P), since a change to any of them could alter whether the bonus is given on this step.
+
+I'm now looking at whether terminated Next depends on this operator's nodes. Since the episode ends only once every passenger is delivered, delivered(P) Now could flip it, and the action completing the dropoff matters too, though the other passengers sit outside this node set.
+
+I'm settling the terminated node next: its parents are action, in, at(taxi), dest and delivered(P), since any of them could change whether P's delivery is the last one and so flip the episode ending.
+
+I'm listing the remaining edges into the Next nodes: taxi location, passenger location, in-taxi status, delivered status, the reward, and termination, each fed by the actions, locations, and destination that affect them.
+
+I'm dropping the delivered-to-at(P) link, since a delivered passenger's dropoff would leave their location unchanged. Walls don't feed into the in-taxi or passenger-location nodes, so I'm leaving those out too. Next I'm checking whether dest(P) reaches any remaining node.
+
+Checking whether the taxi's own location is a parent of the next taxi location, I'm treating that as the same node carried forward, and I'm ruling out the passenger's location as a direct parent.
+
+Now I'm settling on the terminated node, which I'll tie to the action, the taxi and passenger positions, the destination, and whether P is already delivered, since any of these could decide whether P's delivery is the last one.
+

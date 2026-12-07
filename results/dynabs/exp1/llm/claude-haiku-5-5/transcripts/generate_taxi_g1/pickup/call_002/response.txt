@@ -1,0 +1,39 @@
+**EDGES**
+Now at(taxi,Location) -> Next at(taxi,Location)
+Now at(taxi,Location) -> Next at(P,Location)
+Now at(taxi,Location) -> Next in(P,taxi)
+Now at(taxi,Location) -> Next reward
+Now at(P,Location) -> Next at(P,Location)
+Now at(P,Location) -> Next in(P,taxi)
+Now at(P,Location) -> Next reward
+Now in(P,taxi) -> Next in(P,taxi)
+Now in(P,taxi) -> Next reward
+Now delivered(P) -> Next at(P,Location)
+Now delivered(P) -> Next in(P,taxi)
+Now delivered(P) -> Next reward
+Now delivered(P) -> Next terminated
+Now action -> Next at(taxi,Location)
+Now action -> Next at(P,Location)
+Now action -> Next in(P,taxi)
+Now action -> Next reward
+Now wall(Location,Dir) -> Next at(taxi,Location)
+
+**RATIONALES**
+Now at(taxi,Location) -> Next at(taxi,Location): the taxi's cell persists unless the action moves it, so the current cell is a direct parent of the next cell.
+Now at(taxi,Location) -> Next at(P,Location): pickup(P) only succeeds when the taxi is on P's cell, so changing the taxi's cell can make P leave its cell in the next state.
+Now at(taxi,Location) -> Next in(P,taxi): P boards only when the taxi shares P's cell, so the taxi's position directly determines whether in(P,taxi) becomes true.
+Now at(taxi,Location) -> Next reward: the completion bonus is given only on the step where P boards, which requires the taxi to be on P's cell.
+Now at(P,Location) -> Next at(P,Location): a waiting passenger stays on its cell unless it is picked up, so its current cell is a direct parent.
+Now at(P,Location) -> Next in(P,taxi): boarding requires P to be on the taxi's cell, so moving P's cell into or out of the taxi's cell changes whether P boards.
+Now at(P,Location) -> Next reward: the completion bonus is paid only when P is on the taxi's cell and boards, so P's location changes the reward.
+Now in(P,taxi) -> Next in(P,taxi): once P is in the taxi it stays there in this operator, so the current in-flag is a direct parent of the next one.
+Now in(P,taxi) -> Next reward: if P is already in the taxi, pickup(P) cannot complete again and no completion bonus is paid, so this flag changes the reward.
+Now delivered(P) -> Next at(P,Location): pickup requires P not yet delivered, so setting delivered(P) true blocks boarding and leaves P on its cell.
+Now delivered(P) -> Next in(P,taxi): with delivered(P) true, pickup(P) cannot take P into the taxi, so in(P,taxi) stays false.
+Now delivered(P) -> Next reward: a delivered P cannot be boarded, so the completion bonus is lost when this flag is true.
+Now delivered(P) -> Next terminated: terminated requires every passenger to be delivered, so P's delivered flag is a direct parent of the terminal flag.
+Now action -> Next at(taxi,Location): north, south, west and east move the taxi, so the action directly determines the next cell.
+Now action -> Next at(P,Location): pickup(P) removes P from its cell when it boards, so the action directly changes P's next location.
+Now action -> Next in(P,taxi): only the pickup action can make P board, so the action directly determines in(P,taxi).
+Now action -> Next reward: pickup adds the completion bonus, and every action incurs the step cost, so the action directly changes the reward.
+Now wall(Location,Dir) -> Next at(taxi,Location): a wall blocks a move, so the wall layout decides whether the taxi stays in its cell or moves.

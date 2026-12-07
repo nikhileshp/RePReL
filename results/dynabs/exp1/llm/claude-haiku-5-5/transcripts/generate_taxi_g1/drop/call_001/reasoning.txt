@@ -1,0 +1,30 @@
+I'm working out which edges connect the current state to the next state for the drop operator, which starts when the passenger is in the taxi and ends once they're delivered. The current-state facts I'm tracking are where the taxi is, where the passenger is, whether they're in the taxi, their destination, and whether they've been delivered. I'm now laying out the matching next-state facts for the taxi, the passenger, and the destination.
+
+Next I'm checking whether the taxi's current location can affect the passenger's next location, since a dropoff at the taxi's cell would set the passenger's position to that cell. That makes the link real but conditional: it only matters in states where the taxi sits on the destination.
+
+I'm checking the remaining edges for the drop operator: the action influences the passenger's next location through a dropoff, while the passenger's current location has no value once they're in the taxi, so it doesn't feed any next-state node. I'm also noting that the passenger being in the taxi still needs to be weighed as a possible source for the passenger's next location.
+
+I'm checking whether the passenger's position after a dropoff depends on whether they're currently in the taxi, since the delivery only happens when they are. If they weren't in the taxi, the dropoff wouldn't set their position, so that looks like a real link worth keeping.
+
+I'm now checking the remaining edges into the drop operator's next-state facts: a dropoff at the destination sets the passenger's in-taxi flag to false and marks them delivered, so the taxi's location matters there and so does the action. I'm also confirming that the taxi's position can change the outcome of the dropoff, which makes the link into both the in-taxi and delivered facts real.
+
+I'm checking the remaining edges into the drop operator's outcome: whether the destination matters for whether the dropoff succeeds, which would link it to the delivered flag, the in-taxi flag, and the passenger's position. I'm also considering whether the reward depends on the completion conditions, which would tie it to the taxi's location, the action, and the in-taxi status.
+
+I'm now weighing whether the delivered flag in the current state could feed the reward, since a completing step would normally be the one that flips delivered to true. That depends on whether the delivery happens on this step rather than before it, so the link is uncertain for now.
+
+I'm now asking whether the action, the taxi's location, the passenger's in-taxi flag, and the destination could affect the reward and the terminated flag. Terminated looks like it hinges on the passenger's delivered status in the next state rather than on the current-state facts directly, so that link is less clear.
+
+I'm checking whether the passenger's delivered status now, or the taxi's location, could affect the reward on this step, since a completion bonus depends on the operator finishing here. The inputs that could matter are the taxi's location, the action, whether the passenger is in the taxi, the destination, and the current delivered flag, and I'm leaving out any link that only runs through the next delivered value.
+
+I'm deciding whether delivered(P) now counts as a parent of reward and terminated, since it gates whether the completion bonus can fire at all. Reward and terminated both hinge on the operator finishing on this step, so I'm keeping the current action, taxi location, in-taxi flag, destination, and delivered flag as the inputs that could change them.
+
+I'm listing the edges for the terminated flag and noting that it might also depend on the delivered status, in addition to the action and the taxi and passenger positions. Then I'm drafting the first few numbered edges for the taxi and passenger locations.
+
+I'm now checking whether the passenger's current location and the destination feed into the passenger's next location and in-taxi status, and whether the delivered flag persists from one state to the next.
+
+I'm listing the edges into the reward and terminated nodes, which look like they share the same parents: the action, the taxi's location, the passenger's in-taxi flag, the destination, and the current delivered flag. I'm also adding a persistence edge from the current delivered flag to its next-state counterpart, since a delivered passenger stays delivered.
+
+I'm finishing the list of edges for the drop operator, covering how the taxi's position, the action, the passenger's in-taxi flag, and the destination feed into the passenger's and taxi's next-state positions. I'm also noting that the taxi's location can influence whether the passenger's next position updates.
+
+I'm listing the remaining edges into the drop operator's outputs: the taxi's position, the action, the passenger's in-taxi flag, and the destination feed into the delivered flag, and the delivered flag persists forward. I'm also linking the action, taxi location, in-taxi flag, destination, and current delivered flag into both the reward and the terminated flag.
+

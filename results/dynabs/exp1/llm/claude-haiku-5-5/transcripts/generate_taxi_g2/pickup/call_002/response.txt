@@ -1,0 +1,45 @@
+EDGES
+Now wall(Location,Dir) -> Next at(taxi,Location)
+Now at(taxi,Location) -> Next at(taxi,Location)
+Now action -> Next at(taxi,Location)
+Now at(taxi,Location) -> Next at(P,Location)
+Now at(P,Location) -> Next at(P,Location)
+Now in(P,taxi) -> Next at(P,Location)
+Now delivered(P) -> Next at(P,Location)
+Now action -> Next at(P,Location)
+Now at(taxi,Location) -> Next in(P,taxi)
+Now at(P,Location) -> Next in(P,taxi)
+Now in(P,taxi) -> Next in(P,taxi)
+Now delivered(P) -> Next in(P,taxi)
+Now action -> Next in(P,taxi)
+Now delivered(P) -> Next delivered(P)
+Now in(P,taxi) -> Next delivered(P)
+Now delivered(P) -> Next reward
+Now in(P,taxi) -> Next reward
+Now at(P,Location) -> Next reward
+Now at(taxi,Location) -> Next reward
+Now action -> Next reward
+Now delivered(P) -> Next terminated
+
+RATIONALES
+Now wall(Location,Dir) -> Next at(taxi,Location): a wall on the taxi's move direction blocks the move, so the taxi's next cell changes when the wall flag changes.
+Now at(taxi,Location) -> Next at(taxi,Location): without a move, the taxi stays put, so its current cell is the direct predictor of its next cell.
+Now action -> Next at(taxi,Location): a compass action moves the taxi to a different cell, so the action selects the next taxi location.
+Now at(taxi,Location) -> Next at(P,Location): pickup succeeds only when the taxi is on P's cell, so the taxi's position decides whether P leaves its cell.
+Now at(P,Location) -> Next at(P,Location): a waiting passenger stays on its cell unless picked up, so its current cell persists.
+Now in(P,taxi) -> Next at(P,Location): when P is in the taxi, at(P) has no value, so flipping in(P) changes the next location value.
+Now delivered(P) -> Next at(P,Location): a delivered flag blocks pickup (the rule requires a passenger not yet delivered), so it changes whether P's cell becomes empty.
+Now action -> Next at(P,Location): the pickup action is what removes P from its cell when the taxi is on it.
+Now at(taxi,Location) -> Next in(P,taxi): pickup only succeeds when the taxi shares P's cell, so the taxi position determines whether P boards.
+Now at(P,Location) -> Next in(P,taxi): pickup requires P to be on the taxi's cell, so P's location determines whether P boards.
+Now in(P,taxi) -> Next in(P,taxi): a passenger in the taxi remains in the taxi unless dropped off, so the current value persists.
+Now delivered(P) -> Next in(P,taxi): a delivered passenger cannot be picked up, so the delivered flag decides whether boarding occurs.
+Now action -> Next in(P,taxi): the pickup action is the event that makes P board.
+Now delivered(P) -> Next delivered(P): a delivered flag stays true once set, so the current value persists.
+Now in(P,taxi) -> Next delivered(P): delivery requires P to be in the taxi and the taxi to be at the destination, so in(P) is a direct input to the delivered flag.
+Now delivered(P) -> Next reward: a delivered passenger makes pickup do nothing, so the completion bonus is withheld and the reward changes.
+Now in(P,taxi) -> Next reward: if P is already in the taxi, pickup does nothing and no completion bonus is given.
+Now at(P,Location) -> Next reward: whether P is on the taxi's cell determines whether pickup completes and triggers the bonus.
+Now at(taxi,Location) -> Next reward: whether the taxi is on P's cell determines whether pickup completes and triggers the bonus.
+Now action -> Next reward: only the pickup action can earn the completion bonus, so the action changes the reward.
+Now delivered(P) -> Next terminated: termination requires every passenger to be delivered, so P's delivered flag is a direct input when P is the last undelivered passenger.

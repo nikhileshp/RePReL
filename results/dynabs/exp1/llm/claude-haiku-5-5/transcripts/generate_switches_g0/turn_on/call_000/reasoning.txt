@@ -1,0 +1,14 @@
+I'm working out which Now-to-Next edges exist: on(S) to on(S) looks like a yes, since flipping S changes on whenever it isn't locked. I'm checking whether locked(S) also feeds into on(S) Next, and it does, because a locked switch ignores the flip. Next I need to see whether dusty(S) affects on(S) Next.
+
+I'm checking whether dusty(S) affects on(S) in the next step, and it doesn't. Flipping the switch sets on(S) to its opposite, and that's the only thing that moves it. Next I'm confirming which Now variables feed into the Next locked(S) and dusty(S) values, since the persistence copies are what decide those edges.
+
+I'm checking the remaining edges into reward: changing the action alters whether S turns on this step, so it changes the completion bonus. The current state's on value is the open question, since it's unclear whether a completion bonus can fire when the switch is already on.
+
+I'm now checking whether on(S) at the current step affects the reward through the completion bonus, and it does: flipping the switch from off gives the bonus, while flipping from on does not. The locked state matters too, since a locked switch blocks the flip and so blocks the bonus. Whether terminated at the next step depends on the other switches, which this model leaves out, so that edge is still open.
+
+I'm checking whether the current on(S) and locked(S) can change termination in the next step, since a locked switch that stays off blocks the episode from ending. Whether terminated becomes true depends on the other switches being on, so flipping S from off to on could end the episode, while flipping from on to off would not.
+
+I'm listing the edges that survive: the on, locked, and action variables feed into reward and terminated, and locked and dusty carry over to their own Next copies, with action also driving dusty.
+
+I'm settling how to order the edges: grouping them by the Next variable they feed, starting with on(S) Next from on, locked and action, then locked(S) Next, dusty(S) Next, and finally reward and terminated.
+

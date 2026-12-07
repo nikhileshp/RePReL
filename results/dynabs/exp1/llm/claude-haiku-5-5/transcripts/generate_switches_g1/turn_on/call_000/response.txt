@@ -1,0 +1,27 @@
+EDGES
+Now on(S) -> Next on(S)
+Now on(S) -> Next reward
+Now on(S) -> Next terminated
+Now locked(S) -> Next on(S)
+Now locked(S) -> Next locked(S)
+Now locked(S) -> Next reward
+Now locked(S) -> Next terminated
+Now dusty(S) -> Next dusty(S)
+Now action -> Next on(S)
+Now action -> Next dusty(S)
+Now action -> Next reward
+Now action -> Next terminated
+
+RATIONALES
+Now on(S) -> Next on(S): When the action is flip_S and S is not locked, on(S) toggles, so the current value of on(S) determines the next value.
+Now on(S) -> Next reward: The completion bonus is paid only on the step that turns S on from off, so the current on(S) value determines whether this step pays the bonus.
+Now on(S) -> Next terminated: The episode ends only when every switch is on, so whether S is currently on can decide whether this step ends the episode (and operator completion).
+Now locked(S) -> Next on(S): If S is locked, flip_S does nothing, so with S off and the action flip_S, changing locked(S) changes whether on(S) becomes true.
+Now locked(S) -> Next locked(S): Locked never changes during an episode, so the next value simply copies the current value and changing it changes the next value directly.
+Now locked(S) -> Next reward: A locked S that is off can never be turned on, so no completion bonus is paid; unlocking it can make the flip complete the operator and earn the bonus.
+Now locked(S) -> Next terminated: Whether S can ever be switched on depends on its lock, so changing locked(S) can change whether the episode terminates on this step.
+Now dusty(S) -> Next dusty(S): The dust action toggles dusty(S), so the next value depends on the current value; changing it flips the result.
+Now action -> Next on(S): flip_S toggles on(S) when S is unlocked, while noop and dust actions leave it unchanged, so the action directly determines the next on(S).
+Now action -> Next dusty(S): dust_S toggles dusty(S) while flip_S and noop do not, so the action directly determines the next dusty(S).
+Now action -> Next reward: Choosing flip_S when S is off and unlocked completes the operator and triggers the bonus, whereas other actions do not, so the action changes the reward.
+Now action -> Next terminated: Choosing flip_S can turn S on and make every switch on, which ends the episode, whereas other actions cannot, so the action changes termination.

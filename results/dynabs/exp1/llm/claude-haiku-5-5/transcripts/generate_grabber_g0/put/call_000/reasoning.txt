@@ -1,0 +1,30 @@
+I'm working out the edges for the put(X) operator, which starts while X is held. I'm checking whether the position of X matters, since the nodes include at(X,Pos) alongside held(X) and stored(X).
+
+I'm checking whether at(X,Pos) can matter at all, since X is held throughout the operator and so has no position to change. It seems it can't influence the operator's states, which all have X held until it's stored.
+
+I'm checking whether held(X) now feeds into held(X) next, since releasing at the bin clears the hold, so that edge exists. The stored(X) case is trickier: if X isn't held, the release can't make it stored, so I'm weighing whether changing held alone, with everything else fixed, actually moves stored(X) next.
+
+I'm checking whether changing held(X) to false, with everything else fixed, still leaves stored(X) next unchanged, which would mean that edge doesn't really exist. Then I'm turning to stored(X) now: within the operator it's always false, and setting it true would produce a state with both held and stored true, which the operator never faces.
+
+I'm now checking whether stored(X) now could affect stored(X) next: inside the operator stored is always false, and setting it true would create a state the operator never faces, so that edge looks like it doesn't matter here. I'm also confirming that held(X) now does not feed into held(X) next in any other way than the release.
+
+I'm now checking how the hand's position bears on the edges: at(hand,Pos) now feeds held(X) and stored(X) next only at the bin with a release, and it moves along itself with left and right.
+
+I'm now checking which edges leave the action node: left and right move the hand, so action feeds at(hand,Pos) next, and release at the bin feeds held(X) and stored(X) next. I'm also weighing whether action affects reward, since completing the operator adds a bonus, so changing the action can change the reward.
+
+I'm checking whether stored(X) now could push terminated next, since terminated only holds once every item is stored. In the operator's own states stored(X) is false, so terminated is false there, and setting it true would take me into a state the operator never faces.
+
+I'm now checking whether the reward depends on the hand's position and the held state: completing the bonus needs a release at the bin, so moving the hand changes the reward, and so does holding X.
+
+I'm checking whether terminated at the next step depends on stored(X) now, but terminated only becomes true once every item is stored, and the operator's own states never have X stored. So the edges I'm still sorting out are the ones from action, the hand's position, and held(X) now into the next terminated flag.
+
+I'm weighing whether stored(X) now could still push terminated next, since the episode only ends once every item is stored. I'm leaning toward action, the hand's position, and held(X) now as the parents that matter for terminated.
+
+I'm settling on the final edges, starting with the hand's position: moving left or right carries at(hand,Pos) forward to the next position. I'm leaving out the stored(X) edges from the current state, since inside the operator stored(X) is always false.
+
+I'm still going through the edges from the hand's position, checking that releasing at the bin drops held and stores X. I'm also tracing that the completion bonus and the episode ending both depend on that same release, and that held(X) now carries straight through to held(X) next.
+
+I'm listing the outgoing edges from the action node: left and right move the hand, release at the bin changes held and stored, and the action can also feed the reward and the terminated flag. I'm still wondering whether at(hand,Pos) belongs in that list too.
+
+I'm checking the remaining edges into the next state: whether held(X) or at(hand,Pos) now feeds at(hand,Pos) next, and how the stored and held edges line up. I'll list them out with one short rationale each.
+

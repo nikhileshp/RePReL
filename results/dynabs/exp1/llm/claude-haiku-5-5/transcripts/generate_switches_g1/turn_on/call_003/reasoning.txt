@@ -1,0 +1,20 @@
+I'm mapping which current-state variables (on, locked, dusty, and the action) feed into the next-state variables, and checking how toggling the switch affects the on state when the action is flip versus noop.
+
+I'm checking whether the current on state of this switch affects the next on state, reward, and terminated flags, and I've concluded it does for on and reward. For terminated, I'm still working out how changing this switch's on state could affect whether every switch ends up on.
+
+I'm checking whether locking this switch changes the next on state, and it does when flip is the action and the switch is off, since the flip then does nothing. Locking also changes the reward, because the bonus depends on whether the flip succeeded. I'm unsure whether locked affects terminated directly or only through the next on state.
+
+I'm checking whether locking this switch changes the terminated flag, and I'm working through an example: with the switch off, every other switch on, and the action set to flip, unlocking leads to all switches on, so terminated becomes true, while locking leaves this switch off and terminated false. So locked does affect terminated directly through the action, and I'm keeping that edge.
+
+I'm checking whether the current dusty state of this switch changes its next dusty state, which would happen under the dust action, since the next value is the flip of the current one. Whether dusty now feeds into the next on state or the reward doesn't look likely, so I'm treating that as no edge for now.
+
+I'm checking whether the current dusty state changes the next dusty state under the dust action, since that toggles it, and it does, so that's a direct self-edge. Under noop the value simply carries over, so the dust action is what makes the link matter.
+
+I'm going through the remaining edges from the current dusty state and the action: dusty only feeds back into itself, not into on, locked, reward, or terminated. Locked stays fixed, so nothing points into it from on, and the action node is what drives on, dusty, and reward changes.
+
+I'm now checking the action's links: flip and dust drive changes to on(S), dusty(S), reward, and terminated, while the action has no effect on locked. I'm also confirming that the current on state affects the reward, since the bonus depends on whether this step completes the operator: going from off to on with a flip earns it, while going from on to off does not.
+
+I'm listing the directed edges from the current variables to the next ones: on(S) feeds into on(S), reward, and terminated, locked(S) into on(S), reward, and terminated, and dusty(S) only into itself. The action feeds into on(S), dusty(S), reward, and terminated, but not into locked(S).
+
+I'm settling on the reward edges: the bonus turns on whether this step completes the operator, so the reward can shift from the switch's own state and from locking it, and the action feeds into it too.
+

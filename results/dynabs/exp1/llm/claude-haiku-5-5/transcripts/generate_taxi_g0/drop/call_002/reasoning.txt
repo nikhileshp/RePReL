@@ -1,0 +1,40 @@
+I'm working out which edges go from the Now nodes to the Next nodes for the drop(P) operator, which can only apply once P is in the taxi and finishes when P is delivered. I'm also checking whether the static wall predicate should be included as a parent, since it never changes.
+
+I'm now weighing whether wall(Location,Dir) can be a parent of the taxi's next location, since a wall blocks movement and so changes where the taxi can go next. It's not clearly a Now node, though it's described as possibly a parent, so I'm leaning toward allowing that edge.
+
+I'm now checking the remaining edges into the taxi's next location. Its position can change through its own moves, and the action that moves it, so both count as parents of that next node.
+
+I'm checking the remaining edges into the passenger's location. Once P is dropped off, at(P) takes the taxi's location, and it's undefined while P is still in the taxi, so both in(P,taxi) and at(taxi) can affect it.
+
+I'm checking the remaining edges into the taxi's next location and the passenger's next location. Dropoff is the action that sets at(P) to the taxi's location, so both the action and the taxi's current position feed into that. Whether the passenger's current location affects it is less clear: while P is in the taxi, at(P) is undefined, and it doesn't change before dropoff, so I'm leaning toward not including that edge.
+
+I'm ruling out an edge from the passenger's current location to its next location, since once P is in the taxi that location is undefined and it only gets set on dropoff. I'm also dropping the edge from the destination into the taxi's next location, because the destination only matters at the moment of dropoff.
+
+I'm now checking whether changing the destination affects the outcome of a dropoff. It does, since it decides whether P is delivered, and it also determines whether in(P,taxi) becomes false and whether at(P) gets set to the taxi's location.
+
+I'm now weighing whether the reward depends on these same nodes, since the completion bonus only fires when delivery happens, so a changed in(P,taxi) or action could shift it. I'm also considering whether terminated follows from delivered(P), though that may fall outside what this operator controls.
+
+I'm now asking whether the reward and terminated nodes should also get edges, since the completion bonus fires only on the step where P is delivered. A change to the delivery status could shift that bonus, so I'm considering whether delivered(P) and the action feed into reward.
+
+I'm checking whether the reward depends only on the current state and action, since the completion bonus fires only when the dropoff finishes the operator. For the terminated node, I'm weighing whether delivered(P) in the current state matters, given it's only relevant to episode end across all passengers.
+
+I'm now deciding whether the reward and terminated nodes should get parents too, since the reward bonus depends on the taxi being at the destination during a dropoff. Changing the taxi's location alone would matter only in that completing case, so I'm checking how far that dependence reaches.
+
+I'm checking whether the terminated node depends on delivered(P) in the current state, and I'm excluding that edge because the operator only faces states where P isn't yet delivered. I'm also leaving out the edge from delivered(P) into its own next value for the same reason.
+
+I'm now testing whether the current delivered flag feeds into its own next value, since a change to it alone would alter whether the flag stays true after the step. I'm weighing that edge against the case where the action does not complete the drop.
+
+I'm still deciding whether delivered(P) in the current state should feed into the reward and terminated nodes, since a change to that flag might flip the completion bonus or the end-of-episode check. I'm leaning toward including that edge for consistency with how I treated delivered(P) feeding its own next value.
+
+I'm now weighing whether delivered(P) in the current state should feed into the reward and terminated nodes, since a change to that flag could alter the completion bonus or the end-of-episode check. I'm leaning toward including those edges.
+
+I'm adding the edges from the taxi's current location and the passenger's in-taxi status into the taxi's and passenger's next values, since moves and dropoff change them. I'm also linking the destination and the action into the passenger's next location, because dropoff depends on both.
+
+I'm now listing the edges into the next action-driven nodes: the action feeds the taxi's next location, the passenger's next location, the passenger-in-taxi flag, and the delivery flag.
+
+I'm listing the remaining edges from the current taxi location and the in-taxi flag into their next values, and the destination into the passenger's next position and in-taxi status.
+
+I'm checking whether the wall predicate and the current destination should feed the remaining edges, and I'm listing the edges from delivered(P) and dropoff outcomes into the reward and terminated nodes.
+
+I'm settling the ordering now: the wall edge goes last, after the at(taxi) group, and each edge gets one short rationale in the same sequence before I write out the final edge list.
+

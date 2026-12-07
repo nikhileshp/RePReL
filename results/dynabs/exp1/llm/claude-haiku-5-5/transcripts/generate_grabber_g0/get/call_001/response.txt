@@ -1,0 +1,33 @@
+**EDGES**
+Now action -> Next at(hand,Pos)
+Now action -> Next at(X,Pos)
+Now action -> Next held(X)
+Now action -> Next reward
+Now at(hand,Pos) -> Next at(hand,Pos)
+Now at(hand,Pos) -> Next at(X,Pos)
+Now at(hand,Pos) -> Next held(X)
+Now at(hand,Pos) -> Next reward
+Now at(X,Pos) -> Next at(X,Pos)
+Now at(X,Pos) -> Next held(X)
+Now at(X,Pos) -> Next reward
+Now held(X) -> Next held(X)
+Now held(X) -> Next reward
+Now stored(X) -> Next stored(X)
+Now stored(X) -> Next terminated
+
+**RATIONALES**
+Now action -> Next at(hand,Pos): left or right moves the hand one position, so the action directly sets the hand's next position.
+Now action -> Next at(X,Pos): a grab action removes X from its position when the hand is at X's position and takes it, so X's next location (or "no value") depends on the action.
+Now action -> Next held(X): grab is the only action that can make X held, so the action directly sets whether X is held next.
+Now action -> Next reward: grab produces the completion bonus, while other actions do not, so the action directly changes the reward.
+Now at(hand,Pos) -> Next at(hand,Pos): the hand's position is the current position that the left or right move shifts, so it is a direct input to the next position.
+Now at(hand,Pos) -> Next at(X,Pos): grab only takes X when the hand is on X's position, so the hand's position determines whether X leaves its position.
+Now at(hand,Pos) -> Next held(X): the same condition, hand on X's position with a grab, determines whether X becomes held.
+Now at(hand,Pos) -> Next reward: the completion bonus is paid only when the hand is at X's position during a successful grab, so the hand's position changes the reward.
+Now at(X,Pos) -> Next at(X,Pos): if X is not grabbed, its position persists unchanged, so the current position copies forward.
+Now at(X,Pos) -> Next held(X): X can only be grabbed if it currently lies on the hand's position, so its current position affects whether it becomes held.
+Now at(X,Pos) -> Next reward: X's current position determines whether a grab completes the operator (bonus) or does nothing, so it changes the reward.
+Now held(X) -> Next held(X): a held item stays held unless released at the bin, and release cannot apply to X within this operator's states, so the current value copies forward.
+Now held(X) -> Next reward: if X is already held the operator has completed and no completion bonus is paid, so changing held(X) changes the reward.
+Now stored(X) -> Next stored(X): a stored item stays stored, so the current value copies forward.
+Now stored(X) -> Next terminated: the episode terminates only when every item is stored, so X being stored is a direct input to termination, given that the other item may already be stored.

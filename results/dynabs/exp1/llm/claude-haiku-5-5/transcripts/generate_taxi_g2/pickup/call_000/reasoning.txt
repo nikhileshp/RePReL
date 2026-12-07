@@ -1,0 +1,34 @@
+I'm listing which edges from the current-state nodes to the next-state nodes can change Y. Dest(P,L) is the one that never changes.
+
+I'm checking whether dest Now feeds dest Next through persistence, since the value never changes. I'd count that self-edge, and also the way dest affects delivered(P) through dropoff when the taxi is at the destination.
+
+I'm checking whether dropoff can change anything while the operator is still running. With no one in the taxi during that phase, dropoff does nothing, so the action doesn't seem to reach delivered(P) through that path.
+
+I'm checking whether dest(P,L) can influence reward or terminated, and it looks like it can't in the running states: completion and failure depend on passengers entering the taxi, not on P's destination. Terminated probably depends on delivered flags across passengers, so P's dest seems irrelevant there too, though that part is still a bit unclear to me.
+
+I'm working out whether the taxi's own location has a self-loop in the transition: moving the taxi changes its next location, so that edge counts, along with the walls that constrain it.
+
+I'm checking whether the taxi's location can change the passenger's position in the next step: if the taxi sits on P's cell with no one aboard, a pickup would put P in the taxi, so that edge counts. The taxi's location has no bearing on whether P is delivered, so that link doesn't.
+
+I'm weighing whether delivered(P) going true would make terminated true, since the episode ends once every passenger is delivered. The operator only starts while P is undelivered, so that path looks inactive in the states it faces, though I'm not sure how terminated is defined across the other passengers.
+
+I'm now checking whether the action can influence the terminated flag through delivered(P), since the episode ends once every passenger is delivered. I'm settling on delivered(P) Now as the one direct path into terminated Next, and I'm leaving the other candidate links out.
+
+I'm checking the remaining edges out of the action node: movement into the taxi's next location, pickup effects on the passenger's position and in-taxi flag, and the step cost and pickup bonus on reward. I'm leaving out the terminated and delivered links, since dropoff can't deliver P while the operator is running.
+
+I'm checking whether passenger P's current location can change its next location through persistence and pickup, and whether it changes the reward. I'm also looking at whether P being in the taxi can influence its own next state, and I'm noting that a waiting P's position can't be affected by the taxi's location unless a pickup happens.
+
+I'm working through whether a persisting in(P) edge should count: since in(P) stays false while the operator runs, I'm leaning toward including the in(P) Now to in(P) Next self-loop as a conservative choice, and I'm still weighing whether in(P) affects at(P) Next.
+
+I'm deciding whether changing in(P) can alter the reward: if P is already in the taxi, a pickup gives no bonus, so flipping in(P) changes whether the bonus is granted, and I'm counting that edge. I'm also keeping the in(P) self-loop through persistence, and I'm leaving out any link from in(P) to the taxi's own location.
+
+I'm checking whether delivered(P) feeding into reward holds up, since flipping it changes whether a pickup can earn the bonus. Whether that counts depends on if a delivered-true state is one the operator can actually face, and I'm still unsure about that.
+
+I'm confirming that the delivered flag can change whether the taxi picks up P, which affects both P's position and the reward. The taxi's own location also matters for the pickup bonus. I'm now listing the edges from the action and the taxi's own location that can change the next state.
+
+I'm going through the rest of the edge list: the taxi's location feeding into the passenger's position and the reward, the passenger's own persistence and pickup links, and the delivered flag affecting whether a pickup happens and whether the episode terminates. I'm leaving out the dest-to-reward link and the wall-to-reward link, since neither changes the reward in the states the operator faces.
+
+I'm now checking whether delivered(P) changing from false to true can alter at(P) Next, since a blocked pickup would leave P where it is rather than moving it into the taxi.
+
+I'm settling on the edges that actually change the next state: delivered(P) feeds into at(P), in(P), reward, and terminated, and I'm keeping the wall's effect on the taxi's own location. Then I'll list the full set in order with a brief reason for each.
+

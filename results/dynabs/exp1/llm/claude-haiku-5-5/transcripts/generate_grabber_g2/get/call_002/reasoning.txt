@@ -1,0 +1,36 @@
+I'm listing which Now nodes could change each Next node, starting with the next at(hand,Pos) and what it depends on.
+
+Next I'm checking what the Next at(hand,Pos) node depends on: the hand's own position, which left and right moves shift unless it's already at an end, and the action itself. So action points to it. For Next at(m1,Pos), I'm weighing whether changing Now m1 alone could ever change it, given the marker never moves and just copies over.
+
+I'm now sorting out whether the marker m1 should get any edges. It never moves and nothing in the operator refers to it, so I'm leaning toward leaving it out, even though the persistence rule makes the copy case a bit murky. I'm also starting to work through the Next at(X,Pos) node, which only holds its value while X stays put on a position, since grabbing it removes that value.
+
+I'm checking whether Now at(hand,Pos) can shift Next at(X,Pos) too: a grab only happens when the hand is on X's position with a grab action, and then X is no longer on a position. So moving the hand alone could change that result, which makes it a direct edge.
+
+I'm now checking whether Now at(X,Pos) can change the reward: if X ends up held the operator completes, and if X is no longer on a position it fails, so moving X's position could shift the outcome.
+
+I'm now checking whether the Now at(hand,Pos) node can change the reward too, since a failure happens when the hand grabs another item while X is still unheld. That would mean the reward depends on the hand's state rather than just on the held(X) value.
+
+I'm working out which Now nodes can change the reward: moving the hand onto X's position with a grab completes the operator, and holding X or moving X both affect that outcome.
+
+I'm checking whether a stored X could change the reward, since a failure needs X off the position while not held. Stored from a release would mean X was already held, so the operator would have finished earlier, which makes that case unclear to me.
+
+I'm settling on stored(X) for now: while the operator is running, X is always either on a position or held, so a stored value isn't reachable and I'd leave it out of the edges, apart from its own persistence.
+
+I'm still working out whether the stored(X) node belongs in the edges: the persistence link from Now stored to Next stored only matters if a release can happen while the operator is running, and I'm not sure that it can.
+
+I'm now listing the edges into the Next held(X) node: grabbing from Now at(X,Pos) and Now at(hand,Pos), the action itself, and the persistence from Now held(X), since a release would flip it to false. Next at(X,Pos) gets its edges from Now at(X,Pos) persistence, Now at(hand,Pos) because grabbing removes it, and the action, with a held case still to check.
+
+I'm checking the edges into Next at(hand,Pos): it depends only on the hand's current position and the action, since moving the hand doesn't involve held or stored. Changing Now held(X) or Now stored(X) alone doesn't affect where X is, so I'm leaving those out for at(X,Pos).
+
+I'm checking whether Now at(hand,Pos) can change Next stored(X), since a release only stores the item when the hand is over the bin. Next terminated seems to depend on stored(X), because the episode ends once every item is stored, though the other item isn't among these nodes.
+
+I'm now listing the edges into Next reward, which depends on the hand, X's position, whether X is held, and the action, while stored and m1 don't change it. Next at(X,Pos) gets its edges from the hand's position, the action, and X's own position. Then I'm putting the edge list together, starting with the hand and action links into Next at(hand,Pos).
+
+I'm now listing the edges into the Next at(X,Pos) and held(X) nodes, which pull from the hand's position, the action, and whether X is held or stored. Then I'm working out which Now nodes feed the stored(X) and reward values, and checking whether stored(X) can reach the termination node.
+
+I'm now checking whether the action alone can change the termination outcome: a release over the bin stores the item, and if the other one is already stored, the episode would end.
+
+I'm checking whether Now stored(X) and the Now held(X) and at(hand,Pos) nodes can move Next terminated. Terminated seems to hinge on the stored state, but whether the link runs directly from Now stored to Next terminated or only through Next stored is still unclear to me.
+
+I'm settling on the terminated edge: it depends on whether X is stored, so Now stored(X) feeds Next terminated, and the reward edges come from the Now variables.
+

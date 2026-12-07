@@ -1,0 +1,46 @@
+I'm working out which edges the drop(P) operator needs. The wall node never changes, so I'm wondering whether it can serve as a parent, and whether it can influence any Next node at all.
+
+Taxi's next location depends on the wall, since a northward move is blocked by it, so changing the wall alone can change at(taxi,Next). I'll include the edge wall(Location,Dir) -> Next at(taxi,Location) because the setup explicitly allows the wall to be a parent. Next I'm working through the edges into Next at(taxi,L) from the current taxi location, the action, and the wall.
+
+I'm checking whether the action can change the reward and termination nodes too, since a dropoff completes the task and a move costs a step. The open question is whether delivered(P) alone decides the completion signal.
+
+I'm weighing whether the delivered(P) flag feeds into the reward at all, since the completion bonus only fires on the step where it flips from false to true. Changing the current delivered(P) value would change whether that bonus is given, so I'm leaning toward including that edge, though it's unclear what happens when the flag is already true.
+
+I'm checking whether the action and the delivered(P) flag can change the terminated signal. Terminated depends on every passenger, not only P, but in a state where P is the last one left, flipping delivered(P) or changing the dropoff action would change whether the episode ends.
+
+I'm now checking whether the taxi's current location, the dropoff action, the passenger's in-taxi status, and the destination can change the reward, since the completion bonus depends on the dropoff landing at the destination, and the same set may also feed into the terminated signal.
+
+I'm now checking whether at(P) at the current step can affect any next-step node, and since at(P) is undefined whenever P is in the taxi, which is always true when the operator starts, it doesn't influence anything in the operator's states.
+
+I'm checking whether the at(P) at the next step depends on the taxi's current location, since a successful dropoff would place the passenger at the destination only if the taxi is there. If the taxi isn't at the destination, the dropoff fails and at(P) doesn't get set, so the taxi's current location feeds into that edge too.
+
+I'm checking whether the taxi's current location could change where the passenger ends up after a dropoff, and whether the destination could as well.
+
+I'm now listing the nodes that the action and the taxi's location can move, starting with the taxi's next position, which depends on its current cell, the move direction, and whether the wall blocks it. I'm going to check whether the passenger's next location also changes, since pickup and dropoff could alter it.
+
+I'm checking whether the action also feeds into at(P,Next) through dropoff, since a successful dropoff would set the passenger's location to the taxi's cell. I'm still weighing whether in(P,Now) matters there, given that the operator only runs while the passenger is in the taxi.
+
+I'm checking whether the passenger's destination matters for at(P,Next), since the passenger only ends up at the taxi's cell if the dropoff actually delivers there, so I'm leaning toward including the dest edge but I'm not certain.
+
+I'm checking whether changing the destination on its own alters the next position of the passenger, since a dropoff only succeeds at the destination, so yes, it would. I'm leaving the delivered flag aside for the next location, since the operator doesn't run once the passenger is delivered.
+
+I'm now looking at the edges into the next in(P) node: it depends on the current in(P), the action, and whether the taxi is at the destination, since dropoff only removes the passenger there. The destination also matters, while the current at(P) is irrelevant because the passenger is already in the taxi.
+
+I'm checking whether dest(P) can change at the next step, and since it's stated to never change during an episode, it gives no edges into dest(P,Next). I'm also noting that the wall only feeds into the taxi's next location, not anything else.
+
+Next I'm checking whether the delivered(P) flag carries over: once it's true it stays true, so flipping it from false to true now would make it true in the next state too.
+
+I'm now going through the reward node: its next value depends on the action, the delivered flag, the taxi's location, the destination, and whether the passenger is in the taxi, since the completion bonus turns on when delivered flips to true. I'm also starting on the terminated signal, which depends on whether this passenger is the last one left.
+
+I'm checking whether the terminated signal follows the same edges as the reward, since it also turns on the final delivery. That would mean the action, the taxi's location, the in-taxi flag, the destination, and the delivered flag all feed into it, and I'm still weighing the wall's role there.
+
+I'm checking whether the wall only matters through the taxi's next location, which it does, since with a dropoff action the taxi doesn't move and the wall can't change the reward. The taxi's current cell also feeds into its own next cell, so that edge stands.
+
+I'm checking the edges into the taxi's next location from its current cell, noting that the action and the taxi's own position feed into it, while the destination and the in-taxi flag don't.
+
+I'm now going through the rest of the edges into the next state variables: the taxi's next position, the passenger's next location, whether they're in the taxi, and whether they're delivered. Each one takes its inputs from the current action, the taxi's current cell, the passenger's current in-taxi status, and the destination, with the wall only affecting the taxi's next location.
+
+I'm now listing the remaining edges into the next state, covering whether the delivered flag persists, what feeds into the reward and the terminated signal, and how the destination, taxi cell and in-taxi flag each connect to them.
+
+I'm now writing out the notation for the wall edges, with Dir standing for any direction, and I'm giving each edge a one-sentence rationale.
+

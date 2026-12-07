@@ -1,0 +1,26 @@
+I'm working out which edges run from Now nodes to Next nodes for the drop operator on P, which starts once P is in the taxi and finishes when P is delivered. The Now nodes include the taxi's and P's locations, P being in the taxi, P's destination, and the delivered flag. I still need to sort out whether the static wall fact can serve as a parent, since it has no Next node.
+
+I'm deciding whether the wall fact belongs among the parents: it isn't a Now node and has no Next node, so I'm leaning toward excluding it. The only edge I've pinned down so far is from the action node to the taxi's next location.
+
+I'm checking the candidate parents for the drop operator on P. The action clearly changes the taxi's location, and it also changes P's position, which goes from unset to the destination, and the in-taxi flag, which turns false. Dropping P also sets delivered to true. I'm still weighing whether reward and terminated count as Next nodes that the action affects directly.
+
+I'm now weighing whether reward should count as a direct influence of the drop action, since the bonus is paid on the step where P gets delivered, and that depends on the current in-taxi, taxi-location, and destination facts along with the action itself.
+
+I'm checking whether reward should count as a direct influence here, since the completion bonus depends on the taxi's location, P's destination, and whether P is in the taxi, along with the action itself. I'm still unsure whether the delivered flag belongs among those parents, so I'm leaning toward keeping the set minimal.
+
+I'm now checking whether the delivered flag for P, as it stands at the next step, should count as a parent of terminated, since terminated depends on every passenger being delivered.
+
+I'm weighing whether terminated should be linked to delivered(P) at the current step, since the episode ends only once every passenger is delivered, not just P. I'm leaning toward treating action as a direct parent of terminated, because the final dropoff is what can flip it, and I'm still unsure whether the current delivered(P) should count too.
+
+I'm settling on terminated's parents: the action is a direct parent, since a final dropoff can flip it, and delivered(P) can matter too, because a change to it alone could alter the Next delivered state that terminated is computed from.
+
+I'm now listing the edges I've settled on: the action feeding the taxi's next location, P's next position, the in-taxi flag and delivered flag, plus reward and terminated. I'm also adding the taxi's current location and P's in-taxi flag as parents of reward, and their current values as parents of their own next values.
+
+I'm adding the remaining parent candidates for the drop operator: the taxi's current location feeds its own next location, and in(P,taxi) now feeds its own next value. The destination of P now feeds the reward, since the completion bonus depends on it. I'm leaving out the link from in(P,taxi) to at(P) next, because the operator only runs while P is in the taxi.
+
+I'm going through the remaining edges for the drop operator: the destination of P feeds P's next position and the in-taxi flag, and the taxi's location feeds both the in-taxi flag and P's next position as well. I'm also checking that the taxi's current location and P's delivered flag carry over to their own next values.
+
+I'm now checking whether the in-taxi flag for P should feed into the delivered flag at the next step, since the drop only succeeds while P is in the taxi.
+
+I'm settling the final list of edges for the drop operator, and I'm checking whether the dropoff's dependence on the taxi's location, P's destination, and the in-taxi flag has been captured correctly.
+

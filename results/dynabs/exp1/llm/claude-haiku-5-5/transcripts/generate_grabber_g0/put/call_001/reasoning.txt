@@ -1,0 +1,20 @@
+I'm working out the edges for the put(X) operator, which starts while X is held and finishes once X is stored. The key transition is releasing X at the bin, which makes stored(X) true. I'm listing the state predicates on each side of that transition, along with the reward and termination flags on the next step.
+
+I'm checking whether the hand's position can change the next held(X) value: releasing at a non-bin spot leaves X held, while releasing at the bin makes it stored and not held, so the hand-to-held(X) edge holds, and the same goes for the hand-to-stored(X) edge. Next I'm turning to whether the hand position feeds into the reward.
+
+I'm now asking whether the reward depends on the current state, since the bonus only fires on the step where X first becomes stored. With X held, stored(X) is false now, so the bonus hinges on whether release at the bin makes it true next, which turns on held(X), the hand position, and the action together. I'm checking whether changing held(X) alone, say to false, would already cut off the bonus.
+
+I'm checking whether action and the remaining state variables feed into the next values, mainly through grab and release. The position of X doesn't come into play while the operator runs, since X is held, and m1 never changes, so both are left out. I've started on the terminated flag, which depends on whether every item ends up stored.
+
+I'm checking whether the terminated flag can change when stored(X) changes, which would depend on whether the other item is already stored. Since stored(X) is false while the operator runs, that case doesn't come up inside it, so I'm weighing whether to keep this edge.
+
+I'm now checking whether terminated Next can be affected directly by the current state, rather than only through the stored(X) value of the next state. The hand position and the release action would only matter through that next stored(X), so I'm weighing whether any direct edge from the current nodes to terminated actually holds.
+
+I'm settling whether a change in the hand's position alters terminated next: with X held and the other item already stored, releasing at the bin ends the episode, and releasing elsewhere does not, so the hand and held(X) both feed in. For stored(X) in the current state, I'm leaning toward excluding edges to reward and terminated, since operator states keep it false, while the stored-to-stored persistence edge still holds.
+
+I'm settling the persistence edges now: at(hand) and held(X) each carry over to their own next values, since the hand and the grip stay put unless an action changes them. stored(X) also persists once true, so that edge holds, while the at(m1) self-loop drops out because m1 never moves.
+
+I'm going through the remaining edges from action: it moves the hand, grabs or releases X, and completes the operator through the bonus and termination flags, but it never changes at(X). Held(X) and at(hand) each feed into reward and terminated, and at(hand) also feeds into the next held and stored values, while the at(hand) self-edge carries over.
+
+I'm now going through the remaining edges from the held state: the hand's position and the held flag each feed into the reward and termination, and the hand position also feeds the next held and stored values. I'm excluding edges from stored(X) to reward and termination, since the operator never runs with X already stored, and I'm keeping the release-driven edges from action.
+

@@ -1,0 +1,49 @@
+EDGES
+Now action -> Next at(hand,Pos)
+Now action -> Next at(X,Pos)
+Now action -> Next held(X)
+Now action -> Next stored(X)
+Now action -> Next reward
+Now action -> Next terminated
+Now at(hand,Pos) -> Next at(hand,Pos)
+Now at(hand,Pos) -> Next at(X,Pos)
+Now at(hand,Pos) -> Next held(X)
+Now at(hand,Pos) -> Next stored(X)
+Now at(hand,Pos) -> Next reward
+Now at(hand,Pos) -> Next terminated
+Now at(X,Pos) -> Next at(X,Pos)
+Now at(X,Pos) -> Next held(X)
+Now at(X,Pos) -> Next reward
+Now held(X) -> Next at(X,Pos)
+Now held(X) -> Next held(X)
+Now held(X) -> Next stored(X)
+Now held(X) -> Next reward
+Now held(X) -> Next terminated
+Now stored(X) -> Next stored(X)
+Now stored(X) -> Next reward
+Now stored(X) -> Next terminated
+
+RATIONALES
+Now action -> Next at(hand,Pos): left or right changes the hand's position, so changing the action changes the next hand position.
+Now action -> Next at(X,Pos): grab on X's position makes X held (no position value), so swapping grab for another action changes whether X still lies on a position.
+Now action -> Next held(X): grab with X on the hand's position and the hand empty makes X held, so changing the action alone changes held(X).
+Now action -> Next stored(X): release at the bin with X held makes X stored, so changing the action alone changes stored(X).
+Now action -> Next reward: grab decides whether the completion bonus or failure penalty is given, so the action changes the reward beyond the fixed step cost.
+Now action -> Next terminated: release can store the last unstored item and end the episode, so the action alone can change termination.
+Now at(hand,Pos) -> Next at(hand,Pos): the next hand position is the current position moved by the action (clamped at the ends), so the current position carries over directly.
+Now at(hand,Pos) -> Next at(X,Pos): grab takes X only when the hand is on X's position, so the hand's current position determines whether X is still on a position next step.
+Now at(hand,Pos) -> Next held(X): grab makes X held only if the hand is on X's position, so changing the hand's position alone can change held(X).
+Now at(hand,Pos) -> Next stored(X): release stores X only when the hand is at the bin, so the hand's position directly gates stored(X).
+Now at(hand,Pos) -> Next reward: whether a grab completes (bonus) or fails depends on the hand being on X's position, so the hand position changes the reward.
+Now at(hand,Pos) -> Next terminated: a release with X held stores X and can end the episode only if the hand is at the bin, so the hand position alone can change termination.
+Now at(X,Pos) -> Next at(X,Pos): an item that lies on a position stays there unless it is grabbed, so its current location carries over.
+Now at(X,Pos) -> Next held(X): grab makes X held only when X lies on the hand's position and the hand is empty, so X's current position changes whether it becomes held.
+Now at(X,Pos) -> Next reward: X lying on the hand's position makes a grab complete (bonus), and X not lying on a position without being held makes the operator fail (penalty), so changing its location changes the reward.
+Now held(X) -> Next at(X,Pos): a held item has no position value, so holding X removes its position in the next state, and not holding it keeps it on a position.
+Now held(X) -> Next held(X): X stays held unless a release at the bin stores it, so its current held status carries over.
+Now held(X) -> Next stored(X): release at the bin turns a held X into a stored X, so changing held(X) alone changes stored(X) under a release at the bin.
+Now held(X) -> Next reward: if X is already held, the operator has completed and no completion bonus is given, whereas if X is not held a grab can complete it, so held(X) changes the reward.
+Now held(X) -> Next terminated: when X is held and the hand is at the bin, a release stores X and can end the episode, so changing held(X) changes termination.
+Now stored(X) -> Next stored(X): stored is never undone, so a true value carries over, and a false value remains false unless a release stores it.
+Now stored(X) -> Next reward: X stored while not held counts as the operator failing (penalty), so changing stored(X) changes the reward.
+Now stored(X) -> Next terminated: termination requires every item stored, so X's stored status directly determines whether the episode ends.

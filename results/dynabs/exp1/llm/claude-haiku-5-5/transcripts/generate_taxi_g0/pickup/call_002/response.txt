@@ -1,0 +1,35 @@
+EDGES
+Now at(taxi,Location) -> Next at(taxi,Location)
+Now at(taxi,Location) -> Next at(P,Location)
+Now at(taxi,Location) -> Next in(P,taxi)
+Now at(taxi,Location) -> Next reward
+Now at(P,Location) -> Next at(P,Location)
+Now at(P,Location) -> Next in(P,taxi)
+Now at(P,Location) -> Next reward
+Now in(P,taxi) -> Next in(P,taxi)
+Now dest(P,Location) -> Next dest(P,Location)
+Now delivered(P) -> Next delivered(P)
+Now delivered(P) -> Next terminated
+Now action -> Next at(taxi,Location)
+Now action -> Next at(P,Location)
+Now action -> Next in(P,taxi)
+Now action -> Next reward
+Now wall(Location,Dir) -> Next at(taxi,Location)
+
+RATIONALES
+Now at(taxi,Location) -> Next at(taxi,Location): the taxi's cell at the next step depends on its current cell, since moves shift it from where it is.
+Now at(taxi,Location) -> Next at(P,Location): a pickup succeeds only when the taxi is on P's cell, which removes P from that cell in the next state.
+Now at(taxi,Location) -> Next in(P,taxi): whether P boards depends directly on whether the taxi is on P's cell when pickup is taken.
+Now at(taxi,Location) -> Next reward: the completion bonus is paid only when the pickup succeeds on the taxi's cell, so the taxi's location changes the reward.
+Now at(P,Location) -> Next at(P,Location): a waiting passenger stays on its cell unless it boards, so its current cell carries over.
+Now at(P,Location) -> Next in(P,taxi): if the taxi is on the cell where P waits and pickup is taken, P boards, so P's location directly sets in(P,taxi).
+Now at(P,Location) -> Next reward: P's location relative to the taxi determines whether the pickup completes and earns the bonus.
+Now in(P,taxi) -> Next in(P,taxi): once P is in the taxi it stays there until a dropoff, so the current value persists.
+Now dest(P,Location) -> Next dest(P,Location): the destination never changes during an episode, so the next value copies the current one.
+Now delivered(P) -> Next delivered(P): delivery is permanent, so a delivered passenger stays delivered and the current value carries over.
+Now delivered(P) -> Next terminated: the episode terminates only when every passenger is delivered, so P's delivery status can change the termination flag.
+Now action -> Next at(taxi,Location): the north/south/west/east actions move the taxi, changing its cell.
+Now action -> Next at(P,Location): taking pickup while on P's cell removes P from the cell, so the action changes P's location.
+Now action -> Next in(P,taxi): choosing pickup at P's cell makes P board, so the action directly sets in(P,taxi).
+Now action -> Next reward: choosing pickup on P's cell triggers the completion bonus, so the action changes the reward.
+Now wall(Location,Dir) -> Next at(taxi,Location): a wall blocks a move from that cell in that direction, so the wall determines whether the taxi moves or stays put.
