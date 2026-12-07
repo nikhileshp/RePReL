@@ -40,3 +40,11 @@ def test_the_edge_table_leaves_out_runs_without_a_stored_start(tmp_path: Path) -
     (tmp_path / "runs").mkdir()
     (tmp_path / "runs" / "1a_switches_3000.json").write_text(json.dumps({"condition": "1a"}))
     assert edges.collect(tmp_path) == []
+
+
+def test_1g_evaluates_as_often_as_1b() -> None:
+    assert (
+        exp1.problem_of("taxi", 2, "1g").eval_every == exp1.problem_of("taxi", 2, "1b").eval_every
+    )
+    assert exp1.problem_of("taxi", 2, "1g").eval_every == 5000
+    assert exp1.problem_of("taxi", 2, "1a").eval_every == 20000

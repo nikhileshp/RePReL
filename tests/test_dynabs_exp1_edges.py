@@ -37,3 +37,15 @@ def test_the_edges_of_one_operator() -> None:
     assert found["spurious_left_from_start"] == ["z -> reward"]
     # x -> x and y -> y are needed into kept variables (y is a parent of the reward).
     assert found["missing_left"] == ["x -> x", "y -> y"]
+
+
+def test_spurious_edges_at_the_end_count_every_edge_left() -> None:
+    found = edges.of_operator(START, FINAL, CHANGES, KEY)
+    # z -> reward from the start and z -> x added by the loop.
+    assert found["spurious_at_end"] == ["z -> reward", "z -> x"]
+
+
+def test_only_llm_runs_of_the_two_candidate_generation_are_flagged() -> None:
+    assert edges.two_candidates("1b", "switches", 3002)
+    assert not edges.two_candidates("1g", "switches", 3002)
+    assert not edges.two_candidates("1b", "switches", 3001)

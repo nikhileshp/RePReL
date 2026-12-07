@@ -83,6 +83,7 @@ def of_operator(
             if (c["parent"], c["target"]) in needed
         ],  # fmt: skip
         "spurious_left_from_start": _names((begin & end) - needed),
+        "spurious_at_end": _names(end - needed),
         "missing_left": _names(compared - end),
     }
 
@@ -90,6 +91,11 @@ def of_operator(
 def variables_edges(edges: set[tuple[str, str]], variables: set[str]) -> set[tuple[str, str]]:
     """The edges whose parent is a variable."""
     return {(p, t) for p, t in edges if p in variables}
+
+
+def two_candidates(condition: str, domain: str, seed: int) -> bool:
+    """A run of an LLM condition that starts from a generation of 2 distinct DBNs."""
+    return condition in ("1b", "1c", "1d") and (domain, seed % 3) in FLAGGED
 
 
 def setting_of(record: dict[str, Any]) -> str:
@@ -114,7 +120,9 @@ def of_run(record: dict[str, Any], out: Path, keys: Path) -> dict[str, Any]:
                                     key[op])  # fmt: skip
     return {
         "run": record["run"], "condition": record["condition"], "setting": setting_of(record),
-        "seed": seed, "generation": generation, "two_candidates": (domain, generation) in FLAGGED,
+        "seed": seed, "generation": generation,
+        "two_candidates": two_candidates(record["condition"], domain, seed),
+        "rounds": len(record["rounds"]),
         "success": record["final_training"]["final_success"],
         "return": record["final_training"]["final_return"], "operators": operators,
     }  # fmt: skip

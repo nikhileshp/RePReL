@@ -138,6 +138,13 @@ def settings_of(domain: str, condition: str) -> Settings:
     )
 
 
+def problem_of(domain: str, passengers: int, condition: str) -> Problem:
+    """The problem of a run. Learning speed is measured in the LLM conditions and in 1g,
+    which is compared with 1b: they evaluate every 5,000 steps (Taxi)."""
+    problem = make_problem(domain, passengers)
+    return dense_eval(problem) if condition in (*FROM_LLM, EMPTY) else problem
+
+
 def run_name(domain: str, passengers: int, condition: str, seed: int, drop: str) -> str:
     """File name of a run."""
     name = f"{condition}_{setting_name(domain, passengers)}_{seed}"
@@ -461,14 +468,11 @@ def one_run(
 ) -> Path:
     """Run the loop once and write its record."""
     name = run_name(domain, passengers, condition, seed, drop)
-    problem = make_problem(domain, passengers)
+    problem = problem_of(domain, passengers, condition)
     settings = settings_of(domain, condition)
     raw = out / "raw" / name
     began = time.monotonic()
     from_llm = condition in FROM_LLM
-    if from_llm:
-        # Learning speed is measured in these conditions: evaluate every 5,000 steps.
-        problem = dense_eval(problem)
     generation = generation_of(seed) if from_llm else None
     # Hash of the generation file as it is before the run (None in the file conditions).
     used = load_generation(problem, out, generation)[1] if generation is not None else None
