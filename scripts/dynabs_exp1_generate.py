@@ -104,9 +104,16 @@ CLAUDE_SERVER = {"provider": "anthropic", "thinking": "adaptive", "effort": EFFO
 
 
 @traced
-def show(domain: str, folder: Path, endpoint: EndpointConfig | None) -> None:
+def problem_with_prompts(domain: str, prompt_dir: Path) -> Any:
+    """The domain's problem with the prompt text of ``prompt_dir``."""
+    return dataclasses.replace(llm_problem(make_problem(domain)), prompt_dir=prompt_dir)
+
+
+@traced
+def show(domain: str, folder: Path, endpoint: EndpointConfig | None,
+         prompt_dir: Path = EXP1_PROMPT_DIR) -> None:  # fmt: skip
     """Write every prompt of the domain, and the endpoint settings, without any call."""
-    problem = llm_problem(make_problem(domain))
+    problem = problem_with_prompts(domain, prompt_dir)
     generator = LLMGenerator(RecordedReviser([]), problem.node_sets(), problem.prompts())
     prompts = folder / "prompts"
     prompts.mkdir(parents=True, exist_ok=True)
@@ -126,6 +133,7 @@ def generate(
     generation: int,
     inner: Reviser | None = None,
     server: dict[str, Any] | None = None,
+    prompt_dir: Path = EXP1_PROMPT_DIR,
 ) -> tuple[Path, bool]:
     """Sample one generation of starting DBNs of every operator and store them.
 
@@ -137,7 +145,7 @@ def generate(
     if endpoint.temperature <= 0:
         # At temperature 0 the generations (and the calls of one) would be the same sample.
         raise ValueError("the sampling temperature must be above 0")
-    problem = llm_problem(make_problem(domain))
+    problem = problem_with_prompts(domain, prompt_dir)
     prompts = problem.prompts()
     folder = start_folder(out, domain, generation)
     record: dict[str, Any] = {
@@ -145,7 +153,7 @@ def generate(
         "max_calls": max_calls, "endpoint": dataclasses.asdict(endpoint),
         "server": dict(server or {}),
         "reader": READER, "max_retries": MAX_RETRIES, "seed_scheme": SEED_SCHEME,
-        "prompt_dir": str(EXP1_PROMPT_DIR),
+        "prompt_dir": str(prompt_dir),
         "python_hash_seed": os.environ.get("PYTHONHASHSEED"),
         "rules_sha256": sha256(next(iter(prompts.values())).rules),
         "prompt_sha256": {}, "operators": {},
@@ -248,6 +256,8 @@ def main(argv: list[str] | None = None) -> int:
     )  # fmt: skip
     parser.add_argument("--max-calls", type=int, default=defaults.max_generate_calls)
     parser.add_argument("--show", action="store_true", help="write the prompts, call nothing")
+    parser.add_argument("--prompt-dir", default=str(EXP1_PROMPT_DIR),
+                        help="folder of the prompt text (default: Generate/prompts/exp1)")
     parser.add_argument("--out", default="results/dynabs/exp1")
     args = parser.parse_args(argv)
     out = Path(args.out)
@@ -258,7 +268,7 @@ def main(argv: list[str] | None = None) -> int:
         named = bool(args.base_url and args.model)
         endpoint = endpoint_of(args, args.temperature) if named else None
         if args.show:
-            show(args.domain, out / "starts" / args.domain, endpoint)
+            show(args.domain, out / "starts" / args.domain, endpoint, Path(args.prompt_dir))
             return 0
         if endpoint is None or args.generation is None:
             parser.error("--base-url, --model and --generation are needed for a real call")
@@ -269,6 +279,7 @@ def main(argv: list[str] | None = None) -> int:
             args.domain, out, endpoint, args.max_calls, args.generation,
             server=CLAUDE_SERVER if claude
             else {"context_length": args.context_length} if args.context_length else None,
+            prompt_dir=Path(args.prompt_dir),
         )  # fmt: skip
         note(f"wrote {path}")
         # An operator without any DBN is a result to report, and no run can start from it.
