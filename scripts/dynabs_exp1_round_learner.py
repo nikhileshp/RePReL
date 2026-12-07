@@ -235,6 +235,38 @@ def fitted_round_rows(out: Path) -> list[dict[str, Any]]:
     return rows
 
 
+def step_round_rows(out: Path) -> list[dict[str, Any]]:
+    """Per run of 1g with step rounds (section 3h), next to the same seed's fitted-rounds run:
+    rounds, the last round's success and return, environment steps of all rounds, round 0's
+    steps and DBN, and the final trainings (run for comparison, not counted)."""
+    rows = []
+    for p in CURVE_PASSENGERS:
+        for seed in SEEDS:
+            name = f"1g_taxi_p{p}_{seed}"
+            step = load(out / "followups/step_rounds/runs" / f"{name}.json")
+            fitted = load(out / FITTED_CURVES[1] / f"{name}.json")
+            last = step["rounds"][-1]["evaluations"][-1]
+            rows.append({
+                "passengers": p, "seed": seed, "git_hash": step["git_hash"],
+                "rounds": len(step["rounds"]), "rounds_fitted": len(fitted["rounds"]),
+                "same_final_dbn_as_fitted": step["final"] == fitted["final"],
+                "round0_same_as_fitted": round0_dbns(step) == round0_dbns(fitted),
+                "last_round_success": last["success"], "last_round_return": last["return"],
+                "final_fitted_success": step["final_training"]["final_success"],
+                "round_steps": sum(r["steps"] for r in step["rounds"]),
+                "round0_steps": step["rounds"][0]["steps"],
+                "fitted_round_steps_with_counting": sum(r["steps"] for r in fitted["rounds"])
+                + settings_steps(fitted) * len(fitted["rounds"]),
+            })  # fmt: skip
+    return rows
+
+
+def round0_dbns(record: dict[str, Any]) -> dict[str, Any]:
+    """Round 0's DBN after the update, per operator (the candidate trained on)."""
+    cands = record["rounds"][0]["candidates"]
+    return {op: [c["after"] for c in found] for op, found in cands.items()}
+
+
 def settings_steps(record: dict[str, Any]) -> int:
     """Steps of one round's learner (its counting run has as many)."""
     return int(record["settings"]["steps_per_round"])
@@ -260,6 +292,14 @@ def main(argv: list[str] | None = None) -> int:
                 writer = csv.DictWriter(handle, fieldnames=list(fitted_rows[0]))
                 writer.writeheader()
                 writer.writerows(fitted_rows)
+            note(f"wrote {path}")
+        if (args.out / "followups/step_rounds/runs").exists():
+            step_rows = step_round_rows(args.out)
+            path = folder / "step_rounds.csv"
+            with path.open("w", newline="") as handle:
+                writer = csv.DictWriter(handle, fieldnames=list(step_rows[0]))
+                writer.writeheader()
+                writer.writerows(step_rows)
             note(f"wrote {path}")
     return 0
 

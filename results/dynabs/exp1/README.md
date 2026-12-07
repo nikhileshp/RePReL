@@ -931,6 +931,33 @@ Predictions.
 5. *Total steps.* Rounds x about 100,000: median 300,000 (fitted rounds with counting
    runs: 600,000; domain-schedule rounds 200,000 plus a 100,000-step final training).
 
+### 3h results (20 runs, no failure; `round_learner/step_rounds.csv`, script `scripts/dynabs_exp1_round_learner.py`)
+
+No code under `reprel/` or `scripts/dynabs_exp1.py` changed between dcc0f41 and the
+later commits the runs record. Mean (min-max) over 10 seeds:
+
+| Taxi | rounds (fitted rounds) | last-round success | last-round return | fitted final training success | environment steps of all rounds | fitted rounds, with counting runs |
+|---|---|---|---|---|---|---|
+| 2 p. | 2.80 (2.00-3.00) (2.80 (2.00-3.00)) | 1.00 (1.00-1.00) | 53.05 (35.79-56.03) | 0.99 (0.95-1.00) | 280,453 (200,011-301,174) | 560,380 (400,010-600,868) |
+| 3 p. | 3.10 (3.00-4.00) (3.00 (3.00-3.00)) | 0.99 (0.95-1.00) | 75.20 (39.70-83.95) | 1.00 (1.00-1.00) | 310,280 (300,002-400,024) | 600,409 (600,003-600,964) |
+
+1. *Round 0 the same as with fitted rounds in 20 of 20.* **Failed**: 17 of 20. In Taxi
+   2 p. seeds 3000, 3006 and 3007 round 0 ends with a different DBN. The premise was
+   wrong: the fitted schedule reaches 0.01 at 80% of the counting run's episodes, and the
+   counting run had 100 to 102 episodes, so it ends at episode 80, 81 or 82, not always
+   at 80,000 steps. The rates differ slightly from the first episode on in most runs, so
+   the trajectories differ (round-0 rows differ in all four runs checked, 3000, 3001,
+   3006, 3007), and in three runs the round-0 DBN differs too.
+2. *Same number of rounds in at least 16 of 20; median 3.* **Passed**: 19 of 20 (Taxi 3
+   p. seed 3008: 4 rounds against 3); median 3.
+3. *Final DBN is 1g's in 20 of 20 (0 missing, 0 wrong).* **Passed**: 20 of 20.
+4. *Last-round success at least 0.95 in 18 of 20, equal to the fitted final training's in
+   16 of 20.* **Passed**: 20 of 20 at or above 0.95 (two at 0.95); equal in 18 of 20.
+   Return is lower in two runs with success 1.0 (Taxi 2 p. seed 3000: 35.8; 3 p. seed
+   3008: 39.7, against about 55 and 83 elsewhere): the policy succeeds but takes longer.
+5. *Total steps median 300,000.* **Passed**: median 300,000 (2 runs at about 200,000, 1
+   at 400,000); fitted rounds with counting runs cost twice as much.
+
 ## 4. Predictions
 
 1. *1 passenger: no pair needs an other-object variable and none is undecided.* **Passed**
