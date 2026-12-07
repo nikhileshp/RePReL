@@ -846,9 +846,40 @@ Prediction 2 (no missing edge in at least 8 of 10 runs) **failed**. Office 1b is
 - **Why success is 0.** With `at(agent,Location)` alone the learner cannot tell `pickup(mail)`
   from `pickup(coffee)`: one Q-table serves both items.
 
-The cause is the same kind as Box World's ties: a needed predicate that never changes
-without other predicates changing with it. Here they are the operator's own item and the
-other items.
+**A structural limitation of the singleton rule.** An object-identity predicate (here
+`at(X,Location)`: the item's cell names the item) is constant within an execution and
+changes only between executions for different objects. Every such change carries the other
+objects' ground atoms with it, so every conflict on it is a mixed conflict set and never a
+singleton conflict set. The loop can therefore never add such a predicate from data, however
+long the trajectories. Box World's ties are a related case: there the needed predicates
+never change without other in-scope predicates changing with them.
+
+### 3e: Office 1b, 1d and 1g+static: settings and predictions, written before the runs
+
+- **Office 1b and 1d.** Seeds 3000-3009, as 1g. Llama start from the three Office generations
+  of `llm/llama3.3-70b-rewardparent` (generation = seed % 3). Default loop rule; 100,000 steps
+  per round; fitted final training of 100,000 steps. 1d is 1b with edge removal.
+- **1g+static** (commit 63b6fe4, flagged condition, run after 1b/1d; 1g is unchanged): as
+  1g, but the static predicates of the operator's own arguments start as parents of the
+  reward and the termination. Static means that no add or delete effect of any operator of
+  the domain description can match the predicate (`static_role_nodes`). In Office that is
+  `at(X,Location)` for `pickup` and `deliver`.
+- **Reported per run:**
+  - whether the start holds `at(X,Location)` -> reward and -> termination;
+  - whether those edges are in the final DBN (1b, 1d);
+  - success, return and rounds;
+  - missing, wrong and spurious edges against the answer key.
+
+**Predictions.**
+1. At least 2 of the 3 Office generations give `pickup` the edges `at(X,Location)` ->
+   reward and -> termination; the prompt requires a state predicate as parent of both.
+2. 1b keeps those edges in every run whose start has them, since 1b never removes an edge.
+   Those runs reach median success at least 0.9 with the fitted schedule. Runs whose start
+   lacks them end like 1g (success 0).
+3. 1d removes `at(X,Location)` -> reward in at least half of the runs whose start has it: the
+   only evidence for it is mixed conflict sets. Those runs end with success below 0.5.
+4. 1g+static keeps `at(X,Location)` in all 10 runs, with at most 2 missing edges per run (the
+   `delivered(X)` edges of `deliver`). Median success at least 0.9.
 
 ### 3e addendum (2026-12-07, after the predictions; not a prediction)
 
