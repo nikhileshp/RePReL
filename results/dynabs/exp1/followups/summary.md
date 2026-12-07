@@ -52,13 +52,35 @@ Missing edges at the end. 1b and 1g: the sweep's runs (stop at the first quiet r
 
 ## 3. 1c (LLM tie-break)
 
-| setting | steps per round | runs | ties seen / left open | LLM picks: right / wrong | confirmed / replaced / unconfirmed | tie-break calls (unreadable) | rounds (median; range) | missing at end | 1b at the same budget: ties seen / left open, missing |
+Ties are non-singleton conflict sets.
+
+| setting | steps per round | runs | non-singleton conflict sets seen / left open | LLM picks: right / wrong | confirmed / replaced / unconfirmed | tie-break calls (unreadable) | rounds (median; range) | missing at end | 1b at the same budget: non-singleton conflict sets seen / left open, missing |
 |---|---|---|---|---|---|---|---|---|---|
-| taxi_p2 | 10,000 | 2 | 0 / 0 | 0 / 0 | 0 / 0 / 0 | 0 (0) | 3; 3-3 | 0 | 0 / 0, 0 |
-| taxi_p3 | 10,000 | 3 | 0 / 0 | 0 / 0 | 0 / 0 / 0 | 0 (0) | 2; 2-2 | 11 | 0 / 0, 11 |
+| taxi_p2 | 10,000 | 5 | 6 / 0 | 3 / 3 | 0 / 0 / 6 | 18 (0) | 4; 3-4 | 3 | 6 / 4, 8 |
+| taxi_p3 | 10,000 | 5 | 2 / 0 | 1 / 1 | 0 / 0 / 2 | 6 (0) | 2; 2-3 | 16 | 2 / 0, 17 |
+| taxi_p2 | 25,000 | 5 | 6 / 0 | 3 / 3 | 0 / 3 / 3 | 18 (0) | 3; 2-3 | 0 | 6 / 2, 2 |
+| taxi_p3 | 25,000 | 5 | 4 / 0 | 2 / 2 | 0 / 2 / 2 | 12 (0) | 4; 2-5 | 0 | 4 / 2, 4 |
 
 Picks (final candidates):
 
+- 1c_taxi_p2_3000 pickup: reward <- at(P,Location) of ['at(P,Location)', 'dest(P,Location)']: right, unconfirmed
+- 1c_taxi_p2_3000 pickup: terminated <- dest(P,Location) of ['at(P,Location)', 'dest(P,Location)']: wrong, unconfirmed
+- 1c_taxi_p2_3003 pickup: reward <- at(P,Location) of ['at(P,Location)', 'dest(P,Location)']: right, unconfirmed
+- 1c_taxi_p2_3003 pickup: terminated <- dest(P,Location) of ['at(P,Location)', 'dest(P,Location)']: wrong, unconfirmed
+- 1c_taxi_p2_3004 pickup: reward <- at(P,Location) of ['at(P,Location)', 'dest(P,Location)']: right, unconfirmed
+- 1c_taxi_p2_3004 pickup: terminated <- dest(P,Location) of ['at(P,Location)', 'dest(P,Location)']: wrong, unconfirmed
+- 1c_taxi_p3_3003 pickup: reward <- at(P,Location) of ['at(P,Location)', 'dest(P,Location)']: right, unconfirmed
+- 1c_taxi_p3_3003 pickup: terminated <- dest(P,Location) of ['at(P,Location)', 'dest(P,Location)']: wrong, unconfirmed
+- 1c_taxi_p2_3000 pickup: reward <- at(P,Location) of ['at(P,Location)', 'dest(P,Location)']: right, unconfirmed
+- 1c_taxi_p2_3000 pickup: terminated <- dest(P,Location) of ['at(P,Location)', 'dest(P,Location)']: wrong, replaced
+- 1c_taxi_p2_3003 pickup: reward <- at(P,Location) of ['at(P,Location)', 'dest(P,Location)']: right, unconfirmed
+- 1c_taxi_p2_3003 pickup: terminated <- dest(P,Location) of ['at(P,Location)', 'dest(P,Location)']: wrong, replaced
+- 1c_taxi_p2_3004 pickup: reward <- at(P,Location) of ['at(P,Location)', 'dest(P,Location)']: right, unconfirmed
+- 1c_taxi_p2_3004 pickup: terminated <- dest(P,Location) of ['at(P,Location)', 'dest(P,Location)']: wrong, replaced
+- 1c_taxi_p3_3001 pickup: reward <- at(P,Location) of ['at(P,Location)', 'dest(P,Location)']: right, unconfirmed
+- 1c_taxi_p3_3001 pickup: terminated <- dest(P,Location) of ['at(P,Location)', 'dest(P,Location)']: wrong, replaced
+- 1c_taxi_p3_3003 pickup: reward <- at(P,Location) of ['at(P,Location)', 'dest(P,Location)']: right, unconfirmed
+- 1c_taxi_p3_3003 pickup: terminated <- dest(P,Location) of ['at(P,Location)', 'dest(P,Location)']: wrong, replaced
 
 ## 4. Reference rows, fitted schedule
 

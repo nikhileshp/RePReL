@@ -661,6 +661,39 @@ Waiting longer does not help these runs; what is missing is variety in the state
 **Round-0 choice (a).** Dropped from further runs (user decision, 2026-12-07). The prompt
 variant (b) runs with round 0 = the first candidate, the loop's default.
 
+### 3c results, part 2: 1c at 10,000 and 25,000 steps (20 runs, no failure)
+
+Table: `followups/summary.md` section 3. Ties are non-singleton conflict sets. Picks are
+those of the final candidates.
+
+| setting | steps per round | non-singleton conflict sets seen / left open | picks right / wrong | confirmed / replaced / unconfirmed | tie-break calls | missing at end: 1c / 1b |
+|---|---|---|---|---|---|---|
+| Taxi 2 p. | 10,000 | 6 / 0 | 3 / 3 | 0 / 0 / 6 | 18 | 3 / 8 |
+| Taxi 3 p. | 10,000 | 2 / 0 | 1 / 1 | 0 / 0 / 2 | 6 | 16 / 17 |
+| Taxi 2 p. | 25,000 | 6 / 0 | 3 / 3 | 0 / 3 / 3 | 18 | 0 / 2 |
+| Taxi 3 p. | 25,000 | 4 / 0 | 2 / 2 | 0 / 2 / 2 | 12 | 0 / 4 |
+
+- **The picks are always the same.** Every tie is `pickup`'s
+  {`at(P,Location)`, `dest(P,Location)`}. Llama picks `at(P,Location)` for the reward
+  (right) and `dest(P,Location)` for the termination (wrong), in every run.
+- **What the data do with them.**
+  - At 25,000 steps every wrong pick is replaced by the data in a later round (5 of 5).
+  - At 10,000 steps none is (4 left unconfirmed).
+  - No right pick is ever confirmed: its singleton conflict set never comes (3c results,
+    part 1).
+- **Missing edges.** 1c misses fewer than 1b at the same budget in every row: 19 against 31
+  in all. Its picks fill in parents that 1b waits on. None of the 40 tie-break answers
+  was unreadable.
+
+**Prediction 3:**
+- *Meets the non-singleton conflict sets where 1b did:* **held** (6, 2, 6, 4, as 1b).
+- *Right in more than half of the picks:* **failed** (9 of 18, exactly half).
+- *Wrong picks replaced later, none left unconfirmed at 25,000:* **partly held.** Every
+  wrong pick at 25,000 was replaced, but 5 right picks are left unconfirmed, and at 10,000
+  no pick was replaced.
+- *Rounds within 1 of 1b:* **held in 18 of 20 runs.** The exceptions are Taxi 2 p.,
+  10,000 steps, seeds 3000 and 3004: 4 rounds against 2.
+
 ## 3d. Fitted schedule in every round: settings and predictions, written before the runs
 
 Taxi is deterministic. Condition **1g, fitted rounds** (`followups/fitted_rounds/`): 1g

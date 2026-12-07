@@ -101,10 +101,12 @@ def start_table(sweep: dict[int, list[dict]], variants: dict[str, dict[int, list
 
 def tiebreak_table(folder: Path) -> list[str]:
     lines = ["## 3. 1c (LLM tie-break)", "",
-             "| setting | steps per round | runs | ties seen / left open | LLM picks: right / "
-             "wrong | confirmed / replaced / unconfirmed | tie-break calls (unreadable) | "
-             "rounds (median; range) | missing at end | 1b at the same budget: ties seen / "
-             "left open, missing |", "|---|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
+             "Ties are non-singleton conflict sets.", "",
+             "| setting | steps per round | runs | non-singleton conflict sets seen / left "
+             "open | LLM picks: right / wrong | confirmed / replaced / unconfirmed | "
+             "tie-break calls (unreadable) | rounds (median; range) | missing at end | 1b at "
+             "the same budget: non-singleton conflict sets seen / left open, missing |",
+             "|---|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
     detail = ["", "Picks (final candidates):", ""]
     for budget in BUDGETS:
         sub = folder / f"steps_{budget}"
