@@ -66,7 +66,9 @@ def of_run(record: dict[str, Any], folder: Path) -> dict[str, Any]:
         stored = next(c for c in last["candidates"][op] if c["index"] == index)
         ties_open += len(stored["open_ties"])
         pairs.update(stored["ledger"]["pairs"])
-    firsts = [e["first_one_suspect_step"] for entry in coverage_of_run(record, folder)
+    entries = coverage_of_run(record, folder)
+    last_round = len(record["rounds"]) - 1
+    firsts = [e["first_one_suspect_step"] for entry in entries
               for e in entry["edges"] if e["action"] != "remove"]  # fmt: skip
     schedule = problem_of(record["domain"], record["passengers"] or 1,
                           record["condition"]).schedule  # fmt: skip
@@ -75,15 +77,25 @@ def of_run(record: dict[str, Any], folder: Path) -> dict[str, Any]:
         episodes = rd["evaluations"][-1]["episodes"]
         rounds.append({"episodes": episodes,
                        "epsilon_end": round(schedule.value(max(0, episodes - 1)), 3)})
-    fitted = json.loads((folder / "fitted" / f"{record['run']}.json").read_text())
+    if record["final_training"].get("schedule") == "fitted":
+        # A run with the fitted schedule as its default (README 1.2).
+        fitted = record["final_training"]
+        domain = (record.get("final_training_domain_schedule") or {}).get("final_success")
+    else:
+        fitted = json.loads((folder / "fitted" / f"{record['run']}.json").read_text())
+        domain = record["final_training"]["final_success"]
     return {
         "run": record["run"], "setting": setting_of(record), "condition": record["condition"],
         "seed": record["seed"], "missing": missing, "ties_seen": ties_seen,
         "ties_open": ties_open, "rounds": len(record["rounds"]),
         "pairs": {KINDS[k]: pairs[k] for k in KINDS},
         "added": len(firsts), "first_steps": firsts, "per_round": rounds,
-        "success_domain": record["final_training"]["final_success"],
+        "success_domain": domain,
         "success_fitted": fitted["final_success"],
+        # The last round's log (each round logs anew; the log does not grow).
+        "last_rows": sum(last["rows"].values()),
+        "last_pairs": sum(e["ground_state_action_pairs"] for e in entries
+                          if e["round"] == last_round),
     }  # fmt: skip
 
 
