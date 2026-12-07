@@ -963,6 +963,154 @@ later commits the runs record. Mean (min-max) over 10 seeds:
 5. *Total steps median 300,000.* **Passed**: median 300,000 (2 runs at about 200,000, 1
    at 400,000); fitted rounds with counting runs cost twice as much.
 
+## 3i. Missing edges at the end: never seen, or seen and undecided (analysis, no runs)
+
+Written after the analysis (no predictions: it reads stored runs only). Taxi 3
+passengers, 10,000 steps per round, patience 3, cap 10 (`followups/patience3`): the 8 runs
+of 1b and 1g that end with missing edges (seeds 3000 to 3003 in each). Script
+`scripts/dynabs_exp1_unseen_undecided.py`; tables `unseen_undecided/edges.csv` (one row
+per missing edge), `conflict_sets.csv` (every stored conflict set that names the edge's
+parent on its target), `picks_1c.csv`.
+
+Conflict sets are read from the stored edge reports of every round and candidate (before
+and after the round's update). Grades of a missing edge: *target not compared* (its
+target is not reward, termination or a predicate the final DBN keeps, so the loop never
+checks it), *never seen* (no conflict set on its target names its parent in any round),
+*seen, undecided* (a non-singleton or mixed conflict set does).
+
+Per run, mean (min-max) over the 4 runs of each condition:
+
+| cond. | compared set: never seen | compared set: seen, undecided | among the 13: never seen | among the 13: seen, undecided | among the 13: target not compared |
+|---|---|---|---|---|---|
+| 1b | 0.5 (0-2) | 2.0 (2-2) | 0.5 (0-2) | 1.8 (1-2) | 0.5 (0-2) |
+| 1g | 1.5 (0-4) | 1.5 (0-2) | 1.5 (0-4) | 1.5 (0-2) | 2.5 (2-3) |
+
+- **Seen, undecided** (14 of the 22 compared-set missing edges, 7 of 8 runs): always
+  `pickup` at(P,Location) -> reward and -> termination, each in a non-singleton conflict
+  set of size 2, {at(P,Location), dest(P,Location)}; no mixed conflict set names them.
+  Such sets appear in 2 to 12 entries per edge (support 2 to 12), first in round 1 to 6.
+  The data never split the pair, so the rule cannot choose: this is where the LLM can help.
+- **Never seen** (8 of 22, 3 runs: 1b and 1g seed 3001, 1g seed 3002): `drop`
+  dest(P,Location) -> reward and -> termination (seeds 3001, 3002) and, in 1g seed 3002,
+  `pickup` at(P,Location) -> reward and -> termination. No conflict set of any kind on
+  those targets names the parent: an exploration problem.
+- **Target not compared** (12 more among the 13, all in 1g plus 1b seed 3001): edges into
+  at(P,Location) for `pickup` and dest(P,Location) for `drop`. The final DBN does not keep
+  the target, so the loop never checks it; they follow from the missing edges above.
+- **1c at 10,000** (all 5 Taxi 3-passenger runs of `followups/1c/steps_10000` are
+  finished and used): 1c stops at the first quiet round (patience 1), not at patience 3, so
+  it is compared with 1b under the same rule (`sweep/steps_10000`). In 4 of 5 seeds 1c
+  ends with 1b's final DBN and made no LLM call. Seed 3003 met the {at(P,Location),
+  dest(P,Location)} conflict set in round 1 and made 6 calls, one per candidate and
+  target: 4 of 6 picks right by the check (all 3 reward picks; 1 of 3 termination picks).
+  The candidate trained last got at(P,Location) -> reward (right, the edge 1b at the same
+  rule misses) and dest(P,Location) -> termination (wrong; at(P,Location) -> termination
+  stays missing). So 1c recovered one edge, in one run; the other edges it "has" against
+  the patience-3 runs it shares with 1b under the same rule (different trajectories, not
+  the LLM).
+
+## 3j. Does success imply the missing edges do not matter? Settings and predictions, written before the evaluation
+
+Runs: every stored Taxi run (474 records: main runs, Llama runs, sweep, follow-ups) that
+ends with at least one missing edge (among the 13 or in the compared set) and fitted final
+success at least 0.95. There are two: 1b, 3 passengers, 10,000 steps per round, patience 3,
+seed 3002 (missing at(P,Location) -> termination and at(P,Location) -> in(P,taxi) for
+`pickup`), and 1b, 2 passengers, 10,000 steps, round-0 choice (a), seed 3002. Reference: the
+runs of the same folder, setting and condition with 0 missing edges (3 passengers: seed
+3004; 2 passengers: seeds 3001 and 3003), and the hand-written D-FOCI abstraction trained
+the same way (`reference_fitted`, same seed).
+
+The Q-tables are not stored, so each final training (fitted schedule, 100,000 steps) is
+run again with its seeds; it must give the stored evaluation history exactly, or the run
+is reported as not reproduced. Then, greedy (evaluation epsilon 0.01, the learner's), no
+learning: (a) every start state of the training setting, one episode each (`reset`'s
+support: taxi on one of 51 non-depot cells, passengers at distinct depots, destinations at
+another depot; 5,508 for 2 passengers, 33,048 for 3), (b) one more passenger, the same
+Q-tables and abstraction (3 to 4 passengers: 99,144 start states, a uniform sample of
+5,000 with a fixed seed; 2 to 3: all 33,048), (c) success and mean return, next to D-FOCI
+under the same evaluation.
+
+Found before the evaluation (structure only): both runs keep, for `pickup`, at(P,Location),
+at(taxi,Location), delivered(P) and in(P,taxi); the check keeps at(P,Location) and
+at(taxi,Location). The two extra predicates are constant wherever `pickup`'s precondition
+holds, and `drop` keeps the check's set. So the Q-table keys split the in-scope states
+exactly as the check's DBN does: the missing edges change no key.
+
+Predictions.
+
+1. *Reproduced.* Both final trainings and all D-FOCI references give the stored
+   evaluation histories.
+2. *(a) All start states.* Success at least 0.95 for the two runs, the references and
+   D-FOCI, and the runs within 0.02 of their references in success and within 2 in mean
+   return.
+3. *(b) One more passenger.* Success at least 0.9 for every policy (the keys are lifted to
+   the operator's own passenger, so they transfer), and the runs within 0.03 of their
+   references.
+4. *Verdict.* The missing edges do not matter for this task family: they change no key,
+   so (a) to (c) hold up. If any of 2 or 3 fails for a run but not for its reference, the
+   edges were real dependencies the trajectories never exercised.
+
+## 3k. Carrying Q-values across rounds: settings and predictions, written before the runs
+
+Taxi 2 and 3 passengers, 1b and 1g, 10,000 and 25,000 steps per round, patience 3, cap 10,
+seeds 3000 to 3004, the domain's exploration schedule in every round of every variant
+(only the initialization changes); final training as before (fresh learner, 100,000
+steps, fitted schedule).
+
+- (A) fresh learner per round: the existing runs of `followups/patience3` (the same
+  settings and seeds; the default code path is unchanged, a test checks it).
+- (B) `--warm-start projection`: a key of the new abstraction that the learner has not
+  seen starts with the old Q-row of its projection (the same ground state under the
+  previous round's abstraction). Used when the new kept set contains the old one, per
+  operator; otherwise that operator starts from zero, and the fallback is counted.
+- (C) `--warm-start offline`: before each round, batch Q-learning over all recorded
+  training steps of earlier rounds (D) under the new abstraction: 10 sweeps in recorded
+  order, the learner's own update (alpha 0.1, gamma 0.99, subtask reward and terminal), no
+  environment step; then online as usual.
+
+Outputs: `followups/warm_start/{projection,offline}/steps_*`, per run: missing edges at
+the end, rounds, environment steps (rounds + final training), last-round success and
+return, final training success; for 3 passengers at 10,000: new (ground state, action)
+pairs per round and conflicts found per round.
+
+Predictions (A's last-round success is 0.0 in all 40 runs).
+
+1. *Last round.* B and C have last-round success at least 0.5 in at least 30 of 40 runs
+   each (A: 0 of 40), and at least 0.95 in at least 20 of 40.
+2. *Fallbacks.* B falls back to zero in 1g in at most 1 of all round transitions (1g only
+   adds edges, so the kept set grows); in 1b in at most 10% of them (when the best
+   candidate switches).
+3. *Missing edges.* Per run within 1 of A on average in every cell, and not lower in 3
+   passengers at 10,000 (warm-started learners explore less, so they meet fewer conflicts).
+4. *Exploration.* 3 passengers, 10,000: from round 1 on, B and C record fewer new (ground
+   state, action) pairs per round than A (median over runs and rounds lower by at least
+   10%), and no more conflicts per round.
+5. *Rounds.* Median rounds within 1 of A in every cell.
+6. *Final training.* Where the last round reaches 0.95, the separate final training adds
+   at most 0.05 success; elsewhere it still adds.
+
+## 3l. Exact minimum DBN: settings and predictions, written before the computation
+
+For every finished run of 1b, 1c, 1d and 1g in the five settings (100,000 steps per
+round), per operator and target: the smallest set S of predicates such that, in all
+recorded trajectories of the run, any two rows with the same action, the same values on S
+and the same out-of-scope part (so their conflict set is singleton or non-singleton)
+have the same target value; a minimum hitting set of the run's conflict sets. Candidate
+predicates per operator are at most 5, so every subset is checked (exact, no solver
+heuristics); the time is reported. Compared with the loop's final DBN: edges beyond the
+minimum, and whether the minimum is unique.
+
+Predictions.
+
+1. *1g's final DBN is a minimum* in every run with 0 missing edges: no edge beyond the
+   minimum and, where the minimum is unique, the same set.
+2. *1b and 1c carry edges beyond the minimum* in every run that has a spurious edge in its
+   final DBN (all of them, section 3g), 1d in fewer (removal).
+3. *Unique minimum* for every target with a singleton conflict set for each of its
+   parents; not unique where a non-singleton conflict set was never split (Taxi
+   at(P,Location) / dest(P,Location)).
+4. *Time* under 60 s per run.
+
 ## 4. Predictions
 
 1. *1 passenger: no pair needs an other-object predicate and none is undecided.* **Passed**
