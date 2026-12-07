@@ -140,6 +140,31 @@ done; done
 - If every HTTP attempt of a call fails (for example three timeouts), the command stops;
   run it again and it replays what is stored and goes on from that call.
 
+### Step 4b. Claude Haiku 5.5 (not run yet; write its predictions before the first call)
+
+The script picks the Anthropic SDK by the model name (`reprel/dynabs/claude.py`). What
+differs from the local models, and is recorded in `generation.json` (`server`):
+
+- no temperature is sent (Haiku 5.5 rejects a non-default one), so repeated calls differ
+  by the API's default sampling; 1c's pick is made the same way, not at temperature 0;
+- no seed is sent (the API takes none): calls cannot be repeated exactly, but the stored
+  transcripts replay a run;
+- thinking is adaptive at effort `medium`, returned as a summary (`reasoning.txt`); the
+  API gives no split of thinking and answer tokens (`token_split: not given`).
+
+```bash
+uv sync --extra dev --extra claude
+ant auth login            # or: ANTHROPIC_API_KEY in .env, then  set -a; . ./.env; set +a
+for d in taxi switches grabber; do for g in 0 1 2; do
+  PYTHONHASHSEED=0 uv run python scripts/dynabs_exp1_generate.py --domain $d --generation $g \
+      --model claude-haiku-5-5 --max-tokens 16000 --timeout 600 \
+      --out results/dynabs/exp1/llm/claude-haiku-5-5
+done; done
+```
+
+About 50 calls of ~1k input and 1-4k output tokens: well under $1 at $0.10 / $0.50 per
+million tokens.
+
 ## Step 5. Run 1b, 1c and 1d (50 runs each, per model)
 
 The job lists are `results/dynabs/exp1/jobs_1b.txt`, `jobs_1c.txt` and `jobs_1d.txt`: the

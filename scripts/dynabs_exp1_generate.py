@@ -50,6 +50,7 @@ from typing import Any
 from dynabs_problems import DOMAINS, EXP1_PROMPT_DIR, llm_problem, make_problem
 
 from reprel.dynabs.answer import READER
+from reprel.dynabs.claude import ANTHROPIC_URL, EFFORT, NOT_SENT, ClaudeEndpoint, is_claude
 from reprel.dynabs.endpoint import SEED_SCHEME, MeasuredEndpoint, MeasuredTranscript, call_seed
 from reprel.dynabs.generate import LLMGenerator
 from reprel.dynabs.model import to_dict
@@ -90,6 +91,16 @@ def endpoint_of(args: argparse.Namespace, temperature: float) -> EndpointConfig:
         max_tokens=args.max_tokens,
         timeout_s=args.timeout,
     )
+
+
+def endpoint_client(endpoint: EndpointConfig) -> Any:
+    """The client of one endpoint: Claude through the Anthropic SDK, else the HTTP one."""
+    return ClaudeEndpoint(endpoint) if is_claude(endpoint.model) else MeasuredEndpoint(endpoint)
+
+
+# Settings of a Claude model that are not part of the endpoint, recorded as the "server".
+CLAUDE_SERVER = {"provider": "anthropic", "thinking": "adaptive", "effort": EFFORT,
+                 "temperature": NOT_SENT, "seed": "not sent"}  # fmt: skip
 
 
 @traced
@@ -177,7 +188,7 @@ def generate(
         reviser = MeasuredTranscript(
             TranscriptReviser(
                 transcripts / operator,
-                inner if inner is not None else MeasuredEndpoint(endpoint),
+                inner if inner is not None else endpoint_client(endpoint),
             ),
             seed_of,
         )
@@ -241,6 +252,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     out = Path(args.out)
     with run_log("dynabs_exp1_generate", out, sys.argv[1:] if argv is None else argv):
+        claude = is_claude(args.model)
+        if claude and not args.base_url:
+            args.base_url = ANTHROPIC_URL
         named = bool(args.base_url and args.model)
         endpoint = endpoint_of(args, args.temperature) if named else None
         if args.show:
@@ -248,12 +262,13 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if endpoint is None or args.generation is None:
             parser.error("--base-url, --model and --generation are needed for a real call")
-        if args.context_length is None:
+        if args.context_length is None and not claude:
             # The server's context length is part of the model's settings and is recorded.
             parser.error("--context-length is needed for a real call (the server's setting)")
         path, complete = generate(
             args.domain, out, endpoint, args.max_calls, args.generation,
-            server={"context_length": args.context_length} if args.context_length else None,
+            server=CLAUDE_SERVER if claude
+            else {"context_length": args.context_length} if args.context_length else None,
         )  # fmt: skip
         note(f"wrote {path}")
         # An operator without any DBN is a result to report, and no run can start from it.

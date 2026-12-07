@@ -59,6 +59,7 @@ from dynabs_problems import (
 from reprel.abstraction.dbn import DBN, load_dbn
 from reprel.data_driven.coded_check import View
 from reprel.data_driven.stored import save_rows
+from reprel.dynabs.claude import ClaudeEndpoint, is_claude
 from reprel.dynabs.evaluate import (
     MISSING,
     NO_PARENTS,
@@ -202,7 +203,10 @@ def tie_breaker_of(
     mark = folder / "start.json"
     if mark.exists() and json.loads(mark.read_text())["generation_sha256"] != used:
         raise RuntimeError(f"{folder} was recorded with other starting DBNs; keep it and move on")
-    reviser = TranscriptReviser(folder, inner if inner is not None else EndpointReviser(endpoint))
+    if inner is None:
+        # A Claude model takes no temperature: its pick is made at the API's default.
+        inner = ClaudeEndpoint(endpoint) if is_claude(endpoint.model) else EndpointReviser(endpoint)
+    reviser = TranscriptReviser(folder, inner)
     mark.write_text(json.dumps({"generation": generation, "generation_sha256": used}))
     return LLMTieBreaker(reviser, rules=rules)
 
