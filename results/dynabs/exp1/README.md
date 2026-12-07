@@ -880,7 +880,9 @@ Means over 10 seeds; min-max in `summary.md`.
   `pickup`: in(P,taxi) -> at(P,Location), which adds in(P,taxi) to the kept set. The
   check finds in(P,taxi) constant wherever `pickup`'s precondition holds (false), so it
   never splits a key: the kept set grows, the abstraction does not. Listed per run and N
-  in `runs.csv` (`harmful_edges`).
+  in `runs.csv` (`harmful_edges`). Over all 480 replays, 39 hold an edge that enlarges
+  the kept set and none an edge that changes the Q-table key, so the figure's solid line
+  is labelled "enlarges kept set".
 - Final DBNs of the stored runs (not the replay; `replay_prefix/harmful_final.csv`,
   script `scripts/dynabs_exp1_harmful_final.py`): a spurious edge that changes the kept
   set is in 25 of 50 1b runs (Switches 10 of 10, Grabber 6, Taxi 1/2/3 p. 3 each), the
@@ -889,7 +891,10 @@ Means over 10 seeds; min-max in `summary.md`.
   reward and stored(X) -> termination (add held(X), stored(X)); Taxi `pickup` in(P,taxi)
   -> at(P,Location) (adds in(P,taxi)). Each added variable is constant in the operator's
   scope by the check, so none changes the learner's key in any run (0 of 50). None of the
-  added variables is kept by the check's own DBN.
+  added variables is kept by the check's own DBN. The CSV grades every not-needed edge as
+  `never_kept` (adds no variable to the kept set), `kept_constant_under_precondition` or
+  `changes_q_table_key`; over the 50 1b runs: 303 edges, 272 / 31 / 0 (1c the same;
+  1d 190 edges, all never kept; 1g none).
 
 This measures how much data the decision rule needs on a log collected by one learner;
 it is not a smaller budget (that is the sweep, section 3b).

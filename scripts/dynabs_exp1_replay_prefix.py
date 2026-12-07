@@ -261,10 +261,10 @@ def figure(summary: list[dict[str, Any]], figs: Path) -> None:
             ax.minorticks_off()
             ax.grid(True, alpha=0.3)
     for ax in axes[1]:
-        ax.set_xlabel("steps of the learner's log (replayed)")
+        ax.set_xlabel("steps of the learner's trajectories (replayed)")
     axes[0][0].legend(loc="upper left", fontsize=18, frameon=True)
-    axes[0][1].plot([], [], "-", color="black", label="harmful (changes the kept set)")
-    axes[0][1].plot([], [], "--", color="black", label="harmless")
+    axes[0][1].plot([], [], "-", color="black", label="enlarges kept set")
+    axes[0][1].plot([], [], "--", color="black", label="kept set unchanged")
     axes[0][1].legend(loc="center right", fontsize=18, frameon=True)
     fig.tight_layout()
     for suffix in ("png", "pdf"):
@@ -277,9 +277,19 @@ def figure(summary: list[dict[str, Any]], figs: Path) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument("--figure-only", action="store_true",
+                        help="redraw the figure from the stored summary.csv, no replay")
     args = parser.parse_args(argv)
     folder = OUT / "replay_prefix"
     folder.mkdir(parents=True, exist_ok=True)
+    if args.figure_only:
+        with (folder / "summary.csv").open() as handle:
+            text = ("setting", "condition")
+            stored = [{k: v if k in text else float(v) for k, v in r.items()}
+                      for r in csv.DictReader(handle)]  # fmt: skip
+        with run_log("dynabs_exp1_replay_prefix", folder, argv):
+            figure(stored, OUT / "figs")
+        return 0
     with run_log("dynabs_exp1_replay_prefix", folder, argv):
         jobs = [(c, p, s) for p in PASSENGERS for c in CONDITIONS for s in SEEDS]
         with ProcessPoolExecutor(args.workers) as pool:

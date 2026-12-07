@@ -7,6 +7,18 @@ whose removal changes the kept set, with the variables each one alone brings int
 set (marked "(in check)" when the check's own DBN keeps the variable too). Same grading as
 ``scripts/dynabs_exp1_replay_prefix.py``. No training, no LLM call.
 
+Each not-needed edge gets one of three grades, counted per run and operator:
+
+- ``never_kept``: taking the edge away leaves the kept set as it is (it brings no
+  variable into the kept set);
+- ``kept_constant_under_precondition``: it alone brings a variable into the kept set, but
+  the check finds every such variable constant wherever the operator's precondition
+  holds, so the Q-table key does not change;
+- ``changes_q_table_key``: it alone brings into the kept set a variable that is not
+  constant under the precondition, so the Q-table key changes.
+
+``not_needed`` is the sum of the three.
+
 Usage:
     uv run python scripts/dynabs_exp1_harmful_final.py
 
@@ -43,9 +55,11 @@ def main(argv: list[str] | None = None) -> int:
                             "condition": condition, "setting": setting,
                             "seed": record["seed"], "operator": op,
                             "not_needed": graded["harmful"] + graded["harmless"],
-                            "harmful": graded["harmful"],
-                            "harmful_key_changing": graded["harmful_key_changing"],
-                            "harmful_edges": "; ".join(graded["harmful_edges"]),
+                            "never_kept": graded["harmless"],
+                            "kept_constant_under_precondition":
+                                graded["harmful"] - graded["harmful_key_changing"],
+                            "changes_q_table_key": graded["harmful_key_changing"],
+                            "kept_set_edges": "; ".join(graded["harmful_edges"]),
                             "missing_among_needed": graded["missing_among_needed"],
                         })  # fmt: skip
         path = folder / "harmful_final.csv"
@@ -58,8 +72,9 @@ def main(argv: list[str] | None = None) -> int:
             for setting in SETTINGS:
                 mine = [r for r in rows if r["condition"] == condition and r["setting"] == setting]
                 runs = {r["seed"] for r in mine}
-                bad = {r["seed"] for r in mine if r["harmful"]}
-                keyed = {r["seed"] for r in mine if r["harmful_key_changing"]}
+                bad = {r["seed"] for r in mine
+                       if r["kept_constant_under_precondition"] or r["changes_q_table_key"]}
+                keyed = {r["seed"] for r in mine if r["changes_q_table_key"]}
                 print(f"{condition} {setting}: {len(bad)} of {len(runs)} runs with an edge "
                       f"that changes the kept set; {len(keyed)} with one that changes the key")
     return 0
