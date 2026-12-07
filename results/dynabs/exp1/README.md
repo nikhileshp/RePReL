@@ -560,6 +560,51 @@ does degrade first. 3 holds. 4 is wrong in one generation (seed 3002, above) and
 the others. 5 is wrong: no tie at 2,000 steps; ties appear at 5,000 to 25,000 (at most 6
 per 5 runs) and are mostly met by later data.
 
+## 3c. Sweep follow-ups: settings and predictions, written before the runs
+
+Taxi 2 and 3 passengers, 10,000 and 25,000 steps per round, seeds 3000 to 3004, final
+training 100,000 steps with the fitted schedule (README 1.2). Records under
+`followups/<condition>/steps_<n>/`; compared with the sweep's runs (section 3b) at the
+same budgets.
+
+1. *patience3* (new condition, 1b and 1g): the run stops after 3 rounds in a row without an
+   edge change, at most 10 rounds (`--patience 3`); otherwise as 3b. Reported next to the
+   sweep's rule (stop at the first round without change): missing edges, rounds, and the
+   size of the last round's log (rows and distinct (ground state, action) pairs; each
+   round has a new log of the same length, so the log does not grow).
+2. *round0_largest* (1b, label (a)): round 0 trains, per operator, the candidate whose DBN
+   keeps the most variables (`--round0 largest_kept`). Of the stored Taxi generations,
+   only `pickup` differs from 1b: generation 0 has one candidate keeping
+   `delivered(P)`, generation 2 two keeping `at(P,Location)`, `at(taxi,Location)`,
+   `delivered(P)`, `in(P,taxi)`; generation 1 keeps nothing.
+   *rewardparent* (1b, label (a)+(b)): new Llama generations (3, strict reading) from a
+   prompt variant that requires every operator's DBN to give the reward and the ending at
+   least one parent, then as (a). Missing edges per run, against 1g.
+3. *1c* at 10,000 and 25,000 steps: ties seen, LLM picks right / wrong (answer key), picks
+   confirmed / replaced / left unconfirmed, rounds.
+4. *Reference rows, fitted*: the hand-written D-FOCI and the full ground state, Taxi 1 to
+   3 passengers, seeds 3000 to 3009, retrained with the fitted schedule
+   (`reference_fitted/`).
+
+Predictions.
+
+1. More rounds (3 to 10) and fewer missing edges: each extra round is a new random-walk
+   log, so more one-suspect pairs are seen. 25,000 steps: 0 missing in every run;
+   10,000: Taxi 2 p. at most 2 missing in total (from 8), Taxi 3 p. at most 8 (from 17).
+   The last log has the same size as with the sweep's rule.
+2. (a): seeds 3001 and 3004 (generation 1) are identical to 1b. Seed 3002 misses fewer
+   edges than 1g at both budgets (its round 0 trains on `at(P,Location)` and
+   `at(taxi,Location)`); seeds 3000 and 3003 (`delivered(P)` only, which never changes in
+   `pickup`'s scope) miss as many as 1g, within 1. (a)+(b): every generation keeps a
+   variable in round 0, so most runs (at least 7 of 10 per budget) miss fewer edges than
+   1g. Llama follows the new requirement in every readable answer.
+3. 1c sees the same ties as 1b (10 and 25 ties in all, as in 3b); Llama picks right in
+   more than half of its picks; wrong picks are replaced by data in a later round, none
+   is left unconfirmed at 25,000; the same rounds as 1b within 1.
+4. Fitted: the hand-written D-FOCI reaches 1.0 median for 1 to 3 passengers; the full
+   ground state stays far below (median under 0.5), since the table is too large for
+   100,000 steps whatever the schedule.
+
 ## 4. Predictions
 
 1. *1 passenger: no pair needs an other-object variable and none is undecided.* **Passed**

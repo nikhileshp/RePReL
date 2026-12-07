@@ -17,6 +17,8 @@ TIE_BREAKS = (WAIT, LLM)
 # or by the earlier count of open groups (``evaluate.rank``).
 SHARES, GROUPS = "shares", "groups"
 SCORINGS = (SHARES, GROUPS)
+# Which candidate round 0 trains (see Settings.round0).
+ROUND0 = ("first", "largest_kept")
 
 
 @dataclass(frozen=True)
@@ -43,6 +45,10 @@ class Settings:
             different DBNs have been given.
         tie_temperature: Sampling temperature of a tie-break call.
         round_limit: Most rounds of one run.
+        patience: Rounds in a row that change no edge before the run stops (1: the first).
+        round0: Candidate trained in round 0: ``"first"`` in order, or ``"largest_kept"``,
+            the one whose DBN keeps the most variables (the first of equal ones; the first
+            when none keeps any).
         check_interval: Feed a log in order and decide every this many environment steps;
             ``None`` decides once, on the whole log.
         steps_per_round: Environment steps of the training run of one round.
@@ -64,6 +70,8 @@ class Settings:
     max_generate_calls: int = 6
     tie_temperature: float = 0.0
     round_limit: int = 10
+    patience: int = 1
+    round0: str = "first"
     check_interval: int | None = None
     steps_per_round: int = 100_000
     in_scope_only: bool = True
@@ -101,6 +109,10 @@ class Settings:
             raise ValueError("min_support must be at least 1")
         if self.round_limit < 1 or self.k_candidates < 1:
             raise ValueError("round_limit and k_candidates must be at least 1")
+        if self.patience < 1:
+            raise ValueError("patience must be at least 1")
+        if self.round0 not in ROUND0:
+            raise ValueError(f"round0 must be one of {ROUND0}, got {self.round0!r}")
         if self.check_interval is not None and self.check_interval < 1:
             raise ValueError("check_interval must be positive or None")
 

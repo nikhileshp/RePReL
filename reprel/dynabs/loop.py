@@ -45,7 +45,7 @@ from .problem import Problem
 from .rows import CertHook, RoundHook, view_of
 from .score import Score, order, score
 from .settings import SHARES, Settings
-from .unroll import abstraction
+from .unroll import abstraction, unroll
 from .update import (
     OpenTie,
     TieBreaker,
@@ -311,6 +311,11 @@ def run(
     current = {op: list(candidates[op]) for op in problem.operators}
     states = {op: [UpdateState() for _ in current[op]] for op in problem.operators}
     best = dict.fromkeys(problem.operators, 0)
+    if settings.round0 == "largest_kept":
+        # The most kept variables; ``max`` keeps the first of equal ones.
+        best = {op: max(range(len(current[op])), key=lambda i, op=op: len(unroll(current[op][i])))
+                for op in problem.operators}  # fmt: skip
+    quiet = 0
     # Every DBN each candidate has been, to notice a return to an earlier one.
     seen = {op: [[dbn.edges()] for dbn in current[op]] for op in problem.operators}
     rounds: list[RoundRecord] = []
@@ -386,8 +391,11 @@ def run(
         if cycle:
             stop, detail = CYCLE, cycle
             break
-        if not changed:
-            stop, detail = NO_CHANGE, f"round {r} changed no edge"
+        quiet = 0 if changed else quiet + 1
+        if quiet >= settings.patience:
+            stop = NO_CHANGE
+            detail = (f"round {r} changed no edge" if settings.patience == 1
+                      else f"rounds {r - quiet + 1} to {r} changed no edge")  # fmt: skip
             break
     final = ModelSet({op: current[op][best[op]] for op in problem.operators})
     return RunResult(

@@ -11,7 +11,7 @@ import pytest
 from reprel.dynabs import loop
 from reprel.dynabs.evaluate import MISSING
 from reprel.dynabs.loop import CYCLE, NO_CHANGE, NOT_DETERMINISTIC, ROUND_LIMIT, feed, run
-from reprel.dynabs.model import same
+from reprel.dynabs.model import same, to_dict
 from reprel.dynabs.replay import additions, start_dbn
 from reprel.dynabs.settings import FROZEN, Settings
 from reprel.dynabs.unroll import unroll
@@ -207,3 +207,36 @@ def test_rounds_rank_candidates_by_their_scores() -> None:
         dataclasses.replace(settings, scoring=GROUPS), seed=5,
     )  # fmt: skip
     assert all(c.ranked.score is None for c in earlier.rounds[0].candidates["turn_on"])
+
+
+def test_patience_stops_after_that_many_rounds_without_change() -> None:
+    nodes = switches_nodes()
+    settings = Settings(min_support=2, steps_per_round=3000, round_limit=10, patience=3)
+    result = run(switches_problem(), {"turn_on": [start_dbn(nodes, [ON])]}, settings, seed=5)
+    # Round 0 repairs the DBN; rounds 1, 2 and 3 change nothing: three in a row.
+    assert result.stop == NO_CHANGE and len(result.rounds) == 4
+    assert [sum(c.changes for c in r.candidates["turn_on"]) for r in result.rounds][1:] == [0] * 3
+    assert result.detail == "rounds 1 to 3 changed no edge"
+    with pytest.raises(ValueError, match="patience"):
+        Settings(patience=0)
+
+
+def test_round_zero_can_train_the_candidate_with_the_largest_kept_set() -> None:
+    nodes = switches_nodes()
+    empty, weak = start_dbn(nodes, []), start_dbn(nodes, [ON])
+    wide = start_dbn(nodes, [ON, LOCKED, DUSTY])
+    base = Settings(min_support=2, steps_per_round=1000, round_limit=1)
+    first = run(switches_problem(), {"turn_on": [empty, weak, wide]}, base, seed=5)
+    largest = run(switches_problem(), {"turn_on": [empty, weak, wide]},
+                  dataclasses.replace(base, round0="largest_kept"), seed=5)  # fmt: skip
+    assert first.rounds[0].trained_on["turn_on"] == to_dict(empty)
+    assert largest.rounds[0].trained_on["turn_on"] == to_dict(wide)
+    # Equal sizes: the first in order. None kept: the first.
+    tied = run(switches_problem(), {"turn_on": [empty, weak, start_dbn(nodes, [LOCKED])]},
+               dataclasses.replace(base, round0="largest_kept"), seed=5)  # fmt: skip
+    assert tied.rounds[0].trained_on["turn_on"] == to_dict(weak)
+    none = run(switches_problem(), {"turn_on": [empty, empty]},
+               dataclasses.replace(base, round0="largest_kept"), seed=5)  # fmt: skip
+    assert none.rounds[0].trained_on["turn_on"] == to_dict(empty)
+    with pytest.raises(ValueError, match="round0"):
+        Settings(round0="random")

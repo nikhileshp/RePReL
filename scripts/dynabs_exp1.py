@@ -508,6 +508,7 @@ def one_run(
     domain: str, passengers: int, seed: int, condition: str, drop: str, out: Path, rows: bool,
     steps: int | None = None, final_steps: int | None = None, starts_dir: Path | None = None,
     final_schedule: str = "fitted",
+    loop_changes: dict[str, Any] | None = None,
 ) -> Path:
     """Run the loop once and write its record.
 
@@ -526,6 +527,9 @@ def one_run(
     settings = settings_of(domain, condition)
     if steps is not None:
         settings = dataclasses.replace(settings, steps_per_round=steps)
+    # Follow-up conditions: patience, round limit, round-0 choice (``Settings``).
+    if loop_changes:
+        settings = dataclasses.replace(settings, **loop_changes)
     final_settings = (settings if final_steps is None
                       else dataclasses.replace(settings, steps_per_round=final_steps))  # fmt: skip
     starts_dir = starts_dir or out
@@ -626,6 +630,11 @@ def main(argv: list[str] | None = None) -> int:
                         help="steps of each round's learner (default: the domain's)")
     parser.add_argument("--final-steps", type=int, default=None,
                         help="steps of the final training (default: as a round)")
+    parser.add_argument("--patience", type=int, default=None,
+                        help="rounds without change before the run stops (default 1)")
+    parser.add_argument("--round-limit", type=int, default=None, help="default 10")
+    parser.add_argument("--round0", choices=("first", "largest_kept"), default=None,
+                        help="candidate trained in round 0 (default first)")
     parser.add_argument("--final-schedule", choices=FINAL_SCHEDULES, default="fitted",
                         help="schedule of the reported final training (default: fitted)")
     parser.add_argument("--starts", default=None,
@@ -650,6 +659,8 @@ def main(argv: list[str] | None = None) -> int:
             args.final_steps,
             Path(args.starts) if args.starts else None,
             args.final_schedule,
+            {k: v for k, v in (("patience", args.patience), ("round_limit", args.round_limit),
+                               ("round0", args.round0)) if v is not None},
         )
         note(f"wrote {path}")
     return 0
