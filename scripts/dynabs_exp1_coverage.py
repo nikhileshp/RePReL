@@ -60,9 +60,12 @@ def of_run(record: dict[str, Any], out: Path) -> list[dict[str, Any]]:
             scope = arrays["scope"]
             pairs = {(int(g), int(a)) for g, a in zip(arrays["ground"][scope],
                                                      arrays["action"][scope], strict=True)}
-            coded = load_pairs(out / "raw" / record["run"] / f"round_{r}_{op}")
+            changes = [c for c in candidate["changes"] if c["round"] == r]
+            # Loaded only when an edge was added: a round of a short run can have no row.
+            coded = (load_pairs(out / "raw" / record["run"] / f"round_{r}_{op}")
+                     if any(c["action"] in ("add", "replace") for c in changes) else None)
             edges = []
-            for change in [c for c in candidate["changes"] if c["round"] == r]:
+            for change in changes:
                 first = None
                 if change["action"] in ("add", "replace"):
                     pair = pair_for(coded, change["target"], [change["parent"]])

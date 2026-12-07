@@ -163,6 +163,18 @@ leaves with no unresolved pair: groups that look resolved only this way.
 
 1b, 1c and 1d wait for the endpoint, the model and the prompt text to be agreed.
 
+### 1.2 Final-training schedule (from 2026-12-07)
+
+New runs report their final training with the fitted schedule (`dynabs_exp1.py
+--final-schedule fitted`, the default): the final training is run with the domain's
+schedule (its rows are the stored final rows, its episodes counted), then again with the
+same seeds and steps and exploration falling linearly from the domain's starting value to
+0.01 by 80% of those episodes, then constant. The record's `final_training` is the fitted
+one (`"schedule": "fitted"`), `final_training_domain_schedule` the other. The rounds keep
+the domain's schedule. Runs recorded before keep their records; their fitted final
+training is added beside them (`fitted/<run>.json`, `scripts/dynabs_exp1_fitted.py`) and
+reported as "fitted". `--final-schedule domain` gives the earlier behaviour.
+
 ## 2. Predictions, written before the runs
 
 1. With 1 passenger there are no unfixable and no open groups.
@@ -502,6 +514,51 @@ Predictions.
    holds the edge*; since every final 1b Taxi start keeps no variable (section 3), 1b and
    1g give the same logs in round 0 and the LLM start does not help on Taxi at any budget.
 5. *Ties seen rise as the budget falls*, and more are left open at the end.
+
+### 3b results (150 runs, no failure; tables `sweep/summary.md`, script `scripts/dynabs_exp1_sweep.py`)
+
+Totals over the 5 seeds per row; Grabber is decided at every budget (0 missing, 0 ties,
+2 rounds, success 1) and is left out. Success is the median of the final training
+(100,000 steps) with the domain's schedule / with the fitted schedule (`fitted/`, the
+fitted final training run afterwards on each record by `scripts/dynabs_exp1_fitted.py`).
+
+| setting | steps per round | missing at end, 1b / 1g (runs with any) | ties seen / left open | rounds, median | episodes per round, median | exploration at a round's end | success 1b = 1g: domain / fitted |
+|---|---|---|---|---|---|---|---|
+| Taxi 2 p. | 2,000 | 26 / 26 (5 / 5) | 0 / 0 | 3 | 2 | 0.75 | 0 / 0 |
+| | 5,000 | 18 / 20 (4 / 5) | 0 / 0 | 2 | 5 | 0.75 | 0 / 0 |
+| | 10,000 | 8 / 8 (2 / 2) | 6 / 4 | 3 | 10-11 | 0.75 | 0.8 / 1 |
+| | 25,000 | 2 / 2 (1 / 1) | 6 / 2 | 2 | 25-27 | 0.74 | 0.8 / 1 |
+| | 100,000 | 0 / 0 | 0 / 0 | 2 | 101, 307 | 0.71, 0.64 | 0.95 / 1 |
+| Taxi 3 p. | 2,000 | 26 / 28 (5 / 5) | 0 / 0 | 2-3 | 2 | 0.75 | 0 / 0 |
+| | 5,000 | 22 / 22 (5 / 5) | 2 / 2 | 3 | 5 | 0.75 | 0 / 0 |
+| | 10,000 | 17 / 18 (5 / 5) | 2 / 0 | 2 | 10 | 0.75 | 0 / 0 |
+| | 25,000 | 4 / 4 (2 / 2) | 4 / 2 | 3 | 25-27 | 0.74 | 0.7 / 1 |
+| | 100,000 | 0 / 0 | 2 (1g) / 0 | 2 | 100, 221, 218 | 0.71, 0.67, 0.67 | 0.9 / 1 |
+
+- **The data alone stops deciding on Taxi below 100,000 steps per round**: missing edges
+  appear at 25,000 (Taxi 2 p.: 1 run of 5; 3 p.: 2 of 5) and grow as the budget falls;
+  at 10,000 every 3-passenger run misses edges and success is 0. The first one-suspect
+  pair of an added edge comes as late as step 98,319 at 100,000 (Taxi 3 p.), so a shorter
+  round cuts off edges the loop only learns late.
+- **The rounds are random walks below 100,000 steps.** A Taxi round of 25,000 steps or
+  less has 2 to 27 episodes and ends at exploration 0.74 to 0.75: the domain's schedule
+  (0.75 to 0.01 over 2,000 episodes) has barely started.
+- **The LLM start helps only in seed 3002 (generation 2), by 1 or 2 edges** (Taxi 2 p.
+  5,000; 3 p. 2,000 and 10,000): its `pickup` start links `at(P,Location)`,
+  `in(P,taxi)` and `at(taxi,Location)`, so once one is kept the others come with their
+  parents. Every other 1b run misses as many edges as 1g.
+- **At 100,000 steps the sweep repeats section 3 exactly** (the 30 Taxi and Grabber runs
+  equal the earlier runs of the same seeds, DBNs and evaluations).
+- **The fitted schedule gives success 1 wherever no edge is missing at 25,000 or more.**
+- The first attempt at the fitted final training failed for all 75 1g runs (the script built
+  their DBNs over the LLM's node set; 1g uses the full one). Fixed and rerun; the failed
+  attempts are in `sweep/fitted_stdout.txt` and `sweep/fitted_failed_attempt1.txt`.
+
+Predictions (3b): 1 holds. 2 is wrong: the data stops deciding at a higher budget (between
+25,000 and 100,000, for both Taxi settings), not between 5,000 and 10,000, though Taxi 3 p.
+does degrade first. 3 holds. 4 is wrong in one generation (seed 3002, above) and holds in
+the others. 5 is wrong: no tie at 2,000 steps; ties appear at 5,000 to 25,000 (at most 6
+per 5 runs) and are mostly met by later data.
 
 ## 4. Predictions
 

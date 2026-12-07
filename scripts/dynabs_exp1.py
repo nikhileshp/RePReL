@@ -48,6 +48,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 from dynabs_problems import (
     DOMAINS,
     STEPS,
@@ -58,9 +59,10 @@ from dynabs_problems import (
 )
 
 from reprel.abstraction.dbn import DBN, load_dbn, make_dbn
+from reprel.agents.schedules import EpsilonSchedule, LinearSchedule
 from reprel.data_driven.coded_check import View
 from reprel.data_driven.stored import save_rows
-from reprel.dynabs.actions import describe
+from reprel.dynabs.actions import describe, learner
 from reprel.dynabs.claude import ClaudeEndpoint, is_claude
 from reprel.dynabs.evaluate import (
     MISSING,
@@ -72,15 +74,16 @@ from reprel.dynabs.evaluate import (
     model_test,
 )
 from reprel.dynabs.generate import FileGenerator
-from reprel.dynabs.loop import RoundRecord, RunResult, collect_with_sizes, run
+from reprel.dynabs.loop import EVAL_OFFSET, RoundRecord, RunResult, collect_with_sizes, run
 from reprel.dynabs.model import ModelSet, edge_count, restrict, to_dict, without_edge
 from reprel.dynabs.problem import Problem
 from reprel.dynabs.rows import CertRows, RoundHook, view_of
 from reprel.dynabs.score import score
 from reprel.dynabs.settings import LLM, SHARES, WAIT, Settings
 from reprel.dynabs.tiebreak import LLMTieBreaker
-from reprel.dynabs.unroll import unroll
+from reprel.dynabs.unroll import abstraction, unroll
 from reprel.dynabs.update import UpdateState
+from reprel.execution.evaluation import train
 from reprel.execution.results import TrainingPoint
 from reprel.logging.runlog import _git_hash, note, run_log, traced
 from reprel.verification.reviser import (
@@ -124,6 +127,44 @@ def sha256(text: str) -> str:
 FINAL_RUN = 1000
 # Success rate of an evaluation from which a task counts as solved.
 SOLVED = 0.9
+# The fitted schedule of the final training (the default since 2026-12-07, README 1.2):
+# exploration falls linearly from the domain's starting value to FITTED_END by FITTED_SHARE
+# of the episodes the same final training has with the domain's own schedule.
+FITTED_SHARE, FITTED_END = 0.8, 0.01
+FINAL_SCHEDULES = ("fitted", "domain")
+
+
+def fitted_schedule(schedule: EpsilonSchedule, episodes: int) -> LinearSchedule:
+    """The fitted schedule for a final training that had ``episodes`` episodes."""
+    start = schedule.start if isinstance(schedule, LinearSchedule) else schedule.value(0)
+    return LinearSchedule(start, FITTED_END, max(1, round(FITTED_SHARE * episodes)))
+
+
+def fitted_training(
+    problem: Problem, model: ModelSet, steps: int, seed: int, episodes: int
+) -> dict[str, Any]:
+    """The final training again with the fitted schedule: the same seeds, steps and model.
+
+    ``episodes`` is the number of episodes of the final training with the domain's schedule.
+    """
+    fitted = fitted_schedule(problem.schedule, episodes)
+    problem = dataclasses.replace(problem, schedule=fitted)
+    executor, _, _ = learner(problem, abstraction(model))
+    history = train(
+        executor, np.random.default_rng([seed, FINAL_RUN]), total_steps=steps,
+        eval_every=problem.eval_every, eval_episodes=problem.eval_episodes,
+        eval_epsilon=problem.eval_epsilon, schedule=fitted,
+        eval_rng=np.random.default_rng([seed, FINAL_RUN, EVAL_OFFSET]),
+    )  # fmt: skip
+    evaluations = history_of(history)
+    return {
+        "schedule": "fitted",
+        "schedule_text": f"linear {fitted.start} to {fitted.end} over {fitted.episodes} "
+                         f"episodes ({FITTED_SHARE:.0%} of the {episodes} episodes with the "
+                         "domain's schedule), then constant",
+        "schedule_episodes": fitted.episodes, "domain_schedule_episodes": episodes,
+        "steps": steps, "evaluations": evaluations, **reached(evaluations),
+    }  # fmt: skip
 
 
 def settings_of(domain: str, condition: str) -> Settings:
@@ -466,14 +507,20 @@ def reached(evaluations: list[dict[str, Any]]) -> dict[str, Any]:
 def one_run(
     domain: str, passengers: int, seed: int, condition: str, drop: str, out: Path, rows: bool,
     steps: int | None = None, final_steps: int | None = None, starts_dir: Path | None = None,
+    final_schedule: str = "fitted",
 ) -> Path:
     """Run the loop once and write its record.
 
     ``steps`` sets the steps of each round's learner (default ``STEPS[domain]``),
     ``final_steps`` those of the final training (default: the same as a round), and
     ``starts_dir`` the folder holding the stored LLM generations (default ``out``); the
-    step-budget sweep uses all three.
+    step-budget sweep uses all three. With ``final_schedule`` "fitted" (the default) the
+    final training is run twice, with the domain's schedule (its rows are stored, its
+    episodes counted) and with the fitted schedule; the record's ``final_training`` is the
+    fitted one and ``final_training_domain_schedule`` the other.
     """
+    if final_schedule not in FINAL_SCHEDULES:
+        raise ValueError(f"final_schedule is one of {FINAL_SCHEDULES}, not {final_schedule!r}")
     name = run_name(domain, passengers, condition, seed, drop)
     problem = problem_of(domain, passengers, condition)
     settings = settings_of(domain, condition)
@@ -506,6 +553,18 @@ def one_run(
     if rows:
         store(raw, "final", hook)
     evaluations = history_of(history)
+    domain_final = {
+        "schedule": "domain", "schedule_text": repr(problem.schedule),
+        "steps": final_settings.steps_per_round,
+        "evaluations": evaluations, **reached(evaluations), "table_sizes": sizes,
+        "determinism": hook.determinism.summary(), "rows_stored": rows,
+    }  # fmt: skip
+    if final_schedule == "fitted":
+        final_training = fitted_training(problem, result.final, final_settings.steps_per_round,
+                                         seed, evaluations[-1]["episodes"])  # fmt: skip
+        other: dict[str, Any] | None = domain_final
+    else:
+        final_training, other = domain_final, None
     support = settings.min_support
     # Condition 1b only: does the ranking of the shared log hold on the candidates' own logs?
     retrained = retrain_top_two(problem, result, settings, seed) if condition == "1b" else None
@@ -535,11 +594,8 @@ def one_run(
             op: {"dbn": to_dict(dbn), "kept": sorted(unroll(dbn)), "edges": edge_count(dbn)}
             for op, dbn in result.final.dbns.items()
         },
-        "final_training": {
-            "steps": final_settings.steps_per_round,
-            "evaluations": evaluations, **reached(evaluations), "table_sizes": sizes,
-            "determinism": hook.determinism.summary(),
-        },
+        "final_training": final_training,
+        "final_training_domain_schedule": other,
         "tie_breaker": asked,
         "top_two_retrained": retrained,
         # The LLM conditions only (None otherwise): which stored starting DBNs were used.
@@ -570,6 +626,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="steps of each round's learner (default: the domain's)")
     parser.add_argument("--final-steps", type=int, default=None,
                         help="steps of the final training (default: as a round)")
+    parser.add_argument("--final-schedule", choices=FINAL_SCHEDULES, default="fitted",
+                        help="schedule of the reported final training (default: fitted)")
     parser.add_argument("--starts", default=None,
                         help="folder of the stored LLM generations (default: --out)")
     args = parser.parse_args(argv)
@@ -591,6 +649,7 @@ def main(argv: list[str] | None = None) -> int:
             args.steps_per_round,
             args.final_steps,
             Path(args.starts) if args.starts else None,
+            args.final_schedule,
         )
         note(f"wrote {path}")
     return 0
