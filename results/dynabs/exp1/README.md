@@ -974,6 +974,10 @@ Each run misses 5 edges:
 `delivered(X)` is constant within both operators' executions, and nothing in the abstract
 state needs it for success.
 
+Why the answer key has `delivered(X)` -> termination in `pickup` at all: the check's
+termination target includes "episode over" (the whole task done), not only the operator's
+own completion or failure (3n.3).
+
 So the predicates the domain description marks as static stand in for what the LLM supplies
 in 1b, here with no spurious edge (1b: 7-8).
 
