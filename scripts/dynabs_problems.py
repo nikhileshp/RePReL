@@ -28,8 +28,14 @@ PROMPT_DIR = Path("Generate/prompts")
 EXP1_PROMPT_DIR = Path("Generate/prompts/exp1")
 
 
+# Switches: the learner's actions are lifted (flip_s1 under turn_on(s1) is flip S) and each
+# evaluation has 200 episodes. Runs before this setting are superseded (README, section 6).
+SWITCHES_EVAL_EPISODES = 200
+
+
 def _toy(name: str) -> Problem:
     """Switches or Grabber with an intrinsic step cost and the failure rule on."""
+    switches = name == "switches"
     domain = Switches() if name == "switches" else Grabber()
     planner = SwitchesPlanner() if name == "switches" else GrabberPlanner()
     return Problem(
@@ -44,10 +50,11 @@ def _toy(name: str) -> Problem:
         gamma=TOY_GAMMA,
         schedule=ConstantSchedule(TOY_EPSILON),
         eval_every=TOY_EVAL_EVERY,
-        eval_episodes=TOY_EVAL_EPISODES,
+        eval_episodes=SWITCHES_EVAL_EPISODES if switches else TOY_EVAL_EPISODES,
         eval_epsilon=0.0,
         dbn_dir=Path("Generate/dbn") / name,
         prompt_dir=PROMPT_DIR,
+        lift_actions=switches,
     )
 
 

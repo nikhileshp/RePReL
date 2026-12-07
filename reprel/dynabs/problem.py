@@ -40,6 +40,8 @@ class Problem:
         eval_epsilon: Share of random actions in an evaluation.
         dbn_dir: Folder with one starting DBN file per operator, or ``None``.
         prompt_dir: Folder with the hand-written prompt text, or ``None``.
+        lift_actions: The learner's actions are renamed by the operator's roles, as the key
+            and the log rename objects (see ``reprel.dynabs.actions``).
     """
 
     name: str
@@ -55,6 +57,7 @@ class Problem:
     eval_epsilon: float
     dbn_dir: Path | None = None
     prompt_dir: Path | None = None
+    lift_actions: bool = False
 
     @property
     def operators(self) -> tuple[str, ...]:

@@ -94,6 +94,32 @@ Conditions:
 
 Reference rows, no loop: the hand-written D-FOCI abstraction and the full state (Taxi).
 
+### 1.0 The learner's actions in Switches (changed 2026-12-06, after the Llama 1b and 1d runs)
+
+The key of an operator instance renames the operator's own objects to their roles, so
+`turn_on(s1)`, `turn_on(s2)` and `turn_on(s3)` share one Q-table. Switches' actions name a
+switch (`flip_s1`). Before this change the learner used the domain's actions, while the
+log and the simulator check renamed them by role (`flip S`): in the key "unlocked, off"
+one greedy action (`flip_s1`) cannot be right for all three instances, and every Switches
+run of 1a, 1b and 1d ended with success 0 and return -50. Those runs are kept and marked
+**action-lifting bug, superseded** (`superseded_action_lifting/` next to each `runs/`).
+
+Since then, in Switches only (`Problem.lift_actions`, `reprel/dynabs/actions.py`), the
+learner's actions are renamed by the same substitution as the key and the log: under
+`turn_on(s1)`, `flip_s1` is `flip S`. The executor, planner and verifier are unchanged
+(wrappers around the abstraction, the agent and the round's logger). Every logged step is
+checked against the learner's update (same instance, key and action name); a difference
+stops the run. Each Switches evaluation has 200 episodes (20 before).
+
+**Assumption: operators do not need actions on other objects.** Under an instance the
+learner is offered only the actions that name no object or only the operator's own
+objects (`noop`, `flip S`, `dust S` under `turn_on(S)`; not `flip_s2` under
+`turn_on(s1)`).
+
+Ceiling: a locked switch never turns on, and `locked` is drawn with probability 0.3 per
+switch, so at most 0.7^3 = 0.343 of the episodes can be solved. Switches success is also
+reported as a share of that ceiling and on the solvable episodes only.
+
 ### 1.1 Ranking of candidate DBNs (changed 2026-12-06, before the local-model 1b to 1d runs)
 
 With more than one candidate (1b, 1c, 1d) the candidates are ranked per operator on the

@@ -25,14 +25,12 @@ from typing import Any
 import numpy as np
 
 from reprel.abstraction.dbn import DBN
-from reprel.agents.agent_pool import AgentPool
-from reprel.agents.q_learning import QLearningAgent
 from reprel.data_driven.coded import CodedRows
 from reprel.execution.evaluation import train
-from reprel.execution.executor import RePReLExecutor
 from reprel.execution.results import TrainingPoint
 from reprel.logging.runlog import note, traced
 
+from .actions import learner
 from .evaluate import (
     EdgeReport,
     Ledger,
@@ -269,8 +267,7 @@ def collect_with_sizes(
     lifters = problem.lifters({op: dbn.nodes for op, dbn in model.dbns.items()})
     # The hook also stores what a later certificate needs (ground id, return-to-go, ending).
     hook = CertHook(domain, lifters, problem.gamma)
-    pool = AgentPool(lambda: QLearningAgent(domain.n_actions, problem.alpha, problem.gamma))
-    executor = RePReLExecutor(domain, problem.planner, abstraction(model), pool, problem.executor)
+    executor, pool, logger = learner(problem, abstraction(model), logger=hook)
     history = train(
         executor,
         np.random.default_rng(list(seed)),
@@ -280,7 +277,7 @@ def collect_with_sizes(
         eval_epsilon=problem.eval_epsilon,
         schedule=problem.schedule,
         eval_rng=np.random.default_rng([*seed, EVAL_OFFSET]),
-        logger=hook,  # type: ignore[arg-type]
+        logger=logger,
     )
     hook.finish()
     return hook, history, {name: pool.get(name).n_keys for name in problem.operators}

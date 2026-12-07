@@ -59,6 +59,7 @@ from dynabs_problems import (
 from reprel.abstraction.dbn import DBN, load_dbn
 from reprel.data_driven.coded_check import View
 from reprel.data_driven.stored import save_rows
+from reprel.dynabs.actions import describe
 from reprel.dynabs.claude import ClaudeEndpoint, is_claude
 from reprel.dynabs.evaluate import (
     MISSING,
@@ -494,6 +495,7 @@ def one_run(
         "seed": seed, "condition": condition, "dropped_edge": drop or None,
         "git_hash": _git_hash(), "python_hash_seed": os.environ.get("PYTHONHASHSEED"),
         "settings": dataclasses.asdict(settings), "eval_every": problem.eval_every,
+        **describe(problem),
         "stop": result.stop, "detail": result.detail, "loop_seconds": loop_seconds,
         "rounds": [round_of(r, support) for r in result.rounds],
         "candidates": {

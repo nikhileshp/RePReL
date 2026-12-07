@@ -26,11 +26,9 @@ from dynabs_exp1 import FINAL_RUN, history_of, reached
 from dynabs_problems import STEPS, make_problem
 
 from reprel.abstraction.abstraction import make_abstraction
-from reprel.agents.agent_pool import AgentPool
-from reprel.agents.q_learning import QLearningAgent
+from reprel.dynabs.actions import describe, learner
 from reprel.dynabs.loop import EVAL_OFFSET
 from reprel.execution.evaluation import train
-from reprel.execution.executor import RePReLExecutor
 from reprel.logging.runlog import _git_hash, note, run_log, traced
 
 ABSTRACTIONS = ("dfoci", "none")
@@ -45,8 +43,7 @@ def reference(passengers: int, seed: int, name: str, out: Path, domain: str = "t
         made = make_abstraction("dfoci", signature=pddl.predicates, spec="taxi")
     else:
         made = make_abstraction("none")
-    pool = AgentPool(lambda: QLearningAgent(pddl.n_actions, problem.alpha, problem.gamma))
-    executor = RePReLExecutor(pddl, problem.planner, made, pool, problem.executor)
+    executor, pool, _ = learner(problem, made)
     run_seed = [seed, FINAL_RUN]
     history = train(
         executor,
@@ -62,7 +59,7 @@ def reference(passengers: int, seed: int, name: str, out: Path, domain: str = "t
     record = {
         "abstraction": name, "domain": domain, "passengers": passengers, "seed": seed,
         "git_hash": _git_hash(), "python_hash_seed": os.environ.get("PYTHONHASHSEED"),
-        "steps": STEPS[domain],
+        "steps": STEPS[domain], **describe(problem),
         "evaluations": evaluations, **reached(evaluations),
         "table_sizes": {op: pool.get(op).n_keys for op in problem.operators},
     }  # fmt: skip
