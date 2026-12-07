@@ -540,6 +540,24 @@ reason for Switches' zero success was found: the learner's actions, section 1.0.
 - The ranking of candidates was replaced before the local-model 1b to 1d runs (section
   1.1). Runs recorded under the earlier ranking are kept and marked "old scoring".
 
+## 6b. DBN GIFs
+
+One GIF per run of 1b, 1c, 1d and 1g shows how the run's final DBN was built, replayed
+from the stored rows (no new run, no LLM call): per operator and round, one frame per
+change with the DBN before and after it and an example pair from the log, then the
+end-of-round scores and the final DBN against the simulator check. Only two samples are
+committed, `figs/dbn_gifs/1b_taxi_p2_3000.gif` and `figs/dbn_gifs/1c_taxi_p3_3000.gif`
+(with their frames); the folder is otherwise in `.gitignore` (643 MB for all 200).
+Regenerate all of them, from the repository root, into `figs/dbn_gifs/`:
+
+    PYTHONHASHSEED=0 uv run python scripts/dynabs_exp1_dbn_gif.py \
+        --out results/dynabs/exp1/llm/llama3.3-70b --conditions 1b 1c 1d
+    PYTHONHASHSEED=0 uv run python scripts/dynabs_exp1_dbn_gif.py \
+        --out results/dynabs/exp1 --conditions 1g
+
+One run: `--runs <run>` instead of `--conditions`. About 30 to 40 minutes for all of them
+on one core; `figs/dbn_gifs/jobs.txt` lists the 200 runs for running them in parallel.
+
 ## 7. Caveats
 
 - **Switches before the fix are superseded.** The first Switches runs (full state, 1a,
