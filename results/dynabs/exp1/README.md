@@ -598,7 +598,8 @@ Predictions.
    `pickup`'s scope) miss as many as 1g, within 1. (a)+(b): every generation keeps a
    variable in round 0, so most runs (at least 7 of 10 per budget) miss fewer edges than
    1g. Llama follows the new requirement in every readable answer.
-3. 1c sees the same ties as 1b (10 and 25 ties in all, as in 3b); Llama picks right in
+3. 1c meets ties in the runs where 1b met them (3b, ties seen in 5 runs: Taxi 2 p. 6 at
+   10,000 and 6 at 25,000; Taxi 3 p. 2 and 4); Llama picks right in
    more than half of its picks; wrong picks are replaced by data in a later round, none
    is left unconfirmed at 25,000; the same rounds as 1b within 1.
 4. Fitted: the hand-written D-FOCI reaches 1.0 median for 1 to 3 passengers; the full

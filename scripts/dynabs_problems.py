@@ -11,14 +11,16 @@ from pathlib import Path
 
 from reprel.agents.schedules import ConstantSchedule
 from reprel.data_driven.synthetic import SWITCHES_HINTS, grabber_hints
+from reprel.dynabs.office import boxworld_problem, office_problem
 from reprel.dynabs.problem import Problem
 from reprel.dynabs.taxi import TaxiSetup, taxi_problem
 from reprel.execution.executor import ExecutorConfig
 from tests.synthetic_domains import Grabber, GrabberPlanner, Switches, SwitchesPlanner
 
-DOMAINS = ("taxi", "switches", "grabber")
-# Environment steps of one round's training run, per domain.
-STEPS = {"taxi": 100_000, "switches": 10_000, "grabber": 10_000}
+DOMAINS = ("taxi", "switches", "grabber", "office", "boxworld")
+# Environment steps of one round's training run, per domain (Office and Box World: as Taxi).
+STEPS = {"taxi": 100_000, "switches": 10_000, "grabber": 10_000, "office": 100_000,
+         "boxworld": 100_000}
 # Toy-domain learner settings (those of the earlier toy experiments).
 TOY_STEP_COST, TOY_ALPHA, TOY_GAMMA, TOY_EPSILON = -1.0, 0.1, 0.99, 0.3
 TOY_EVAL_EVERY, TOY_EVAL_EPISODES = 2_000, 20
@@ -64,6 +66,10 @@ def make_problem(domain: str, passengers: int = 1) -> Problem:
         return taxi_problem(TaxiSetup(passengers=passengers))
     if domain in ("switches", "grabber"):
         return _toy(domain)
+    if domain == "office":
+        return office_problem()
+    if domain == "boxworld":
+        return boxworld_problem()
     raise ValueError(f"unknown domain {domain!r}; known: {DOMAINS}")
 
 
@@ -78,7 +84,8 @@ def llm_problem(problem: Problem) -> Problem:
 
 # Steps between evaluations where learning speed is measured (the LLM conditions of
 # Experiment 1, and Experiment 2). The toy domains keep their interval, which is shorter.
-DENSE_EVAL_EVERY = {"taxi": 5_000, "switches": TOY_EVAL_EVERY, "grabber": TOY_EVAL_EVERY}
+DENSE_EVAL_EVERY = {"taxi": 5_000, "switches": TOY_EVAL_EVERY, "grabber": TOY_EVAL_EVERY,
+                    "office": 5_000, "boxworld": 5_000}
 
 
 def dense_eval(problem: Problem) -> Problem:

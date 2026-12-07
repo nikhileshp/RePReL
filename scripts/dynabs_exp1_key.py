@@ -45,6 +45,8 @@ from reprel.core.state import State
 from reprel.data_driven.exact import ExactTable, build_table
 from reprel.data_driven.instrument import DONE, NEXT, REWARD
 from reprel.data_driven.truth import derive_truth
+from reprel.domains.boxworld_adapter import BoxWorldAdapter
+from reprel.domains.office_adapter import OfficeAdapter
 from reprel.domains.taxi_adapter import TaxiAdapter
 from reprel.dynabs.generate import FileGenerator
 from reprel.dynabs.model import state_parents
@@ -60,6 +62,10 @@ def all_states(problem: Problem) -> Iterable[State]:
         return TaxiAdapter(problem.domain).enumerate_states()  # type: ignore[arg-type]
     if problem.name == "switches":
         return SwitchesAdapter(problem.domain).enumerate_states()  # type: ignore[arg-type]
+    if problem.name == "office":
+        return OfficeAdapter(problem.domain).enumerate_states()  # type: ignore[arg-type]
+    if problem.name == "boxworld":
+        return BoxWorldAdapter(problem.domain).enumerate_states()  # type: ignore[arg-type]
     return GrabberAdapter(problem.domain).enumerate_states()  # type: ignore[arg-type]
 
 
@@ -137,18 +143,20 @@ def operator_key(problem: Problem, operator: str, out: Path, setting: str) -> di
     lifter = problem.lifters(node_sets)[operator]
     truth = derive_truth(problem.domain, lifter, all_states(problem), in_scope=True)
     parents = {target: sorted(found) for target, found in truth.extended().items()}
-    assert problem.dbn_dir is not None
-    (dbn,) = FileGenerator(problem.dbn_dir, node_sets).propose(operator)
+    # Office World and Box World have no hand-written DBN: no file edges, no file kept set.
+    dbn = (FileGenerator(problem.dbn_dir, node_sets).propose(operator)[0]
+           if problem.dbn_dir is not None else None)  # fmt: skip
     variables = set(lifter.columns)
     file_edges = sorted(
         (parent, target)
-        for target in dbn.parents
+        for target in (dbn.parents if dbn is not None else {})
         for parent in state_parents(dbn, target)
         if parent in variables
     )
     needed = [(p, t) for p, t in file_edges if p in parents.get(key_target(t), ())]
     table = with_lifted_actions(build_table(problem.domain, lifter, all_states(problem)), lifter)
-    wanted = {tuple(c for c in lifter.columns if c in unroll(dbn))}
+    wanted = ({tuple(c for c in lifter.columns if c in unroll(dbn))} if dbn is not None
+              else set())  # fmt: skip
     wanted |= {tuple(c for c in lifter.columns if c in kept) for kept in
                kept_sets_of_runs(out, setting, operator)}  # fmt: skip
     wanted.add(tuple(lifter.columns))
@@ -167,7 +175,7 @@ def operator_key(problem: Problem, operator: str, out: Path, setting: str) -> di
         "not_a_function_of_the_variables": sorted(truth.not_a_function),
         "constant": sorted(truth.constant),
         "never_alone": sorted(truth.never_alone),
-        "file_kept": sorted(unroll(dbn)),
+        "file_kept": sorted(unroll(dbn)) if dbn is not None else None,
         "file_edges": [list(e) for e in file_edges],
         "file_edges_needed": [list(e) for e in needed],
         "entries": len(table.now),
