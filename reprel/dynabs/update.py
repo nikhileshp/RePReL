@@ -25,6 +25,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Protocol
 
+import numpy as np
+
 from reprel.abstraction.dbn import DBN
 from reprel.data_driven.coded_check import View
 
@@ -45,13 +47,16 @@ from .evaluate import (
     model_test,
 )
 from .model import state_parents, without_edge
-from .settings import LLM, Settings
+from .settings import COARSEST, LLM, PERSIST, Settings
 
 # Why an edge was changed.
 B_PROVEN, B_EDGE_CHECK, B_TIE_LLM, B_TIE_DATA, B_REMOVAL = (
     "proven", "edge_check_missing", "tie_llm", "tie_data", "removal",
 )  # fmt: skip
-BASES = (B_PROVEN, B_EDGE_CHECK, B_TIE_LLM, B_TIE_DATA, B_REMOVAL)
+# The data-only tie rules (``Settings.tie_break`` persist2 and coarsest).
+B_TIE_PERSIST, B_TIE_COARSEST = "tie_persisted", "tie_coarsest"
+BASES = (B_PROVEN, B_EDGE_CHECK, B_TIE_LLM, B_TIE_DATA, B_REMOVAL, B_TIE_PERSIST,
+         B_TIE_COARSEST)  # fmt: skip
 # What was done to an edge.
 ADD, REMOVE, REPLACE = "add", "remove", "replace"
 # State of an LLM pick.
@@ -116,6 +121,8 @@ class UpdateState:
     ties: tuple[OpenTie, ...] = ()
     picks: tuple[Pick, ...] = ()
     hidden: int = 0
+    # Under tie_break "persist2": every tie with the round it was first seen in.
+    tie_rounds: tuple[tuple[OpenTie, int], ...] = ()
 
     def counts(self) -> dict[str, int]:
         """Number of edge changes per basis (every basis is listed), and ``hidden``.
@@ -158,6 +165,12 @@ def open_ties(ledger: Ledger, settings: Settings) -> tuple[OpenTie, ...]:
     return tuple(seen)
 
 
+def _distinct(view: View, variable: str) -> int:
+    """Distinct values of one variable among the rows of ``view``."""
+    codes, _ = view.project([variable])
+    return int(np.unique(codes[view.now]).size)
+
+
 def _has_edge(dbn: DBN, parent: str, target: str) -> bool:
     """True when the DBN has the edge."""
     return parent in dbn.parents.get(target, frozenset())
@@ -172,6 +185,7 @@ def decide(
     state: UpdateState | None = None,
     view: View | None = None,
     tie_breaker: TieBreaker | None = None,
+    round_index: int | None = None,
 ) -> Decision:
     """The next DBN from one evaluation (see the module text).
 
@@ -183,8 +197,10 @@ def decide(
         state: State from the earlier decisions of the same DBN.
         view: The rows the evaluation was made on; needed only to test a removal.
         tie_breaker: Asked under ``tie_break="llm"``.
+        round_index: The round of the rows; needed under ``tie_break="persist2"``.
     """
     state = state or UpdateState()
+    first_round = dict(state.tie_rounds)
     minimum = settings.min_support
     made: list[EdgeChange] = []
     ties, picks = list(state.ties), list(state.picks)
@@ -242,6 +258,19 @@ def decide(
             tie = OpenTie(item.target, tuple(sorted(item.variables)))
             if tie not in ties:
                 ties.append(tie)
+            if settings.tie_break == PERSIST and round_index is not None:
+                seen_in = first_round.setdefault(tie, round_index)
+                met = any(_has_edge(current, v, item.target) for v in item.variables)
+                if seen_in < round_index and not met:
+                    for name in tie.candidates:
+                        add(name, item.target, B_TIE_PERSIST, item.support)
+                continue
+            if settings.tie_break == COARSEST and view is not None:
+                if not any(_has_edge(current, v, item.target) for v in item.variables):
+                    # Fewest distinct values among the rows; the first name of equal ones.
+                    chosen = min(tie.candidates, key=lambda v: (_distinct(view, v), v))
+                    add(chosen, item.target, B_TIE_COARSEST, item.support)
+                continue
             if settings.tie_break != LLM or tie_breaker is None:
                 continue
             if any(_has_edge(current, v, item.target) for v in item.variables):
@@ -331,6 +360,7 @@ def decide(
             tuple(ties),
             tuple(picks),
             ledger.pair_counts(minimum)[HIDDEN],
+            tuple(first_round.items()),
         ),  # fmt: skip
     )
 

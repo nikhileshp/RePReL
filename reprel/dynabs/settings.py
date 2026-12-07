@@ -12,7 +12,10 @@ from dataclasses import dataclass
 
 # The two ways to treat a tie between variables that could each explain a conflict.
 WAIT, LLM = "wait", "llm"
-TIE_BREAKS = (WAIT, LLM)
+# Data-only tie rules (Box World follow-up): add every suspect of a tie also seen in an
+# earlier round, or the suspect with the fewest distinct values in the log.
+PERSIST, COARSEST = "persist2", "coarsest"
+TIE_BREAKS = (WAIT, LLM, PERSIST, COARSEST)
 # How candidate DBNs are ranked: by the abstraction and DBN shares (``reprel.dynabs.score``),
 # or by the earlier count of open groups (``evaluate.rank``).
 SHARES, GROUPS = "shares", "groups"

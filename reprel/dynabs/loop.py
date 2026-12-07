@@ -45,7 +45,7 @@ from .model import ModelSet, to_dict
 from .problem import Problem
 from .rows import CertHook, RoundHook, view_of
 from .score import Score, order, score
-from .settings import SHARES, Settings
+from .settings import PERSIST, SHARES, Settings
 from .unroll import abstraction, unroll
 from .update import (
     OpenTie,
@@ -140,10 +140,14 @@ def feed(
             if checks == 0:
                 first_report = report
             done = decide(
-                ledger, report, dbn, settings, state=state, view=whole, tie_breaker=tie_breaker
-            )
+                ledger, report, dbn, settings, state=state, view=whole, tie_breaker=tie_breaker,
+                round_index=round_index,
+            )  # fmt: skip
             checks += 1
             if not done.changes:
+                if settings.tie_break == PERSIST:
+                    # Keep the rounds the ties were seen in, also without a change.
+                    state = done.state
                 break
             dbn = done.dbn
             state = _stamp(done.state, len(state.changes), last, round_index)

@@ -243,3 +243,38 @@ def test_an_edge_the_loop_added_is_not_removed_later() -> None:
     )
     assert ("y", "reward") not in {(c.parent, c.target) for c in done.changes}
     assert "y" in done.dbn.parents["reward"]
+
+
+def test_persist_adds_every_suspect_of_a_tie_seen_in_an_earlier_round() -> None:
+    from reprel.dynabs.settings import PERSIST
+    from reprel.dynabs.update import B_TIE_PERSIST
+
+    rule = Settings(min_support=2, edge_check=False, tie_break=PERSIST)
+    view, nodes = hand_rows(V, TIE_ROWS)
+    dbn = start_dbn(nodes, ["x"])
+    first = decide(model_test(view, dbn), None, dbn, rule, view=view, round_index=0)
+    assert first.changes == () and first.state.tie_rounds == ((OpenTie("reward", ("y", "z")), 0),)
+    # The same round again: still waiting.
+    again = decide(model_test(view, dbn), None, dbn, rule, state=first.state, view=view,
+                   round_index=0)  # fmt: skip
+    assert again.changes == ()
+    later = decide(model_test(view, dbn), None, dbn, rule, state=first.state, view=view,
+                   round_index=1)  # fmt: skip
+    assert [(c.action, c.parent, c.target, c.basis) for c in later.changes] == [
+        (ADD, "y", "reward", B_TIE_PERSIST), (ADD, "z", "reward", B_TIE_PERSIST)
+    ]
+
+
+def test_coarsest_adds_the_suspect_with_fewest_values_in_the_log() -> None:
+    from reprel.dynabs.settings import COARSEST
+    from reprel.dynabs.update import B_TIE_COARSEST
+
+    rule = Settings(min_support=2, edge_check=False, tie_break=COARSEST)
+    # Equal numbers of values (2 and 2): the first name.
+    done = once(TIE_ROWS, rule)
+    assert [(c.parent, c.target, c.basis) for c in done.changes] == [
+        ("y", "reward", B_TIE_COARSEST)
+    ]
+    # y takes a third value elsewhere in the log: z is the coarser one.
+    done = once([*TIE_ROWS, row(5, (1, 2, 0), 0.0)], rule)
+    assert [(c.parent, c.target) for c in done.changes] == [("z", "reward")]
