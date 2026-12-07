@@ -464,23 +464,36 @@ def reached(evaluations: list[dict[str, Any]]) -> dict[str, Any]:
 
 @traced
 def one_run(
-    domain: str, passengers: int, seed: int, condition: str, drop: str, out: Path, rows: bool
+    domain: str, passengers: int, seed: int, condition: str, drop: str, out: Path, rows: bool,
+    steps: int | None = None, final_steps: int | None = None, starts_dir: Path | None = None,
 ) -> Path:
-    """Run the loop once and write its record."""
+    """Run the loop once and write its record.
+
+    ``steps`` sets the steps of each round's learner (default ``STEPS[domain]``),
+    ``final_steps`` those of the final training (default: the same as a round), and
+    ``starts_dir`` the folder holding the stored LLM generations (default ``out``); the
+    step-budget sweep uses all three.
+    """
     name = run_name(domain, passengers, condition, seed, drop)
     problem = problem_of(domain, passengers, condition)
     settings = settings_of(domain, condition)
+    if steps is not None:
+        settings = dataclasses.replace(settings, steps_per_round=steps)
+    final_settings = (settings if final_steps is None
+                      else dataclasses.replace(settings, steps_per_round=final_steps))  # fmt: skip
+    starts_dir = starts_dir or out
     raw = out / "raw" / name
     began = time.monotonic()
     from_llm = condition in FROM_LLM
     generation = generation_of(seed) if from_llm else None
     # Hash of the generation file as it is before the run (None in the file conditions).
-    used = load_generation(problem, out, generation)[1] if generation is not None else None
+    used = (load_generation(problem, starts_dir, generation)[1] if generation is not None
+            else None)  # fmt: skip
     breaker = None
     if condition == "1c":
         assert generation is not None
         breaker = tie_breaker_of(problem, out, name, settings, generation)
-    starts = starting(problem, drop, condition, out, seed)
+    starts = starting(problem, drop, condition, starts_dir, seed)
     result: RunResult = run(
         problem, starts, settings, seed, tie_breaker=breaker,
         on_round=(lambda r, hook: store(raw, f"round_{r}", hook)) if rows else None,
@@ -488,7 +501,8 @@ def one_run(
     loop_seconds = round(time.monotonic() - began, 1)
     note(f"{name}: stopped ({result.stop}: {result.detail}) after {len(result.rounds)} round(s)")
     # A fresh learner on the final abstraction: the final greedy return.
-    hook, history, sizes = collect_with_sizes(problem, result.final, settings, [seed, FINAL_RUN])
+    hook, history, sizes = collect_with_sizes(problem, result.final, final_settings,
+                                              [seed, FINAL_RUN])  # fmt: skip
     if rows:
         store(raw, "final", hook)
     evaluations = history_of(history)
@@ -522,6 +536,7 @@ def one_run(
             for op, dbn in result.final.dbns.items()
         },
         "final_training": {
+            "steps": final_settings.steps_per_round,
             "evaluations": evaluations, **reached(evaluations), "table_sizes": sizes,
             "determinism": hook.determinism.summary(),
         },
@@ -530,6 +545,7 @@ def one_run(
         # The LLM conditions only (None otherwise): which stored starting DBNs were used.
         "generation": generation,
         "generation_sha256": used,
+        "starts_dir": str(starts_dir) if from_llm else None,
         "starting": {op: [to_dict(d) for d in found] for op, found in starts.items()}
         if from_llm else None,
     }  # fmt: skip
@@ -550,6 +566,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", default="results/dynabs/exp1")
     parser.add_argument("--no-rows", action="store_true", help="do not store the rows")
     parser.add_argument("--overwrite", action="store_true", help="replace an existing record")
+    parser.add_argument("--steps-per-round", type=int, default=None,
+                        help="steps of each round's learner (default: the domain's)")
+    parser.add_argument("--final-steps", type=int, default=None,
+                        help="steps of the final training (default: as a round)")
+    parser.add_argument("--starts", default=None,
+                        help="folder of the stored LLM generations (default: --out)")
     args = parser.parse_args(argv)
     if (args.condition == "1e") != bool(args.drop):
         parser.error("--drop goes with condition 1e, and only with it")
@@ -566,6 +588,9 @@ def main(argv: list[str] | None = None) -> int:
             args.drop,
             out,
             not args.no_rows,
+            args.steps_per_round,
+            args.final_steps,
+            Path(args.starts) if args.starts else None,
         )
         note(f"wrote {path}")
     return 0

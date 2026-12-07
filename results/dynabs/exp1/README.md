@@ -460,6 +460,32 @@ except Taxi 3 p. seed 3000 (round 1, `pickup`: 2 edges, first one-suspect pair a
 31,129). The latest first pair, 98,319 of 100,000 steps (Taxi 3 p. `drop`), is close to the
 budget.
 
+## 3b. Step-budget sweep: settings and predictions, written before the runs
+
+Settings. 1b (Llama 3.3 70B starts, stored generations, no new LLM call) and 1g (empty
+start) on Taxi with 2 and 3 passengers and on Grabber; 2,000, 5,000, 10,000, 25,000 and
+100,000 steps per round's learner; seeds 3000 to 3004; the final training always 100,000
+steps, so success is comparable across budgets (Grabber's runs of section 3 used 10,000
+for both). Everything else as 1b and 1g. Records in `sweep/steps_<n>/`; jobs in
+`sweep/jobs.txt`. Reported per budget: missing edges at the end, ties seen and left open,
+rounds, mismatch pairs by kind, the step of each added edge's first one-suspect pair, the
+exploration rate at the end of each round and the episodes per round.
+
+Predictions.
+
+1. *At 100,000 steps the sweep repeats section 3*: 0 missing edges, no tie left open, the
+   same success as the 10-seed runs on the same seeds (Taxi); Grabber success 1.
+2. *The data alone stops deciding first on Taxi with 3 passengers, between 5,000 and
+   10,000 steps*: below that, some needed edge has no one-suspect pair in the round's log
+   in at least one of the 5 runs (coverage table: first one-suspect steps reach 75,000 to
+   98,000 for single edges, medians 2,000 to 15,000), so missing edges at the end rise.
+3. *Grabber is decided by 2,000 steps* (first one-suspect pairs within 713 steps in
+   every 1g run of section 3).
+4. *Where the data stops deciding, 1b misses fewer edges than 1g only where Llama's start
+   holds the edge*; since every final 1b Taxi start keeps no variable (section 3), 1b and
+   1g give the same logs in round 0 and the LLM start does not help on Taxi at any budget.
+5. *Ties seen rise as the budget falls*, and more are left open at the end.
+
 ## 4. Predictions
 
 1. *1 passenger: no pair needs an other-object variable and none is undecided.* **Passed**
