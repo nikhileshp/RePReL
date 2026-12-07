@@ -752,16 +752,19 @@ def tables(runs: list[dict[str, Any]], out: Path) -> list[str]:
     if reference:
         lines += ["", "## Reference rows (no loop)", "",
                   "| abstraction | setting | runs | final success | first evaluation with success 0.9 (steps) | final return | table size per operator |", "|---|---|---|---|---|---|---|"]  # fmt: skip
-        ref: dict[tuple[str, int], list[dict[str, Any]]] = {}
+        ref: dict[tuple[str, str], list[dict[str, Any]]] = {}
         for path in reference:
             r = json.loads(path.read_text())
-            ref.setdefault((r["abstraction"], r["passengers"]), []).append(r)
-        for (name, passengers), found_ref in sorted(ref.items()):
+            # Records written before the domain was stored are Taxi.
+            domain = r.get("domain", "taxi")
+            setting = f"taxi_p{r['passengers']}" if domain == "taxi" else domain
+            ref.setdefault((r["abstraction"], setting), []).append(r)
+        for (name, setting), found_ref in sorted(ref.items()):
             solved = [r["steps_to_success_0.9"] for r in found_ref]
             sizes = {op: spread([r["table_sizes"][op] for r in found_ref])
                      for op in found_ref[0]["table_sizes"]}  # fmt: skip
             lines.append(
-                f"| {name} | taxi_p{passengers} | {len(found_ref)} | "
+                f"| {name} | {setting} | {len(found_ref)} | "
                 f"{spread([r['final_success'] for r in found_ref])} | "
                 f"{spread([s for s in solved if s is not None])} (never: {sum(s is None for s in solved)}) | "
                 f"{spread([r['final_return'] for r in found_ref])} | {sizes} |"

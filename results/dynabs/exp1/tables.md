@@ -1,6 +1,6 @@
 # Experiment 1: tables
 
-Git hash `69f742d`. Domain type: deterministic. 155 runs.
+Git hash `2a01a18`. Domain type: deterministic. 155 runs.
 
 Numbers written a / b / c are the smallest, the median and the largest over the runs of the row.
 
@@ -17,13 +17,16 @@ Numbers written a / b / c are the smallest, the median and the largest over the 
 - **Skolem-constant variable**: a variable whose arguments are the operator's Skolem constants or fixed objects (at(P,L), at(taxi,L) for pickup(P)). **Other-object variable**: a variable about any other object (at(Q,L)).
 - Kinds of ground state mismatch, by the variables that differ between s1 and s2 (D_in: Skolem-constant variables, D_out: other-object variables): **one-suspect** (D_out empty, one variable in D_in: it is needed); **several-suspects** (D_out empty, two or more in D_in: at least one is needed); **mixed** (both non-empty: no conclusion); **other-object** (D_in empty: no Skolem-constant variable can fix the pair).
 - Status of an abstract-state-action pair at the end: **fixed** (the added variables separate every mismatch); **undecided (several suspects)**; **undecided (mixed)**; **needs an other-object variable**.
+- **abstraction share**: the share of G (the distinct (ground state, action) of the round's shared log, the same for every candidate) that lies in an abstract-state-action pair of the candidate holding a several-suspects, mixed or other-object mismatch. Lower is better.
+- **DBN share**: per kept target, G is grouped by (the target's parents in the candidate, action); a group is open if it holds such a mismatch on the target. The share is the union over targets of the pairs of G in open groups, over |G|. Lower is better.
+- Candidates are ranked by abstraction share, then DBN share, then fewest kept variables, then fewest unsupported edges, then fewest edges. Runs recorded before this ranking are marked **old scoring**.
 
 ## Runs
 
 | condition | setting | runs | stopped because | rounds | logs in which one ground state and action had two results | final success | first evaluation with success 0.9 (steps) | final return | simulator check | steps between evaluations |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1a | grabber | 10 | {'no_change': 10} | 2 / 2 / 2 | 0 | 1 / 1 / 1 | 2001 / 2013 / 4011 (never: 0) | 16.45 / 17.35 / 17.8 | yes | 2000 |
-| 1a | switches | 10 | {'no_change': 10} | 2 / 2 / 2 | 0 | 0 / 0 / 0 | - (never: 10) | -50 / -50 / -50 | yes | 2000 |
+| 1a | switches | 10 | {'no_change': 10} | 2 / 2 / 2 | 0 | 0.3 / 0.35 / 0.375 | - (never: 10) | -35.9 / -33.55 / -32.375 | yes | 2000 |
 | 1a | taxi_p1 | 10 | {'no_change': 10} | 1 / 1 / 1 | 0 | 0.9 / 1 / 1 | 100002 / 100020 / 100059 (never: 0) | -84.01 / 5.8125 / 27.93 | yes | 20000 |
 | 1a | taxi_p2 | 10 | {'no_change': 10} | 1 / 1 / 1 | 0 | 0.75 / 0.9 / 1 | 100047 / 100079 / 100148 (never: 3) | -214.52 / -42.3325 / 44.145 | yes | 20000 |
 | 1a | taxi_p3 | 10 | {'no_change': 10} | 1 / 1 / 1 | 0 | 0.3 / 0.825 / 0.95 | 100007 / 100030 / 100123 (never: 6) | -588.355 / -83.815 / 30.6 | yes | 20000 |
@@ -36,15 +39,15 @@ Edge changes are summed over the runs of the row; correct and wrong are against 
 
 | condition | setting | operator | final kept variables | edges added / removed / replaced | per reason | correct / wrong | abstract-state-action pairs at the end: needs an other-object variable | undecided (several suspects) | undecided (mixed) | fixed | runs in which the pairs needing an other-object variable are exactly the violating pairs | runs with such a pair that is not a violating pair | violating pairs not found to need an other-object variable | violating pairs | share of ground states in a violating pair | reach (detected pairs / violating pairs) | visited (violating pairs whose abstract state and action appear in the log) | several-suspects constraints left | kept variables found without parents | mismatches compared per log | seconds of the comparison per log | kept variables whose next value could not be compared |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1a | grabber | get | {'at(X,Pos), at(hand,Pos), held(X)': 10} | 90 / 0 / 0 | {'one-suspect mismatch': 60, "one-suspect mismatch on a target's own parents": 30} | 90 / 0 | 5 / 10 / 12 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 of 10 | 0 | 4 / 6 / 11 | 16 / 16 / 16 | 0.8 / 0.8 / 0.8 | 0.3125 / 0.625 / 0.75 | 1 / 1 / 1 | none | none | 38 / 77 / 86 | 0.035 / 0.0455 / 0.071 | none |
+| 1a | grabber | get | {'at(X,Pos), at(hand,Pos), held(X)': 10} | 90 / 0 / 0 | {'one-suspect mismatch': 60, "one-suspect mismatch on a target's own parents": 30} | 90 / 0 | 5 / 10 / 12 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 of 10 | 0 | 4 / 6 / 11 | 16 / 16 / 16 | 0.8 / 0.8 / 0.8 | 0.3125 / 0.625 / 0.75 | rows not stored | none | none | 38 / 77 / 86 | 0.035 / 0.0455 / 0.071 | none |
 | 1a | grabber | put | {'at(hand,Pos), stored(X)': 10} | 40 / 0 / 0 | {'one-suspect mismatch': 30, "one-suspect mismatch on a target's own parents": 10} | 40 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 10 of 10 | 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | no violating pair | no violating pair | none | none | 0 / 0 / 0 | 0.027 / 0.0355 / 0.065 | none |
-| 1a | switches | turn_on | {'locked(S), on(S)': 10} | 40 / 0 / 0 | {'one-suspect mismatch': 30, "one-suspect mismatch on a target's own parents": 10} | 40 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 10 of 10 | 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | no violating pair | no violating pair | none | none | 0 / 0 / 0 | 0.054 / 0.0655 / 0.113 | none |
+| 1a | switches | turn_on | {'locked(S), on(S)': 10} | 40 / 0 / 0 | {'one-suspect mismatch': 30, "one-suspect mismatch on a target's own parents": 10} | 40 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 10 of 10 | 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | no violating pair | no violating pair | none | none | 0 / 0 / 0 | 0.015 / 0.016 / 0.016 | none |
 | 1a | taxi_p1 | drop | {'at(taxi,Location), dest(P,Location), in(P,taxi)': 10} | 0 / 0 / 0 | none | 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 10 of 10 | 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | no violating pair | no violating pair | none | none | 0 / 0 / 0 | 0.478 / 0.58 / 0.808 | none |
 | 1a | taxi_p1 | pickup | {'at(P,Location), at(taxi,Location)': 10} | 0 / 0 / 0 | none | 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 10 of 10 | 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | no violating pair | no violating pair | none | none | 0 / 0 / 0 | 0.337 / 0.424 / 0.497 | none |
 | 1a | taxi_p2 | drop | {'at(taxi,Location), dest(P,Location), in(P,taxi)': 10} | 0 / 0 / 0 | none | 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 10 of 10 | 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | no violating pair | no violating pair | none | none | 0 / 0 / 0 | 0.687 / 0.8415 / 0.897 | none |
-| 1a | taxi_p2 | pickup | {'at(P,Location), at(taxi,Location)': 10} | 0 / 0 / 0 | none | 0 / 0 | 9 / 10 / 12 | 0 / 0 / 0 | 0 / 0 / 1 | 0 / 0 / 0 | 1 of 10 | 0 | 0 / 2 / 3 | 12 / 12 / 12 | 0.05455 / 0.05455 / 0.05455 | 0.75 / 0.875 / 1 | 1 / 1 / 1 | none | none | 252 / 334 / 428 | 0.463 / 0.6095 / 0.648 | none |
+| 1a | taxi_p2 | pickup | {'at(P,Location), at(taxi,Location)': 10} | 0 / 0 / 0 | none | 0 / 0 | 9 / 10 / 12 | 0 / 0 / 0 | 0 / 0 / 1 | 0 / 0 / 0 | 1 of 10 | 0 | 0 / 2 / 3 | 12 / 12 / 12 | 0.05455 / 0.05455 / 0.05455 | 0.75 / 0.875 / 1 | rows not stored | none | none | 252 / 334 / 428 | 0.463 / 0.6095 / 0.648 | none |
 | 1a | taxi_p3 | drop | {'at(taxi,Location), dest(P,Location), in(P,taxi)': 10} | 0 / 0 / 0 | none | 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 10 of 10 | 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | no violating pair | no violating pair | none | none | 0 / 0 / 0 | 0.658 / 0.8675 / 1.87 | none |
-| 1a | taxi_p3 | pickup | {'at(P,Location), at(taxi,Location)': 10} | 0 / 0 / 0 | none | 0 / 0 | 12 / 12 / 12 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 10 of 10 | 0 | 0 / 0 / 0 | 12 / 12 / 12 | 0.05455 / 0.05455 / 0.05455 | 1 / 1 / 1 | 1 / 1 / 1 | none | none | 926 / 1258 / 1472 | 0.484 / 0.6035 / 0.711 | none |
+| 1a | taxi_p3 | pickup | {'at(P,Location), at(taxi,Location)': 10} | 0 / 0 / 0 | none | 0 / 0 | 12 / 12 / 12 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 10 of 10 | 0 | 0 / 0 / 0 | 12 / 12 / 12 | 0.05455 / 0.05455 / 0.05455 | 1 / 1 / 1 | rows not stored | none | none | 926 / 1258 / 1472 | 0.484 / 0.6035 / 0.711 | none |
 
 ## Condition 1e: one needed edge taken away
 
@@ -108,6 +111,7 @@ Ground states are counted per operator instance, over the states in which the op
 | dfoci | taxi_p1 | 10 | 0.9 / 1 / 1 | 100002 / 100020 / 100059 (never: 0) | -84.01 / 5.8125 / 27.93 | {'pickup': '220 / 220 / 220', 'drop': '220 / 220 / 220'} |
 | dfoci | taxi_p2 | 10 | 0.75 / 0.9 / 1 | 100047 / 100079 / 100148 (never: 3) | -214.52 / -42.3325 / 44.145 | {'pickup': '220 / 220 / 220', 'drop': '220 / 220 / 220'} |
 | dfoci | taxi_p3 | 10 | 0.3 / 0.825 / 0.95 | 100007 / 100030 / 100123 (never: 6) | -588.355 / -83.815 / 30.6 | {'pickup': '220 / 220 / 220', 'drop': '220 / 220 / 220'} |
+| none | switches | 10 | 0.285 / 0.335 / 0.39 | - (never: 10) | -36.645 / -34.275 / -31.765 | {'turn_on': '108 / 111.5 / 112'} |
 | none | taxi_p1 | 10 | 0 / 0.15 / 0.35 | - (never: 10) | -835.83 / -534.78 / -422.895 | {'pickup': '660 / 660 / 660', 'drop': '220 / 220 / 220'} |
 | none | taxi_p2 | 10 | 0 / 0 / 0 | - (never: 10) | -670.8 / -566.05 / -471.3 | {'pickup': '3791 / 3890 / 4350', 'drop': '3188 / 3554.5 / 3781'} |
 | none | taxi_p3 | 10 | 0 / 0 / 0 | - (never: 10) | -459.4 / -422.55 / -394.5 | {'pickup': '3608 / 4132.5 / 4491', 'drop': '5615 / 5909 / 6275'} |
