@@ -7,6 +7,8 @@ No run, no LLM call. Per run and operator:
   -> terminated, and whether the final DBN does (and, if removed, the round);
 - missing, wrong (added, not needed) and spurious (at the end, not needed) edges,
   ``dynabs_exp1_edges.of_operator``;
+- whether ``at(X,Location)`` is kept at the end (in the abstract state the learner sees),
+  and the targets it is a parent of in the final DBN;
 - per run: rounds, final success and mean return of the last evaluation with the fitted
   schedule.
 
@@ -53,6 +55,8 @@ def of_run(record: dict[str, Any], key: dict[str, Any]) -> list[dict[str, Any]]:
                "success": record["final_training"]["final_success"],
                "return": last["return"], "schedule": record["final_training"].get("schedule"),
                "missing_edges": "; ".join(graded["missing_left"])}  # fmt: skip
+        row["item_kept"] = ITEM in record["final"][op]["kept"]
+        row["item_parent_of"] = "; ".join(sorted(t for t, ps in final.items() if ITEM in ps))
         for target in TARGETS:
             row[f"start_{target}"] = ITEM in start.get(target, [])
             row[f"final_{target}"] = ITEM in final.get(target, [])
@@ -72,8 +76,9 @@ def main() -> int:
              "`at(X,Location)` -> reward / -> terminated: in the start, in the final DBN "
              "(removed in round r). Definitions in `scripts/dynabs_exp1_office.py`.", "",
              "| condition | seed | operator | start: reward / termination | final: reward / "
-             "termination | rounds | missing | wrong | spurious | success (fitted) | return "
-             "(last evaluation) |", "|---|---|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
+             "termination | `at(X,Location)` kept; parent of | rounds | missing | wrong | "
+             "spurious | success (fitted) | return (last evaluation) |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
     for r in rows:
         final = " / ".join(
             yes[r[f"final_{t}"]] + (f" (removed r{r[f'removed_round_{t}']})"
@@ -81,6 +86,7 @@ def main() -> int:
             for t in TARGETS)  # fmt: skip
         lines.append(f"| {r['condition']} | {r['seed']} | {r['operator']} | "
                      f"{yes[r['start_reward']]} / {yes[r['start_terminated']]} | {final} | "
+                     f"{yes[r['item_kept']]}; {r['item_parent_of'] or '-'} | "
                      f"{r['rounds']} | {r['missing']} | {r['wrong']} | {r['spurious']} | "
                      f"{r['success']} | {r['return']} |")  # fmt: skip
     (OUT / "summary.md").write_text("\n".join(lines) + "\n")

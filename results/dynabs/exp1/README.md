@@ -917,6 +917,45 @@ never change without other in-scope predicates changing with them.
 4. 1g+static keeps `at(X,Location)` in all 10 runs, with at most 2 missing edges per run (the
    `delivered(X)` edges of `deliver`). Median success at least 0.9.
 
+### 3e results, part 2: Office 1b and 1d (20 runs, no failure; `office/summary.md`)
+
+**Generations** (`llm/llama3.3-70b-rewardparent/starts/office`). 3 generations, 19 calls
+(one `pickup` answer was a duplicate, asked again), no unreadable answer.
+- *`pickup`:* all 9 candidates make `at(X,Location)` a parent of `with(X)`, a needed edge.
+  None makes it a parent of the reward or the termination.
+- *`deliver`:* one candidate of 9 (generation 0, candidate 1) has `at(X,Location)` -> reward.
+
+**Runs** (per run in `office/summary.md`):
+
+| cond. | runs | `at(X,Location)` -> reward / termination at the end | `at(X,Location)` kept (`pickup`) | missing | wrong | spurious | success, fitted | return (median, last evaluation) | rounds |
+|---|---|---|---|---|---|---|---|---|---|
+| 1g | 10 | no / no | 0 of 10 | 7 | 0 | 0 | 0.0 | -2,250 | 2 |
+| 1b | 10 | no / no | 10 of 10 | 8-9 | 0 | 7-8 | 1.0 | 32 | 2 |
+| 1d | 10 | no / no | 10 of 10 | 8 | 0 | 4 | 1.0 | 29 | 2 |
+
+**How the Llama start helps.** `at(X,Location)` enters the abstract state through its edge
+to `with(X)`, not through the reward. `with(X)` is a parent of the reward, so
+`at(X,Location)` is kept, and the learner can tell `pickup(mail)` from `pickup(coffee)`.
+- *The edge needs no data.* It is in the start; the data never show it, since every
+  conflict on `at(X,Location)` is a mixed conflict set.
+- *Removal (1d) leaves it.* The start's `deliver` edge `at(X,Location)` -> reward is removed
+  in round 0 in the 4 runs whose final candidate has it. `deliver` needs no
+  `at(X,Location)`: the office is fixed. The `pickup` edge into `with(X)` stays in every 1d
+  run; the removal test finds no conflict that would name it.
+
+**The missing counts are not comparable across conditions.** 1b and 1d have more missing
+edges than 1g (8-9 against 7) because they keep more predicates. Missing edges are counted
+only into compared targets: the reward, the termination, and kept predicates.
+
+**Predictions:**
+1. *At least 2 of 3 generations give `pickup` `at(X,Location)` -> reward and -> termination:*
+   **failed** (0 of 3). The item predicate comes in through `with(X)` instead.
+2. *Runs whose start lacks those edges end like 1g:* **failed**. Every 1b run has success 1.0,
+   because `at(X,Location)` is kept through `with(X)`.
+3. *1d removes `at(X,Location)` -> reward in at least half of the runs whose start has it:*
+   **held** (4 of 4, `deliver`, round 0). *Those runs end with success below 0.5:*
+   **failed** (1.0); `deliver` does not need the edge.
+
 ### 3e addendum (2026-12-07, after the predictions; not a prediction)
 
 **Three locks: not built.** An option instead: grade the loop only on the (abstract state,
