@@ -639,6 +639,31 @@ Predictions.
 4. *Curves.* With all three on the fitted schedule, the loop's last round ends at the
    hand-written D-FOCI's level (median 1.0), and the full ground state stays below 0.5.
 
+### 3d results (20 runs, no failure; `round_learner/fitted_rounds.csv`, script `scripts/dynabs_exp1_round_learner.py`)
+
+Runs made at commits 4ec2eec and 2123a56 (the second only adds tie rules that are off
+by default). In all 20 runs the final DBN is the same as 1g's with domain-schedule
+rounds, with 0 missing and 0 wrong edges.
+
+| setting | rounds (1g, domain rounds) | last round's success | final training, fitted | final training, domain | environment steps: logged rounds + counting runs |
+|---|---|---|---|---|---|
+| Taxi 2 p. | 3 in 8 runs, 2 in 2 (2 in all) | 1.0 in 10 of 10 | 1.0 in 9, 0.95 in 1 | median 0.90 | 600,000 in 8 runs, 400,000 in 2 |
+| Taxi 3 p. | 3 in 10 (3 in 1, 2 in 9) | 1.0 in 10 of 10 | 1.0 in 10 | median 0.775 | 600,000 in 10 runs |
+
+- **The last round's learner is as good as the fitted final training** (equal in 19 of
+  20 runs; in the other the last round has 1.0 and the final training 0.95). With fitted
+  rounds the separate final training adds nothing; total samples are rounds x 100,000
+  logged steps plus as many again for the counting runs.
+- **One more round.** Round 0 makes fewer edge changes than 1g's (6 to 10 against 9 to
+  13, in 18 of 20 runs), so 18 runs need a third round; it finds what round 0 missed.
+- Curves: `figs/round_learner_curves_fitted` (all three fitted) and
+  `figs/round_learner_curves` (all three on the domain's schedule).
+
+Predictions (3d): 1 holds (fewer round-0 changes in 8 of 10 runs with 2 passengers and
+10 of 10 with 3). 2 holds (median 3 rounds; 0 missing edges in 20 of 20). 3 holds (1.0 in
+every run; equal to the fitted final training in 9 of 10 and 10 of 10). 4 holds (loop
+median 1.0 at the end; full ground state median at most 0.025).
+
 ## 3g. Replay of the update on prefixes of the round-0 logs (no training, no LLM call)
 
 Taxi with 2 and 3 passengers, 1b, 1d and 1g, seeds 3000 to 3009 (the 100,000-step runs).

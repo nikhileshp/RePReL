@@ -27,6 +27,7 @@ Writes ``<out>/round_learner/summary.md``, ``<out>/round_learner/runs.json`` and
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import statistics
 import sys
@@ -169,6 +170,7 @@ def curves_figure(out: Path, figs: Path, curves: tuple[str, str, str, str]) -> l
     references, loop_runs, words, name = curves
     plt.rcParams.update({"font.size": 18})
     fig, ax = plt.subplots(figsize=(16, 9), dpi=100)
+    loop_end = 0.0
     for p in CURVE_PASSENGERS:
         for cond, (_, colour) in CONDITIONS.items():
             if cond == "loop":
@@ -179,13 +181,21 @@ def curves_figure(out: Path, figs: Path, curves: tuple[str, str, str, str]) -> l
                 curves_found = [[(e["steps"], e["success"]) for e in load(f)["evaluations"]]
                                 for f in files]  # fmt: skip
             x, med, lo, hi = _band(curves_found)
+            if cond == "loop":
+                loop_end = max(loop_end, float(x[-1]))
             ax.plot(x, med, STYLE[p], color=colour, linewidth=3, marker="o" if cond != "loop"
                     else None, markersize=8,
                     label=NAMES[cond] if p == CURVE_PASSENGERS[0] else None)  # fmt: skip
             ax.fill_between(x, lo, hi, color=colour, alpha=0.12, linewidth=0)
-    ax.axvline(100_000, color=GREY, linestyle=":", linewidth=2)
-    ax.text(102_000, 1.0, "round 1 starts", color="#555555", fontsize=18, va="top")
-    ax.set_xlabel("environment steps (loop: summed over rounds)")
+    # A dotted line where each later round of the loop starts (rounds of 100,000 steps).
+    # (A round's last evaluation lies a little past its 100,000 steps: no line there.)
+    for k in range(1, round(loop_end / 100_000)):
+        ax.axvline(k * 100_000, color=GREY, linestyle=":", linewidth=2)
+        ax.text(k * 100_000 + 2_000, 0.9, f"round {k} starts", color="#555555", fontsize=18,
+                va="center")  # fmt: skip
+    ax.set_xlabel("environment steps (loop: summed over rounds)" if "domain" in words else
+                  "environment steps (loop: summed over logged rounds; the counting runs, "
+                  "as many again, not shown)")  # fmt: skip
     ax.set_ylabel("success (20 evaluation episodes)")
     ax.set_ylim(-0.03, 1.03)
     ax.xaxis.set_major_formatter(lambda v, _: f"{v / 1000:.0f}k")
@@ -203,6 +213,33 @@ def curves_figure(out: Path, figs: Path, curves: tuple[str, str, str, str]) -> l
     return paths
 
 
+def fitted_round_rows(out: Path) -> list[dict[str, Any]]:
+    """Per run of 1g with fitted rounds (section 3d): rounds, the last round's success and
+    the final trainings'; the 1g run of the same seed (domain-schedule rounds) beside it."""
+    rows = []
+    for p in CURVE_PASSENGERS:
+        for seed in SEEDS:
+            name = f"1g_taxi_p{p}_{seed}"
+            fitted = load(out / FITTED_CURVES[1] / f"{name}.json")
+            plain = load(out / "runs" / f"{name}.json")
+            rows.append({
+                "passengers": p, "seed": seed, "git_hash": fitted["git_hash"],
+                "rounds": len(fitted["rounds"]), "rounds_domain_1g": len(plain["rounds"]),
+                "same_final_dbn_as_1g": fitted["final"] == plain["final"],
+                "last_round_success": fitted["rounds"][-1]["evaluations"][-1]["success"],
+                "final_fitted_success": fitted["final_training"]["final_success"],
+                "final_domain_success": fitted["final_training_domain_schedule"]["final_success"],
+                "logged_round_steps": sum(r["steps"] for r in fitted["rounds"]),
+                "counting_run_steps": settings_steps(fitted) * len(fitted["rounds"]),
+            })  # fmt: skip
+    return rows
+
+
+def settings_steps(record: dict[str, Any]) -> int:
+    """Steps of one round's learner (its counting run has as many)."""
+    return int(record["settings"]["steps_per_round"])
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, default=Path("results/dynabs/exp1"))
@@ -217,6 +254,13 @@ def main(argv: list[str] | None = None) -> int:
         curves_figure(args.out, args.out / "figs", DOMAIN_CURVES)
         if (args.out / FITTED_CURVES[1]).exists():
             curves_figure(args.out, args.out / "figs", FITTED_CURVES)
+            fitted_rows = fitted_round_rows(args.out)
+            path = folder / "fitted_rounds.csv"
+            with path.open("w", newline="") as handle:
+                writer = csv.DictWriter(handle, fieldnames=list(fitted_rows[0]))
+                writer.writeheader()
+                writer.writerows(fitted_rows)
+            note(f"wrote {path}")
     return 0
 
 
