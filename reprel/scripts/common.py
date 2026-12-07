@@ -41,6 +41,10 @@ def build_planner(cfg: RunConfig) -> Planner:
         from reprel.domains.office.planning import make_office_planner
 
         return make_office_planner(terminal_reward=cfg.agent.terminal_reward)
+    if cfg.domain.name == "boxworld":
+        from reprel.domains.boxworld.planning import make_boxworld_planner
+
+        return make_boxworld_planner(terminal_reward=cfg.agent.terminal_reward)
     raise ValueError(f"no planner registered for domain {cfg.domain.name!r}")
 
 
@@ -82,7 +86,9 @@ def build_runner(
         ), pool
     planner = planner or build_planner(cfg)
     if cfg.condition == "reprel_none":
-        none_params = {k: v for k, v in cfg.abstraction.params.items() if k == "include_binding"}
+        none_params = {
+            k: v for k, v in cfg.abstraction.params.items() if k in ("include_binding", "exclude")
+        }
         abstraction = make_abstraction("none", **none_params)
     else:
         params = {"spec": cfg.domain.name, **cfg.abstraction.params}

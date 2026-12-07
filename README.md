@@ -12,7 +12,7 @@ Status: under construction. See `plan/` for the design specification and milesto
 ```
 reprel/
   core/         atoms, immutable relational State, Domain interface + registry
-  domains/      one folder per domain (taxi/, office/): dynamics, layout, HTN model; Box World to follow
+  domains/      one folder per domain (taxi/, office/, boxworld/): dynamics, layout, HTN model
   planning/     OperatorSpec / OperatorInstance, Planner interface, GTPyhop HTN wrapper
   abstraction/  Abstraction interface + registry: `none` (full state) and `dfoci` (D-FOCI induced)
   dfoci/        hand-written D-FOCI statements per domain (YAML), e.g. taxi.yaml
