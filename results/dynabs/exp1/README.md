@@ -11,16 +11,21 @@ were written first; the results are added below them.
 
 Sections 1 and 2 were written before the runs with older words and are kept as written:
 "answer key" there is the simulator check, a "group" is an abstract-state-action pair, a
-"conflict" is a ground state mismatch, "in scope" means Skolem-constant variables,
-"unfixable in scope" is "needs an other-object variable", an "open (tie)" pair is
+"conflict" is a ground state mismatch, "in scope" means Skolem-constant predicates,
+"unfixable in scope" is "needs an other-object predicate", an "open (tie)" pair is
 "undecided (non-singleton conflict set)", an "open (hidden)" pair is "undecided (mixed conflict set)", a "proven
 pair" is a singleton conflict set and a "tie" is a non-singleton conflict set.
 
 Renamed on 2026-12-07 (sections written before their runs keep the old names): one-suspect
 mismatch = singleton conflict set; several-suspects mismatch (tie) = non-singleton conflict
 set; mixed mismatch = mixed conflict set; other-object mismatch = missing-predicate
-conflict; "ending" = termination.
+conflict; "ending" = termination; "variable" (a lifted DBN node such as at(P,Location)) =
+predicate, and one grounding of it (at(p1,(5,6))) = ground atom; "log" (the learner's
+recorded rows) = trajectories. "Variable" now means only a logical variable (P, X).
 
+- **predicate**: a lifted DBN node, e.g. at(P,Location); **ground atom**: one grounding of
+  it, e.g. at(p1,(5,6)).
+- **trajectories**: the rows (ground state, action, result) the learner recorded in a round.
 - **ground state**: the full state (all ground atoms).
 - **abstract-state-action pair**: an abstract state x together with one action a.
 - **result of a in s**: (reward, termination, abstract next state).
@@ -30,28 +35,28 @@ conflict; "ending" = termination.
   the simulator. It is never used in a decision.
 - **violating pair**: an abstract-state-action pair for which the simulator check finds a
   ground state mismatch among all reachable ground states.
-- **detected pair**: an abstract-state-action pair for which the learner's log contains a
+- **detected pair**: an abstract-state-action pair for which the learner's trajectories contain a
   ground state mismatch. Detected pairs are a subset of the violating pairs.
 - **reach**: detected pairs / violating pairs. **Visited**: share of violating pairs whose
-  abstract state and action appear in the log at all.
-- **Skolem-constant variable**: a variable whose arguments are the operator's Skolem
+  abstract state and action appear in the trajectories at all.
+- **Skolem-constant predicate**: a predicate whose arguments are the operator's Skolem
   constants or fixed objects (at(P,L), at(taxi,L) for pickup(P)).
-- **other-object variable**: a variable about any other object (at(Q,L)).
-- Kinds of ground state mismatch. D_in: the Skolem-constant variables that differ between
-  s1 and s2; D_out: the other-object variables that differ.
-  - **singleton conflict set**: D_out empty, one variable in D_in. That variable is needed.
+- **other-object predicate**: a predicate about any other object (at(Q,L)).
+- Kinds of ground state mismatch. D_in: the Skolem-constant predicates that differ between
+  s1 and s2; D_out: the other-object ground atoms that differ.
+  - **singleton conflict set**: D_out empty, one predicate in D_in. That predicate is needed.
   - **non-singleton conflict set**: D_out empty, two or more in D_in. At least one is needed.
   - **mixed conflict set**: both non-empty. No conclusion.
-  - **missing-predicate conflict**: D_in empty. No Skolem-constant variable can fix the pair.
-- Status of an abstract-state-action pair at the end: **fixed** (the added variables
+  - **missing-predicate conflict**: D_in empty. No Skolem-constant predicate can fix the pair.
+- Status of an abstract-state-action pair at the end: **fixed** (the added predicates
   separate every mismatch), **undecided (non-singleton conflict set)**, **undecided (mixed conflict set)**,
-  **needs an other-object variable**.
-- **G**: the distinct (ground state, action) of the shared log of a round, per operator.
+  **needs an other-object predicate**.
+- **G**: the distinct (ground state, action) of the shared trajectories of a round, per operator.
   The same G is the denominator for every candidate.
 - **abstraction share**: the share of G that lies in an unresolved abstract-state-action
   pair of the candidate: one that holds a non-singleton conflict set, a mixed conflict set or a missing-predicate conflict
-  (the kept variables do not separate it). Lower is better.
-- **DBN share**: per kept target (each kept variable's next value, the reward, termination)
+  (the kept predicates do not separate it). Lower is better.
+- **DBN share**: per kept target (each kept predicate's next value, the reward, termination)
   G is grouped by (the values of the target's parents in the candidate, action); a group is
   open if it holds a non-singleton conflict set, a mixed conflict set or a missing-predicate
   conflict on that target. The
@@ -274,7 +279,7 @@ none was stopped. 1b, 1c and 1d (Llama 3.3 70B) and 1g are in section 3.5.
 
 ### 3.1 Condition 1a (the file's DBN as the start)
 
-| setting, operator | edges added (all correct) | violating pairs | detected pairs | reach | visited | pairs found to need an other-object variable are exactly the violating pairs |
+| setting, operator | edges added (all correct) | violating pairs | detected pairs | reach | visited | pairs found to need an other-object predicate are exactly the violating pairs |
 |---|---|---|---|---|---|---|
 | Taxi 1 passenger, both | 0 | 0 | 0 | - | - | 10 of 10 |
 | Taxi 2 passengers, `pickup` | 0 | 12 | 9 / 10.5 / 12 | 0.75 / 0.875 / 1 | 1 / 1 / 1 | 1 of 10 |
@@ -284,17 +289,17 @@ none was stopped. 1b, 1c and 1d (Llama 3.3 70B) and 1g are in section 3.5.
 | Grabber, `put` | 40 | 0 | 0 | - | - | 10 of 10 |
 
 Numbers a / b / c are the smallest, the median and the largest over the 10 seeds. Every
-detected pair was given the status "needs an other-object variable", except one pair in one
+detected pair was given the status "needs an other-object predicate", except one pair in one
 2-passenger run that stayed "undecided (mixed conflict set)"; that pair is one of the 12 violating pairs.
 No run marked a pair that the simulator check does not list. So where the loop missed a
-violating pair, the log held no ground state mismatch for it: every violating pair was
+violating pair, the trajectories held no ground state mismatch for it: every violating pair was
 visited, but with one result only.
 
 Example (Taxi, 2 passengers, seed 3000, `pickup` for p1). Abstract state: taxi at cell
 (7,5), p1 at cell (0,0). Action: `pickup`. Ground state 1: p2 is also at (7,5); the action
 picks up p2, the reward is -11.1 and the subtask fails. Ground state 2: p2 is at (0,7);
 nothing is picked up, the reward is -0.1 and the subtask goes on. The two ground states
-agree on every Skolem-constant variable of `pickup(p1)` (also on the destination of p1), so
+agree on every Skolem-constant predicate of `pickup(p1)` (also on the destination of p1), so
 this is an missing-predicate conflict: the pair needs to know where p2 is.
 
 Example (Grabber, seed 3000, `get`). Abstract state: the hand at x1, the item at x4, not
@@ -305,7 +310,7 @@ item i2 lies at x1 under the hand; the grab takes i2, reward -11, the subtask fa
 Example of a repair (Switches, seed 3000, `turn_on`). The start keeps only on(S). Abstract
 state: S is off. Action: flip S. For switch s1, which is not locked, the flip turns it on
 (reward 9, the subtask ends). For s3, which is locked, nothing happens (reward -1). The loop
-counted 111 singleton conflict sets naming locked(S) in that log and added it for the reward,
+counted 111 singleton conflict sets naming locked(S) in those trajectories and added it for the reward,
 termination and the next value of on(S). Not verified: the two full ground states of one of
 those 111 were not printed (the stored examples keep one ground state per coded row).
 
@@ -323,22 +328,22 @@ Notes on 1a:
   switches while the actions name the ground switch.
 - 3 passengers: the full simulator check fits (18 minutes, 2.8 GB, 1,686,960 entries for
   `pickup` and 871,200 for `drop`). `pickup` has 12 violating pairs of 1,320 (5.455% of
-  ground states; 36 of 3,960 with every Skolem-constant variable kept), `drop` has none.
+  ground states; 36 of 3,960 with every Skolem-constant predicate kept), `drop` has none.
   The 12 pairs are the same as in the stored check of the earlier experiment
   (`results/data_driven/e1/truth/truth.json`), which was used first and is kept as
   `keys_stored/taxi_p3_partial_from_stored.json`.
 
-### 3.2 The simulator check with every Skolem-constant variable kept
+### 3.2 The simulator check with every Skolem-constant predicate kept
 
 | setting, operator | abstract-state-action pairs | violating pairs | share of ground states in a violating pair |
 |---|---|---|---|
-| Taxi 2 passengers, `pickup`, every Skolem-constant variable | 3,960 | 36 | 5.455% |
+| Taxi 2 passengers, `pickup`, every Skolem-constant predicate | 3,960 | 36 | 5.455% |
 | Taxi 2 passengers, `pickup`, the loop's kept set | 1,320 | 12 | 5.455% |
-| Grabber, `get`, every Skolem-constant variable | 80 | 16 | 80% |
+| Grabber, `get`, every Skolem-constant predicate | 80 | 16 | 80% |
 | Grabber, `get`, the loop's kept set | 80 | 16 | 80% |
 
-Keeping every Skolem-constant variable does not remove one violating ground state: the
-share is the same as with the loop's kept set. In the Grabber example above no variable
+Keeping every Skolem-constant predicate does not remove one violating ground state: the
+share is the same as with the loop's kept set. In the Grabber example above no predicate
 about the hand or the wanted item tells the two ground states apart; only the place of the
 other item does.
 
@@ -346,12 +351,12 @@ other item does.
 
 | target of the edge taken away | edges | runs | restored | exposed in round 0 by a singleton conflict set | by non-singleton conflict sets only | never exposed |
 |---|---|---|---|---|---|---|
-| compared (a kept variable, the reward or termination) | 15 | 75 | 75 | 75 | 0 | 0 |
-| not compared (the next value of a variable that is not kept) | 6 | 30 | 0 | 0 | 0 | 30 |
+| compared (a kept predicate, the reward or termination) | 15 | 75 | 75 | 75 | 0 | 0 |
+| not compared (the next value of a predicate that is not kept) | 6 | 30 | 0 | 0 | 0 | 30 |
 
 Every restored edge came back in round 0, and no other edge was added in any run. The six
 edges that were never restored go into in(P,taxi) for `pickup` (2 edges) and into at(P,L)
-and delivered(P) for `drop` (4 edges). Those variables are not kept by the operator's
+and delivered(P) for `drop` (4 edges). Those predicates are not kept by the operator's
 abstraction, so their next value is never a target and no mismatch can name the edge.
 
 Example. `pickup`, edge at(taxi,L) -> at(P,L) taken away: restored in 5 of 5 runs, because
@@ -368,7 +373,7 @@ Two checks asked for:
   the kept set.
 
 All 75 restorations came from the check of a target's own parents (a singleton conflict set
-on a variable that is already kept), none from a mismatch that adds a new kept variable.
+on a predicate that is already kept), none from a mismatch that adds a new kept predicate.
 The stored record holds the report after the repair, so "singleton conflict set" is read off the
 change itself; later runs also store the report from before the repair.
 
@@ -399,8 +404,8 @@ includes Switches seeds 3002, 3005, 3008, whose generation has 2 distinct DBNs.
 | Taxi 2 p. | 1b / 1c / 1d / 1g | 96 / 96 / 100 / 130 | 0 | - / - / 20 / - | 0 | 69 / 69 / 46 / 0 | 0 | 2 | 0.8 / 0.9 / 1 |
 | Taxi 3 p. | 1b / 1c / 1d / 1g | 96 / 98 / 100 / 130 | 0 / 1 / 0 / 0 | - / - / 20 / - | 0 | 69 / 69 / 46 / 0 | 0 | 2-3 | 0.55 / 0.775 / 1 |
 
-"Missing at end" counts only edges between DBN variables (Skolem-constant variables): a
-missing other-object variable is not a DBN node and is not counted (section 7).
+"Missing at end" counts only edges between DBN predicates (Skolem-constant predicates): a
+missing other-object predicate is not a DBN node and is not counted (section 7).
 
 **Taxi success: the exploration schedule, not the abstraction.** Success counts an
 episode only when every passenger is delivered. The final training's exploration decays
@@ -420,7 +425,7 @@ the stored schedule and once, as a separate condition, with exploration reaching
 The stored 0.90 and 0.775 measure the exploration schedule, not the abstraction.
 
 - **Success is the same in all four conditions, seed by seed** (50 of 50 per pair of
-  conditions). The kept sets differ only by variables that never change the learner's key
+  conditions). The kept sets differ only by predicates that never change the learner's key
   (`in(P,taxi)` in `pickup`, `on(S)`, `held/stored` in `put`), so the final training is
   the same; the learning curves of the final training are identical.
 - **1d against 1b.** No removed edge is needed (0 of 121 removals). 1d removes some of the
@@ -429,8 +434,8 @@ The stored 0.90 and 0.775 measure the exploration schedule, not the abstraction.
   more rounds than 1b.
 - **Round 0 is the one place the start could matter.** Taxi: success 0 in round 0 in every
   condition. Round 0 trains on each operator's first candidate, and none of Llama's first
-  candidates has an edge from a variable into the reward or termination, so their kept set
-  is empty, as 1g's: round 0's logs of 1b and 1g are the same (`coverage_1b.md`,
+  candidates has an edge from a predicate into the reward or termination, so their kept set
+  is empty, as 1g's: round 0's trajectories of 1b and 1g are the same (`coverage_1b.md`,
   `../../coverage_1g.md`). Grabber: 0 in round 0 in every condition. Switches: 1b and 1d
   are at the ceiling in round 0 (mean 0.33 to 0.35), 1g is not (0.17 to 0.28; 5 of 10
   runs at 0); one more round removes the difference.
@@ -446,14 +451,14 @@ The stored 0.90 and 0.775 measure the exploration schedule, not the abstraction.
   is recorded as `replace` with basis `tie_data` (`decide`, inner `add`, lines 199-210):
   that is the written rule that drops a pick. `confirm_picks` (lines 338-370, called by
   `loop.feed`) marks a pick `confirmed` when, without its edge, the rows name the picked
-  variable alone. No rule drops a pick that the data never tests: it stays in the DBN as
+  predicate alone. No rule drops a pick that the data never tests: it stays in the DBN as
   `unconfirmed`. In the one run, the reward pick ended `unconfirmed` and the termination pick
   `replaced`.
 
-**Taxi, 3 passengers, `pickup`: groups that need an other-object variable.** The same in
-1b, 1c, 1d and 1g (the final logs are the same, as the kept sets give the same keys): 12
+**Taxi, 3 passengers, `pickup`: groups that need an other-object predicate.** The same in
+1b, 1c, 1d and 1g (the final trajectories are the same, as the kept sets give the same keys): 12
 (abstract state, action) groups per run are "unfixable in scope" (every pair with two
-outcomes needs an other-object variable), 0 groups "open (hidden)" (mixed conflict sets only), 120 in
+outcomes needs an other-object predicate), 0 groups "open (hidden)" (mixed conflict sets only), 120 in
 the 10 runs. Pairs over the 10 runs: 2,047 missing-predicate conflicts, 4,099 mixed conflict sets, 0
 singleton, 0 non-singleton conflict sets. The simulator check's violating groups: 12 per run, all
 12 detected, and equal to the unfixable groups in 10 of 10 runs. 1g success on seeds 3000
@@ -483,14 +488,14 @@ DBN. Round 0, 1b, min / median / max over the 10 seeds:
 | Taxi 3 p. `pickup` | 100,000 | 100 | 51,136 | 3,141 | 13,938 | 44 | 43 / 2,208 / 75,344 |
 | Taxi 3 p. `drop` | 100,000 | 100 | 48,864 | 3,013 | 14,031 | 50 | 368 / 15,334 / 98,319 |
 
-The step is that of the later row of the earliest pair in the round's log that shows the
+The step is that of the later row of the earliest pair in the round's trajectories that shows the
 edge with a singleton conflict set: two rows with the same action and the same out-of-scope part that
 differ in the parent only, with different target values
 (`scripts/dynabs_dbn_story.py`, `pair_for`). Every edge added in 1b and 1g has such a pair,
 the edge-check additions included. (An earlier version of this table searched the model
 test's evidence under the DBN of the time and reported the edge-check additions as having
-no pair; that was wrong.) The stored step of an edge change is the end of the log, as
-decisions are made on the whole log. Single values are medians. Later rounds add no edge
+no pair; that was wrong.) The stored step of an edge change is the end of the trajectories, as
+decisions are made on all of them. Single values are medians. Later rounds add no edge
 except Taxi 3 p. seed 3000 (round 1, `pickup`: 2 edges, first pair with a singleton conflict set at step
 31,129). The latest first pair, 98,319 of 100,000 steps (Taxi 3 p. `drop`), is close to the
 budget.
@@ -638,14 +643,14 @@ and (b) tables follow in part 2.
   (2 missing, success 1.0).
 
 **Taxi 3 passengers at 10,000 steps: why edges stay missing.** The question was whether the
-logs held the edges' singleton conflict sets at all.
-- **No log held one.** In the 8 runs that still miss edges, no edge's singleton conflict set
-  appeared in any round's log. The missing edges are `at(P,Location)` -> reward /
+trajectories held the edges' singleton conflict sets at all.
+- **No trajectories held one.** In the 8 runs that still miss edges, no edge's singleton conflict set
+  appeared in any round's trajectories. The missing edges are `at(P,Location)` -> reward /
   termination / `in(P,taxi)` of `pickup`, and `dest(P,Location)` -> reward / termination
   of `drop`.
-- **The operators do complete.** Every round's log holds 7 to 19 completed `pickup`s, and
+- **The operators do complete.** Every round's trajectories hold 7 to 19 completed `pickup`s, and
   0 to 15 completed `drop`s.
-- **No completion is matched** by a row equal in every other in-scope variable with a
+- **No completion is matched** by a row equal in every other in-scope predicate with a
   different value of `at(P,Location)` (or `dest`).
 - **Later rounds mostly revisit the same states.** Round 0 brings 900 to 1,800 new (ground
   state, action) pairs per operator. The last round brings 19 to 729, and once 0.
@@ -695,7 +700,7 @@ Runs made at commits 4ec2eec and 2123a56 (the second only adds tie rules that ar
 by default). In all 20 runs the final DBN is the same as 1g's with domain-schedule
 rounds, with 0 missing and 0 wrong edges.
 
-| setting | rounds (1g, domain rounds) | last round's success | final training, fitted | final training, domain | environment steps: logged rounds + counting runs |
+| setting | rounds (1g, domain rounds) | last round's success | final training, fitted | final training, domain | environment steps: recorded rounds + counting runs |
 |---|---|---|---|---|---|
 | Taxi 2 p. | 3 in 8 runs, 2 in 2 (2 in all) | 1.0 in 10 of 10 | 1.0 in 9, 0.95 in 1 | median 0.90 | 600,000 in 8 runs, 400,000 in 2 |
 | Taxi 3 p. | 3 in 10 (3 in 1, 2 in 9) | 1.0 in 10 of 10 | 1.0 in 10 | median 0.775 | 600,000 in 10 runs |
@@ -703,7 +708,7 @@ rounds, with 0 missing and 0 wrong edges.
 - **The last round's learner is as good as the fitted final training** (equal in 19 of
   20 runs; in the other the last round has 1.0 and the final training 0.95). With fitted
   rounds the separate final training adds nothing; total samples are rounds x 100,000
-  logged steps plus as many again for the counting runs.
+  recorded steps plus as many again for the counting runs.
 - **One more round.** Round 0 makes fewer edge changes than 1g's (6 to 10 against 9 to
   13, in 18 of 20 runs), so 18 runs need a third round; it finds what round 0 missed.
 - Curves: `figs/round_learner_curves_fitted` (all three fitted) and
@@ -815,7 +820,7 @@ not a 1g result.
 ### 3e addendum (2026-12-07, after the predictions; not a prediction)
 
 **Three locks: not built.** An option instead: grade the loop only on the (abstract state,
-action) pairs its logs visited, not on every legal state.
+action) pairs its trajectories visited, not on every legal state.
 - *Size.* The Box World diagnostic round (two locks, 100,000 steps) visited:
   - 14,697 distinct ground states (9,156 for `pick_key`, 5,541 for `unlock`), 4% of the
     380,074 legal states;
@@ -827,11 +832,11 @@ action) pairs its logs visited, not on every legal state.
   evidence lies only in unvisited states cannot be graded missing: such a check grades the
   loop against what its data could show, not against the domain.
 
-## 3g. Replay of the update on prefixes of the round-0 logs (no training, no LLM call)
+## 3g. Replay of the update on prefixes of the round-0 trajectories (no training, no LLM call)
 
 Taxi with 2 and 3 passengers, 1b, 1d and 1g, seeds 3000 to 3009 (the 100,000-step runs).
-The in-scope rows of each run's stored round-0 log with step < N (N = 0, 1k, 2k, 5k, 10k,
-25k, 50k, 100k) are fed to the loop's `feed` as the loop feeds a whole log: every starting
+The in-scope rows of each run's stored round-0 trajectories with step < N (N = 0, 1k, 2k, 5k, 10k,
+25k, 50k, 100k) are fed to the loop's `feed` as the loop feeds whole trajectories: every starting
 candidate, decisions repeated until nothing changes, 1d's removal inside those
 decisions, the candidates then ranked as in the loop (at N = 0, candidate 0, the one round
 0 trains). The best candidate is graded against the simulator check. At N = 100,000 the
@@ -839,8 +844,8 @@ replay gives the stored round-0 DBNs and best candidates in all 60 runs (the scr
 stops otherwise). Script `scripts/dynabs_exp1_replay_prefix.py`; tables
 `replay_prefix/summary.md`, `summary.csv`, `runs.csv`; figure `figs/replay_prefix`.
 
-"Needed" counts the 13 needed edges into reward, termination or a variable the check's DBN
-keeps (summed over pickup and drop). The check marks 9 more as needed, into variables
+"Needed" counts the 13 needed edges into reward, termination or a predicate the check's DBN
+keeps (summed over pickup and drop). The check marks 9 more as needed, into predicates
 that are not kept; the loop never compares those targets, so no rule adds them. They are
 in the CSV (`needed_all`, `present_all`) and left out of the share, which would otherwise
 cap 1g at 0.59 and credit the LLM starts for edges that do not shape the abstraction.
@@ -850,7 +855,7 @@ Two "missing" columns, on different edge sets (`runs.csv`, `summary.csv`):
 - **missing among the 13** (`missing_among_needed`): the 13 needed edges above that the
   DBN lacks, so share = 1 - missing / 13 (the same set as the share);
 - **missing compared** (`missing_compared`): needed edges into reward, termination or a
-  variable the replayed DBN itself keeps, that it lacks. This is the loop's own reading
+  predicate the replayed DBN itself keeps, that it lacks. This is the loop's own reading
   (as in `dynabs_exp1_edges.py`); its set grows with the DBN's kept set. The empty DBN at
   N = 0 keeps nothing, so only the 8 needed edges into reward and termination count.
 
@@ -872,7 +877,7 @@ Means over 10 seeds; min-max in `summary.md`.
 - Missing compared is the same in 1b, 1d and 1g within 0.2 on average at every N: the LLM
   starts hold needed edges, but none into a target the rule compares at that point
   (their kept set is empty, section 3.5), so they do not change what the rule still has
-  to find in this log. Among the 13, the LLM starts are ahead by 2 to 3.4 edges up to
+  to find in these trajectories. Among the 13, the LLM starts are ahead by 2 to 3.4 edges up to
   10,000 steps and level by 100,000.
 - Spurious edges: the LLM starts bring 7; 1d's removal takes 1b's 6.9 down to 4.6 to 4.8
   at 100,000. Spurious edges that change the kept set at 100,000: 1b 0.3 per run, 1d none.
@@ -889,14 +894,14 @@ Means over 10 seeds; min-max in `summary.md`.
   same 25 in 1c, and in 0 of 50 for 1d and for 1g. They are 3 edges, all from the LLM
   start: Switches `turn_on` on(S) -> termination (adds on(S)); Grabber `put` held(X) ->
   reward and stored(X) -> termination (add held(X), stored(X)); Taxi `pickup` in(P,taxi)
-  -> at(P,Location) (adds in(P,taxi)). Each added variable is constant in the operator's
+  -> at(P,Location) (adds in(P,taxi)). Each added predicate is constant in the operator's
   scope by the check, so none changes the learner's key in any run (0 of 50). None of the
-  added variables is kept by the check's own DBN. The CSV grades every not-needed edge as
-  `never_kept` (adds no variable to the kept set), `kept_constant_under_precondition` or
+  added predicates is kept by the check's own DBN. The CSV grades every not-needed edge as
+  `never_kept` (adds no predicate to the kept set), `kept_constant_under_precondition` or
   `changes_q_table_key`; over the 50 1b runs: 303 edges, 272 / 31 / 0 (1c the same;
   1d 190 edges, all never kept; 1g none).
 
-This measures how much data the decision rule needs on a log collected by one learner;
+This measures how much data the decision rule needs on trajectories collected by one learner;
 it is not a smaller budget (that is the sweep, section 3b).
 
 ## 3h. Step-based schedule in every round: settings and predictions, written before the runs
@@ -960,10 +965,10 @@ later commits the runs record. Mean (min-max) over 10 seeds:
 
 ## 4. Predictions
 
-1. *1 passenger: no pair needs an other-object variable and none is undecided.* **Passed**
+1. *1 passenger: no pair needs an other-object predicate and none is undecided.* **Passed**
    (10 of 10 runs).
 2. *2 and 3 passengers: the pairs where another passenger matters need an other-object
-   variable, they equal the violating pairs, and no edge is added for them.* "No edge
+   predicate, they equal the violating pairs, and no edge is added for them.* "No edge
    added": **passed** (0 edges in 20 runs). "Equal": **failed for 2 passengers** (equal in
    1 of 10 runs; in the others a subset, 0 to 3 violating pairs not detected, none wrong),
    **passed for 3 passengers** (10 of 10 runs, full simulator check).
@@ -989,13 +994,13 @@ and prediction 7 was not tested.
    miss at least one needed edge and have at least one spurious edge (`starts.md`).
 3. *1b: 0 wrong edges, needed edges present where exposed, spurious edges of the start
    stay.* **Passed**: 0 wrong edges in 50 runs; 0 needed edges missing at the end (between
-   DBN variables, section 7); every spurious edge of the start is still there at the end
+   DBN predicates, section 7); every spurious edge of the start is still there at the end
    (Grabber 76, Switches 20, Taxi 69 per setting; spurious at the end = spurious left from
    the start).
-4. *Pairs that need an other-object variable equal the violating pairs wherever reach is
+4. *Pairs that need an other-object predicate equal the violating pairs wherever reach is
    1.* **Failed in one run of 11**: with 3 passengers reach is 1 in 10 of 10 runs and the
    two are equal in all 10; with 2 passengers reach is 1 in one run (seed 3008), where 11
-   of the 12 violating groups need an other-object variable and 1 has mixed conflict sets only. The same
+   of the 12 violating groups need an other-object predicate and 1 has mixed conflict sets only. The same
    in 1b, 1c and 1d (and 1g).
 5. *1c settles ties in fewer rounds than 1b, with no more wrong edges.* **Failed**. One
    tie in 50 runs. Rounds: 3 in 1c and 3 in 1b. Wrong edges: 1c added one (Llama's pick
@@ -1009,10 +1014,10 @@ and prediction 7 was not tested.
 ## 5. Proven vs measured
 
 Proven (follows from the rule, deterministic domains): a detected pair is a violating
-pair; a singleton conflict set names a variable the result depends on; an other-object
-mismatch cannot be fixed by any Skolem-constant variable.
+pair; a singleton conflict set names a predicate the result depends on; a missing-predicate
+conflict cannot be fixed by any Skolem-constant predicate.
 
-Measured (these runs only): reach, visited, how many violating pairs a 100,000-step log
+Measured (these runs only): reach, visited, how many violating pairs 100,000 steps of trajectories
 detects, that every detected pair got the right status, the restoration counts of 1e, and
 all success and return numbers.
 
@@ -1042,7 +1047,7 @@ reason for Switches' zero success was found: the learner's actions, section 1.0.
 
 One GIF per run of 1b, 1c, 1d and 1g shows how the run's final DBN was built, replayed
 from the stored rows (no new run, no LLM call): per operator and round, one frame per
-change with the DBN before and after it and an example pair from the log, then the
+change with the DBN before and after it and an example pair from the trajectories, then the
 end-of-round scores and the final DBN against the simulator check. Only two samples are
 committed, `figs/dbn_gifs/1b_taxi_p2_3000.gif` and `figs/dbn_gifs/1c_taxi_p3_3000.gif`
 (with their frames); the folder is otherwise in `.gitignore` (643 MB for all 200).
@@ -1076,13 +1081,13 @@ on one core; `figs/dbn_gifs/jobs.txt` lists the 200 runs for running them in par
   With 20 to 200 evaluation episodes,
   differences of one or two episodes (0.05 at 20 episodes) are noise.
 - **1c rests on one tie.** 49 of the 50 runs met no non-singleton conflict set, so 1c ran as 1b.
-- **What "missing" leaves out.** "Missing" counts needed edges between DBN variables into
-  the reward, termination or a kept variable. It does not count a missing other-object
-  variable (not a node of the DBN; the simulator check cannot name one), edges into
-  variables that are not compared, or edges from `action`.
+- **What "missing" leaves out.** "Missing" counts needed edges between DBN predicates into
+  the reward, termination or a kept predicate. It does not count a missing other-object
+  predicate (not a node of the DBN; the simulator check cannot name one), edges into
+  predicates that are not compared, or edges from `action`.
 - **Edges added by the edge check** (basis `edge_check_missing`) come from the check of
   each target against its own parents, not from the model test; each also has a
-  pair with a singleton conflict set in the round's log (coverage table).
+  pair with a singleton conflict set in the round's trajectories (coverage table).
 - **1g's starting DBN lists other-object nodes.** 1g starts from `make_dbn` over the
   operator's full node set, which lists nodes about other objects (`held(Q)`,
   `at(Q,Location)`), with no edges; the LLM conditions use the node set without them. No
