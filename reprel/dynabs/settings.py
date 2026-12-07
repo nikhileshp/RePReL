@@ -23,7 +23,7 @@ SCORINGS = (SHARES, GROUPS)
 # Which candidate round 0 trains (see Settings.round0).
 ROUND0 = ("first", "largest_kept")
 # Exploration schedule of each round's learner (see Settings.round_schedule).
-ROUND_SCHEDULES = ("domain", "fitted")
+ROUND_SCHEDULES = ("domain", "fitted", "steps")
 
 
 @dataclass(frozen=True)
@@ -66,6 +66,8 @@ class Settings:
             ``"fitted"``: the round is first trained with the domain's schedule only to count
             its episodes (same seeds, nothing logged), then the logged learner is trained
             with the fitted schedule for that count (:mod:`reprel.dynabs.fitted`).
+            ``"steps"``: exploration falls linearly with the round's environment steps,
+            reaching 0.01 at 80% of ``steps_per_round``, then held; no counting run.
     """
 
     min_support: int = 2

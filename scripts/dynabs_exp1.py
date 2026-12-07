@@ -637,7 +637,7 @@ def main(argv: list[str] | None = None) -> int:
                         help="candidate trained in round 0 (default first)")
     parser.add_argument("--tie-break", choices=("wait", "llm", "persist2", "coarsest"),
                         default=None, help="tie rule in place of the condition's")
-    parser.add_argument("--round-schedule", choices=("domain", "fitted"), default=None,
+    parser.add_argument("--round-schedule", choices=("domain", "fitted", "steps"), default=None,
                         help="schedule of each round's learner (default domain)")
     parser.add_argument("--final-schedule", choices=FINAL_SCHEDULES, default="fitted",
                         help="schedule of the reported final training (default: fitted)")

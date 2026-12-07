@@ -267,3 +267,48 @@ def test_fitted_round_schedule_counts_episodes_then_trains_with_the_fitted_sched
                for r in result.rounds)  # fmt: skip
     with pytest.raises(ValueError, match="round_schedule"):
         Settings(round_schedule="other")
+
+
+def test_step_round_schedule_falls_with_steps_and_holds() -> None:
+    from reprel.agents.schedules import LinearSchedule
+    from reprel.dynabs.fitted import StepSchedule, StepScheduledRunner, step_schedule
+    from reprel.dynabs.model import ModelSet
+
+    steps = step_schedule(LinearSchedule(0.75, 0.01, 2000), 100_000)
+    assert steps == StepSchedule(0.75, 0.01, 80_000)
+    assert steps.value_at(0) == 0.75 and steps.value_at(40_000) == pytest.approx(0.38)
+    assert steps.value_at(80_000) == 0.01 and steps.value_at(99_999) == 0.01
+
+    class Fake:
+        def __init__(self) -> None:
+            self.seen: list[tuple[float, bool]] = []
+
+        def run_episode(self, rng: Any, epsilon: float, learn: bool, logger: Any = None) -> Any:
+            self.seen.append((epsilon, learn))
+            return type("R", (), {"env_steps": 1000})()
+
+    fake = Fake()
+    wrapped = StepScheduledRunner(fake, StepSchedule(0.75, 0.01, 2000))
+    wrapped.run_episode(None, 0.5, learn=True)
+    wrapped.run_episode(None, 0.0, learn=False)  # evaluation keeps the trainer's rate
+    wrapped.run_episode(None, 0.5, learn=True)
+    wrapped.run_episode(None, 0.5, learn=True)
+    assert [e for e, _ in fake.seen] == [0.75, 0.0, pytest.approx(0.38), 0.01]
+    assert wrapped.schedule.value(123) == 0.01
+    # In a run: every round records the step schedule and trains its full steps.
+    nodes = switches_nodes()
+    problem = dataclasses.replace(switches_problem(), schedule=LinearSchedule(0.75, 0.01, 2000))
+    settings = Settings(min_support=2, steps_per_round=3000, round_limit=2,
+                        round_schedule="steps")  # fmt: skip
+    result = run(problem, {"turn_on": [start_dbn(nodes, [ON])]}, settings, seed=5)
+    assert all(r.schedule == {"schedule": "steps", "start": 0.75, "end": 0.01,
+                              "until_step": 2400} for r in result.rounds)  # fmt: skip
+    assert all(r.steps >= 3000 for r in result.rounds)
+    # The default is untouched: the same run as before this option existed.
+    plain = run(problem, {"turn_on": [start_dbn(nodes, [ON])]},
+                dataclasses.replace(settings, round_schedule="domain"), seed=5)  # fmt: skip
+    again = run(problem, {"turn_on": [start_dbn(nodes, [ON])]},
+                Settings(min_support=2, steps_per_round=3000, round_limit=2), seed=5)  # fmt: skip
+    assert [r.steps for r in plain.rounds] == [r.steps for r in again.rounds]
+    assert plain.states == again.states
+    _ = ModelSet

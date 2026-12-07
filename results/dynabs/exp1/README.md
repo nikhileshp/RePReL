@@ -800,6 +800,38 @@ cap 1g at 0.59 and credit the LLM starts for edges that do not shape the abstrac
 This measures how much data the decision rule needs on a log collected by one learner;
 it is not a smaller budget (that is the sweep, section 3b).
 
+## 3h. Step-based schedule in every round: settings and predictions, written before the runs
+
+Taxi is deterministic. Condition **1g, step rounds** (`followups/step_rounds/`): as 1g with
+fitted rounds (section 3d), Taxi with 2 and 3 passengers, seeds 3000 to 3009, 100,000
+steps per round, except the schedule of each round's learner: exploration falls linearly
+with the round's environment steps from 0.75 to 0.01, reaching 0.01 at 80,000 steps (80%
+of the round), then holds (`--round-schedule steps`, `reprel/dynabs/fitted.py`). There is
+no counting run. The trainer and executor set one exploration rate per episode, so the
+rate is read from the round's step count at each episode's first step and held within
+the episode (at most one episode of lag, at most 1,000 steps). The final training is
+still run (domain, then fitted) for comparison only; it is not counted in the total.
+
+Reported per run: rounds, the last round's success (its last 20-episode evaluation),
+total environment steps (rounds x about 100,000), next to the fitted final training.
+
+Predictions.
+
+1. *Round 0 is the same as with fitted rounds.* In the fitted runs every round-0 episode
+   lasts exactly 1,000 steps (100 episodes in 100,000 steps: the empty abstraction never
+   finishes a task), so the step schedule gives episode k the rate 0.75 - 0.74 k/80,
+   the fitted one's. Round 0 makes the same edge changes as in section 3d in 20 of 20
+   runs.
+2. *Rounds.* The same number of rounds as with fitted rounds in at least 16 of 20 runs;
+   median 3.
+3. *Abstraction.* The final DBN is 1g's in 20 of 20 runs (0 missing, 0 wrong edges).
+4. *Last round.* Success at least 0.95 in at least 18 of 20 runs, and equal to the fitted
+   final training's in at least 16 of 20. In the last round episodes are short (about
+   120 to 170 steps), so the step schedule explores over more episodes than the fitted
+   one and reaches 0.01 later in steps; 20,000 steps at 0.01 are enough.
+5. *Total steps.* Rounds x about 100,000: median 300,000 (fitted rounds with counting
+   runs: 600,000; domain-schedule rounds 200,000 plus a 100,000-step final training).
+
 ## 4. Predictions
 
 1. *1 passenger: no pair needs an other-object variable and none is undecided.* **Passed**

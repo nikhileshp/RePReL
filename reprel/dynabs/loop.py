@@ -40,7 +40,7 @@ from .evaluate import (
     model_test,
     rank,
 )
-from .fitted import fitted_schedule
+from .fitted import StepScheduledRunner, fitted_schedule, step_schedule
 from .model import ModelSet, to_dict
 from .problem import Problem
 from .rows import CertHook, RoundHook, view_of
@@ -278,6 +278,10 @@ def round_problem(
     """
     if settings.round_schedule == "domain":
         return problem, {"schedule": "domain"}
+    if settings.round_schedule == "steps":
+        steps = step_schedule(problem.schedule, settings.steps_per_round)
+        return problem, {"schedule": "steps", "start": steps.start, "end": steps.end,
+                         "until_step": steps.until}  # fmt: skip
     executor, _, _ = learner(problem, abstraction(model))
     counted = train(
         executor, np.random.default_rng(list(seed)), total_steps=settings.steps_per_round,
@@ -302,14 +306,21 @@ def collect_with_sizes(
     # The hook also stores what a later certificate needs (ground id, return-to-go, ending).
     hook = CertHook(domain, lifters, problem.gamma)
     executor, pool, logger = learner(problem, abstraction(model), logger=hook)
+    runner: Any = executor
+    schedule = problem.schedule
+    if settings.round_schedule == "steps":
+        runner = StepScheduledRunner(
+            executor, step_schedule(problem.schedule, settings.steps_per_round)
+        )
+        schedule = runner.schedule
     history = train(
-        executor,
+        runner,
         np.random.default_rng(list(seed)),
         total_steps=settings.steps_per_round,
         eval_every=problem.eval_every,
         eval_episodes=problem.eval_episodes,
         eval_epsilon=problem.eval_epsilon,
-        schedule=problem.schedule,
+        schedule=schedule,
         eval_rng=np.random.default_rng([*seed, EVAL_OFFSET]),
         logger=logger,
     )
