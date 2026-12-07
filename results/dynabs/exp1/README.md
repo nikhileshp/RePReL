@@ -384,6 +384,23 @@ includes Switches seeds 3002, 3005, 3008, whose generation has 2 distinct DBNs.
 "Missing at end" counts only edges between DBN variables (Skolem-constant variables): a
 missing other-object variable is not a DBN node and is not counted (section 7).
 
+**Taxi success: the exploration schedule, not the abstraction.** Success counts an
+episode only when every passenger is delivered. The final training's exploration decays
+from 0.75 to 0.01 over 2,000 episodes, but its 100,000 steps hold about 700, 320 and 230
+episodes with 1, 2 and 3 passengers. The 30 Taxi 1b final trainings were recomputed
+(each equal to its record) and evaluated per subtask over 200 episodes per run, once with
+the stored schedule and once, as a separate condition, with exploration reaching 0.01 by
+80% of the run's own episodes ("fitted"). 1g is the same as 1b. Table:
+`llm/llama3.3-70b/subtasks/summary.md`; script `scripts/dynabs_exp1_subtasks.py`.
+
+| passengers | schedule | episode success (200 x 10 episodes) | pickup success per call | drop success per call | failed episodes (all timeouts) | final evaluation success, median |
+|---|---|---|---|---|---|---|
+| 1 | stored / fitted | 0.983 / 0.999 | 0.983 / 0.999 | 0.999 / 1.000 | 35 / 2 | 1.00 / 1.00 |
+| 2 | stored / fitted | 0.910 / 0.998 | 0.958 / 0.999 | 0.996 / 1.000 | 180 / 4 | 0.90 / 1.00 |
+| 3 | stored / fitted | 0.793 / 0.996 | 0.912 / 0.999 | 0.997 / 0.999 | 414 / 9 | 0.775 / 1.00 |
+
+The stored 0.90 and 0.775 measure the exploration schedule, not the abstraction.
+
 - **Success is the same in all four conditions, seed by seed** (50 of 50 per pair of
   conditions). The kept sets differ only by variables that never change the learner's key
   (`in(P,taxi)` in `pickup`, `on(S)`, `held/stored` in `put`), so the final training is
