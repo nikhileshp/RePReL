@@ -192,6 +192,36 @@ generation): `llama3.3:70b` 149 s, readable, 14 edges; `qwen3:30b` with 16,384 m
 226 s, not in the format (`x -> y` without Now and Next); `gpt-oss:120b` 88 s, readable,
 9 edges.
 
+## 2c. Predictions for Claude Haiku 5.5, written before any call to it
+
+Written 2026-12-06, before any Messages call to `claude-haiku-5-5`. Written after the
+gpt-oss-120b and llama3.3-70b generations were seen (sections of their folders); no Haiku
+answer was seen. Output folder `results/dynabs/exp1/llm/claude-haiku-5-5`. Same prompts,
+same strict reader, same retries as section 2b. What differs, recorded in every
+`generation.json` (`server`):
+
+- called through the Anthropic API (official SDK), not on this computer; the key is read
+  from the environment variable `ANTHROPIC_API_KEY`, set from a file outside the
+  repository, and is never stored;
+- no temperature is sent (Haiku 5.5 refuses a non-default one): calls differ by the API's
+  default sampling, and 1c's pick is made the same way, not at temperature 0;
+- no seed is sent (the API takes none): calls cannot be repeated exactly; the stored
+  transcripts replay a run;
+- adaptive thinking at effort `medium`, max tokens 16,000, timeout 600 s; the API returns
+  a summary of the thinking (`reasoning.txt`) and no split of thinking and answer tokens.
+
+1. *Format.* Readable on the first try in at least 90% [B] of calls; at most one failed
+   call per domain; no refusal.
+2. *Starting DBNs, against the simulator check.* Haiku misses at least one needed edge,
+   and has at least one spurious edge, in at least one operator (as section 2b,
+   prediction 2).
+3. *Starting quality.* Fewer starts miss a needed edge (compared) than for llama3.3-70b
+   (44 of 44), and at most as many as for gpt-oss-120b plus 10 [B] (15 of 45, so at most
+   25 of the starts).
+4. *1b to 1d.* Predictions 3 to 7 of section 2b hold for Haiku as for each local model.
+5. *Cost and time.* The 9 generations cost under $1 [B] (usage in `call.json`, at
+   $0.10 / $0.50 per million input / output tokens) and take under 60 s [B] per answer.
+
 ## 3. Results so far: conditions 1a and 1e, and the reference rows
 
 All tables are in `tables.md` (written by `scripts/dynabs_exp1_analyse.py`), every number

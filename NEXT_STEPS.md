@@ -154,7 +154,7 @@ differs from the local models, and is recorded in `generation.json` (`server`):
 
 ```bash
 uv sync --extra dev --extra claude
-ant auth login            # or: ANTHROPIC_API_KEY in .env, then  set -a; . ./.env; set +a
+set -a; . ../.env; set +a   # ANTHROPIC_API_KEY, in a file outside the repository (or: ant auth login)
 for d in taxi switches grabber; do for g in 0 1 2; do
   PYTHONHASHSEED=0 uv run python scripts/dynabs_exp1_generate.py --domain $d --generation $g \
       --model claude-haiku-5-5 --max-tokens 16000 --timeout 600 \
