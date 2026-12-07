@@ -673,9 +673,12 @@ those of the final candidates.
 | Taxi 2 p. | 25,000 | 6 / 0 | 3 / 3 | 0 / 3 / 3 | 18 | 0 / 2 |
 | Taxi 3 p. | 25,000 | 4 / 0 | 2 / 2 | 0 / 2 / 2 | 12 | 0 / 4 |
 
-- **The picks are always the same.** Every tie is `pickup`'s
-  {`at(P,Location)`, `dest(P,Location)`}. Llama picks `at(P,Location)` for the reward
-  (right) and `dest(P,Location)` for the termination (wrong), in every run.
+- **The picks are always the same.** 9 of the 20 runs meet a tie: seeds 3000, 3003 and
+  3004 at Taxi 2 p. (both budgets), 3003 at Taxi 3 p. 10,000, and 3001 and 3003 at Taxi 3 p.
+  25,000. The other 11 make no tie-break call and end with 1b's DBN under the same rule
+  (also README 3i). Every tie is `pickup`'s {`at(P,Location)`, `dest(P,Location)`}. In every
+  run that meets one, Llama picks `at(P,Location)` for the reward (right) and
+  `dest(P,Location)` for the termination (wrong).
 - **What the data do with them.**
   - At 25,000 steps every wrong pick is replaced by the data in a later round (5 of 5).
   - At 10,000 steps none is (4 left unconfirmed).
