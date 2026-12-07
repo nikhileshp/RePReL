@@ -817,6 +817,39 @@ not a 1g result.
 7. *1c.* At least half of the LLM's picks are sensor variables. At least 80% of picks stay
    unconfirmed at the end, since the data never split the ties (see the check above).
 
+### 3e results, part 1: Office 1g (10 runs, no failure; `office/runs`, diagnosis `office/diagnosis.txt`)
+
+**Result.** All 10 runs are identical:
+- 2 rounds, then the stop rule;
+- both operators keep only `at(agent,Location)`;
+- 7 missing edges, 0 wrong, 0 spurious;
+- success 0.0 with the fitted schedule.
+
+Prediction 2 (no missing edge in at least 8 of 10 runs) **failed**. Office 1b is on hold
+(user decision, 2026-12-07).
+
+**Why (diagnosis of 1g seed 3000, round 1; script `office/diagnosis.py`).**
+- **The item predicate only names the item.** `at(X,Location)` has two values:
+  the mail's cell, or the coffee's two cells. Items never move, so it changes only when the
+  operator's item changes.
+- **So every pair is a mixed conflict set.** Changing the item also changes the other
+  items' ground atoms (the out-of-scope part). All 578 pairs of `pickup` trajectory rows
+  with different rewards that differ only in `at(X,Location)` among the in-scope predicates
+  have different out-of-scope parts. None is a singleton conflict set, so the update never
+  adds the edge.
+- **Ignoring the other items' fixed positions does not help.** Leaving out `at(Q,...)`,
+  1 pair of the 578 has equal out-of-scope parts: the other items' `with` and `delivered`
+  ground atoms differ as well.
+- **`deliver`'s needed edges cannot be seen.** Its rows hold no pair with different
+  rewards at all. The office is fixed, so `at(agent,Location)` alone separates the outcomes,
+  and `at(X,Location)` and `delivered(X)` never vary within an execution.
+- **Why success is 0.** With `at(agent,Location)` alone the learner cannot tell `pickup(mail)`
+  from `pickup(coffee)`: one Q-table serves both items.
+
+The cause is the same kind as Box World's ties: a needed predicate that never changes
+without other predicates changing with it. Here they are the operator's own item and the
+other items.
+
 ### 3e addendum (2026-12-07, after the predictions; not a prediction)
 
 **Three locks: not built.** An option instead: grade the loop only on the (abstract state,
