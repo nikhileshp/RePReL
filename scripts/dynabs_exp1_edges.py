@@ -36,6 +36,8 @@ from dynabs_exp1_starts import dbn_target, kept_of
 from reprel.logging.runlog import run_log
 
 SUPERSEDED = "superseded_action_lifting"
+# Conditions whose starting DBN is known here: the LLM's stored candidates, or none (1g).
+WITH_START = ("1b", "1c", "1d", "1g")
 # Generations of 2 distinct DBNs only (Switches g2 of llama3.3-70b): seeds 3002, 3005, 3008.
 FLAGGED = {("switches", 2)}
 
@@ -126,6 +128,8 @@ def collect(out: Path) -> list[dict[str, Any]]:
                                 "action-lifting bug, superseded")):  # fmt: skip
         for path in sorted(folder.glob("*.json")) if folder.exists() else []:
             record = json.loads(path.read_text())
+            if record["condition"] not in WITH_START:
+                continue
             found.append({**of_run(record, out, keys), "superseded": mark})
     return found
 

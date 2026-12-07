@@ -32,3 +32,11 @@ def test_the_edges_of_a_1g_run_start_from_nothing() -> None:
     found = edges.of_operator({}, {"reward": ["x"], "x": []}, added, key)
     assert found["added_correct"] == ["x -> reward"] and found["spurious_left_from_start"] == []
     assert found["missing_left"] == ["x -> x"]
+
+
+def test_the_edge_table_leaves_out_runs_without_a_stored_start(tmp_path: Path) -> None:
+    import json
+
+    (tmp_path / "runs").mkdir()
+    (tmp_path / "runs" / "1a_switches_3000.json").write_text(json.dumps({"condition": "1a"}))
+    assert edges.collect(tmp_path) == []
