@@ -104,7 +104,8 @@ def summary(rows: list[dict[str, Any]]) -> str:
         "have the same rounds in all 30 runs (checked evaluation by evaluation).",
         "",
         "| passengers | rounds | last round, median (min-max) | final, domain | "
-        "final, fitted (200 ep.) | final, fitted (20 ep., 5 seeds) | runs last round = fitted (200 ep.) |",
+        "final, fitted (200 ep.) | final, fitted (20 ep., 5 seeds) | "
+        "runs last round = fitted (200 ep.) |",
         "|---|---|---|---|---|---|---|",
     ]
     for p in PASSENGERS:
