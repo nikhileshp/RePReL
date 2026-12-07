@@ -27,7 +27,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import statistics
 import sys
+from collections import Counter
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -141,14 +143,73 @@ def one(out: Path, run: str, schedule: str, episodes: int) -> dict[str, Any]:
             "eval_epsilon": problem.eval_epsilon, "episodes": found}  # fmt: skip
 
 
+OUTCOMES = ("completes", "wrong passenger", "timeout", "other")
+
+
+def summary(out: Path) -> str:
+    """Tables per schedule and setting, pooled over the runs and their episodes."""
+    lines = ["# Taxi per-subtask success (1b; 1g is identical)", "",
+             "Pooled over the runs of a setting and their evaluation episodes (each run: its "
+             "final learner, recomputed, then 200 episodes at the evaluation's exploration "
+             "rate 0.01). An episode succeeds when every passenger is delivered. "
+             "`compounded` = (pickup x drop)^passengers, from the per-call rates.", ""]  # fmt: skip
+    for schedule in ("stored", "fitted"):
+        lines += [f"## {schedule}", "",
+                  "| passengers | runs | episodes | episode success | pickup success (calls) | "
+                  "drop success (calls) | compounded | passengers delivered | pickup calls: "
+                  "wrong passenger / timeout / other | drop calls: timeout / other | failed "
+                  "episodes: timeout (after a wrong pickup) / other | final evaluation success "
+                  "(20 episodes), median |",
+                  "|---|---|---|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
+        for n in (1, 2, 3):
+            runs = [json.loads(f.read_text()) for f in
+                    sorted((out / "subtasks" / schedule).glob(f"*_taxi_p{n}_*.json"))]  # fmt: skip
+            if not runs:
+                continue
+            eps = [e for r in runs for e in r["episodes"]]
+            calls = {op: Counter(c["outcome"] for e in eps for c in e["calls"]
+                                 if c["operator"] == op) for op in ("pickup", "drop")}  # fmt: skip
+            rate = {op: c["completes"] / max(1, sum(c.values())) for op, c in calls.items()}
+            failed = [e for e in eps if not e["success"]]
+            timeout = [e for e in failed if e["steps"] >= MAX_STEPS]
+            after = sum(any(c["outcome"] == "wrong passenger" for c in e["calls"]) for e in timeout)
+            # The run's own last evaluation of its final training (in ``fitted``: of the
+            # retrained learner), as the record reports success.
+            final = statistics.median(r["final_training_success"] for r in runs)
+            lines.append(
+                f"| {n} | {len(runs)} | {len(eps)} | "
+                f"{sum(e['success'] for e in eps) / len(eps):.3f} | "
+                f"{rate['pickup']:.3f} ({sum(calls['pickup'].values())}) | "
+                f"{rate['drop']:.3f} ({sum(calls['drop'].values())}) | "
+                f"{(rate['pickup'] * rate['drop']) ** n:.3f} | "
+                f"{calls['drop']['completes'] / (n * len(eps)):.3f} | "
+                f"{calls['pickup']['wrong passenger']} / {calls['pickup']['timeout']} / "
+                f"{calls['pickup']['other']} | {calls['drop']['timeout']} / "
+                f"{calls['drop']['other']} | {len(timeout)} ({after}) / "
+                f"{len(failed) - len(timeout)} | {final:.3f} |"
+            )
+        lines.append("")
+    return "\n".join(lines)
+
+
+MAX_STEPS = 1000
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", required=True)
-    parser.add_argument("--runs", nargs="+", required=True)
+    parser.add_argument("--runs", nargs="+", default=[])
+    parser.add_argument("--summary", action="store_true",
+                        help="write subtasks/summary.md from the stored results")
     parser.add_argument("--schedule", choices=("stored", "fitted"), default="stored")
     parser.add_argument("--episodes", type=int, default=200)
     args = parser.parse_args(argv)
     out = Path(args.out)
+    if args.summary:
+        text = summary(out)
+        (out / "subtasks" / "summary.md").write_text(text)
+        print(text)  # noqa: T201
+        return 0
     folder = out / "subtasks" / args.schedule
     with run_log("dynabs_exp1_subtasks", out, sys.argv[1:] if argv is None else argv):
         folder.mkdir(parents=True, exist_ok=True)
