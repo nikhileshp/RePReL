@@ -1483,6 +1483,46 @@ D-FOCI first reaches success 0.9 at 80,000-100,000 steps; that is where its fitt
 exploration schedule reaches its end value, so step counts are not a clean comparison of
 learning speed.
 
+### 3m.4 Same partition as D-FOCI? (`partition/runs.csv`, `partition_stdout_2.txt`)
+
+Per Taxi run, the final abstraction against the hand-written D-FOCI abstraction: do they
+put the same ground states in the same abstract state, per (operator, action)?
+*Start states*: every start state with every pickup instance. *Visited states*: the
+states of 300 random-action episodes, without states where the operator's termination
+already holds (the executor keys them, but a terminal update never reads them; counting
+them made D-FOCI look finer in almost every run, `partition/superseded_with_terminal_states_*.csv`).
+
+| folder | runs | 0 missing edges | same on start states | same on visited | D-FOCI finer (visited) | loop finer (visited) |
+|---|---|---|---|---|---|---|
+| main runs (`runs/`) | 165 | 165 | 165 | 165 | 0 | 0 |
+| followups/1c/steps_10000 | 10 | 2 | 3 | 2 | 4 | 4 |
+| followups/1c/steps_25000 | 10 | 10 | 10 | 10 | 0 | 0 |
+| followups/fitted_rounds | 20 | 20 | 20 | 20 | 0 | 0 |
+| followups/patience3/steps_10000 | 20 | 12 | 13 | 13 | 7 | 0 |
+| followups/patience3/steps_25000 | 20 | 18 | 18 | 18 | 2 | 0 |
+| followups/round0_largest/steps_10000 | 10 | 2 | 4 | 3 | 7 | 0 |
+| followups/round0_largest/steps_25000 | 10 | 7 | 7 | 7 | 3 | 0 |
+| followups/step_rounds | 20 | 20 | 20 | 20 | 0 | 0 |
+| followups/warm_start/offline/steps_10000 | 20 | 11 | 11 | 11 | 9 | 0 |
+| followups/warm_start/offline/steps_25000 | 20 | 20 | 20 | 20 | 0 | 0 |
+| followups/warm_start/projection/steps_10000 | 20 | 6 | 9 | 7 | 13 | 0 |
+| followups/warm_start/projection/steps_25000 | 20 | 20 | 20 | 20 | 0 | 0 |
+| llm/llama3.3-70b | 90 | 90 | 90 | 90 | 0 | 0 |
+| sweep/steps_10000 | 20 | 6 | 7 | 6 | 14 | 0 |
+| sweep/steps_100000 | 20 | 20 | 20 | 20 | 0 | 0 |
+| sweep/steps_2000 | 20 | 0 | 2 | 0 | 20 | 0 |
+| sweep/steps_25000 | 20 | 14 | 14 | 14 | 6 | 0 |
+| sweep/steps_5000 | 20 | 1 | 2 | 1 | 19 | 0 |
+
+- All 444 runs with no missing edge (answer key, README 3g) partition visited states as
+  D-FOCI does. So do 3 of the 111 runs with a missing edge (1b p3 seed 3002 in patience 3
+  and in warm start projection; round0_largest 1b p2 seed 3002): their missing edge never
+  splits a visited state.
+- The other 108 runs with a missing edge: D-FOCI finer in 104, loop finer in 4 (1c at
+  10,000 steps: p2 seeds 3000, 3003, 3004; p3 seed 3003).
+- Start states alone miss 8 differences (same on start states, D-FOCI finer on visited).
+- "0 missing edges" and "same partition on visited states" agree in 552 of 555 runs.
+
 ## 3n. Audit of the simulator check in Office, and two restricted versions (analysis, no training)
 
 Report only: the answer key (`keys/*.json`) stays as it is. New code:
