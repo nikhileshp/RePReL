@@ -60,6 +60,9 @@ GLOSSARY = [
     "- **Skolem-constant variable**: a variable whose arguments are the operator's Skolem constants or fixed objects (at(P,L), at(taxi,L) for pickup(P)). **Other-object variable**: a variable about any other object (at(Q,L)).",
     "- Kinds of ground state mismatch, by the variables that differ between s1 and s2 (D_in: Skolem-constant variables, D_out: other-object variables): **one-suspect** (D_out empty, one variable in D_in: it is needed); **several-suspects** (D_out empty, two or more in D_in: at least one is needed); **mixed** (both non-empty: no conclusion); **other-object** (D_in empty: no Skolem-constant variable can fix the pair).",
     "- Status of an abstract-state-action pair at the end: **fixed** (the added variables separate every mismatch); **undecided (several suspects)**; **undecided (mixed)**; **needs an other-object variable**.",
+    "- **abstraction share**: the share of G (the distinct (ground state, action) of the round's shared log, the same for every candidate) that lies in an abstract-state-action pair of the candidate holding a several-suspects, mixed or other-object mismatch. Lower is better.",
+    "- **DBN share**: per kept target, G is grouped by (the target's parents in the candidate, action); a group is open if it holds such a mismatch on the target. The share is the union over targets of the pairs of G in open groups, over |G|. Lower is better.",
+    "- Candidates are ranked by abstraction share, then DBN share, then fewest kept variables, then fewest unsupported edges, then fewest edges. Runs recorded before this ranking are marked **old scoring**.",
     "",
 ]
 # How the edge taken away in condition 1e was exposed in round 0.
@@ -287,6 +290,51 @@ def rounds_until_no_open_tie(record: dict[str, Any], operator: str) -> int | Non
     return None
 
 
+# The scoring of a run whose record names none: it was ranked by the open groups.
+OLD_SCORING = "old scoring"
+
+
+def scoring_of(record: dict[str, Any]) -> str:
+    """How the run ranked its candidates (``shares``, ``groups``, or the old scoring)."""
+    return str(record.get("settings", {}).get("scoring", OLD_SCORING))
+
+
+def score_rows(record: dict[str, Any]) -> list[dict[str, Any]]:
+    """One row per round, operator and candidate with the candidate's recorded score."""
+    rows = []
+    for r in record["rounds"]:
+        for operator, candidates in r["candidates"].items():
+            for i, c in enumerate(candidates):
+                found = c.get("ranked", {}).get("score")
+                if found:
+                    rows.append({"run": record["run"], "operator": operator,
+                                 "round": r["round"], "candidate": i, "rank": c["rank"],
+                                 **found})  # fmt: skip
+    return rows
+
+
+def score_table(runs: list[dict[str, Any]]) -> list[str]:
+    """The scores of every candidate in every round (empty when no run recorded scores)."""
+    rows = [s for run in runs if run.get("llm") for s in run["llm"].get("scores", [])]
+    if not rows:
+        return []
+    columns = ("run", "operator", "round", "candidate", "place", "abstraction share",
+               "DBN share", "kept variables", "unsupported edges", "edges",
+               "abstraction share (rows)", "DBN share (rows)", "unresolved groups (earlier rule)",
+               "groups resolved only through a mixed pair", "distinct (ground state, action)")  # fmt: skip
+    lines = ["", "## Scores of the candidates, per round", "",
+             "Ranked by the first five numbers in order; the rest are for comparison only.", "",
+             "| " + " | ".join(columns) + " |", "|" + "---|" * len(columns)]  # fmt: skip
+    for s in rows:
+        cells = (s["run"], s["operator"], s["round"], s["candidate"], s["rank"],
+                 f"{s['abstraction_share']:.3f}", f"{s['dbn_share']:.3f}", s["kept"],
+                 s["unsupported"], s["edges"], f"{s['abstraction_rows_share']:.3f}",
+                 f"{s['dbn_rows_share']:.3f}", s["unresolved_groups"], s["mixed_only"],
+                 s["pairs"])  # fmt: skip
+        lines.append("| " + " | ".join(str(c) for c in cells) + " |")
+    return lines
+
+
 def rank_strings(record: dict[str, Any], operator: str) -> dict[str, Any]:
     """Place of every candidate in every round ("0,0,1"), and how often the best changed."""
     rounds = [r for r in record["rounds"] if operator in r["candidates"]]
@@ -382,8 +430,14 @@ def llm_measures(record: dict[str, Any], keys: dict[str, Any] | None) -> dict[st
             "group_shares": group_shares(record, operator, whole),
             # 1b only ("-" otherwise): holds, level, flips, one candidate, or no candidates.
             "top_two_ranking": ranking,
+            "mixed_only_best_last": (
+                (last["candidates"][operator][best].get("ranked", {}).get("score") or {})
+                .get("mixed_only") if operator in last["candidates"] else None
+            ),
         }  # fmt: skip
     found["tie_breaker"] = record.get("tie_breaker")
+    found["scoring"] = scoring_of(record)
+    found["scores"] = score_rows(record)
     return found
 
 
@@ -506,6 +560,12 @@ def spread(values: list[float]) -> str:
     return f"{min(values):g} / {statistics.median(values):g} / {max(values):g}"
 
 
+def total_known(values: list[int | None]) -> str:
+    """Sum of the values that were recorded; "-" when none was."""
+    known = [v for v in values if v is not None]
+    return str(sum(known)) if known else "-"
+
+
 def total(rows: list[dict[str, Any]], name: str) -> str:
     """Sum of one count over the runs of a row; "-" when there is no answer key for it."""
     return "-" if rows[0][name] is None else str(sum(r[name] for r in rows))
@@ -551,14 +611,17 @@ def llm_tables(runs: list[dict[str, Any]], out: Path) -> list[str]:
     found = [r for r in runs if r.get("llm")]
     if not found:
         return lines
-    by: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
+    # Runs ranked by different scorings are never pooled: the scoring is part of the row.
+    by: dict[tuple[str, str, str, str], list[dict[str, Any]]] = {}
     for run in found:
+        scoring = run["llm"].get("scoring", OLD_SCORING)
         for operator, measured in run["llm"]["operators"].items():
-            by.setdefault((run["condition"], run["setting"], operator), []).append(measured)
+            key = (run["condition"], run["setting"], operator, scoring)
+            by.setdefault(key, []).append(measured)
     lines += ["", "## LLM conditions, per operator", "",
               "Sums are over the runs of the row. \"best\" is the candidate placed first in the last round; \"all\" is every candidate.", "",
-              "| condition | setting | operator | runs | starting candidates | wrong edges added (best / all) | rounds until no several-suspects constraint is left | runs that never got there | several-suspects constraints at the end | LLM picks among several suspects, all: correct / wrong / unconfirmed / no true parent offered | removals, all: removed / harmful / added again | how often the best candidate changed | top two ranked again on their own logs (runs per outcome) | share of the candidate's abstract-state-action pairs that appear in the shared log, last round |", "|" + "---|" * 14]  # fmt: skip
-    for (condition, setting, operator), ops in sorted(by.items()):
+              "| condition | setting | operator | runs | starting candidates | wrong edges added (best / all) | rounds until no several-suspects constraint is left | runs that never got there | several-suspects constraints at the end | LLM picks among several suspects, all: correct / wrong / unconfirmed / no true parent offered | removals, all: removed / harmful / added again | how often the best candidate changed | top two ranked again on their own logs (runs per outcome) | share of the candidate's abstract-state-action pairs that appear in the shared log, last round | scoring (runs) | groups resolved only through a mixed pair (best, last round) |", "|" + "---|" * 16]  # fmt: skip
+    for (condition, setting, operator, scoring), ops in sorted(by.items()):
         until = [o["rounds_until_no_open_tie"] for o in ops]
         picks = [o["picks_all"] for o in ops]
         removed = [o["removals_all"] for o in ops]
@@ -582,9 +645,11 @@ def llm_tables(runs: list[dict[str, Any]], out: Path) -> list[str]:
             f"{total(removed, 'removed')} / {total(removed, 'harmful')} / "
             f"{total(removed, 'removed_then_added_again')} | "
             f"{spread([o['ranks']['best_changed'] for o in ops])} | "
-            f"{'-' if set(ranking) == {'-'} else dict(ranking)} | {spread(shares) if shares else NO_KEY} |"
+            f"{'-' if set(ranking) == {'-'} else dict(ranking)} | {spread(shares) if shares else NO_KEY} | "
+            f"{ {scoring: len(ops)} } | "
+            f"{total_known([o.get('mixed_only_best_last') for o in ops])} |"
         )
-    return lines
+    return lines + score_table(runs)
 
 
 def tables(runs: list[dict[str, Any]], out: Path) -> list[str]:

@@ -11,7 +11,8 @@ target: the reward, the ending, or the next value of one kept variable.
 of the whole abstract state. It finds a missing edge that the abstract state hides, a kept
 variable without parents, and an edge the log gives no reason for.
 
-``rank``: orders candidate DBNs by what the model test found.
+``rank``: the earlier ranking of candidate DBNs, by what the model test found (kept for
+runs with ``scoring="groups"``; the ranking now used is in :mod:`reprel.dynabs.score`).
 
 How a conflict is explained (valid only when the domain is deterministic). Two rules exist;
 both are described at :class:`Conflict`. The pair-level rule (``full_state``) looks at every

@@ -45,7 +45,8 @@ from .evaluate import (
 from .model import ModelSet, to_dict
 from .problem import Problem
 from .rows import CertHook, RoundHook, view_of
-from .settings import Settings
+from .score import Score, order, score
+from .settings import SHARES, Settings
 from .unroll import abstraction
 from .update import (
     OpenTie,
@@ -81,6 +82,8 @@ class FeedResult:
     open_ties: tuple[OpenTie, ...]
     checks: int
     first_edge_report: EdgeReport | None = None
+    # The score of the final DBN on all the rows (``scoring="shares"`` only).
+    score: Score | None = None
 
     def new_changes(self, before: UpdateState | None) -> int:
         """Number of edge changes made by this feed."""
@@ -193,7 +196,16 @@ def feed(
         else None
     )
     state = confirm_picks(whole, dbn, state, settings)
-    return FeedResult(dbn, state, ledger, report, open_ties(ledger, settings), checks, first_report)
+    scored = None
+    if settings.scoring == SHARES:
+        checked = (
+            report if report is not None
+            else edge_check(whole, dbn, full_state=full, limit=settings.joint_search)
+        )  # fmt: skip
+        scored = score(whole, dbn, ledger, checked, settings.min_support, settings.joint_search)
+    return FeedResult(
+        dbn, state, ledger, report, open_ties(ledger, settings), checks, first_report, scored
+    )
 
 
 # ------------------------------------------------------------------ rounds
@@ -336,9 +348,12 @@ def run(
                             cycle = f"{op}, candidate {i}, round {r}"
                         seen[op][i].append(result.dbn.edges())
                 changed += sum(made)
-                order = rank(current[op], [f.ledger for f in fed], settings.min_support)
-                best[op] = order[0].index
-                place = {ranked.index: (position, ranked) for position, ranked in enumerate(order)}
+                if settings.scoring == SHARES:
+                    placed = order([f.score for f in fed])  # type: ignore[misc]
+                else:
+                    placed = rank(current[op], [f.ledger for f in fed], settings.min_support)
+                best[op] = placed[0].index
+                place = {ranked.index: (position, ranked) for position, ranked in enumerate(placed)}
                 records[op] = tuple(
                     CandidateRecord(
                         i,

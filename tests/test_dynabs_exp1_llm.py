@@ -217,3 +217,68 @@ def test_the_llm_tables_with_both_a_generation_and_a_run(tmp_path: Path) -> None
     lines = analyse.llm_tables([run], tmp_path)
     row = next(line for line in lines if line.startswith("| 1b | switches | turn_on |"))
     assert "| 1 / 0 / 0 / 0 |" in row and "| 2 / 0 / 0 |" in row
+    # A run whose record names no scoring was ranked the old way.
+    assert row.endswith("| {'old scoring': 1} | - |")
+
+
+def test_scores_per_candidate_and_round_and_the_old_scoring_label() -> None:
+    score = {
+        "pairs": 7,
+        "rows": 9,
+        "abstraction_pairs": 4,
+        "dbn_pairs": 4,
+        "abstraction_rows": 5,
+        "dbn_rows": 5,
+        "kept": 2,
+        "unsupported": 1,
+        "edges": 8,
+        "unresolved_groups": 2,
+        "mixed_only": 1,
+        "abstraction_share": 4 / 7,
+        "dbn_share": 4 / 7,
+        "abstraction_rows_share": 5 / 9,
+        "dbn_rows_share": 5 / 9,
+    }
+    candidate = {
+        "rank": 0,
+        "ranked": {"index": 0, "unresolved": 2, "kept": 2, "edges": 8, "score": score},
+    }
+    record = {"run": "1b_x", "settings": {"scoring": "shares"},
+              "rounds": [{"round": 0, "candidates": {"op": [candidate]}}]}  # fmt: skip
+    (found,) = analyse.score_rows(record)
+    assert (found["round"], found["operator"], found["candidate"], found["rank"]) == (0, "op", 0, 0)
+    assert found["mixed_only"] == 1 and analyse.scoring_of(record) == "shares"
+    # A record written before the new scoring names no scoring and has no scores.
+    old = {
+        "run": "1b_y",
+        "settings": {},
+        "rounds": [{"round": 0, "candidates": {"op": [{"rank": 0, "ranked": {}}]}}],
+    }
+    assert analyse.scoring_of(old) == analyse.OLD_SCORING and analyse.score_rows(old) == []
+    lines = analyse.score_table([{"llm": {"scores": [found]}}])
+    row = next(line for line in lines if line.startswith("| 1b_x | op | 0 | 0 | 0 |"))
+    assert "| 0.571 | 0.571 | 2 | 1 | 8 | 0.556 | 0.556 | 2 | 1 |" in row
+
+
+def test_runs_ranked_by_different_scorings_get_separate_rows(tmp_path: Path) -> None:
+    measured = {
+        "rounds_until_no_open_tie": 1, "starting_candidates": 3, "open_ties_at_end": 0,
+        "picks_all": {"correct": 0, "wrong": 0, "unconfirmed": 0,
+                      "no_true_parent_among_candidates": 0},
+        "removals_all": {"removed": 0, "harmful": 0, "removed_then_added_again": 0},
+        "top_two_ranking": "-", "group_shares": [], "wrong_edges_best": 0,
+        "wrong_edges_all": 0, "ranks": {"best_changed": 0}, "mixed_only_best_last": 1,
+    }  # fmt: skip
+    runs = [{"condition": "1b", "setting": "taxi_p1",
+             "llm": {"operators": {"pickup": measured}, "scoring": scoring}}
+            for scoring in ("shares", analyse.OLD_SCORING, "shares")]  # fmt: skip
+    rows = [x for x in analyse.llm_tables(runs, tmp_path) if x.startswith("| 1b | taxi_p1 |")]
+    assert len(rows) == 2
+    assert any(r.endswith("| {'shares': 2} | 2 |") and "| pickup | 2 |" in r for r in rows)
+    assert any(r.endswith("| {'old scoring': 1} | 1 |") for r in rows)
+
+
+def test_the_conditions_name_their_scoring() -> None:
+    from reprel.dynabs.settings import SHARES
+
+    assert all(exp1.settings_of("taxi", c).scoring == SHARES for c in exp1.CONDITIONS)

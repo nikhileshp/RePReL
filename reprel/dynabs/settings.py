@@ -13,6 +13,10 @@ from dataclasses import dataclass
 # The two ways to treat a tie between variables that could each explain a conflict.
 WAIT, LLM = "wait", "llm"
 TIE_BREAKS = (WAIT, LLM)
+# How candidate DBNs are ranked: by the abstraction and DBN shares (``reprel.dynabs.score``),
+# or by the earlier count of open groups (``evaluate.rank``).
+SHARES, GROUPS = "shares", "groups"
+SCORINGS = (SHARES, GROUPS)
 
 
 @dataclass(frozen=True)
@@ -45,6 +49,8 @@ class Settings:
         in_scope_only: Use only the rows in which the operator's precondition holds.
         joint_search: Rows per outcome searched for tie sets (the value the existing code
             uses for its search of the closest pair).
+        scoring: ``"shares"`` ranks candidates by :mod:`reprel.dynabs.score`; ``"groups"``
+            by the earlier count of open groups, then kept variables, then edges.
     """
 
     min_support: int = 2
@@ -62,6 +68,7 @@ class Settings:
     steps_per_round: int = 100_000
     in_scope_only: bool = True
     joint_search: int = 300
+    scoring: str = SHARES
 
     # ---- recorded only: tests and summary variables, not used in any decision here ----
     # Rows the independence test needed before it could choose a variable.
@@ -88,6 +95,8 @@ class Settings:
         """Reject values the code cannot act on."""
         if self.tie_break not in TIE_BREAKS:
             raise ValueError(f"tie_break must be one of {TIE_BREAKS}, got {self.tie_break!r}")
+        if self.scoring not in SCORINGS:
+            raise ValueError(f"scoring must be one of {SCORINGS}, got {self.scoring!r}")
         if self.min_support < 1:
             raise ValueError("min_support must be at least 1")
         if self.round_limit < 1 or self.k_candidates < 1:
@@ -106,4 +115,5 @@ FROZEN = Settings(
     edge_check=False,
     check_interval=1000,
     full_state=False,
+    scoring=GROUPS,
 )

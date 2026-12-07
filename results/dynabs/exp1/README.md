@@ -41,6 +41,16 @@ pair" is a one-suspect mismatch and a "tie" is a several-suspects mismatch.
 - Status of an abstract-state-action pair at the end: **fixed** (the added variables
   separate every mismatch), **undecided (several suspects)**, **undecided (mixed)**,
   **needs an other-object variable**.
+- **G**: the distinct (ground state, action) of the shared log of a round, per operator.
+  The same G is the denominator for every candidate.
+- **abstraction share**: the share of G that lies in an unresolved abstract-state-action
+  pair of the candidate: one that holds a several-suspects, mixed or other-object mismatch
+  (the kept variables do not separate it). Lower is better.
+- **DBN share**: per kept target (each kept variable's next value, the reward, the ending)
+  G is grouped by (the values of the target's parents in the candidate, action); a group is
+  open if it holds a several-suspects, mixed or other-object mismatch on that target. The
+  share is the union over targets of the pairs of G in open groups, over |G|. Lower is
+  better.
 
 ## 1. Settings, fixed before the runs
 
@@ -83,6 +93,47 @@ Conditions:
 | 1e | the file's DBN with one edge the answer key marks as needed taken away, each such edge in turn; Taxi with 1 passenger, seeds 3000 to 3004 | wait | off |
 
 Reference rows, no loop: the hand-written D-FOCI abstraction and the full state (Taxi).
+
+### 1.1 Ranking of candidate DBNs (changed 2026-12-06, before the local-model 1b to 1d runs)
+
+With more than one candidate (1b, 1c, 1d) the candidates are ranked per operator on the
+shared log of each round, after each candidate's update. The best candidate drives the
+next round's learner, so the ranking changes the runs, not only the tables. Candidates are
+compared in this order; each criterion only breaks ties of the one before; no weights
+(`reprel/dynabs/score.py`, setting `scoring="shares"`):
+
+1. abstraction share, lower first;
+2. DBN share, lower first;
+3. fewest kept variables;
+4. fewest unsupported edges (edges the log gives no reason for: the target stays a
+   function of the other parents without them), then fewest edges.
+
+A one-suspect mismatch does not count in either share: the update adds its edge. The kind
+of a mismatch depends on the two ground states only, so neither share can rise when a
+variable or a parent is added.
+
+The earlier ranking (`scoring="groups"`) counted unresolved abstract-state-action pairs,
+then kept variables, then edges. That count grows when a candidate keeps more variables,
+because one bad pair splits into several (Taxi pickup: 12 violating pairs, 36 with P's
+destination kept, the same 5.5% of ground states), so it could rank a more correct
+candidate lower; and it ignored the parent check. Records written under it name no
+`scoring` in their settings; the tables mark them "old scoring". The gpt-oss checkpoint
+runs (1b, Taxi with 1 passenger, seeds 3000 and 3001) are such runs.
+
+The 1b check that trains the top two candidates on their own logs ranks them by the same
+numbers, but each on its own log: the two shares there have different denominators (each
+log has its own G).
+
+Reported per candidate and round, for comparison only: both shares over raw rows instead
+of distinct pairs, the number of unresolved abstract-state-action pairs (the earlier
+criterion), and the known limit below.
+
+Known limit: a mixed mismatch differs in a Skolem-constant variable and in another object.
+Keeping that variable puts the two ground states in different abstract states, also when
+the variable is not needed and the other object is the cause. Per candidate and round the
+records count the groups (of the other kept variables and the action) whose only
+mismatches are mixed, with no one-suspect mismatch for that variable, and that keeping it
+leaves with no unresolved pair: groups that look resolved only this way.
 
 1b, 1c and 1d wait for the endpoint, the model and the prompt text to be agreed.
 
@@ -302,3 +353,5 @@ states for a one-suspect mismatch.
   produced the 1e records).
 - The machine slept for 5 h 16 min during 1e (lid closed); no run failed. Later batches run
   with sleep blocked.
+- The ranking of candidates was replaced before the local-model 1b to 1d runs (section
+  1.1). Runs recorded under the earlier ranking are kept and marked "old scoring".

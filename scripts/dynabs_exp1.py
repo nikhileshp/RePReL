@@ -57,6 +57,7 @@ from dynabs_problems import (
 )
 
 from reprel.abstraction.dbn import DBN, load_dbn
+from reprel.data_driven.coded_check import View
 from reprel.data_driven.stored import save_rows
 from reprel.dynabs.evaluate import (
     MISSING,
@@ -64,15 +65,16 @@ from reprel.dynabs.evaluate import (
     UNSUPPORTED,
     EdgeReport,
     Ledger,
+    edge_check,
     model_test,
-    rank,
 )
 from reprel.dynabs.generate import FileGenerator
 from reprel.dynabs.loop import RoundRecord, RunResult, collect_with_sizes, run
 from reprel.dynabs.model import ModelSet, edge_count, restrict, to_dict, without_edge
 from reprel.dynabs.problem import Problem
 from reprel.dynabs.rows import CertRows, RoundHook, view_of
-from reprel.dynabs.settings import LLM, WAIT, Settings
+from reprel.dynabs.score import score
+from reprel.dynabs.settings import LLM, SHARES, WAIT, Settings
 from reprel.dynabs.tiebreak import LLMTieBreaker
 from reprel.dynabs.unroll import unroll
 from reprel.dynabs.update import UpdateState
@@ -124,6 +126,7 @@ def settings_of(domain: str, condition: str) -> Settings:
         full_state=True,
         edge_check=True,
         steps_per_round=STEPS[domain],
+        scoring=SHARES,
         **CONDITIONS[condition],
     )
 
@@ -204,6 +207,32 @@ def tie_breaker_of(
     return LLMTieBreaker(reviser, rules=rules)
 
 
+def own_log_numbers(
+    view: View, dbn: DBN, operator: str, settings: Settings, ledger: Ledger | None = None
+) -> list[Any]:
+    """The numbers the run's ranking orders by, for one candidate on one log.
+
+    Shares: abstraction share, DBN share, kept variables, unsupported edges, edges.
+    Earlier ranking: open or unfixable groups, kept variables, edges. ``ledger`` is the
+    model test of ``dbn`` on ``view`` when it was already run.
+    """
+    limit, support = settings.joint_search, settings.min_support
+    full = settings.full_state
+    if ledger is None:
+        ledger = model_test(view, dbn, operator, full_state=full, limit=limit)
+    if settings.scoring != SHARES:
+        return [ledger.open(support), len(unroll(dbn)), edge_count(dbn)]
+    report = edge_check(view, dbn, operator, full_state=full, limit=limit)
+    found = score(view, dbn, ledger, report, support, limit)
+    return [found.abstraction_share, found.dbn_share, found.kept, found.unsupported, found.edges]
+
+
+def outcome_of(numbers: list[list[Any]]) -> str:
+    """Whether place 0 is still strictly ahead of place 1, level, or behind."""
+    first, second = numbers
+    return HOLDS if first < second else LEVEL if first == second else FLIPS
+
+
 @traced
 def retrain_top_two(
     problem: Problem, result: RunResult, settings: Settings, seed: int
@@ -221,6 +250,7 @@ def retrain_top_two(
     support = settings.min_support
     runs = []
     ledgers: dict[str, list[Ledger]] = {op: [] for op in problem.operators}
+    views: dict[str, list[View]] = {op: [] for op in problem.operators}
     chosen: dict[str, list[DBN]] = {op: [] for op in problem.operators}
     for place in (0, 1):
         index = {}
@@ -237,6 +267,7 @@ def retrain_top_two(
             table = hook.tables[op]
             arrays = table.arrays()
             view = view_of(table, arrays, arrays["scope"], list(table.columns))
+            views[op].append(view)
             ledgers[op].append(
                 model_test(view, model[op], op, full_state=True, limit=settings.joint_search)
             )
@@ -254,13 +285,18 @@ def retrain_top_two(
         if len(last.candidates[op]) < 2:
             holds[op] = {"outcome": ONE_CANDIDATE}  # nothing to rank
             continue
-        again = {r.index: r for r in rank(chosen[op], ledgers[op], support)}
-        # The rule's three numbers of each place, taken on its own log. Three outcomes: the
-        # first place is still strictly ahead, the two are level on all three numbers, or
-        # the order has turned round. (Kept variables and edges do not depend on the log.)
-        numbers = [(again[i].unresolved, again[i].kept, again[i].edges) for i in (0, 1)]
-        outcome = HOLDS if numbers[0] < numbers[1] else LEVEL if numbers[0] == numbers[1] else FLIPS
-        holds[op] = {"outcome": outcome, "numbers_open_kept_edges": numbers}
+        # The ranking's numbers of each place, taken on its own log. Three outcomes: the
+        # first place is still strictly ahead, the two are level on every number, or the
+        # order has turned round. (Kept variables and edges do not depend on the log.)
+        numbers = [
+            own_log_numbers(views[op][i], chosen[op][i], op, settings, ledgers[op][i])
+            for i in (0, 1)
+        ]
+        name = (
+            "numbers_shares_kept_unsupported_edges" if settings.scoring == SHARES
+            else "numbers_open_kept_edges"
+        )  # fmt: skip
+        holds[op] = {"outcome": outcome_of(numbers), name: numbers}
     # On the shared log each candidate was first repaired by the loop; on its own log here
     # the model test is run as it is, with no repair. The two are not the same measure.
     return {"runs": runs, "ranking": holds, "repair_on_own_logs": False}

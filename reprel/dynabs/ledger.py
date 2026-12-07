@@ -280,9 +280,16 @@ class EdgeReport:
 
 @dataclass(frozen=True)
 class Ranked:
-    """Place of one candidate: its index and the three numbers it was ordered by."""
+    """Place of one candidate.
+
+    ``unresolved``, ``kept`` and ``edges`` are the three numbers of the earlier ranking
+    (groups open or unfixable, kept variables, edges). ``score`` is set when the candidates
+    were ordered by :func:`reprel.dynabs.score.order`; it is ``None`` under the earlier
+    ranking.
+    """
 
     index: int
     unresolved: int
     kept: int
     edges: int
+    score: Any = None

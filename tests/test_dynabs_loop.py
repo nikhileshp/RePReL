@@ -179,3 +179,31 @@ def test_a_return_to_an_earlier_dbn_stops_the_run(monkeypatch: pytest.MonkeyPatc
     assert result.stop == CYCLE and len(result.rounds) == 2
     assert result.detail == "turn_on, candidate 0, round 1"
     assert same(result.final["turn_on"], true)
+
+
+def test_rounds_rank_candidates_by_their_scores() -> None:
+    from reprel.dynabs.score import Score, order
+    from reprel.dynabs.settings import GROUPS
+
+    nodes = switches_nodes()
+    weak, wide = start_dbn(nodes, [ON]), start_dbn(nodes, [ON, LOCKED, DUSTY])
+    true = dbn_of(nodes, TRUE_SWITCHES)
+    settings = Settings(min_support=2, steps_per_round=3000, round_limit=4)
+    result = run(switches_problem(), {"turn_on": [weak, wide, true]}, settings, seed=5)
+    for record in result.rounds:
+        found = record.candidates["turn_on"]
+        scores = [c.ranked.score for c in found]
+        assert all(isinstance(s, Score) for s in scores)
+        # One shared log: the same G for every candidate.
+        assert len({s.pairs for s in scores}) == 1 and scores[0].pairs > 0
+        # The places are those of the score order, and the best candidate is the first.
+        assert [c.rank for c in found] == [
+            [r.index for r in order(scores)].index(i) for i in range(len(found))
+        ]
+        assert record.best["turn_on"] == order(scores)[0].index
+    # The earlier ranking records no score.
+    earlier = run(
+        switches_problem(), {"turn_on": [weak, wide, true]},
+        dataclasses.replace(settings, scoring=GROUPS), seed=5,
+    )  # fmt: skip
+    assert all(c.ranked.score is None for c in earlier.rounds[0].candidates["turn_on"])
