@@ -639,6 +639,44 @@ Predictions.
 4. *Curves.* With all three on the fitted schedule, the loop's last round ends at the
    hand-written D-FOCI's level (median 1.0), and the full ground state stays below 0.5.
 
+## 3g. Replay of the update on prefixes of the round-0 logs (no training, no LLM call)
+
+Taxi with 2 and 3 passengers, 1b, 1d and 1g, seeds 3000 to 3009 (the 100,000-step runs).
+The in-scope rows of each run's stored round-0 log with step < N (N = 0, 1k, 2k, 5k, 10k,
+25k, 50k, 100k) are fed to the loop's `feed` as the loop feeds a whole log: every starting
+candidate, decisions repeated until nothing changes, 1d's removal inside those
+decisions, the candidates then ranked as in the loop (at N = 0, candidate 0, the one round
+0 trains). The best candidate is graded against the simulator check. At N = 100,000 the
+replay gives the stored round-0 DBNs and best candidates in all 60 runs (the script
+stops otherwise). Script `scripts/dynabs_exp1_replay_prefix.py`; tables
+`replay_prefix/summary.md`, `summary.csv`, `runs.csv`; figure `figs/replay_prefix`.
+
+"Needed" counts the 13 needed edges into reward, the ending or a variable the check's DBN
+keeps (summed over pickup and drop). The check marks 9 more as needed, into variables
+that are not kept; the loop never compares those targets, so no rule adds them. They are
+in the CSV (`needed_all`, `present_all`) and left out of the share, which would otherwise
+cap 1g at 0.59 and credit the LLM starts for edges that do not shape the abstraction.
+
+| setting | N | share of needed edges present, mean (min-max): 1b / 1d / 1g | missing, mean |
+|---|---|---|---|
+| Taxi 2 p. | 0 | 0.26 / 0.26 / 0.00 | 8.0 |
+| | 10,000 | 0.65 / 0.65 / 0.50 | 3.8 |
+| | 100,000 | 1.00 / 1.00 / 1.00 | 0.0 |
+| Taxi 3 p. | 0 | 0.26 / 0.26 / 0.00 | 8.0 |
+| | 10,000 | 0.58 / 0.59 / 0.42 | 4.2-4.4 |
+| | 100,000 | 0.98 / 0.98 / 0.97 | 0.2 |
+
+- No wrong edge is added at any N in any run (all 480 replays).
+- Missing edges at each N are the same in 1b, 1d and 1g within 0.6 on average: the LLM
+  starts hold needed edges, but none that changes what the rule still has to find in
+  this log (their kept set is empty, section 3.5).
+- Spurious edges: the LLM starts bring 7; 1d's removal takes 1b's 6.6 down to 4.6 to 4.8 at
+  100,000, all harmless. 0.3 per run remain harmful in 1b at 100,000 (they change the
+  kept set); 1d has none at 100,000.
+
+This measures how much data the decision rule needs on a log collected by one learner;
+it is not a smaller budget (that is the sweep, section 3b).
+
 ## 4. Predictions
 
 1. *1 passenger: no pair needs an other-object variable and none is undecided.* **Passed**
