@@ -29,7 +29,7 @@ from typing import Any
 from reprel.logging.runlog import run_log
 
 SETTINGS = ("grabber", "switches", "taxi_p1", "taxi_p2", "taxi_p3")
-CONDITIONS = ("1b", "1d", "1g")
+CONDITIONS = ("1b", "1c", "1d", "1g")
 SHARE = 0.9
 
 
@@ -71,7 +71,7 @@ def _count(run: dict[str, Any], name: str) -> int:
 def load(llm: Path, exp1: Path) -> tuple[dict[tuple[str, str, int], Any], ...]:
     """Edges per (condition, setting, seed), and the run records."""
     edges, records = {}, {}
-    for folder, conditions in ((llm, ("1b", "1d")), (exp1, ("1g",))):
+    for folder, conditions in ((llm, ("1b", "1c", "1d")), (exp1, ("1g",))):
         for r in json.loads((folder / "edges.json").read_text()):
             if r["condition"] in conditions and not r["superseded"]:
                 key = (r["condition"], r["setting"], r["seed"])
