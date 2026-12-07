@@ -102,7 +102,12 @@ CONDITIONS: dict[str, dict[str, Any]] = {
     "1d": {"tie_break": WAIT, "remove_edges": True},
     # From a DBN without edges (nothing kept), otherwise as 1b.
     "1g": {"tie_break": WAIT, "remove_edges": False},
+    # As 1g, but the static predicates of the operator's own arguments are kept from the
+    # start: each is a parent of the reward and of the termination (``static_role_nodes``).
+    "1g+static": {"tie_break": WAIT, "remove_edges": False},
 }
+# 1g with the static predicates of the operator's arguments kept (README 3e, 2026-12-07).
+STATIC = "1g+static"
 # The condition that starts from a DBN without edges.
 EMPTY = "1g"
 # The conditions that start from the LLM's stored DBNs.
@@ -177,7 +182,7 @@ def problem_of(domain: str, passengers: int, condition: str) -> Problem:
     """The problem of a run. Learning speed is measured in the LLM conditions and in 1g,
     which is compared with 1b: they evaluate every 5,000 steps (Taxi)."""
     problem = make_problem(domain, passengers)
-    return dense_eval(problem) if condition in (*FROM_LLM, EMPTY) else problem
+    return dense_eval(problem) if condition in (*FROM_LLM, EMPTY, STATIC) else problem
 
 
 def run_name(domain: str, passengers: int, condition: str, seed: int, drop: str) -> str:
@@ -356,6 +361,54 @@ def retrain_top_two(
     return {"runs": runs, "ranking": holds, "repair_on_own_logs": False}
 
 
+def _is_variable(name: str) -> bool:
+    """Arguments of atoms and node patterns: variables start with an upper-case letter."""
+    return name[:1].isupper()
+
+
+def static_role_nodes(problem: Problem, operator: str) -> list[str]:
+    """The static predicates of the operator's own arguments (condition 1g+static).
+
+    A role node (a predicate of the operator's argument) is static when no add or delete
+    effect of any operator of the domain description (the planner's operators) can match
+    its pattern: same predicate and arity, and at every position equal constants, or
+    types that agree (a constant's type from the domain's objects, a variable's from the
+    operator's parameters or the node's variable types; an untyped variable matches any).
+    Nodes the domain already lists as static are not role nodes of interest and are left out.
+    """
+    specs = problem.planner.operators
+    roles = dict(specs[operator].params)
+    state = problem.domain.reset(np.random.default_rng(0))
+    kinds = {o.name: o.type for o in state.objects}
+
+    def type_of(arg: str, types: dict[str, str]) -> str | None:
+        return types.get(arg) if _is_variable(arg) else kinds.get(arg)
+
+    def matches(pattern: Any, types: dict[str, str], effect: Any, own: dict[str, str]) -> bool:
+        if pattern.pred != effect.pred or len(pattern.args) != len(effect.args):
+            return False
+        for n, e in zip(pattern.args, effect.args, strict=True):
+            if not _is_variable(n) and not _is_variable(e):
+                if n != e:
+                    return False
+                continue
+            a, b = type_of(n, types), type_of(e, own)
+            if a is not None and b is not None and a != b:
+                return False
+        return True
+
+    effects = [(atom, dict(spec.params)) for spec in specs.values()
+               for atom in (*spec.add, *spec.delete)]  # fmt: skip
+    found = []
+    for node in problem.node_sets()[operator].now:
+        if node.kind != "role" or node.static:
+            continue
+        types = {**dict(node.var_types), **roles}
+        if not any(matches(node.pattern, types, atom, own) for atom, own in effects):
+            found.append(node.name)
+    return found
+
+
 @traced
 def starting(
     problem: Problem, drop: str, condition: str, out: Path, seed: int
@@ -370,6 +423,12 @@ def starting(
         return llm_starting(problem, out, generation_of(seed))
     if condition == EMPTY:
         return {op: [make_dbn(nodes, {})] for op, nodes in problem.node_sets().items()}
+    if condition == STATIC:
+        return {
+            op: [make_dbn(nodes, {target: static_role_nodes(problem, op)
+                                  for target in ("reward", "terminated")})]
+            for op, nodes in problem.node_sets().items()
+        }  # fmt: skip
     assert problem.dbn_dir is not None
     generator = FileGenerator(problem.dbn_dir, problem.node_sets())
     found = {op: generator.propose(op) for op in problem.operators}
