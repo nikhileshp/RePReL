@@ -612,6 +612,50 @@ Predictions.
    ground state stays far below (median under 0.5), since the table is too large for
    100,000 steps whatever the schedule.
 
+### 3c results, part 1: patience 3, round-0 choice (a), reference rows (65 + 60 runs, no failure)
+
+Tables: `followups/summary.md` (script `scripts/dynabs_exp1_followups.py`) and
+`followups/patience3/detail.md` (script `scripts/dynabs_exp1_patience_detail.py`). The 1c
+and (b) tables follow in part 2.
+
+**Units.** The "missing at end" column of `followups/summary.md` table 1 is a total over the
+5 seeds. Per run:
+
+| setting | steps per round | stop at the first quiet round: mean / max per run (1b; 1g) | patience 3, cap 10: mean / max per run (1b; 1g) |
+|---|---|---|---|
+| Taxi 2 p. | 10,000 | 1.6 / 4; 1.6 / 4 | 0 / 0; 0 / 0 |
+| Taxi 2 p. | 25,000 | 0.4 / 2; 0.4 / 2 | 0 / 0; 0 / 0 |
+| Taxi 3 p. | 10,000 | 3.4 / 4; 3.6 / 4 | 2.0 / 4; 2.4 / 4 |
+| Taxi 3 p. | 25,000 | 0.8 / 2; 0.8 / 2 | 0.4 / 2; 0.4 / 2 |
+
+**Cap of 10 rounds.** Two runs of 40 hit it: Taxi 3 passengers, 10,000 steps, seed 3004,
+1b and 1g. Both end with no missing edge and success 1.0.
+- Per-run rounds, environment steps and success: `patience3/detail.md` table 2.
+- Environment steps (all rounds plus the 100,000-step final training): 140,000 to 200,313
+  at 10,000 steps per round, and 200,804 to 302,177 at 25,000.
+- Success with the fitted schedule: 1.0 or 0.95 in every run with no missing edge. It is
+  0.0 in every run with a missing edge, except 1b seed 3002 at 3 passengers, 10,000 steps
+  (2 missing, success 1.0).
+
+**Taxi 3 passengers at 10,000 steps: why edges stay missing.** The question was whether the
+logs held the edges' singleton conflict sets at all.
+- **No log held one.** In the 8 runs that still miss edges, no edge's singleton conflict set
+  appeared in any round's log. The missing edges are `at(P,Location)` -> reward /
+  termination / `in(P,taxi)` of `pickup`, and `dest(P,Location)` -> reward / termination
+  of `drop`.
+- **The operators do complete.** Every round's log holds 7 to 19 completed `pickup`s, and
+  0 to 15 completed `drop`s.
+- **No completion is matched** by a row equal in every other in-scope variable with a
+  different value of `at(P,Location)` (or `dest`).
+- **Later rounds mostly revisit the same states.** Round 0 brings 900 to 1,800 new (ground
+  state, action) pairs per operator. The last round brings 19 to 729, and once 0.
+
+So the extra rounds of patience 3 add little new coverage, and the needed pair never comes.
+Waiting longer does not help these runs; what is missing is variety in the states visited.
+
+**Round-0 choice (a).** Dropped from further runs (user decision, 2026-12-07). The prompt
+variant (b) runs with round 0 = the first candidate, the loop's default.
+
 ## 3d. Fitted schedule in every round: settings and predictions, written before the runs
 
 Taxi is deterministic. Condition **1g, fitted rounds** (`followups/fitted_rounds/`): 1g
@@ -767,6 +811,21 @@ not a 1g result.
    rule. (ii) reaches 0.9 of its final success in the fewest steps, and (i) in the most.
 7. *1c.* At least half of the LLM's picks are sensor variables. At least 80% of picks stay
    unconfirmed at the end, since the data never split the ties (see the check above).
+
+### 3e addendum (2026-12-07, after the predictions; not a prediction)
+
+**Three locks: not built.** An option instead: grade the loop only on the (abstract state,
+action) pairs its logs visited, not on every legal state.
+- *Size.* The Box World diagnostic round (two locks, 100,000 steps) visited:
+  - 14,697 distinct ground states (9,156 for `pick_key`, 5,541 for `unlock`), 4% of the
+    380,074 legal states;
+  - 38,250 distinct (ground state, action) pairs.
+- *Three locks.* A 100,000-step round cannot visit more than 100,000 pairs. Ten rounds of
+  one run stay under 1M: under a tenth of the 3.0M states x 4 actions = 12M of the full
+  check, and on the scale of the two-lock check's 1.5M pairs.
+- *What it measures.* Exactness on the visited part of the state space only. An edge whose
+  evidence lies only in unvisited states cannot be graded missing: such a check grades the
+  loop against what its data could show, not against the domain.
 
 ## 3g. Replay of the update on prefixes of the round-0 logs (no training, no LLM call)
 
