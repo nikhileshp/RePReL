@@ -59,7 +59,6 @@ from dynabs_problems import (
 )
 
 from reprel.abstraction.dbn import DBN, load_dbn, make_dbn
-from reprel.agents.schedules import EpsilonSchedule, LinearSchedule
 from reprel.data_driven.coded_check import View
 from reprel.data_driven.stored import save_rows
 from reprel.dynabs.actions import describe, learner
@@ -73,6 +72,7 @@ from reprel.dynabs.evaluate import (
     edge_check,
     model_test,
 )
+from reprel.dynabs.fitted import FITTED_SHARE, fitted_schedule
 from reprel.dynabs.generate import FileGenerator
 from reprel.dynabs.loop import EVAL_OFFSET, RoundRecord, RunResult, collect_with_sizes, run
 from reprel.dynabs.model import ModelSet, edge_count, restrict, to_dict, without_edge
@@ -129,15 +129,9 @@ FINAL_RUN = 1000
 SOLVED = 0.9
 # The fitted schedule of the final training (the default since 2026-12-07, README 1.2):
 # exploration falls linearly from the domain's starting value to FITTED_END by FITTED_SHARE
-# of the episodes the same final training has with the domain's own schedule.
-FITTED_SHARE, FITTED_END = 0.8, 0.01
+# of the episodes the same final training has with the domain's own schedule. Defined in
+# ``reprel.dynabs.fitted`` (the rounds can use it too) and imported here by name.
 FINAL_SCHEDULES = ("fitted", "domain")
-
-
-def fitted_schedule(schedule: EpsilonSchedule, episodes: int) -> LinearSchedule:
-    """The fitted schedule for a final training that had ``episodes`` episodes."""
-    start = schedule.start if isinstance(schedule, LinearSchedule) else schedule.value(0)
-    return LinearSchedule(start, FITTED_END, max(1, round(FITTED_SHARE * episodes)))
 
 
 def fitted_training(
@@ -466,6 +460,7 @@ def round_of(record: RoundRecord, support: int) -> dict[str, Any]:
         "evaluations": history_of(record.history),
         "trained_on": record.trained_on,
         "best": record.best,
+        "schedule": record.schedule,
         "candidates": {
             op: [
                 {"index": c.index, "before": c.before, "after": c.after, "changes": c.changes,
@@ -534,6 +529,9 @@ def one_run(
         settings = dataclasses.replace(settings, **loop_changes)
     final_settings = (settings if final_steps is None
                       else dataclasses.replace(settings, steps_per_round=final_steps))  # fmt: skip
+    # The final training's first run always has the domain's schedule (its fitted run
+    # follows below), also when the rounds use the fitted one.
+    final_settings = dataclasses.replace(final_settings, round_schedule="domain")
     starts_dir = starts_dir or out
     raw = out / "raw" / name
     began = time.monotonic()
@@ -637,6 +635,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--round-limit", type=int, default=None, help="default 10")
     parser.add_argument("--round0", choices=("first", "largest_kept"), default=None,
                         help="candidate trained in round 0 (default first)")
+    parser.add_argument("--round-schedule", choices=("domain", "fitted"), default=None,
+                        help="schedule of each round's learner (default domain)")
     parser.add_argument("--final-schedule", choices=FINAL_SCHEDULES, default="fitted",
                         help="schedule of the reported final training (default: fitted)")
     parser.add_argument("--starts", default=None,
@@ -662,7 +662,8 @@ def main(argv: list[str] | None = None) -> int:
             Path(args.starts) if args.starts else None,
             args.final_schedule,
             {k: v for k, v in (("patience", args.patience), ("round_limit", args.round_limit),
-                               ("round0", args.round0)) if v is not None},
+                               ("round0", args.round0),
+                               ("round_schedule", args.round_schedule)) if v is not None},
         )
         note(f"wrote {path}")
     return 0

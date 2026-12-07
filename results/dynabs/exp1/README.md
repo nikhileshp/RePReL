@@ -606,6 +606,39 @@ Predictions.
    ground state stays far below (median under 0.5), since the table is too large for
    100,000 steps whatever the schedule.
 
+## 3d. Fitted schedule in every round: settings and predictions, written before the runs
+
+Taxi is deterministic. Condition **1g, fitted rounds** (`followups/fitted_rounds/`): 1g
+(empty start, no LLM call), Taxi with 2 and 3 passengers, seeds 3000 to 3009, 100,000 steps
+per round and for the final training, everything else as 1g of section 3.5, except that
+every round's learner uses the fitted schedule (`--round-schedule fitted`,
+`Settings.round_schedule`). A round is first trained with the domain's schedule on the
+same seeds, nothing logged, only to count its episodes; the logged learner is then trained
+with exploration falling from 0.75 to 0.01 by 80% of that count (the definition of the
+fitted final training, README 1.2; `reprel/dynabs/fitted.py`). The counting run is not
+logged and decides nothing, but it does cost environment steps: a fitted round uses
+200,000 steps, not 100,000. The final training is as before (domain, then fitted).
+
+Reported: the last round's success next to the fitted final training's (per run), rounds,
+missing edges at the end (against the simulator check), and the learning curves with all
+three conditions on the fitted schedule (`figs/round_learner_curves_fitted`).
+
+Predictions.
+
+1. *Round 0 sees less.* Round 0 trains on the empty abstraction, so its learner cannot
+   learn anything useful. Exploration reaches 0.01 after about 80 of about 100
+   episodes, and the log after that repeats one action. Round 0 adds fewer edges than in
+   1g (section 3.5) in at least 7 of 10 runs per setting.
+2. *More rounds, few or no missing edges at the end.* The rounds after round 0 train on
+   a partly correct abstraction and reach the states that matter. Median rounds 3 (1g:
+   2); missing edges at the end 0 in at least 8 of 10 runs with 2 passengers and at least
+   6 of 10 with 3.
+3. *The last round matches the final training.* In every run with 0 missing edges, the
+   last round's success is at least 0.95, and it equals the fitted final training's
+   success (20-episode evaluation) in at least 8 of 10 runs per setting.
+4. *Curves.* With all three on the fitted schedule, the loop's last round ends at the
+   hand-written D-FOCI's level (median 1.0), and the full ground state stays below 0.5.
+
 ## 4. Predictions
 
 1. *1 passenger: no pair needs an other-object variable and none is undecided.* **Passed**

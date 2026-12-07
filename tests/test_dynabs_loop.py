@@ -240,3 +240,30 @@ def test_round_zero_can_train_the_candidate_with_the_largest_kept_set() -> None:
     assert none.rounds[0].trained_on["turn_on"] == to_dict(empty)
     with pytest.raises(ValueError, match="round0"):
         Settings(round0="random")
+
+
+def test_fitted_round_schedule_counts_episodes_then_trains_with_the_fitted_schedule() -> None:
+    from reprel.agents.schedules import LinearSchedule
+    from reprel.dynabs.model import ModelSet
+
+    nodes = switches_nodes()
+    problem = dataclasses.replace(switches_problem(), schedule=LinearSchedule(0.75, 0.01, 2000))
+    model = ModelSet({"turn_on": start_dbn(nodes, [ON])})
+    settings = Settings(min_support=2, steps_per_round=3000)
+    # The default leaves the problem as it is.
+    same_problem, plain = loop.round_problem(problem, model, settings, [5, 0])
+    assert same_problem is problem and plain == {"schedule": "domain"}
+    fitted = dataclasses.replace(settings, round_schedule="fitted")
+    learning, info = loop.round_problem(problem, model, fitted, [5, 0])
+    # The counting run is the domain-schedule round on the same seeds.
+    _, history = loop.collect(problem, model, settings, [5, 0])
+    assert info["domain_schedule_episodes"] == history[-1].episodes
+    assert learning.schedule == LinearSchedule(0.75, 0.01, round(0.8 * history[-1].episodes))
+    assert info["schedule_episodes"] == learning.schedule.episodes
+    # A run records the schedule of every round.
+    result = run(problem, {"turn_on": [start_dbn(nodes, [ON])]},
+                 dataclasses.replace(fitted, round_limit=2), seed=5)  # fmt: skip
+    assert all(r.schedule is not None and r.schedule["schedule"] == "fitted"
+               for r in result.rounds)  # fmt: skip
+    with pytest.raises(ValueError, match="round_schedule"):
+        Settings(round_schedule="other")

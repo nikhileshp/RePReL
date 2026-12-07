@@ -19,6 +19,8 @@ SHARES, GROUPS = "shares", "groups"
 SCORINGS = (SHARES, GROUPS)
 # Which candidate round 0 trains (see Settings.round0).
 ROUND0 = ("first", "largest_kept")
+# Exploration schedule of each round's learner (see Settings.round_schedule).
+ROUND_SCHEDULES = ("domain", "fitted")
 
 
 @dataclass(frozen=True)
@@ -57,6 +59,10 @@ class Settings:
             uses for its search of the closest pair).
         scoring: ``"shares"`` ranks candidates by :mod:`reprel.dynabs.score`; ``"groups"``
             by the earlier count of open groups, then kept variables, then edges.
+        round_schedule: ``"domain"``: each round's learner uses the domain's schedule.
+            ``"fitted"``: the round is first trained with the domain's schedule only to count
+            its episodes (same seeds, nothing logged), then the logged learner is trained
+            with the fitted schedule for that count (:mod:`reprel.dynabs.fitted`).
     """
 
     min_support: int = 2
@@ -77,6 +83,7 @@ class Settings:
     in_scope_only: bool = True
     joint_search: int = 300
     scoring: str = SHARES
+    round_schedule: str = "domain"
 
     # ---- recorded only: tests and summary variables, not used in any decision here ----
     # Rows the independence test needed before it could choose a variable.
@@ -111,6 +118,10 @@ class Settings:
             raise ValueError("round_limit and k_candidates must be at least 1")
         if self.patience < 1:
             raise ValueError("patience must be at least 1")
+        if self.round_schedule not in ROUND_SCHEDULES:
+            raise ValueError(
+                f"round_schedule must be one of {ROUND_SCHEDULES}, got {self.round_schedule!r}"
+            )
         if self.round0 not in ROUND0:
             raise ValueError(f"round0 must be one of {ROUND0}, got {self.round0!r}")
         if self.check_interval is not None and self.check_interval < 1:

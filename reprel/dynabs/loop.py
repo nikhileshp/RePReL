@@ -40,6 +40,7 @@ from .evaluate import (
     model_test,
     rank,
 )
+from .fitted import fitted_schedule
 from .model import ModelSet, to_dict
 from .problem import Problem
 from .rows import CertHook, RoundHook, view_of
@@ -236,6 +237,9 @@ class RoundRecord:
     trained_on: dict[str, Any]
     candidates: dict[str, tuple[CandidateRecord, ...]]
     best: dict[str, int]
+    # The round learner's schedule (``Settings.round_schedule``) and, when fitted, the
+    # episodes of the counting run and of the fitted schedule.
+    schedule: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -257,6 +261,32 @@ def collect(
     """Train a fresh Q-learner on the abstraction of ``model`` and log every step."""
     hook, history, _ = collect_with_sizes(problem, model, settings, seed)
     return hook, history
+
+
+def round_problem(
+    problem: Problem, model: ModelSet, settings: Settings, seed: Sequence[int]
+) -> tuple[Problem, dict[str, Any]]:
+    """The problem a round's learner trains with, and its schedule as plain data.
+
+    With ``round_schedule="fitted"`` the learner is first trained with the domain's
+    schedule on the same seeds, nothing logged, to count its episodes; the returned
+    problem has the fitted schedule for that count.
+    """
+    if settings.round_schedule == "domain":
+        return problem, {"schedule": "domain"}
+    executor, _, _ = learner(problem, abstraction(model))
+    counted = train(
+        executor, np.random.default_rng(list(seed)), total_steps=settings.steps_per_round,
+        eval_every=problem.eval_every, eval_episodes=problem.eval_episodes,
+        eval_epsilon=problem.eval_epsilon, schedule=problem.schedule,
+        eval_rng=np.random.default_rng([*seed, EVAL_OFFSET]),
+    )  # fmt: skip
+    episodes = counted[-1].episodes
+    fitted = fitted_schedule(problem.schedule, episodes)
+    return replace(problem, schedule=fitted), {
+        "schedule": "fitted", "domain_schedule_episodes": episodes,
+        "schedule_episodes": fitted.episodes, "start": fitted.start, "end": fitted.end,
+    }  # fmt: skip
 
 
 def collect_with_sizes(
@@ -322,7 +352,8 @@ def run(
     stop, detail = ROUND_LIMIT, f"{settings.round_limit} rounds"
     for r in range(settings.round_limit):
         model = ModelSet({op: current[op][best[op]] for op in problem.operators})
-        hook, history = collect(problem, model, settings, [seed, r])
+        learning, schedule = round_problem(problem, model, settings, [seed, r])
+        hook, history = collect(learning, model, settings, [seed, r])
         if on_round is not None:
             on_round(r, hook)
         determinism = hook.determinism.summary()
@@ -381,6 +412,7 @@ def run(
                 model.to_dict(),
                 records,
                 dict(best),
+                schedule,
             )  # fmt: skip
         )
         note(f"round {r}: {hook.steps} steps, {changed} edge change(s), best {best}")
