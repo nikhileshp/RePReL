@@ -466,7 +466,7 @@ def _mismatch(ctx: Any, op: str, rd: Any, rows: Rows, kind: str) -> Frame | None
 
     def draw() -> Any:
         return pair_frame(ctx, rows, pair, target, [], f.box, {}, {},
-                          f"{ctx['run']}, {op}, round {rd['round']}: {kind}, {status}",
+                          f"{ctx['run']}, {op}, round {rd['round']}: {status}",
                           text)  # fmt: skip
 
     f.draw = draw

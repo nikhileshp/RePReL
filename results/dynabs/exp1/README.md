@@ -1424,6 +1424,211 @@ Compared targets only (reward, termination, predicates the final DBN keeps), mea
 4. *Under 60 s per run.* **Passed**: 0.1 to 4.5 s per run, 201 s for all 200 (2 workers,
    exhaustive search over at most 5 predicates).
 
+## 3m. Follow-ups to 3i-3l (analysis of stored runs, no new run; no predictions)
+
+Scripts: `scripts/dynabs_exp1_tie_trigger.py` (items 1-2, `tie_trigger/`),
+`scripts/dynabs_exp1_offline_vs_dfoci.py` (item 3,
+`followups/warm_start/offline_vs_dfoci.csv`), `scripts/dynabs_exp1_partition.py` (item 4,
+`partition/`). Office 1b and 1d (item 5) are in section 3e, part 2.
+
+### 3m.1 Why 1c at 10,000 steps did not ask the LLM in 4 of 5 seeds
+
+The LLM is asked only in the model test (`reprel/dynabs/update.py`, `decide`, the block
+after `if ledger.unresolved(minimum)`): for a non-singleton conflict set (`JOINT` evidence)
+with support at least `min_support` (1 here), on a target with no singleton conflict set in
+sight (`item.target not in pending`), when the DBN has no edge yet from any of its
+predicates to the target. Non-singleton conflict sets that only the edge check finds are
+never sent to the LLM; that path adds edges from singleton conflict sets only.
+
+| seed | rounds 1c ran | LLM calls | {at(P,Location), dest(P,Location)} when 1c decided | first round in 1b, patience 3 | 1c final DBN = 1b's (first quiet round) |
+|---|---|---|---|---|---|
+| 3000 | 0-1 | 0 | never | 3 | yes |
+| 3001 | 0-1 | 0 | never | 2 | yes |
+| 3002 | 0-1 | 0 | never | 6 | yes |
+| 3003 | 0-2 | 6 | round 1 (model test and edge check) | 1 | no |
+| 3004 | 0-2 | 0 | never | never | yes |
+
+1c stops at the first quiet round (patience 1); in the four seeds without a call it
+stopped before the conflict set appeared, and its run is 1b's under the same rule.
+
+### 3m.2 The tie: operator, target, true parents
+
+Operator `pickup`, targets reward and termination (once also the next value of
+`in(P,taxi)`). Only `at(P,Location)` is a true parent (answer key `keys/taxi_p3.json`);
+`dest(P,Location)` is not. In none of the 21 (run, target) cases with this conflict set
+(1b and 1g, patience 3 and first quiet round; 1c) does a singleton conflict set on that
+target naming either predicate appear in the same or a later round
+(`tie_trigger/after_tie.csv`). 1c seed 3003 picked `at(P,Location)` for the reward in 3 of
+3 candidates (right) and `dest(P,Location)` for the termination in 2 of 3 (wrong, the
+trained candidate among them); the wrong picks stay unconfirmed: nothing replaces them.
+
+### 3m.3 Warm start (C) against D-FOCI's 100,000 steps
+
+Environment steps of the rounds only (no final training), last round's last evaluation;
+mean (min-max) over 5 seeds. D-FOCI: `reference_fitted`, same seeds.
+
+| setting | C round steps | C last-round success | C last-round return | D-FOCI success (100k) | D-FOCI return |
+|---|---|---|---|---|---|
+| 10k, 2 p. (1b = 1g) | 73,542 (50,888-102,203) | 0.81 (0.05-1) | -145 (-948 to 55.9) | 1.00 (1-1) | 48.0 (17.1-55.9) |
+| 10k, 3 p., 1b | 62,449 (50,000-80,879) | 0.40 (0-1) | -299 (-644 to 83.9) | 0.98 (0.95-1) | 79.9 (74.0-83.7) |
+| 10k, 3 p., 1g | 62,486 (50,000-80,879) | 0.20 (0-1) | -496 (-902 to 83.8) | 0.98 (0.95-1) | 79.9 (74.0-83.7) |
+| 25k, 2 p. (1b = 1g) | 115,908 (100,608-126,180) | 1.00 (1-1) | 55.7 (55.4-55.9) | 1.00 (1-1) | 48.0 (17.1-55.9) |
+| 25k, 3 p. (1b = 1g) | 156,290 (100,548-201,418) | 1.00 (1-1) | 83.7 (83.4-84.0) | 0.98 (0.95-1) | 79.9 (74.0-83.7) |
+
+D-FOCI first reaches success 0.9 at 80,000-100,000 steps; that is where its fitted
+exploration schedule reaches its end value, so step counts are not a clean comparison of
+learning speed.
+
+## 3n. Audit of the simulator check in Office, and two restricted versions (analysis, no training)
+
+Report only: the answer key (`keys/*.json`) stays as it is. New code:
+`reprel/data_driven/restricted.py` (lifter wrappers, tests in
+`tests/test_data_driven_restricted.py`), `scripts/dynabs_exp1_key_audit.py` (one variant
+per call, flags `--region`, `--reachable`, `--same-context`),
+`scripts/dynabs_exp1_key_audit_summary.py`. Outputs in `key_audit/`. The recomputed
+default check equals the stored key for every operator of Office, Taxi 2 and Taxi 3
+passengers (`key_audit/current_vs_stored.csv`).
+
+### 3n.1 How the check builds the pairs it compares
+
+- **From enumeration**, not from trajectories or samples: `all_states` lists every legal
+  state through the domain adapter (`scripts/dynabs_exp1_key.py:59-69`; Office:
+  `reprel/domains/office_adapter.py:118-132`), and `derive_truth` is called on them with
+  `in_scope=True` (`scripts/dynabs_exp1_key.py:144`).
+- For each state, every instance whose **precondition** holds
+  (`reprel/data_driven/rows.py:137-144`), every action, one simulator step
+  (`reprel/data_driven/truth.py:84-96`). A *situation* is (values of the predicates, lifted
+  action); its outcome is the **set** of outcomes over all ground states with those values.
+- A predicate is a parent of a target when two situations that agree on every other
+  predicate and the action, and differ in it, have different outcome sets
+  (`truth.py:100-110`).
+- **No explicit masking.** A predicate gets no edge only when it never varies among the
+  enumerated in-scope situations (`constant`, `truth.py:115-117`). The precondition is
+  the only filter. The failure condition is not used to restrict states; under the
+  learner's semantics failure is "precondition broken after the step", which only shows up
+  as an outcome (`rows.py:215-228`).
+
+### 3n.2 Preconditions (`reprel/domains/office_planning.py:25-41`, `reprel/domains/taxi_planning.py:24-40`)
+
+| domain | operator | precondition | termination |
+|---|---|---|---|
+| Office | pickup(X) | at(agent,L0), at(X,L), not with(X) | with(X) |
+| Office | deliver(X) | at(agent,L0), with(X), office(L) | delivered(X) |
+| Taxi | pickup(P) | at(taxi,L0), at(P,L), not in(Q,taxi), not delivered(P) | in(P,taxi) |
+| Taxi | drop(P) | at(taxi,L0), in(P,taxi), dest(P,L) | delivered(P) |
+
+Office leaves out `not delivered(X)` in both operators; Taxi's pickup has it (so in Taxi
+`delivered(P)` and `in(P,taxi)` are constant in pickup's scope and get no edge).
+
+### 3n.3 Termination
+
+- **Subtask:** goal only, `with(X)` / `delivered(X)` (table above). The failure
+  condition is the precondition broken after a step without completing
+  (`reprel/execution/subtask.py:30`); it is on for Office and Taxi (`failing=True`,
+  `reprel/dynabs/taxi.py:49`, used by `reprel/dynabs/office.py:59-60`). In Office it
+  hardly applies: `at(agent,L0)` and `at(X,L)` always hold, `not with(X)` / `with(X)`
+  change only by completion (or, for deliver(a..d, office), never).
+- **The check's termination target mixes both:** completes / fails / *episode over* /
+  continues (`rows.py:225-230`). "Episode over" is the environment's success
+  (`reprel/domains/office.py:142`), the task `deliver_both` (`reprel/dynabs/office.py:46`,
+  `reprel/domains/office.py:29`).
+
+### 3n.4 The pairs that make the edges needed (default check; `key_audit/office/current.json`, `pairs`)
+
+The check does not depend on the seed (it enumerates); the pairs below hold for every run.
+
+- **pickup: delivered(X) -> termination.** Instance pickup(mail), action right, agent at
+  (3,4), mail at (7,4), with(mail) false.
+  A: delivered(mail) false (other atoms: none) -> *continues*.
+  B: delivered(mail) true, with(coffee), with(office) -> *episode over*: the step enters
+  the office, coffee is delivered and `deliver_both` holds.
+  With delivered(mail) false the episode can never end in this step (mail would need to be
+  held), so the outcome sets differ: the edge stands for "the other item finishes the
+  task". The enumerator includes such states because it excludes only goal states
+  (`office_adapter.py:94`); after mail is delivered the agent is still acting.
+- **deliver: at(X,Location) -> reward.** Agent at (3,4), action right (into the office).
+  A: deliver(a), with(a) -> reward -0.1 (a is never delivered; deliver(a) never ends).
+  B: deliver(coffee), with(coffee) -> reward 10.9 (completes).
+  **The premise "the agent carries X, so at(X,Location) equals at(agent,Location)" does not
+  hold here:** items never move (`reprel/domains/office.py:4`, "items are static"), so
+  at(X,Location) is the item's fixed cell and tells which item X is. The edge is needed
+  because `with(X)` also holds for the visited markers a, b, c, d and office, so
+  deliver(a) etc. are in scope, and they never complete.
+- **deliver: delivered(X) -> termination.** deliver(coffee), agent at (0,0), action up.
+  A: delivered(coffee) false -> *continues*. B: with(coffee) and delivered(coffee) both
+  true -> *completes* (the termination already holds in the next state). Both can be true:
+  after delivering, the agent can walk back over the coffee cell.
+
+### 3n.5 Options
+
+- **A (region):** keep an instance only where its termination does not hold yet, and add
+  `not delivered(X)` to Office's pickup and deliver (only in what the check uses). The
+  negated failure condition is the precondition, already required.
+- **B (reachable):** keep only (ground state, instance) pairs among the in-scope rows of
+  the run's trajectories (all rounds); one key per run. All recorded pairs matched an
+  enumerated state.
+- **B' (reachable, same context; added):** as B, but two situations are compared only when
+  they also agree on the out-of-scope part (the other objects). Reason: under B a
+  situation's outcome set covers only the contexts the run visited, so two situations
+  can differ by which contexts happened to be visited. In Taxi pickup this makes
+  dest(P,Location) a "parent" of reward and termination (a failure happens when the taxi
+  picks up another passenger standing on the same depot); B' removes it.
+
+### 3n.6 Missing edges per operator
+
+Office seed 3000 (1b and 1d have the same trajectories: both trained the same round-0
+candidate). Missing edges as in README 3g (needed edges into reward, termination or a
+predicate the variant's key keeps, not in the final DBN):
+
+| cond. | operator | current | A | B | A+B | B' | A+B' | missing under current |
+|---|---|---|---|---|---|---|---|---|
+| 1b | pickup | 5 | 3 | 3 | 3 | 3 | 3 | at(X,Location) -> at(X,Location); at(X,Location) -> reward; at(X,Location) -> terminated; delivered(X) -> delivered(X); delivered(X) -> terminated |
+| 1b | deliver | 4 | 2 | 0 | 0 | 0 | 0 | at(X,Location) -> delivered(X); at(X,Location) -> reward; at(X,Location) -> terminated; delivered(X) -> reward |
+| 1d | pickup | 5 | 3 | 3 | 3 | 3 | 3 | at(X,Location) -> at(X,Location); at(X,Location) -> reward; at(X,Location) -> terminated; delivered(X) -> delivered(X); delivered(X) -> terminated |
+| 1d | deliver | 5 | 2 | 0 | 0 | 0 | 0 | at(X,Location) -> delivered(X); at(X,Location) -> reward; at(X,Location) -> terminated; delivered(X) -> reward; delivered(X) -> terminated |
+
+Taxi, 10,000 steps per round, mean (min-max) over 5 seeds (1b and 1g: patience 3; 1c:
+patience 1):
+
+| p. | cond. | operator | current | A | B | A+B | B' | A+B' |
+|---|---|---|---|---|---|---|---|---|
+| 2 | 1b | pickup | 0.0 (0-0) | 0.0 (0-0) | 2.8 (2-3) | 2.8 (2-3) | 0.0 (0-0) | 0.0 (0-0) |
+| 2 | 1b | drop | 0.0 (0-0) | 0.0 (0-0) | 0.0 (0-0) | 0.0 (0-0) | 0.0 (0-0) | 0.0 (0-0) |
+| 2 | 1g | pickup | 0.0 (0-0) | 0.0 (0-0) | 3.0 (3-3) | 3.0 (3-3) | 0.0 (0-0) | 0.0 (0-0) |
+| 2 | 1g | drop | 0.0 (0-0) | 0.0 (0-0) | 0.0 (0-0) | 0.0 (0-0) | 0.0 (0-0) | 0.0 (0-0) |
+| 2 | 1c | pickup | 0.6 (0-1) | 0.6 (0-1) | 2.2 (2-3) | 2.2 (2-3) | 0.6 (0-1) | 0.6 (0-1) |
+| 2 | 1c | drop | 0.0 (0-0) | 0.0 (0-0) | 0.0 (0-0) | 0.0 (0-0) | 0.0 (0-0) | 0.0 (0-0) |
+| 3 | 1b | pickup | 1.6 (0-3) | 1.6 (0-3) | 4.4 (3-6) | 4.4 (3-6) | 1.6 (0-3) | 1.6 (0-3) |
+| 3 | 1b | drop | 0.6 (0-3) | 0.6 (0-3) | 0.6 (0-3) | 0.6 (0-3) | 0.6 (0-3) | 0.6 (0-3) |
+| 3 | 1g | pickup | 3.2 (0-4) | 3.2 (0-4) | 6.2 (3-7) | 6.2 (3-7) | 3.2 (0-4) | 3.2 (0-4) |
+| 3 | 1g | drop | 1.2 (0-3) | 1.2 (0-3) | 1.2 (0-3) | 1.2 (0-3) | 1.2 (0-3) | 1.2 (0-3) |
+| 3 | 1c | pickup | 1.8 (0-3) | 1.8 (0-3) | 4.2 (2-6) | 4.2 (2-6) | 0.6 (0-3) | 0.6 (0-3) |
+| 3 | 1c | drop | 2.4 (0-3) | 2.4 (0-3) | 2.4 (0-3) | 2.4 (0-3) | 2.4 (0-3) | 2.4 (0-3) |
+
+**Edges that move from missing to not needed** (`key_audit/moved.csv`):
+
+- Office, A: pickup delivered(X) -> delivered(X), delivered(X) -> termination; deliver
+  delivered(X) -> reward, delivered(X) -> termination, at(X,Location) -> delivered(X).
+- Office, B (and A+B, B', A+B'): the above, plus deliver at(X,Location) -> reward and
+  -> termination. In pickup at(X,Location) -> at(X,Location), -> reward, -> termination
+  stay needed under every option (they tell which item is picked up).
+- Taxi, A: none (Taxi's preconditions already fix delivered(P) and in(P,taxi)).
+- Taxi, B': only in 1c, 3 passengers (patience 1, 2-3 rounds): at(P,Location) -> reward
+  (seeds 3000, 3004), -> termination (3000, 3003, 3004), at(taxi,Location) ->
+  at(P,Location) (3004). Those runs' trajectories never show them: the "never seen"
+  edges of 3i. Under B Taxi pickup instead gains 2-3 edges (dest(P,Location) -> reward,
+  -> termination, -> dest(P,Location); once at(P,Location) -> termination): spurious, see
+  B'.
+
+**Expectation** ("delivered(X) edges go away under A, at(X,Location) edges in deliver only
+under B"): **holds**, with two qualifications. B alone also removes the delivered(X)
+edges (delivered(X) is false in every recorded in-scope row). And the at(X,Location)
+edges in deliver are not about the agent carrying X: they separate the deliverable items
+from the visit markers, which never occur as deliver instances in the trajectories.
+
+**Empty-start seeds in Office:** 10 (1g, seeds 3000-3009; their round-0 DBN has no edge).
+The 10 1g+static runs start with edges.
+
 ## 4. Predictions
 
 1. *1 passenger: no pair needs an other-object predicate and none is undecided.* **Passed**
