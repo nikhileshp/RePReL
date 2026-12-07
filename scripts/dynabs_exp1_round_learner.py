@@ -1,0 +1,204 @@
+"""The last round's learner against the final training, and learning curves, Taxi 1b/1g.
+
+Reads stored records only; nothing is trained.
+
+1. Per Taxi run (1, 2, 3 passengers, seeds 3000 to 3009): the success of the last round's
+   learner (its last evaluation; the round trains on the final abstraction with the
+   domain's schedule) next to the final training's: with the domain's schedule (the
+   record), with the fitted schedule over 200 episodes (``llm/llama3.3-70b/subtasks/
+   fitted``, all 30 runs) and with the fitted schedule over its 20-episode evaluation
+   (``sweep/steps_100000/fitted``, seeds 3000 to 3004 for 2 and 3 passengers). 1b and 1g
+   are checked to have the same rounds, evaluation by evaluation.
+2. Learning curves, Taxi 2 and 3 passengers, on one axes: hand-written D-FOCI and the full
+   ground state (``reference_fitted``, fitted schedule) and the loop (1g; x = steps
+   summed over rounds, y = success of the current round's learner). Median over the 10
+   seeds, quartiles shaded; a loop point is drawn while at least half the runs have it.
+
+Usage:
+    uv run python scripts/dynabs_exp1_round_learner.py [--out results/dynabs/exp1]
+
+Writes ``<out>/round_learner/summary.md``, ``<out>/round_learner/runs.json`` and
+``<out>/figs/round_learner_curves.{png,pdf}``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import statistics
+import sys
+from pathlib import Path
+from typing import Any
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+from dynabs_plots_style import BLUE, GREY, ORANGE, PURPLE  # noqa: E402
+
+from reprel.logging.runlog import note, run_log  # noqa: E402
+
+SEEDS = range(3000, 3010)
+PASSENGERS = (1, 2, 3)
+CURVE_PASSENGERS = (2, 3)
+CONDITIONS = {"dfoci": ("hand-written D-FOCI (fitted)", BLUE),
+              "none": ("full ground state (fitted)", ORANGE),
+              "loop": ("loop, round learners (domain schedule)", PURPLE)}  # fmt: skip
+STYLE = {2: "-", 3: "--"}
+
+
+def load(path: Path) -> dict[str, Any]:
+    data: dict[str, Any] = json.loads(path.read_text())
+    return data
+
+
+def round_curve(record: dict[str, Any]) -> list[tuple[int, float]]:
+    """(steps summed over rounds, success) for every evaluation of every round."""
+    points, before = [], 0
+    for rnd in record["rounds"]:
+        points += [(before + e["steps"], e["success"]) for e in rnd["evaluations"]]
+        before += rnd["steps"]
+    return points
+
+
+def run_rows(out: Path) -> list[dict[str, Any]]:
+    """One row per Taxi run: rounds, the last round's success and the final trainings'."""
+    rows = []
+    for p in PASSENGERS:
+        for seed in SEEDS:
+            name = f"taxi_p{p}_{seed}"
+            b = load(out / f"llm/llama3.3-70b/runs/1b_{name}.json")
+            g = load(out / f"runs/1g_{name}.json")
+            if round_curve(b) != round_curve(g) or len(b["rounds"]) != len(g["rounds"]):
+                raise ValueError(f"1b and 1g rounds differ for {name}")
+            episodes = load(out / f"llm/llama3.3-70b/subtasks/fitted/1b_{name}.json")["episodes"]
+            sweep = out / f"sweep/steps_100000/fitted/1b_{name}.json"
+            rows.append({
+                "passengers": p, "seed": seed, "rounds": len(b["rounds"]),
+                "round_steps": [r["steps"] for r in b["rounds"]],
+                "last_round_success": b["rounds"][-1]["evaluations"][-1]["success"],
+                "final_domain_success": b["final_training"]["final_success"],
+                "final_fitted_success_200": sum(e["success"] for e in episodes) / len(episodes),
+                "final_fitted_success_20": load(sweep)["final_success"] if sweep.exists()
+                else None,
+            })  # fmt: skip
+    return rows
+
+
+def _median(values: list[float]) -> float:
+    return float(statistics.median(values))
+
+
+def summary(rows: list[dict[str, Any]]) -> str:
+    """The markdown table of item 1, per setting and per run."""
+    lines = [
+        "# Last round's learner against the final training (Taxi, 1b = 1g)",
+        "",
+        "Last round: its learner trains on the final abstraction, 100,000 steps, domain "
+        "schedule (0.75 to 0.01 over 2,000 episodes); success of its last evaluation (20 "
+        "episodes, exploration 0.01). Final training: 100,000 steps on the same abstraction; "
+        "domain schedule (record, 20 episodes), fitted schedule over 200 episodes "
+        "(`llm/llama3.3-70b/subtasks/fitted`), fitted over its 20-episode evaluation "
+        "(`sweep/steps_100000/fitted`, seeds 3000-3004, 2 and 3 passengers only). 1b and 1g "
+        "have the same rounds in all 30 runs (checked evaluation by evaluation).",
+        "",
+        "| passengers | rounds | last round, median (min-max) | final, domain | "
+        "final, fitted (200 ep.) | final, fitted (20 ep., 5 seeds) | runs last round = fitted (200 ep.) |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for p in PASSENGERS:
+        mine = [r for r in rows if r["passengers"] == p]
+        last = [r["last_round_success"] for r in mine]
+        fit20 = [r["final_fitted_success_20"] for r in mine if r["final_fitted_success_20"]
+                 is not None]  # fmt: skip
+        same = sum(r["last_round_success"] == r["final_fitted_success_200"] for r in mine)
+        rounds = sorted({r["rounds"] for r in mine})
+        lines.append(
+            f"| {p} | {'-'.join(map(str, rounds))} | {_median(last):.3f} ({min(last):.2f}-"
+            f"{max(last):.2f}) | {_median([r['final_domain_success'] for r in mine]):.3f} | "
+            f"{_median([r['final_fitted_success_200'] for r in mine]):.3f} | "
+            f"{_median(fit20):.3f} | {same} of {len(mine)} |" if fit20 else
+            f"| {p} | {'-'.join(map(str, rounds))} | {_median(last):.3f} ({min(last):.2f}-"
+            f"{max(last):.2f}) | {_median([r['final_domain_success'] for r in mine]):.3f} | "
+            f"{_median([r['final_fitted_success_200'] for r in mine]):.3f} | - | "
+            f"{same} of {len(mine)} |"
+        )  # fmt: skip
+    lines += ["", "## Per run", "",
+              "| passengers | seed | rounds | last round | final, domain | final, fitted (200 ep.) "
+              "| final, fitted (20 ep.) |", "|---|---|---|---|---|---|---|"]  # fmt: skip
+    for r in rows:
+        f20 = "-" if r["final_fitted_success_20"] is None else f"{r['final_fitted_success_20']:.2f}"
+        lines.append(
+            f"| {r['passengers']} | {r['seed']} | {r['rounds']} | {r['last_round_success']:.2f} "
+            f"| {r['final_domain_success']:.2f} | {r['final_fitted_success_200']:.3f} | {f20} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def _band(curves: list[list[tuple[int, float]]]) -> tuple[np.ndarray, ...]:
+    """Median x and median / quartiles of y at each evaluation index, while half the runs
+    have that evaluation."""
+    xs, med, lo, hi = [], [], [], []
+    for k in range(max(len(c) for c in curves)):
+        here = [c[k] for c in curves if len(c) > k]
+        if 2 * len(here) < len(curves):
+            break
+        ys = [y for _, y in here]
+        xs.append(statistics.median(x for x, _ in here))
+        med.append(statistics.median(ys))
+        lo.append(float(np.percentile(ys, 25)))
+        hi.append(float(np.percentile(ys, 75)))
+    return np.array(xs), np.array(med), np.array(lo), np.array(hi)
+
+
+def curves_figure(out: Path, figs: Path) -> list[Path]:
+    """Item 2: one axes, colour by condition, line style by passengers."""
+    fig, ax = plt.subplots(figsize=(12, 6.5))
+    for p in CURVE_PASSENGERS:
+        for cond, (label, colour) in CONDITIONS.items():
+            if cond == "loop":
+                curves = [round_curve(load(out / f"runs/1g_taxi_p{p}_{s}.json")) for s in SEEDS]
+            else:
+                curves = [[(e["steps"], e["success"]) for e in
+                           load(out / f"reference_fitted/{cond}_taxi_p{p}_{s}.json")["evaluations"]]
+                          for s in SEEDS]  # fmt: skip
+            x, med, lo, hi = _band(curves)
+            ax.plot(x, med, STYLE[p], color=colour, linewidth=2.2, marker="o" if cond != "loop"
+                    else None, markersize=5, label=f"{label}, {p} passengers")  # fmt: skip
+            ax.fill_between(x, lo, hi, color=colour, alpha=0.12, linewidth=0)
+    ax.axvline(100_000, color=GREY, linestyle=":", linewidth=1.2)
+    ax.text(101_500, 0.02, "loop: round 1 starts", color=GREY, fontsize=11)
+    ax.set_xlabel("environment steps (loop: summed over rounds)")
+    ax.set_ylabel("success (20 evaluation episodes, exploration 0.01)")
+    ax.set_ylim(-0.03, 1.03)
+    ax.xaxis.set_major_formatter(lambda v, _: f"{v / 1000:.0f}k")
+    ax.grid(True, alpha=0.3)
+    ax.legend(loc="center right", fontsize=10, frameon=True)
+    ax.set_title("Taxi, 2 and 3 passengers: median of 10 seeds, quartiles shaded")
+    fig.tight_layout()
+    paths = [figs / "round_learner_curves.png", figs / "round_learner_curves.pdf"]
+    for path in paths:
+        fig.savefig(path, dpi=150)
+        note(f"wrote {path}")
+    plt.close(fig)
+    return paths
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--out", type=Path, default=Path("results/dynabs/exp1"))
+    args = parser.parse_args(argv)
+    folder = args.out / "round_learner"
+    folder.mkdir(parents=True, exist_ok=True)
+    with run_log("dynabs_exp1_round_learner", folder, argv):
+        rows = run_rows(args.out)
+        (folder / "runs.json").write_text(json.dumps(rows, indent=1) + "\n")
+        (folder / "summary.md").write_text(summary(rows))
+        note(f"wrote {folder / 'summary.md'}")
+        curves_figure(args.out, args.out / "figs")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
