@@ -10,3 +10,7 @@ that completes it or the same amount as a penalty on the step that fails it. The
 and predicate files are unchanged copies.
 
 So the LLM prompts of Experiment 1 differ from those of the earlier experiments.
+
+`office_*` and `boxworld_*` (added 2026-12-07) were written for Experiment 1 only, in the style
+of the Taxi files; there are no files one folder up for these domains. Office: the task
+"deliver mail and coffee"; Box World: 6 x 6, two locks.

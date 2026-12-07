@@ -677,6 +677,104 @@ cap 1g at 0.59 and credit the LLM starts for edges that do not shape the abstrac
 This measures how much data the decision rule needs on a log collected by one learner;
 it is not a smaller budget (that is the sweep, section 3b).
 
+## 3e. Office and Box World: checks, settings and predictions, written before the runs
+
+Domains ported from `feature/office-verification` (commit d64ce3f). Both are deterministic,
+and neither has an action that names an object, so the default action rule applies (no
+lifting of actions by role).
+
+**Office.** The task is "deliver mail and coffee" (`deliver_both`), with 300-step episodes.
+The answer key is `keys/office.json`.
+
+**Box World.** 6 x 6 grid, two locks (approved).
+- *Fixed colours: a labelled stopgap.* `BoxWorldConfig.fixed_colours=True` keeps the chain's
+  colours the same in every episode: the free key and the first lock are red, the second
+  key and lock are green. The layout is still drawn per episode. The lifted values name
+  objects (`key_red`), so drawn colours would change the variables' meaning from episode
+  to episode.
+- *The proper fix: lifting by role*, as in Switches. For example, the key that opens this
+  box's lock, or the content of the box this key opens. The variables would then name roles,
+  not colours. This needs:
+  1. role bindings defined by relations (`color`, `inside`) in the node sets and in the
+     row coding;
+  2. a colour-invariant enumeration for the simulator check: states equal up to a
+     renaming of colours count once;
+  3. prompt text naming the roles;
+  4. tests.
+
+  Estimate: about 400 to 600 lines and 2 working days, plus the key's rerun.
+- *Three locks (not built).* Enumerated states: 2,998,008 on 6 x 6 (enumeration alone
+  110 s) and 30,030,954 on 7 x 7 (878 s). Two locks on 6 x 6 have 380,074 states.
+  Six by six is 7.9 times the two-lock states. The simulator check's time and memory are
+  roughly proportional to the number of states, so the two-lock check's figures (added when
+  it finishes) times 7.9 give the estimate. Script: `boxworld_ties/three_lock_count.py`.
+
+**Box World ties (check before any run; `boxworld_ties/tie_groups.md`).** This uses one
+diagnostic round: 1g, seed 3000, 100,000 steps, kept as `boxworld_ties/diagnostic_log`. It is
+not a 1g result.
+- *Functions of each other: yes, in one direction.* Every sensor variable (`neighbor`,
+  `direction`, `agent-at`) is a function of the position variables (`at(...)`) in every
+  row of the log.
+- *Never splits: no, not literally.* Every tie group has pairs of rows that differ in some
+  of its suspects but not all.
+- *No pair names one suspect.* Across all 100,000 rows:
+  - no variable ever changes alone with a change of reward;
+  - every pair of rows with different rewards differs in at least 3 variables.
+  - The reward follows "the agent steps onto the key" (or the lock). That is a joint
+    function of the agent's and the object's cells, carried again by the sensors. No
+    single variable can change it while the others stay fixed.
+
+  So under "wait" the ties stay open whatever the log's length: a property of the domain,
+  not of the budget.
+
+**Tie rules (labelled conditions; `--tie-break`, commit 2123a56).**
+- (i) `persist2`: add every suspect of a tie also seen in an earlier round.
+- (ii) `coarsest`: add the suspect with the fewest distinct values in the round's log;
+  equal ones are decided by name.
+- (iii) `1c`: the LLM picks one suspect (strict reading); picks are labelled and later
+  confirmed or replaced by the data.
+
+**Settings of the runs.**
+- Seeds 3000-3009; Llama generation = seed % 3.
+- Final training: 100,000 steps, fitted schedule (section 1.2).
+- Steps per round: 100,000.
+- Office: 1b (Llama start, prompts `Generate/prompts/exp1_rewardparent`) vs 1g (empty
+  start), with the loop's default rule (stop at the first quiet round).
+- Box World: 1b + (i), 1b + (ii) and 1c share the Llama start; 1g + (i) and 1g + (ii) are
+  the empty-start references.
+  - Every Box World run uses patience 3 with a cap of 10 rounds. Rule (i) needs a second
+    round in which the tie is seen again, and the default rule stops at the first quiet
+    round.
+- The new prompts (Office, Box World) are written in the style of Taxi's. Each operator
+  file ends with the Taxi variant's requirement line: the reward and the termination must
+  each have a state-variable parent. Three generations per domain.
+- Graded against the simulator check: missing, wrong and spurious edges. Also reported:
+  the spurious-edge audit (which start edges stay, which the loop removes), the coverage
+  table, kept variables, Q-table size (abstract states seen x actions), success with the
+  fitted schedule, and steps to 0.9 of the final success.
+
+**Predictions.**
+1. *Generations.* Fewer than 3 calls per operator per generation on average in both domains,
+   and at most 1 unreadable answer per domain. Every readable Office answer gives the
+   reward and termination a state-variable parent. In Box World at least one answer gives
+   only `own`/`open` parents, which the data cannot confirm before completion.
+2. *Office, 1g.* No missing edge at the end in at least 8 of 10 runs; no wrong edge;
+   no spurious edge.
+3. *Office, 1b.* The same missing edges as 1g, run by run, in at least 8 of 10 runs. At least
+   one spurious edge at the end in at least 5 of 10 runs (start edges stay).
+   Median success with the fitted schedule at least 0.9 for both.
+4. *Box World, the simulator check.* Few needed edges for the reward and the termination
+   among the co-varying variables: a needed edge needs two legal states that differ in that
+   variable alone, and the positions and the sensors rarely do. So "missing" stays near 0
+   under every rule and the rules differ mostly in spurious edges.
+5. *Box World, kept variables and Q-table size.* (i) keeps the most variables and has the
+   largest Q-table; (ii) the fewest. (ii) adds a sensor variable (`neighbor` or `direction`:
+   at most 9 values, against 36 for a cell).
+6. *Box World, success.* Median success with the fitted schedule at least 0.8 under every
+   rule. (ii) reaches 0.9 of its final success in the fewest steps, and (i) in the most.
+7. *1c.* At least half of the LLM's picks are sensor variables. At least 80% of picks stay
+   unconfirmed at the end, since the data never split the ties (see the check above).
+
 ## 4. Predictions
 
 1. *1 passenger: no pair needs an other-object variable and none is undecided.* **Passed**
