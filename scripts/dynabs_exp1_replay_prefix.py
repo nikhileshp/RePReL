@@ -236,8 +236,10 @@ def markdown(summary: list[dict[str, Any]]) -> str:
 
 
 def figure(summary: list[dict[str, Any]], figs: Path) -> None:
-    plt.rcParams.update({"font.size": 18})
-    fig, axes = plt.subplots(2, 2, figsize=(16, 9), dpi=100, sharex=True)
+    # For slides: 12 x 6.75 in, every text element at least 14 pt at that size.
+    plt.rcParams.update({"font.size": 14, "axes.labelsize": 14, "xtick.labelsize": 14,
+                         "ytick.labelsize": 14, "legend.fontsize": 14})  # fmt: skip
+    fig, axes = plt.subplots(2, 2, figsize=(12, 6.75), dpi=100, sharex=True)
     xs = [ZERO_AT if n == 0 else n for n in PREFIXES]
     for row, p in enumerate(PASSENGERS):
         share_ax, extra_ax = axes[row]
@@ -262,10 +264,10 @@ def figure(summary: list[dict[str, Any]], figs: Path) -> None:
             ax.grid(True, alpha=0.3)
     for ax in axes[1]:
         ax.set_xlabel("steps of the learner's trajectories (replayed)")
-    axes[0][0].legend(loc="upper left", fontsize=18, frameon=True)
+    axes[0][0].legend(loc="upper left", fontsize=14, frameon=True)
     axes[0][1].plot([], [], "-", color="black", label="enlarges kept set")
     axes[0][1].plot([], [], "--", color="black", label="kept set unchanged")
-    axes[0][1].legend(loc="center right", fontsize=18, frameon=True)
+    axes[0][1].legend(loc="center right", fontsize=14, frameon=True)
     fig.tight_layout()
     for suffix in ("png", "pdf"):
         path = figs / f"replay_prefix.{suffix}"

@@ -9,8 +9,14 @@ Writes into ``<sweep>/figs/`` a PNG (1600 x 900), an SVG and a CSV of the plotte
   2,000, 5,000, 10,000 and 25,000 steps;
 - ``sweep_success``: final success with the fitted schedule, median with min-max bars.
 
+With ``--slides`` it writes instead ``<sweep>/figs/slides/sweep_missing.{png,pdf,csv}``,
+for slides: 12 x 6.75 in, every text element at least 14 pt, and next to the sweep's rule
+(stop at the first quiet round) the patience-3 runs (``followups/patience3``: 10,000 and
+25,000 steps per round only). The default outputs are not touched.
+
 Usage:
     uv run python scripts/dynabs_exp1_sweep_plots.py [--sweep results/dynabs/exp1/sweep]
+        [--slides]
 """
 
 from __future__ import annotations
@@ -115,12 +121,81 @@ def first_pair_cdf(data: dict[str, list[dict[str, Any]]], folder: Path) -> None:
     save(fig, folder, "first_pair_cdf", ["setting", "step", "share"], rows)
 
 
+SLIDE_FONT = {
+    "font.size": 15,
+    "axes.labelsize": 16,
+    "xtick.labelsize": 15,
+    "ytick.labelsize": 15,
+    "legend.fontsize": 14,
+    "legend.title_fontsize": 14,
+}
+RULES = {"first": "stop at the first quiet round", "patience3": "patience 3, cap 10"}
+
+
+def slides_missing(data: dict[str, list[dict[str, Any]]], patience: list[dict[str, Any]],
+                   folder: Path) -> None:  # fmt: skip
+    """Missing edges at the end against steps per round, both stopping rules, for slides."""
+    budgets = sorted(int(b) for b in data)
+    rows: list[list[Any]] = []
+    with plt.rc_context(SLIDE_FONT):
+        fig, axes = plt.subplots(1, 2, figsize=(12, 6.75), sharey=True)
+        for ax, (setting, label) in zip(axes, SETTINGS.items(), strict=True):
+            for rule, marker, style in (("first", "o", "-"), ("patience3", "s", "--")):
+                for i, condition in enumerate(("1b", "1g")):
+                    xs, centre, low, high = [], [], [], []
+                    for b in budgets:
+                        found = (data[str(b)] if rule == "first" else
+                                 [r for r in patience if r["budget"] == b])  # fmt: skip
+                        values = [r["missing"] for r in found
+                                  if r["setting"] == setting and r["condition"] == condition]
+                        if not values:
+                            continue
+                        c = statistics.mean(values)
+                        shift = (0.88, 0.96, 1.04, 1.12)[2 * (rule == "patience3") + i]
+                        xs.append(b * shift)
+                        centre.append(c)
+                        low.append(c - min(values))
+                        high.append(max(values) - c)
+                        rows.append([setting, RULES[rule], condition, b, round(c, 4),
+                                     min(values), max(values), len(values)])  # fmt: skip
+                    ax.errorbar(xs, centre, yerr=[low, high], color=COLOURS[condition],
+                                marker=marker, markersize=8, linewidth=2.5, linestyle=style,
+                                capsize=5, elinewidth=1.5,
+                                label=f"{LABELS[condition]}, {RULES[rule]}")  # fmt: skip
+            ax.set_xscale("log")
+            ax.set_xticks(budgets, [f"{b // 1000}k" for b in budgets])
+            ax.minorticks_off()
+            ax.set_xlabel(f"steps per round ({label})")
+            ax.grid(alpha=0.3)
+        axes[0].set_ylabel("missing edges at the end (mean, min-max)")
+        handles, labels = axes[0].get_legend_handles_labels()
+        fig.legend(handles, labels, loc="upper center", ncol=2, frameon=False,
+                   bbox_to_anchor=(0.5, 1.0))  # fmt: skip
+        fig.tight_layout(rect=(0, 0, 1, 0.84))
+        for suffix in ("png", "pdf"):
+            fig.savefig(folder / f"sweep_missing.{suffix}", dpi=100)
+        plt.close(fig)
+    with (folder / "sweep_missing.csv").open("w", newline="") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(["setting", "rule", "condition", "steps_per_round", "mean", "min",
+                         "max", "runs"])  # fmt: skip
+        writer.writerows(rows)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--sweep", default="results/dynabs/exp1/sweep")
+    parser.add_argument("--slides", action="store_true",
+                        help="only the slide version of the missing-edges plot, in figs/slides")
     args = parser.parse_args(argv)
     sweep = Path(args.sweep)
     data = json.loads((sweep / "summary.json").read_text())
+    if args.slides:
+        patience = json.loads((sweep.parent / "followups/patience3/detail.json").read_text())
+        folder = sweep / "figs" / "slides"
+        folder.mkdir(parents=True, exist_ok=True)
+        slides_missing(data, patience["per_run"], folder)
+        return 0
     folder = sweep / "figs"
     folder.mkdir(exist_ok=True)
     per_budget(data, "missing", "mean", folder, "sweep_missing", "Missing edges at the end")
