@@ -71,3 +71,25 @@ def test_one_whole_run_writes_a_gif_and_its_frames(tmp_path: Path) -> None:
     assert path == tmp_path / "1g_grabber_3000.gif" and path.exists()
     # Start per operator, the legend, at least one edge, the final frame per operator.
     assert len(frames) >= 6
+
+
+def test_each_frame_starts_from_the_previous_frames_dbn() -> None:
+    rd = {"round": 0, "before": {"r": ["a"]}, "after": {"r": ["b", "c"]}}
+    story = {"op": [rd]}
+    # Frames come in out of the loop's order; the second drops what the first did not add.
+    one = gif.Frame(0, 5.0, lambda: None, op="op", seq=1, add=[("b", "r")], drop=[("a", "r")])
+    two = gif.Frame(0, 2.0, lambda: None, op="op", seq=0, add=[("c", "r")])
+    gif.sequence([one, two], story)
+    assert two.box["before"] == {"r": ["a"]}
+    assert one.box["before"] == two.box["after"]
+    assert set(one.box["after"]["r"]) == {"b", "c"}
+
+
+def test_frames_that_cannot_give_the_stored_dbn_stop_the_build() -> None:
+    rd = {"round": 0, "before": {"r": []}, "after": {"r": ["b"]}}
+    frame = gif.Frame(0, 1.0, lambda: None, op="op", add=[("c", "r")])
+    try:
+        gif.sequence([frame], {"op": [rd]})
+    except story.ReplayMismatch:
+        return
+    raise AssertionError("expected ReplayMismatch")

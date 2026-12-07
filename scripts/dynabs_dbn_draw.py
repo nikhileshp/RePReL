@@ -92,6 +92,9 @@ def draw_dbn(
     kept: set[str] | None = None,
     title: str = "",
     rows: Sequence[str] | None = None,
+    x0: float = 0.0,
+    labels: str = "both",
+    limits: bool = True,
 ) -> None:
     """Variables now (left) and next (right), one row per variable, so a variable and its
     next value sit on the same line; edges from ``action`` are left out. ``rows`` fixes
@@ -100,6 +103,8 @@ def draw_dbn(
     ``marks`` gives (colour, dashed) per edge, dashed ``REMOVED`` for a removed edge (grey,
     crossed out with a red X); a marked edge not in ``parents`` is still
     drawn. Unmarked edges are grey. A variable not in ``kept`` is written in grey.
+    ``x0`` shifts the drawing, ``labels`` ("both", "left", "right") says which names are
+    written, and ``limits=False`` leaves the axes' limits to the caller (two DBNs in one).
     """
     marks, words = marks or {}, words or {}
     rows = list(rows) if rows is not None else rows_of([], parents)
@@ -116,10 +121,10 @@ def draw_dbn(
         heavy = (p, t) in marks
         if dashed == REMOVED:
             # A removed edge: drawn in grey, crossed out with a red X.
-            ax.plot([0, 1], [y[p], y[t]], color="#9A9A9A", linewidth=3, zorder=3)
-            cross(ax, 0.25, y[p] + 0.25 * (y[t] - y[p]))
+            ax.plot([x0, x0 + 1], [y[p], y[t]], color="#9A9A9A", linewidth=3, zorder=3)
+            cross(ax, x0 + 0.25, y[p] + 0.25 * (y[t] - y[p]))
             continue
-        ax.plot([0, 1], [y[p], y[t]], color=colour, linewidth=3.5 if heavy else 1.4,
+        ax.plot([x0, x0 + 1], [y[p], y[t]], color=colour, linewidth=3.5 if heavy else 1.4,
                 linestyle="--" if dashed else "-", zorder=3 if heavy else 1)  # fmt: skip
     # Edge words go under the DBN, each after a sample of its edge, so no name is covered.
     shown = [(e, w) for e, w in words.items() if e[0] in y and e[1] in y]
@@ -136,19 +141,44 @@ def draw_dbn(
                 fontsize=FONT, wrap=True, color=colour if dashed != REMOVED
                 else "#E00000")  # fmt: skip
     kept = kept if kept is not None else set(left)
-    for name in left:
-        ax.text(-0.05, y[name], short(name), ha="right", va="center", fontsize=FONT,
+    for name in left if labels in ("both", "left") else []:
+        ax.text(x0 - 0.05, y[name], short(name), ha="right", va="center", fontsize=FONT,
                 color="black" if name in kept else GREY)  # fmt: skip
-    for name in right:
-        ax.text(1.05, y[name], next_name(name), ha="left", va="center", fontsize=FONT,
+    for name in right if labels in ("both", "right") else []:
+        ax.text(x0 + 1.05, y[name], next_name(name), ha="left", va="center", fontsize=FONT,
                 color="black" if name in kept or name in SPECIAL else GREY)  # fmt: skip
-    ax.scatter([0] * len(left), [y[v] for v in left], s=30, color="black", zorder=4)
-    ax.scatter([1] * len(right), [y[v] for v in right], s=30, color="black", zorder=4)
+    ax.scatter([x0] * len(left), [y[v] for v in left], s=30, color="black", zorder=4)
+    ax.scatter([x0 + 1] * len(right), [y[v] for v in right], s=30, color="black", zorder=4)
+    if not limits:
+        return
     ax.set_xlim(-1.15, 2.15)
     ax.set_ylim(-0.7 - 0.75 * len(shown), n - 0.3)
     ax.axis("off")
     if title:
         ax.set_title(title, fontsize=FONT + 1)
+
+
+GAP = 1.6  # x of the "after" DBN in ``draw_before_after``
+
+
+def draw_before_after(ax: Axes, before: dict[str, list[str]], after: dict[str, list[str]],
+                      marks: dict[Any, Any], words: dict[Any, str], kept: Any,
+                      rows: Sequence[str]) -> None:  # fmt: skip
+    """The DBN before (left) and after (right) one event, on shared rows: names now on the
+    far left, next on the far right; the event's edges are marked in the "after" DBN."""
+    n = len(rows)
+    draw_dbn(ax, before, {}, {}, kept(before), rows=rows, labels="left", limits=False)
+    draw_dbn(ax, after, marks, words, kept(after), rows=rows, x0=GAP, labels="right",
+             limits=False)  # fmt: skip
+    for x, word in ((0.5, "before"), (GAP + 0.5, "after")):
+        ax.text(x, n - 0.25, word, ha="center", va="bottom", fontsize=FONT,
+                fontweight="bold")  # fmt: skip
+    ax.annotate("", xy=(GAP - 0.15, n - 0.05), xytext=(1.15, n - 0.05),
+                arrowprops={"arrowstyle": "->", "lw": 2})
+    ax.set_xlim(-1.4, GAP + 2.75)
+    ax.set_ylim(-0.7 - 0.75 * sum(1 for e in words if e[0] in rows and e[1] in rows),
+                n + 0.35)  # fmt: skip
+    ax.axis("off")
 
 
 def draw_switches(ax: Axes, atoms: Sequence[str], own: str) -> None:

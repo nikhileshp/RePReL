@@ -22,7 +22,7 @@ import json
 import re
 import sys
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +37,7 @@ from dynabs_dbn_draw import (
     REMOVED,
     caption,
     cross,
+    draw_before_after,
     draw_dbn,
     draw_state,
     figure,
@@ -49,6 +50,7 @@ from dynabs_dbn_draw import (
     taxi_names,
 )  # fmt: skip
 from dynabs_dbn_story import (
+    ReplayMismatch,
     Rows,
     load,
     mixed_pair,
@@ -81,6 +83,13 @@ class Frame:
     seconds: float = SECONDS
     edge: bool = False
     text: str = ""
+    op: str = ""
+    seq: int = 0  # place in the loop's own order of changes
+    add: list[tuple[str, str]] = field(default_factory=list)
+    drop: list[tuple[str, str]] = field(default_factory=list)
+    # The DBN before and after this frame's change, set by ``sequence`` once frames are in
+    # order; the drawing reads them from here.
+    box: dict[str, Any] = field(default_factory=dict)
 
 
 def _kept(parents: dict[str, list[str]]) -> set[str]:
@@ -103,9 +112,10 @@ def _with(parents: dict[str, list[str]], add: list[tuple[str, str]],
 
 
 def pair_frame(ctx: dict[str, Any], rows: Rows, pair: tuple[int, int], target: str,
-               suspects: list[str], dbn: dict[str, list[str]], marks: dict[Any, Any],
+               suspects: list[str], box: dict[str, Any], marks: dict[Any, Any],
                words: dict[Any, str], title: str, text: str) -> Any:
-    """States A and B, the DBN (top), the pair as a two-row table, the caption."""
+    """States A and B (left), the DBN before and after (right), the pair as a two-row
+    table, the caption."""
     a, b = pair
     fig = figure(title)
     differ = [j for j, _ in enumerate(rows.columns) if rows.cols[a, j] != rows.cols[b, j]]
@@ -113,16 +123,17 @@ def pair_frame(ctx: dict[str, Any], rows: Rows, pair: tuple[int, int], target: s
     taxi = ctx["domain"] == "taxi"
     states = {a: rows.state(a), b: rows.state(b)}
     for k, (r, name) in enumerate(((a, "A"), (b, "B"))):
-        box = (0.005 + 0.315 * k, 0.43, 0.305, 0.455) if taxi else (0.01 + 0.235 * k, 0.40,
-                                                                  0.225, 0.48)  # fmt: skip
-        ax = fig.add_axes(box)
+        place = (0.005 + 0.315 * k, 0.43, 0.305, 0.455) if taxi else (0.01 + 0.235 * k, 0.40,
+                                                                    0.225, 0.48)  # fmt: skip
+        ax = fig.add_axes(place)
         draw_state(ax, ctx["domain"], states[r], rows.atoms(r), ctx["own"],
                    f"{name} (step {int(rows.step[r]):,})",
                    states[b if r == a else a])  # fmt: skip
     if taxi:
         taxi_legend(fig.add_axes((0.655, 0.295, 0.34, 0.21)), taxi_names(states[a], ctx["own"]))
-    draw_dbn(fig.add_axes((0.665, 0.52, 0.33, 0.39) if taxi else (0.49, 0.36, 0.50, 0.56)),
-             dbn, marks, words, _kept(dbn), rows=ctx["rows"])  # fmt: skip
+    draw_before_after(fig.add_axes((0.635, 0.50, 0.36, 0.42) if taxi
+                                   else (0.49, 0.36, 0.50, 0.56)),
+                      box["before"], box["after"], marks, words, _kept, ctx["rows"])
     columns = [short(c) for c in rows.columns] + ["action", next_name(target)]
     values = [[_place(rows.value(r, c)) for c in rows.columns]
               + [action, _place(rows.target_value(r, target))] for r in (a, b)]  # fmt: skip
@@ -152,7 +163,7 @@ def build(out: Path, run: str, figs: Path) -> Path:
         record["_layout"][op] = rows_of(rows0.columns, *dbns, _truth(out, record, op))
         ctx = {"domain": domain, "own": rows0.own, "run": run, "rows": record["_layout"][op]}
         old_ties: list[Any] = []
-        frames.append(Frame(-1, 0, _start(record, op, rounds, rows0), LONG))
+        frames.append(Frame(-1, 0, _start(record, op, rounds, rows0), LONG, op=op))
         for rd in rounds:
             rows = load(rd["rows"]) if rd["round"] else rows0
             new_ties = [t for t in rd["ties"] if t not in old_ties]
@@ -164,12 +175,16 @@ def build(out: Path, run: str, figs: Path) -> Path:
                     if found:
                         frames.append(found)
                         shown[kind] = True
-    frames.append(Frame(-1, 0.5, _legend(record), LONG))
+    for i, f in enumerate(frames):
+        f.seq = i
+    frames = sequence(_shorten(frames), story)
+    for f in frames:
+        f.box["rows"] = record["_layout"].get(f.op)
+    frames.insert(len(story), Frame(-1, 0.5, _legend(record), LONG))
     for r, rd in enumerate(record["rounds"]):
         if any(len(c) > 1 for c in rd["candidates"].values()):
-            frames.append(Frame(r, float("inf"), _round_end(record, r)))
-    frames.sort(key=lambda f: (f.round, f.step))
-    frames = _shorten(frames)
+            at = max(i for i, f in enumerate(frames) if f.round <= r) + 1
+            frames.insert(at, Frame(r, float("inf"), _round_end(record, r)))
     for op in story:
         frames.append(Frame(99, 0, _final(out, record, op), LONG))
     folder = figs / run
@@ -264,7 +279,9 @@ def _legend(record: dict[str, Any]) -> Callable[[], Any]:
         ax.set_ylim(0.3, len(LEGEND) + 0.7)
         ax.axis("off")
         caption(fig, "Each pair shown is an example pair from the log; the loop decides from "
-                     "all pairs of the round.")
+                     "all pairs of the round. Frames go per operator, one change each, in the "
+                     "order of the change's first example pair; each frame's 'before' DBN is "
+                     "the previous frame's 'after'.")
         return fig
 
     return draw
@@ -302,42 +319,49 @@ BASIS_WORDS = {
 
 def _changes(ctx: dict[str, Any], record: dict[str, Any], op: str, rd: dict[str, Any],
              rows: Rows) -> list[Frame]:  # fmt: skip
+    """One frame per change of the round (and per tie waiting for data), each with the
+    edges it adds and drops; ``sequence`` sets the DBN before and after each."""
     frames = []
     r = rd["round"]
-    for dbn_in, changes in rd["decisions"]:
+    for _, changes in rd["decisions"]:
         for c in changes:
+            edge = (c.parent, c.target)
             if c.action == "remove":
-                frames.append(Frame(r, float("inf") - 1, _removal(ctx, record, op, r, dbn_in, c),
-                                    text=f"{short(c.parent)} → {next_name(c.target)} removed"))
-                continue
-            if c.basis == "tie_llm":
+                f = Frame(r, float("inf") - 1, lambda: None, op=op, drop=[edge],
+                          text=f"{short(c.parent)} → {next_name(c.target)} removed")
+                f.draw = _removal(record, op, r, c, f.box)
+            elif c.basis == "tie_llm":
                 best = record["rounds"][-1]["best"][op]
                 tie = next(t for t in record["candidates"][op][best]["picks"]
                            if t["target"] == c.target and t["chosen"] == c.parent)
                 pair = pair_for(rows, c.target, tie["candidates"])
-                frames.append(Frame(r, float(rows.step[pair[1]]) if pair else 0,
-                                    _tie(ctx, record, op, r, dbn_in, c, tie, rows, pair)))
-                continue
-            pair = pair_for(rows, c.target, [c.parent])
-            frames.append(Frame(r, float(rows.step[pair[1]]) if pair else 0,
-                                _edge(ctx, record, op, r, dbn_in, c, rows, pair), edge=True,
-                                text=f"{short(c.parent)} → {next_name(c.target)} (step "
-                                     f"{int(rows.step[pair[1]]) if pair else '?':,})"))  # fmt: skip
+                f = Frame(r, float(rows.step[pair[1]]) if pair else 0, lambda: None, op=op,
+                          add=[edge])  # fmt: skip
+                f.draw = _tie(ctx, record, op, r, c, tie, rows, pair, f.box)
+            else:
+                pair = pair_for(rows, c.target, [c.parent])
+                f = Frame(r, float(rows.step[pair[1]]) if pair else 0, lambda: None,
+                          edge=True, op=op, add=[edge],
+                          drop=[(c.replaced, c.target)] if c.replaced else [],
+                          text=f"{short(c.parent)} → {next_name(c.target)} (step "
+                               f"{int(rows.step[pair[1]]) if pair else '?':,})")  # fmt: skip
+                f.draw = _edge(ctx, record, op, r, c, rows, pair, f.box)
+            frames.append(f)
     if record["condition"] != "1c":
         for tie in rd["ties"]:
             pair = pair_for(rows, tie["target"], tie["candidates"])
             if pair:
-                frames.append(Frame(r, float(rows.step[pair[1]]),
-                                    _wait(ctx, record, op, r, rd["before"], tie, rows, pair)))
+                f = Frame(r, float(rows.step[pair[1]]), lambda: None, op=op)
+                f.draw = _wait(ctx, record, op, r, tie, rows, pair, f.box)
+                frames.append(f)
     return frames
 
 
-def _edge(ctx: Any, record: Any, op: str, r: int, dbn_in: Any, c: Any, rows: Rows,
-          pair: Any) -> Callable[[], Any]:  # fmt: skip
+def _edge(ctx: Any, record: Any, op: str, r: int, c: Any, rows: Rows, pair: Any,
+          box: dict[str, Any]) -> Callable[[], Any]:  # fmt: skip
     def draw() -> Any:
         edge = (c.parent, c.target)
         drop = [(c.replaced, c.target)] if c.replaced else []
-        after = _with(dbn_in, [edge], drop)
         marks = {edge: (BLUE, False), **{d: (RED, REMOVED) for d in drop}}
         words = {edge: BASIS_WORDS.get(c.basis, "added"), **{d: "replaced" for d in drop}}
         how = (" (found by the check of the target's own parents)"
@@ -351,26 +375,25 @@ def _edge(ctx: Any, record: Any, op: str, r: int, dbn_in: Any, c: Any, rows: Row
         if pair is None:
             fig = figure(f"{record['run']}, {op}, round {r}: add {short(c.parent)} → "
                          f"{next_name(c.target)}")  # fmt: skip
-            draw_dbn(fig.add_axes((0.25, 0.15, 0.5, 0.72)), after, marks, words, _kept(after),
-                     rows=record["_layout"][op])
+            draw_before_after(fig.add_axes((0.15, 0.15, 0.7, 0.72)), box["before"],
+                              box["after"], marks, words, _kept, record["_layout"][op])
             caption(fig, "No pair of rows with only this variable differing was found in the "
                          "round's log; the edge came from the check of the target's parents.")
             return fig
-        return pair_frame(ctx, rows, pair, c.target, [c.parent], after, marks, words,
+        return pair_frame(ctx, rows, pair, c.target, [c.parent], box, marks, words,
                           f"{record['run']}, {op}, round {r}: one suspect", text)  # fmt: skip
 
     return draw
 
 
-def _tie(ctx: Any, record: Any, op: str, r: int, dbn_in: Any, c: Any, tie: Any, rows: Rows,
-         pair: Any) -> Callable[[], Any]:  # fmt: skip
+def _tie(ctx: Any, record: Any, op: str, r: int, c: Any, tie: Any, rows: Rows, pair: Any,
+         box: dict[str, Any]) -> Callable[[], Any]:  # fmt: skip
     def draw() -> Any:
         suspects = list(tie["candidates"])
         marks = {(s, c.target): (ORANGE, True) for s in suspects}
         marks[(c.parent, c.target)] = (PURPLE, False)
         words = {(c.parent, c.target): f"LLM picks {short(c.parent)} (provisional)",
                  **{(s, c.target): "at least one of" for s in suspects if s != c.parent}}
-        after = _with(dbn_in, [(c.parent, c.target)])
         text = (f"Example pair from the log: same abstract state, same action, the "
                 f"{next_name(c.target)} differs, and several suspects differ together: at "
                 f"least one of {', '.join(short(s) for s in suspects)}. No pair of the round "
@@ -378,37 +401,38 @@ def _tie(ctx: Any, record: Any, op: str, r: int, dbn_in: Any, c: Any, tie: Any, 
                 f"until data settles the tie.")  # fmt: skip
         if pair is None:
             fig = figure(f"{record['run']}, {op}, round {r}: several suspects")
-            draw_dbn(fig.add_axes((0.25, 0.15, 0.5, 0.72)), after, marks, words, _kept(after),
-                     rows=record["_layout"][op])
+            draw_before_after(fig.add_axes((0.15, 0.15, 0.7, 0.72)), box["before"],
+                              box["after"], marks, words, _kept, record["_layout"][op])
             caption(fig, text)
             return fig
-        return pair_frame(ctx, rows, pair, c.target, suspects, after, marks, words,
+        return pair_frame(ctx, rows, pair, c.target, suspects, box, marks, words,
                           f"{record['run']}, {op}, round {r}: several suspects", text)
 
     return draw
 
 
-def _wait(ctx: Any, record: Any, op: str, r: int, dbn: Any, tie: Any, rows: Rows,
-          pair: Any) -> Callable[[], Any]:  # fmt: skip
+def _wait(ctx: Any, record: Any, op: str, r: int, tie: Any, rows: Rows, pair: Any,
+          box: dict[str, Any]) -> Callable[[], Any]:  # fmt: skip
     def draw() -> Any:
         suspects = list(tie["candidates"])
         marks = {(s, tie["target"]): (ORANGE, True) for s in suspects}
         words = {(suspects[0], tie["target"]): "at least one of"}
         text = (f"Example pair from the log: several suspects differ together "
                 f"({', '.join(short(s) for s in suspects)}); at least one of them is needed. "
-                f"{record['condition']}: wait for data.")
-        return pair_frame(ctx, rows, pair, tie["target"], suspects, dbn, marks, words,
+                f"{record['condition']}: wait for data; no edge is added.")
+        return pair_frame(ctx, rows, pair, tie["target"], suspects, box, marks, words,
                           f"{record['run']}, {op}, round {r}: several suspects", text)
 
     return draw
 
 
-def _removal(ctx: Any, record: Any, op: str, r: int, dbn_in: Any, c: Any) -> Callable[[], Any]:
+def _removal(record: Any, op: str, r: int, c: Any, box: dict[str, Any]) -> Callable[[], Any]:
     def draw() -> Any:
         edge = (c.parent, c.target)
         fig = figure(f"{record['run']}, {op}, round {r}: removal")
-        draw_dbn(fig.add_axes((0.25, 0.15, 0.5, 0.72)), dbn_in, {edge: (RED, REMOVED)},
-                 {edge: "removed"}, _kept(dbn_in), rows=record["_layout"][op])  # fmt: skip
+        draw_before_after(fig.add_axes((0.15, 0.15, 0.7, 0.72)), box["before"], box["after"],
+                          {edge: (RED, REMOVED)}, {edge: "removed"}, _kept,
+                          record["_layout"][op])  # fmt: skip
         caption(fig, f"{short(c.parent)} → {next_name(c.target)} removed: the test still "
                      f"passes on the log without it (parent value combinations in the log: "
                      f"{c.coverage}; groups in which the parent varied: {c.varied}).")
@@ -419,7 +443,6 @@ def _removal(ctx: Any, record: Any, op: str, r: int, dbn_in: Any, c: Any) -> Cal
 
 def _mismatch(ctx: Any, op: str, rd: Any, rows: Rows, kind: str) -> Frame | None:
     target = "reward"
-    after = rd["after"]
     if kind == "other-object":
         pair = other_object_pair(rows, target)
         status = "needs an other-object variable"
@@ -427,7 +450,7 @@ def _mismatch(ctx: Any, op: str, rd: Any, rows: Rows, kind: str) -> Frame | None
                 "differs, and no variable in scope differs: only the other objects do. Status: "
                 "needs an other-object variable. No edge is added.")
     else:
-        pair = mixed_pair(rows, target, after.get(target, []))
+        pair = mixed_pair(rows, target, rd["after"].get(target, []))
         status = "no conclusion"
         text = ("Example pair from the log: same abstract state, same action, the reward "
                 "differs; a variable in scope and the other objects both differ. Status: mixed, "
@@ -435,12 +458,15 @@ def _mismatch(ctx: Any, op: str, rd: Any, rows: Rows, kind: str) -> Frame | None
     if pair is None:
         return None
 
+    f = Frame(rd["round"], float(rows.step[pair[1]]), lambda: None, op=op)
+
     def draw() -> Any:
-        return pair_frame(ctx, rows, pair, target, [], after, {}, {},
+        return pair_frame(ctx, rows, pair, target, [], f.box, {}, {},
                           f"{ctx['run']}, {op}, round {rd['round']}: {kind}, {status}",
                           text)  # fmt: skip
 
-    return Frame(rd["round"], float(rows.step[pair[1]]), draw)
+    f.draw = draw
+    return f
 
 
 def _round_end(record: dict[str, Any], r: int) -> Callable[[], Any]:
@@ -514,27 +540,77 @@ def _final(out: Path, record: dict[str, Any], op: str) -> Callable[[], Any]:
     return draw
 
 
+def _order(frames: list[Frame], story: dict[str, Any]) -> list[Frame]:
+    """By round, then operator, then the step of the frame's first example pair."""
+    ops = list(story)
+    return sorted(frames, key=lambda f: (f.round, ops.index(f.op) if f.op in ops else -1,
+                                         f.step))  # fmt: skip
+
+
 def _shorten(frames: list[Frame]) -> list[Frame]:
-    """In a round with more than LIMIT edge frames, keep FULL and list the rest."""
+    """In a round and operator with more than LIMIT edge frames, keep FULL and put the rest
+    in one summary frame that adds all of their edges."""
     out: list[Frame] = []
-    for r in sorted({f.round for f in frames}):
-        these = [f for f in frames if f.round == r]
+    for key in sorted({(f.round, f.op) for f in frames}):
+        these = sorted((f for f in frames if (f.round, f.op) == key), key=lambda f: f.step)
         edges = [f for f in these if f.edge]
         if len(edges) <= LIMIT:
             out += these
             continue
         rest = edges[FULL:]
         out += [f for f in these if not f.edge or f in edges[:FULL]]
-        out.append(Frame(r, rest[0].step, _summary(r, [f.text for f in rest])))
-    return sorted(out, key=lambda f: (f.round, f.step))
+        summary = Frame(key[0], rest[0].step, lambda: None, op=key[1],
+                        add=[e for f in rest for e in f.add],
+                        drop=[e for f in rest for e in f.drop], seq=rest[0].seq)  # fmt: skip
+        summary.draw = _summary(key[0], key[1], [f.text for f in rest], summary)
+        out.append(summary)
+    return out
 
 
-def _summary(r: int, lines: list[str]) -> Callable[[], Any]:
+def sequence(frames: list[Frame], story: dict[str, Any]) -> list[Frame]:
+    """Order the frames and give each its DBN before and after: per operator and round,
+    the first frame starts from the stored DBN before the round, each next frame from the
+    previous frame's DBN after, and the last DBN after must be the stored one. Frames are
+    in the order of their first example pair; if that order cannot give the stored DBN (an
+    edge dropped before it is added), the loop's own order of changes is used."""
+    ordered = _order(frames, story)
+    for op, rounds in story.items():
+        for rd in rounds:
+            these = [f for f in ordered if f.op == op and f.round == rd["round"]]
+            if not _chain(these, rd):
+                these.sort(key=lambda f: f.seq)
+                if not _chain(these, rd):
+                    raise ReplayMismatch(f"{op} round {rd['round']}: frames do not give the "
+                                         "stored DBN")  # fmt: skip
+    for f in ordered:
+        f.box.setdefault("before", {})
+        f.box.setdefault("after", f.box["before"])
+    return ordered
+
+
+def _chain(frames: list[Frame], rd: dict[str, Any]) -> bool:
+    dbn = rd["before"]
+    for f in frames:
+        if any(p not in dbn.get(t, []) for p, t in f.drop):
+            return False
+        f.box["before"] = dbn
+        dbn = f.box["after"] = _with(dbn, f.add, f.drop)
+    return _edges(dbn) == _edges(rd["after"])
+
+
+def _edges(dbn: dict[str, list[str]]) -> set[tuple[str, str]]:
+    return {(p, t) for t, ps in dbn.items() for p in ps}
+
+
+def _summary(r: int, op: str, lines: list[str], frame: Frame) -> Callable[[], Any]:
     def draw() -> Any:
-        fig = figure(f"Round {r}: {len(lines)} more edges from one suspect")
-        fig.text(0.08, 0.86, "\n".join(lines[:16]), ha="left", va="top", fontsize=FONT + 1)
-        caption(fig, "Each added from a one-suspect ground state mismatch; the step is where "
-                     "its pair first appeared in the round's log.")
+        fig = figure(f"{op}, round {r}: {len(lines)} more edges from one suspect")
+        fig.text(0.03, 0.86, "\n".join(lines[:16]), ha="left", va="top", fontsize=FONT)
+        added = {e: (BLUE, False) for e in frame.add}
+        draw_before_after(fig.add_axes((0.36, 0.15, 0.62, 0.72)), frame.box["before"],
+                          frame.box["after"], added, {}, _kept, frame.box["rows"])
+        caption(fig, "Each added from a one-suspect ground state mismatch (blue); the step "
+                     "is where its first example pair appears in the round's log.")
         return fig
 
     return draw
