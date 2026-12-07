@@ -22,6 +22,7 @@ from matplotlib.patches import Circle, FancyBboxPatch, Polygon, Rectangle  # noq
 
 from reprel.core.state import State  # noqa: E402
 from reprel.dynabs.render import cell_of, picture_of  # noqa: E402
+from reprel.dynabs.render_grid import draw_boxworld_state, draw_office_state  # noqa: E402
 
 FONT = 14
 WIDTH, HEIGHT, DPI = 12.8, 7.2, 100
@@ -30,7 +31,7 @@ BLUE, ORANGE, GREEN, RED, PURPLE, GREY = (
     "#0072B2", "#E69F00", "#009E73", "#D55E00", "#CC79A7", "#9A9A9A",
 )  # fmt: skip
 DIFFER, TARGET_DIFFER = "#FFE08A", "#F6B3A0"
-SPECIAL = {"reward": "reward", "terminated": "subtask ended"}
+SPECIAL = {"reward": "reward", "terminated": "termination"}
 SLOT = re.compile(r"^[A-Z][A-Za-z]+$")
 
 
@@ -64,7 +65,7 @@ def caption(fig: Figure, text: str, y: float = 0.02) -> None:
 
 def rows_of(order: Sequence[str], *dbns: dict[str, list[str]]) -> list[str]:
     """The rows of a DBN drawing: the variables in ``order`` (then any other variable of the
-    DBNs), the parents without a next value (fixed facts), then reward and subtask ended."""
+    DBNs), the parents without a next value (fixed facts), then reward and termination."""
     parents = {p for d in dbns for ps in d.values() for p in ps if p != "action"}
     # A listed target with no edge in any DBN (1g lists other-object nodes) is not drawn.
     targets = {t for d in dbns for t, ps in d.items() if t not in SPECIAL
@@ -352,7 +353,7 @@ def taxi_legend(ax: Axes, names: dict[str, str]) -> None:
         ax.text(1.4, k, words, va="center", ha="left", fontsize=12)
     ax.add_patch(Rectangle((-0.3, -0.7), 13.2, len(items) + 0.2, fill=False,
                            edgecolor="#BBBBBB", linewidth=1))  # fmt: skip
-    ax.text(-0.3, -0.8, "Taxi pictures (rebuilt from the logged rows)", fontsize=12,
+    ax.text(-0.3, -0.8, "Taxi pictures (rebuilt from the recorded rows)", fontsize=12,
             fontweight="bold", va="bottom")  # fmt: skip
     ax.set_xlim(-0.4, 13.0)
     ax.set_ylim(len(items) - 0.4, -1.6)
@@ -387,6 +388,10 @@ def draw_state(ax: Axes, domain: str, state: State, atoms: Sequence[str], own: s
                     fontweight="bold" if differs else "normal")  # fmt: skip
     elif domain == "grabber":
         draw_line(ax, list(atoms), own)
+    elif domain == "office":
+        draw_office_state(ax, state)
+    elif domain == "boxworld":
+        draw_boxworld_state(ax, state)
     else:
         draw_switches(ax, atoms, own)
     ax.set_title(title, fontsize=FONT + 1, fontweight="bold")
@@ -414,7 +419,7 @@ def score_table(ax: Axes, rows: Sequence[dict[str, Any]], chosen: int, note: str
     """Candidates' scores: the abstraction share and the DBN share (headed "conflicts in
     ground state", by abstract state and by the target's parents), kept, unsupported, edges."""
     head = ["candidate", "conflicts in\nground state\n(abstract state)",
-            "conflicts in\nground state\n(target's parents)", "kept\nvariables",
+            "conflicts in\nground state\n(target's parents)", "kept\npredicates",
             "unsupported\nedges", "edges"]  # fmt: skip
     cells = [[str(r["index"]), f"{r['abstraction_share']:.4f}", f"{r['dbn_share']:.4f}",
               str(r["kept"]), str(r["unsupported"]), str(r["edges"])] for r in rows]  # fmt: skip

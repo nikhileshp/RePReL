@@ -221,23 +221,23 @@ def _start(record: dict[str, Any], op: str, rounds: list[Any], rows0: Rows) -> C
         if llm and n > 1:
             scores = _start_scores(record, op, cands, rounds[0]["rows"])
             score_table(fig.add_axes((0.08, 0.16, 0.84, 0.22)), scores, -1,
-                        "scores shown for reference: the starting DBNs on round 0's log")
+                        "scores shown for reference: the starting DBNs on round 0's trajectories")
             caption(fig, "Scoring ranks whole DBNs, it does not pick edges. Round 0 trains "
                          "candidate 0 because it comes first. After each round every candidate "
-                         "is updated and scored on that round's log; the best-scored one is "
-                         "trained in the next round.")  # fmt: skip
+                         "is updated and scored on that round's trajectories; the best-scored "
+                         "one is trained in the next round.")  # fmt: skip
         else:
             caption(fig, "1g starts from a DBN without edges: nothing is kept, so every key "
-                         "is the same until the log names an edge.")  # fmt: skip
+                         "is the same until the trajectories show an edge.")  # fmt: skip
         return fig
 
     return draw
 
 
 LEGEND = (
-    (BLUE, False, "added from one suspect (one suspect: proven)"),
-    (ORANGE, True, "several suspects: at least one of them is needed"),
-    (PURPLE, False, "LLM pick among several suspects (provisional, 1c)"),
+    (BLUE, False, "added from a singleton conflict set"),
+    (ORANGE, True, "non-singleton conflict set: at least one of them is needed"),
+    (PURPLE, False, "LLM pick in a non-singleton conflict set (provisional, 1c)"),
     (RED, REMOVED, "removed (1d), or an LLM pick replaced by data: crossed out"),
     (GREEN, False, "final frame: correct (needed, the simulator check)"),
     (RED, False, "final frame: wrong (added by the loop, not needed)"),
@@ -256,11 +256,11 @@ def _legend(record: dict[str, Any]) -> Callable[[], Any]:
                  fontsize=FONT, linespacing=1.4)  # fmt: skip
         fig.text(0.04, 0.88 - 0.048 * (len(lines) + 2),
                  "A prime (′) marks the next value. In a DBN a\n"
-                 "variable and its next value sit on one line;\n"
+                 "predicate and its next value sit on one line;\n"
                  "edges from the action are not drawn.\n"
                  "Grey names: not kept. Table: shaded cells\n"
                  "differ between A and B; the target in red.\n"
-                 "Ground states are rebuilt from the logged row\n"
+                 "Ground states are rebuilt from the recorded row\n"
                  "(other objects named in order).\n"
                  "Taxi pictures have their own legend on each frame;\n"
                  "(row,col) = location l_row_col.",
@@ -278,10 +278,10 @@ def _legend(record: dict[str, Any]) -> Callable[[], Any]:
         ax.set_xlim(0, 1.6)
         ax.set_ylim(0.3, len(LEGEND) + 0.7)
         ax.axis("off")
-        caption(fig, "Each pair shown is an example pair from the log; the loop decides from "
-                     "all pairs of the round. Frames go per operator, one change each, in the "
-                     "order of the change's first example pair; each frame's 'before' DBN is "
-                     "the previous frame's 'after'.")
+        caption(fig, "Each pair shown is an example pair from the trajectories; the loop "
+                     "decides from all pairs of the round. Frames go per operator, one change "
+                     "each, in the order of the change's first example pair; each frame's "
+                     "'before' DBN is the previous frame's 'after'.")
         return fig
 
     return draw
@@ -311,9 +311,9 @@ def _start_scores(record: dict[str, Any], op: str, cands: list[Any], path: Path)
 
 
 BASIS_WORDS = {
-    "proven": "one suspect: proven",
-    "edge_check_missing": "one suspect: proven",
-    "tie_data": "one suspect: settles the tie",
+    "proven": "singleton conflict set",
+    "edge_check_missing": "singleton conflict set",
+    "tie_data": "singleton conflict set: settles the tie",
 }
 
 
@@ -368,20 +368,22 @@ def _edge(ctx: Any, record: Any, op: str, r: int, c: Any, rows: Rows, pair: Any,
                if c.basis == "edge_check_missing" else "")  # fmt: skip
         settle = (f" It replaces the LLM's provisional pick {short(c.replaced)}." if c.replaced
                   else "")  # fmt: skip
-        text = (f"Example pair from the log: same abstract state, same action, the "
+        text = (f"Example pair from the trajectories: same abstract state, same action, the "
                 f"{next_name(c.target)} differs, and only '{short(c.parent)}' differs (the other "
                 f"objects agree). The loop adds {short(c.parent)} → {next_name(c.target)}{how}, "
-                f"deciding from all pairs of the round's log.{settle}")  # fmt: skip
+                f"deciding from all pairs of the round's trajectories.{settle}")  # fmt: skip
         if pair is None:
             fig = figure(f"{record['run']}, {op}, round {r}: add {short(c.parent)} → "
                          f"{next_name(c.target)}")  # fmt: skip
             draw_before_after(fig.add_axes((0.15, 0.15, 0.7, 0.72)), box["before"],
                               box["after"], marks, words, _kept, record["_layout"][op])
-            caption(fig, "No pair of rows with only this variable differing was found in the "
-                         "round's log; the edge came from the check of the target's parents.")
+            caption(fig, "No pair of rows with only this predicate differing was found in the "
+                         "round's trajectories; the edge came from the check of the target's "
+                         "parents.")
             return fig
         return pair_frame(ctx, rows, pair, c.target, [c.parent], box, marks, words,
-                          f"{record['run']}, {op}, round {r}: one suspect", text)  # fmt: skip
+                          f"{record['run']}, {op}, round {r}: singleton conflict set",
+                          text)  # fmt: skip
 
     return draw
 
@@ -394,19 +396,20 @@ def _tie(ctx: Any, record: Any, op: str, r: int, c: Any, tie: Any, rows: Rows, p
         marks[(c.parent, c.target)] = (PURPLE, False)
         words = {(c.parent, c.target): f"LLM picks {short(c.parent)} (provisional)",
                  **{(s, c.target): "at least one of" for s in suspects if s != c.parent}}
-        text = (f"Example pair from the log: same abstract state, same action, the "
-                f"{next_name(c.target)} differs, and several suspects differ together: at "
+        text = (f"Example pair from the trajectories: same abstract state, same action, the "
+                f"{next_name(c.target)} differs, and the predicates of a non-singleton "
+                f"conflict set differ together: at "
                 f"least one of {', '.join(short(s) for s in suspects)}. No pair of the round "
                 f"separates them. 1c: the LLM picks {short(c.parent)}, kept as provisional "
                 f"until data settles the tie.")  # fmt: skip
         if pair is None:
-            fig = figure(f"{record['run']}, {op}, round {r}: several suspects")
+            fig = figure(f"{record['run']}, {op}, round {r}: non-singleton conflict set")
             draw_before_after(fig.add_axes((0.15, 0.15, 0.7, 0.72)), box["before"],
                               box["after"], marks, words, _kept, record["_layout"][op])
             caption(fig, text)
             return fig
         return pair_frame(ctx, rows, pair, c.target, suspects, box, marks, words,
-                          f"{record['run']}, {op}, round {r}: several suspects", text)
+                          f"{record['run']}, {op}, round {r}: non-singleton conflict set", text)
 
     return draw
 
@@ -417,11 +420,12 @@ def _wait(ctx: Any, record: Any, op: str, r: int, tie: Any, rows: Rows, pair: An
         suspects = list(tie["candidates"])
         marks = {(s, tie["target"]): (ORANGE, True) for s in suspects}
         words = {(suspects[0], tie["target"]): "at least one of"}
-        text = (f"Example pair from the log: several suspects differ together "
+        text = (f"Example pair from the trajectories: the predicates of a non-singleton "
+                f"conflict set differ together "
                 f"({', '.join(short(s) for s in suspects)}); at least one of them is needed. "
                 f"{record['condition']}: wait for data; no edge is added.")
         return pair_frame(ctx, rows, pair, tie["target"], suspects, box, marks, words,
-                          f"{record['run']}, {op}, round {r}: several suspects", text)
+                          f"{record['run']}, {op}, round {r}: non-singleton conflict set", text)
 
     return draw
 
@@ -434,7 +438,7 @@ def _removal(record: Any, op: str, r: int, c: Any, box: dict[str, Any]) -> Calla
                           {edge: (RED, REMOVED)}, {edge: "removed"}, _kept,
                           record["_layout"][op])  # fmt: skip
         caption(fig, f"{short(c.parent)} → {next_name(c.target)} removed: the test still "
-                     f"passes on the log without it (parent value combinations in the log: "
+                     f"passes on the trajectories without it (parent value combinations in them: "
                      f"{c.coverage}; groups in which the parent varied: {c.varied}).")
         return fig
 
@@ -445,16 +449,16 @@ def _mismatch(ctx: Any, op: str, rd: Any, rows: Rows, kind: str) -> Frame | None
     target = "reward"
     if kind == "other-object":
         pair = other_object_pair(rows, target)
-        status = "needs an other-object variable"
-        text = ("Example pair from the log: same abstract state, same action, the reward "
-                "differs, and no variable in scope differs: only the other objects do. Status: "
-                "needs an other-object variable. No edge is added.")
+        status = "missing-predicate conflict"
+        text = ("Example pair from the trajectories: same abstract state, same action, the reward "
+                "differs, and no predicate in scope differs: only the other objects do: a "
+                "missing-predicate conflict. No edge is added.")
     else:
         pair = mixed_pair(rows, target, rd["after"].get(target, []))
-        status = "no conclusion"
-        text = ("Example pair from the log: same abstract state, same action, the reward "
-                "differs; a variable in scope and the other objects both differ. Status: mixed, "
-                "no conclusion. No edge is added.")
+        status = "mixed conflict set"
+        text = ("Example pair from the trajectories: same abstract state, same action, the reward "
+                "differs; a predicate in scope and the other objects both differ: a mixed "
+                "conflict set, no conclusion. No edge is added.")
     if pair is None:
         return None
 
@@ -479,7 +483,7 @@ def _round_end(record: dict[str, Any], r: int) -> Callable[[], Any]:
                 "abstraction_share", "dbn_share", "kept", "unsupported", "edges")}}
                 for c in rd["candidates"][op]]  # fmt: skip
             score_table(fig.add_axes((0.05, 0.55 - 0.4 * k, 0.9, 0.3)), rows,
-                        rd["best"][op], f"{op}: scores on round {r}'s log (best shaded)")
+                        rd["best"][op], f"{op}: scores on round {r}'s trajectories (best shaded)")
         caption(fig, "Scoring ranks whole DBNs, it does not pick edges. The best-scored "
                      "candidate is trained in the next round.")
         return fig
@@ -533,7 +537,7 @@ def _final(out: Path, record: dict[str, Any], op: str) -> Callable[[], Any]:
         caption(fig, f"Green: correct ({count['correct']}); red: wrong, added by the loop "
                      f"({count['wrong']}); orange: spurious, left from the start "
                      f"({count['spurious']}); dashed purple: missing ({count['missing']}; "
-                     f"edges between DBN variables only). Run's success: {success}. Grey "
+                     f"edges between DBN predicates only). Run's success: {success}. Grey "
                      f"names: not kept.{kept_picks}")
         return fig
 
@@ -604,13 +608,13 @@ def _edges(dbn: dict[str, list[str]]) -> set[tuple[str, str]]:
 
 def _summary(r: int, op: str, lines: list[str], frame: Frame) -> Callable[[], Any]:
     def draw() -> Any:
-        fig = figure(f"{op}, round {r}: {len(lines)} more edges from one suspect")
+        fig = figure(f"{op}, round {r}: {len(lines)} more edges from singleton conflict sets")
         fig.text(0.03, 0.86, "\n".join(lines[:16]), ha="left", va="top", fontsize=FONT)
         added = {e: (BLUE, False) for e in frame.add}
         draw_before_after(fig.add_axes((0.36, 0.15, 0.62, 0.72)), frame.box["before"],
                           frame.box["after"], added, {}, _kept, frame.box["rows"])
-        caption(fig, "Each added from a one-suspect ground state mismatch (blue); the step "
-                     "is where its first example pair appears in the round's log.")
+        caption(fig, "Each added from a singleton conflict set (blue); the step "
+                     "is where its first example pair appears in the round's trajectories.")
         return fig
 
     return draw

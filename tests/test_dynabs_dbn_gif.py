@@ -20,7 +20,7 @@ def test_short_names_and_next_values() -> None:
     assert draw.short("in(P,taxi)") == "P in taxi"
     assert draw.short("delivered(P)") == "P delivered"
     assert draw.next_name("dest(P,Location)") == "P dest′"
-    assert draw.next_name("terminated") == "subtask ended"
+    assert draw.next_name("terminated") == "termination"
 
 
 def test_rows_keep_the_given_order_for_every_dbn_of_an_operator() -> None:
@@ -28,7 +28,7 @@ def test_rows_keep_the_given_order_for_every_dbn_of_an_operator() -> None:
     truth = {"a": ["a"], "b": ["b"], "reward": ["a", "b"], "terminated": ["wall"]}
     rows = draw.rows_of(["a", "b"], final, truth)
     # One row per variable (now on the left, next on the right), then fixed facts, then
-    # reward and subtask ended; the same list draws both DBNs.
+    # reward and termination; the same list draws both DBNs.
     assert rows == ["a", "b", "wall", "reward", "terminated"]
 
 
