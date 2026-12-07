@@ -40,7 +40,8 @@ OTHER = WEAK.replace("\n\nRATIONALES", "\nNow dusty(S) -> Next dusty(S)\n\nRATIO
 
 
 def test_prompt_copies_differ_in_the_reward_line_only() -> None:
-    for domain in DOMAINS:
+    # Office World and Box World have no prompt text yet (it comes with their 1b runs).
+    for domain in [d for d in DOMAINS if d not in ("office", "boxworld")]:
         problem = make_problem(domain)
         # The file conditions and earlier experiments keep their prompt folder.
         assert problem.prompt_dir == PROMPT_DIR
