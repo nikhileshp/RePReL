@@ -220,7 +220,7 @@ def _start(record: dict[str, Any], op: str, rounds: list[Any], rows0: Rows) -> C
                                                          else ""))  # fmt: skip
         if llm and n > 1:
             scores = _start_scores(record, op, cands, rounds[0]["rows"])
-            score_table(fig.add_axes((0.08, 0.13, 0.84, 0.22)), scores, -1,
+            score_table(fig.add_axes((0.08, 0.16, 0.84, 0.22)), scores, -1,
                         "scores shown for reference: the starting DBNs on round 0's log")
             caption(fig, "Scoring ranks whole DBNs, it does not pick edges. Round 0 trains "
                          "candidate 0 because it comes first. After each round every candidate "

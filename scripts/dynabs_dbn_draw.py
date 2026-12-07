@@ -411,18 +411,25 @@ def pair_table(ax: Axes, columns: Sequence[str], rows: Sequence[Sequence[str]],
 
 
 def score_table(ax: Axes, rows: Sequence[dict[str, Any]], chosen: int, note: str) -> None:
-    """Candidates' scores: abstraction share, DBN share, kept, unsupported, edges."""
-    head = ["candidate", "abstraction\nshare", "DBN\nshare", "kept\nvariables",
+    """Candidates' scores: the abstraction share and the DBN share (headed "conflicts in
+    ground state", by abstract state and by the target's parents), kept, unsupported, edges."""
+    head = ["candidate", "conflicts in\nground state\n(abstract state)",
+            "conflicts in\nground state\n(target's parents)", "kept\nvariables",
             "unsupported\nedges", "edges"]  # fmt: skip
     cells = [[str(r["index"]), f"{r['abstraction_share']:.4f}", f"{r['dbn_share']:.4f}",
               str(r["kept"]), str(r["unsupported"]), str(r["edges"])] for r in rows]  # fmt: skip
     table = ax.table(cellText=cells, colLabels=head, loc="center", cellLoc="center")
     table.auto_set_font_size(False)
     table.set_fontsize(FONT)
-    table.scale(1, 1.8)
+    table.scale(1, 1.6)
+    # The two conflict columns are wider; the narrow ones give them room.
+    widths = (0.8, 1.45, 1.45, 0.8, 0.9, 0.6)
+    for (_, c), cell in table.get_celld().items():
+        cell.set_width(cell.get_width() * widths[c])
     for (r, _), cell in table.get_celld().items():
         if r == 0:
             cell.set_text_props(fontweight="bold")
+            cell.set_height(cell.get_height() * 1.9)  # three-line headers
             cell.set_height(cell.get_height() * 1.7)
         elif rows[r - 1]["index"] == chosen:
             cell.set_facecolor("#CFE3F3")
