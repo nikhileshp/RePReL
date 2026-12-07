@@ -5,6 +5,7 @@ A run is one domain setting, one seed and one condition:
 - ``1a``: the starting DBN of the file, ties wait, no removal;
 - ``1e``: the file's DBN with one edge taken away (``--drop "operator|parent|target"``),
   otherwise as 1a.
+- ``1g``: one DBN without edges per operator (nothing kept), otherwise as 1b.
 
 - ``1b``: the LLM's starting DBNs (up to three per operator, sampled beforehand by
   ``scripts/dynabs_exp1_generate.py``; a run with seed s uses generation s mod 3), ties
@@ -56,7 +57,7 @@ from dynabs_problems import (
     setting_name,
 )
 
-from reprel.abstraction.dbn import DBN, load_dbn
+from reprel.abstraction.dbn import DBN, load_dbn, make_dbn
 from reprel.data_driven.coded_check import View
 from reprel.data_driven.stored import save_rows
 from reprel.dynabs.actions import describe
@@ -96,7 +97,11 @@ CONDITIONS: dict[str, dict[str, Any]] = {
     "1b": {"tie_break": WAIT, "remove_edges": False},
     "1c": {"tie_break": LLM, "remove_edges": False},
     "1d": {"tie_break": WAIT, "remove_edges": True},
+    # From a DBN without edges (nothing kept), otherwise as 1b.
+    "1g": {"tie_break": WAIT, "remove_edges": False},
 }
+# The condition that starts from a DBN without edges.
+EMPTY = "1g"
 # The conditions that start from the LLM's stored DBNs.
 FROM_LLM = ("1b", "1c", "1d")
 # Outcome of ranking the two best-placed candidates again on their own logs.
@@ -319,6 +324,8 @@ def starting(
     """
     if condition in FROM_LLM:
         return llm_starting(problem, out, generation_of(seed))
+    if condition == EMPTY:
+        return {op: [make_dbn(nodes, {})] for op, nodes in problem.node_sets().items()}
     assert problem.dbn_dir is not None
     generator = FileGenerator(problem.dbn_dir, problem.node_sets())
     found = {op: generator.propose(op) for op in problem.operators}

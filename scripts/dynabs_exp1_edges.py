@@ -105,7 +105,8 @@ def of_run(record: dict[str, Any], out: Path, keys: Path) -> dict[str, Any]:
     operators = {}
     for op, index in best.items():
         start_file = out / "starts" / domain / f"g{generation}" / op / f"candidate_{index}.json"
-        start = json.loads(start_file.read_text())["parents"]
+        # 1g starts from a DBN without edges.
+        start = {} if record["condition"] == "1g" else json.loads(start_file.read_text())["parents"]
         candidate = record["candidates"][op][index]
         operators[op] = of_operator(start, candidate["final"]["parents"], candidate["changes"],
                                     key[op])  # fmt: skip
