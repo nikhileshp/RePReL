@@ -1,0 +1,58 @@
+# D-FOCI statements for Box World exactly as Kokel et al. (ICAPS 2021), Table 1 (checked
+# against the PDF, results/new_domains_audit/README.md): neighbor(Dir,C) is a parent of the
+# movement transition and of the reward, so it is kept by both operators, as in the table's
+# relevant-predicate column and the released code (core/reprel_environment/box_world.py).
+# The table's L2 -> L1' index order in the movement statement is kept as printed.
+# Same statements as reprel/dfoci/boxworld.yaml; a separate file so the 1a reference names
+# its source.
+domain: boxworld
+source: hand
+types:
+  K: key
+  L: lock
+  Dir: dir
+  Dir2: dir
+  D: dir
+
+# {neighbor(Dir,C), agent-at(L1), move(D)} -> R
+reward_parents:
+  - neighbor(Dir,C)
+  - agent-at(L1)
+  - move(D)
+
+statements:
+  # {neighbor(Dir,C), agent-at(L2), move(D)} -> agent-at(L1)'
+  - influences:
+      - neighbor(Dir,C)
+      - agent-at(L2)
+      - move(D)
+    target: agent-at(L1)
+
+  # pick key(K): {agent-at(L1), direction(K,Dir2), own(K)} -> own(K)'
+  - operator: pick_key(K)
+    influences:
+      - agent-at(L1)
+      - direction(K,Dir2)
+      - own(K)
+    target: own(K)
+
+  # unlock(L): {agent-at(L1), direction(L,Dir2), open(L)} -> open(L)'
+  - operator: unlock(L)
+    influences:
+      - agent-at(L1)
+      - direction(L,Dir2)
+      - open(L)
+    target: open(L)
+
+operators:
+  # pick key(K): own(K) -> Ro ; unlock(L): open(L) -> Ro
+  pick_key(K):
+    reward_parents:
+      - own(K)
+    termination_parents:
+      - own(K)
+  unlock(L):
+    reward_parents:
+      - open(L)
+    termination_parents:
+      - open(L)
