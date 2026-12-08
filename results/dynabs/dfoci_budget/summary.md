@@ -31,8 +31,8 @@ In 20 of 20 runs compared, the loop's stored fitted final training (`results/dyn
 
 | condition | passengers | runs | loop total steps, median | ratio median (min-max) | no D-FOCI budget reaches it |
 |---|---|---|---|---|---|
-| 1b | 2 | 10 | 500,721 | 5.005 (5.0-6.68) | 0 |
-| 1b | 3 | 10 | 500,436 | 5.01 (5.0-6.67) | 0 |
+| 1b | 2 | 10 | 300,616 | 3.005 (3.0-4.01) | 0 |
+| 1b | 3 | 10 | 300,234 | 3.005 (3.0-4.01) | 0 |
 | 1c | 2 | 10 | 300,616 | 3.005 (3.0-4.01) | 0 |
 | 1c | 3 | 10 | 300,234 | 3.005 (3.0-4.01) | 0 |
 | 1d | 2 | 10 | 300,616 | 3.005 (3.0-4.01) | 0 |

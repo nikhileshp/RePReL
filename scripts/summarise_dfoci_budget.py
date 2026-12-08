@@ -4,8 +4,10 @@ Reads ``results/dynabs/dfoci_budget/{fitted,domain}/dfoci_taxi_p<p>_b<B>_<seed>.
 the loop's records (Llama 3.3 70B: 1b, 1c, 1d in ``results/dynabs/exp1/llm/llama3.3-70b/runs``;
 the empty start 1g in ``results/dynabs/exp1/runs``), Taxi with 2 and 3 passengers.
 
-Loop steps per run: every round's environment steps, plus the two top-candidate retrainings
-of 1b to 1d (``top_two_retrained``), plus the final training's steps (100,000). The loop's
+Loop steps per run: every round's environment steps plus the final training's steps
+(100,000). The two top-candidate retrainings of 1b (``top_two_retrained``) are a check run
+after the loop's result is fixed (``retrain_top_two`` in ``dynabs_exp1.py``); their steps are
+listed (``retrain_steps``) but not counted. The loop's
 final training (fitted schedule) is the D-FOCI 100,000-step fitted run of the same seed:
 every Llama run ends with D-FOCI's partition (README 3m.4) and the final training uses the
 same seeds, so the two give identical evaluation histories. This identity is checked here
@@ -89,7 +91,7 @@ def main() -> int:
                 if not path.exists() or ref is None:
                     continue
                 rounds, extra, final = loop_steps(json.loads(path.read_text()))
-                total = rounds + extra + final
+                total = rounds + final
                 success = ref["final_success"]  # the loop's fitted final success (identity)
                 need = next((b for b in BUDGETS
                              if (dfoci("fitted", p, b, seed) or {}).get("final_success", -1)
