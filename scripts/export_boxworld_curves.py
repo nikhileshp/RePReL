@@ -93,8 +93,11 @@ def plot(final: list[dict[str, Any]]) -> list[Path]:
             med = np.array([np.median(v) for v in vals])
             ax.fill_between(x, [min(v) for v in vals], [max(v) for v in vals],
                             color=COLOUR[cond], alpha=0.15, linewidth=0)
-            ax.plot(x, med, color=COLOUR[cond], linewidth=2,
-                    label=f"{LABEL[cond]} (n={len(vals[-1])})")
+            # 1d's final trainings equal 1g's (same histories, every seed): dashed, on top.
+            ax.plot(x, med, color=COLOUR[cond], linewidth=2.5 if cond == "1d" else 2,
+                    linestyle=(0, (4, 3)) if cond == "1d" else "-", zorder=4 if cond == "1d" else 3,
+                    label=f"{LABEL[cond]} (n={len(vals[-1])})"
+                    + (", = 1g" if cond == "1d" else ""))
         ax.set_title(panel)
         ax.set_xlabel("final-training steps (thousands)")
         ax.set_ylim(0, 1)
