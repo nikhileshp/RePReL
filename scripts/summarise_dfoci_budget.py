@@ -105,8 +105,22 @@ def main() -> int:
             writer.writeheader()
             writer.writerows(rows)
     md = ["# D-FOCI sample budget, Taxi (fitted schedule per budget, 5k-step evaluations)", ""]
-    md += ["## Identity check: loop fitted final training vs D-FOCI 100k, same seed", ""]
-    md += [f"- {x}" for x in check_identity()] + [""]
+    checks = check_identity()
+    same = sum(x.endswith(": identical") for x in checks)
+    md += ["## Finding: the loop's final policy is D-FOCI's policy (same seed)", "",
+           f"In {same} of {len(checks)} runs compared, the loop's stored fitted final training "
+           "(`results/dynabs/exp1/sweep/steps_100000/fitted/<1b|1g>_taxi_p<2|3>_<3000-3004>.json`) "
+           "has the same evaluation history as D-FOCI trained for 100,000 steps with the same "
+           "seed (`results/dynabs/dfoci_budget/fitted/dfoci_taxi_p<p>_b100000_<seed>.json`): "
+           "every evaluation's steps, episodes, success and return are equal. The loop's final "
+           "abstraction partitions states as D-FOCI does (README 3m.4), and the final training "
+           "uses the same seeds `[seed, 1000]`, so the two learners see the same trajectories "
+           "and learn the same policy. A same-seed per-start-state comparison (loop vs D-FOCI) "
+           "therefore cannot differ and was not run. For the other Llama runs (1b-1d, 10 seeds) "
+           "the identity is inferred from their partition (90 of 90 same as D-FOCI), not "
+           "measured.", "",
+           "### Runs compared", ""]  # fmt: skip
+    md += [f"- {x}" for x in checks] + [""]
     md += ["## Ratio loop / D-FOCI (same success), median (min-max) per condition", "",
            "| condition | passengers | runs | loop total steps, median "
            "| ratio median (min-max) | no D-FOCI budget reaches it |",
