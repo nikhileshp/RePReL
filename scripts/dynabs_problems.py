@@ -7,11 +7,12 @@ the tests; they are set up here in the same way.
 from __future__ import annotations
 
 import dataclasses
+import os
 from pathlib import Path
 
 from reprel.agents.schedules import ConstantSchedule
 from reprel.data_driven.synthetic import SWITCHES_HINTS, grabber_hints
-from reprel.dynabs.office import boxworld_problem, office_problem
+from reprel.dynabs.office import GridSetup, boxworld_problem, office_problem
 from reprel.dynabs.problem import Problem
 from reprel.dynabs.taxi import TaxiSetup, taxi_problem
 from reprel.execution.executor import ExecutorConfig
@@ -60,6 +61,26 @@ def _toy(name: str) -> Problem:
     )
 
 
+# Box World variants, chosen by the environment variable DYNABS_BOXWORLD (recorded in every
+# run by ``describe``): "fixed6" (default; 6 x 6, colours fixed, finite state space) or
+# "reprel" (RePReL's: 10 x 10, colours drawn every episode).
+BOXWORLD_VARIANTS = {"fixed6": GridSetup(),
+                     "reprel": GridSetup(box_size=10, box_fixed_colours=False)}  # fmt: skip
+
+
+def boxworld_variant() -> str:
+    """The Box World variant this process uses."""
+    variant = os.environ.get("DYNABS_BOXWORLD", "fixed6")
+    if variant not in BOXWORLD_VARIANTS:
+        raise ValueError(f"DYNABS_BOXWORLD is one of {sorted(BOXWORLD_VARIANTS)}, not {variant!r}")
+    return variant
+
+
+def boxworld_setup() -> GridSetup:
+    """The ``GridSetup`` of this process's Box World variant."""
+    return BOXWORLD_VARIANTS[boxworld_variant()]
+
+
 def make_problem(domain: str, passengers: int = 1) -> Problem:
     """The problem of one domain; ``passengers`` matters for Taxi only."""
     if domain == "taxi":
@@ -69,7 +90,7 @@ def make_problem(domain: str, passengers: int = 1) -> Problem:
     if domain == "office":
         return office_problem()
     if domain == "boxworld":
-        return boxworld_problem()
+        return boxworld_problem(boxworld_setup())
     raise ValueError(f"unknown domain {domain!r}; known: {DOMAINS}")
 
 

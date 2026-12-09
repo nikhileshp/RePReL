@@ -260,6 +260,9 @@ class RunResult:
     final: ModelSet
     candidates: dict[str, tuple[DBN, ...]]
     states: dict[str, tuple[UpdateState, ...]]
+    # With ``Settings.warm_start``: the starter after the last round, holding every recorded
+    # training step, so the final training can start from it as a round would.
+    warm: WarmStarter | None = None
 
 
 @traced
@@ -475,4 +478,5 @@ def run(
         tuple(rounds), stop, detail, final,
         {op: tuple(dbns) for op, dbns in current.items()},
         {op: tuple(found) for op, found in states.items()},
+        warm,
     )  # fmt: skip

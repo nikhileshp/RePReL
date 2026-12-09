@@ -98,3 +98,17 @@ def test_warm_starter_projection_falls_back_when_the_kept_set_shrinks() -> None:
     starter.old_q = {"turn_on": {}}
     _, _, info = starter.prepare(object(), {"turn_on": frozenset({ON})}, 0.1, 0.9)  # type: ignore[arg-type]
     assert info["fallback_operators"] == ["turn_on"] and info["projected_operators"] == []
+
+
+def test_run_hands_its_warm_starter_to_the_final_training() -> None:
+    from reprel.dynabs.loop import collect_with_sizes
+
+    assert run_with(None).warm is None
+    result = run_with("offline")
+    assert result.warm is not None
+    recorded = len(result.warm.steps)
+    assert recorded == sum(r.steps for r in result.rounds)  # every online round step
+    settings = Settings(**SMALL, warm_start="offline")
+    collect_with_sizes(switches_problem(), result.final, settings, [5, 99], result.warm)
+    assert result.warm.last is not None
+    assert result.warm.last["offline_steps"] == recorded  # pretrained on every round's steps

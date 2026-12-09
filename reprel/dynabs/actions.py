@@ -25,6 +25,7 @@ before every ``agent.act``, after every step (the next key) and before ``agent.u
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Callable, Hashable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -228,6 +229,11 @@ def learner(
 
 
 def describe(problem: Problem) -> Mapping[str, Any]:
-    """What a run record says about the learner's actions and evaluations."""
-    return {"learner_actions": "lifted" if problem.lift_actions else "domain",
-            "eval_episodes": problem.eval_episodes}  # fmt: skip
+    """What a run record says about the learner's actions, its evaluations and, where the
+    domain has a configuration (Box World's grid and colours), that configuration."""
+    found: dict[str, Any] = {"learner_actions": "lifted" if problem.lift_actions else "domain",
+                             "eval_episodes": problem.eval_episodes}  # fmt: skip
+    cfg = getattr(problem.domain, "cfg", None)
+    if dataclasses.is_dataclass(cfg) and not isinstance(cfg, type):
+        found["domain_config"] = dataclasses.asdict(cfg)
+    return found

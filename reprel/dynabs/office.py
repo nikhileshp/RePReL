@@ -41,12 +41,15 @@ class GridSetup:
         office_max_steps: Step limit of an Office World episode.
         box_size: Side of the Box World grid.
         box_goal_length: Locks on the way to the gem.
+        box_fixed_colours: The chain's colours are the same in every episode (``True``, a
+            stopgap with a finite state space) or drawn every episode, as in RePReL.
     """
 
     office_task: str = "deliver_both"
     office_max_steps: int = 300
     box_size: int = 6
     box_goal_length: int = 2
+    box_fixed_colours: bool = True
 
 
 def _problem(name: str, domain: object, planner: object, dbn_dir: Path | None) -> Problem:
@@ -78,9 +81,9 @@ def office_problem(setup: GridSetup | None = None) -> Problem:
 
 
 def boxworld_problem(setup: GridSetup | None = None) -> Problem:
-    """Box World with fixed colours (6 x 6, two locks by default)."""
+    """Box World (6 x 6, two locks, fixed colours by default; ``GridSetup`` for RePReL's)."""
     s = setup or GridSetup()
     domain = BoxWorldDomain(size=s.box_size, goal_length=s.box_goal_length,
-                            fixed_colours=True)  # fmt: skip
+                            fixed_colours=s.box_fixed_colours)  # fmt: skip
     planner = make_boxworld_planner(terminal_reward=TaxiSetup().terminal_reward)
     return _problem("boxworld", domain, planner, None)

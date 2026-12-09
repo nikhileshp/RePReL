@@ -567,6 +567,7 @@ def one_run(
     steps: int | None = None, final_steps: int | None = None, starts_dir: Path | None = None,
     final_schedule: str = "fitted",
     loop_changes: dict[str, Any] | None = None,
+    total_steps: int | None = None,
 ) -> Path:
     """Run the loop once and write its record.
 
@@ -576,7 +577,8 @@ def one_run(
     step-budget sweep uses all three. With ``final_schedule`` "fitted" (the default) the
     final training is run twice, with the domain's schedule (its rows are stored, its
     episodes counted) and with the fitted schedule; the record's ``final_training`` is the
-    fitted one and ``final_training_domain_schedule`` the other.
+    fitted one and ``final_training_domain_schedule`` the other. ``total_steps``, if given,
+    replaces ``final_steps``: the final training gets what the rounds leave of it.
     """
     if final_schedule not in FINAL_SCHEDULES:
         raise ValueError(f"final_schedule is one of {FINAL_SCHEDULES}, not {final_schedule!r}")
@@ -612,9 +614,15 @@ def one_run(
     )  # fmt: skip
     loop_seconds = round(time.monotonic() - began, 1)
     note(f"{name}: stopped ({result.stop}: {result.detail}) after {len(result.rounds)} round(s)")
-    # A fresh learner on the final abstraction: the final greedy return.
+    if total_steps is not None:
+        left = total_steps - len(result.rounds) * settings.steps_per_round
+        if left <= 0:
+            raise ValueError(f"the rounds used the whole budget of {total_steps} steps")
+        final_settings = dataclasses.replace(final_settings, steps_per_round=left)
+    # The final training on the final abstraction: a fresh learner, or with a warm start
+    # one started from every training step the rounds recorded, as a round would be.
     hook, history, sizes = collect_with_sizes(problem, result.final, final_settings,
-                                              [seed, FINAL_RUN])  # fmt: skip
+                                              [seed, FINAL_RUN], result.warm)  # fmt: skip
     if rows:
         store(raw, "final", hook)
     evaluations = history_of(history)
@@ -623,8 +631,11 @@ def one_run(
         "steps": final_settings.steps_per_round,
         "evaluations": evaluations, **reached(evaluations), "table_sizes": sizes,
         "determinism": hook.determinism.summary(), "rows_stored": rows,
+        **({"warm_start": result.warm.last} if result.warm is not None else {}),
     }  # fmt: skip
-    if final_schedule == "fitted":
+    # The fitted run trains a fresh learner; with a warm start only the warm-started run
+    # (the domain's schedule) is made, so the record holds the learner the curves show.
+    if final_schedule == "fitted" and result.warm is None:
         final_training = fitted_training(problem, result.final, final_settings.steps_per_round,
                                          seed, evaluations[-1]["episodes"])  # fmt: skip
         other: dict[str, Any] | None = domain_final
@@ -691,6 +702,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="steps of each round's learner (default: the domain's)")
     parser.add_argument("--final-steps", type=int, default=None,
                         help="steps of the final training (default: as a round)")
+    parser.add_argument("--total-steps", type=int, default=None,
+                        help="budget of rounds plus final training (replaces --final-steps)")
     parser.add_argument("--patience", type=int, default=None,
                         help="rounds without change before the run stops (default 1)")
     parser.add_argument("--round-limit", type=int, default=None, help="default 10")
@@ -734,6 +747,7 @@ def main(argv: list[str] | None = None) -> int:
                                ("warm_start", args.warm_start),
                                ("warm_sweeps", args.warm_sweeps),
                                ("tie_break", args.tie_break)) if v is not None},
+            args.total_steps,
         )
         note(f"wrote {path}")
     return 0
