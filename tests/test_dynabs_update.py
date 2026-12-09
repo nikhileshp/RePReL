@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from reprel.abstraction.dbn import DBN
+from reprel.data_driven.rows import COMPLETES, CONTINUES
 from reprel.dynabs.evaluate import Conflict, edge_check, model_test
 from reprel.dynabs.replay import start_dbn
 from reprel.dynabs.settings import LLM, Settings
@@ -261,8 +262,14 @@ def test_persist_adds_every_suspect_of_a_tie_seen_in_an_earlier_round() -> None:
     later = decide(model_test(view, dbn), None, dbn, rule, state=first.state, view=view,
                    round_index=1)  # fmt: skip
     assert [(c.action, c.parent, c.target, c.basis) for c in later.changes] == [
-        (ADD, "y", "reward", B_TIE_PERSIST), (ADD, "z", "reward", B_TIE_PERSIST)
+        (ADD, "y", "reward", B_TIE_PERSIST),
+        (ADD, "z", "reward", B_TIE_PERSIST),
     ]
+
+
+def _step(trajectory: int, now: tuple[int, int, int], reward: float) -> Spec:
+    """A row that does not end its subtask; rows given in a row form one subtask run."""
+    return (trajectory, now, "a", now, reward, CONTINUES)
 
 
 def test_coarsest_adds_the_suspect_with_fewest_values_in_the_log() -> None:
@@ -270,11 +277,38 @@ def test_coarsest_adds_the_suspect_with_fewest_values_in_the_log() -> None:
     from reprel.dynabs.update import B_TIE_COARSEST
 
     rule = Settings(min_support=2, edge_check=False, tie_break=COARSEST)
-    # Equal numbers of values (2 and 2): the first name.
-    done = once(TIE_ROWS, rule)
+    # y and z change together within every run. Equal numbers of values (2 and 2): the first.
+    varied = [_step(t, s, r) for t in (1, 2, 3, 4) for s, r in (((0, 0, 0), 0.0), ((0, 1, 1), 1.0))]
+    done = once(varied, rule)
     assert [(c.parent, c.target, c.basis) for c in done.changes] == [
         ("y", "reward", B_TIE_COARSEST)
     ]
     # y takes a third value elsewhere in the log: z is the coarser one.
-    done = once([*TIE_ROWS, row(5, (1, 2, 0), 0.0)], rule)
+    done = once([*varied, _step(5, (1, 2, 0), 0.0)], rule)
     assert [(c.parent, c.target) for c in done.changes] == [("z", "reward")]
+
+
+def test_coarsest_never_picks_a_variable_constant_within_every_subtask_run() -> None:
+    from reprel.dynabs.settings import COARSEST
+
+    rule = Settings(min_support=2, edge_check=False, tie_break=COARSEST)
+    # y also takes the value 2 within run 1 (reward 0 fits both suspects), so y has three
+    # values and z two; z never changes within a run. Old rule: z. Now: y.
+    rows = [_step(1, (0, 0, 0), 0.0), _step(1, (0, 2, 0), 0.0), _step(2, (0, 1, 1), 1.0),
+            _step(3, (0, 0, 0), 0.0), _step(4, (0, 1, 1), 1.0)]  # fmt: skip
+    done = once(rows, rule)
+    assert [(c.parent, c.target) for c in done.changes] == [("y", "reward")]
+    # One row per run: neither suspect changes within a run, so the tie waits.
+    assert once(TIE_ROWS, rule).changes == ()
+
+
+def test_a_new_subtask_run_starts_after_an_ending_and_after_a_step_gap() -> None:
+    from reprel.dynabs.update import _subtask_runs
+
+    # Episode 1: two steps, the second ends the subtask; then a new run in the same episode.
+    specs = [(1, (0, 0, 0), "a", (0, 0, 0), 0.0, CONTINUES),
+             (1, (0, 0, 0), "a", (0, 0, 0), 0.0, COMPLETES),
+             (1, (0, 1, 0), "a", (0, 1, 0), 0.0, CONTINUES),
+             (2, (0, 1, 0), "a", (0, 1, 0), 0.0, CONTINUES)]  # fmt: skip
+    view, _ = hand_rows(V, specs)
+    assert _subtask_runs(view).tolist() == [0, 0, 1, 2]

@@ -10,6 +10,9 @@ Rules:
 - A *tie* adds nothing under ``tie_break="wait"``. Under ``"llm"`` a tie breaker picks one
   of the tied variables; if a later conflict is explained by another variable of the same
   tie, the picked edge is replaced and the replacement is recorded.
+- Under ``tie_break="coarsest"`` a tie adds its suspect with the fewest values, chosen
+  among the suspects that change within some subtask run (one operator instance); a tie of
+  variables that are constant within every run waits.
 - An *unexplained* conflict stays in the ledger. It is never turned into an edge.
 - A missing edge found by the edge check is added.
 - An unsupported edge is removed only when ``remove_edges`` is on and the model test on the
@@ -28,7 +31,8 @@ from typing import Protocol
 import numpy as np
 
 from reprel.abstraction.dbn import DBN
-from reprel.data_driven.coded_check import View
+from reprel.data_driven.coded_check import DONE, View
+from reprel.data_driven.rows import CONTINUES
 
 from .evaluate import (
     EXPLAINED,
@@ -171,6 +175,40 @@ def _distinct(view: View, variable: str) -> int:
     return int(np.unique(codes[view.now]).size)
 
 
+def _subtask_runs(view: View) -> np.ndarray:
+    """Index of the subtask run of every row of ``view``.
+
+    A run is one operator instance from its first step to its end: a new run starts at a
+    new episode, after a row that ended the subtask, and after a gap in the environment
+    steps (another operator ran in between). Rows are in the order they were logged.
+    """
+    if len(view) == 0:
+        return np.zeros(0, dtype=np.int64)
+    codes, endings = view.outcome(DONE)
+    ended = np.array([str(endings[int(d)]) != CONTINUES for d in codes], dtype=bool)
+    start = np.ones(len(view), dtype=bool)
+    start[1:] = (
+        (view.trajectory[1:] != view.trajectory[:-1])
+        | ended[:-1]
+        | (view.step[1:] != view.step[:-1] + 1)
+    )
+    return np.cumsum(start) - 1
+
+
+def _varies_within_a_subtask(view: View, variable: str) -> bool:
+    """True when ``variable`` takes two values within one subtask run of ``view``'s rows.
+
+    Within a run the operator's arguments are fixed, so a lifted variable names the same
+    objects throughout; the values before and after every step count.
+    """
+    codes, _ = view.project([variable])
+    runs = _subtask_runs(view)
+    pairs = np.unique(np.concatenate([
+        np.stack([runs, codes[view.now]], axis=1), np.stack([runs, codes[view.next]], axis=1)
+    ]), axis=0)  # fmt: skip
+    return bool(np.unique(pairs[:, 0]).size < len(pairs))
+
+
 def _has_edge(dbn: DBN, parent: str, target: str) -> bool:
     """True when the DBN has the edge."""
     return parent in dbn.parents.get(target, frozenset())
@@ -266,9 +304,15 @@ def decide(
                         add(name, item.target, B_TIE_PERSIST, item.support)
                 continue
             if settings.tie_break == COARSEST and view is not None:
-                if not any(_has_edge(current, v, item.target) for v in item.variables):
+                # Only a suspect that changes within some subtask run can be picked: one that
+                # is constant within every run (the target's colour, a destination) differs
+                # between the conflicting rows only because they come from different runs,
+                # and the tie gives no reason to prefer it. Such a variable is still added
+                # when a conflict names it alone. A tie of such variables only waits.
+                dynamic = [v for v in tie.candidates if _varies_within_a_subtask(view, v)]
+                if dynamic and not any(_has_edge(current, v, item.target) for v in item.variables):
                     # Fewest distinct values among the rows; the first name of equal ones.
-                    chosen = min(tie.candidates, key=lambda v: (_distinct(view, v), v))
+                    chosen = min(dynamic, key=lambda v: (_distinct(view, v), v))
                     add(chosen, item.target, B_TIE_COARSEST, item.support)
                 continue
             if settings.tie_break != LLM or tie_breaker is None:
