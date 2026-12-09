@@ -37,8 +37,15 @@ of the learned DBN with at least one parent): the learned reward then sees every
 learned DBN uses to predict ``X'``. Extra edges are counted by name under both rules.
 ``function`` writes to ``dfoci_recall/function_R/``.
 
+``--agent-position`` (provisional, 2026-12-09): D-FOCI's ``agent-at(L)`` is the agent's
+location (its arguments are locations and the movement statement moves it), which the
+simulator stores as ``at(agent,L)``; the simulator's own ``agent-at(what)`` sensor names the
+object under the agent and reads ``cell`` in every stored row (``semantics.md``). With the
+flag, D-FOCI's ``agent-at(X)`` is renamed ``at(agent,X)`` before matching; the output folder
+gets the suffix ``_agent_position``.
+
 Usage:
-    uv run python scripts/dynabs_dfoci_recall.py [--rule name|function]
+    uv run python scripts/dynabs_dfoci_recall.py [--rule name|function] [--agent-position]
 Writes ``results/dynabs/exp1/dfoci_recall/{recall_runs.csv,recall_edges.csv,recall.md,
 representative.json}``. Reads stored runs only.
 """
@@ -140,6 +147,19 @@ def dfoci_edges(domain: str, op: str, corrected: bool = True) -> dict[tuple[str,
     return edges
 
 
+def agent_position(edges: dict[tuple[str, str], str]) -> dict[tuple[str, str], str]:
+    """D-FOCI's ``agent-at(X)`` renamed ``at(agent,X)`` (the ``--agent-position`` option)."""
+
+    def rename(name: str) -> str:
+        pred, args = parse(name)
+        return f"at(agent,{args[0]})" if pred == "agent-at" and len(args) == 1 else name
+
+    out: dict[tuple[str, str], str] = {}
+    for (p, t), src in edges.items():
+        out.setdefault((rename(p), rename(t)), src)
+    return out
+
+
 def learned_edges(record: dict[str, Any], op: str) -> set[tuple[str, str]]:
     parents = record["final"][op]["dbn"]["parents"]
     return {(canon(p), canon(t)) for t, ps in parents.items() for p in ps}
@@ -198,10 +218,14 @@ def group_of(domain: str, record: dict[str, Any]) -> str:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--rule", choices=("name", "function"), default="name")
+    ap.add_argument("--agent-position", action="store_true")
     ap.add_argument("--out", type=Path, default=None)
     args = ap.parse_args(argv)
     function = args.rule == "function"
-    out = args.out or (OUT / "function_R" if function else OUT)
+    default = OUT / "function_R" if function else OUT
+    if args.agent_position:
+        default = default.with_name(default.name + "_agent_position")
+    out = args.out or default
     out.mkdir(parents=True, exist_ok=True)
     rows: list[dict[str, Any]] = []
     edge_rows: list[dict[str, Any]] = []
@@ -210,6 +234,8 @@ def main(argv: list[str] | None = None) -> int:
         records = runs(domain)
         for op, (role, _) in OPS[domain].items():
             ref_src = dfoci_edges(domain, op)
+            if args.agent_position:
+                ref_src = agent_position(ref_src)
             ref = set(ref_src)
             hits: dict[tuple[str, str, str], int] = {}
             for rec in records:
@@ -245,6 +271,9 @@ def main(argv: list[str] | None = None) -> int:
     rep = representative(by_cell)
     (out / "representative.json").write_text(json.dumps(rep, indent=2) + "\n")
     text = report(by_cell, edge_rows, rep)
+    if args.agent_position:
+        text = text.replace("\n", "\n\nOption `--agent-position` (provisional): D-FOCI's "
+                            "`agent-at(X)` is read as `at(agent,X)`.\n", 1)
     if function:
         text = text.replace("\n", "\n\nRule `function` (provisional): D-FOCI `X -> R` (R_o) also "
                             "counts as recovered when the learned parents of R include every "
