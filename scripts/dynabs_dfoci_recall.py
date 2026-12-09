@@ -4,20 +4,22 @@ Reference: the D-FOCI statements as stored (``reprel/dfoci/{taxi,office_table1,
 boxworld_table1}.yaml``), read as two-slice DBN edges per operator:
 
 - the movement statement (no operator) and the operator's statement: ``influence -> target'``;
-- ``R``: the domain's step-reward parents and the operator's reward parents;
+- ``R``: the operator's reward parents, RePReL's R_o (the domain's step reward R, whose
+  parents are the movement variables, is left out: only R_o is compared);
 - ``beta``: the operator's termination parents;
 
 plus the corrections drawn in the figure (they are not in the yaml files, which the
 experiments use unchanged): the action ``a`` as a parent of the operator's target, and for
 Taxi ``pickup(P)`` the dynamics of ``at(P,L)'`` (parents ``at(P,L)``, ``at(taxi,L1)``, ``a``),
 since ``at(P,L)`` is a parent of ``in(P,taxi)'``; and Taxi's static ``wall(L1,Dir)`` removed
-(it was a parent of ``at(taxi,L2)'`` and of the step reward ``R``).
+(it was a parent of ``at(taxi,L2)'``).
 
 Names. Predicates are compared by exact name. Variables are renamed only: an operator
 argument (P, X, K, L) must be the same argument in the learned DBN; any other D-FOCI variable
 (L1, L2, Dir, Dir2, C) matches any argument, so D-FOCI's ``neighbor(Dir,C)`` (C any object)
 matches each learned ``neighbor(Dir,*)`` node and ``agent-at(L1)`` matches ``agent-at(Sensed)``.
-``move(Dir)``/``move(D)`` and the learned ``action`` are ``a``; ``reward`` is ``R`` and
+``move(Dir)``/``move(D)`` and the learned ``action`` are ``a``; ``reward`` (the operator's
+reward) is ``R`` (R_o) and
 ``terminated`` is ``beta``. ``agent-at`` is not identified with ``at(agent,L)``: they are
 different predicates (``results/dynabs/exp1/dfoci_recall/semantics.md``). D-FOCI's operator
 reward/termination parents are next-step variables; the learned DBN's are current-step: an
@@ -61,6 +63,8 @@ OPS = {
     "boxworld": {"pick_key": ("K", "own(K)"), "unlock": ("L", "open(L)")},
 }  # fmt: skip
 FIGURE_OPS = {"taxi": "pickup", "office": "pickup", "boxworld": "pick_key"}
+# Seeds drawn in figs/dbn/dbn_three.tex (chosen before the step reward R was dropped).
+FIGURE_SEEDS = {"taxi": 3001, "office": 3002, "boxworld": 3002}
 ACTION = {"move(Dir)", "move(D)", "action", "a"}
 SPECIAL = {"reward": "R", "terminated": "beta"}
 _ATOM = re.compile(r"^([\w-]+)\((.*)\)$")
@@ -109,12 +113,13 @@ def dfoci_edges(domain: str, op: str, corrected: bool = True) -> dict[tuple[str,
         source = "movement statement" if head is None else "operator statement"
         for p in st["influences"]:
             add(p, st["target"], source)
-    for p in spec.get("reward_parents", []):
-        add(p, "reward", "step reward")
+    if not corrected:
+        for p in spec.get("reward_parents", []):
+            add(p, "reward", "step reward")
     for head, parts in spec["operators"].items():
         if head.startswith(op + "("):
             for p in parts.get("reward_parents", []):
-                add(p, "reward", "operator reward")
+                add(p, "reward", "operator reward R_o")
             for p in parts.get("termination_parents", []):
                 add(p, "terminated", "operator termination")
     if corrected:
@@ -315,6 +320,9 @@ def report(by_cell: dict, edge_rows: list[dict[str, Any]], rep: dict) -> str:
                      f"{r['lower_median_recall']:.3f}, runs at it {r['seeds_at_lower_median']}), "
                      f"distance to majority {r['distance_to_majority']}, extra {r['n_extra']}; "
                      f"kept {r['kept']}")  # fmt: skip
+        drawn = FIGURE_SEEDS[domain]
+        lines.append(f"  - figure draws seed {drawn}: at the lower median "
+                     f"{drawn in r['seeds_at_lower_median']}")  # fmt: skip
     return "\n".join(lines) + "\n"
 
 
