@@ -46,6 +46,7 @@ gets the suffix ``_agent_position``.
 
 Usage:
     uv run python scripts/dynabs_dfoci_recall.py [--rule name|function] [--agent-position]
+        [--runs <folder> --condition 1p --out <folder>]
 Writes ``results/dynabs/exp1/dfoci_recall/{recall_runs.csv,recall_edges.csv,recall.md,
 representative.json}``. Reads stored runs only.
 """
@@ -220,7 +221,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--rule", choices=("name", "function"), default="name")
     ap.add_argument("--agent-position", action="store_true")
     ap.add_argument("--out", type=Path, default=None)
+    ap.add_argument("--runs", type=Path, default=None,
+                    help="read <runs>/runs/<condition>_<domain>_*.json in place of the stored "
+                         "1d runs (e.g. the PDDL-start runs); needs --out")
+    ap.add_argument("--condition", default="1d", help="condition of the runs read with --runs")
     args = ap.parse_args(argv)
+    if args.runs is not None:
+        if args.out is None:
+            ap.error("--runs needs --out")
+        for domain in RUNS:
+            RUNS[domain] = (args.runs / "runs", f"{args.condition}_{domain}_*.json")
     function = args.rule == "function"
     default = OUT / "function_R" if function else OUT
     if args.agent_position:

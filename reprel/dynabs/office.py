@@ -39,6 +39,8 @@ class GridSetup:
     Attributes:
         office_task: Office World task (``reprel.domains.office.TASKS``).
         office_max_steps: Step limit of an Office World episode.
+        office_random_items: Office's items are drawn on new cells every episode (``True``)
+            or lie where the layout puts them (default).
         box_size: Side of the Box World grid.
         box_goal_length: Locks on the way to the gem.
         box_fixed_colours: The chain's colours are the same in every episode (``True``, a
@@ -47,6 +49,7 @@ class GridSetup:
 
     office_task: str = "deliver_both"
     office_max_steps: int = 300
+    office_random_items: bool = False
     box_size: int = 6
     box_goal_length: int = 2
     box_fixed_colours: bool = True
@@ -75,7 +78,8 @@ def _problem(name: str, domain: object, planner: object, dbn_dir: Path | None) -
 def office_problem(setup: GridSetup | None = None) -> Problem:
     """Office World (deliver mail and coffee by default)."""
     s = setup or GridSetup()
-    domain = OfficeDomain(task=s.office_task, max_steps=s.office_max_steps)
+    domain = OfficeDomain(task=s.office_task, max_steps=s.office_max_steps,
+                          random_items=s.office_random_items)  # fmt: skip
     planner = make_office_planner(terminal_reward=TaxiSetup().terminal_reward)
     return _problem("office", domain, planner, None)
 

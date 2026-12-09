@@ -81,6 +81,21 @@ def boxworld_setup() -> GridSetup:
     return BOXWORLD_VARIANTS[boxworld_variant()]
 
 
+# Office variants, chosen by the environment variable DYNABS_OFFICE (recorded in every run by
+# ``describe``, as the domain's configuration): "fixed" (default; the layout's item cells) or
+# "random_items" (every item's cells drawn every episode; added 2026-12-09).
+OFFICE_VARIANTS = {"fixed": GridSetup(),
+                   "random_items": GridSetup(office_random_items=True)}  # fmt: skip
+
+
+def office_variant() -> str:
+    """The Office variant this process uses."""
+    variant = os.environ.get("DYNABS_OFFICE", "fixed")
+    if variant not in OFFICE_VARIANTS:
+        raise ValueError(f"DYNABS_OFFICE is one of {sorted(OFFICE_VARIANTS)}, not {variant!r}")
+    return variant
+
+
 def make_problem(domain: str, passengers: int = 1) -> Problem:
     """The problem of one domain; ``passengers`` matters for Taxi only."""
     if domain == "taxi":
@@ -88,7 +103,7 @@ def make_problem(domain: str, passengers: int = 1) -> Problem:
     if domain in ("switches", "grabber"):
         return _toy(domain)
     if domain == "office":
-        return office_problem()
+        return office_problem(OFFICE_VARIANTS[office_variant()])
     if domain == "boxworld":
         return boxworld_problem(boxworld_setup())
     raise ValueError(f"unknown domain {domain!r}; known: {DOMAINS}")

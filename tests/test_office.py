@@ -116,3 +116,36 @@ def test_random_rollout_keeps_invariants() -> None:
         assert len(agent_at) == 1 and agent_at[0].args[1] in cells
         for item in ("mail", "coffee"):
             assert not (s.holds(A(f"with({item})")) and s.holds(A(f"delivered({item})")))
+
+
+def test_random_items_draws_new_cells_every_episode_and_keeps_the_office() -> None:
+    dom = OfficeDomain(OfficeConfig(task="deliver_both", random_items=True))
+    rng = np.random.default_rng(0)
+    layouts = set()
+    for _ in range(20):
+        s = dom.reset(rng)
+        where = {(a.args[0], a.args[1]) for a in s.atoms_with("at")}
+        assert ("office", "l_4_4") in where and s.holds(A("office(l_4_4)"))
+        cells = [loc for _, loc in where]
+        assert len(cells) == len(set(cells))  # no two things on one cell
+        assert sum(item == "coffee" for item, _ in where) == 2
+        assert not any(s.holds(Atom("plant", (loc,))) for _, loc in where)
+        layouts.add(frozenset(w for w in where if w[0] != "agent"))
+    assert len(layouts) == 20
+
+
+def test_random_items_entering_a_drawn_cell_sets_with() -> None:
+    dom = OfficeDomain(OfficeConfig(task="deliver_mail", random_items=True))
+    s = dom.reset(np.random.default_rng(1))
+    (mail,) = [a.args[1] for a in s.atoms_with("at") if a.args[0] == "mail"]
+    for action in ("up", "down", "left", "right"):
+        x, y = (int(v) for v in mail.split("_")[1:])
+        dx, dy = {"up": (0, 1), "down": (0, -1), "left": (-1, 0), "right": (1, 0)}[action]
+        start = f"l_{x - dx}_{y - dy}"
+        if not (0 <= x - dx < 12 and 0 <= y - dy < 9):
+            continue
+        t = dom.step(place(dom, s, start), action, np.random.default_rng(0))
+        if t.next_state.holds(Atom("at", ("agent", mail))):
+            assert t.next_state.holds(A("with(mail)"))
+            return
+    raise AssertionError("no free neighbour of the mail cell")

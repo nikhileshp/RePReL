@@ -30,6 +30,9 @@ TASKS: dict[str, tuple[str, ...]] = {
     "visit_abcd": ("with(a)", "with(b)", "with(c)", "with(d)"),
 }
 DELIVERABLE = ("mail", "coffee")
+# The items whose cells ``random_items`` draws every episode (as many cells as the layout
+# gives each: coffee two). Distinct cells, none on a plant or the office.
+RANDOM_ITEMS = ("a", "b", "c", "d", "mail", "coffee")
 
 
 @dataclass(frozen=True)
@@ -40,6 +43,9 @@ class OfficeConfig:
     invalid_reward: float = -10.0
     plant_reward: float = -10.0
     terminal_reward: float = 100.0
+    # Draw every item's cells anew in each episode (RANDOM_ITEMS; the office stays where the
+    # layout puts it, since ``office(L)`` is static), instead of the layout's fixed cells.
+    random_items: bool = False
 
     def __post_init__(self) -> None:
         if self.task not in TASKS:
@@ -97,6 +103,8 @@ class OfficeDomain(Domain):
         objects |= {Obj(item, "item") for item in ITEMS}
         atoms: set[Atom] = set()
         for item, item_cells in ITEMS.items():
+            if self.cfg.random_items and item in RANDOM_ITEMS:
+                continue  # drawn in ``reset``
             for cell in item_cells:
                 atoms.add(Atom("at", (item, loc_name(cell))))
         atoms.add(Atom("office", (loc_name(ITEMS["office"][0]),)))
@@ -111,12 +119,31 @@ class OfficeDomain(Domain):
 
     # ------------------------------------------------------------------ Domain API
     def reset(self, rng: np.random.Generator) -> State:
+        if self.cfg.random_items:
+            return self._reset_random(rng)
         occupied = {c for cells in ITEMS.values() for c in cells} | set(PLANTS)
         free = sorted(
             c for c in ((x, y) for x in range(WIDTH) for y in range(HEIGHT)) if c not in occupied
         )
         start = free[int(rng.integers(len(free)))]
         return State(self._static | {Atom("at", (AGENT, loc_name(start)))}, self._objects)
+
+    def _reset_random(self, rng: np.random.Generator) -> State:
+        """A start with every item of RANDOM_ITEMS on cells drawn for this episode."""
+        cells = [(x, y) for x in range(WIDTH) for y in range(HEIGHT)]
+        fixed = {c for item, cs in ITEMS.items() if item not in RANDOM_ITEMS for c in cs}
+        free = [c for c in cells if c not in fixed and c not in PLANTS]
+        wanted = sum(len(ITEMS[item]) for item in RANDOM_ITEMS)
+        drawn = [free[int(i)] for i in rng.choice(len(free), size=wanted, replace=False)]
+        atoms: set[Atom] = set()
+        for item in RANDOM_ITEMS:
+            for _ in ITEMS[item]:
+                atoms.add(Atom("at", (item, loc_name(drawn.pop(0)))))
+        occupied = fixed | {cell_of(a.args[1]) for a in atoms}
+        rest = [c for c in free if c not in occupied]
+        start = rest[int(rng.integers(len(rest)))]
+        atoms.add(Atom("at", (AGENT, loc_name(start))))
+        return State(self._static | atoms, self._objects)
 
     def step(self, state: State, action: Action, rng: np.random.Generator) -> Transition:
         self.validate_action(action)
@@ -129,7 +156,7 @@ class OfficeDomain(Domain):
         there = loc_name((x + dx, y + dy))
         add: set[Atom] = {Atom("at", (AGENT, there))}
         remove: set[Atom] = {Atom("at", (AGENT, here))}
-        for item in self._items_at.get(there, ()):
+        for item in self._items_on(state, there):
             add.add(Atom("with", (item,)))
             if item == "office":
                 for held in DELIVERABLE:
@@ -149,6 +176,13 @@ class OfficeDomain(Domain):
 
     def is_success(self, state: State) -> bool:
         return all(state.holds(lit.atom) == lit.positive for lit in self._goal)
+
+    def _items_on(self, state: State, cell: str) -> tuple[str, ...]:
+        """The items on ``cell``: the layout's, or with ``random_items`` the state's."""
+        if not self.cfg.random_items:
+            return self._items_at.get(cell, ())
+        return tuple(sorted(a.args[0] for a in state.atoms_with("at")
+                            if a.args[1] == cell and a.args[0] != AGENT))  # fmt: skip
 
     @staticmethod
     def _agent_location(state: State) -> str:
