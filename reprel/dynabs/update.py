@@ -31,9 +31,11 @@ from typing import Protocol
 import numpy as np
 
 from reprel.abstraction.dbn import DBN
-from reprel.data_driven.coded_check import DONE, View
+from reprel.data_driven.coded_check import View
+from reprel.data_driven.instrument import DONE
 from reprel.data_driven.rows import CONTINUES
 
+from . import epsilon as eps
 from .evaluate import (
     EXPLAINED,
     HIDDEN,
@@ -47,11 +49,13 @@ from .evaluate import (
     EdgeEntry,
     EdgeReport,
     Ledger,
+    _varied,
     edge_check,
     model_test,
 )
 from .model import state_parents, without_edge
-from .settings import COARSEST, LLM, PERSIST, Settings
+from .settings import COARSEST, EPSILON, LLM, PERSIST, Settings
+from .unroll import unroll
 
 # Why an edge was changed.
 B_PROVEN, B_EDGE_CHECK, B_TIE_LLM, B_TIE_DATA, B_REMOVAL = (
@@ -59,6 +63,8 @@ B_PROVEN, B_EDGE_CHECK, B_TIE_LLM, B_TIE_DATA, B_REMOVAL = (
 )  # fmt: skip
 # The data-only tie rules (``Settings.tie_break`` persist2 and coarsest).
 B_TIE_PERSIST, B_TIE_COARSEST = "tie_persisted", "tie_coarsest"
+# Under refinement="epsilon": an addition or removal decided by the information rule.
+B_CMI = "cmi"
 BASES = (B_PROVEN, B_EDGE_CHECK, B_TIE_LLM, B_TIE_DATA, B_REMOVAL, B_TIE_PERSIST,
          B_TIE_COARSEST)  # fmt: skip
 # What was done to an edge.
@@ -209,6 +215,67 @@ def _varies_within_a_subtask(view: View, variable: str) -> bool:
     return bool(np.unique(pairs[:, 0]).size < len(pairs))
 
 
+def _remove_by_information(
+    view: View,
+    start: DBN,
+    current: DBN,
+    operator: str,
+    settings: Settings,
+    tried: set[tuple[str, str]],
+    made: list[EdgeChange],
+) -> DBN:
+    """Removal under ``refinement="epsilon"``: one edge at a time, as the exact rule.
+
+    An edge X -> T is a candidate when X adds at most epsilon about T given T's other
+    parents and the parents explain T to within epsilon (``epsilon.removal_tests``), in the
+    order of the targets and then of the columns. The first candidate is removed unless,
+    with X out of the kept set, some compared target has information about X beyond
+    epsilon or a tie of the trial's model test names X. The quantities are then computed
+    again: the first time on ``start`` (the DBN the decision was asked about, as the exact
+    rule uses the edge report of that DBN), after that on the current DBN.
+    """
+    tested = start
+    while True:
+        candidate = next(
+            (
+                r
+                for r in eps.removal_tests(view, tested)
+                if (r.variable, r.target) not in tried
+                and r.passes(settings.epsilon)
+                and r.variable in state_parents(current, r.target)
+                and _varied(view, _others(tested, r), r.variable) >= settings.removal_min_varied
+            ),
+            None,
+        )
+        if candidate is None:
+            return current
+        parent, target = candidate.variable, candidate.target
+        tried.add((parent, target))
+        trial = without_edge(current, parent, target)
+        after = model_test(view, trial, operator, settings.full_state, settings.joint_search)
+        if parent not in after.kept and (
+            any(
+                eps.single_cmi(view, parent, t) > settings.epsilon
+                for t in eps.targets_of(view, trial)
+            )
+            or any(parent in e.variables for e in after.evidence if e.kind == JOINT)
+        ):
+            continue
+        current = trial
+        made.append(
+            EdgeChange(
+                REMOVE, parent, target, B_CMI,
+                varied=_varied(view, _others(tested, candidate), parent),
+            )
+        )  # fmt: skip
+        tested = current
+
+
+def _others(dbn: DBN, test: eps.RemovalTest) -> list[str]:
+    """The other state parents of the test's target, in the order of the columns."""
+    return [p for p in state_parents(dbn, test.target) if p != test.variable]
+
+
 def _has_edge(dbn: DBN, parent: str, target: str) -> bool:
     """True when the DBN has the edge."""
     return parent in dbn.parents.get(target, frozenset())
@@ -273,23 +340,42 @@ def decide(
         return B_TIE_DATA if tied else default
 
     # ---- the model test. It acts only once a conflict has the support.
+    # Under refinement="epsilon" every addition is decided by the information rule, on the
+    # DBN the ledger and the edge report were made for. Those outside the kept set are the
+    # model test's; the others are the edge check's, made at the same place as before.
+    epsilon_mode = settings.refinement == EPSILON
+    found: list[eps.Influence] = []
+    if epsilon_mode:
+        if view is None:
+            raise ValueError('refinement="epsilon" needs the rows (view)')
+        found = eps.additions(view, dbn, settings.epsilon, edge_report is None)
+    kept_before = unroll(dbn)
     if ledger.unresolved(minimum):
-        # An edge is added for every variable some pair of rows has proven, whatever the
-        # other pairs of its group say. (Under the earlier rule: the variables of the
-        # groups labelled explained.)
-        proven = {(name, c.target) for c in ledger.conflicts for name in c.proven}
-        singles = [
-            e
-            for e in ledger.evidence
-            if e.kind == SINGLE and e.support >= minimum and (e.variables[0], e.target) in proven
-        ]
-        # Strongest evidence first; the name breaks a tie, so that the order is fixed.
-        for item in sorted(singles, key=lambda e: (-e.support, e.variables[0], e.target)):
-            parent = item.variables[0]
-            add(parent, item.target, basis_of(parent, item.target, B_PROVEN), item.support)
-        # Targets for which some single variable is in sight, even with too little support:
-        # their ties wait for it.
-        pending = {e.target for e in ledger.evidence if e.kind == SINGLE}
+        if epsilon_mode:
+            # Variables outside the kept set with information about a target beyond epsilon.
+            singles_e = [f for f in found if f.variable not in kept_before]
+            for f in sorted(singles_e, key=lambda f: (f.variable, f.target)):
+                add(f.variable, f.target, basis_of(f.variable, f.target, B_CMI), 1)
+            pending = {f.target for f in singles_e}
+        else:
+            # An edge is added for every variable some pair of rows has proven, whatever the
+            # other pairs of its group say. (Under the earlier rule: the variables of the
+            # groups labelled explained.)
+            proven = {(name, c.target) for c in ledger.conflicts for name in c.proven}
+            singles = [
+                e
+                for e in ledger.evidence
+                if e.kind == SINGLE
+                and e.support >= minimum
+                and (e.variables[0], e.target) in proven
+            ]
+            # Strongest evidence first; the name breaks a tie, so that the order is fixed.
+            for item in sorted(singles, key=lambda e: (-e.support, e.variables[0], e.target)):
+                parent = item.variables[0]
+                add(parent, item.target, basis_of(parent, item.target, B_PROVEN), item.support)
+            # Targets for which some single variable is in sight, even with too little
+            # support: their ties wait for it.
+            pending = {e.target for e in ledger.evidence if e.kind == SINGLE}
         for item in ledger.evidence:
             if item.kind != JOINT or item.support < minimum or item.target in pending:
                 continue
@@ -336,7 +422,10 @@ def decide(
             made.append(EdgeChange(ADD, chosen, item.target, B_TIE_LLM, item.support))
 
     # ---- the edge check: missing edges named by one variable.
-    if edge_report is not None:
+    if edge_report is not None and epsilon_mode:
+        for f in sorted(found, key=lambda f: (f.variable, f.target)):
+            add(f.variable, f.target, basis_of(f.variable, f.target, B_CMI), 1)
+    elif edge_report is not None:
         for entry in edge_report.of_kind(MISSING):
             if entry.status in (EXPLAINED, PROVEN) and entry.support >= minimum and entry.variable:
                 add(
@@ -353,8 +442,12 @@ def decide(
         # again; an LLM pick is changed by a replacement only. So only edges of the
         # starting DBN can be removed.
         tried |= {(c.parent, c.target) for c in state.changes if c.action in (ADD, REPLACE)}
+        if epsilon_mode:
+            current = _remove_by_information(
+                view, dbn, current, ledger.operator, settings, tried, made
+            )
         report = edge_report
-        while True:
+        while not epsilon_mode:
             unsupported: EdgeEntry | None = next(
                 (
                     e

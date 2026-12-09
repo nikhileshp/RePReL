@@ -26,6 +26,9 @@ ROUND0 = ("first", "largest_kept")
 WARM_STARTS = ("none", "projection", "offline")
 # Exploration schedule of each round's learner (see Settings.round_schedule).
 ROUND_SCHEDULES = ("domain", "fitted", "steps")
+# How edges are added and removed (see Settings.refinement).
+EXACT, EPSILON = "exact", "epsilon"
+REFINEMENTS = (EXACT, EPSILON)
 
 
 @dataclass(frozen=True)
@@ -76,6 +79,12 @@ class Settings:
             recorded training step of earlier rounds, ``warm_sweeps`` sweeps, before the
             round (:mod:`reprel.dynabs.warm`).
         warm_sweeps: Sweeps of the offline warm start.
+        refinement: ``"exact"``: edges are added for proven pairs and removed when the target
+            is a function of the other parents (the rules of the model test and the edge
+            check). ``"epsilon"``: the same decisions stated with conditional mutual
+            information and the tolerance ``epsilon`` (:mod:`reprel.dynabs.epsilon`); at
+            ``epsilon = 0`` on a deterministic log they are the exact rules.
+        epsilon: Tolerance of ``refinement="epsilon"``, in nats.
     """
 
     min_support: int = 2
@@ -99,6 +108,8 @@ class Settings:
     round_schedule: str = "domain"
     warm_start: str = "none"
     warm_sweeps: int = 10
+    refinement: str = EXACT
+    epsilon: float = 0.0
 
     # ---- recorded only: tests and summary variables, not used in any decision here ----
     # Rows the independence test needed before it could choose a variable.
@@ -145,6 +156,16 @@ class Settings:
             raise ValueError(f"round0 must be one of {ROUND0}, got {self.round0!r}")
         if self.check_interval is not None and self.check_interval < 1:
             raise ValueError("check_interval must be positive or None")
+        if self.refinement not in REFINEMENTS:
+            raise ValueError(f"refinement must be one of {REFINEMENTS}, got {self.refinement!r}")
+        if self.epsilon < 0:
+            raise ValueError(f"epsilon must be at least 0, got {self.epsilon}")
+        if self.refinement == EPSILON and not self.full_state:
+            raise ValueError("refinement='epsilon' compares rows over the full ground state")
+        if self.refinement == EPSILON and self.min_support != 1:
+            # The tolerance takes the place of a support count (stage 1); confidence about
+            # an estimate is the stochastic stage's, not a count of trajectory pairs.
+            raise ValueError("refinement='epsilon' acts on one pair (min_support=1)")
 
 
 # The settings of the frozen loop of the earlier experiments (gate 0): support two, a check
