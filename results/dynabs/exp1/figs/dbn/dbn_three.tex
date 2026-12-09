@@ -1,0 +1,173 @@
+% First operator of each domain as a two-slice DBN: D-FOCI (top row) and the DBN LARGO
+% learns (bottom row; condition 1d). Columns: Taxi pickup(P), Office pickup(X), Box World
+% pick_key(K). Compile: pdflatex dbn_three.tex -> paper/Figures/dbn_three.pdf.
+% D-FOCI: reprel/dfoci/{taxi,office_table1,boxworld_table1}.yaml (operator reward and
+% termination drawn from the operator's target at t+1; the domain's step reward is omitted),
+% with two corrections drawn here only (the yaml files the experiments use are unchanged):
+% the action a is a parent of the operator's target (a -> in(P,taxi)', a -> with(X)',
+% a -> own(K)'), and Taxi pickup has the dynamics of at(P,L)' (parents at(P,L), at(taxi,L),
+% a), since at(P,L) is a parent of in(P,taxi)'; Taxi's static wall(L,Dir) is removed (a
+% parent of at(taxi,L)' and of the step reward in taxi.yaml). Adding these edges to the yaml files leaves
+% every D-FOCI abstraction unchanged (results/dynabs/exp1/dfoci_recall/abstraction_check.md).
+% Learned: one run per panel, the median-recall run (results/dynabs/exp1/dfoci_recall/
+% representative.json): Taxi p1 seed 3001, Office seed 3002, Box World seed 3002; every edge
+% of its final DBN into the drawn next-step variables. R and beta from the operator's target at t+1: on the stored rows R and beta are a
+% function of next-step in(P,taxi) (Taxi, one passenger, 30/30 row files), with(X) (Office,
+% 30/30), own(K) (Box World, 50/50).
+\documentclass[border=3pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,shapes.geometric}
+\begin{document}
+\begin{tikzpicture}[
+  v/.style={draw, rounded corners=3pt, minimum width=2.45cm, minimum height=0.5cm, font=\small},
+  off/.style={v, dashed, draw=black!40, text=black!45},
+  a/.style={draw, circle, inner sep=1pt, minimum size=0.5cm, font=\small},
+  dR/.style={draw=orange!80!black, fill=orange!25, diamond, aspect=1, inner sep=0.5pt, minimum size=0.6cm, font=\small},
+  dB/.style={draw=blue!60!black, fill=blue!15, diamond, aspect=1, inner sep=0.5pt, minimum size=0.6cm, font=\small},
+  e/.style={-{Stealth[length=4pt]}, line width=0.5pt},
+  rR/.style={e, orange!80!black},
+  rB/.style={e, blue!60!black},
+  t/.style={font=\footnotesize, text=black!55},
+  col/.style={font=\large},
+  row/.style={font=\large, rotate=90},
+]
+\def\X{3.5}
+\newcommand{\outs}[3]{% target node, y of R, y of beta
+  \node[dR] (R) at (\X+2.05,#2) {$R$};
+  \node[dB] (B) at (\X+2.05,#3) {$\beta$};
+  \draw[rR] (#1.east) -- (R);
+  \draw[rB] (#1.east) -- (B);}
+\newcommand{\timelabels}[1]{%
+  \node[t] at (0,#1) {time $t$};
+  \node[t] at (\X,#1) {time $t{+}1$};}
+% column titles and row labels
+\node[col] at (2.6,1.0)  {Taxi: $pickup(P)$};
+\node[col] at (11.6,1.0) {Office: $pickup(X)$};
+\node[col] at (20.6,1.0) {Box World: $pick\_key(K)$};
+\node[row] at (-2.0,-1.6) {D-FOCI (expert)};
+\node[row] at (-2.0,-7.6) {Ours (learned)};
+% ================= Taxi, D-FOCI =================
+\begin{scope}
+\node[v] (t0) at (0,-0.8) {$at(taxi,L)$};
+\node[v] (p0) at (0,-1.6) {$at(P,L)$};
+\node[v] (i0) at (0,-2.4) {$in(P,taxi)$};
+\node[v] (t1) at (\X,-0.8) {$at(taxi,L)'$};
+\node[v] (p1) at (\X,-1.6) {$at(P,L)'$};
+\node[v] (i1) at (\X,-2.4) {$in(P,taxi)'$};
+\node[a] (a)  at (\X+1.8,-0.05) {$a$};
+\draw[e] (t0) -- (t1);
+\draw[e] (t0.east) -- (p1.west);
+\draw[e] (t0.east) -- (i1.west);
+\draw[e] (p0) -- (p1);
+\draw[e] (p0.east) -- (i1.west);
+\draw[e] (i0) -- (i1);
+\draw[e] (a) to[out=-100,in=0] (t1.east);
+\draw[e] (a) to[out=-80,in=10] (p1.east);
+\draw[e] (a) to[out=-70,in=30] (i1.north east);
+\outs{i1}{-1.95}{-2.85}
+\timelabels{-3.35}
+\end{scope}
+% ================= Office, D-FOCI =================
+\begin{scope}[xshift=9cm]
+\node[v] (g0) at (0,-0.8) {$at(agent,L)$};
+\node[v] (x0) at (0,-1.6) {$at(X,L)$};
+\node[v] (w0) at (0,-2.4) {$with(X)$};
+\node[v] (g1) at (\X,-0.8) {$at(agent,L)'$};
+\node[v] (w1) at (\X,-2.4) {$with(X)'$};
+\node[a] (a)  at (\X+1.8,-0.05) {$a$};
+\draw[e] (g0) -- (g1);
+\draw[e] (g0.east) -- (w1.west);
+\draw[e] (x0.east) -- (w1.west);
+\draw[e] (w0) -- (w1);
+\draw[e] (a) to[out=-100,in=0] (g1.east);
+\draw[e] (a) to[out=-70,in=30] (w1.north east);
+\outs{w1}{-1.95}{-2.85}
+\timelabels{-3.35}
+\end{scope}
+% ================= Box World, D-FOCI =================
+\begin{scope}[xshift=18cm]
+\node[v] (n0) at (0,0)    {$neighbor(Dir,C)$};
+\node[v] (g0) at (0,-0.8) {$agent\mbox{-}at(L)$};
+\node[v] (d0) at (0,-1.6) {$direction(K,Dir)$};
+\node[v] (o0) at (0,-2.4) {$own(K)$};
+\node[v] (g1) at (\X,-0.8) {$agent\mbox{-}at(L)'$};
+\node[v] (o1) at (\X,-2.4) {$own(K)'$};
+\node[a] (a)  at (\X+1.8,-0.05) {$a$};
+\draw[e] (n0.east) -- (g1.west);
+\draw[e] (g0) -- (g1);
+\draw[e] (g0.east) -- (o1.west);
+\draw[e] (d0.east) -- (o1.west);
+\draw[e] (o0) -- (o1);
+\draw[e] (a) to[out=-100,in=0] (g1.east);
+\draw[e] (a) to[out=-70,in=30] (o1.north east);
+\outs{o1}{-1.95}{-2.85}
+\timelabels{-3.35}
+\end{scope}
+% ================= Taxi, learned =================
+\begin{scope}[yshift=-4.6cm]
+\node[v]   (t0) at (0,-0.8) {$at(taxi,L)$};
+\node[v]   (p0) at (0,-1.6) {$at(P,L)$};
+\node[off] (i0) at (0,-2.4) {$in(P,taxi)$};
+\node[v] (t1) at (\X,-0.8) {$at(taxi,L)'$};
+\node[v] (p1) at (\X,-1.6) {$at(P,L)'$};
+\node[v] (i1) at (\X,-2.4) {$in(P,taxi)'$};
+\node[a] (a)  at (\X+1.8,-0.05) {$a$};
+\draw[e] (t0) -- (t1);
+\draw[e] (t0.east) -- (p1.west);
+\draw[e] (t0.east) -- (i1.west);
+\draw[e] (p0) -- (p1);
+\draw[e] (p0.east) -- (i1.west);
+\draw[e] (a) to[out=-100,in=0] (t1.east);
+\draw[e] (a) to[out=-80,in=10] (p1.east);
+\draw[e] (a) to[out=-70,in=30] (i1.north east);
+\outs{i1}{-1.95}{-2.85}
+\timelabels{-3.35}
+\end{scope}
+% ================= Office, learned =================
+\begin{scope}[xshift=9cm, yshift=-4.6cm]
+\node[v] (g0) at (0,-0.8) {$at(agent,L)$};
+\node[v] (x0) at (0,-1.6) {$at(X,L)$};
+\node[off] (w0) at (0,-2.4) {$with(X)$};
+\node[v] (g1) at (\X,-0.8) {$at(agent,L)'$};
+\node[v] (w1) at (\X,-2.4) {$with(X)'$};
+\node[a] (a)  at (\X+1.8,-0.05) {$a$};
+\draw[e] (g0) -- (g1);
+\draw[e] (g0.east) -- (w1.west);
+\draw[e] (x0.east) -- (w1.west);
+\draw[e] (a) to[out=-100,in=0] (g1.east);
+\draw[e] (a) to[out=-70,in=30] (w1.north east);
+\outs{w1}{-1.95}{-2.85}
+\timelabels{-3.35}
+\end{scope}
+% ================= Box World, learned =================
+% Seed 3002. own(K) -> own(K)' is in its final DBN (and in all 10 runs; inherited from the
+% language model's proposal, not tested after own(K) left the kept set in round 0): drawn
+% from the dashed own(K). direction(K,Dir): no edge into a drawn variable (direction(K,Dir)
+% -> own(K)' is in 2 of 10 runs, not in seed 3002); drawn dashed, as not kept.
+\begin{scope}[xshift=18cm, yshift=-4.6cm]
+\node[v]   (A0) at (0,0)    {$at(agent,L)$};
+\node[v]   (N0) at (0,-0.8) {$neighbor(Dir,K)$};
+\node[v]   (K0) at (0,-1.6) {$at(K,L)$};
+\node[off] (o0) at (0,-2.4) {$own(K)$};
+\node[off] (d0) at (0,-3.2) {$direction(K,Dir)$};
+\node[v] (A1) at (\X,0)    {$at(agent,L)'$};
+\node[v] (N1) at (\X,-0.8) {$neighbor(Dir,K)'$};
+\node[v] (K1) at (\X,-1.6) {$at(K,L)'$};
+\node[v] (o1) at (\X,-2.4) {$own(K)'$};
+\node[a] (a)  at (\X+1.8,0.75) {$a$};
+\draw[e] (A0) -- (A1);
+\draw[e] (A0.east) -- (N1.west);
+\draw[e] (K0.east) -- (N1.west);
+\draw[e] (N0.east) -- (K1.west);
+\draw[e] (K0) -- (K1);
+\draw[e] (N0.east) -- (o1.west);
+\draw[e] (K0.east) -- (o1.west);
+\draw[e] (o0) -- (o1);
+\draw[e] (a) to[out=-150,in=20] (A1.east);
+\draw[e] (a) to[out=-110,in=10] (K1.east);
+\draw[e] (a) to[out=-95,in=25] (o1.north east);
+\outs{o1}{-2.4}{-3.2}
+\timelabels{-3.95}
+\end{scope}
+\end{tikzpicture}
+\end{document}
