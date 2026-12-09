@@ -29,14 +29,23 @@ Recall = |D-FOCI edges recovered| / |D-FOCI edges|. A learned edge is *extra* if
 D-FOCI edge (all targets; also counted for D-FOCI's targets only). Both with and without the
 edges into R and beta.
 
+Rules (``--rule``). ``name`` (default): the matching above. ``function`` (provisional,
+2026-12-09, chosen after the by-name results were seen): as ``name``, and in addition a D-FOCI
+edge ``X -> R`` (R_o only; beta keeps the by-name rule) counts as recovered when the learned
+parents of R include every learned parent of ``X'`` (matched by name; ``X'`` must be a target
+of the learned DBN with at least one parent): the learned reward then sees everything the
+learned DBN uses to predict ``X'``. Extra edges are counted by name under both rules.
+``function`` writes to ``dfoci_recall/function_R/``.
+
 Usage:
-    uv run python scripts/dynabs_dfoci_recall.py
+    uv run python scripts/dynabs_dfoci_recall.py [--rule name|function]
 Writes ``results/dynabs/exp1/dfoci_recall/{recall_runs.csv,recall_edges.csv,recall.md,
 representative.json}``. Reads stored runs only.
 """
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import re
@@ -136,17 +145,39 @@ def learned_edges(record: dict[str, Any], op: str) -> set[tuple[str, str]]:
     return {(canon(p), canon(t)) for t, ps in parents.items() for p in ps}
 
 
+def learned_parents(record: dict[str, Any], op: str) -> dict[str, set[str]]:
+    """Learned target (canonical) -> its parents (canonical)."""
+    parents = record["final"][op]["dbn"]["parents"]
+    return {canon(t): {canon(p) for p in ps} for t, ps in parents.items()}
+
+
+def reward_by_function(ref: tuple[str, str], parents: dict[str, set[str]], role: str) -> bool:
+    """``function`` rule: D-FOCI ``X -> R`` is recovered when the learned parents of R include
+    every learned parent of ``X'`` (X matched by name to a learned target)."""
+    x, target = ref
+    if target != "R" or "R" not in parents:
+        return False
+    for t, ps in parents.items():
+        if t in ("R", "beta") or not ps or not match(x, t, role):
+            continue
+        if all(any(match(q, r, role) for r in parents["R"]) for q in ps):
+            return True
+    return False
+
+
 def edge_match(ref: tuple[str, str], ours: tuple[str, str], role: str) -> bool:
     return match(ref[0], ours[0], role) and match(ref[1], ours[1], role)
 
 
 def score(ref: set[tuple[str, str]], ours: set[tuple[str, str]], role: str,
-          with_rb: bool) -> dict[str, Any]:  # fmt: skip
+          with_rb: bool, parents: dict[str, set[str]] | None = None) -> dict[str, Any]:  # fmt: skip
     """Recall of ``ref`` in ``ours`` and the extra learned edges."""
     if not with_rb:
         ref = {e for e in ref if e[1] not in ("R", "beta")}
         ours = {e for e in ours if e[1] not in ("R", "beta")}
     found = {e for e in ref if any(edge_match(e, o, role) for o in ours)}
+    if parents is not None:  # the ``function`` rule, for edges into R only
+        found |= {e for e in ref if reward_by_function(e, parents, role)}
     extra = {o for o in ours if not any(edge_match(e, o, role) for e in ref)}
     targets = {t for _, t in ref}
     extra_t = {o for o in extra if any(match(t, o[1], role) for t in targets)}
@@ -164,8 +195,14 @@ def group_of(domain: str, record: dict[str, Any]) -> str:
     return f"p{record['passengers']}" if domain == "taxi" else "-"
 
 
-def main() -> int:
-    OUT.mkdir(parents=True, exist_ok=True)
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--rule", choices=("name", "function"), default="name")
+    ap.add_argument("--out", type=Path, default=None)
+    args = ap.parse_args(argv)
+    function = args.rule == "function"
+    out = args.out or (OUT / "function_R" if function else OUT)
+    out.mkdir(parents=True, exist_ok=True)
     rows: list[dict[str, Any]] = []
     edge_rows: list[dict[str, Any]] = []
     by_cell: dict[tuple[str, str, str, str], list[dict[str, Any]]] = {}
@@ -178,7 +215,8 @@ def main() -> int:
             for rec in records:
                 ours = learned_edges(rec, op)
                 for with_rb in (True, False):
-                    s = score(ref, ours, role, with_rb)
+                    s = score(ref, ours, role, with_rb,
+                              learned_parents(rec, op) if function else None)
                     row = {"domain": domain, "passengers": group_of(domain, rec),
                            "seed": rec["seed"], "operator": op,
                            "edges": "with R/beta" if with_rb else "without R/beta",
@@ -202,12 +240,16 @@ def main() -> int:
                                       "edge": f"{p} -> {t}", "source": src,
                                       "runs_with_edge": hits.get((g, p, t), 0),
                                       "runs": n})  # fmt: skip
-    write_csv(OUT / "recall_runs.csv", rows)
-    write_csv(OUT / "recall_edges.csv", edge_rows)
+    write_csv(out / "recall_runs.csv", rows)
+    write_csv(out / "recall_edges.csv", edge_rows)
     rep = representative(by_cell)
-    (OUT / "representative.json").write_text(json.dumps(rep, indent=2) + "\n")
+    (out / "representative.json").write_text(json.dumps(rep, indent=2) + "\n")
     text = report(by_cell, edge_rows, rep)
-    (OUT / "recall.md").write_text(text)
+    if function:
+        text = text.replace("\n", "\n\nRule `function` (provisional): D-FOCI `X -> R` (R_o) also "
+                            "counts as recovered when the learned parents of R include every "
+                            "learned parent of X' (see the script's docstring).\n", 1)
+    (out / "recall.md").write_text(text)
     print(text)
     return 0
 
