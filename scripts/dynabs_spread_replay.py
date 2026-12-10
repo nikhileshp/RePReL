@@ -31,6 +31,7 @@ import json
 import os
 import sys
 from collections.abc import Hashable
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -102,18 +103,26 @@ def kind_of(setting: str, name: str, spec: str | None) -> str:
 
 @traced
 def one_run(setting: str, name: str, n: int, seed: int, out: Path, spec: str | None = None,
-            check_steps: int | None = None) -> Path:
+            check_steps: int | None = None, k: int | None = None, steps: int | None = None,
+            eval_every: int | None = None) -> Path:
     """Train one fixed abstraction with spread replay and write its evaluations."""
     kind = kind_of(setting, name, spec)
     path = out / f"steps_{n}" / f"{kind}_{setting}_{seed}.json"
     if path.exists():
         raise FileExistsError(f"{path} exists; nothing is replaced")
-    steps, target = ours_budget(setting, n, seed)
-    rate = target / steps
+    if k is None:
+        steps, target = ours_budget(setting, n, seed)
+        rate = target / steps
+    else:  # a fixed k: k replay updates after every online update
+        steps = steps if steps is not None else ours_budget(setting, n, seed)[0]
+        rate = k + 1.0
+        target = round(rate * steps)
     if check_steps is not None:  # a short check: same rate, fewer steps
         steps, target = check_steps, round(rate * check_steps)
     domain, passengers = split(setting)
     problem = problem_of(domain, passengers, "1d")
+    if eval_every is not None:
+        problem = replace(problem, eval_every=eval_every)
     if spec is not None:
         from reprel.abstraction.abstraction import make_abstraction
 
@@ -137,7 +146,7 @@ def one_run(setting: str, name: str, n: int, seed: int, out: Path, spec: str | N
         "passengers": passengers, "n": n, "seed": seed, "git_hash": _git_hash(),
         "python_hash_seed": os.environ.get("PYTHONHASHSEED"), "steps": steps,
         "ours_updates": target, "rate": rate, "online_updates": buffer.online,
-        "replay_updates": buffer.replay, "total_updates": total,
+        "replay_updates": buffer.replay, "fixed_k": k, "total_updates": total,
         "updates_within_1pct": abs(total - target) <= 0.01 * target,
         "updates_trace": buffer.trace, **describe(problem), **source,
         "evaluations": history_of(history),
@@ -157,12 +166,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--spec", default=None, help="D-FOCI spec (default: the setting's)")
     parser.add_argument("--out", type=Path, default=Path("results/dynabs/spread_replay"))
+    parser.add_argument("--k", type=int, default=None,
+                        help="fixed replay updates per online update (default: R - 1 from Ours)")
+    parser.add_argument("--steps", type=int, default=None,
+                        help="online steps T with --k (default: the matching Ours run's)")
+    parser.add_argument("--eval-every", type=int, default=None,
+                        help="steps between evaluations (default: the domain's)")
     parser.add_argument("--check-steps", type=int, default=None,
                         help="a short check: this many steps at the run's rate (not a result)")
     args = parser.parse_args(argv)
     with run_log("dynabs_spread_replay", args.out, sys.argv[1:] if argv is None else argv):
         path = one_run(args.setting, args.abstraction, args.n, args.seed, args.out, args.spec,
-                       args.check_steps)
+                       args.check_steps, args.k, args.steps, args.eval_every)
         note(f"wrote {path}")
     return 0
 

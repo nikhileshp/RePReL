@@ -593,6 +593,7 @@ def one_run(
     final_schedule: str = "fitted",
     loop_changes: dict[str, Any] | None = None,
     total_steps: int | None = None,
+    eval_every: int | None = None,
 ) -> Path:
     """Run the loop once and write its record.
 
@@ -609,6 +610,8 @@ def one_run(
         raise ValueError(f"final_schedule is one of {FINAL_SCHEDULES}, not {final_schedule!r}")
     name = run_name(domain, passengers, condition, seed, drop)
     problem = problem_of(domain, passengers, condition)
+    if eval_every is not None:  # finer evaluation (pilots); the learner is unchanged
+        problem = dataclasses.replace(problem, eval_every=eval_every)
     settings = settings_of(domain, condition)
     if steps is not None:
         settings = dataclasses.replace(settings, steps_per_round=steps)
@@ -743,6 +746,12 @@ def main(argv: list[str] | None = None) -> int:
                         help="initialization of each round's learner (default none: fresh)")
     parser.add_argument("--warm-sweeps", type=int, default=None,
                         help="sweeps of the offline warm start (default 10)")
+    parser.add_argument("--step-replay", type=int, default=None,
+                        help="replay updates after each online update (default 0)")
+    parser.add_argument("--epsilon-schedule", choices=("restart", "global"), default=None,
+                        help="restart exploration with every learner (default) or continue it")
+    parser.add_argument("--eval-every", type=int, default=None,
+                        help="steps between evaluations (default: the domain's)")
     parser.add_argument("--final-schedule", choices=FINAL_SCHEDULES, default="fitted",
                         help="schedule of the reported final training (default: fitted)")
     parser.add_argument("--full-state", choices=("on", "off"), default=None,
@@ -775,10 +784,13 @@ def main(argv: list[str] | None = None) -> int:
                                ("round_schedule", args.round_schedule),
                                ("warm_start", args.warm_start),
                                ("warm_sweeps", args.warm_sweeps),
+                               ("step_replay", args.step_replay),
+                               ("epsilon_schedule", args.epsilon_schedule),
                                ("tie_break", args.tie_break),
                                ("full_state", None if args.full_state is None
                                 else args.full_state == "on")) if v is not None},
             args.total_steps,
+            args.eval_every,
         )
         note(f"wrote {path}")
     return 0

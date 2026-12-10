@@ -11,6 +11,13 @@ The loop trains a fresh learner every round by default (``"none"``). Two other s
   the earlier rounds (D), under the new abstraction, ``Settings.warm_sweeps`` sweeps in
   recorded order with the learner's own update (same alpha, gamma, subtask reward and
   terminal flag); no environment step. Then the round trains online as usual.
+  With ``step_replay = k > 0`` (``Settings.step_replay``) every online update is also
+  followed by k updates on steps drawn uniformly from D (the step just made included), keyed
+  under the round's abstraction, on the generator ``replay_rng`` (set per learner by the
+  loop), so the environment and policy streams are not touched by the draws.
+
+Every learner's updates are counted by kind (online, per-step replay, offline rebuild),
+cumulatively over the run, with a point every 1,000 online updates (``update_trace``).
 
 Nothing here changes the executor, the agents or the abstraction: the projection is read
 by wrapping the abstraction (each new key is computed together with the old key of the
@@ -32,6 +39,9 @@ from reprel.core.state import State
 from reprel.planning.operators import OperatorInstance
 
 from .settings import WARM_STARTS
+
+# Online updates between two points of ``WarmStarter.update_trace``.
+TRACE_EVERY = 1_000
 
 __all__ = ["WARM_STARTS", "Tracker", "WarmQ", "WarmStarter", "table_of"]
 
@@ -126,6 +136,19 @@ class WarmStarter:
 
     mode: str
     sweeps: int = 10
+    step_replay: int = 0
+    # Count updates by kind and keep the trace (off by default: records stay as before).
+    track: bool = False
+    replay_rng: np.random.Generator | None = None
+    # Training episodes of all learners so far (a global epsilon schedule continues from it).
+    episodes: int = 0
+    online_updates: int = 0
+    step_replay_updates: int = 0
+    rebuild_updates: int = 0
+    update_trace: list[tuple[int, int, int]] = field(default_factory=list)
+    _executor: Any = None
+    _keys: dict[tuple[int, str, tuple[str, ...]], Hashable] = field(default_factory=dict)
+    _trace_from: int = 0
     old_abstraction: Any = None
     old_kept: dict[str, frozenset[str]] = field(default_factory=dict)
     old_q: dict[str, dict[Hashable, np.ndarray]] = field(default_factory=dict)
@@ -177,6 +200,12 @@ class WarmStarter:
                 (state, op), (next_state, _) = tracker.calls
                 self.steps.append(Step(self._intern(state), op, action, reward,
                                        self._intern(next_state), terminal))  # fmt: skip
+                self.online_updates += 1
+                if self.step_replay:
+                    self._replay_now()
+                if self.track and self.online_updates % TRACE_EVERY == 0:
+                    self.update_trace.append((self.online_updates, self.step_replay_updates,
+                                              self.rebuild_updates))  # fmt: skip
 
         def make(n: int) -> QLearningAgent:
             agent = WarmQ(n, alpha, gamma, prior, record)
@@ -186,8 +215,37 @@ class WarmStarter:
         info["_agents"] = made_agents
         return tracker, make, info
 
+    def _key(self, abstraction: Abstraction, state: State, op: OperatorInstance) -> Hashable:
+        """A recorded state's key under the current learner's abstraction (cached per learner)."""
+        cache = (id(state), op.name, tuple(op.args))
+        if cache not in self._keys:
+            self._keys[cache] = abstraction.abstract(state, op)
+        return self._keys[cache]
+
+    def _replay_now(self) -> None:
+        """``step_replay`` updates on steps of D drawn uniformly, nothing recorded."""
+        if self.replay_rng is None or self._executor is None:
+            raise RuntimeError("step replay needs replay_rng and pretrain() before training")
+        # The tracker's inner abstraction: keying through the tracker would overwrite the
+        # states it remembers for the online update being recorded.
+        abstraction = getattr(self._executor.abstraction, "inner", self._executor.abstraction)
+        pool = self._executor.pool
+        self._pretraining = True
+        try:
+            for i in self.replay_rng.integers(len(self.steps), size=self.step_replay):
+                step = self.steps[int(i)]
+                pool.get(step.op.name).update(
+                    self._key(abstraction, step.state, step.op), step.action, step.reward,
+                    self._key(abstraction, step.next_state, step.op), terminal=step.terminal,
+                )  # fmt: skip
+        finally:
+            self._pretraining = False
+        self.step_replay_updates += self.step_replay
+
     def pretrain(self, executor: Any, info: dict[str, Any]) -> None:
         """Offline: batch Q-learning over D under the round's abstraction, no environment step."""
+        self._executor = executor
+        self._keys = {}
         if self.mode != "offline":
             return
         if not self.steps:
@@ -215,6 +273,7 @@ class WarmStarter:
             self._pretraining = False
         info["offline_steps"] = len(self.steps)
         info["offline_sweeps"] = self.sweeps
+        self.rebuild_updates += self.sweeps * len(self.steps)
         info["offline_seconds"] = round(time.monotonic() - began, 2)
 
     def finish(
@@ -231,4 +290,13 @@ class WarmStarter:
                           for op in operators}  # fmt: skip
         if self.mode == "offline":
             info["recorded_steps_total"] = len(self.steps)
+        if self.track:
+            info["step_replay"] = self.step_replay
+            info["updates_total"] = {"online": self.online_updates,
+                                     "step_replay": self.step_replay_updates,
+                                     "rebuild": self.rebuild_updates}  # fmt: skip
+            info["update_trace"] = self.update_trace[self._trace_from:]
+            self._trace_from = len(self.update_trace)
+        self._executor = None
+        self._keys = {}
         return info

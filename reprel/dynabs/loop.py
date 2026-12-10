@@ -63,6 +63,8 @@ NO_CHANGE, ROUND_LIMIT, CYCLE, NOT_DETERMINISTIC = (
 )  # fmt: skip
 # Offset of the evaluation generator, as elsewhere in the repository.
 EVAL_OFFSET = 10_007
+# Last element of the seed of the per-step replay generator (Settings.step_replay).
+STEP_REPLAY_STREAM = 20_011
 
 
 @dataclass(frozen=True)
@@ -326,6 +328,8 @@ def collect_with_sizes(
     else:
         tracker, make, info = warm.prepare(made, made.kept, problem.alpha, problem.gamma)
         executor, pool, logger = learner(problem, tracker, logger=hook, make_agent=make)
+        # Per-step replay draws on its own generator, never the environment's or the policy's.
+        warm.replay_rng = np.random.default_rng([*seed, STEP_REPLAY_STREAM])
         warm.pretrain(executor, info)
     runner: Any = executor
     schedule = problem.schedule
@@ -334,9 +338,11 @@ def collect_with_sizes(
             executor, step_schedule(problem.schedule, settings.steps_per_round)
         )
         schedule = runner.schedule
+    carry = warm is not None and settings.epsilon_schedule == "global"
     history = train(
         runner,
         np.random.default_rng(list(seed)),
+        episode_offset=warm.episodes if carry and warm is not None else 0,
         total_steps=settings.steps_per_round,
         eval_every=problem.eval_every,
         eval_episodes=problem.eval_episodes,
@@ -346,6 +352,8 @@ def collect_with_sizes(
         logger=logger,
     )
     hook.finish()
+    if carry and warm is not None:
+        warm.episodes = history[-1].episodes
     if warm is not None:
         warm.last = warm.finish(made, made.kept, pool, problem.operators, info)
     return hook, history, {name: pool.get(name).n_keys for name in problem.operators}
@@ -388,7 +396,9 @@ def run(
     seen = {op: [[dbn.edges()] for dbn in current[op]] for op in problem.operators}
     rounds: list[RoundRecord] = []
     stop, detail = ROUND_LIMIT, f"{settings.round_limit} rounds"
-    warm = (WarmStarter(settings.warm_start, settings.warm_sweeps)
+    tracked = bool(settings.step_replay) or settings.epsilon_schedule == "global"
+    warm = (WarmStarter(settings.warm_start, settings.warm_sweeps, settings.step_replay,
+                        track=tracked)
             if settings.warm_start != "none" else None)  # fmt: skip
     for r in range(settings.round_limit):
         model = ModelSet({op: current[op][best[op]] for op in problem.operators})

@@ -26,6 +26,8 @@ ROUND0 = ("first", "largest_kept")
 WARM_STARTS = ("none", "projection", "offline")
 # Exploration schedule of each round's learner (see Settings.round_schedule).
 ROUND_SCHEDULES = ("domain", "fitted", "steps")
+# Whether the exploration schedule restarts with every learner (see Settings.epsilon_schedule).
+EPSILON_SCHEDULES = ("restart", "global")
 # How edges are added and removed (see Settings.refinement).
 EXACT, EPSILON = "exact", "epsilon"
 REFINEMENTS = (EXACT, EPSILON)
@@ -85,6 +87,15 @@ class Settings:
             information and the tolerance ``epsilon`` (:mod:`reprel.dynabs.epsilon`); at
             ``epsilon = 0`` on a deterministic log they are the exact rules.
         epsilon: Tolerance of ``refinement="epsilon"``, in nats.
+        step_replay: With the offline warm start, replay updates after every online update:
+            this many steps drawn uniformly from every step recorded so far (D), keyed under
+            the current abstraction, on their own generator (:mod:`reprel.dynabs.warm`).
+            0 (the default): none, as before.
+        epsilon_schedule: ``"restart"`` (the default, as before): every learner (each
+            iteration and the final training) starts the domain's schedule at its first
+            episode. ``"global"``: the schedule continues across learners, counted in
+            training episodes since the run began (needs the offline warm start and the
+            domain's round schedule).
     """
 
     min_support: int = 2
@@ -110,6 +121,8 @@ class Settings:
     warm_sweeps: int = 10
     refinement: str = EXACT
     epsilon: float = 0.0
+    step_replay: int = 0
+    epsilon_schedule: str = "restart"
 
     # ---- recorded only: tests and summary variables, not used in any decision here ----
     # Rows the independence test needed before it could choose a variable.
@@ -160,6 +173,15 @@ class Settings:
             raise ValueError(f"refinement must be one of {REFINEMENTS}, got {self.refinement!r}")
         if self.epsilon < 0:
             raise ValueError(f"epsilon must be at least 0, got {self.epsilon}")
+        if self.step_replay < 0:
+            raise ValueError(f"step_replay must be at least 0, got {self.step_replay}")
+        if self.epsilon_schedule not in EPSILON_SCHEDULES:
+            raise ValueError(f"epsilon_schedule must be one of {EPSILON_SCHEDULES}, "
+                             f"got {self.epsilon_schedule!r}")  # fmt: skip
+        if (self.step_replay or self.epsilon_schedule == "global") and self.warm_start != "offline":
+            raise ValueError("step_replay and a global epsilon schedule need warm_start='offline'")
+        if self.epsilon_schedule == "global" and self.round_schedule != "domain":
+            raise ValueError("a global epsilon schedule needs round_schedule='domain'")
         if self.refinement == EPSILON and not self.full_state:
             raise ValueError("refinement='epsilon' compares rows over the full ground state")
         if self.refinement == EPSILON and self.min_support != 1:
