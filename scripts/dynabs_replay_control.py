@@ -31,11 +31,14 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from dynabs_epsilon_replay import rebuild
 from dynabs_exp1 import FINAL_RUN, history_of, problem_of, reached
 from dynabs_matched_budget import ABSTRACTIONS, BUDGETS, made_for, split
 
 from reprel.dynabs.actions import describe, learner
 from reprel.dynabs.loop import EVAL_OFFSET
+from reprel.dynabs.model import ModelSet
+from reprel.dynabs.unroll import abstraction
 from reprel.dynabs.warm import WarmStarter
 from reprel.execution.evaluation import train
 from reprel.logging.runlog import _git_hash, note, run_log, traced
@@ -44,9 +47,22 @@ SEGMENT = 100_000  # Ours' steps per round and of its final training
 SWEEPS = 10  # Ours' warm_sweeps
 
 
+def llm_from_starts(starts: Path, domain: str, seed: int,
+                    problem: Any) -> tuple[Any, dict[str, Any]]:  # fmt: skip
+    """LLM only from a generation folder: candidate 0 of generation ``seed mod 3`` of every
+    operator, the DBN round 0 of a loop run with that seed trains on (checked against the
+    stored 1d runs: 100/100)."""
+    folder = starts / "starts" / domain / f"g{seed % 3}"
+    dbns = {op: json.loads((folder / op / "candidate_0.json").read_text())
+            for op in problem.operators}  # fmt: skip
+    nodes = problem.node_sets()
+    model = ModelSet({op: rebuild(nodes[op], dbn) for op, dbn in dbns.items()})
+    return abstraction(model), {"llm_dbn_from": str(folder), "llm_dbn": dbns}
+
+
 @traced
 def one_run(setting: str, name: str, seed: int, steps: int, segment: int, out: Path,
-            rounds: int | None = None) -> Path:
+            rounds: int | None = None, llm_starts: Path | None = None) -> Path:
     """Train one fixed abstraction in warm-started segments and write its evaluations.
 
     With ``rounds`` the run has ``rounds`` segments of ``segment`` steps and then one of
@@ -64,7 +80,10 @@ def one_run(setting: str, name: str, seed: int, steps: int, segment: int, out: P
                else [segment] * rounds + [steps - rounds * segment])  # fmt: skip
     domain, passengers = split(setting)
     problem = problem_of(domain, passengers, "1d")
-    made, source = made_for(setting, name, seed, problem)
+    if llm_starts is not None and name != "llm":
+        raise ValueError("--llm-starts is for --abstraction llm only")
+    made, source = (llm_from_starts(llm_starts, domain, seed, problem) if llm_starts is not None
+                    else made_for(setting, name, seed, problem))  # fmt: skip
     warm = WarmStarter("offline", SWEEPS)
     count = len(lengths)
     evaluations: list[dict[str, Any]] = []
@@ -117,11 +136,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=Path("results/dynabs/exp1/replay_control"))
     parser.add_argument("--rounds", type=int, default=None,
                         help="segments of --segment steps before one final segment of the rest")
+    parser.add_argument("--llm-starts", type=Path, default=None,
+                        help="LLM only: generation folder to take candidate 0 of g<seed mod 3> "
+                             "from (default: round 0 of the stored 1d run)")
     args = parser.parse_args(argv)
     steps = args.steps or BUDGETS[args.setting]
     with run_log("dynabs_replay_control", args.out, sys.argv[1:] if argv is None else argv):
         path = one_run(args.setting, args.abstraction, args.seed, steps, args.segment, args.out,
-                       args.rounds)
+                       args.rounds, args.llm_starts)
         note(f"wrote {path}")
     return 0
 
