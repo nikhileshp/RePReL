@@ -9,12 +9,16 @@ variable or edge and contains no D-FOCI, answer-key or PDDL content.
     - Termination: the Next node terminated is true when this step ends the operator, ...
     - Parents of reward and terminated: like every Next node, reward and terminated can
       only have Now nodes as parents. ...
-    - A Now variable that has the same value for the whole time the operator runs cannot
-      tell the step that completes or fails the operator from any other step, ...
+    - The operator's own effect is false for the whole time the operator runs, so on its own
+      it cannot tell the step that completes the operator from any other step; ... A variable
+      that does not change while the operator runs can still be a parent, ...
 
 Why: the prompt audit (`results/dynabs/prompt_audit/stage1.md`) found that the earlier
 prompts never define `terminated` or say that reward and terminated, having only Now
 parents, need the Now variables that decide completion or failure. Without the
 requirement line the LLM gave the action alone; with it, the operator's own effect.
+
+Third line revised on 2026-12-10, before any generation: the first wording
+said variables constant during a run are not useful, which would rule out static parents.
 
 Old folders `../exp1/` and `../exp1_rewardparent/` are unchanged.
