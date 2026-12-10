@@ -16,6 +16,7 @@ of scope; removed, disappeared by switch and left-scope edges are drawn as dashe
 
 from __future__ import annotations
 
+import functools
 import glob
 import importlib.util
 import json
@@ -25,6 +26,7 @@ from typing import Any
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
+sys.path.insert(0, str(ROOT / "scripts"))
 _spec = importlib.util.spec_from_file_location("edgecount", HERE.parent / "edgecount.py")
 assert _spec and _spec.loader
 ec = importlib.util.module_from_spec(_spec)
@@ -124,15 +126,42 @@ def attach_conflicts(f: str, r: dict[str, Any], ops: dict[str, list[dict[str, An
             x["conf"] = {"g": c["groups"], "pair": c["pair"], "scope": c["scope"]}
 
 
+@functools.cache
+def node_sets(domain: str, passengers: int, condition: str) -> dict[str, Any]:
+    from dynabs_exp1 import problem_of
+
+    return problem_of(domain, passengers, condition).node_sets()
+
+
+def phi_of(nodes: Any, parents: dict[str, list[str]]) -> list[str]:
+    """phi(s) of a stage: the variables the learner keeps under this DBN (``DBN.kept``, the
+    closure from reward and termination, as ``reprel/dynabs/unroll.py``); the DBN is built on
+    the whole node set, else the restricted one (as ``dynabs_epsilon_replay.rebuild``)."""
+    from reprel.abstraction.dbn import make_dbn
+    from reprel.dynabs.model import restrict
+
+    found = {t: ps for t, ps in parents.items() if ps}
+    for over in (nodes, restrict(nodes)):
+        try:
+            return sorted(make_dbn(over, found).kept())
+        except (KeyError, ValueError):
+            continue
+    raise ValueError("cannot build the stage's DBN")
+
+
 def run_entry(f: str, exp: str, setting: str, cond: str) -> dict[str, Any]:
-    """One run: its stages per operator and its edge counts."""
+    """One run: its stages per operator (each with phi(s)) and its edge counts."""
     r = json.load(open(f))
     counts = ec.one(f, [])
+    nodes = node_sets(r["domain"], r.get("passengers") or 1, r["condition"])
     ops = {}
     for op in r["final"]:
         st = stages(r, op)
         for x in st:
             x["phi"] = counts["phi"][op] if x["kind"] == "final" else None
+            x["phi_s"] = phi_of(nodes[op], x["parents"])
+        if "kept" in r["final"][op]:
+            assert set(st[-1]["phi_s"]) == set(r["final"][op]["kept"]), (f, op)
         ops[op] = st
     attach_conflicts(f, r, ops)
     return {"exp": exp, "setting": setting, "cond": cond, "seed": r["seed"],

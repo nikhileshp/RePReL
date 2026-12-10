@@ -37,6 +37,12 @@
   svg text { font: 11px ui-monospace, Menlo, monospace; }
   .stats { font-size: 12px; font-variant-numeric: tabular-nums; margin: 2px 0 6px; }
   .stats b { font-weight: 600; } .stats .mute { color: var(--mute); }
+  .phis { font: 11px/1.45 ui-monospace, Menlo, monospace; max-width: 430px; margin: 2px 0 4px; padding: 4px 6px;
+          background: #fff8db; border: 1px solid #ecd9a0; border-radius: 4px; white-space: normal; }
+  .phis .add { color: #1a9850; font-weight: 700; } .phis .gone { color: #d73027; text-decoration: line-through; }
+  .nrow { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 14px; }
+  .nlab { flex: none; width: 120px; font-size: 12px; font-variant-numeric: tabular-nums; padding-top: 6px; }
+  .nlab b { font-size: 13px; }
   .pair { display: flex; gap: 14px; overflow-x: auto; align-items: flex-start; }
   .card.A { border-color: #c2410c; border-width: 2px; } .card.B { border-color: #2166ac; border-width: 2px; }
 </style>
@@ -46,6 +52,7 @@
   <span><label>Experiment (N)</label> <select id="exp"></select></span>
   <span class="fsn"><label>N</label> <select id="n"></select></span>
   <span class="fsn"><label>full_state</label> <select id="fs"></select></span>
+  <label class="fsn"><input type="checkbox" id="alln"> all N (10K–100K) stacked</label>
   <span><label>Setting</label> <select id="setting"></select></span>
   <span><label>Start</label> <select id="cond"></select></span>
   <span><label>Seed</label> <select id="seed"></select></span>
@@ -135,6 +142,14 @@ function rowsOf(stages) {
   return ["action", ...body, "reward", "terminated"].filter(n => names.has(n) || n !== "action");
 }
 
+// phi(s) under the graph: the variables the learner keeps under this stage's DBN; against the
+// previous stage, new ones in green, dropped ones struck through in red.
+function phiS(stage, prev) {
+  if (!stage.phi_s) return "";
+  const was = prev && prev.phi_s ? new Set(prev.phi_s) : null, now = new Set(stage.phi_s);
+  const items = stage.phi_s.map(v => was && !was.has(v) ? `<span class="add">${esc(v)}</span>` : esc(v));
+  if (was) for (const v of was) if (!now.has(v)) items.push(`<span class="gone">${esc(v)}</span>`);
+  return `<div class="phis">φ(s) = {${items.join(", ")}} <span style="color:#8a8a8e">(${stage.phi_s.length} variable${stage.phi_s.length === 1 ? "" : "s"})</span></div>`; }
 function card(stage, rows, prevStage) {
   const RH = 20, top = 24, LW = 170, GAP = 110, W = LW * 2 + GAP, H = top + rows.length * RH + 6;
   const y = n => top + rows.indexOf(n) * RH + RH / 2, xl = LW, xr = LW + GAP;
@@ -186,7 +201,7 @@ function card(stage, rows, prevStage) {
   const phi = stage.phi ? `<div class="sub">φ = {${stage.phi.map(esc).join(", ")}}</div>` : "";
   return `<div class="card ${stage.kind}"><h3>${esc(stage.label)}</h3>
     <div class="sub">in-scope edges ${nIn} · all edges ${nAll}${stage.cand !== null ? " · candidate " + stage.cand : ""}</div>
-    ${cf}${phi}${s}<div class="changes">${ch}</div></div>`;
+    ${cf}${phi}${s}${phiS(stage, prevStage)}<div class="changes">${ch}</div></div>`;
 }
 
 // Mean conflicts left (groups whose rows disagree on any target) at each stage, over the seeds
@@ -251,6 +266,22 @@ function renderPair(a, b) {
     h += `<h2>${esc(op)}</h2><div class="pair"><div><div class="stats" style="color:#c2410c">A</div>${statsLine(a, op)}${finalWithOnly(a.ops[op], b.ops[op], "A", "#c2410c")}</div>
       <div><div class="stats" style="color:#2166ac">B</div>${statsLine(b, op)}${finalWithOnly(b.ops[op], a.ops[op], "B", "#2166ac")}</div></div>`; }
   sel("main").innerHTML = h; }
+function renderAcrossN(a) {
+  const same = runs.filter(r => r.exp === "fsn" && r.fs === a.fs && r.setting === a.setting && r.cond === a.cond && r.seed === a.seed)
+    .sort((x, y) => x.n - y.n);
+  let h = `<div class="meta"><b>${DATA.labels[a.setting] || a.setting} · ${DATA.names[a.cond] || a.cond} · seed ${a.seed} · full_state ${a.fs}</b>
+    — every iteration's DBN for each N (10K, 25K, 50K, 100K steps per iteration), with φ(s) under each graph
+    (green: new since the previous stage; struck through: dropped). The 100K "on" runs are the stored Table 2 runs.</div>`;
+  for (const op of Object.keys(a.ops)) {
+    h += `<h2>${esc(op)}</h2>`;
+    for (const r of same) { const st = r.ops[op]; if (!st) continue;
+      const rows = rowsOf(same.flatMap(x => x.ops[op] || []));
+      h += `<div class="nrow"><div class="nlab"><b>N = ${(r.n / 1000).toLocaleString()}K</b><br>${r.rounds} iteration${r.rounds > 1 ? "s" : ""}${statsShort(r, op)}</div>
+        <div class="strip">${st.map((s, j) => card(s, rows, j > 0 ? st[j - 1] : null)).join("")}</div></div>`; } }
+  sel("main").innerHTML = h; }
+function statsShort(r, op) { const x = (r.final_stats || {})[op];
+  return x ? `<br><span style="color:var(--mute)">final: ${x.groups.toLocaleString()} groups · ${x.rows_per_group.toFixed(1)} rows/group · ${x.any} in conflict</span>` : ""; }
+sel("alln").onchange = () => render();
 function render() {
   document.querySelectorAll(".sbs").forEach(e => e.style.display = sel("sbs").checked ? "" : "none");
   const i = current();
@@ -262,6 +293,7 @@ function render() {
     : r.exp === "fsn" ? `#fsn-${r.n}-${r.fs}~${r.setting}~${r.cond}~${r.seed}`
     : `#${r.exp}~${r.setting}~${r.cond}~${r.seed}`);
   sel("pos").textContent = `run ${i + 1} / ${runs.length}`;
+  if (FSN() && sel("alln").checked) { renderAcrossN(r); return; }
   if (sel("sbs").checked) { const fresh = !sel("b-exp").options.length; refillB(); if (fresh) defaultB();
     const b = runB(); if (b) { renderPair(r, b); return; } }
   const k = r.counts, net = k.switch_in - k.switch_out;
