@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Success curves explorer</title>
-<meta name="claude:search" content="An interactive explorer of reinforcement-learning success curves for abstraction-refinement runs. Choose a domain setting, add lines by experiment, steps per round N, start condition, language model and warm start, add baselines (full state, D-FOCI, LLM only; trained with the same replay as Ours, or optionally without replay), and plot mean success with standard error against training trajectories or environment steps.">
+<meta name="claude:search" content="An interactive explorer of reinforcement-learning success curves for abstraction-refinement runs. Choose a domain setting, add lines by experiment, steps per iteration N, start condition, language model and warm start, add baselines (full state, D-FOCI, LLM only; trained with the same growing-batch training as Ours, or optionally as one learner without replay), and plot mean success with standard error against training trajectories or environment steps.">
 <style>
   :root { color-scheme: light dark; --ink:#1d1d1f; --mute:#6e6e73; --faint:#a1a1a6; --line:#e3e3e6;
           --bg:#fafafa; --surface:#ffffff; --grid:#ececef; --hl:#f2f2f5; }
@@ -62,29 +62,29 @@
   <div class="bar seg" id="tabs"><button data-v="explore" aria-pressed="true">All runs</button><button data-v="compare" aria-pressed="false">full_state on vs off, by N</button></div>
   <div id="view-compare" hidden></div>
   <div id="view-explore">
-  <p class="lede">Mean success over seeds (band: ± standard error) of every stored loop run, chained round
-    after round and then the final training, as in the paper's curves. Pick a setting, add lines, add baselines.</p>
+  <p class="lede">Mean success over seeds (band: ± standard error) of every stored loop run, chained iteration
+    after iteration and then the final training, as in the paper's curves. Pick a setting, add lines, add baselines.</p>
   <div class="bar">
     <span><label>Setting</label><select id="setting"></select></span>
     <span class="seg" id="xaxis"><label>x axis</label><button data-v="1" aria-pressed="true">training trajectories</button><button data-v="0">environment steps</button></span>
-    <span><label>After the rounds</label><select id="fin">
+    <span><label>After the iterations</label><select id="fin">
       <option value="domain">final training, domain schedule</option>
       <option value="fitted">final training, fitted schedule</option>
-      <option value="none">nothing (rounds only)</option></select></span>
+      <option value="none">nothing (iterations only)</option></select></span>
     <span><label>x max</label><input id="xmax" type="number" min="0" placeholder="auto" style="width:90px"></span>
   </div>
   <div class="bar" id="presets"><label>Presets</label></div>
   <div class="cols">
     <div>
       <div class="panel">
-        <h2>Baselines (replay control; optional: no replay)</h2>
+        <h2>Baselines (growing-batch training, as Ours; optional: one learner, no replay)</h2>
         <div id="baselines"></div>
       </div>
       <div class="panel" style="margin-top:12px">
         <h2>Add lines</h2>
         <div class="filters">
           <label>Experiment</label><select id="f-exp"></select>
-          <label>N (steps/round)</label><select id="f-n"></select>
+          <label>N (steps/iteration)</label><select id="f-n"></select>
           <label>Start</label><select id="f-cond"></select>
           <label>Model</label><select id="f-model"></select>
           <label>Warm start</label><select id="f-warm"></select>
@@ -105,7 +105,7 @@
       <div class="panel" style="margin-top:12px">
         <h2>Table view</h2>
         <div id="table"></div>
-        <p class="note">Last-round success: each run's last evaluation of its last round (20 greedy episodes), mean over runs.
+        <p class="note">Last-iteration success: each run's last evaluation of its last iteration (20 greedy episodes), mean over runs.
           End success: the last point of the drawn line. A run counts at a point once it has its first evaluation and keeps
           its last value after its last one; a point is drawn where at least half of the line's runs have one; each line
           ends at the median of its runs' last points (dot). The final training starts a new learner (Table 2 protocol: from
@@ -120,11 +120,12 @@ const PAL_L = ["#257de0","#f47230","#00b894","#f2a600","#ee7fac","#008a17","#6a4
 const PAL_D = ["#338ced","#e76624","#00a888","#d28e05","#e24d8b","#0aac23","#9887ef","#eb6263"];
 const dark = matchMedia("(prefers-color-scheme: dark)");
 const pal = () => dark.matches ? PAL_D : PAL_L;
-// Baselines: replay control (trained as Ours, plan R8) first; the single learners without
+// Baselines: growing-batch training (as Ours, plan R8) first; the single learners without
 // replay (matched_budget) are an optional layer, dotted, keys ending in "_nr".
 const BASE_STYLE = { none: ["--mute", false], dfoci: ["--ink", true], llm: ["--mute", true],
   none_nr: ["--mute", "2 3"], dfoci_nr: ["--ink", "2 3"], llm_nr: ["--faint", "2 3"],
   dfoci_agentpos: ["--ink", "3 2"] };
+const bname = (k, setting) => ((D.baseline_names_by_setting || {})[setting] || {})[k] || D.baseline_names[k];
 const cssv = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -229,7 +230,7 @@ function summarise(curves, cap) {
 function series() {
   const out = [];
   for (const b of S.base) { const cs = D.baselines.filter(x => x.kind === b && x.setting === S.setting && x.n === 100000).map(x => x.curve);
-    const sm = summarise(cs, S.xmax); if (sm) out.push({ name: D.baseline_names[b], col: cssv(BASE_STYLE[b][0]), dash: BASE_STYLE[b][1], sm, base: b }); }
+    const sm = summarise(cs, S.xmax); if (sm) out.push({ name: bname(b, S.setting), col: cssv(BASE_STYLE[b][0]), dash: BASE_STYLE[b][1], sm, base: b }); }
   for (const l of S.lines) { const rs = runsOf(l); const sm = summarise(rs.map(curveOf), S.xmax);
     const fs = S.fin === "none" ? null : rs.filter(r => r.finals[S.fin]).map(r => r.rounds.length ? r.rounds[r.rounds.length - 1][S.x] : 0);
     out.push({ name: label(l), tipName: short(l), col: pal()[l.c], dash: false, sm, rs, l, finStart: fs && fs.length ? median(fs) : null }); }
@@ -244,7 +245,7 @@ function update() {
     const [v, dash] = BASE_STYLE[k];
     return `<label style="display:flex;gap:7px;align-items:center;color:var(${have ? "--ink" : "--faint"});padding:2px 0">
       <input type="checkbox" data-k="${k}" ${S.base.includes(k) ? "checked" : ""} ${have ? "" : "disabled"}>
-      <span class="sw ${dash ? "dash" : ""}" style="background:var(${v});border-color:var(${v})"></span>${esc(n)}${have ? "" : " (none for this setting)"}</label>`; }).join("");
+      <span class="sw ${dash ? "dash" : ""}" style="background:var(${v});border-color:var(${v})"></span>${esc(bname(k, S.setting))}${have ? "" : " (none for this setting)"}</label>`; }).join("");
   $("baselines").querySelectorAll("input").forEach(i => i.onchange = () => {
     S.base = i.checked ? uniq([...S.base, i.dataset.k]) : S.base.filter(b => b !== i.dataset.k); update(); });
   refillFilters();
@@ -307,8 +308,8 @@ function table(ser) {
   const rows = ser.filter(q => q.sm || q.rs);
   if (!rows.length) { $("table").innerHTML = ""; return; }
   const mean = a => a.length ? (a.reduce((x, y) => x + y, 0) / a.length) : null, f2 = v => v == null ? "—" : v.toFixed(2);
-  $("table").innerHTML = `<table><tr><th>Line</th><th class="n">runs</th><th class="n">rounds (median)</th>
-    <th class="n">last-round success</th><th class="n">final training success</th><th class="n">end success (drawn)</th><th class="n">end ${S.x ? "trajectories" : "steps"}</th></tr>` +
+  $("table").innerHTML = `<table><tr><th>Line</th><th class="n">runs</th><th class="n">iterations (median)</th>
+    <th class="n">last-iteration success</th><th class="n">final training success</th><th class="n">end success (drawn)</th><th class="n">end ${S.x ? "trajectories" : "steps"}</th></tr>` +
     rows.map(q => { const rs = q.rs || [];
       const last = mean(rs.filter(r => r.rounds.length).map(r => r.rounds[r.rounds.length - 1][2]));
       const fin = S.fin === "none" ? null : mean(rs.filter(r => r.finals[S.fin]).map(r => { const c = r.finals[S.fin]; return c[c.length - 1][2]; }));
@@ -335,18 +336,20 @@ const BSTY = { none: ["--mute", "1.5 3"], dfoci: ["--ink", "9 3 2 3"], dfoci_age
 const settings = Object.keys(D.settings).filter(s => D.fsn.some(r => r.setting === s));
 const C = { s: settings.includes("boxworld") ? "boxworld" : settings[0], st: ["1d"], n: NS.slice(), m: MODES.slice(), b: ["dfoci", "dfoci_agentpos", "none"], seeds: false, xmax: null };
 const V = $("view-compare");
-V.innerHTML = `<p class="lede">Each run's success against all environment steps: its rounds, then its final training (Table 2
+V.innerHTML = `<p class="lede">Each run's success against all environment steps: its iterations, then its final training (Table 2
   protocol). Line: median over seeds; band: min–max; dot: first point where the median reaches 0.9; ticks under each curve:
-  round boundaries (median over the runs that reached them). The 100K "on" cells are the stored Table 2 runs.</p>
+  iteration boundaries (median over the runs that reached them). The 100K "on" cells are the stored Table 2 runs.</p>
   <div class="bar"><span><label>Setting</label><select id="c-s"></select></span>
   <span id="c-st"><label>Start</label></span><span id="c-n"><label>N</label></span><span id="c-m"><label>full_state</label></span>
   <span><label class="chk"><input type="checkbox" id="c-seeds">individual seeds</label></span>
   <span><label>x max</label><input id="c-xmax" type="number" min="0" placeholder="auto" style="width:90px"></span></div>
-  <div class="bar" id="c-b"><label>Replay-control baselines (segments of Ours, LLM start, full_state on, at the panel's N; 100K: the stored 100K segments)</label></div>
+  <div class="bar" id="c-b"><label>Baselines, growing-batch training (each seed split as Ours, LLM start, full_state on, at the panel's N; 100K: the stored 100K segments)</label></div>
   <div class="key" id="c-key"></div><div class="panels" id="c-panels"></div>
   <div class="panel" style="margin-top:12px"><h2>Table view: median [min–max] over seeds</h2><div id="c-table"></div>
   <p class="note">Final success: the last evaluation of the final training (20 episodes, steps of 0.05); baselines: their last evaluation.
   Steps to 0.9: environment steps to the first evaluation with success ≥ 0.9, over the runs that reached it (k/n), not cut at the axis.
+  Q-updates to 0.9: online updates (one per step) plus replay updates (before each iteration or segment after the first, 10 sweeps over
+  every earlier step), up to that evaluation, over the same runs; baselines without replay: equal to steps.
   Area: mean success over [0, B], B = the longest run of this setting and N (both modes, all starts), so every curve in a panel
   shares B; success is held between evaluations, 0 before the first, the last value after the run ends; curves past B are cut.</p></div>`;
 const chk = (id, vals, cur, lab, key) => { $(id).insertAdjacentHTML("beforeend", vals.map(v =>
@@ -355,7 +358,7 @@ const chk = (id, vals, cur, lab, key) => { $(id).insertAdjacentHTML("beforeend",
     C[key] = i.checked ? [...C[key], v] : C[key].filter(x => x !== v); draw(); }); };
 $("c-s").innerHTML = settings.map(s => `<option value="${s}">${esc(D.settings[s])}</option>`).join("");
 chk("c-st", ORDER, C.st, v => NAME[v], "st"); chk("c-n", NS, C.n, v => fmtN(v), "n"); chk("c-m", MODES, C.m, v => v, "m");
-chk("c-b", Object.keys(BSTY), C.b, v => D.baseline_names[v], "b");
+chk("c-b", Object.keys(BSTY), C.b, v => v === "dfoci" ? "D-FOCI (Box World: agent-at as sensor reading)" : D.baseline_names[v], "b");
 $("c-s").onchange = () => { C.s = $("c-s").value; draw(); };
 $("c-seeds").onchange = () => { C.seeds = $("c-seeds").checked; draw(); };
 $("c-xmax").oninput = () => { C.xmax = +$("c-xmax").value || null; draw(); };
@@ -389,11 +392,11 @@ function curvesOf(n) {
     const bounds = []; for (let k = 0; ; k++) { const v = rs.filter(r => r.bounds.length > k).map(r => r.bounds[k]);
       if (v.length < Math.ceil(rs.length / 2)) break; bounds.push(median(v)); }
     out.push({ name: `${NAME[st]} · ${m}`, col: pal()[ORDER.indexOf(st)], dash: m === "off" ? "6 4" : null, rs,
-      pts: rs.map(r => r.pts), sm: summary(rs.map(r => r.pts)), bounds, finals: rs.map(r => r.final) }); }
+      pts: rs.map(r => r.pts), sm: summary(rs.map(r => r.pts)), bounds, finals: rs.map(r => r.final), u9: rs.map(r => r.u09) }); }
   for (const b of C.b) { const bs = D.baselines.filter(x => x.kind === b && x.setting === C.s && x.n === n);
     if (!bs.length) continue; const pts = bs.map(x => x.curve.map(p => [p[0], p[2]]));
-    out.push({ name: D.baseline_names[b], col: cssv(BSTY[b][0]), dash: BSTY[b][1], base: true, rs: bs, pts, sm: summary(pts),
-      bounds: [], finals: pts.map(p => p[p.length - 1][1]) }); }
+    out.push({ name: bname(b, C.s), col: cssv(BSTY[b][0]), dash: BSTY[b][1], base: true, rs: bs, pts, sm: summary(pts),
+      bounds: [], finals: pts.map(p => p[p.length - 1][1]), u9: bs.map(x => x.u09) }); }
   return out; }
 
 function draw() {
@@ -404,17 +407,18 @@ function draw() {
   $("c-key").innerHTML = ORDER.filter(s => C.st.includes(s)).map(s => `<span><span class="sw" style="background:${pal()[ORDER.indexOf(s)]}"></span>${NAME[s]}</span>`).join("") +
     `<span><svg width="24" height="6"><line x1="0" x2="24" y1="3" y2="3" stroke="var(--ink)" stroke-width="2"/></svg>full_state on</span>
      <span><svg width="24" height="6"><line x1="0" x2="24" y1="3" y2="3" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 4"/></svg>full_state off</span>` +
-    C.b.map(b => `<span><svg width="24" height="6"><line x1="0" x2="24" y1="3" y2="3" stroke="var(${BSTY[b][0]})" stroke-width="2" stroke-dasharray="${BSTY[b][1]}"/></svg>${esc(D.baseline_names[b])} (to the axis end)</span>`).join("");
-  const box = $("c-panels"); box.innerHTML = ns.map(n => `<div class="panel pn"><h3>N = ${n.toLocaleString()} steps per round</h3><div data-n="${n}"></div><div class="tip"></div></div>`).join("") ||
+    C.b.map(b => `<span><svg width="24" height="6"><line x1="0" x2="24" y1="3" y2="3" stroke="var(${BSTY[b][0]})" stroke-width="2" stroke-dasharray="${BSTY[b][1]}"/></svg>${esc(bname(b, C.s))} (to the axis end)</span>`).join("");
+  const box = $("c-panels"); box.innerHTML = ns.map(n => `<div class="panel pn"><h3>N = ${n.toLocaleString()} steps per iteration</h3><div data-n="${n}"></div><div class="tip"></div></div>`).join("") ||
     '<div class="empty">Pick at least one N.</div>';
   for (const [n, cs] of per) panel(box.querySelector(`[data-n="${n}"]`), cs, xEnd);
   // Table
   const rows = per.flatMap(([n, cs]) => cs.map(c => { const B = budget(n), r9 = c.pts.map(first9).filter(v => v != null);
     return `<tr><td class="n">${fk(n)}</td><td><span class="sw" style="display:inline-block;margin:0 6px 2px 0;background:${c.dash ? "none" : c.col};border-top:${c.dash ? `2px dashed ${c.col}` : "0"};height:${c.dash ? 0 : 3}px"></span>${esc(c.name)}</td>
       <td class="n">${c.rs.length}</td><td class="n">${mmm(c.finals, f2)}</td><td class="n">${mmm(r9, fk)} (${r9.length}/${c.rs.length})</td>
+      <td class="n">${mmm(c.u9.filter(v => v != null), fk)}</td>
       <td class="n">${mmm(c.pts.map(p => area(p, B)), f2)}</td><td class="n">${fk(B)}</td></tr>`; })).join("");
   $("c-table").innerHTML = rows ? `<table><tr><th class="n">N</th><th>curve</th><th class="n">runs</th><th class="n">final success</th>
-    <th class="n">steps to 0.9</th><th class="n">area</th><th class="n">B</th></tr>${rows}</table>` : ""; }
+    <th class="n">steps to 0.9</th><th class="n">Q-updates to 0.9</th><th class="n">area</th><th class="n">B</th></tr>${rows}</table>` : ""; }
 
 function panel(el, cs, xEnd) {
   const W = Math.max(420, el.clientWidth || 560), H = 250, M = { l: 38, r: 10, t: 8, b: 34 };
@@ -435,7 +439,7 @@ function panel(el, cs, xEnd) {
     s += `<path d="${d}" fill="none" stroke="${c.col}" stroke-width="${c.base ? 1.5 : 2}" ${c.dash ? `stroke-dasharray="${c.dash}"` : ""} stroke-linejoin="round"/>`;
     if (m.reach != null && m.reach <= xEnd) { const i = m.x.indexOf(m.reach);
       s += `<circle cx="${X(m.reach)}" cy="${Y(m.md[i])}" r="4.5" fill="${c.col}" stroke="var(--surface)" stroke-width="2"><title>${esc(c.name)}: median first ≥ 0.9 at ${fk(m.reach)}</title></circle>`; }
-    c.bounds.forEach((b, j) => { if (b <= xEnd) s += `<line x1="${X(b)}" x2="${X(b)}" y1="${Y(0) + 2}" y2="${Y(0) + 9}" stroke="${c.col}" stroke-width="2"><title>${esc(c.name)}: end of round ${j}</title></line>`; }); }
+    c.bounds.forEach((b, j) => { if (b <= xEnd) s += `<line x1="${X(b)}" x2="${X(b)}" y1="${Y(0) + 2}" y2="${Y(0) + 9}" stroke="${c.col}" stroke-width="2"><title>${esc(c.name)}: end of iteration ${j}</title></line>`; }); }
   s += `<line class="cr" x1="0" x2="0" y1="${M.t}" y2="${H - M.b}" stroke="var(--faint)" visibility="hidden"/><rect x="${M.l}" y="${M.t}" width="${W - M.l - M.r}" height="${H - M.t - M.b}" fill="transparent"/></svg>`;
   el.innerHTML = s;
   const tip = el.parentNode.querySelector(".tip"), cr = el.querySelector(".cr"), hit = el.querySelector("rect");

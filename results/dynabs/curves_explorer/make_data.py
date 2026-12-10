@@ -19,6 +19,7 @@ trajectories of the rounds before it, and the evaluations of each stored final t
 
 from __future__ import annotations
 
+import csv
 import glob
 import json
 import re
@@ -32,8 +33,8 @@ ROOT = HERE.parents[2]
 DYNABS = ROOT / "results/dynabs"
 MATCHED = DYNABS / "exp1/matched_budget"  # single learner, no replay
 REPLAY = DYNABS / "exp1/replay_control"  # trained as Ours (plan R8)
-# Replay control with the segments of Ours (1d, full_state on) at N = 10K-50K (and Box World's
-# corrected D-FOCI at 100K): plan/2026-12-10-replay-control-n.md.
+# Growing-batch training with the segments of Ours (1d, full_state on) at N = 10K-50K (and Box
+# World's D-FOCI with agent-at as position at 100K): plan/2026-12-10-replay-control-n.md.
 REPLAY_N = DYNABS / "replay_control_n"
 
 # Folder (relative to results/dynabs) -> label; folders not listed keep their path.
@@ -60,11 +61,15 @@ CONDITIONS = {"1d": "Ours / LARGO (1d)", "1b": "Add-only (1b)", "1g": "Empty sta
               "1e": "File DBN minus one edge (1e)",
               "1g+static": "Empty + static (1g+static)"}  # fmt: skip
 BASELINES = {"none": "No abstraction (full state)", "dfoci": "D-FOCI (expert)",
-             "llm": "LLM only (round 0 of ours)",
+             "llm": "LLM only (iteration 0 of ours)",
              "none_nr": "No abstraction (full state), no replay",
              "dfoci_nr": "D-FOCI (expert), no replay",
              "llm_nr": "LLM only, no replay",
-             "dfoci_agentpos": "D-FOCI, agent position corrected (Box World)"}  # fmt: skip
+             "dfoci_agentpos": "D-FOCI (paper rule, agent-at as position)"}  # fmt: skip
+# Box World has two D-FOCI readings of agent-at: the stored runs (reprel/dfoci/boxworld_table1.yaml)
+# read it as the simulator's sensor; reprel/dfoci/boxworld_table1_agentpos.yaml as the position.
+BASELINES_BY_SETTING = {"boxworld": {"dfoci": "D-FOCI (agent-at as sensor reading)",
+                                     "dfoci_nr": "D-FOCI (agent-at as sensor reading), no replay"}}
 
 
 def points(evaluations: list[dict[str, Any]], steps: float, episodes: float) -> list[list[float]]:
@@ -128,19 +133,42 @@ def baseline(path: Path, suffix: str = "", n: int = 100_000) -> dict[str, Any]:
     setting, seed = rest.rsplit("_", 1)
     if kind == "dfoci" and "agentpos" in str(record.get("spec", "")):
         kind = "dfoci_agentpos"
+    if suffix:  # one learner: one Q-update per step
+        e9 = next((e["steps"] for e in record["evaluations"] if e["success"] >= 0.9), None)
+        c = {"steps_09": e9, "updates_09": e9}
+    else:
+        c = q_counts(record["segments"])
     return {"kind": kind + suffix, "setting": setting, "seed": int(seed), "n": n,
+            "s09": c["steps_09"], "u09": c["updates_09"],
             "curve": points(record["evaluations"], 0.0, 0.0)}  # fmt: skip
+
+
+def q_counts(segments: list[dict[str, Any]]) -> dict[str, Any]:
+    """Steps and Q-updates (online plus replay) to the first evaluation with success >= 0.9, as
+    ``scripts/dynabs_fullstate_n_updates.py``: before each segment, 10 sweeps over all earlier
+    steps; one update per online step."""
+    steps = updates = 0
+    for seg in segments:
+        ws = seg["warm_start"]
+        online = ws["recorded_steps_total"] - steps
+        replay = ws.get("offline_sweeps", 0) * ws.get("offline_steps", 0)
+        for e in seg["evaluations"]:
+            if e["success"] >= 0.9:
+                return {"steps_09": steps + e["steps"], "updates_09": updates + replay + e["steps"]}
+        steps += online
+        updates += online + replay
+    return {"steps_09": None, "updates_09": None}
 
 
 FOLLOWUPS = {"patience3": "fresh learner, patience 3",
              "1c": "LLM tie-break, patience 1", "rewardparent": "reward-parent prompt",
-             "round0_largest": "round 0: largest kept set"}  # fmt: skip
+             "round0_largest": "iteration 0: largest kept set"}  # fmt: skip
 
 
 def folder_label(folder: str) -> str:
     """A readable name for the sweep and follow-up folders; others keep their path."""
     if folder == "exp1/sweep":
-        return "N sweep (fresh learner, stop at first quiet round)"
+        return "N sweep (fresh learner, stop at first quiet iteration)"
     for sub, what in FOLLOWUPS.items():
         if folder == f"exp1/followups/{sub}":
             return f"Follow-up: {what}"
@@ -151,12 +179,18 @@ def fullstate_n() -> list[dict[str, Any]]:
     """The full_state on/off comparison (``scripts/dynabs_fullstate_n.py``): one entry per
     (mode, N, setting, start, seed), the 100K ``on`` cells from the stored Table 2 runs.
 
-    ``pts``: [environment steps, success] of every round's evaluations and then the final
+    ``pts``: [environment steps, success] of every iteration's evaluations and then the final
     training's (``final_training``, the domain schedule), chained; ``bounds``: the steps at the
-    end of each round; ``final``: the final training's last success."""
+    end of each iteration; ``final``: the final training's last success; ``u09``: Q-updates
+    (online plus replay) to the first success >= 0.9, from
+    ``results/dynabs/fullstate_n/analysis/updates.csv``."""
     sys.path.insert(0, str(ROOT / "scripts"))
     from dynabs_fullstate_n import NS, SETTINGS, STARTS, file_name, folder
 
+    updates = {(r["mode"], int(r["N"]), r["setting"], r["start"], int(r["seed"])):
+               (int(r["updates_09"]) if r["updates_09"] else None)
+               for r in csv.DictReader((DYNABS / "fullstate_n/analysis/updates.csv").open())
+               if r["kind"] == "loop"}  # fmt: skip
     out = []
     for mode in ("on", "off"):
         for n in NS:
@@ -178,6 +212,7 @@ def fullstate_n() -> list[dict[str, Any]]:
                         out.append({"mode": mode, "n": n, "setting": setting, "start": start,
                                     "seed": seed, "pts": pts, "bounds": bounds,
                                     "final": final[-1]["success"],
+                                    "u09": updates[(mode, n, setting, start, seed)],
                                     "file": str(path.relative_to(ROOT))})  # fmt: skip
     return out
 
@@ -194,7 +229,8 @@ def main() -> int:
         baselines += [baseline(p, "", n) for p in sorted((REPLAY_N / f"steps_{n}").glob("*.json"))]
     exps = {r["exp"]: EXPERIMENTS.get(r["exp"]) or folder_label(r["exp"]) for r in runs}
     data = {"runs": runs, "baselines": baselines, "exps": exps, "settings": SETTING_LABELS,
-            "conds": CONDITIONS, "baseline_names": BASELINES, "fsn": fullstate_n()}  # fmt: skip
+            "conds": CONDITIONS, "baseline_names": BASELINES,
+            "baseline_names_by_setting": BASELINES_BY_SETTING, "fsn": fullstate_n()}  # fmt: skip
     (HERE / "site").mkdir(exist_ok=True)
     (HERE / "site/data.json").write_text(json.dumps(data, separators=(",", ":")))
     shutil.copy(HERE / "template.html", HERE / "site/index.html")
