@@ -125,7 +125,7 @@ def main() -> int:
                         s = r["settings"]
                         settings_seen[(setting, mode, n, s["patience"], s["round_limit"], s.get("round0"))] += 1
                         key = {"kind": "loop", "mode": mode, "N": n, "setting": setting, "start": start, "seed": seed}
-                        rows.append({**key, **counts(learners_of_loop(r)), "iterations": len(r["rounds"]), "stop": r.get("stop")})
+                        rows.append({**key, **counts(learners_of_loop(r)), "iterations": len(r["rounds"]), "stop": {"round_limit": "iteration_limit"}.get(r.get("stop"), r.get("stop"))})
                         its += [{**key, **x} for x in iterations(r)]
     for kind, sub, learners in (("replay control", "replay_control", learners_of_segments),
                                 ("no replay", "matched_budget", None)):

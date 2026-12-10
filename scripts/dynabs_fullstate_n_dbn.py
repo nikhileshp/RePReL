@@ -48,6 +48,7 @@ KEYS = {"taxi": "taxi_p1", "office": "office"}
 DOMAIN = {"taxi_p2": "taxi", "taxi_p3": "taxi", "office": "office", "office_random": "office", "boxworld": "boxworld"}
 LABEL = {"taxi_p2": "Taxi 2p", "taxi_p3": "Taxi 3p", "office": "Office", "office_random": "Office, random items",
          "boxworld": "Box World"}
+STOP = {"round_limit": "iteration_limit"}  # the record's value, named as in the text
 COLOUR = {"1g+action": "#257de0", "1d": "#f47230", "1p": "#00b894"}
 
 
@@ -69,7 +70,7 @@ def one(mode: str, n: int, setting: str, start: str, seed: int) -> dict[str, Any
     r = json.loads(path.read_text())
     domain = DOMAIN[setting]
     out: dict[str, Any] = {"mode": mode, "N": n, "setting": setting, "start": start, "seed": seed,
-                           "stop": r.get("stop"), "phi": {}, "edges_in_scope": 0, "key_missing": None,
+                           "stop": STOP.get(r.get("stop"), r.get("stop")), "phi": {}, "edges_in_scope": 0, "key_missing": None,
                            "key_not_needed": None, "dfoci_found": 0, "dfoci_total": 0, "open_ties": 0}  # fmt: skip
     km = kn = 0
     last = r["rounds"][-1]
