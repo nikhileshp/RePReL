@@ -11,7 +11,7 @@
 | P2 Box World | off ≥1.5× on's in-scope edges, every N | 1.68–2.52×, except Empty+action at 10K: 1.38× | holds except one cell |
 | P2 drop/deliver | same edges in ≥9/10 | fails at 10K for Taxi (Ours / Empty+action, 4–7/10) and random Office deliver up to 50K (0–8/10) | fails at small N |
 | P3 | logs differ from round 1 in all five settings | differ in all five; Office round 1 identical in 40/60 | holds |
-| P3 | distinct states within 20% | Box World on has 17–38% more from round 1 (higher at higher N); Taxi p3 25K round 2 is 927 vs 3900 on 4 rows | fails in Box World |
+| P3 | distinct states within 20% | Box World on has 18–34% more distinct states from round 1; Taxi p3 25K round 2 is 927 vs 3900 on 4 rows | fails in Box World |
 | P3 | ε identical except through episodes | the schedule is identical; Box World on runs 2–4× more episodes (100K: ε 0.01 vs 0.43–0.51) | holds as stated |
 | P4 Office E+a | off ≥0.1 above on, every N | 0.01–0.14 → 1.00 | holds |
 | P4 Office Ours/PDDL | within 0.05 | equal (1.00) | holds |
