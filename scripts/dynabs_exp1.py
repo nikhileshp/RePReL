@@ -6,6 +6,9 @@ A run is one domain setting, one seed and one condition:
 - ``1e``: the file's DBN with one edge taken away (``--drop "operator|parent|target"``),
   otherwise as 1a.
 - ``1g``: one DBN without edges per operator (nothing kept), otherwise as 1b.
+- ``1g+action``: as 1g, but over the restricted node set the LLM and PDDL starts use
+  (``restrict``: no variables about other objects of a role's type) and with the action as
+  the one parent of the reward and of the termination (nothing kept).
 - ``1p``: the PDDL start (``reprel/dynabs/pddl_start.py``: each effect atom at t+1 has every
   precondition atom and the action as parents; reward and termination depend on the effect
   atoms), no LLM call, otherwise as 1d (removal on).
@@ -109,6 +112,8 @@ CONDITIONS: dict[str, dict[str, Any]] = {
     # As 1g, but the static predicates of the operator's own arguments are kept from the
     # start: each is a parent of the reward and of the termination (``static_role_nodes``).
     "1g+static": {"tie_break": WAIT, "remove_edges": False},
+    # As 1g, over the restricted node set, with action -> reward and action -> terminated.
+    "1g+action": {"tie_break": WAIT, "remove_edges": False},
     # From the operator's planning definition (``pddl_start``), with removal, as 1d.
     "1p": {"tie_break": WAIT, "remove_edges": True},
 }
@@ -118,6 +123,9 @@ PDDL = "1p"
 STATIC = "1g+static"
 # The condition that starts from a DBN without edges.
 EMPTY = "1g"
+# 1g over the restricted node set, with the action as parent of reward and termination
+# (2026-12-09).
+EMPTY_ACTION = "1g+action"
 # The conditions that start from the LLM's stored DBNs.
 FROM_LLM = ("1b", "1c", "1d")
 # Outcome of ranking the two best-placed candidates again on their own logs.
@@ -190,7 +198,8 @@ def problem_of(domain: str, passengers: int, condition: str) -> Problem:
     """The problem of a run. Learning speed is measured in the LLM conditions and in 1g,
     which is compared with 1b: they evaluate every 5,000 steps (Taxi)."""
     problem = make_problem(domain, passengers)
-    return dense_eval(problem) if condition in (*FROM_LLM, EMPTY, STATIC, PDDL) else problem
+    dense = (*FROM_LLM, EMPTY, EMPTY_ACTION, STATIC, PDDL)
+    return dense_eval(problem) if condition in dense else problem
 
 
 def run_name(domain: str, passengers: int, condition: str, seed: int, drop: str) -> str:
@@ -433,6 +442,11 @@ def starting(
         return {op: [make_dbn(nodes, {})] for op, nodes in problem.node_sets().items()}
     if condition == PDDL:
         return {op: [start.dbn] for op, start in pddl_starts(problem).items()}
+    if condition == EMPTY_ACTION:
+        return {
+            op: [make_dbn(restrict(nodes), {"reward": ["action"], "terminated": ["action"]})]
+            for op, nodes in problem.node_sets().items()
+        }  # fmt: skip
     if condition == STATIC:
         return {
             op: [make_dbn(nodes, {target: static_role_nodes(problem, op)
@@ -690,7 +704,7 @@ def one_run(
         "starts_dir": str(starts_dir) if from_llm else None,
         # The starting DBNs of the LLM and PDDL conditions (None otherwise).
         "starting": {op: [to_dict(d) for d in found] for op, found in starts.items()}
-        if from_llm or condition == PDDL else None,
+        if from_llm or condition in (PDDL, EMPTY_ACTION) else None,
     }  # fmt: skip
     path = out / "runs" / f"{name}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
