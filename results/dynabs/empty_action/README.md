@@ -46,3 +46,25 @@ The empty start's smaller DBNs in the edge-count table and the viewer came from 
 action edges and the larger node set, not from what refinement learns. The edge check groups
 every comparison by the action and never tests an action edge, so the edge has no effect on the
 check, the kept sets or the learner.
+
+## Office with random items (10 runs, `results/dynabs/office_random/runs/1g+action_*`)
+
+Predictions in the plan's addendum (5c1572d, before the runs). Commands:
+`results/dynabs/office_random_action_jobs.txt`; stdout: `results/dynabs/office_random_action_stdout.txt`.
+Exit 0 in 10/10; `random_items` true in 10/10.
+
+| Seed | 3000 | 3001 | 3002 | 3003 | 3004 | 3005 | 3006 | 3007 | 3008 | 3009 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `at(X,Location) -> with(X)'` added | no | no | no | no | no | no | no | no | no | no |
+| Final success (1g+action / 1g) | 0.00 / 0.00 | 0.00 / 0.00 | 0.10 / 0.10 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.05 / 0.05 |
+| `pickup` pairs, last round: proven / hidden | 0 / 26,384 | 0 / 24,136 | 0 / 27,734 | 0 / 27,410 | 0 / 24,659 | 0 / 29,501 | 0 / 24,681 | 0 / 25,095 | 0 / 23,660 | 0 / 25,724 |
+
+Identical to the stored `1g` run of the same seed in 10/10 (final φ_o, non-action edges, whole
+final-training curve). `pickup` keeps only `at(agent,Location)` in every run; median success 0.00.
+
+- User's prediction (recovers): **failed**.
+- A-R1 (identical to `1g` in ≥ 9/10, no recovery): **held**, 10/10.
+
+Every pair of `pickup` rows with different outcomes also differs in the other items' cells (the
+hidden part), so none proves a single variable; the action edges and the restricted node set
+change neither the rows nor the rule.
