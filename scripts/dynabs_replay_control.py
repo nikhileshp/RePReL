@@ -35,6 +35,7 @@ from dynabs_epsilon_replay import rebuild
 from dynabs_exp1 import FINAL_RUN, history_of, problem_of, reached
 from dynabs_matched_budget import ABSTRACTIONS, BUDGETS, made_for, split
 
+from reprel.abstraction.abstraction import make_abstraction
 from reprel.dynabs.actions import describe, learner
 from reprel.dynabs.loop import EVAL_OFFSET
 from reprel.dynabs.model import ModelSet
@@ -62,28 +63,41 @@ def llm_from_starts(starts: Path, domain: str, seed: int,
 
 @traced
 def one_run(setting: str, name: str, seed: int, steps: int, segment: int, out: Path,
-            rounds: int | None = None, llm_starts: Path | None = None) -> Path:
+            rounds: int | None = None, llm_starts: Path | None = None,
+            spec: str | None = None, lengths: list[int] | None = None) -> Path:
     """Train one fixed abstraction in warm-started segments and write its evaluations.
 
     With ``rounds`` the run has ``rounds`` segments of ``segment`` steps and then one of
     the rest of ``steps`` (Ours' rounds and final training of the same seed); otherwise
-    segments of ``segment`` steps throughout.
+    segments of ``segment`` steps throughout. ``lengths`` gives the segments exactly (e.g.
+    the round and final-training steps of a stored loop run; ``steps`` must be their sum).
+    ``spec`` replaces the D-FOCI statements of ``--abstraction dfoci``.
     """
     path = out / f"{name}_{setting}_{seed}.json"
     if path.exists():
         raise FileExistsError(f"{path} exists; nothing is replaced")
-    if rounds is None and steps % segment:
+    if rounds is None and lengths is None and steps % segment:
         raise ValueError(f"budget {steps} is not a multiple of the segment {segment}")
     if rounds is not None and not 0 < rounds * segment < steps:
         raise ValueError(f"{rounds} rounds of {segment} leave nothing of {steps}")
-    lengths = ([segment] * (steps // segment) if rounds is None
-               else [segment] * rounds + [steps - rounds * segment])  # fmt: skip
+    if lengths is not None:
+        if sum(lengths) != steps or rounds is not None:
+            raise ValueError("--lengths must sum to --steps and excludes --rounds")
+    else:
+        lengths = ([segment] * (steps // segment) if rounds is None
+                   else [segment] * rounds + [steps - rounds * segment])  # fmt: skip
     domain, passengers = split(setting)
     problem = problem_of(domain, passengers, "1d")
     if llm_starts is not None and name != "llm":
         raise ValueError("--llm-starts is for --abstraction llm only")
-    made, source = (llm_from_starts(llm_starts, domain, seed, problem) if llm_starts is not None
-                    else made_for(setting, name, seed, problem))  # fmt: skip
+    if spec is not None and name != "dfoci":
+        raise ValueError("--spec is for --abstraction dfoci only")
+    if spec is not None:
+        made = make_abstraction("dfoci", signature=problem.domain.predicates, spec=spec)
+        source: dict[str, Any] = {"spec": spec}
+    else:
+        made, source = (llm_from_starts(llm_starts, domain, seed, problem) if llm_starts is not None
+                        else made_for(setting, name, seed, problem))  # fmt: skip
     warm = WarmStarter("offline", SWEEPS)
     count = len(lengths)
     evaluations: list[dict[str, Any]] = []
@@ -139,11 +153,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--llm-starts", type=Path, default=None,
                         help="LLM only: generation folder to take candidate 0 of g<seed mod 3> "
                              "from (default: round 0 of the stored 1d run)")
+    parser.add_argument("--spec", default=None,
+                        help="D-FOCI spec name or YAML path (default: the setting's Table 1 spec)")
+    parser.add_argument("--lengths", default=None,
+                        help="comma-separated segment lengths, summing to --steps")
     args = parser.parse_args(argv)
     steps = args.steps or BUDGETS[args.setting]
     with run_log("dynabs_replay_control", args.out, sys.argv[1:] if argv is None else argv):
         path = one_run(args.setting, args.abstraction, args.seed, steps, args.segment, args.out,
-                       args.rounds, args.llm_starts)
+                       args.rounds, args.llm_starts, args.spec,
+                       [int(x) for x in args.lengths.split(",")] if args.lengths else None)
         note(f"wrote {path}")
     return 0
 

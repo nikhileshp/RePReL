@@ -1,0 +1,56 @@
+# Box World D-FOCI of Kokel et al. (ICAPS 2021), Table 1, with the agent's position corrected:
+# every agent-at(X) of reprel/dfoci/boxworld_table1.yaml is read as at(agent,X), the atom the
+# simulator stores for the agent's cell (the simulator's own agent-at(what) is a sensor naming
+# what the agent stands on, not where it is; see scripts/dynabs_dfoci_audit.py and the
+# --agent-position option of scripts/dynabs_dfoci_recall.py). Nothing else differs.
+domain: boxworld
+source: hand
+types:
+  K: key
+  L: lock
+  Dir: dir
+  Dir2: dir
+  D: dir
+
+# {neighbor(Dir,C), at(agent,L1), move(D)} -> R
+reward_parents:
+  - neighbor(Dir,C)
+  - at(agent,L1)
+  - move(D)
+
+statements:
+  # {neighbor(Dir,C), at(agent,L2), move(D)} -> at(agent,L1)'
+  - influences:
+      - neighbor(Dir,C)
+      - at(agent,L2)
+      - move(D)
+    target: at(agent,L1)
+
+  # pick key(K): {at(agent,L1), direction(K,Dir2), own(K)} -> own(K)'
+  - operator: pick_key(K)
+    influences:
+      - at(agent,L1)
+      - direction(K,Dir2)
+      - own(K)
+    target: own(K)
+
+  # unlock(L): {at(agent,L1), direction(L,Dir2), open(L)} -> open(L)'
+  - operator: unlock(L)
+    influences:
+      - at(agent,L1)
+      - direction(L,Dir2)
+      - open(L)
+    target: open(L)
+
+operators:
+  # pick key(K): own(K) -> Ro ; unlock(L): open(L) -> Ro
+  pick_key(K):
+    reward_parents:
+      - own(K)
+    termination_parents:
+      - own(K)
+  unlock(L):
+    reward_parents:
+      - open(L)
+    termination_parents:
+      - open(L)
