@@ -51,3 +51,22 @@ what the pair rule proves.
 
 Per setting: median final success; final φ_o vs `1g`, `1d`, `1p`; in-scope edge counts with
 `edgecount.py` (with and without action edges); rounds and steps to the final abstraction.
+
+## Addendum (2026-12-09, before these runs): `1g+action` on Office with random items
+
+10 runs, seeds 3000–3009, `DYNABS_OFFICE=random_items`, same command as the stored
+random-Office runs (`results/dynabs/office_random`, `1g` and `1d`) with `--condition 1g+action`.
+Output into the same folder. Compared with the stored `1g` random-Office run of the same seed.
+
+Two predictions, recorded before any run:
+
+- **User's prediction.** The empty start with the action edges recovers: `at(X,Location) ->
+  with(X)'` (or `at(X,Location)` in φ of `pickup`) is added.
+- **Claude's prediction (A-R1).** It does not: identical to `1g` in at least 9/10 runs (same
+  final φ_o, `pickup` keeps only `at(agent,Location)`, success median 0.00), because the logged
+  variables and the pair rule are the same as in `1g` (`NodeLifter` takes the restricted
+  variables in every condition; the action edges are not checked), and every pair that
+  separates `pickup`'s outcome also differs in the other items' cells (hidden).
+
+Either result is reported; a recovery would mean something besides the logged variables and the
+rule differs between `1g` and `1g+action`, and would be traced in the run records.
