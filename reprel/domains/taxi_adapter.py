@@ -14,7 +14,7 @@ from reprel.core.state import State
 from reprel.planning.operators import OperatorInstance
 from reprel.verification.adapter import register_adapter
 
-from .taxi import TAXI, TaxiDomain, loc_name, passenger_name
+from .taxi import FIXED, TAXI, TaxiDomain, loc_name, passenger_name
 
 
 @register_adapter("taxi")
@@ -25,6 +25,11 @@ class TaxiAdapter:
     in exactly one condition: waiting at a depot other than its destination, riding, or
     delivered at its destination. At most one passenger rides. With
     ``TaxiConfig.distinct_pickups`` no two waiting passengers share a depot.
+
+    With ``TaxiConfig.fickle_prob`` a passenger also carries ``dest-fixed`` once the taxi has
+    left its pickup cell with it aboard: never while waiting, always once delivered (the
+    destination is never the pickup depot, so delivering needs that move), and a rider
+    without it is still on its pickup cell: a depot that is not its destination.
     """
 
     def __init__(self, domain: TaxiDomain) -> None:
@@ -67,6 +72,8 @@ class TaxiAdapter:
         # The taxi carries at most one passenger.
         if len(riding) > 1:
             return False
+        if not self._fixed_is_valid(state, taxi[0], dest, riding, delivered):
+            return False
         # Depots at which a passenger waits, collected for the distinct-pickups rule.
         waiting: list[str] = []
         for p in self.passengers:
@@ -92,6 +99,28 @@ class TaxiAdapter:
         # With distinct_pickups, two waiting passengers at one depot make the state illegal;
         # without it, any combination of waiting depots is fine.
         return not self.domain.cfg.distinct_pickups or len(set(waiting)) == len(waiting)
+
+    def _fixed_is_valid(
+        self,
+        state: State,
+        taxi: str,
+        dest: dict[str, list[str]],
+        riding: set[str],
+        delivered: set[str],
+    ) -> bool:
+        """The ``dest-fixed`` rules of the class description (none without fickle_prob)."""
+        fixed = {a.args[0] for a in state.atoms_with(FIXED)}
+        if not self.domain.fickle:
+            return not fixed
+        for p in self.passengers:
+            if p in delivered and p not in fixed:
+                return False
+            if p not in delivered and p not in riding and p in fixed:
+                return False
+            if p in riding and p not in fixed:
+                if taxi not in self.depots or [taxi] == dest.get(p):
+                    return False
+        return True
 
     def argument_values(self, state: State, atom: Atom, index: int) -> Sequence[str]:
         """Values argument ``index`` of ``atom`` may be changed to when a state is edited.
@@ -126,6 +155,8 @@ class TaxiAdapter:
                 status = "delivered"
             elif p in riding:
                 status = "riding"
+                if self.domain.fickle and not state.holds(Atom(FIXED, (p,))):
+                    status += ", may still change destination"
             else:
                 status = f"waiting at {where.get(p, '?')}"
             # One phrase per passenger: its condition and where it wants to go.
@@ -149,6 +180,9 @@ class TaxiAdapter:
         # The conditions a passenger can be in, as (kind, depot): riding, delivered, or
         # waiting at one particular depot. The depot is unused for the first two.
         conditions = [("ride", ""), ("done", ""), *(("wait", d) for d in self.depots)]
+        # A fickle rider also differs by whether its destination is fixed yet.
+        if self.domain.fickle:
+            conditions.insert(1, ("ride-unfixed", ""))
         # Everything one passenger can be: a destination combined with a condition,
         # except waiting at the destination itself, which is not a legal state.
         per_passenger = [
@@ -161,7 +195,7 @@ class TaxiAdapter:
         # One choice per passenger; the rules that span several passengers are applied next.
         for combo in product(per_passenger, repeat=len(self.passengers)):
             # At most one passenger rides.
-            if sum(kind == "ride" for _, kind, _ in combo) > 1:
+            if sum(kind.startswith("ride") for _, kind, _ in combo) > 1:
                 continue
             # With distinct_pickups, no two waiting passengers share a depot.
             spots = [spot for _, kind, spot in combo if kind == "wait"]
@@ -171,17 +205,25 @@ class TaxiAdapter:
             atoms: set[Atom] = set()
             for p, (goal, kind, spot) in zip(self.passengers, combo, strict=True):
                 atoms.add(Atom("dest", (p, goal)))
-                if kind == "ride":
+                if kind.startswith("ride"):
                     # Riding: inside the taxi, with no location of its own.
                     atoms.add(Atom("in", (p, TAXI)))
+                    if kind == "ride" and self.domain.fickle:
+                        atoms.add(Atom(FIXED, (p,)))
                 elif kind == "done":
                     # Delivered: flagged and standing at its destination.
                     atoms |= {Atom("delivered", (p,)), Atom("at", (p, goal))}
+                    if self.domain.fickle:
+                        atoms.add(Atom(FIXED, (p,)))
                 else:
                     # Waiting at the chosen depot.
                     atoms.add(Atom("at", (p, spot)))
             # Walls plus passengers are shared by all taxi positions; one state is yielded
             # per free cell the taxi can stand on.
             fixed = self._static | atoms
-            for cell in self.cells:
+            # A rider whose destination is not fixed yet is still on its pickup depot, which
+            # is not its destination.
+            unfixed = [goal for goal, kind, _ in combo if kind == "ride-unfixed"]
+            cells = [d for d in self.depots if d not in unfixed] if unfixed else self.cells
+            for cell in cells:
                 yield State(frozenset(fixed | {Atom("at", (TAXI, cell))}), self._objects)

@@ -283,3 +283,187 @@ def test_distinct_pickups_with_more_passengers_than_depots_is_an_error() -> None
     with pytest.raises(ValueError, match=r"5.*4"):
         TaxiDomain(num_passengers=5, distinct_pickups=True)
     TaxiDomain(num_passengers=5)  # allowed when depots may be shared
+
+
+# ------------------------------------------------------------------ slipping moves
+# ``slip_prob`` is Dietterich's (2000) stochastic Taxi: a move goes to a perpendicular
+# direction with that probability (half each side). Off by default, and then the step must
+# draw nothing from the generator, so earlier runs keep their random streams.
+def _open_cell(dom: TaxiDomain, s: State) -> str:
+    """A free cell with no wall on any side, so every direction really moves the taxi."""
+    walled = {a.args[0] for a in s.atoms_with("wall")}
+    return sorted(f"l_{r}_{c}" for r, c in dom.grid.free_cells if f"l_{r}_{c}" not in walled)[0]
+
+
+def _taxi_cell(s: State) -> str:
+    (at,) = [a for a in s.atoms_with("at") if a.args[0] == "taxi"]
+    return at.args[1]
+
+
+def test_default_move_draws_no_random_numbers() -> None:
+    dom, s0 = reset()
+    s = place(dom, s0, _open_cell(dom, s0), "l_0_0", "l_7_0")
+    rng = np.random.default_rng(3)
+    before = rng.bit_generator.state
+    for action in ("north", "south", "west", "east"):
+        dom.step(s, action, rng)
+    assert rng.bit_generator.state == before
+
+
+def test_slip_frequencies_follow_slip_prob() -> None:
+    dom, s0 = reset(slip_prob=0.2)
+    cell = _open_cell(dom, s0)
+    s = place(dom, s0, cell, "l_0_0", "l_7_0")
+    r, c = (int(x) for x in cell.split("_")[1:])
+    north, west, east = f"l_{r - 1}_{c}", f"l_{r}_{c - 1}", f"l_{r}_{c + 1}"
+    rng = np.random.default_rng(0)
+    n = 20000
+    ends = [_taxi_cell(dom.step(s, "north", rng).next_state) for _ in range(n)]
+    assert set(ends) == {north, west, east}  # never backwards, never stays
+    assert ends.count(north) / n == pytest.approx(0.8, abs=0.015)
+    assert ends.count(west) / n == pytest.approx(0.1, abs=0.01)
+    assert ends.count(east) / n == pytest.approx(0.1, abs=0.01)
+
+
+def test_slip_into_wall_keeps_position_with_step_cost() -> None:
+    dom, s0 = reset(slip_prob=1.0)
+    # l_0_0 has walls north and west: "south" always slips east or west, and west is a wall.
+    s = place(dom, s0, "l_0_0", "l_7_0", "l_0_7")
+    rng = np.random.default_rng(0)
+    outcomes = {_taxi_cell(dom.step(s, "south", rng).next_state) for _ in range(200)}
+    assert outcomes == {"l_0_0", "l_0_1"}
+    t = dom.step(s, "south", np.random.default_rng(0))
+    assert t.reward == pytest.approx(-0.1)
+
+
+def test_pickup_and_dropoff_never_slip() -> None:
+    dom, s0 = reset(slip_prob=1.0)
+    s = place(dom, s0, "l_0_0", "l_0_0", "l_7_0")
+    t = dom.step(s, "pickup", np.random.default_rng(0))
+    assert t.next_state.holds(A("in(p1,taxi)")) and _taxi_cell(t.next_state) == "l_0_0"
+
+
+def test_slipping_rollout_preserves_state_invariants() -> None:
+    dom = TaxiDomain(TaxiConfig(num_passengers=3, slip_prob=0.2))
+    rng = np.random.default_rng(7)
+    s = dom.reset(rng)
+    free = {f"l_{r}_{c}" for r, c in dom.grid.free_cells}
+    for _ in range(500):
+        s = dom.step(s, dom.actions[int(rng.integers(dom.n_actions))], rng).next_state
+        taxi_at = [a for a in s.atoms_with("at") if a.args[0] == "taxi"]
+        assert len(taxi_at) == 1 and taxi_at[0].args[1] in free
+        assert {a.pred for a in s.atoms} <= set(dom.predicates)
+
+
+def test_slip_prob_from_config_kwargs_and_validated() -> None:
+    assert make_domain("taxi", slip_prob=0.2).cfg.slip_prob == pytest.approx(0.2)
+    with pytest.raises(ValueError):
+        TaxiConfig(slip_prob=1.5)
+    with pytest.raises(ValueError):
+        TaxiConfig(slip_prob=-0.1)
+
+
+# ------------------------------------------------------------------ fickle passengers
+# ``fickle_prob`` is Dietterich's (2000) Fickle Taxi: on the taxi's first move off the pickup
+# cell with the passenger aboard, the passenger changes destination with that probability.
+# ``dest-fixed(p)`` records that this chance has been used, so the step stays Markov.
+def _boarded(dom: TaxiDomain, s0: State, cell: str, dest: str) -> State:
+    """p1 has just boarded on ``cell`` (taxi there) and wants to go to ``dest``."""
+    s = place(dom, s0, cell, cell, dest)
+    return dom.step(s, "pickup", np.random.default_rng(0)).next_state
+
+
+def _dest(s: State, p: str = "p1") -> str:
+    (d,) = [a.args[1] for a in s.atoms_with("dest") if a.args[0] == p]
+    return d
+
+
+def test_default_domain_declares_no_fickle_predicate_and_draws_nothing() -> None:
+    dom, s0 = reset()
+    assert "dest-fixed" not in dom.predicates and not dom.fickle
+    s = _boarded(dom, s0, "l_0_0", "l_7_0")
+    rng = np.random.default_rng(3)
+    before = rng.bit_generator.state
+    t = dom.step(s, "east", rng)
+    assert rng.bit_generator.state == before
+    assert not t.next_state.atoms_with("dest-fixed")
+
+
+def test_fickle_domain_declares_the_predicate_on_the_instance_only() -> None:
+    dom, _ = reset(fickle_prob=0.3)
+    assert dom.predicates["dest-fixed"] == ("passenger",)
+    assert "dest-fixed" not in TaxiDomain.predicates
+
+
+def test_first_move_away_fixes_the_destination_and_may_change_it() -> None:
+    dom, s0 = reset(fickle_prob=1.0)
+    s = _boarded(dom, s0, "l_0_0", "l_7_0")
+    assert not s.holds(A("dest-fixed(p1)"))
+    t = dom.step(s, "east", np.random.default_rng(0))
+    assert t.next_state.holds(A("dest-fixed(p1)"))
+    depots = {f"l_{r}_{c}" for r, c in dom.grid.depots.values()}
+    assert _dest(t.next_state) in depots - {"l_7_0"}  # always a different depot
+    assert t.reward == pytest.approx(-0.1)  # changing its mind costs nothing extra
+
+
+def test_blocked_move_on_the_pickup_cell_is_not_moving_away() -> None:
+    dom, s0 = reset(fickle_prob=1.0)
+    s = _boarded(dom, s0, "l_0_0", "l_7_0")  # l_0_0: walls north and west
+    t = dom.step(s, "north", np.random.default_rng(0))
+    assert t.next_state == s
+
+
+def test_passenger_changes_its_mind_at_most_once() -> None:
+    dom, s0 = reset(fickle_prob=1.0)
+    s = dom.step(_boarded(dom, s0, "l_0_0", "l_7_0"), "east", np.random.default_rng(0))
+    changed = s.next_state
+    rng = np.random.default_rng(1)
+    for action in ("west", "east", "west", "south"):  # back over the pickup cell and on
+        changed = dom.step(changed, action, rng).next_state
+        assert _dest(changed) == _dest(s.next_state)
+
+
+def test_change_of_mind_frequency_follows_fickle_prob() -> None:
+    dom, s0 = reset(fickle_prob=0.3)
+    s = _boarded(dom, s0, "l_0_0", "l_7_0")
+    rng = np.random.default_rng(0)
+    n = 20000
+    dests = [_dest(dom.step(s, "east", rng).next_state) for _ in range(n)]
+    assert dests.count("l_7_0") / n == pytest.approx(0.7, abs=0.015)
+    others = sorted({d for d in dests if d != "l_7_0"})
+    assert len(others) == 3
+    for d in others:  # uniform over the three other depots
+        assert dests.count(d) / n == pytest.approx(0.1, abs=0.01)
+
+
+def test_moves_without_a_rider_never_fix_anything() -> None:
+    dom, s0 = reset(fickle_prob=1.0)
+    s = place(dom, s0, "l_0_0", "l_7_0", "l_0_7")
+    t = dom.step(s, "east", np.random.default_rng(0))
+    assert not t.next_state.atoms_with("dest-fixed")
+    assert _dest(t.next_state) == "l_0_7"
+
+
+def test_fickle_taxi_rollout_delivers_and_keeps_invariants() -> None:
+    # Dietterich's Fickle Taxi: slips and changes of mind together.
+    dom = TaxiDomain(TaxiConfig(num_passengers=3, slip_prob=0.2, fickle_prob=0.3))
+    rng = np.random.default_rng(11)
+    s = dom.reset(rng)
+    for _ in range(3000):
+        t = dom.step(s, dom.actions[int(rng.integers(dom.n_actions))], rng)
+        s = t.next_state
+        assert {a.pred for a in s.atoms} <= set(dom.predicates)
+        for p in s.objects_of_type("passenger"):
+            assert len([a for a in s.atoms_with("dest") if a.args[0] == p]) == 1
+            if s.holds(A(f"delivered({p})")):
+                assert s.holds(A(f"dest-fixed({p})"))
+        if t.done:
+            s = dom.reset(rng)
+
+
+def test_fickle_prob_from_config_kwargs_and_validated() -> None:
+    assert make_domain("taxi", fickle_prob=0.3).cfg.fickle_prob == pytest.approx(0.3)
+    with pytest.raises(ValueError):
+        TaxiConfig(fickle_prob=1.5)
+    with pytest.raises(ValueError):
+        TaxiConfig(fickle_prob=-0.1)
