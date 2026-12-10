@@ -345,7 +345,8 @@ def retrain_top_two(
             view = view_of(table, arrays, arrays["scope"], list(table.columns))
             views[op].append(view)
             ledgers[op].append(
-                model_test(view, model[op], op, full_state=True, limit=settings.joint_search)
+                model_test(view, model[op], op, full_state=settings.full_state,
+                           limit=settings.joint_search)
             )
         runs.append(
             {"place_on_shared_log": place, "candidate": index, **reached(evaluations),
@@ -744,6 +745,9 @@ def main(argv: list[str] | None = None) -> int:
                         help="sweeps of the offline warm start (default 10)")
     parser.add_argument("--final-schedule", choices=FINAL_SCHEDULES, default="fitted",
                         help="schedule of the reported final training (default: fitted)")
+    parser.add_argument("--full-state", choices=("on", "off"), default=None,
+                        help="the pair-level rule over the full ground state (default on); "
+                             "off: the earlier rule, rows compared in scope only")
     parser.add_argument("--starts", default=None,
                         help="folder of the stored LLM generations (default: --out)")
     args = parser.parse_args(argv)
@@ -771,7 +775,9 @@ def main(argv: list[str] | None = None) -> int:
                                ("round_schedule", args.round_schedule),
                                ("warm_start", args.warm_start),
                                ("warm_sweeps", args.warm_sweeps),
-                               ("tie_break", args.tie_break)) if v is not None},
+                               ("tie_break", args.tie_break),
+                               ("full_state", None if args.full_state is None
+                                else args.full_state == "on")) if v is not None},
             args.total_steps,
         )
         note(f"wrote {path}")
