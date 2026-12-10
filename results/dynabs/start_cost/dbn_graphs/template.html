@@ -35,16 +35,25 @@
   .changes { font: 11px/1.45 ui-monospace, Menlo, monospace; max-width: 430px; white-space: pre-wrap; }
   .changes .k { font-family: system-ui, sans-serif; font-weight: 600; }
   svg text { font: 11px ui-monospace, Menlo, monospace; }
+  .stats { font-size: 12px; font-variant-numeric: tabular-nums; margin: 2px 0 6px; }
+  .stats b { font-weight: 600; } .stats .mute { color: var(--mute); }
+  .pair { display: flex; gap: 14px; overflow-x: auto; align-items: flex-start; }
+  .card.A { border-color: #c2410c; border-width: 2px; } .card.B { border-color: #2166ac; border-width: 2px; }
 </style>
 </head>
 <body>
 <header>
   <span><label>Experiment (N)</label> <select id="exp"></select></span>
+  <span class="fsn"><label>N</label> <select id="n"></select></span>
+  <span class="fsn"><label>full_state</label> <select id="fs"></select></span>
   <span><label>Setting</label> <select id="setting"></select></span>
   <span><label>Start</label> <select id="cond"></select></span>
   <span><label>Seed</label> <select id="seed"></select></span>
   <button id="prev" title="previous run (←)">◀</button><button id="next" title="next run (→)">▶</button>
   <span id="pos" style="color:var(--mute)"></span>
+  <label><input type="checkbox" id="sbs"> side by side with</label>
+  <span class="sbs"><label style="color:#2166ac">B:</label> <select id="b-exp"></select> <select id="b-n"></select> <select id="b-fs"></select> <select id="b-cond"></select>
+    <span style="color:var(--mute)">(same setting and seed)</span></span>
   <div class="legend" id="legend"></div>
 </header>
 <main id="main"></main>
@@ -71,22 +80,45 @@ const exps = Object.keys(DATA.exps);
 fill(sel("exp"), exps, x => DATA.exps[x]);
 const ORDER = ["1g","1g+action","1d","1b","1c","1p"];
 const val = id => sel(id).value;
-function inExp() { return runs.filter(r => r.exp === val("exp")); }
+const FSN = () => val("exp") === "fsn";
+function inExp() { return runs.filter(r => r.exp === val("exp") && (!FSN() || (String(r.n) === val("n") && r.fs === val("fs")))); }
 function refill() {
+  document.querySelectorAll(".fsn").forEach(e => e.style.display = FSN() ? "" : "none");
+  if (FSN()) { const all = runs.filter(r => r.exp === "fsn");
+    fill(sel("n"), uniq(all.map(r => r.n)).sort((a, b) => a - b), x => Number(x).toLocaleString());
+    fill(sel("fs"), ["on", "off"]); }
   fill(sel("setting"), uniq(inExp().map(r => r.setting)), x => DATA.labels[x] || x);
   const cs = uniq(inExp().filter(r => r.setting === val("setting")).map(r => r.cond));
   fill(sel("cond"), ORDER.filter(c => cs.includes(c)), x => DATA.names[x] || x);
   fill(sel("seed"), seeds());
 }
-function seeds() { return runs.filter(r => r.exp === val("exp") && r.setting === val("setting") &&
-  r.cond === val("cond")).map(r => r.seed); }
+function seeds() { return inExp().filter(r => r.setting === val("setting") && r.cond === val("cond")).map(r => r.seed); }
 refill();
 function current() { return runs.findIndex(r => r.exp === val("exp") && r.setting === val("setting") &&
-  r.cond === val("cond") && String(r.seed) === val("seed")); }
+  r.cond === val("cond") && String(r.seed) === val("seed") && (!FSN() || (String(r.n) === val("n") && r.fs === val("fs")))); }
 function go(i) { const r = runs[(i + runs.length) % runs.length];
-  sel("exp").value = r.exp; refill(); sel("setting").value = r.setting; refill();
+  sel("exp").value = r.exp; refill(); if (r.exp === "fsn") { sel("n").value = r.n; sel("fs").value = r.fs; refill(); }
+  sel("setting").value = r.setting; refill();
   sel("cond").value = r.cond; refill(); sel("seed").value = r.seed; render(); }
-sel("exp").onchange = sel("setting").onchange = sel("cond").onchange = () => { refill(); render(); };
+sel("exp").onchange = sel("setting").onchange = sel("cond").onchange = sel("n").onchange = sel("fs").onchange = () => { refill(); render(); };
+// Run B (side by side): same setting and seed, its own experiment, N, mode and start.
+function bRuns() { const a = runs[current()]; if (!a) return [];
+  return runs.filter(r => r.setting === a.setting && r.seed === a.seed); }
+function refillB() { const pool = bRuns(), e = sel("b-exp");
+  fill(e, uniq(pool.map(r => r.exp)), x => DATA.exps[x]);
+  const inE = pool.filter(r => r.exp === e.value), f = e.value === "fsn";
+  sel("b-n").style.display = sel("b-fs").style.display = f ? "" : "none";
+  if (f) { fill(sel("b-n"), uniq(inE.map(r => r.n)).sort((a, b) => a - b), x => "N=" + Number(x).toLocaleString()); fill(sel("b-fs"), uniq(inE.map(r => r.fs))); }
+  const inNF = inE.filter(r => !f || (String(r.n) === val("b-n") && r.fs === val("b-fs")));
+  fill(sel("b-cond"), ORDER.filter(c => inNF.some(r => r.cond === c)), x => DATA.names[x] || x); }
+function runB() { const f = val("b-exp") === "fsn";
+  return bRuns().find(r => r.exp === val("b-exp") && r.cond === val("b-cond") && (!f || (String(r.n) === val("b-n") && r.fs === val("b-fs")))); }
+for (const id of ["b-exp", "b-n", "b-fs", "b-cond"]) sel(id).onchange = () => { refillB(); render(); };
+sel("sbs").onchange = () => { sel("sbs").checked && (refillB(), defaultB()); render(); };
+// Default B: the other full_state mode of the same cell, else the first run offered.
+function defaultB() { const a = runs[current()]; if (!a) return;
+  if (a.exp === "fsn" || a.exp === "main") { sel("b-exp").value = "fsn"; refillB();
+    sel("b-n").value = a.n; refillB(); sel("b-fs").value = a.fs === "off" ? "on" : "off"; refillB(); sel("b-cond").value = a.cond; } }
 sel("seed").onchange = render;
 sel("prev").onclick = () => go(current() - 1); sel("next").onclick = () => go(current() + 1);
 document.addEventListener("keydown", e => { if (e.target.tagName === "SELECT") return;
@@ -193,15 +225,45 @@ function conflictTable(r, op) {
     <tr><th></th>${head.map(x => `<th>${x}</th>`).join("")}</tr>${rowsHtml.join("")}</table>`;
 }
 
+function statsLine(r, op) { const x = (r.final_stats || {})[op];
+  if (!x) return '<div class="stats mute">final φ statistics: not computed for this run</div>';
+  return `<div class="stats">final φ = {${x.phi.map(esc).join(", ")}} · <b>${x.groups.toLocaleString()}</b> groups (φ(s), action) ·
+    <b>${x.rows_per_group.toFixed(1)}</b> rows per group · conflicts left: <b>${x.any}</b> group${x.any === 1 ? "" : "s"}
+    <span class="mute">(reward ${x.reward} · ending ${x.ending} · φ(s') ${x.next}; ${(100 * x.rows_in_conflict).toFixed(0)}% of ${x.rows.toLocaleString()} final-training rows in a conflicting group)</span></div>`; }
+const tag = r => `${DATA.names[r.cond] || r.cond} · ${r.exp === "fsn" ? `N=${r.n.toLocaleString()} · full_state ${r.fs}` : esc(DATA.exps[r.exp])}`;
+function finalWithOnly(st, other, cls, col) {
+  // The final DBN; edges absent from the other run's final DBN drawn in this run's colour.
+  const f = st[st.length - 1], o = other[other.length - 1].parents, only = [];
+  for (const [c, ps] of Object.entries(f.parents)) for (const p of ps) if (!(o[c] || []).includes(p)) only.push([c, p]);
+  const fake = { ...f, label: f.label, diff: { added: [], entered: [], sw_in: [], removed: [], left: [], sw_out: [], oos_new: [], oos_gone: [] } };
+  let html = card(fake, rowsOf([...st, ...other]), null);
+  const key2 = new Set(only.map(([c, p]) => key(c, p)));
+  html = html.replace(/<line ([^>]*)><title>([^<]*) → ([^<]*)'<\/title><\/line>/g, (m, a, p, c) =>
+    key2.has(key(c.replace(/&lt;/g, "<").replace(/&amp;/g, "&"), p.replace(/&lt;/g, "<").replace(/&amp;/g, "&"))) ? m.replace(/stroke="[^"]*"/, `stroke="${col}"`).replace(/stroke-width="[^"]*"/, 'stroke-width="3"') : m);
+  return html.replace('class="card final"', `class="card final ${cls}"`) +
+    `<div class="changes" style="max-width:430px"><span class="k" style="color:${col}">only in this run (${only.length})</span>\n${only.map(([c, p]) => `  ${esc(p)} → ${esc(c)}`).join("\n")}</div>`; }
+function renderPair(a, b) {
+  let h = `<div class="meta"><b>${DATA.labels[a.setting] || a.setting} · seed ${a.seed}</b> — side by side.
+    <span style="color:#c2410c">A: ${tag(a)} (${a.rounds} round${a.rounds > 1 ? "s" : ""})</span> ·
+    <span style="color:#2166ac">B: ${tag(b)} (${b.rounds} round${b.rounds > 1 ? "s" : ""})</span><br>
+    Final DBNs; an edge drawn thick in a run's colour is absent from the other run's final DBN. ${esc(a.file)} · ${esc(b.file)}</div>`;
+  for (const op of Object.keys(a.ops)) { if (!b.ops[op]) continue;
+    h += `<h2>${esc(op)}</h2><div class="pair"><div><div class="stats" style="color:#c2410c">A</div>${statsLine(a, op)}${finalWithOnly(a.ops[op], b.ops[op], "A", "#c2410c")}</div>
+      <div><div class="stats" style="color:#2166ac">B</div>${statsLine(b, op)}${finalWithOnly(b.ops[op], a.ops[op], "B", "#2166ac")}</div></div>`; }
+  sel("main").innerHTML = h; }
 function render() {
+  document.querySelectorAll(".sbs").forEach(e => e.style.display = sel("sbs").checked ? "" : "none");
   const i = current();
   if (i < 0) { sel("pos").textContent = ""; sel("main").innerHTML =
     '<p class="meta">No runs of this start in this setting.</p>'; return; }
   const r = runs[i];
   history.replaceState(null, "", r.exp === "main"
     ? `#${r.setting.replace("_", "-")}-${r.cond.replace("+action", "a")}-${r.seed}`
+    : r.exp === "fsn" ? `#fsn-${r.n}-${r.fs}~${r.setting}~${r.cond}~${r.seed}`
     : `#${r.exp}~${r.setting}~${r.cond}~${r.seed}`);
   sel("pos").textContent = `run ${i + 1} / ${runs.length}`;
+  if (sel("sbs").checked) { const fresh = !sel("b-exp").options.length; refillB(); if (fresh) defaultB();
+    const b = runB(); if (b) { renderPair(r, b); return; } }
   const k = r.counts, net = k.switch_in - k.switch_out;
   let h = `<div class="meta"><b>${DATA.labels[r.setting] || r.setting} · ${DATA.names[r.cond] || r.cond} · seed ${r.seed}</b>
     · N = ${r.n.toLocaleString()} steps per round · ${r.rounds} round${r.rounds > 1 ? "s" : ""}
@@ -211,15 +273,16 @@ function render() {
     ${k.start + k.added + k.entered - k.removed - k.left + net === k.end ? "✓" : "✗ MISMATCH"}</div>`;
   for (const [op, st] of Object.entries(r.ops)) {
     const rows = rowsOf(st);
-    h += `<h2>${esc(op)}</h2>${conflictTable(r, op)}<div class="strip">` + st.map((s, j) => card(s, rows, j > 0 ? st[j-1] : null)).join("") + "</div>";
+    h += `<h2>${esc(op)}</h2>${statsLine(r, op)}${conflictTable(r, op)}<div class="strip">` + st.map((s, j) => card(s, rows, j > 0 ? st[j-1] : null)).join("") + "</div>";
   }
   sel("main").innerHTML = h;
 }
 // Run links: Table 2 runs #<setting>-<start>-<seed> (e.g. #boxworld-1d-3000, #taxi-p1-1g-3000);
 // other experiments #<experiment>~<setting>~<start>~<seed> (e.g. #sweep-2000~taxi_p3~1g~3000).
 function fromHash() { const h = decodeURIComponent(location.hash.slice(1));
-  if (h.includes("~")) { const [e, st, cd, sd] = h.split("~");
-    const j = runs.findIndex(r => r.exp === e && r.setting === st && r.cond === cd && String(r.seed) === sd);
+  if (h.includes("~")) { const [e, st, cd, sd] = h.split("~"), fm = e.match(/^fsn-(\d+)-(on|off)$/);
+    const j = runs.findIndex(r => (fm ? r.exp === "fsn" && String(r.n) === fm[1] && r.fs === fm[2] : r.exp === e) &&
+      r.setting === st && r.cond === cd && String(r.seed) === sd);
     if (j >= 0) go(j); else render(); return; }
   const parts = h.split("-");
   const sd = parts.pop(), cd = (parts.pop() || "").replace(/^1ga$/, "1g+action"), st = parts.join("_");

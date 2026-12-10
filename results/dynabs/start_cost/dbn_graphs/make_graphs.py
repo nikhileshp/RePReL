@@ -172,6 +172,34 @@ def main() -> int:
             s = "office_random" if random else (f"taxi_p{r['passengers']}" if r["domain"] == "taxi"
                                                 else r["domain"])
             runs.append(run_entry(f, "fullstate-off", s, r["condition"]))
+    # The full_state on/off comparison at N = 10K-100K (scripts/dynabs_fullstate_n.py); the
+    # 100K "on" cells are the stored Table 2 runs, listed again here under their N and mode.
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from dynabs_fullstate_n import NS, SETTINGS, STARTS, file_name, folder
+
+    exps["fsn"] = "full_state on vs off, N = 10K-100K (Table 2 protocol)"
+    for mode in ("on", "off"):
+        for n in NS:
+            for s in SETTINGS:
+                for c in STARTS:
+                    for seed in range(3000, 3010):
+                        f = ROOT / folder(mode, n, s, c) / "runs" / file_name(s, c, seed)
+                        if f.exists():
+                            runs.append({**run_entry(str(f), "fsn", s, c), "fs": mode})
+    # Final abstraction per run and operator (scripts/dynabs_fullstate_n_final.py): phi,
+    # groups, rows per group and conflicts left on the run's own final-training rows.
+    stats = ROOT / "results/dynabs/fullstate_n/analysis/final_phi.json"
+    if stats.exists():
+        by_file: dict[tuple[str, str], dict[str, Any]] = {}
+        for e in json.load(open(stats)):
+            by_file[(str(Path(e["file"])), e["operator"])] = e
+        for r in runs:
+            for op in r["ops"]:
+                e = by_file.get((r["file"], op))
+                if e:
+                    r.setdefault("final_stats", {})[op] = {
+                        k: e[k] for k in ("phi", "rows", "groups", "rows_per_group", "reward",
+                                          "ending", "next", "any", "rows_in_conflict")}
     labels = {**ec.LABELS, "office_random": "Office, random items", "grabber": "Grabber"}
     names = {**ec.NAMES, "1c": "LLM tie-break (1c)"}
     html = (HERE / "template.html").read_text()
