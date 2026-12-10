@@ -111,3 +111,43 @@ def test_description_names_every_object_once() -> None:
     text = TaxiAdapter(dom).describe(dom.reset(np.random.default_rng(0)))
     # the taxi once, each passenger with its condition, and none of the many wall facts
     assert text.count("taxi at") == 1 and "p1 waiting at" in text and "wall" not in text
+
+
+# ------------------------------------------------------------------ fickle passengers
+def test_fickle_states_of_random_play_are_valid_and_listed() -> None:
+    """With slips and fickle passengers, ``is_valid`` and ``enumerate_states`` still agree
+    with the simulator, ``dest-fixed`` atoms included."""
+    dom = TaxiDomain(num_passengers=2, layout="five", slip_prob=0.2, fickle_prob=0.5)
+    adapter = TaxiAdapter(dom)
+    listed = list(adapter.enumerate_states())
+    assert len(listed) == len(set(listed)) and all(adapter.is_valid(s) for s in listed)
+    played = set(walk(dom, resets=200, steps=60))
+    assert any(s.atoms_with("dest-fixed") for s in played)
+    assert played <= set(listed)
+
+
+def test_dest_fixed_rules() -> None:
+    dom = TaxiDomain(num_passengers=1, layout="five", fickle_prob=0.3)
+    adapter = TaxiAdapter(dom)
+    s0 = dom.reset(np.random.default_rng(0))
+    walls = {a for a in s0.atoms if a.pred == "wall"}
+    r, g = adapter.depots[0], adapter.depots[1]
+    off_depot = next(c for c in adapter.cells if c not in adapter.depots)
+
+    def state(*texts: str) -> State:
+        return State(frozenset(walls | {Atom.parse(t) for t in texts}), s0.objects)
+
+    riding = (f"dest(p1,{g})", "in(p1,taxi)")
+    assert adapter.is_valid(state(f"at(taxi,{r})", *riding))  # just boarded at r
+    assert not adapter.is_valid(state(f"at(taxi,{off_depot})", *riding))  # left, not fixed
+    assert not adapter.is_valid(state(f"at(taxi,{g})", *riding))  # unfixed at its destination
+    assert adapter.is_valid(state(f"at(taxi,{off_depot})", *riding, "dest-fixed(p1)"))
+    waiting = (f"at(taxi,{off_depot})", f"at(p1,{r})", f"dest(p1,{g})")
+    assert adapter.is_valid(state(*waiting))
+    assert not adapter.is_valid(state(*waiting, "dest-fixed(p1)"))  # fixed before pickup
+    done = (f"at(taxi,{g})", f"at(p1,{g})", f"dest(p1,{g})", "delivered(p1)")
+    assert not adapter.is_valid(state(*done))  # delivered without the move away
+    assert adapter.is_valid(state(*done, "dest-fixed(p1)"))
+    # without fickle_prob the atom is never legal
+    plain = TaxiAdapter(TaxiDomain(num_passengers=1, layout="five"))
+    assert not plain.is_valid(state(*done, "dest-fixed(p1)"))
