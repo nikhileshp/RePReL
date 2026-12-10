@@ -1,0 +1,151 @@
+"""Data of the curves explorer: every stored loop run's success curve, and the baselines.
+
+Run from the repository root: ``uv run python results/dynabs/curves_explorer/make_data.py``.
+Reads stored records only (``results/dynabs/**/runs/*.json`` and
+``results/dynabs/exp1/matched_budget``). Writes ``site/data.json`` next to this file; the
+page ``site/index.html`` is a copy of ``template.html`` and does the averaging in the
+browser, with the rule of ``scripts/dynabs_paper_curves.py`` (mean and standard error on a
+grid; a run counts once it has its first evaluation and keeps its last value; a point is
+drawn where at least half of the runs have one; each line ends at the median of its runs'
+last points).
+
+Per loop run: the evaluations of every round in order, each round after the steps and
+trajectories of the rounds before it, and the evaluations of each stored final training
+(``domain`` schedule and ``fitted`` schedule) after the last round.
+"""
+
+from __future__ import annotations
+
+import glob
+import json
+import re
+import shutil
+from pathlib import Path
+from typing import Any
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+DYNABS = ROOT / "results/dynabs"
+MATCHED = DYNABS / "exp1/matched_budget"
+
+# Folder (relative to results/dynabs) -> label; folders not listed keep their path.
+EXPERIMENTS = {
+    "exp1/warm_c": "Table 2 protocol (offline warm start)",
+    "pddl_start": "PDDL start (Table 2 protocol)",
+    "empty_action": "Empty start + action edges (Table 2 protocol)",
+    "office_random": "Office, random items (Table 2 protocol)",
+    "exp1": "Exp 1 main runs (fresh learner)",
+    "exp1/llm/llama3.3-70b": "Exp 1 LLM runs (fresh learner)",
+    "exp1/office": "Exp 1 Office (fresh learner)",
+    "exp1/boxworld/coarsest": "Exp 1 Box World, coarsest tie rule (fresh learner)",
+    "exp1/boxworld/coarsest_1d": "Exp 1 Box World, coarsest, ours (fresh learner)",
+}
+SETTING_LABELS = {"taxi_p1": "Taxi, 1 passenger", "taxi_p2": "Taxi, 2 passengers",
+                  "taxi_p3": "Taxi, 3 passengers", "office": "Office World",
+                  "office_random": "Office World, random items", "boxworld": "Box World (6x6)",
+                  "grabber": "Grabber", "switches": "Switches"}  # fmt: skip
+CONDITIONS = {"1d": "Ours / LARGO (1d)", "1b": "Add-only (1b)", "1g": "Empty start (1g)",
+              "1g+action": "Empty + action edges", "1p": "PDDL start (1p)",
+              "1c": "LLM tie-break (1c)", "1a": "File DBN (1a)",
+              "1e": "File DBN minus one edge (1e)",
+              "1g+static": "Empty + static (1g+static)"}  # fmt: skip
+BASELINES = {"none": "No abstraction (full state)", "dfoci": "D-FOCI (expert)",
+             "llm": "LLM only (round 0 of ours)"}  # fmt: skip
+
+
+def points(evaluations: list[dict[str, Any]], steps: float, episodes: float) -> list[list[float]]:
+    """[steps, trajectories, success] of each evaluation, after the given offsets."""
+    return [[steps + e["steps"], episodes + e["episodes"], e["success"]] for e in evaluations]
+
+
+def setting_of(record: dict[str, Any], folder: str) -> str:
+    """Domain plus passengers; Office with random items is its own setting."""
+    name = record["domain"] + (f"_p{record['passengers']}" if record.get("passengers") else "")
+    if name == "office" and (record.get("domain_config") or {}).get("random_items"):
+        return "office_random"
+    return name
+
+
+def model_of(record: dict[str, Any], folder: str) -> str:
+    """The language model behind the run's start ("none" for starts without one)."""
+    if record["condition"] in ("1g", "1g+action", "1g+static", "1p"):
+        return "none"
+    source = record.get("starts_dir") or ""
+    if "/llm/" in f"/{folder}/":
+        source = folder
+    name = source.rstrip("/").split("/")[-1] if source else "file"
+    return name.replace("-rewardparent", " (reward-parent prompt)")
+
+
+def loop_run(path: str) -> dict[str, Any] | None:
+    """One loop run's metadata and curves; None for a record without rounds."""
+    record = json.loads(Path(path).read_text())
+    if "rounds" not in record:
+        return None
+    folder = str(Path(path).parent.parent.relative_to(DYNABS))
+    # One experiment per family of N folders (``.../steps_<N>``); N is its own field.
+    folder = re.sub(r"/steps_\d+$", "", folder)
+    settings = record.get("settings", {})
+    rounds: list[list[float]] = []
+    steps = episodes = 0.0
+    for rnd in record["rounds"]:
+        rounds += points(rnd["evaluations"], steps, episodes)
+        steps += rnd["evaluations"][-1]["steps"]
+        episodes += rnd["evaluations"][-1]["episodes"]
+    finals: dict[str, list[list[float]]] = {}
+    for key in ("final_training_domain_schedule", "final_training"):
+        final = record.get(key) or {}
+        if isinstance(final.get("evaluations"), list):
+            finals.setdefault(final.get("schedule", "domain"), points(final["evaluations"],
+                                                                      steps, episodes))
+    return {
+        "exp": folder, "setting": setting_of(record, folder), "cond": record["condition"],
+        "n": settings.get("steps_per_round"), "model": model_of(record, folder),
+        "warm": settings.get("warm_start", "none"), "seed": record["seed"],
+        "rounds_n": len(record["rounds"]), "rounds": rounds, "finals": finals,
+    }  # fmt: skip
+
+
+def baseline(path: Path) -> dict[str, Any]:
+    """One matched-budget reference run (full state, D-FOCI or LLM only)."""
+    record = json.loads(path.read_text())
+    kind, rest = path.stem.split("_", 1)
+    setting, seed = rest.rsplit("_", 1)
+    return {"kind": kind, "setting": setting, "seed": int(seed),
+            "curve": points(record["evaluations"], 0.0, 0.0)}  # fmt: skip
+
+
+FOLLOWUPS = {"patience3": "fresh learner, patience 3",
+             "1c": "LLM tie-break, patience 1", "rewardparent": "reward-parent prompt",
+             "round0_largest": "round 0: largest kept set"}  # fmt: skip
+
+
+def folder_label(folder: str) -> str:
+    """A readable name for the sweep and follow-up folders; others keep their path."""
+    if folder == "exp1/sweep":
+        return "N sweep (fresh learner, stop at first quiet round)"
+    for sub, what in FOLLOWUPS.items():
+        if folder == f"exp1/followups/{sub}":
+            return f"Follow-up: {what}"
+    return folder
+
+
+def main() -> int:
+    runs = []
+    for path in sorted(glob.glob(str(DYNABS / "**/runs/*.json"), recursive=True)):
+        found = loop_run(path)
+        if found is not None:
+            runs.append(found)
+    baselines = [baseline(p) for p in sorted(MATCHED.glob("*.json"))]
+    exps = {r["exp"]: EXPERIMENTS.get(r["exp"]) or folder_label(r["exp"]) for r in runs}
+    data = {"runs": runs, "baselines": baselines, "exps": exps, "settings": SETTING_LABELS,
+            "conds": CONDITIONS, "baseline_names": BASELINES}  # fmt: skip
+    (HERE / "site").mkdir(exist_ok=True)
+    (HERE / "site/data.json").write_text(json.dumps(data, separators=(",", ":")))
+    shutil.copy(HERE / "template.html", HERE / "site/index.html")
+    print(f"{len(runs)} loop runs, {len(baselines)} baseline runs -> {HERE / 'site'}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
