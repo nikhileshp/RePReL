@@ -174,7 +174,7 @@ def score(data: list[dict]) -> list[str]:
             continue
         hf = [d["steps_09"] for d in f if d["steps_09"] is not None]
         ho = [d["steps_09"] for d in o if d["steps_09"] is not None]
-        win = len(hf) > len(ho) or (len(hf) == len(ho) and hf and statistics.median(hf) < statistics.median(ho))
+        win = bool(len(hf) > len(ho) or (len(hf) == len(ho) and hf and statistics.median(hf) < statistics.median(ho)))
         ok_n += win
         parts.append(f"{n // 1000}K: RePReL {len(hf)}/10, full state {len(ho)}/10 {'(held)' if win else '(failed)'}")
     lines.append(f"3. **{'Held' if ok_n == len(parts) else 'Failed'}** at {ok_n}/{len(parts)} N. " + "; ".join(parts) + ".")
