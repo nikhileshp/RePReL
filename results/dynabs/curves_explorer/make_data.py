@@ -23,6 +23,7 @@ import glob
 import json
 import re
 import shutil
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +44,8 @@ EXPERIMENTS = {
     "exp1/office": "Exp 1 Office (fresh learner)",
     "exp1/boxworld/coarsest": "Exp 1 Box World, coarsest tie rule (fresh learner)",
     "exp1/boxworld/coarsest_1d": "Exp 1 Box World, coarsest, ours (fresh learner)",
+    "fullstate_n/on": "full_state on, N = 10K-50K (Table 2 protocol; 100K: the stored runs)",
+    "fullstate_n/off": "full_state off, N = 10K-100K (Table 2 protocol)",
 }
 SETTING_LABELS = {"taxi_p1": "Taxi, 1 passenger", "taxi_p2": "Taxi, 2 passengers",
                   "taxi_p3": "Taxi, 3 passengers", "office": "Office World",
@@ -91,7 +94,7 @@ def loop_run(path: str) -> dict[str, Any] | None:
         return None
     folder = str(Path(path).parent.parent.relative_to(DYNABS))
     # One experiment per family of N folders (``.../steps_<N>``); N is its own field.
-    folder = re.sub(r"/steps_\d+$", "", folder)
+    folder = re.sub(r"/steps_\d+(_random_office)?$", "", folder)
     settings = record.get("settings", {})
     rounds: list[list[float]] = []
     steps = episodes = 0.0
@@ -137,11 +140,44 @@ def folder_label(folder: str) -> str:
     return folder
 
 
+def fullstate_n() -> list[dict[str, Any]]:
+    """The full_state on/off comparison (``scripts/dynabs_fullstate_n.py``): one entry per
+    (mode, N, setting, start, seed), the 100K ``on`` cells from the stored Table 2 runs.
+
+    ``pts``: [environment steps, success] of every round's evaluations and then the final
+    training's (``final_training``, the domain schedule), chained; ``bounds``: the steps at the
+    end of each round; ``final``: the final training's last success."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from dynabs_fullstate_n import NS, SETTINGS, STARTS, file_name, folder
+
+    out = []
+    for mode in ("on", "off"):
+        for n in NS:
+            for setting in SETTINGS:
+                for start in STARTS:
+                    for seed in range(3000, 3010):
+                        name = file_name(setting, start, seed)
+                        path = ROOT / folder(mode, n, setting, start) / "runs" / name
+                        if not path.exists():
+                            continue
+                        record = json.loads(path.read_text())
+                        pts, bounds, steps = [], [], 0.0
+                        for rnd in record["rounds"]:
+                            pts += [[steps + e["steps"], e["success"]] for e in rnd["evaluations"]]
+                            steps += rnd["evaluations"][-1]["steps"]
+                            bounds.append(steps)
+                        final = record["final_training"]["evaluations"]
+                        pts += [[steps + e["steps"], e["success"]] for e in final]
+                        out.append({"mode": mode, "n": n, "setting": setting, "start": start,
+                                    "seed": seed, "pts": pts, "bounds": bounds,
+                                    "final": final[-1]["success"],
+                                    "file": str(path.relative_to(ROOT))})  # fmt: skip
+    return out
+
+
 def main() -> int:
     runs = []
     for path in sorted(glob.glob(str(DYNABS / "**/runs/*.json"), recursive=True)):
-        if "/fullstate_n/" in path:  # batch still running; added once it is complete
-            continue
         found = loop_run(path)
         if found is not None:
             runs.append(found)
@@ -149,7 +185,7 @@ def main() -> int:
     baselines += [baseline(p, "_nr") for p in sorted(MATCHED.glob("*.json"))]
     exps = {r["exp"]: EXPERIMENTS.get(r["exp"]) or folder_label(r["exp"]) for r in runs}
     data = {"runs": runs, "baselines": baselines, "exps": exps, "settings": SETTING_LABELS,
-            "conds": CONDITIONS, "baseline_names": BASELINES}  # fmt: skip
+            "conds": CONDITIONS, "baseline_names": BASELINES, "fsn": fullstate_n()}  # fmt: skip
     (HERE / "site").mkdir(exist_ok=True)
     (HERE / "site/data.json").write_text(json.dumps(data, separators=(",", ":")))
     shutil.copy(HERE / "template.html", HERE / "site/index.html")

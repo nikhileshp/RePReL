@@ -48,11 +48,20 @@
   th { color: var(--mute); font-weight: 500; } td.n { text-align: right; } th.n { text-align: right; }
   .note { color: var(--mute); font-size: 12px; margin-top: 8px; }
   .empty { color: var(--mute); padding: 40px 0; text-align: center; }
+  .chk { display: inline-flex; gap: 4px; align-items: center; margin-right: 10px; }
+  .panels { display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: 12px; }
+  .pn h3 { font-size: 12px; margin: 0 0 2px; color: var(--mute); font-weight: 500; }
+  .pn { position: relative; }
+  .key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--mute); margin: 4px 0 10px; }
+  .key span { display: inline-flex; gap: 6px; align-items: center; }
 </style>
 </head>
 <body data-palette="#257de0,#f47230,#00b894,#f2a600,#ee7fac,#008a17,#6a4ce2,#ec4647">
 <main>
   <h1>Success curves explorer</h1>
+  <div class="bar seg" id="tabs"><button data-v="explore" aria-pressed="true">All runs</button><button data-v="compare" aria-pressed="false">full_state on vs off, by N</button></div>
+  <div id="view-compare" hidden></div>
+  <div id="view-explore">
   <p class="lede">Mean success over seeds (band: ± standard error) of every stored loop run, chained round
     after round and then the final training, as in the paper's curves. Pick a setting, add lines, add baselines.</p>
   <div class="bar">
@@ -68,7 +77,7 @@
   <div class="cols">
     <div>
       <div class="panel">
-        <h2>Baselines (matched budget)</h2>
+        <h2>Baselines (replay control; optional: no replay)</h2>
         <div id="baselines"></div>
       </div>
       <div class="panel" style="margin-top:12px">
@@ -103,6 +112,7 @@
           the offline replay), so curves may drop where it starts (median marked ×).</p>
       </div>
     </div>
+  </div>
   </div>
 </main>
 <script>
@@ -306,9 +316,140 @@ function table(ser) {
         <td class="n">${q.l ? f2(last) : "—"}</td><td class="n">${q.l ? f2(fin) : "—"}</td>
         <td class="n">${q.sm ? f2(q.sm.m[q.sm.m.length - 1]) : "—"}</td><td class="n">${q.sm ? Math.round(q.sm.end).toLocaleString() : "—"}</td></tr>`; }).join("") + "</table>"; }
 
+const CMP = bootCompare(D);
+const tab = v => { $("view-explore").hidden = v !== "explore"; $("view-compare").hidden = v !== "compare";
+  $("tabs").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+  if (v === "compare") CMP.show(); else update(); };
+$("tabs").querySelectorAll("button").forEach(b => b.onclick = () => tab(b.dataset.v));
+if (location.hash.startsWith("#c:")) { CMP.load(location.hash.slice(3)); tab("compare"); return; }
 if (!(location.hash.length > 1 && load())) { S.setting = settings.includes("taxi_p3") ? "taxi_p3" : settings[0]; PRESETS[0][1](S.setting); }
 window.addEventListener("resize", () => draw(series()));
 update();
+}
+// ---- full_state on vs off, by N: one panel per N, same axes; colour = start, line = mode.
+function bootCompare(D) {
+const ORDER = ["1g+action", "1d", "1p"], NAME = { "1g+action": "Empty + action", "1d": "Ours (1d)", "1p": "PDDL (1p)" };
+const NS = [10000, 25000, 50000, 100000], MODES = ["on", "off"];
+const BSTY = { none: ["--mute", "1.5 3"], dfoci: ["--ink", "9 3 2 3"], llm: ["--faint", "2 2"] };
+const settings = Object.keys(D.settings).filter(s => D.fsn.some(r => r.setting === s));
+const C = { s: settings.includes("boxworld") ? "boxworld" : settings[0], st: ["1d"], n: NS.slice(), m: MODES.slice(), b: [], seeds: false, xmax: null };
+const V = $("view-compare");
+V.innerHTML = `<p class="lede">Each run's success against all environment steps: its rounds, then its final training (Table 2
+  protocol). Line: median over seeds; band: min–max; dot: first point where the median reaches 0.9; ticks under each curve:
+  round boundaries (median over the runs that reached them). The 100K "on" cells are the stored Table 2 runs.</p>
+  <div class="bar"><span><label>Setting</label><select id="c-s"></select></span>
+  <span id="c-st"><label>Start</label></span><span id="c-n"><label>N</label></span><span id="c-m"><label>full_state</label></span>
+  <span><label class="chk"><input type="checkbox" id="c-seeds">individual seeds</label></span>
+  <span><label>x max</label><input id="c-xmax" type="number" min="0" placeholder="auto" style="width:90px"></span></div>
+  <div class="bar" id="c-b"><label>Replay-control baselines</label></div>
+  <div class="key" id="c-key"></div><div class="panels" id="c-panels"></div>
+  <div class="panel" style="margin-top:12px"><h2>Table view: median [min–max] over seeds</h2><div id="c-table"></div>
+  <p class="note">Final success: the last evaluation of the final training (20 episodes, steps of 0.05); baselines: their last evaluation.
+  Steps to 0.9: environment steps to the first evaluation with success ≥ 0.9, over the runs that reached it (k/n), not cut at the axis.
+  Area: mean success over [0, B], B = the longest run of this setting and N (both modes, all starts), so every curve in a panel
+  shares B; success is held between evaluations, 0 before the first, the last value after the run ends; curves past B are cut.</p></div>`;
+const chk = (id, vals, cur, lab, key) => { $(id).insertAdjacentHTML("beforeend", vals.map(v =>
+  `<label class="chk"><input type="checkbox" data-v="${v}" ${cur.includes(v) ? "checked" : ""}>${esc(lab(v))}</label>`).join(""));
+  $(id).querySelectorAll("input").forEach(i => i.onchange = () => { const v = isNaN(+i.dataset.v) ? i.dataset.v : +i.dataset.v;
+    C[key] = i.checked ? [...C[key], v] : C[key].filter(x => x !== v); draw(); }); };
+$("c-s").innerHTML = settings.map(s => `<option value="${s}">${esc(D.settings[s])}</option>`).join("");
+chk("c-st", ORDER, C.st, v => NAME[v], "st"); chk("c-n", NS, C.n, v => fmtN(v), "n"); chk("c-m", MODES, C.m, v => v, "m");
+chk("c-b", Object.keys(BSTY), C.b, v => D.baseline_names[v], "b");
+$("c-s").onchange = () => { C.s = $("c-s").value; draw(); };
+$("c-seeds").onchange = () => { C.seeds = $("c-seeds").checked; draw(); };
+$("c-xmax").oninput = () => { C.xmax = +$("c-xmax").value || null; draw(); };
+const sync = () => { $("c-s").value = C.s; $("c-seeds").checked = C.seeds; $("c-xmax").value = C.xmax || "";
+  for (const [id, key] of [["c-st", "st"], ["c-n", "n"], ["c-m", "m"], ["c-b", "b"]])
+    $(id).querySelectorAll("input").forEach(i => { i.checked = C[key].map(String).includes(i.dataset.v); }); };
+
+// Value of a step curve at x: undefined before its first point, its last value after its end.
+const at = (pts, x) => { let lo = 0, hi = pts.length - 1, k = -1;
+  while (lo <= hi) { const mid = (lo + hi) >> 1; if (pts[mid][0] <= x) { k = mid; lo = mid + 1; } else hi = mid - 1; }
+  return k < 0 ? undefined : pts[k][1]; };
+function summary(curves) {
+  const end = median(curves.map(c => c[c.length - 1][0])), G = 300, o = { x: [], md: [], lo: [], hi: [], end };
+  for (let i = 0; i < G; i++) { const g = end * i / (G - 1), ys = curves.map(c => at(c, g)).filter(v => v !== undefined);
+    if (ys.length < Math.ceil(curves.length / 2)) continue;
+    o.x.push(g); o.md.push(median(ys)); o.lo.push(Math.min(...ys)); o.hi.push(Math.max(...ys)); }
+  o.reach = o.x.find((x, i) => o.md[i] >= 0.9); return o; }
+function area(pts, B) { let a = 0;
+  for (let i = 0; i < pts.length && pts[i][0] < B; i++) { const x1 = i + 1 < pts.length ? Math.min(pts[i + 1][0], B) : B; a += pts[i][1] * (x1 - pts[i][0]); }
+  return a / B; }
+const first9 = pts => { const p = pts.find(q => q[1] >= 0.9); return p ? p[0] : null; };
+const mmm = (a, f) => a.length ? `${f(median(a))} [${f(Math.min(...a))}–${f(Math.max(...a))}]` : "—";
+const f2 = v => v.toFixed(2), fk = v => Math.round(v / 1000).toLocaleString() + "K";
+const budget = n => Math.max(...D.fsn.filter(r => r.setting === C.s && r.n === n).map(r => r.pts[r.pts.length - 1][0]));
+
+function curvesOf(n) {
+  const out = [];
+  for (const st of ORDER) if (C.st.includes(st)) for (const m of MODES) if (C.m.includes(m)) {
+    const rs = D.fsn.filter(r => r.setting === C.s && r.n === n && r.start === st && r.mode === m);
+    if (!rs.length) continue;
+    const bounds = []; for (let k = 0; ; k++) { const v = rs.filter(r => r.bounds.length > k).map(r => r.bounds[k]);
+      if (v.length < Math.ceil(rs.length / 2)) break; bounds.push(median(v)); }
+    out.push({ name: `${NAME[st]} · ${m}`, col: pal()[ORDER.indexOf(st)], dash: m === "off" ? "6 4" : null, rs,
+      pts: rs.map(r => r.pts), sm: summary(rs.map(r => r.pts)), bounds, finals: rs.map(r => r.final) }); }
+  for (const b of C.b) { const bs = D.baselines.filter(x => x.kind === b && x.setting === C.s);
+    if (!bs.length) continue; const pts = bs.map(x => x.curve.map(p => [p[0], p[2]]));
+    out.push({ name: D.baseline_names[b], col: cssv(BSTY[b][0]), dash: BSTY[b][1], base: true, rs: bs, pts, sm: summary(pts),
+      bounds: [], finals: pts.map(p => p[p.length - 1][1]) }); }
+  return out; }
+
+function draw() {
+  sync(); history.replaceState(null, "", "#c:" + encodeURIComponent(JSON.stringify(C)));
+  const ns = NS.filter(n => C.n.includes(n)), per = ns.map(n => [n, curvesOf(n)]);
+  const loopEnds = per.flatMap(([, cs]) => cs.filter(c => !c.base).map(c => c.sm.end));
+  const xEnd = C.xmax || (loopEnds.length ? Math.max(...loopEnds) : Math.max(1, ...per.flatMap(([, cs]) => cs.map(c => c.sm.end))));
+  $("c-key").innerHTML = ORDER.filter(s => C.st.includes(s)).map(s => `<span><span class="sw" style="background:${pal()[ORDER.indexOf(s)]}"></span>${NAME[s]}</span>`).join("") +
+    `<span><svg width="24" height="6"><line x1="0" x2="24" y1="3" y2="3" stroke="var(--ink)" stroke-width="2"/></svg>full_state on</span>
+     <span><svg width="24" height="6"><line x1="0" x2="24" y1="3" y2="3" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 4"/></svg>full_state off</span>` +
+    C.b.map(b => `<span><svg width="24" height="6"><line x1="0" x2="24" y1="3" y2="3" stroke="var(${BSTY[b][0]})" stroke-width="2" stroke-dasharray="${BSTY[b][1]}"/></svg>${esc(D.baseline_names[b])} (to the axis end)</span>`).join("");
+  const box = $("c-panels"); box.innerHTML = ns.map(n => `<div class="panel pn"><h3>N = ${n.toLocaleString()} steps per round</h3><div data-n="${n}"></div><div class="tip"></div></div>`).join("") ||
+    '<div class="empty">Pick at least one N.</div>';
+  for (const [n, cs] of per) panel(box.querySelector(`[data-n="${n}"]`), cs, xEnd);
+  // Table
+  const rows = per.flatMap(([n, cs]) => cs.map(c => { const B = budget(n), r9 = c.pts.map(first9).filter(v => v != null);
+    return `<tr><td class="n">${fk(n)}</td><td><span class="sw" style="display:inline-block;margin:0 6px 2px 0;background:${c.dash ? "none" : c.col};border-top:${c.dash ? `2px dashed ${c.col}` : "0"};height:${c.dash ? 0 : 3}px"></span>${esc(c.name)}</td>
+      <td class="n">${c.rs.length}</td><td class="n">${mmm(c.finals, f2)}</td><td class="n">${mmm(r9, fk)} (${r9.length}/${c.rs.length})</td>
+      <td class="n">${mmm(c.pts.map(p => area(p, B)), f2)}</td><td class="n">${fk(B)}</td></tr>`; })).join("");
+  $("c-table").innerHTML = rows ? `<table><tr><th class="n">N</th><th>curve</th><th class="n">runs</th><th class="n">final success</th>
+    <th class="n">steps to 0.9</th><th class="n">area</th><th class="n">B</th></tr>${rows}</table>` : ""; }
+
+function panel(el, cs, xEnd) {
+  const W = Math.max(420, el.clientWidth || 560), H = 250, M = { l: 38, r: 10, t: 8, b: 34 };
+  const X = v => M.l + (W - M.l - M.r) * Math.min(v, xEnd) / xEnd, Y = v => M.t + (H - M.t - M.b) * (1 - v);
+  const raw = xEnd / 5, p10 = 10 ** Math.floor(Math.log10(raw)), st = [1, 2, 2.5, 5, 10].map(k => k * p10).find(k => k >= raw);
+  let s = `<svg width="${W}" height="${H}" role="img" aria-label="success against environment steps">`;
+  for (const v of [0, .25, .5, .75, 1]) s += `<line x1="${M.l}" x2="${W - M.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${M.l - 5}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+  for (let v = 0; v <= xEnd + 1e-9; v += st) s += `<text x="${X(v)}" y="${H - M.b + 15}" text-anchor="middle">${fk(v)}</text>`;
+  s += `<line x1="${M.l}" x2="${W - M.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--faint)"/><text x="${(M.l + W - M.r) / 2}" y="${H - 4}" text-anchor="middle">environment steps (rounds + final training)</text>`;
+  const step = pts => { const q = pts.filter(p => p[0] <= xEnd); if (!q.length) return ""; let d = `M${X(q[0][0])},${Y(q[0][1])}`;
+    for (let i = 1; i < q.length; i++) d += `H${X(q[i][0])}V${Y(q[i][1])}`; return d + `H${X(Math.min(xEnd, pts[pts.length - 1][0]))}`; };
+  for (const c of cs) { const m = c.sm, k = m.x.map((x, i) => i).filter(i => m.x[i] <= xEnd); if (!k.length || c.base) continue;
+    const up = k.map(i => `${X(m.x[i])},${Y(m.hi[i])}`), dn = k.map(i => `${X(m.x[i])},${Y(m.lo[i])}`).reverse();
+    s += `<polygon points="${up.concat(dn).join(" ")}" fill="${c.col}" opacity="${c.dash ? 0.08 : 0.14}"/>`; }
+  if (C.seeds) for (const c of cs) for (const p of c.pts) s += `<path d="${step(p)}" fill="none" stroke="${c.col}" stroke-width="1" opacity="0.35" ${c.dash ? `stroke-dasharray="${c.dash}"` : ""}/>`;
+  for (const c of cs) { const m = c.sm, k = m.x.map((x, i) => i).filter(i => m.x[i] <= xEnd); if (!k.length) continue;
+    let d = `M${X(m.x[k[0]])},${Y(m.md[k[0]])}`; for (const i of k.slice(1)) d += `H${X(m.x[i])}V${Y(m.md[i])}`;
+    s += `<path d="${d}" fill="none" stroke="${c.col}" stroke-width="${c.base ? 1.5 : 2}" ${c.dash ? `stroke-dasharray="${c.dash}"` : ""} stroke-linejoin="round"/>`;
+    if (m.reach != null && m.reach <= xEnd) { const i = m.x.indexOf(m.reach);
+      s += `<circle cx="${X(m.reach)}" cy="${Y(m.md[i])}" r="4.5" fill="${c.col}" stroke="var(--surface)" stroke-width="2"><title>${esc(c.name)}: median first ≥ 0.9 at ${fk(m.reach)}</title></circle>`; }
+    c.bounds.forEach((b, j) => { if (b <= xEnd) s += `<line x1="${X(b)}" x2="${X(b)}" y1="${Y(0) + 2}" y2="${Y(0) + 9}" stroke="${c.col}" stroke-width="2"><title>${esc(c.name)}: end of round ${j}</title></line>`; }); }
+  s += `<line class="cr" x1="0" x2="0" y1="${M.t}" y2="${H - M.b}" stroke="var(--faint)" visibility="hidden"/><rect x="${M.l}" y="${M.t}" width="${W - M.l - M.r}" height="${H - M.t - M.b}" fill="transparent"/></svg>`;
+  el.innerHTML = s;
+  const tip = el.parentNode.querySelector(".tip"), cr = el.querySelector(".cr"), hit = el.querySelector("rect");
+  hit.onmousemove = e => { const bx = el.getBoundingClientRect(), px = e.clientX - bx.left, v = (px - M.l) / (W - M.l - M.r) * xEnd;
+    cr.setAttribute("x1", px); cr.setAttribute("x2", px); cr.setAttribute("visibility", "visible");
+    tip.innerHTML = `<div style="color:var(--mute);margin-bottom:3px">steps ≈ ${fk(v)}</div>` + cs.map(c => { const m = c.sm; let i = -1;
+      for (let j = 0; j < m.x.length && m.x[j] <= v; j++) i = j;
+      return `<div class="r"><span class="sw ${c.dash ? "dash" : ""}" style="background:${c.col};border-color:${c.col}"></span><span>${esc(c.name)}</span>
+        <span class="v">${i < 0 || v > m.end ? "—" : `${f2(m.md[i])} [${f2(m.lo[i])}–${f2(m.hi[i])}]`}</span></div>`; }).join("");
+    tip.style.display = "block"; tip.style.left = Math.min(px + 14, bx.width - tip.offsetWidth) + "px"; tip.style.top = (e.clientY - bx.top + 30) + "px"; };
+  hit.onmouseleave = () => { tip.style.display = "none"; cr.setAttribute("visibility", "hidden"); }; }
+
+window.addEventListener("resize", () => { if (!V.hidden) draw(); });
+dark.addEventListener("change", () => { if (!V.hidden) draw(); });
+return { show: draw, load: h => { try { Object.assign(C, JSON.parse(decodeURIComponent(h))); } catch (e) { /* keep defaults */ } } };
 }
 const m = document.querySelector("main");
 fetch("data.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(boot)
