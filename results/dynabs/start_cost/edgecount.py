@@ -48,9 +48,12 @@ SOURCES = {
     "1d": ROOT / "results/dynabs/exp1/warm_c",
     "1b": ROOT / "results/dynabs/exp1/warm_c",
     "1g": ROOT / "results/dynabs/exp1/warm_c",
+    "1g+action": ROOT / "results/dynabs/empty_action",
     "1p": ROOT / "results/dynabs/pddl_start",
 }
-NAMES = {"1d": "Ours (LLM)", "1b": "Add-only", "1g": "Empty", "1p": "PDDL"}
+NAMES = {"1d": "Ours (LLM)", "1b": "Add-only", "1g": "Empty", "1g+action": "Empty + action",
+         "1p": "PDDL"}
+STARTS = ("1d", "1b", "1g", "1g+action", "1p")
 SETTINGS = ("taxi_p1", "taxi_p2", "taxi_p3", "office", "boxworld")
 LABELS = {"taxi_p1": "Taxi, 1 passenger", "taxi_p2": "Taxi, 2 passengers",
           "taxi_p3": "Taxi, 3 passengers", "office": "Office", "boxworld": "Box World"}
@@ -133,7 +136,7 @@ def main() -> int:
     rows: list[dict[str, Any]] = []
     table: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for s in SETTINGS:
-        for c in ("1d", "1b", "1g", "1p"):
+        for c in STARTS:
             files = sorted(glob.glob(str(SOURCES[c] / f"runs/{c}_{s}_*.json")))
             runs = [one(f, problems) for f in files]
             table[(s, c)] = runs
@@ -155,17 +158,17 @@ def main() -> int:
           "| (5) Left scope | (6) Switch +/− | (7) At end |",
           "|---|---|---|---|---|---|---|---|---|---|"]
     for s in SETTINGS:
-        for c in ("1d", "1b", "1g", "1p"):
+        for c in STARTS:
             runs = table[(s, c)]
             v = {k: [x[k] for x in runs] for k in COLS}
-            sw = ("—" if c in ("1g", "1p") else
+            sw = ("—" if c in ("1g", "1g+action", "1p") else
                   f"+{cell(v['switch_in'])} / −{cell(v['switch_out'])}")
             md.append(f"| {LABELS[s]} | {NAMES[c]} | {len(runs)} | {cell(v['start'])} | "
                       f"{cell(v['added'])} | {cell(v['entered'])} | {cell(v['removed'])} | "
                       f"{cell(v['left'])} | {sw} | {cell(v['end'])} |")
     md += ["", "## Identity and lineage checks", ""]
     md += [f"- {p}" for p in problems] or [
-        "(1) + (2) + (3) − (4) − (5) + net (6) = (7) holds in every run (200 runs). In every "
+        "(1) + (2) + (3) − (4) − (5) + net (6) = (7) holds in every run (250 runs). In every "
         "round, the next round's DBN (or the final DBN) equals the chosen candidate's refined "
         "DBN, and round 0 trains on one of the start candidates."]
 
