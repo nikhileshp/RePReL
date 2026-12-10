@@ -123,7 +123,8 @@ const pal = () => dark.matches ? PAL_D : PAL_L;
 // Baselines: replay control (trained as Ours, plan R8) first; the single learners without
 // replay (matched_budget) are an optional layer, dotted, keys ending in "_nr".
 const BASE_STYLE = { none: ["--mute", false], dfoci: ["--ink", true], llm: ["--mute", true],
-  none_nr: ["--mute", "2 3"], dfoci_nr: ["--ink", "2 3"], llm_nr: ["--faint", "2 3"] };
+  none_nr: ["--mute", "2 3"], dfoci_nr: ["--ink", "2 3"], llm_nr: ["--faint", "2 3"],
+  dfoci_agentpos: ["--ink", "3 2"] };
 const cssv = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -227,7 +228,7 @@ function summarise(curves, cap) {
 // ---- drawing
 function series() {
   const out = [];
-  for (const b of S.base) { const cs = D.baselines.filter(x => x.kind === b && x.setting === S.setting).map(x => x.curve);
+  for (const b of S.base) { const cs = D.baselines.filter(x => x.kind === b && x.setting === S.setting && x.n === 100000).map(x => x.curve);
     const sm = summarise(cs, S.xmax); if (sm) out.push({ name: D.baseline_names[b], col: cssv(BASE_STYLE[b][0]), dash: BASE_STYLE[b][1], sm, base: b }); }
   for (const l of S.lines) { const rs = runsOf(l); const sm = summarise(rs.map(curveOf), S.xmax);
     const fs = S.fin === "none" ? null : rs.filter(r => r.finals[S.fin]).map(r => r.rounds.length ? r.rounds[r.rounds.length - 1][S.x] : 0);
@@ -239,7 +240,7 @@ function update() {
   $("setting").value = S.setting; $("fin").value = S.fin; $("xmax").value = S.xmax || "";
   $("xaxis").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.v === S.x)));
   $("baselines").innerHTML = Object.entries(D.baseline_names).map(([k, n]) => {
-    const have = D.baselines.some(x => x.kind === k && x.setting === S.setting);
+    const have = D.baselines.some(x => x.kind === k && x.setting === S.setting && x.n === 100000);
     const [v, dash] = BASE_STYLE[k];
     return `<label style="display:flex;gap:7px;align-items:center;color:var(${have ? "--ink" : "--faint"});padding:2px 0">
       <input type="checkbox" data-k="${k}" ${S.base.includes(k) ? "checked" : ""} ${have ? "" : "disabled"}>
@@ -330,9 +331,9 @@ update();
 function bootCompare(D) {
 const ORDER = ["1g+action", "1d", "1p"], NAME = { "1g+action": "Empty + action", "1d": "Ours (1d)", "1p": "PDDL (1p)" };
 const NS = [10000, 25000, 50000, 100000], MODES = ["on", "off"];
-const BSTY = { none: ["--mute", "1.5 3"], dfoci: ["--ink", "9 3 2 3"], llm: ["--faint", "2 2"] };
+const BSTY = { none: ["--mute", "1.5 3"], dfoci: ["--ink", "9 3 2 3"], dfoci_agentpos: ["--ink", "3 2"], llm: ["--faint", "2 2"] };
 const settings = Object.keys(D.settings).filter(s => D.fsn.some(r => r.setting === s));
-const C = { s: settings.includes("boxworld") ? "boxworld" : settings[0], st: ["1d"], n: NS.slice(), m: MODES.slice(), b: [], seeds: false, xmax: null };
+const C = { s: settings.includes("boxworld") ? "boxworld" : settings[0], st: ["1d"], n: NS.slice(), m: MODES.slice(), b: ["dfoci", "dfoci_agentpos", "none"], seeds: false, xmax: null };
 const V = $("view-compare");
 V.innerHTML = `<p class="lede">Each run's success against all environment steps: its rounds, then its final training (Table 2
   protocol). Line: median over seeds; band: min–max; dot: first point where the median reaches 0.9; ticks under each curve:
@@ -341,7 +342,7 @@ V.innerHTML = `<p class="lede">Each run's success against all environment steps:
   <span id="c-st"><label>Start</label></span><span id="c-n"><label>N</label></span><span id="c-m"><label>full_state</label></span>
   <span><label class="chk"><input type="checkbox" id="c-seeds">individual seeds</label></span>
   <span><label>x max</label><input id="c-xmax" type="number" min="0" placeholder="auto" style="width:90px"></span></div>
-  <div class="bar" id="c-b"><label>Replay-control baselines</label></div>
+  <div class="bar" id="c-b"><label>Replay-control baselines (segments of Ours, LLM start, full_state on, at the panel's N; 100K: the stored 100K segments)</label></div>
   <div class="key" id="c-key"></div><div class="panels" id="c-panels"></div>
   <div class="panel" style="margin-top:12px"><h2>Table view: median [min–max] over seeds</h2><div id="c-table"></div>
   <p class="note">Final success: the last evaluation of the final training (20 episodes, steps of 0.05); baselines: their last evaluation.
@@ -389,7 +390,7 @@ function curvesOf(n) {
       if (v.length < Math.ceil(rs.length / 2)) break; bounds.push(median(v)); }
     out.push({ name: `${NAME[st]} · ${m}`, col: pal()[ORDER.indexOf(st)], dash: m === "off" ? "6 4" : null, rs,
       pts: rs.map(r => r.pts), sm: summary(rs.map(r => r.pts)), bounds, finals: rs.map(r => r.final) }); }
-  for (const b of C.b) { const bs = D.baselines.filter(x => x.kind === b && x.setting === C.s);
+  for (const b of C.b) { const bs = D.baselines.filter(x => x.kind === b && x.setting === C.s && x.n === n);
     if (!bs.length) continue; const pts = bs.map(x => x.curve.map(p => [p[0], p[2]]));
     out.push({ name: D.baseline_names[b], col: cssv(BSTY[b][0]), dash: BSTY[b][1], base: true, rs: bs, pts, sm: summary(pts),
       bounds: [], finals: pts.map(p => p[p.length - 1][1]) }); }

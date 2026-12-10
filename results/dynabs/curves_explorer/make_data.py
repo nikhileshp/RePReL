@@ -32,6 +32,9 @@ ROOT = HERE.parents[2]
 DYNABS = ROOT / "results/dynabs"
 MATCHED = DYNABS / "exp1/matched_budget"  # single learner, no replay
 REPLAY = DYNABS / "exp1/replay_control"  # trained as Ours (plan R8)
+# Replay control with the segments of Ours (1d, full_state on) at N = 10K-50K (and Box World's
+# corrected D-FOCI at 100K): plan/2026-12-10-replay-control-n.md.
+REPLAY_N = DYNABS / "replay_control_n"
 
 # Folder (relative to results/dynabs) -> label; folders not listed keep their path.
 EXPERIMENTS = {
@@ -60,7 +63,8 @@ BASELINES = {"none": "No abstraction (full state)", "dfoci": "D-FOCI (expert)",
              "llm": "LLM only (round 0 of ours)",
              "none_nr": "No abstraction (full state), no replay",
              "dfoci_nr": "D-FOCI (expert), no replay",
-             "llm_nr": "LLM only, no replay"}  # fmt: skip
+             "llm_nr": "LLM only, no replay",
+             "dfoci_agentpos": "D-FOCI, agent position corrected (Box World)"}  # fmt: skip
 
 
 def points(evaluations: list[dict[str, Any]], steps: float, episodes: float) -> list[list[float]]:
@@ -116,12 +120,15 @@ def loop_run(path: str) -> dict[str, Any] | None:
     }  # fmt: skip
 
 
-def baseline(path: Path, suffix: str = "") -> dict[str, Any]:
-    """One baseline run (full state, D-FOCI or LLM only); ``suffix`` "_nr" for no replay."""
+def baseline(path: Path, suffix: str = "", n: int = 100_000) -> dict[str, Any]:
+    """One baseline run (full state, D-FOCI or LLM only); ``suffix`` "_nr" for no replay; ``n``
+    the N of the Ours runs whose segments it follows (100K: the stored 100K segments)."""
     record = json.loads(path.read_text())
     kind, rest = path.stem.split("_", 1)
     setting, seed = rest.rsplit("_", 1)
-    return {"kind": kind + suffix, "setting": setting, "seed": int(seed),
+    if kind == "dfoci" and "agentpos" in str(record.get("spec", "")):
+        kind = "dfoci_agentpos"
+    return {"kind": kind + suffix, "setting": setting, "seed": int(seed), "n": n,
             "curve": points(record["evaluations"], 0.0, 0.0)}  # fmt: skip
 
 
@@ -183,6 +190,8 @@ def main() -> int:
             runs.append(found)
     baselines = [baseline(p) for p in sorted(REPLAY.glob("*.json"))]
     baselines += [baseline(p, "_nr") for p in sorted(MATCHED.glob("*.json"))]
+    for n in (10_000, 25_000, 50_000, 100_000):
+        baselines += [baseline(p, "", n) for p in sorted((REPLAY_N / f"steps_{n}").glob("*.json"))]
     exps = {r["exp"]: EXPERIMENTS.get(r["exp"]) or folder_label(r["exp"]) for r in runs}
     data = {"runs": runs, "baselines": baselines, "exps": exps, "settings": SETTING_LABELS,
             "conds": CONDITIONS, "baseline_names": BASELINES, "fsn": fullstate_n()}  # fmt: skip
