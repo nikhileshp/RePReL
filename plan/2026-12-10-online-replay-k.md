@@ -1,0 +1,45 @@
+# Per-step replay: Ours against spread D-FOCI and spread full state (main batch)
+
+Written 2026-12-10, before any main-batch run. Pilot (Taxi 2p, N = 25K, 3 seeds, k in 4/16/64):
+`results/dynabs/online_pilot/analysis/report.md` (commit c000b5b). Chosen k = 64 (the smallest k
+whose D-FOCI median steps to 0.9 is within 10% of the best; k = 16 was 41% slower).
+
+## Runs (not launched until approved)
+
+`results/dynabs/online_k64/`, jobs from `scripts/dynabs_online_k_jobs.py --k 64` (640):
+- Ours, LLM start (1d) and PDDL start (1p): each old run's exact command (full_state on; 100K:
+  the stored runs), plus `--step-replay 64 --epsilon-schedule global`. Stored Llama generations,
+  no LLM call. Evaluation every 5,000 steps (the domain's, as the old runs).
+- D-FOCI spread (Box World: the RePReL rule) and full-state spread, fixed k = 64, over the old
+  Ours (LLM start) run's online steps.
+- Taxi 2p, Taxi 3p, Office, Box World x N 10K, 25K, 50K, 100K x seeds 3000-3009.
+
+Steps to 0.9: the first evaluation with success >= 0.9 (Ours: curves chained over the iterations
+and the final training). "Old" = the burst-replay run of the same start, setting, N and seed.
+
+## Predictions and how each is scored
+
+1. **Ours (LLM start) is faster than its old burst run.** Per (setting, N) cell: steps to 0.9
+   lower than the old run's in >= 8 of the seeds where both reach 0.9 (a seed reaching 0.9 only
+   in the new run counts as faster). Held if it holds in >= 14 of the 16 cells.
+2. **Ours (PDDL start) matches D-FOCI spread in Taxi and Office.** Per seed |steps to 0.9 (1p) -
+   steps to 0.9 (D-FOCI spread)| <= 10K, in >= 8/10 seeds per cell, in >= 10 of the 12 Taxi and
+   Office cells. (The PDDL start's phi groups the decision states as D-FOCI does, Part B.)
+3. **D-FOCI spread does not depend on N in Taxi and Office** (N only changes its online budget):
+   median steps to 0.9 within 5K of each other across the four N, per setting. Held in all three.
+4. **The LLM-start gap to D-FOCI grows with N** (iteration 0 cannot succeed without the location
+   variables, pilot): median (Ours 1d - D-FOCI spread) steps to 0.9 increases from 10K to 100K
+   in Taxi 2p, Taxi 3p and Office (non-decreasing over the four N). Held in >= 2 of 3.
+5. **Box World: D-FOCI (RePReL) spread beats full-state spread** at each N (more seeds reach 0.9,
+   or at equal counts a lower median). Held at >= 3 of 4 N. Disclosure: the Part D interim
+   (spread at Ours' update rate, 100K and part of 50K) already showed this direction.
+6. **Big jumps follow phi changes.** Over all Ours runs with jumps >= 0.3 between consecutive
+   evaluations: class (b) (a rebuild with no phi change) is <= 10% of the jumps, and class (a)
+   (right after a phi change) is the largest class in Taxi and Office.
+7. **Refinement ends where it did.** Ours' final phi equals its old run's final phi (every
+   operator's kept set) in >= 80% of runs per setting and start. Box World is the most likely
+   to fail (its refinement is the least stable in the old runs).
+
+Report (per setting x N): runs reaching 0.9 out of 10, median steps to 0.9, total updates by
+type (online / per-step replay / rebuild), iterations and stop reasons for Ours, and whether
+Ours' final phi equals its old run's. Each prediction is marked held or failed as scored above.
