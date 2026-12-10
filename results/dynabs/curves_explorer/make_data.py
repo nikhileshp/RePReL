@@ -1,8 +1,11 @@
 """Data of the curves explorer: every stored loop run's success curve, and the baselines.
 
 Run from the repository root: ``uv run python results/dynabs/curves_explorer/make_data.py``.
-Reads stored records only (``results/dynabs/**/runs/*.json`` and
-``results/dynabs/exp1/matched_budget``). Writes ``site/data.json`` next to this file; the
+Reads stored records only: ``results/dynabs/**/runs/*.json``; the baselines from
+``results/dynabs/exp1/replay_control`` (trained as Ours: 100K segments, each warm-started by
+10 offline sweeps, plan R8) and, as the optional "no replay" layer,
+``results/dynabs/exp1/matched_budget`` (one learner, no replay).
+Writes ``site/data.json`` next to this file; the
 page ``site/index.html`` is a copy of ``template.html`` and does the averaging in the
 browser, with the rule of ``scripts/dynabs_paper_curves.py`` (mean and standard error on a
 grid; a run counts once it has its first evaluation and keeps its last value; a point is
@@ -26,7 +29,8 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 DYNABS = ROOT / "results/dynabs"
-MATCHED = DYNABS / "exp1/matched_budget"
+MATCHED = DYNABS / "exp1/matched_budget"  # single learner, no replay
+REPLAY = DYNABS / "exp1/replay_control"  # trained as Ours (plan R8)
 
 # Folder (relative to results/dynabs) -> label; folders not listed keep their path.
 EXPERIMENTS = {
@@ -50,7 +54,10 @@ CONDITIONS = {"1d": "Ours / LARGO (1d)", "1b": "Add-only (1b)", "1g": "Empty sta
               "1e": "File DBN minus one edge (1e)",
               "1g+static": "Empty + static (1g+static)"}  # fmt: skip
 BASELINES = {"none": "No abstraction (full state)", "dfoci": "D-FOCI (expert)",
-             "llm": "LLM only (round 0 of ours)"}  # fmt: skip
+             "llm": "LLM only (round 0 of ours)",
+             "none_nr": "No abstraction (full state), no replay",
+             "dfoci_nr": "D-FOCI (expert), no replay",
+             "llm_nr": "LLM only, no replay"}  # fmt: skip
 
 
 def points(evaluations: list[dict[str, Any]], steps: float, episodes: float) -> list[list[float]]:
@@ -106,12 +113,12 @@ def loop_run(path: str) -> dict[str, Any] | None:
     }  # fmt: skip
 
 
-def baseline(path: Path) -> dict[str, Any]:
-    """One matched-budget reference run (full state, D-FOCI or LLM only)."""
+def baseline(path: Path, suffix: str = "") -> dict[str, Any]:
+    """One baseline run (full state, D-FOCI or LLM only); ``suffix`` "_nr" for no replay."""
     record = json.loads(path.read_text())
     kind, rest = path.stem.split("_", 1)
     setting, seed = rest.rsplit("_", 1)
-    return {"kind": kind, "setting": setting, "seed": int(seed),
+    return {"kind": kind + suffix, "setting": setting, "seed": int(seed),
             "curve": points(record["evaluations"], 0.0, 0.0)}  # fmt: skip
 
 
@@ -133,10 +140,13 @@ def folder_label(folder: str) -> str:
 def main() -> int:
     runs = []
     for path in sorted(glob.glob(str(DYNABS / "**/runs/*.json"), recursive=True)):
+        if "/fullstate_n/" in path:  # batch still running; added once it is complete
+            continue
         found = loop_run(path)
         if found is not None:
             runs.append(found)
-    baselines = [baseline(p) for p in sorted(MATCHED.glob("*.json"))]
+    baselines = [baseline(p) for p in sorted(REPLAY.glob("*.json"))]
+    baselines += [baseline(p, "_nr") for p in sorted(MATCHED.glob("*.json"))]
     exps = {r["exp"]: EXPERIMENTS.get(r["exp"]) or folder_label(r["exp"]) for r in runs}
     data = {"runs": runs, "baselines": baselines, "exps": exps, "settings": SETTING_LABELS,
             "conds": CONDITIONS, "baseline_names": BASELINES}  # fmt: skip

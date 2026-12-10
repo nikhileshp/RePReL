@@ -5,16 +5,16 @@ is the number of training episodes (trajectories) the method has used so far; th
 the greedy success rate of the evaluations stored with every run (Taxi loop runs and Office,
 Box World: 20 episodes per evaluation; Taxi reference rows: every 20,000 steps).
 
-- **Full state** and **D-FOCI**: one learner per seed. Taxi: ``reference``, the domain's
-  schedule, as the Taxi loop runs' final training; Office and Box World: ``reference_grid``,
-  the fitted schedule, as their loop runs' final training.
+- **Full state**, **D-FOCI** and **LLM only** (round 0 of the 1d runs, never refined):
+  ``exp1/replay_control`` (plan R8), the abstraction held fixed but trained as Ours is: the
+  matched budget cut into 100K-step segments, each a new learner warm-started by 10 offline
+  sweeps over every earlier step, then trained online with the domain's schedule. Set
+  ``CURVES_BASELINES=matched_budget`` for the single learners without replay.
 - **Loop conditions** (\\method = 1d, add-only = 1b, empty start = 1g): every learner a run
   trains is counted. Round 0's learner, then round 1's, ..., then the final training, each
   placed after the trajectories of everything before it. Each round starts a fresh learner,
   so the curve drops at a round's start; that is the cost of refinement. Box World: the
   coarsest tie rule (1b, 1g: ``boxworld/coarsest``; 1d: ``boxworld/coarsest_1d``).
-- **LLM only**: round 0 of the 1d runs, the language model's first DBN trained without any
-  refinement (the domain's schedule, not the fitted one).
 
 Per condition: mean over seeds and the standard error, on a grid of trajectory counts. A
 run counts at a point once it has its first evaluation there and keeps its last value after
@@ -23,7 +23,8 @@ its last evaluation; the curve is drawn up to the median of the runs' last point
 Usage:
     uv run python scripts/dynabs_paper_curves.py
 
-Writes ``results/dynabs/exp1/figs/paper_curves/{q2,q3}.{pdf,png}`` and ``curves.csv``.
+Writes ``results/dynabs/exp1/figs/paper_curves/<loop>/`` (``no_replay/`` below it with
+``CURVES_BASELINES=matched_budget``): the figures and ``curves.csv``.
 """
 
 from __future__ import annotations
@@ -39,7 +40,6 @@ import numpy as np
 from dynabs_plots_style import BLUE, GREEN, GREY, ORANGE, PURPLE, RED, plt
 
 EXP1 = Path("results/dynabs/exp1")
-OUT = EXP1 / "figs/paper_curves" / os.environ.get("CURVES_LOOP", "fresh")
 SETTINGS = {"taxi_p1": "Taxi, 1 passenger", "taxi_p2": "Taxi, 2 passengers",
             "taxi_p3": "Taxi, 3 passengers", "office": "Office World",
             "boxworld": "Box World (6x6)"}  # fmt: skip
@@ -52,9 +52,17 @@ GRID = 400
 Curve = list[tuple[float, float]]
 
 
+# Baselines trained as Ours is (plan R8, ``replay_control``): the matched budget cut into
+# 100K segments, each warm-started by 10 offline sweeps over the earlier segments' steps.
+# ``CURVES_BASELINES=matched_budget`` draws the single-learner runs without replay instead.
+BASELINES = os.environ.get("CURVES_BASELINES", "replay_control")
+OUT = (EXP1 / "figs/paper_curves" / os.environ.get("CURVES_LOOP", "fresh")
+       / ("" if BASELINES == "replay_control" else "no_replay"))
+
+
 def reference_files(setting: str, abstraction: str) -> list[Path]:
-    """The matched-budget runs of one setting: full state, D-FOCI or LLM only."""
-    return sorted((EXP1 / "matched_budget").glob(f"{abstraction}_{setting}_*.json"))
+    """The baseline runs of one setting: full state, D-FOCI or LLM only."""
+    return sorted((EXP1 / BASELINES).glob(f"{abstraction}_{setting}_*.json"))
 
 
 def old_reference_files(setting: str, abstraction: str) -> list[Path]:

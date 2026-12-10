@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Success curves explorer</title>
-<meta name="claude:search" content="An interactive explorer of reinforcement-learning success curves for abstraction-refinement runs. Choose a domain setting, add lines by experiment, steps per round N, start condition, language model and warm start, add baselines (full state, D-FOCI, LLM only), and plot mean success with standard error against training trajectories or environment steps.">
+<meta name="claude:search" content="An interactive explorer of reinforcement-learning success curves for abstraction-refinement runs. Choose a domain setting, add lines by experiment, steps per round N, start condition, language model and warm start, add baselines (full state, D-FOCI, LLM only; trained with the same replay as Ours, or optionally without replay), and plot mean success with standard error against training trajectories or environment steps.">
 <style>
   :root { color-scheme: light dark; --ink:#1d1d1f; --mute:#6e6e73; --faint:#a1a1a6; --line:#e3e3e6;
           --bg:#fafafa; --surface:#ffffff; --grid:#ececef; --hl:#f2f2f5; }
@@ -110,7 +110,10 @@ const PAL_L = ["#257de0","#f47230","#00b894","#f2a600","#ee7fac","#008a17","#6a4
 const PAL_D = ["#338ced","#e76624","#00a888","#d28e05","#e24d8b","#0aac23","#9887ef","#eb6263"];
 const dark = matchMedia("(prefers-color-scheme: dark)");
 const pal = () => dark.matches ? PAL_D : PAL_L;
-const BASE_STYLE = { none: ["--mute", false], dfoci: ["--ink", true], llm: ["--mute", true] };
+// Baselines: replay control (trained as Ours, plan R8) first; the single learners without
+// replay (matched_budget) are an optional layer, dotted, keys ending in "_nr".
+const BASE_STYLE = { none: ["--mute", false], dfoci: ["--ink", true], llm: ["--mute", true],
+  none_nr: ["--mute", "2 3"], dfoci_nr: ["--ink", "2 3"], llm_nr: ["--faint", "2 3"] };
 const cssv = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -266,7 +269,7 @@ function draw(ser) {
   for (const q of drawn) { const sm = q.sm;
     // Step line: success holds until the next evaluation.
     let d = `M${X(sm.x[0])},${Y(sm.m[0])}`; for (let i = 1; i < sm.x.length; i++) d += `H${X(sm.x[i])}V${Y(sm.m[i])}`;
-    s += `<path d="${d}" fill="none" stroke="${q.col}" stroke-width="2" ${q.dash ? 'stroke-dasharray="6 4"' : ""} stroke-linejoin="round"/>`;
+    s += `<path d="${d}" fill="none" stroke="${q.col}" stroke-width="2" ${q.dash ? `stroke-dasharray="${q.dash === true ? "6 4" : q.dash}"` : ""} stroke-linejoin="round"/>`;
     const i = sm.x.length - 1;
     s += `<circle cx="${X(sm.x[i])}" cy="${Y(sm.m[i])}" r="4" fill="${q.col}" stroke="var(--surface)" stroke-width="2"/>`;
     if (q.finStart != null && q.finStart <= xEnd) { const j = Math.max(0, sm.x.findIndex(x => x > q.finStart) - 1), cx = X(q.finStart), cy = Y(sm.m[j]);
