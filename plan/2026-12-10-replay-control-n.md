@@ -66,3 +66,20 @@ About 1 GB per job (smoke test: 0.94 GB). While the Llama generation runs (model
 about 20 GB free), 4 jobs in parallel keep free memory above 15 GB. Serial estimate about
 2.5–3 h (corrected Box World D-FOCI about 2× the uncorrected spec's time), so about 45–60 min
 at 4 jobs.
+
+## Outcome (scored after the 250 runs; all exited 0)
+
+Report: `results/dynabs/replay_control_n/analysis/report.md`, figure `steps_to_09.png/.pdf`,
+per-run `runs.csv` (`scripts/dynabs_replay_control_n_report.py`).
+
+- P1 held. Taxi D-FOCI 10/10 at every N; median steps to 0.9 26K/31K/56K (2p) and
+  26K/36K/56K (3p) against Ours 1d 46K/56K/63K and 39K/58K/93K.
+- P2 held. Taxi full state 0/10 at every N.
+- P3 held. Office D-FOCI 10/10; 15K/30K/45K, equal to Ours 1d at 10K (15K).
+- P4 held. Office full state 1/10, 9/10, 10/10 against D-FOCI's 10/10; medians 120K/111K/115K.
+- P5 held (informed by the smoke test). Corrected Box World D-FOCI 0/10 at 10K, 25K and 50K and
+  1/10 at 100K, against the uncorrected spec's 10/10 at 100K (best success median 0.80 against
+  0.925; 6,256 against 1,345 Q-table keys at the end).
+- P6 held. Box World full state 0/10 at 10K, 25K and 50K.
+- P7 failed narrowly. 100 of the 101 runs that reached 0.9 after their first segment used at
+  least 5× more Q-updates than steps; one (Office, full state, 10K, reached at 120K) used 3.5×.
