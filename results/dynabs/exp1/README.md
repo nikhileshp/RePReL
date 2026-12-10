@@ -1297,75 +1297,9 @@ Predictions (A's last-round success is 0.0 in all 40 runs).
 6. *Final training.* Where the last round reaches 0.95, the separate final training adds
    at most 0.05 success; elsewhere it still adds.
 
-### 3k results (80 new runs, no failure; `followups/warm_start/{runs.csv,per_round.csv}`, script `scripts/dynabs_exp1_warm_summary.py`)
+### 3k results (deleted)
 
-Mean (min-max) over 5 seeds. Environment steps: all rounds + the 100,000-step final
-training. In Taxi 2 p. 1b and 1g give the same runs in every variant (the Llama starts
-keep nothing, section 3.5).
-
-| steps per round | p. | cond. | variant | missing at end | rounds | environment steps (mean) | last-round success | last-round return | final training success |
-|---|---|---|---|---|---|---|---|---|---|
-| 10,000 | 2 | 1b | A fresh | 0.0 (0.0-0.0) | 6.4 (5.0-9.0) | 166,321 | 0.00 (0.00-0.00) | -586 (-789--460) | 0.99 (0.95-1.00) |
-| 10,000 | 2 | 1b | B projection | 1.2 (0.0-4.0) | 6.0 (5.0-7.0) | 161,358 | 0.00 (0.00-0.00) | -783 (-1043--597) | 0.59 (0.00-1.00) |
-| 10,000 | 2 | 1b | C offline | 0.4 (0.0-2.0) | 7.2 (5.0-10.0) | 173,542 | 0.81 (0.05-1.00) | -145 (-948-56) | 0.80 (0.00-1.00) |
-| 10,000 | 2 | 1g | A fresh | 0.0 (0.0-0.0) | 6.4 (5.0-9.0) | 166,321 | 0.00 (0.00-0.00) | -586 (-789--460) | 0.99 (0.95-1.00) |
-| 10,000 | 2 | 1g | B projection | 1.2 (0.0-4.0) | 6.0 (5.0-7.0) | 161,358 | 0.00 (0.00-0.00) | -783 (-1043--597) | 0.59 (0.00-1.00) |
-| 10,000 | 2 | 1g | C offline | 0.4 (0.0-2.0) | 7.2 (5.0-10.0) | 173,542 | 0.81 (0.05-1.00) | -145 (-948-56) | 0.80 (0.00-1.00) |
-| 10,000 | 3 | 1b | A fresh | 2.0 (0.0-4.0) | 6.4 (4.0-10.0) | 164,764 | 0.00 (0.00-0.00) | -622 (-778--467) | 0.40 (0.00-1.00) |
-| 10,000 | 3 | 1b | B projection | 3.2 (2.0-4.0) | 5.0 (4.0-6.0) | 150,000 | 0.00 (0.00-0.00) | -739 (-1006--214) | 0.20 (0.00-1.00) |
-| 10,000 | 3 | 1b | C offline | 2.0 (0.0-4.0) | 6.2 (5.0-8.0) | 162,449 | 0.40 (0.00-1.00) | -299 (-644-84) | 0.40 (0.00-1.00) |
-| 10,000 | 3 | 1g | A fresh | 2.4 (0.0-4.0) | 5.8 (4.0-10.0) | 158,588 | 0.00 (0.00-0.00) | -625 (-778--467) | 0.20 (0.00-1.00) |
-| 10,000 | 3 | 1g | B projection | 3.6 (2.0-4.0) | 4.6 (4.0-5.0) | 146,000 | 0.00 (0.00-0.00) | -802 (-1010--214) | 0.00 (0.00-0.00) |
-| 10,000 | 3 | 1g | C offline | 2.4 (0.0-4.0) | 6.2 (5.0-8.0) | 162,486 | 0.20 (0.00-1.00) | -496 (-901-84) | 0.20 (0.00-1.00) |
-| 25,000 | 2 | 1b | A fresh | 0.0 (0.0-0.0) | 5.0 (4.0-6.0) | 227,144 | 0.00 (0.00-0.00) | -667 (-734--478) | 0.99 (0.95-1.00) |
-| 25,000 | 2 | 1b | B projection | 0.0 (0.0-0.0) | 4.6 (4.0-5.0) | 216,609 | 0.02 (0.00-0.10) | -653 (-877--381) | 0.99 (0.95-1.00) |
-| 25,000 | 2 | 1b | C offline | 0.0 (0.0-0.0) | 4.6 (4.0-5.0) | 215,908 | 1.00 (1.00-1.00) | 56 (55-56) | 0.99 (0.95-1.00) |
-| 25,000 | 2 | 1g | A fresh | 0.0 (0.0-0.0) | 5.0 (4.0-6.0) | 227,144 | 0.00 (0.00-0.00) | -667 (-734--478) | 0.99 (0.95-1.00) |
-| 25,000 | 2 | 1g | B projection | 0.0 (0.0-0.0) | 4.6 (4.0-5.0) | 216,609 | 0.02 (0.00-0.10) | -653 (-877--381) | 0.99 (0.95-1.00) |
-| 25,000 | 2 | 1g | C offline | 0.0 (0.0-0.0) | 4.6 (4.0-5.0) | 215,908 | 1.00 (1.00-1.00) | 56 (55-56) | 0.99 (0.95-1.00) |
-| 25,000 | 3 | 1b | A fresh | 0.4 (0.0-2.0) | 5.8 (4.0-8.0) | 246,590 | 0.00 (0.00-0.00) | -738 (-917--635) | 0.80 (0.00-1.00) |
-| 25,000 | 3 | 1b | B projection | 0.0 (0.0-0.0) | 6.4 (4.0-8.0) | 260,855 | 0.00 (0.00-0.00) | -743 (-960--562) | 1.00 (1.00-1.00) |
-| 25,000 | 3 | 1b | C offline | 0.0 (0.0-0.0) | 6.2 (4.0-8.0) | 256,290 | 1.00 (1.00-1.00) | 84 (83-84) | 1.00 (1.00-1.00) |
-| 25,000 | 3 | 1g | A fresh | 0.4 (0.0-2.0) | 5.8 (4.0-8.0) | 246,590 | 0.00 (0.00-0.00) | -738 (-917--635) | 0.80 (0.00-1.00) |
-| 25,000 | 3 | 1g | B projection | 0.0 (0.0-0.0) | 6.4 (4.0-8.0) | 260,855 | 0.00 (0.00-0.00) | -743 (-960--562) | 1.00 (1.00-1.00) |
-| 25,000 | 3 | 1g | C offline | 0.0 (0.0-0.0) | 6.2 (4.0-8.0) | 256,290 | 1.00 (1.00-1.00) | 84 (83-84) | 1.00 (1.00-1.00) |
-
-Taxi 3 passengers, 10,000 steps per round, 1b and 1g pooled (round 0 is the same in all
-variants: median 2,909 new pairs, 9 conflicts):
-
-| variant | rounds from round 1 on (10 runs) | new (ground state, action) pairs per round: median / mean | conflicts found per round: median / mean |
-|---|---|---|---|
-| A fresh | 51 | 3,865 / 3,724 | 41 / 36.6 |
-| B projection | 38 | 2,202 / 2,319 | 34 / 36.9 |
-| C offline | 52 | 2,656 / 3,360 | 31 / 42.8 |
-
-1. *Last round at least 0.5 in 30 of 40, at least 0.95 in 20 of 40, for B and C.*
-   **Failed for B, passed for C**: B 0 of 40 at 0.5 or more; C 31 of 40 at 0.95 or more
-   (all 20 runs at 25,000 steps, 11 of 20 at 10,000).
-2. *Fallbacks.* **Passed**: B never fell back to zero (0 of 178 round transitions); the
-   kept set never shrank.
-3. *Missing edges within 1 of A, not lower at 3 p., 10,000.* **Failed for B, passed for
-   C.** B ends with more missing edges at 10,000 steps (2 p.: 1.2 against 0; 3 p. 1g: 3.6
-   against 2.4) and stops earlier at 3 p., 10,000 (median 5 rounds against 6). C is within
-   0.4 of A everywhere. At 25,000 steps, 3 p., both B and C end with 0 against A's 0.4.
-4. *Fewer new pairs from round 1 on (median at least 10% lower), no more conflicts.*
-   **Passed on medians**: new pairs -43% (B) and -31% (C); conflicts per round, median 34
-   (B) and 31 (C) against 41. C's mean is higher (42.8 against 36.6): a few rounds find
-   many conflicts.
-5. *Median rounds within 1 of A.* **Passed** in all 8 cells.
-6. *Final training.* **Passed**: in the 31 C runs whose last round reaches 0.95 the final
-   training adds nothing (final minus last: -0.05 to 0); where the last round is lower it
-   still adds.
-
-Why B does not learn (diagnostic, scratch only, not a stored result): round 0 keeps no
-predicate in 1g and in 1b (empty kept set), so its Q-table has one row; projection gives
-every key of round 1 that row, a uniform prior learned by a policy that never succeeded.
-It removes the optimism of zero initialization (an untried action no longer looks better),
-and training episodes stay at about 1,000 steps. Replaying Taxi 2 p. 1g seed 3001 at
-25,000 steps (the stored per-round models; "as run" reproduces the stored evaluations
-exactly) without the carry out of round 0: 83 training episodes in round 3 against 29, and
-success 0.2 against 0.0. Each round also restarts exploration at 0.75, so carried values
-improve slowly either way; C instead replays all of D 10 times under the new abstraction.
+**Deleted 2026-12-10.** These 80 runs (`followups/warm_start/`) warm-started every round but started the final training from a fresh learner (the final training was warm-started only from plan R7 on), so their final-training numbers and curves were a bad comparison. The runs, their raw rows, logs and summaries were deleted; see `results/dynabs/RUNS.md`. The Table 2 protocol (`warm_c`) runs warm start into the final training.
 
 ## 3l. Exact minimum DBN: settings and predictions, written before the computation
 
@@ -1432,7 +1366,7 @@ Compared targets only (reward, termination, predicates the final DBN keeps), mea
 
 Scripts: `scripts/dynabs_exp1_tie_trigger.py` (items 1-2, `tie_trigger/`),
 `scripts/dynabs_exp1_offline_vs_dfoci.py` (item 3,
-`followups/warm_start/offline_vs_dfoci.csv`), `scripts/dynabs_exp1_partition.py` (item 4,
+`followups/warm_start/offline_vs_dfoci.csv`, deleted 2026-12-10), `scripts/dynabs_exp1_partition.py` (item 4,
 `partition/`). Office 1b and 1d (item 5) are in section 3e, part 2.
 
 ### 3m.1 Why 1c at 10,000 steps did not ask the LLM in 4 of 5 seeds
@@ -1466,22 +1400,9 @@ target naming either predicate appear in the same or a later round
 3 candidates (right) and `dest(P,Location)` for the termination in 2 of 3 (wrong, the
 trained candidate among them); the wrong picks stay unconfirmed: nothing replaces them.
 
-### 3m.3 Warm start (C) against D-FOCI's 100,000 steps
+### 3m.3 Warm start (C) against D-FOCI's 100,000 steps (deleted)
 
-Environment steps of the rounds only (no final training), last round's last evaluation;
-mean (min-max) over 5 seeds. D-FOCI: `reference_fitted`, same seeds.
-
-| setting | C round steps | C last-round success | C last-round return | D-FOCI success (100k) | D-FOCI return |
-|---|---|---|---|---|---|
-| 10k, 2 p. (1b = 1g) | 73,542 (50,888-102,203) | 0.81 (0.05-1) | -145 (-948 to 55.9) | 1.00 (1-1) | 48.0 (17.1-55.9) |
-| 10k, 3 p., 1b | 62,449 (50,000-80,879) | 0.40 (0-1) | -299 (-644 to 83.9) | 0.98 (0.95-1) | 79.9 (74.0-83.7) |
-| 10k, 3 p., 1g | 62,486 (50,000-80,879) | 0.20 (0-1) | -496 (-902 to 83.8) | 0.98 (0.95-1) | 79.9 (74.0-83.7) |
-| 25k, 2 p. (1b = 1g) | 115,908 (100,608-126,180) | 1.00 (1-1) | 55.7 (55.4-55.9) | 1.00 (1-1) | 48.0 (17.1-55.9) |
-| 25k, 3 p. (1b = 1g) | 156,290 (100,548-201,418) | 1.00 (1-1) | 83.7 (83.4-84.0) | 0.98 (0.95-1) | 79.9 (74.0-83.7) |
-
-D-FOCI first reaches success 0.9 at 80,000-100,000 steps; that is where its fitted
-exploration schedule reaches its end value, so step counts are not a clean comparison of
-learning speed.
+Built on the 3k runs, deleted 2026-12-10 with them (see 3k results).
 
 ### 3m.4 Same partition as D-FOCI? (`partition/runs.csv`, `partition_stdout_2.txt`)
 
@@ -1503,10 +1424,6 @@ them made D-FOCI look finer in almost every run, `partition/superseded_with_term
 | followups/round0_largest/steps_10000 | 10 | 2 | 4 | 3 | 7 | 0 |
 | followups/round0_largest/steps_25000 | 10 | 7 | 7 | 7 | 3 | 0 |
 | followups/step_rounds | 20 | 20 | 20 | 20 | 0 | 0 |
-| followups/warm_start/offline/steps_10000 | 20 | 11 | 11 | 11 | 9 | 0 |
-| followups/warm_start/offline/steps_25000 | 20 | 20 | 20 | 20 | 0 | 0 |
-| followups/warm_start/projection/steps_10000 | 20 | 6 | 9 | 7 | 13 | 0 |
-| followups/warm_start/projection/steps_25000 | 20 | 20 | 20 | 20 | 0 | 0 |
 | llm/llama3.3-70b | 90 | 90 | 90 | 90 | 0 | 0 |
 | sweep/steps_10000 | 20 | 6 | 7 | 6 | 14 | 0 |
 | sweep/steps_100000 | 20 | 20 | 20 | 20 | 0 | 0 |
@@ -1514,6 +1431,7 @@ them made D-FOCI look finer in almost every run, `partition/superseded_with_term
 | sweep/steps_25000 | 20 | 14 | 14 | 14 | 6 | 0 |
 | sweep/steps_5000 | 20 | 1 | 2 | 1 | 19 | 0 |
 
+- (Counts below include the 80 runs of 3k, deleted 2026-12-10; their rows were removed from the table above.)
 - All 444 runs with no missing edge (answer key, README 3g) partition visited states as
   D-FOCI does. So do 3 of the 111 runs with a missing edge (1b p3 seed 3002 in patience 3
   and in warm start projection; round0_largest 1b p2 seed 3002): their missing edge never

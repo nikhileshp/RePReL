@@ -28,14 +28,6 @@ Plan: `plan/2026-12-08-epsilon-refinement.md`. Script: `scripts/dynabs_epsilon_r
 | followups/round0_largest/steps_25000 | exact | 10 | 186 | 186 | 0 |
 | followups/step_rounds | epsilon | 20 | 118 | 118 | 0 |
 | followups/step_rounds | exact | 20 | 118 | 118 | 0 |
-| followups/warm_start/offline/steps_10000 | epsilon | 20 | 536 | 536 | 0 |
-| followups/warm_start/offline/steps_10000 | exact | 20 | 536 | 536 | 0 |
-| followups/warm_start/offline/steps_25000 | epsilon | 20 | 432 | 432 | 0 |
-| followups/warm_start/offline/steps_25000 | exact | 20 | 432 | 432 | 0 |
-| followups/warm_start/projection/steps_10000 | epsilon | 20 | 436 | 436 | 0 |
-| followups/warm_start/projection/steps_10000 | exact | 20 | 436 | 436 | 0 |
-| followups/warm_start/projection/steps_25000 | epsilon | 20 | 440 | 440 | 0 |
-| followups/warm_start/projection/steps_25000 | exact | 20 | 440 | 440 | 0 |
 | llm/gpt-oss-120b | epsilon | 2 | 24 | 24 | 0 |
 | llm/gpt-oss-120b | exact | 2 | 24 | 24 | 0 |
 | llm/gpt-oss-120b/old_scoring | epsilon | 2 | 24 | 24 | 0 |
@@ -174,6 +166,8 @@ Plan: `plan/2026-12-08-epsilon-refinement.md`. Script: `scripts/dynabs_epsilon_r
 | sweep/steps_25000 | exact | 30 | 312 | 312 | 0 |
 | sweep/steps_5000 | epsilon | 30 | 296 | 296 | 0 |
 | sweep/steps_5000 | exact | 30 | 296 | 296 | 0 |
+
+(Rows of `followups/warm_start/` removed 2026-12-10: those 80 runs were deleted, see `results/dynabs/RUNS.md`. Totals elsewhere in this file still include them.)
 
 Runs with a difference, an error or a skip: 0
 
