@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Data of the curves explorer: every stored loop run's success curve, and the baselines.
 
 Run from the repository root: ``uv run python results/dynabs/curves_explorer/make_data.py``.
@@ -36,6 +37,11 @@ REPLAY = DYNABS / "exp1/replay_control"  # trained as Ours (plan R8)
 # Growing-batch training with the segments of Ours (1d, full_state on) at N = 10K-50K (and Box
 # World's D-FOCI with agent-at as position at 100K): plan/2026-12-10-replay-control-n.md.
 REPLAY_N = DYNABS / "replay_control_n"
+# Spread replay: one learner, never rebuilt, replay updates after every online update, at Ours'
+# update rate (spread_replay, plan 2026-12-10-boxworld-paper-check.md, Part D) or a fixed k = 64
+# (online_k64/spread, plan 2026-12-10-online-replay-k.md).
+SPREAD_R = DYNABS / "spread_replay"
+ONLINE = DYNABS / "online_k64"
 
 # Folder (relative to results/dynabs) -> label; folders not listed keep their path.
 EXPERIMENTS = {
@@ -50,6 +56,11 @@ EXPERIMENTS = {
     "exp1/boxworld/coarsest_1d": "Exp 1 Box World, coarsest, ours (fresh learner)",
     "fullstate_n/on": "full_state on, N = 10K-50K (Table 2 protocol; 100K: the stored runs)",
     "fullstate_n/off": "full_state off, N = 10K-100K (Table 2 protocol)",
+    "online_k64": "Per-step replay k = 64, global exploration schedule",
+    "online_k64/pddl_frozen": "PDDL start, refinement off (frozen), per-step replay k = 64",
+    "online_pilot/k4/ours": "Pilot: per-step replay k = 4 (Taxi 2p, N = 25K, evaluated every 1K)",
+    "online_pilot/k16/ours": "Pilot: per-step replay k = 16 (Taxi 2p, N = 25K, evaluated every 1K)",
+    "online_pilot/k64/ours": "Pilot: per-step replay k = 64 (Taxi 2p, N = 25K, evaluated every 1K)",
 }
 SETTING_LABELS = {"taxi_p1": "Taxi, 1 passenger", "taxi_p2": "Taxi, 2 passengers",
                   "taxi_p3": "Taxi, 3 passengers", "office": "Office World",
@@ -60,16 +71,21 @@ CONDITIONS = {"1d": "Ours / LARGO (1d)", "1b": "Add-only (1b)", "1g": "Empty sta
               "1c": "LLM tie-break (1c)", "1a": "File DBN (1a)",
               "1e": "File DBN minus one edge (1e)",
               "1g+static": "Empty + static (1g+static)"}  # fmt: skip
+# Box World's D-FOCI is the RePReL rule (the original code's expert abstraction, agent-at as the
+# simulator's sensor reading); the agent-at-as-position variant is no longer shown.
 BASELINES = {"none": "No abstraction (full state)", "dfoci": "D-FOCI (expert)",
              "llm": "LLM only (iteration 0 of ours)",
              "none_nr": "No abstraction (full state), no replay",
              "dfoci_nr": "D-FOCI (expert), no replay",
              "llm_nr": "LLM only, no replay",
-             "dfoci_agentpos": "D-FOCI (paper rule, agent-at as position)"}  # fmt: skip
-# Box World has two D-FOCI readings of agent-at: the stored runs (reprel/dfoci/boxworld_table1.yaml)
-# read it as the simulator's sensor; reprel/dfoci/boxworld_table1_agentpos.yaml as the position.
-BASELINES_BY_SETTING = {"boxworld": {"dfoci": "D-FOCI (agent-at as sensor reading)",
-                                     "dfoci_nr": "D-FOCI (agent-at as sensor reading), no replay"}}
+             "dfoci_sr": "D-FOCI, spread replay (Ours' update rate)",
+             "none_sr": "No abstraction (full state), spread replay (Ours' update rate)",
+             "dfoci_k64": "D-FOCI, spread replay k = 64",
+             "none_k64": "No abstraction (full state), spread replay k = 64"}  # fmt: skip
+BASELINES_BY_SETTING = {"boxworld": {"dfoci": "D-FOCI (RePReL)",
+                                     "dfoci_nr": "D-FOCI (RePReL), no replay",
+                                     "dfoci_sr": "D-FOCI (RePReL), spread replay (Ours' update rate)",
+                                     "dfoci_k64": "D-FOCI (RePReL), spread replay k = 64"}}
 
 
 def points(evaluations: list[dict[str, Any]], steps: float, episodes: float) -> list[list[float]]:
@@ -143,6 +159,21 @@ def baseline(path: Path, suffix: str = "", n: int = 100_000) -> dict[str, Any]:
             "curve": points(record["evaluations"], 0.0, 0.0)}  # fmt: skip
 
 
+def spread(path: Path, suffix: str) -> dict[str, Any]:
+    """One spread-replay run (``scripts/dynabs_spread_replay.py``); ``suffix`` "_sr" (Ours' update
+    rate) or "_k64". Q-updates to 0.9 from the run's cumulative trace (online, replay)."""
+    record = json.loads(path.read_text())
+    e9 = next((e["steps"] for e in record["evaluations"] if e["success"] >= 0.9), None)
+    u9 = None
+    if e9 is not None:
+        before = [(o, r) for o, r in record["updates_trace"] if o <= e9]
+        o, r = before[-1] if before else (0, 0)
+        u9 = o + r + round((e9 - o) * record["rate"])
+    return {"kind": record["abstraction"] + suffix, "setting": record["setting"],
+            "seed": record["seed"], "n": record["n"], "s09": e9, "u09": u9,
+            "curve": points(record["evaluations"], 0.0, 0.0)}  # fmt: skip
+
+
 def q_counts(segments: list[dict[str, Any]]) -> dict[str, Any]:
     """Steps and Q-updates (online plus replay) to the first evaluation with success >= 0.9, as
     ``scripts/dynabs_fullstate_n_updates.py``: before each segment, 10 sweeps over all earlier
@@ -191,7 +222,7 @@ def fullstate_n() -> list[dict[str, Any]]:
                (int(r["updates_09"]) if r["updates_09"] else None)
                for r in csv.DictReader((DYNABS / "fullstate_n/analysis/updates.csv").open())
                if r["kind"] == "loop"}  # fmt: skip
-    out = []
+    out = online_k64(file_name)
     for mode in ("on", "off"):
         for n in NS:
             for setting in SETTINGS:
@@ -217,6 +248,38 @@ def fullstate_n() -> list[dict[str, Any]]:
     return out
 
 
+def online_k64(file_name: Any) -> list[dict[str, Any]]:
+    """Ours with per-step replay (k = 64, global schedule) as the by-N view's mode "k64"; the PDDL
+    start with refinement off as start "1p_frozen". ``u09``: online plus per-step replay plus
+    rebuild updates to the first success >= 0.9 (rebuilds of the learners started by then)."""
+    out = []
+    for n in (10_000, 25_000, 50_000, 100_000):
+        for setting in ("taxi_p2", "taxi_p3", "office", "boxworld"):
+            for start, sub in (("1d", ""), ("1p", ""), ("1p_frozen", "pddl_frozen/")):
+                for seed in range(3000, 3010):
+                    path = ONLINE / f"{sub}steps_{n}" / "runs" / file_name(setting, start[:2], seed)
+                    if not path.exists():
+                        continue
+                    record = json.loads(path.read_text())
+                    learners = [*record["rounds"], record["final_training"]]
+                    pts, bounds, steps, rebuild, u09 = [], [], 0.0, 0, None
+                    for i, lr in enumerate(learners):
+                        ws = lr.get("warm_start") or {}
+                        rebuild += ws.get("offline_steps", 0) * ws.get("offline_sweeps", 0)
+                        for e in lr["evaluations"]:
+                            pts.append([steps + e["steps"], e["success"]])
+                            if u09 is None and e["success"] >= 0.9:
+                                u09 = round((steps + e["steps"]) * 65) + rebuild
+                        steps += lr["evaluations"][-1]["steps"]
+                        if i < len(learners) - 1:
+                            bounds.append(steps)
+                    out.append({"mode": "k64", "n": n, "setting": setting, "start": start,
+                                "seed": seed, "pts": pts, "bounds": bounds,
+                                "final": learners[-1]["evaluations"][-1]["success"], "u09": u09,
+                                "file": str(path.relative_to(ROOT))})  # fmt: skip
+    return out
+
+
 def main() -> int:
     runs = []
     for path in sorted(glob.glob(str(DYNABS / "**/runs/*.json"), recursive=True)):
@@ -227,6 +290,10 @@ def main() -> int:
     baselines += [baseline(p, "_nr") for p in sorted(MATCHED.glob("*.json"))]
     for n in (10_000, 25_000, 50_000, 100_000):
         baselines += [baseline(p, "", n) for p in sorted((REPLAY_N / f"steps_{n}").glob("*.json"))]
+        baselines += [spread(p, "_sr") for p in sorted((SPREAD_R / f"steps_{n}").glob("*.json"))]
+        baselines += [spread(p, "_k64") for p in sorted((ONLINE / "spread" / f"steps_{n}").glob("*.json"))]
+    # The agent-at-as-position D-FOCI variant is not shown (user, 2026-12-10).
+    baselines = [b for b in baselines if b["kind"] != "dfoci_agentpos"]
     exps = {r["exp"]: EXPERIMENTS.get(r["exp"]) or folder_label(r["exp"]) for r in runs}
     data = {"runs": runs, "baselines": baselines, "exps": exps, "settings": SETTING_LABELS,
             "conds": CONDITIONS, "baseline_names": BASELINES,

@@ -124,7 +124,8 @@ const pal = () => dark.matches ? PAL_D : PAL_L;
 // replay (matched_budget) are an optional layer, dotted, keys ending in "_nr".
 const BASE_STYLE = { none: ["--mute", false], dfoci: ["--ink", true], llm: ["--mute", true],
   none_nr: ["--mute", "2 3"], dfoci_nr: ["--ink", "2 3"], llm_nr: ["--faint", "2 3"],
-  dfoci_agentpos: ["--ink", "3 2"] };
+  dfoci_sr: ["--ink", "6 2 1 2"], none_sr: ["--mute", "6 2 1 2"],
+  dfoci_k64: ["--ink", "12 3"], none_k64: ["--mute", "12 3"] };
 const bname = (k, setting) => ((D.baseline_names_by_setting || {})[setting] || {})[k] || D.baseline_names[k];
 const cssv = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const $ = id => document.getElementById(id);
@@ -330,17 +331,19 @@ update();
 }
 // ---- full_state on vs off, by N: one panel per N, same axes; colour = start, line = mode.
 function bootCompare(D) {
-const ORDER = ["1g+action", "1d", "1p"], NAME = { "1g+action": "Empty + action", "1d": "Ours (1d)", "1p": "PDDL (1p)" };
-const NS = [10000, 25000, 50000, 100000], MODES = ["on", "off"];
-const BSTY = { none: ["--mute", "1.5 3"], dfoci: ["--ink", "9 3 2 3"], dfoci_agentpos: ["--ink", "3 2"], llm: ["--faint", "2 2"] };
+const ORDER = ["1g+action", "1d", "1p", "1p_frozen"], NAME = { "1g+action": "Empty + action", "1d": "Ours (1d)", "1p": "PDDL (1p)", "1p_frozen": "PDDL, refinement off" };
+const NS = [10000, 25000, 50000, 100000], MODES = ["on", "off", "k64"];
+const MDASH = { on: null, off: "6 4", k64: null }, MWIDTH = { k64: 2.6 };
+const BSTY = { none: ["--mute", "1.5 3"], dfoci: ["--ink", "9 3 2 3"], llm: ["--faint", "2 2"],
+  dfoci_sr: ["--ink", "6 2 1 2"], none_sr: ["--mute", "6 2 1 2"], dfoci_k64: ["--ink", "12 3"], none_k64: ["--mute", "12 3"] };
 const settings = Object.keys(D.settings).filter(s => D.fsn.some(r => r.setting === s));
-const C = { s: settings.includes("boxworld") ? "boxworld" : settings[0], st: ["1d"], n: NS.slice(), m: MODES.slice(), b: ["dfoci", "dfoci_agentpos", "none"], seeds: false, xmax: null };
+const C = { s: settings.includes("boxworld") ? "boxworld" : settings[0], st: ["1d"], n: NS.slice(), m: MODES.slice(), b: ["dfoci_k64", "none_k64"], seeds: false, xmax: null };
 const V = $("view-compare");
 V.innerHTML = `<p class="lede">Each run's success against all environment steps: its iterations, then its final training (Table 2
   protocol). Line: median over seeds; band: min–max; dot: first point where the median reaches 0.9; ticks under each curve:
   iteration boundaries (median over the runs that reached them). The 100K "on" cells are the stored Table 2 runs.</p>
   <div class="bar"><span><label>Setting</label><select id="c-s"></select></span>
-  <span id="c-st"><label>Start</label></span><span id="c-n"><label>N</label></span><span id="c-m"><label>full_state</label></span>
+  <span id="c-st"><label>Start</label></span><span id="c-n"><label>N</label></span><span id="c-m"><label>Training (on/off: growing batch, full_state; k64: per-step replay)</label></span>
   <span><label class="chk"><input type="checkbox" id="c-seeds">individual seeds</label></span>
   <span><label>x max</label><input id="c-xmax" type="number" min="0" placeholder="auto" style="width:90px"></span></div>
   <div class="bar" id="c-b"><label>Baselines, growing-batch training (each seed split as Ours, LLM start, full_state on, at the panel's N; 100K: the stored 100K segments)</label></div>
@@ -358,7 +361,7 @@ const chk = (id, vals, cur, lab, key) => { $(id).insertAdjacentHTML("beforeend",
     C[key] = i.checked ? [...C[key], v] : C[key].filter(x => x !== v); draw(); }); };
 $("c-s").innerHTML = settings.map(s => `<option value="${s}">${esc(D.settings[s])}</option>`).join("");
 chk("c-st", ORDER, C.st, v => NAME[v], "st"); chk("c-n", NS, C.n, v => fmtN(v), "n"); chk("c-m", MODES, C.m, v => v, "m");
-chk("c-b", Object.keys(BSTY), C.b, v => v === "dfoci" ? "D-FOCI (Box World: agent-at as sensor reading)" : D.baseline_names[v], "b");
+chk("c-b", Object.keys(BSTY), C.b, v => (v.startsWith("dfoci") && C.s === "boxworld") ? bname(v, "boxworld") : D.baseline_names[v], "b");
 $("c-s").onchange = () => { C.s = $("c-s").value; draw(); };
 $("c-seeds").onchange = () => { C.seeds = $("c-seeds").checked; draw(); };
 $("c-xmax").oninput = () => { C.xmax = +$("c-xmax").value || null; draw(); };
@@ -391,7 +394,7 @@ function curvesOf(n) {
     if (!rs.length) continue;
     const bounds = []; for (let k = 0; ; k++) { const v = rs.filter(r => r.bounds.length > k).map(r => r.bounds[k]);
       if (v.length < Math.ceil(rs.length / 2)) break; bounds.push(median(v)); }
-    out.push({ name: `${NAME[st]} · ${m}`, col: pal()[ORDER.indexOf(st)], dash: m === "off" ? "6 4" : null, rs,
+    out.push({ name: `${NAME[st]} · ${m}`, col: pal()[ORDER.indexOf(st)], dash: MDASH[m], width: MWIDTH[m], rs,
       pts: rs.map(r => r.pts), sm: summary(rs.map(r => r.pts)), bounds, finals: rs.map(r => r.final), u9: rs.map(r => r.u09) }); }
   for (const b of C.b) { const bs = D.baselines.filter(x => x.kind === b && x.setting === C.s && x.n === n);
     if (!bs.length) continue; const pts = bs.map(x => x.curve.map(p => [p[0], p[2]]));
@@ -406,7 +409,8 @@ function draw() {
   const xEnd = C.xmax || (loopEnds.length ? Math.max(...loopEnds) : Math.max(1, ...per.flatMap(([, cs]) => cs.map(c => c.sm.end))));
   $("c-key").innerHTML = ORDER.filter(s => C.st.includes(s)).map(s => `<span><span class="sw" style="background:${pal()[ORDER.indexOf(s)]}"></span>${NAME[s]}</span>`).join("") +
     `<span><svg width="24" height="6"><line x1="0" x2="24" y1="3" y2="3" stroke="var(--ink)" stroke-width="2"/></svg>full_state on</span>
-     <span><svg width="24" height="6"><line x1="0" x2="24" y1="3" y2="3" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 4"/></svg>full_state off</span>` +
+     <span><svg width="24" height="6"><line x1="0" x2="24" y1="3" y2="3" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 4"/></svg>full_state off</span>
+     <span><svg width="24" height="6"><line x1="0" x2="24" y1="3" y2="3" stroke="var(--ink)" stroke-width="3.2"/></svg>per-step replay k = 64 (thick)</span>` +
     C.b.map(b => `<span><svg width="24" height="6"><line x1="0" x2="24" y1="3" y2="3" stroke="var(${BSTY[b][0]})" stroke-width="2" stroke-dasharray="${BSTY[b][1]}"/></svg>${esc(bname(b, C.s))} (to the axis end)</span>`).join("");
   const box = $("c-panels"); box.innerHTML = ns.map(n => `<div class="panel pn"><h3>N = ${n.toLocaleString()} steps per iteration</h3><div data-n="${n}"></div><div class="tip"></div></div>`).join("") ||
     '<div class="empty">Pick at least one N.</div>';
@@ -436,7 +440,7 @@ function panel(el, cs, xEnd) {
   if (C.seeds) for (const c of cs) for (const p of c.pts) s += `<path d="${step(p)}" fill="none" stroke="${c.col}" stroke-width="1" opacity="0.35" ${c.dash ? `stroke-dasharray="${c.dash}"` : ""}/>`;
   for (const c of cs) { const m = c.sm, k = m.x.map((x, i) => i).filter(i => m.x[i] <= xEnd); if (!k.length) continue;
     let d = `M${X(m.x[k[0]])},${Y(m.md[k[0]])}`; for (const i of k.slice(1)) d += `H${X(m.x[i])}V${Y(m.md[i])}`;
-    s += `<path d="${d}" fill="none" stroke="${c.col}" stroke-width="${c.base ? 1.5 : 2}" ${c.dash ? `stroke-dasharray="${c.dash}"` : ""} stroke-linejoin="round"/>`;
+    s += `<path d="${d}" fill="none" stroke="${c.col}" stroke-width="${c.width || (c.base ? 1.5 : 2)}" ${c.dash ? `stroke-dasharray="${c.dash}"` : ""} stroke-linejoin="round"/>`;
     if (m.reach != null && m.reach <= xEnd) { const i = m.x.indexOf(m.reach);
       s += `<circle cx="${X(m.reach)}" cy="${Y(m.md[i])}" r="4.5" fill="${c.col}" stroke="var(--surface)" stroke-width="2"><title>${esc(c.name)}: median first ≥ 0.9 at ${fk(m.reach)}</title></circle>`; }
     c.bounds.forEach((b, j) => { if (b <= xEnd) s += `<line x1="${X(b)}" x2="${X(b)}" y1="${Y(0) + 2}" y2="${Y(0) + 9}" stroke="${c.col}" stroke-width="2"><title>${esc(c.name)}: end of iteration ${j}</title></line>`; }); }
