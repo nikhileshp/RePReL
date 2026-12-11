@@ -97,6 +97,8 @@ def ours_budget(setting: str, n: int, seed: int) -> tuple[int, int]:
 
 def kind_of(setting: str, name: str, spec: str | None) -> str:
     if name == "dfoci" and setting == "boxworld":
+        if spec and "boxworld_pos" in spec:  # positions instead of sensors (user, 2026-12-10)
+            return "dfoci_pos_spread"
         return "dfoci_spread" if spec and "agentpos" in spec else "dfoci_faithful_spread"
     return f"{name}_spread"
 

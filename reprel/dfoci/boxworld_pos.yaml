@@ -1,0 +1,33 @@
+# "dfoci_pos" (user, 2026-12-10): an expert-style abstraction for our Box World with positions
+# instead of sensors. No neighbor(...), direction(...) or agent-at(...) (the simulator's sensors).
+#   pick_key(K): at(agent,Loc), at(K,Loc), own(K)
+#   unlock(L):   at(agent,Loc), at(L,Loc), open(L)
+# unlock's key: its precondition is own(K2) with color(K2) = color(L)
+# (reprel/domains/boxworld_planning.py), so the needed key is owned on every step inside the
+# operator's scope; own(K2) would be constant there and is left out ("if applicable": not).
+# No statements: the kept set is exactly the operators' parents (the closure adds nothing).
+# Loc is existential per literal: each at(...) keeps that object's own cell.
+domain: boxworld
+source: hand
+types:
+  K: key
+  L: lock
+  Loc: location
+
+statements: []
+
+operators:
+  pick_key(K):
+    reward_parents:
+      - at(agent,Loc)
+      - at(K,Loc)
+      - own(K)
+    termination_parents:
+      - own(K)
+  unlock(L):
+    reward_parents:
+      - at(agent,Loc)
+      - at(L,Loc)
+      - open(L)
+    termination_parents:
+      - open(L)

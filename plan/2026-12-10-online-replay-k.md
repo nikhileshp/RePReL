@@ -60,3 +60,17 @@ epsilon. All four settings, N = 25K and 100K, seeds 3000-3009 (80 runs), in
 
 Queue order (user): (a) every kind at N = 25K, all settings; (b) Box World, every N; (c) N = 100K;
 (d) N = 10K and 50K. Partial summary of whatever has finished at about 07:00.
+
+## Added before launch (2026-12-10, user): dfoci_pos
+
+`dfoci_pos`: an expert-style abstraction for our Box World with positions instead of sensors
+(`reprel/dfoci/boxworld_pos.yaml`): pick_key(K) keeps at(agent,Loc), at(K,Loc), own(K); unlock(L)
+keeps at(agent,Loc), at(L,Loc), open(L) (the needed key is owned throughout unlock's scope, its
+precondition, so it is left out). Same k = 64 spread training as the D-FOCI spread runs; Box
+World, N = 25K and 100K, seeds 3000-3009 (20 runs), in `results/dynabs/online_k64/spread/`
+(kind `dfoci_pos_spread`). Runs after the main batch, before the generation blocks, once the user
+has seen the phi definition.
+
+9. **Positions are enough.** At each N, the median steps to 0.9 of dfoci_pos is within N of
+   Ours' median, for both starts (LLM start (reward-parent) and PDDL start, this batch). Held if
+   all four comparisons hold; a kind reaching 0.9 in fewer than half the seeds fails its cell.

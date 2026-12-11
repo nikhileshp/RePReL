@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Prompt work after the k64 main batch (plan/2026-12-10-online-k64-prompts.md), user's order:
+#   (a0) dfoci_pos, 20 runs (after the user's go);
 #   (a) the 8 approved generations (prompt_audit/generate_after_main.sh: waits for the batch and
 #       an idle machine, stops at the first failed generation);
 #   (b) the 80 ablation runs (jobs_ablation.txt);
@@ -36,7 +37,17 @@ runs() {  # block name, job file, status file
   [ "$f" -eq 0 ]
 }
 
-say "queue started; (a) waits for the main batch and an idle machine"
+say "queue started; (a0) waits for the main batch"
+# (a0) dfoci_pos (user, 2026-12-10): 20 Box World spread runs, after the main batch, before the
+# generations; starts only once the user has approved the phi definition (the go file exists).
+K=results/dynabs/online_k64
+until grep -q "all done" $K/stdout.txt; do sleep 60; done
+[ -e $K/dfoci_pos.go ] || say "(a0) waiting for the go on dfoci_pos ($K/dfoci_pos.go)"
+until [ -e $K/dfoci_pos.go ]; do sleep 60; done
+runs dfoci_pos $K/jobs_dfoci_pos.txt $K/stdout_dfoci_pos.txt || { say "STOP in block (a0)"; exit 1; }
+commit "results(dynabs): k64 spread, dfoci_pos (positions instead of sensors) in Box World, N 25K and 100K (20 runs)" \
+  $K/spread/steps_*/dfoci_pos_spread_boxworld_*.json $K/stdout_dfoci_pos.txt $K/jobs_dfoci_pos.txt
+say "(a0) done"
 # (a)
 results/dynabs/prompt_audit/generate_after_main.sh || { say "STOP in block (a): see $A/logs/generate_after_main_jobs.txt"; exit 1; }
 commit "results(dynabs): LLM generations, v2 Box World g0 and g2 (1200 s timeout) with the 7 earlier v2 generations; v1 Office and Box World g0-g2" \
