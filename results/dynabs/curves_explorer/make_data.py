@@ -42,6 +42,7 @@ REPLAY_N = DYNABS / "replay_control_n"
 # (online_k64/spread, plan 2026-12-10-online-replay-k.md).
 SPREAD_R = DYNABS / "spread_replay"
 ONLINE = DYNABS / "online_k64"
+PROMPTS = {"llama3.3-70b": "v1", "llama3.3-70b-rewardparent": "reward-parent", "llama3.3-70b-v2": "v2"}
 
 # Folder (relative to results/dynabs) -> label; folders not listed keep their path.
 EXPERIMENTS = {
@@ -109,7 +110,10 @@ def model_of(record: dict[str, Any], folder: str) -> str:
     if "/llm/" in f"/{folder}/":
         source = folder
     name = source.rstrip("/").split("/")[-1] if source else "file"
-    return name.replace("-rewardparent", " (reward-parent prompt)")
+    # The prompt version in the name (plan/2026-12-10-online-k64-prompts.md).
+    if name == "llama3.3-70b":
+        return "llama3.3-70b, LLM start (v1)"
+    return name.replace("-rewardparent", ", LLM start (reward-parent)").replace("-v2", ", LLM start (v2)")
 
 
 def loop_run(path: str) -> dict[str, Any] | None:
@@ -240,7 +244,8 @@ def fullstate_n() -> list[dict[str, Any]]:
                             bounds.append(steps)
                         final = record["final_training"]["evaluations"]
                         pts += [[steps + e["steps"], e["success"]] for e in final]
-                        out.append({"mode": mode, "n": n, "setting": setting, "start": start,
+                        prompt = Path(record.get("starts_dir") or "").name
+                        out.append({"mode": mode, "n": n, "setting": setting, "start": start, "prompt": PROMPTS.get(prompt, ""),
                                     "seed": seed, "pts": pts, "bounds": bounds,
                                     "final": final[-1]["success"],
                                     "u09": updates[(mode, n, setting, start, seed)],
@@ -273,7 +278,8 @@ def online_k64(file_name: Any) -> list[dict[str, Any]]:
                         steps += lr["evaluations"][-1]["steps"]
                         if i < len(learners) - 1:
                             bounds.append(steps)
-                    out.append({"mode": "k64", "n": n, "setting": setting, "start": start,
+                    prompt = Path(record.get("starts_dir") or "").name
+                    out.append({"mode": "k64", "n": n, "setting": setting, "start": start, "prompt": PROMPTS.get(prompt, ""),
                                 "seed": seed, "pts": pts, "bounds": bounds,
                                 "final": learners[-1]["evaluations"][-1]["success"], "u09": u09,
                                 "file": str(path.relative_to(ROOT))})  # fmt: skip

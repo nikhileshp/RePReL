@@ -31,6 +31,12 @@ from dynabs_fullstate_n import file_name, folder
 SETTINGS = ("taxi_p2", "taxi_p3", "office", "boxworld")
 LABEL = {"taxi_p2": "Taxi 2p", "taxi_p3": "Taxi 3p", "office": "Office", "boxworld": "Box World"}
 SEEDS = range(3000, 3010)
+# Prompt version of a stored generation folder (plan/2026-12-10-online-k64-prompts.md).
+PROMPT = {"llama3.3-70b": "v1", "llama3.3-70b-rewardparent": "reward-parent", "llama3.3-70b-v2": "v2"}
+
+
+def prompt_of(record: dict[str, Any]) -> str:
+    return PROMPT.get(Path(record.get("starts_dir") or "").name, "?")
 
 
 def chained(record: dict[str, Any]) -> list[tuple[float, float]]:
@@ -69,7 +75,8 @@ def collect(root: Path, ns: list[int]) -> list[dict[str, Any]]:
                     u = r["final_training"]["warm_start"]["updates_total"]
                     row = {"setting": setting, "N": n, "seed": seed, "kind": kind, "s09": first9(chained(r)),
                            "online": u["online"], "replay": u["step_replay"], "rebuild": u["rebuild"],
-                           "iterations": len(r["rounds"]), "stop": r["stop"], "old_s09": None, "same_phi": None}
+                           "iterations": len(r["rounds"]), "stop": r["stop"], "old_s09": None, "same_phi": None,
+                           "prompt": prompt_of(r) if kind == "ours_llm" else ""}
                     old = folder("on", n, setting, start) / "runs" / file_name(setting, start, seed)
                     if kind != "pddl_frozen" and old.exists():
                         o = json.loads(old.read_text())
@@ -87,7 +94,7 @@ def collect(root: Path, ns: list[int]) -> list[dict[str, Any]]:
                     rows.append({"setting": setting, "N": n, "seed": seed, "kind": f"{ab}_spread",
                                  "s09": first9([(e["steps"], e["success"]) for e in r["evaluations"]]),
                                  "online": r["online_updates"], "replay": r["replay_updates"], "rebuild": 0,
-                                 "iterations": "", "stop": "", "old_s09": None, "same_phi": None})
+                                 "iterations": "", "stop": "", "old_s09": None, "same_phi": None, "prompt": ""})
     return rows
 
 
@@ -96,7 +103,7 @@ def mm(v: list[float], f: Any = lambda x: f"{x / 1000:.1f}K") -> str:
     return f"{f(statistics.median(v))} [{f(min(v))}–{f(max(v))}]" if v else "—"
 
 
-KINDS = (("ours_llm", "Ours (LLM)"), ("ours_pddl", "Ours (PDDL)"), ("pddl_frozen", "PDDL, refinement off"),
+KINDS = (("ours_llm", "Ours, LLM start"), ("ours_pddl", "Ours (PDDL)"), ("pddl_frozen", "PDDL, refinement off"),
          ("dfoci_spread", "D-FOCI spread k=64"), ("none_spread", "Full state spread k=64"))
 
 
@@ -124,7 +131,9 @@ def report(rows: list[dict[str, Any]], k: int) -> str:
                 its = mm([r["iterations"] for r in c], lambda x: f"{x:g}") if kind.startswith(("ours", "pddl")) else "—"
                 stop = ", ".join(f"{s} {v}" for s, v in Counter(r["stop"] for r in c).items()) if kind.startswith(("ours", "pddl")) else "—"
                 same = [r["same_phi"] for r in c if r["same_phi"] is not None]
-                L.append(f"| {name} | {len(c)} | {len(hit)}/{len(c)} | {mm(hit)} | "
+                prompts = sorted({r["prompt"] for r in c if r["prompt"]})
+                label = f"{name} ({', '.join(prompts)})" if prompts else name
+                L.append(f"| {label} | {len(c)} | {len(hit)}/{len(c)} | {mm(hit)} | "
                          f"{(str(len(old)) + '/' + str(len(c)) + ' · ' + mm(old)) if kind.startswith('ours') else '—'} | {upd} | {its} | {stop} | "
                          f"{(str(sum(same)) + '/' + str(len(same))) if same else '—'} |")
             L.append("")
