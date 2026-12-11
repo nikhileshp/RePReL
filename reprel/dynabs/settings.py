@@ -96,6 +96,9 @@ class Settings:
             episode. ``"global"``: the schedule continues across learners, counted in
             training episodes since the run began (needs the offline warm start and the
             domain's round schedule).
+        refine: Feed each iteration's log to the update (the default). Off: the starting
+            DBNs are kept unchanged (a frozen-abstraction control); iterations, rebuilds and
+            stopping run as usual, so the run stops at ``patience`` iterations without change.
     """
 
     min_support: int = 2
@@ -123,6 +126,7 @@ class Settings:
     epsilon: float = 0.0
     step_replay: int = 0
     epsilon_schedule: str = "restart"
+    refine: bool = True
 
     # ---- recorded only: tests and summary variables, not used in any decision here ----
     # Rows the independence test needed before it could choose a variable.

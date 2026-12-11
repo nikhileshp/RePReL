@@ -43,3 +43,20 @@ and the final training). "Old" = the burst-replay run of the same start, setting
 Report (per setting x N): runs reaching 0.9 out of 10, median steps to 0.9, total updates by
 type (online / per-step replay / rebuild), iterations and stop reasons for Ours, and whether
 Ours' final phi equals its old run's. Each prediction is marked held or failed as scored above.
+
+## Added before launch (2026-12-10, user): pddl_frozen
+
+`pddl_frozen`: PDDL start, refinement off (`--refine off`: the starting DBNs are kept; iterations,
+rebuilds and the stop at `patience` iterations without change run as usual), k = 64, global
+epsilon. All four settings, N = 25K and 100K, seeds 3000-3009 (80 runs), in
+`results/dynabs/online_k64/pddl_frozen/`.
+
+8. **Freezing the PDDL abstraction costs nothing in Taxi and Office, and hurts in Box World.**
+   Taxi 2p, Taxi 3p, Office: per seed |steps to 0.9 (frozen) - steps to 0.9 (Ours, PDDL
+   start)| <= 10K in >= 8/10 seeds, at both N (6 cells; held if >= 5). (Part B: the PDDL start's
+   phi already groups the decision states as D-FOCI does, and refinement only drops variables
+   constant within a subtask.) Box World: frozen reaches 0.9 in fewer seeds, or at equal counts
+   later (higher median), than Ours (PDDL start), at both N (held if at both).
+
+Queue order (user): (a) every kind at N = 25K, all settings; (b) Box World, every N; (c) N = 100K;
+(d) N = 10K and 50K. Partial summary of whatever has finished at about 07:00.

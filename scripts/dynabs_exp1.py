@@ -750,6 +750,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="replay updates after each online update (default 0)")
     parser.add_argument("--epsilon-schedule", choices=("restart", "global"), default=None,
                         help="restart exploration with every learner (default) or continue it")
+    parser.add_argument("--refine", choices=("on", "off"), default=None,
+                        help="off: keep the starting DBNs (frozen control; default on)")
     parser.add_argument("--eval-every", type=int, default=None,
                         help="steps between evaluations (default: the domain's)")
     parser.add_argument("--final-schedule", choices=FINAL_SCHEDULES, default="fitted",
@@ -786,6 +788,7 @@ def main(argv: list[str] | None = None) -> int:
                                ("warm_sweeps", args.warm_sweeps),
                                ("step_replay", args.step_replay),
                                ("epsilon_schedule", args.epsilon_schedule),
+                               ("refine", None if args.refine is None else args.refine == "on"),
                                ("tie_break", args.tie_break),
                                ("full_state", None if args.full_state is None
                                 else args.full_state == "on")) if v is not None},

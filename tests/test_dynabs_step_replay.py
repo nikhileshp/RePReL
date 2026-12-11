@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 
 from reprel.dynabs.loop import run
+from reprel.dynabs.model import to_dict
 from reprel.dynabs.replay import start_dbn
 from reprel.dynabs.settings import Settings
 from tests.dynabs_helpers import ON, switches_nodes, switches_problem
@@ -66,3 +67,11 @@ def test_global_schedule_continues_the_episode_count() -> None:
         # The second learner starts where the first stopped, not at episode 0.
         assert carried.rounds[1].history[0].episodes > first
         assert restart.rounds[1].history[0].episodes < first
+
+
+def test_refine_off_keeps_the_starting_dbn_and_stops_without_change() -> None:
+    start = start_dbn(switches_nodes(), [ON])
+    frozen = run_with(refine=False, step_replay=4, epsilon_schedule="global")
+    assert frozen.final.to_dict()["turn_on"] == to_dict(start)
+    assert frozen.stop == "no_change" and len(frozen.rounds) == SMALL["patience"]
+    assert all(r.candidates == {} for r in frozen.rounds)

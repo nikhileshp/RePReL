@@ -413,7 +413,7 @@ def run(
         records: dict[str, tuple[CandidateRecord, ...]] = {}
         changed = 0
         cycle = ""
-        if not determinism["two_outcomes"]:
+        if settings.refine and not determinism["two_outcomes"]:
             for op in problem.operators:
                 table = hook.tables[op]
                 arrays = table.arrays()
