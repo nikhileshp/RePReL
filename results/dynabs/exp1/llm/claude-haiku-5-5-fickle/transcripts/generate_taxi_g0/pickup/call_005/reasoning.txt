@@ -1,0 +1,34 @@
+I'm working out which edges the pickup(P) operator should have, going through the state variables it touches: the taxi's location, the passenger's location and whether they're in the taxi, plus the destination and delivery flags. I'm also weighing whether the wall variable, which never changes, can serve as a parent, since it affects whether taxi moves are blocked.
+
+I'm deciding whether the wall variable should get edges to the taxi's next location, since a blocked move leaves the taxi where it is, and I think it should be included. For the next taxi location, the parents are the current taxi location, the action, and the wall.
+
+I'm checking whether the passenger's location depends on the taxi and the pickup action: if the passenger is in the taxi, their location has no value, and a pickup at the passenger's cell would clear it. I'm also considering whether the delivered flag can change where the passenger is shown.
+
+I'm settling on delivered(P) as a parent of at(P,L): with P on the taxi's cell and a pickup action, the delivered flag decides whether anything changes, so flipping it alone can alter the passenger's location. Destination and dest-fixed don't matter for pickup, since they only come into play at dropoff.
+
+I'm settling the reward parents for pickup: the taxi's current location, the passenger's location, whether they're in the taxi, the delivered flag, and the action. Failure would need another passenger at the taxi's cell, which isn't among this passenger's variables, so it doesn't add a parent here.
+
+I'm checking the reward parents for pickup: the taxi's location, the passenger's location, whether they're in the taxi, the delivered flag, and the action all decide whether it completes. The failure case would need another passenger getting into the taxi, which none of this passenger's variables can capture, so I'm leaving that out.
+
+I'm checking which next-state nodes the reward for pickup depends on, and I'm ruling out dest-fixed and dest, since they don't matter for pickup. Next, I'm working through the parents of in(P,taxi): its own current value, the taxi's location, the passenger's location, the action, and the delivered flag, since each of those decides whether the pickup takes effect.
+
+I'm checking whether dest(P,L) feeds into the next delivered(P): delivered only changes on a dropoff, so if the passenger is in the taxi and the taxi is at the destination, that action flips the flag. So at(taxi), in(P,taxi), action, and dest all bear on it.
+
+I'm now looking at the next-delivered edge: a dropoff flips delivered(P) only when the passenger is in the taxi and the taxi sits on the destination, so dest(P) matters there. For the destination itself, I'm checking when dest(P) can change, which depends on whether the taxi has left the pickup cell with the passenger aboard and dest-fixed is still false, so at(taxi), in(P,taxi), and dest-fixed are the candidate parents.
+
+I'm checking whether the taxi's location affects the destination, since the taxi has to be on the pickup cell to leave with the passenger aboard. The passenger's own location is no longer stored once they're in the taxi, so that doesn't help me pin the pickup spot down. I'm also looking at dest-fixed, which decides whether the destination can still change.
+
+I'm checking whether the destination can still change: it only shifts while the taxi is on the pickup cell with the passenger aboard, and only if the destination isn't fixed yet. So in(P,taxi), dest-fixed, and the taxi's location are the candidate parents, and I'm now turning to the dest-fixed flag itself, which flips once the taxi leaves the pickup cell with the passenger inside.
+
+I'm checking the parents of the taxi's current location: its own previous value, the action, and the wall variables, since a blocked move leaves the taxi where it was. I'm also looking at whether the passenger's location depends on the taxi's position and the pickup action, and I'm settling that it does through the taxi's current location and whether the passenger is aboard.
+
+I'm listing which parents feed the taxi's next location, and whether the passenger's in-taxi flag depends on the taxi's position, the action, and the delivered flag. I'm also starting an edge list for the taxi's location, covering the action and the wall variables that can block a move.
+
+I'm listing the edges into the next passenger location, the in-taxi flag and the destination, which are the remaining parents for the pickup operator's state variables. I'm also noting the dest-fixed edge that comes last in the list.
+
+Now I'm listing the remaining edges for dest(P,Location), dest-fixed(P), and delivered(P), tying them to the taxi's location, whether the passenger is aboard, and the action.
+
+I'm listing the last few edges for the reward and terminated nodes, which depend on the taxi's location, the passenger's location and in-taxi flag, the delivered flag, and the action. I'm also confirming that delivered keeps its own value from one step to the next, and that the passenger's location doesn't feed into delivered.
+
+Next I'm writing out the edge list in order, with one short rationale per edge and the reward and terminated nodes each getting five parents, so the total comes to 37 lines.
+

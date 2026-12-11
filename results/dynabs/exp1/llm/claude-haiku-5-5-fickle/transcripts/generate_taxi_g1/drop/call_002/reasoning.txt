@@ -1,0 +1,40 @@
+I'm working out the edges for the drop(P) operator. For each state variable, I'm checking how its next value depends on its current value and the other variables, starting with at(taxi).
+
+Next I'm checking what drives at(taxi) and at(P) in the next state. at(taxi) follows its own current value and the action taken. at(P) can only change through pickup, which depends on the taxi being at P's location and P not already being in the taxi.
+
+I'm checking whether at(P) Next changes when in(P,taxi) changes, since at(P) has no location while the passenger is in the taxi. On dropoff, at(P) would become the taxi's location, so in(P,taxi) looks like a parent of at(P) Next.
+
+I'm now checking whether in(P,taxi) Next depends on its current value, the action, and the taxi's location. Dropoff at the destination is what changes it, so those are the inputs I'm weighing.
+
+I'm now weighing whether pickup or dropoff changes in(P,taxi), since pickup depends on the taxi being on P's cell and P not being delivered, while dropoff depends on the taxi being at the destination. That makes dest(P) and at(taxi) look like parents of in(P,taxi) Next, and I'm checking whether the other-passenger condition matters here.
+
+I'm checking the drop(P) case, where P is already in the taxi, so pickup can't apply to P and only dropoff matters. That makes in(P,taxi) Next depend on its current value, the action, the taxi's location, and dest(P). I'm setting aside at(P) and delivered(P) here, since neither matters while P is in the taxi.
+
+I'm now checking what drives dest(P) in the next state: its own current value, whether it's already fixed, whether P is in the taxi, and whether the taxi's move takes it off the pickup cell.
+
+I'm checking whether at(taxi) Now affects dest(P) Next as well. Taxi moves only change dest-fixed for the passenger if the taxi leaves the pickup cell while P is aboard, so the taxi's current position matters even though the pickup cell itself isn't one of the state variables.
+
+I'm checking that dest-fixed can only be false while P is in the taxi and the taxi is still on the pickup cell, so at(taxi) matters for dest(P) Next. For dest-fixed Next, I'm weighing its current value, whether P is in the taxi, the taxi's location, and the action, since it flips when the taxi first leaves the pickup cell with P aboard.
+
+I'm checking the remaining edges for delivered(P): its next value depends on its current value, whether P is in the taxi, the taxi's location relative to the destination, and the action. I'm also confirming that dest-fixed Next picks up whether P is in the taxi.
+
+I'm checking the terminated edge for the drop(P) operator: it completes when the dropoff succeeds, which depends on the action, whether P is in the taxi, the taxi's location, and dest(P). I'm wondering whether delivered or dest-fixed could cause a failure too, since I don't see another failure mode yet.
+
+I'm checking the remaining edges: the terminated flag and reward both depend on the action, whether P is in the taxi, the taxi's location, and dest(P). Changing dest(P) changes whether the dropoff completes, so it's a parent too. Finally, at(P) feeds its own next value through persistence, but since pickup can't happen while P is in the taxi, it doesn't feed in(P) Next.
+
+Now I'm checking whether dest(P) feeds into at(P) Next, since a successful dropoff would set at(P) to the taxi's location.
+
+I'm checking which edges into dest(P) Next and at(P) Next should exist when the taxi is in the state the operator can face. Changing dest(P) alters whether the dropoff sets at(P), so dest(P) feeds at(P) Next, and the same holds for delivered(P), in(P,taxi), and the action. I'm also noting that at(taxi) and dest-fixed feed dest(P) Next, and in(P,taxi) feeds dest-fixed Next.
+
+I'm checking the remaining edges into dest-fixed Next and at(taxi) Next. Taxi moves feed dest-fixed directly, and at(taxi) doesn't depend on dest or in.
+
+I'm listing the edges into the next-state variables, starting with the taxi's own location and the action, then the passenger's location and what feeds into it.
+
+I'm listing the remaining edges into delivered(P) and the next-state dest(P) and in(P,taxi) variables, covering the dependencies on the taxi's location, the action, and the current values.
+
+I'm listing the remaining edges into the reward and terminated flags, which depend on the action, the taxi's location, whether P is in the taxi, and dest(P).
+
+Now I'm listing the outgoing edges from the reward and terminated flags, which depend on the action, the taxi's location, whether P is in the taxi, and the destination.
+
+Now I'm finalizing the edge list for the drop(P) operator, going through the remaining transitions and checking each one against the state variables.
+

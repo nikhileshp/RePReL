@@ -1,0 +1,34 @@
+I'm working out the edges for drop(P). The node list is at(taxi,L), at(P,L), in(P,taxi), dest(P,L), delivered(P), dest-fixed(P), and action. I'm still deciding how wall(Location,Dir) fits in, since it never changes but might still act as a parent.
+
+I'm settling on including wall(Location,Dir) as a parent of Next at(taxi,Location), since a blocked wall changes where the taxi can move. Next at(taxi) therefore depends on the current taxi position, the action, and the wall. Next at(P) is less clear: once P is in the taxi, its location only changes when the passenger is delivered, so it hinges on the taxi's position at dropoff and the action taken.
+
+I'm checking whether the taxi's current position matters for at(P) as well: once the dropoff completes, the passenger's location becomes the taxi's cell, so that depends on where the taxi is and on dest(P). Pickup can't change P while P is already in the taxi, so at(P) Now likely has no effect here.
+
+Now I'm checking whether the drop operator can change in(P) and at(taxi), since both feed into the next state of the passenger's presence in the taxi. Dest(P) also looks like it could shift, but only when the taxi leaves the pickup cell with the passenger aboard and the destination isn't fixed yet.
+
+I'm still tracing whether the taxi's position matters for the drop. Changing at(taxi) can shift whether the taxi is sitting on the pickup cell when it moves off, which is the step that could alter dest(P) while dest-fixed is still false.
+
+I'm checking the dependencies for Next dest(P): its current value carries over unless the taxi leaves the pickup cell with P aboard and the destination is still unfixed, so the taxi's location, the action, in(P), dest-fixed, and dest(P) itself all matter. Next dest-fixed(P) turns true on that same departure from the pickup cell, so it depends on dest-fixed Now and the same location and action inputs.
+
+I'm checking the remaining edges for the reward. Next delivered(P) follows from the current delivered value, since that persists, and it also depends on in(P), the taxi's location, dest(P), and the action. Terminated is tied to the passenger being delivered, so the reward edges hinge on whether the dropoff completes.
+
+I'm checking whether failure is ever defined for the drop step. Since only dropoff can change in(P) while the passenger is aboard, the outcome seems to hinge on the taxi's location relative to dest(P), the action, and whether the passenger is already delivered.
+
+I'm checking whether the dropoff reward and termination depend on delivered(P), and concluding they don't: while the passenger is in the taxi, delivered is false, so completion hinges on in(P), the taxi's location relative to dest(P), and the action. That means the reward and terminated edges come from in(P), at(taxi), dest(P), and action, with dest(P) included because changing it can make or break the dropoff condition.
+
+I'm still weighing whether wall(Location,Dir) belongs on the edge list. It never changes, but it does decide whether the taxi can move, so I'll include it as a parent of Next at(taxi,Location). At(P) doesn't need a Now edge here, since P stays in the taxi during the drop.
+
+I'm checking whether at(P) Now feeds into Next at(P). After dropoff the passenger's location becomes the taxi's cell, so at(taxi) and the action matter there, but at(P) Now itself does not. I'm also weighing whether in(P) Now changes Next at(P) when the passenger is out of the taxi.
+
+I'm checking which edges touch the drop operator's next-state nodes: at(taxi) and action feed Next at(taxi), and the wall term does too. The passenger's position depends on in(P) and dest(P) as well, so those go in as parents of Next at(P).
+
+I'm checking the remaining edges: Next dest-fixed depends on the taxi's location and the action, and on in(P), but not on dest(P). Next delivered depends on the current delivered value, plus in(P), the taxi's location, dest(P), and the action.
+
+I'm checking which parents feed the next state of dest(P): its current value, the taxi's position, the action, in(P), and dest-fixed(P) all matter, since dest-fixed decides whether leaving the pickup cell can still change the destination. Delivered(P) doesn't seem to affect it. For in(P), the current value persists and the taxi's location, dest(P), and the action decide whether the passenger leaves the taxi. For at(taxi), I'll track the current position, the action, and the wall, since passenger presence doesn't affect movement. Reward and terminated look like they depend only on in(P), at(taxi), dest(P), and the action.
+
+I'm tallying the edges for the drop operator, counting each parent-to-child link across the node list, which comes to 33 in total.
+
+I'm now writing the remaining edge rationales in the same order, with each one given as "Now X -> Next Y" under EDGES.
+
+I'm listing the drop edges in the order I counted them, giving each a short rationale under EDGES.
+

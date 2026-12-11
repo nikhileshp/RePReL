@@ -12,7 +12,8 @@ are ranked. No Q-table is carried from one round to the next.
 
 The run stops when a round changes no edge, at the round limit, when a candidate returns
 to an earlier DBN (a cycle), or when the log shows a (state, action) with two outcomes:
-the single-difference rule is valid only in a deterministic domain.
+the single-difference rule is valid only in a deterministic domain. Under
+``refinement="stochastic"`` such a log is used like any other and does not stop the run.
 """
 
 from __future__ import annotations
@@ -44,8 +45,9 @@ from .fitted import StepScheduledRunner, fitted_schedule, step_schedule
 from .model import ModelSet, to_dict
 from .problem import Problem
 from .rows import CertHook, RoundHook, view_of
+from .likelihood import LikelihoodScore, likelihood_score, order_by_likelihood
 from .score import Score, order, score
-from .settings import PERSIST, SHARES, Settings
+from .settings import LIKELIHOOD, PERSIST, SHARES, STOCHASTIC, Settings
 from .unroll import abstraction, unroll
 from .update import (
     OpenTie,
@@ -84,8 +86,8 @@ class FeedResult:
     open_ties: tuple[OpenTie, ...]
     checks: int
     first_edge_report: EdgeReport | None = None
-    # The score of the final DBN on all the rows (``scoring="shares"`` only).
-    score: Score | None = None
+    # The score of the final DBN on all the rows (``scoring="shares"`` or ``"likelihood"``).
+    score: Score | LikelihoodScore | None = None
 
     def new_changes(self, before: UpdateState | None) -> int:
         """Number of edge changes made by this feed."""
@@ -202,8 +204,10 @@ def feed(
         else None
     )
     state = confirm_picks(whole, dbn, state, settings)
-    scored = None
-    if settings.scoring == SHARES:
+    scored: Score | LikelihoodScore | None = None
+    if settings.scoring == LIKELIHOOD:
+        scored = likelihood_score(whole, dbn)
+    elif settings.scoring == SHARES:
         checked = (
             report if report is not None
             else edge_check(whole, dbn, full_state=full, limit=settings.joint_search)
@@ -413,7 +417,9 @@ def run(
         records: dict[str, tuple[CandidateRecord, ...]] = {}
         changed = 0
         cycle = ""
-        if settings.refine and not determinism["two_outcomes"]:
+        # A stochastic refinement uses a log with several outcomes per (state, action).
+        stochastic = settings.refinement == STOCHASTIC
+        if settings.refine and (stochastic or not determinism["two_outcomes"]):
             for op in problem.operators:
                 table = hook.tables[op]
                 arrays = table.arrays()
@@ -436,6 +442,8 @@ def run(
                 changed += sum(made)
                 if settings.scoring == SHARES:
                     placed = order([f.score for f in fed])  # type: ignore[misc]
+                elif settings.scoring == LIKELIHOOD:
+                    placed = order_by_likelihood([f.score for f in fed])  # type: ignore[misc]
                 else:
                     placed = rank(current[op], [f.ledger for f in fed], settings.min_support)
                 best[op] = placed[0].index
@@ -470,7 +478,7 @@ def run(
             )  # fmt: skip
         )
         note(f"round {r}: {hook.steps} steps, {changed} edge change(s), best {best}")
-        if determinism["two_outcomes"]:
+        if determinism["two_outcomes"] and not stochastic:
             stop = NOT_DETERMINISTIC
             detail = f"{determinism['two_outcomes']} (state, action) with two outcomes in round {r}"
             break

@@ -43,6 +43,11 @@ class TaxiSetup:
         eval_every: Environment steps between evaluations.
         eval_episodes: Episodes per evaluation.
         eval_epsilon: Share of random actions in an evaluation.
+        slip_prob: Probability that a move slips sideways (``TaxiConfig.slip_prob``).
+        fickle_prob: Probability that a passenger changes destination on the first move
+            away from its pickup cell (``TaxiConfig.fickle_prob``). Dietterich's (2000)
+            Fickle Taxi is ``slip_prob=0.2, fickle_prob=0.3``; both 0 (default) is the
+            deterministic Taxi of the earlier experiments.
     """
 
     passengers: int = 2
@@ -60,6 +65,8 @@ class TaxiSetup:
     eval_every: int = 20_000
     eval_episodes: int = 20
     eval_epsilon: float = 0.01
+    slip_prob: float = 0.0
+    fickle_prob: float = 0.0
 
 
 def taxi_problem(setup: TaxiSetup | None = None) -> Problem:
@@ -67,7 +74,7 @@ def taxi_problem(setup: TaxiSetup | None = None) -> Problem:
     s = setup or TaxiSetup()
     domain = TaxiDomain(
         num_passengers=s.passengers, layout=s.layout, max_steps=s.max_steps,
-        distinct_pickups=s.distinct_pickups,
+        distinct_pickups=s.distinct_pickups, slip_prob=s.slip_prob, fickle_prob=s.fickle_prob,
     )  # fmt: skip
     return Problem(
         name="taxi",

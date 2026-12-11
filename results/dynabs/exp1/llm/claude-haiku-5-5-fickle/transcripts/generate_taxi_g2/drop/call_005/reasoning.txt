@@ -1,0 +1,44 @@
+I'm working out which Now nodes feed into the Next nodes for the drop action: the taxi and passenger location, whether the passenger is in the taxi, the destination, delivery status, and the fixed-destination flag. The wall variable sits as a parent option.
+
+Now I'm working out the dynamics for the taxi and passenger positions: the taxi's next location depends on its current location, the action, and the wall. For the passenger, I'm checking whether its location changes during a drop, since while it's in the taxi its location has no value and only becomes the destination after delivery.
+
+I'm checking whether the passenger's current location affects the next one during a drop. Since the passenger stays in the taxi until delivery, and the taxi's location changes only through the action and the wall, the question is whether in(P) can flip before completion, which it can't under this operator.
+
+I'm now looking at the dependencies for the dest(P) next node: it can only change on the first move that takes the taxi off the pickup cell while P is in the taxi, so it depends on dest(P) now, dest-fixed now, in(P) now, and the taxi's current location and action.
+
+I'm checking whether dest(P) can change under this operator: it only shifts on the first move that takes the taxi off the pickup cell while P is still in the taxi, so dest-fixed now matters, since once it's set nothing changes, and the taxi's current location and the action also feed in.
+
+I'm checking whether dest-fixed(P) next can change: it becomes true on the first step that takes the taxi off the pickup cell while P is still in it, so dest-fixed now and in(P) now matter, along with the taxi's current location and the action.
+
+I'm still weighing whether at(P) belongs among the parents of dest(P) next. The pickup cell is only recorded in at(P) before pickup, so while the passenger rides in the taxi it carries no value, which makes its role unclear.
+
+I'm checking whether at(P) belongs among the parents of dest(P) next: while the passenger is in the taxi its location has no value, so changing it alone would have no effect, which suggests leaving it out. Whether at(taxi) alone can influence dest(P) is the open part, since the pickup cell it would need to match isn't recorded in the state.
+
+I'm checking the remaining edges: the taxi's location and the action feed into dest(P) and dest-fixed(P) next, and delivered(P) next keeps its current value as a parent, since once it's true nothing else changes it.
+
+I'm leaving out delivered(P) now as a parent of delivered(P) next, since the operator never runs with P already delivered, so that value stays false. The remaining edges are in(P) now, the taxi's location, dest(P) now, and the action, because a dropoff at the destination is what sets delivered to true.
+
+I'm checking whether the reward depends on dest-fixed or delivered, and concluding it depends only on at(taxi), dest(P), in(P), and the action, since the completion step requires a dropoff with the passenger in the taxi at the destination.
+
+Now I'm checking the reward and terminated edges: both seem to depend on at(taxi), dest(P), in(P), and the action, since completion needs a dropoff with the passenger in the taxi at the destination. I'm also asking whether at(taxi) now feeds into at(P) next, since at(P) only takes the taxi's location once the passenger is dropped off.
+
+I'm checking whether at(P) next depends on the taxi's location now: once the passenger is dropped off at the destination, at(P) takes the taxi's location, so at(taxi), the action, and in(P) all look like parents of at(P) next.
+
+I'm checking whether at(P) next can change when in(P) flips: with the passenger in the taxi it has no value, but once dropped off it takes the taxi's location, so in(P) and at(taxi) both look like parents of at(P) next.
+
+I'm checking which edges reach the next values of dest(P) and delivered(P): dest(P) now and at(taxi) feed into at(P) next on a successful dropoff, the wall feeds into at(taxi) next, and the taxi's location, in(P) and the action feed into delivered(P) next.
+
+I'm checking the remaining edges into dest(P) next: besides its own current value, the taxi's location and the action, I'm now asking whether the wall matters too, since a blocked move would keep the taxi on the pickup cell. I'm also considering whether the wall should link to at(taxi) next.
+
+I'm checking which edges reach the next value of dest-fixed(P): besides its own current value, in(P), the taxi's location, and the action, the wall matters too, since a blocked move keeps the taxi on the pickup cell. For the reward and terminated edges, the parents stay at(taxi), dest(P), in(P), and the action, while the wall doesn't affect completion.
+
+I'm checking whether dest-fixed(P) next also depends on its own current value. If it's already true, it stays true, and if it's false, it flips only when the taxi leaves the pickup cell, so changing it alone does affect the next value.
+
+I'm listing the edges of the transition graph as numbered pairs: the taxi's location, the action and the wall feed into the taxi's next location, and the passenger's location and in-taxi status feed into their next values. The list runs through the destination edges and is cut off partway through the fourteenth entry.
+
+I'm now listing the remaining edges into the next values: the taxi's location, the passenger's location, and the action feed into the reward and terminated values, and the wall reaches the next destination and destination-fixed flags. The list runs on through the destination edges and stops partway through the sixteenth entry.
+
+I'm laying out the edges as numbered pairs from the current nodes to the next ones, and I'm now writing out the rationale for each one in a single line.
+
+Okay.
+

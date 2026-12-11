@@ -1,0 +1,38 @@
+I'm working out the edges for the drop(P) DBN, starting with the at(taxi,L) next-state variable.
+
+I'm checking whether the wall should count as a parent of Next at(taxi), since it blocks movement and so can change the taxi's next location. I'm also ruling out in(P,taxi) and at(P) for the taxi's next position, because the passenger doesn't affect taxi movement, and now I'm turning to the passenger's next location.
+
+I'm now asking whether the passenger's location next step changes only on a successful dropoff, where it would become the destination cell since the taxi is there. That depends on whether the passenger is in the taxi and the taxi sits on the destination, so the taxi's current location, the destination, and in(P,taxi) all matter.
+
+I'm checking whether the passenger's own location next step depends on the taxi's position, whether they're in the taxi, and the destination, since a dropoff would put them at the destination cell. I'm also weighing whether changing in(P,taxi) on its own alters that next value, and I still need to settle the full parent list for at(P).
+
+I'm still working out the parents of the Next at(P,L) variable, and I'm listing the Now variables that might feed into it: its own current value, whether the passenger is in the taxi, the taxi's location, the destination, and the dropoff action.
+
+I'm now weighing whether the passenger's location next step also depends on whether they're still in the taxi, and whether pickup could apply if they aren't yet delivered.
+
+I'm now checking the parents of Next at(P,L): when the passenger is still in the taxi, their location only changes on a successful dropoff, where it becomes the destination cell, so in(P,taxi) and the taxi's position matter there.
+
+I'm settling whether the passenger's own position next step depends on the taxi's position and the destination at dropoff. While the passenger rides in the taxi, their location only changes on a successful delivery, so the current location of the passenger doesn't matter and the rest of the parent list is what I'm checking.
+
+Next I'm checking whether the passenger's location depends on whether the taxi has reached the destination, since a successful dropoff would move them there. The in(P,taxi) variable itself looks like it only flips to false on a successful dropoff, so its next value depends on whether they are in the taxi now, where the taxi is, the destination, and the action.
+
+I'm checking whether the passenger's own destination can change, since that depends on leaving the pickup cell while they're still in the taxi, and I'm listing what feeds into it: the current destination, where the taxi is, and whether the passenger is still aboard.
+
+I'm now checking whether the taxi's current location feeds into the destination's next value, since leaving the pickup cell with the passenger aboard is the only step that could change it.
+
+I'm checking whether the wall affects the taxi's next location, since a blocked move would leave it on the pickup cell, and whether the taxi's current cell, the move action, and the destination being unset all feed into whether the destination changes.
+
+I'm weighing whether the wall should also feed into the destination's next value, since a blocked move could keep the taxi on the pickup cell, and I'm checking whether terminated or reward depends on the next delivered state through the taxi's location, the destination, and the action.
+
+I'm now settling the parents of the reward and terminated variables: the current in(P,taxi), at(taxi), the destination, and the action all feed into whether the dropoff completes. For the destination-fixed flag, I'm checking its own current value, the passenger's in-taxi status, the taxi's location, the action, and the wall, since a blocked move wouldn't leave the pickup cell.
+
+I'm now settling the edges that run into the Next at(taxi) and Next at(P) variables, adding the wall and action as parents of the taxi's next location, and then listing the remaining Now-to-Next edges for the in(P,taxi) and destination flags.
+
+I'm listing the remaining edges into the next destination and dest-fixed flags: the current destination, dest-fixed, whether the passenger is in the taxi, the taxi's location, the action, and the wall all feed into whether the destination changes. For dest-fixed itself, I'm checking its own current value, whether the passenger is aboard, the taxi's location, and the action.
+
+Now I'm settling the remaining edges: the wall and action feed into whether the destination-fixed flag flips, while the delivered flag depends on the passenger's in-taxi status, the taxi's location, the destination, and the action. The reward and termination both hinge on the same current in-taxi, location, destination, and action variables.
+
+I'm now writing out the edge list for the drop(P) network, first the taxi's and passenger's location edges, then the flags and the reward and termination edges.
+
+I'm now checking whether the in(P,taxi) flag's effect on the passenger's location, the dest-fixed flag, and the reward and termination edges need the wall or action as parents, and settling that the passenger's location only shifts when the state is set to true.
+

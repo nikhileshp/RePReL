@@ -1,0 +1,52 @@
+I'm working out which edges the drop(P) DBN needs, listing the current-state nodes (taxi and passenger location, in(P,taxi), destination, delivered, dest-fixed, and the action) against the next-state nodes plus reward and terminated. Next I'm getting into how the drop operator's dynamics play out, starting from the case where the passenger is in the taxi.
+
+I'm considering what would make the drop operator fail, but nothing in the description defines a failure condition beyond the passenger being dropped off. So the reward and terminated nodes likely depend on completion, meaning the step where the action is dropoff while the passenger is in the taxi and the taxi sits at the destination. That means I'm tracing which current-state parents, such as the taxi and destination locations, in(P,taxi), and the action, feed into those two nodes.
+
+I'm checking whether delivered(P) belongs among the reward and terminated parents, and I'm dropping it, since the passenger can't be both in the taxi and delivered in any state the operator reaches. Then I'm turning to at(P,L): it has no value while the passenger is in the taxi, so it seems to matter only for the next-state at(P,L), which gets set to the destination once the drop happens.
+
+I'm checking how at(P,L) in the next state gets set: when the dropoff completes, the passenger's location becomes the taxi's location, which is the destination, so it depends on at(taxi,L), dest(P,L), the action, and in(P,taxi). I'm also looking at whether in(P,taxi) on its own feeds into at(P,L) next, and it seems to, since the passenger only gets a location once they leave the taxi.
+
+Next I'm checking whether the destination feeds into the next-state at(P,L), since a dropoff sets the passenger's location to the taxi's location, so the question is whether dest(P,L) changes that outcome or only determines where the drop is valid.
+
+Next I'm checking how the action feeds into at(P) in the next state: dropping off at the destination sets the passenger's location to the taxi's location, while dropping off elsewhere leaves it unchanged. Then I'm turning to the next in(P,taxi), which should flip to false once the delivery completes, so its parents look like the current in(P,taxi), the action, the taxi's location, and the destination.
+
+I'm checking the delivered flag next: it persists from the current state to the next, and it also depends on the taxi's location, the destination, the action, and whether the passenger is in the taxi. Changing the current delivered value on its own changes the next one, so that edge is there.
+
+I'm checking whether the wall layout can be a parent of the next taxi location, since walls never change and might still shape where the taxi can move. Movement and the action clearly feed into at(taxi) in the next state, so those edges stay.
+
+I'm now weighing whether the wall layout belongs as a parent of the next taxi location, since walls never change but still limit where the taxi can go, so I'll include the wall for that location and direction. Then I'm checking dest-fixed: it governs whether the destination can change, so its edge to the next destination depends on whether it is false and the step leaves the passenger's destination open.
+
+I'm checking whether at(taxi) in the current state feeds into dest in the next state. The change would only happen on the first step that takes the taxi off the pickup cell while carrying the passenger, but the pickup location isn't one of the current variables, so I'm unsure whether that edge exists.
+
+I'm testing whether at(taxi) in the current state matters for dest in the next state, because only a move that takes the taxi off the pickup cell while dest-fixed is false could change the destination. Changing the current taxi location to a different cell would alter whether that move leaves the pickup cell, so the edge seems to be there.
+
+I'm weighing whether the wall layout should feed into the destination or the fixed flag, since a blocked move keeps the taxi on the pickup cell and so changes nothing about leaving it. I'll keep the wall edge only to the next taxi location.
+
+I'm weighing whether the wall layout also bears on the destination and the fixed flag, since a blocked move leaves the taxi on its cell and so changes nothing about leaving it. I'm also considering whether the current in(P,taxi) feeds into the next destination, because the destination can only change while the passenger is in the taxi.
+
+I'm weighing whether in(P,taxi) being false can ever come up while the operator is still running, since the only way out of the taxi is the dropoff that ends the run. If the operator never faces that state, then the edges from in(P) to dest and dest-fixed don't hold for any state it actually reaches.
+
+I'm now asking whether in(P,taxi) being false can actually come up while the operator is running, since the only way out of the taxi is the dropoff that ends the run. If the operator only ever faces states with the passenger in the taxi, then the edges from in(P,taxi) to the next destination and dest-fixed don't hold for any state it really reaches.
+
+I'm weighing whether in(P,taxi) should feed into the next in(P,taxi) through persistence and the dropoff, and whether its change also reaches the reward and termination flags, since completing the delivery requires the passenger to be in the taxi.
+
+I'm now weighing whether in(P,taxi) being false would stop the destination and fixed-flag from changing, but since the operator only runs while the passenger is in the taxi, I'm leaning toward keeping just the edges where in(P,taxi) directly drives the next delivery and location.
+
+I'm checking whether the passenger's location at(P) in the next state can depend on the current in(P,taxi) and dest, since a fresh dropoff overwrites it while the passenger is off the taxi.
+
+I'm now checking the at(P) Now edges: since the passenger is in the taxi during the operator's run, at(P) has no value there, so changing it shouldn't affect at(P) Next or anything else, and I'm leaning toward excluding them. I also don't see at(P) Now influencing the destination.
+
+I'm now checking the reward and termination flags, which depend on the taxi's location, the destination, the passenger's presence in the taxi, and the action, since completing the delivery triggers the bonus. I'm also listing the candidate edges for the next taxi location, the passenger's location, and the walls that constrain movement.
+
+I'm going through the remaining edges for the delivered flag and the destination: the passenger's presence in the taxi feeds the next delivered value and the next destination, the destination-fixed flag feeds the next destination, and the taxi's location feeds both the next destination and the delivery.
+
+I'm now going through the rest of the edges into the next destination, which the action, the passenger's presence in the taxi, and the wall layout can all affect. I'm also adding the walls as parents of the next destination and the fixed flag, since a blocked move leaves the taxi on its cell.
+
+I'm now listing the remaining edges into the drop operator's next state, from the taxi's location, the action, the walls, and the passenger's presence in the taxi, and I'm tallying the reward and termination edges.
+
+I'm now listing the remaining edges into the next at(P) location, the next in(P,taxi) flag, and the next delivered flag, drawing on the taxi's location, the action, the passenger's presence in the taxi, and the destination.
+
+I'm now listing the remaining edges into the next destination and the destination-fixed flag, which come from the current destination, the fixed flag, the taxi's location, the action, the passenger's presence in the taxi, and the wall layout. I'm also tallying the reward and termination edges, which depend on the taxi's location, the destination, the passenger's presence in the taxi, and the action.
+
+I've settled that in(P) Now has no edge into at(taxi) Next, since the passenger's presence doesn't move the taxi, so I'm moving on to finalize the list.
+

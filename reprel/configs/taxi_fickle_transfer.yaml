@@ -1,0 +1,23 @@
+# Fickle Taxi (Dietterich 2000, MAXQ, Section 7.1): moves slip to a perpendicular direction
+# with probability slip_prob (half each side), and a passenger changes destination with
+# probability fickle_prob on the taxi's first move off its pickup cell. Set either to 0.0 to
+# keep only the other; both 0.0 is the deterministic Taxi.
+# As taxi_transfer.yaml: train D-FOCI RePReL on 1 then 2 passengers, then evaluate (zero-shot at
+# the first point of each stage) and continue training on 3, 4 and 5 passengers without
+# resetting the Q-tables. The stages change only the passenger count; slip and fickleness stay.
+name: taxi_fickle_transfer
+condition: reprel_dfoci
+domain: {name: taxi, num_passengers: 1, layout: eight, max_steps: 1000, slip_prob: 0.2, fickle_prob: 0.3}
+abstraction: {name: dfoci, spec: taxi}
+agent: {alpha: 0.01, gamma: 0.99, terminal_reward: 10.0}
+epsilon: {schedule: linear, start: 0.75, end: 0.01, episodes: 2000}
+training: {total_steps: 1000000, eval_every: 20000, eval_episodes: 20, eval_epsilon: 0.01}
+seeds: [0, 1, 2, 3, 4]
+transfer:
+  stages:
+    - {num_passengers: 1, total_steps: 500000}
+    - {num_passengers: 2, total_steps: 500000}
+    - {num_passengers: 3, total_steps: 300000}
+    - {num_passengers: 4, total_steps: 300000}
+    - {num_passengers: 5, total_steps: 300000}
+output_dir: outputs

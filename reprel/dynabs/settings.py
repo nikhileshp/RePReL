@@ -17,9 +17,10 @@ WAIT, LLM = "wait", "llm"
 PERSIST, COARSEST = "persist2", "coarsest"
 TIE_BREAKS = (WAIT, LLM, PERSIST, COARSEST)
 # How candidate DBNs are ranked: by the abstraction and DBN shares (``reprel.dynabs.score``),
-# or by the earlier count of open groups (``evaluate.rank``).
-SHARES, GROUPS = "shares", "groups"
-SCORINGS = (SHARES, GROUPS)
+# by the earlier count of open groups (``evaluate.rank``), or by a penalised likelihood
+# (``reprel.dynabs.likelihood``, the ranking of stochastic logs).
+SHARES, GROUPS, LIKELIHOOD = "shares", "groups", "likelihood"
+SCORINGS = (SHARES, GROUPS, LIKELIHOOD)
 # Which candidate round 0 trains (see Settings.round0).
 ROUND0 = ("first", "largest_kept")
 # Initialization of each round's learner (see Settings.warm_start).
@@ -29,8 +30,10 @@ ROUND_SCHEDULES = ("domain", "fitted", "steps")
 # Whether the exploration schedule restarts with every learner (see Settings.epsilon_schedule).
 EPSILON_SCHEDULES = ("restart", "global")
 # How edges are added and removed (see Settings.refinement).
-EXACT, EPSILON = "exact", "epsilon"
-REFINEMENTS = (EXACT, EPSILON)
+EXACT, EPSILON, STOCHASTIC = "exact", "epsilon", "stochastic"
+REFINEMENTS = (EXACT, EPSILON, STOCHASTIC)
+# The refinements that decide with information quantities (``reprel.dynabs.epsilon``).
+INFORMATION = (EPSILON, STOCHASTIC)
 
 
 @dataclass(frozen=True)
@@ -68,7 +71,9 @@ class Settings:
         joint_search: Rows per outcome searched for tie sets (the value the existing code
             uses for its search of the closest pair).
         scoring: ``"shares"`` ranks candidates by :mod:`reprel.dynabs.score`; ``"groups"``
-            by the earlier count of open groups, then kept variables, then edges.
+            by the earlier count of open groups, then kept variables, then edges;
+            ``"likelihood"`` by a penalised (BIC) likelihood of the log
+            (:mod:`reprel.dynabs.likelihood`), the ranking of stochastic logs.
         round_schedule: ``"domain"``: each round's learner uses the domain's schedule.
             ``"fitted"``: the round is first trained with the domain's schedule only to count
             its episodes (same seeds, nothing logged), then the logged learner is trained
@@ -86,7 +91,11 @@ class Settings:
             check). ``"epsilon"``: the same decisions stated with conditional mutual
             information and the tolerance ``epsilon`` (:mod:`reprel.dynabs.epsilon`); at
             ``epsilon = 0`` on a deterministic log they are the exact rules.
-        epsilon: Tolerance of ``refinement="epsilon"``, in nats.
+            ``"stochastic"``: the epsilon rules with Miller-Madow bias-corrected CMI and
+            entropies, a removal residual that leaves out what no variable explains, no tie
+            rules, and logs whose (state, action) have several outcomes accepted instead of
+            stopping the run (:mod:`reprel.dynabs.epsilon`). Needs ``scoring="likelihood"``.
+        epsilon: Tolerance of ``refinement="epsilon"`` and ``"stochastic"``, in nats.
         step_replay: With the offline warm start, replay updates after every online update:
             this many steps drawn uniformly from every step recorded so far (D), keyed under
             the current abstraction, on their own generator (:mod:`reprel.dynabs.warm`).
@@ -186,12 +195,17 @@ class Settings:
             raise ValueError("step_replay and a global epsilon schedule need warm_start='offline'")
         if self.epsilon_schedule == "global" and self.round_schedule != "domain":
             raise ValueError("a global epsilon schedule needs round_schedule='domain'")
-        if self.refinement == EPSILON and not self.full_state:
-            raise ValueError("refinement='epsilon' compares rows over the full ground state")
-        if self.refinement == EPSILON and self.min_support != 1:
-            # The tolerance takes the place of a support count (stage 1); confidence about
-            # an estimate is the stochastic stage's, not a count of trajectory pairs.
-            raise ValueError("refinement='epsilon' acts on one pair (min_support=1)")
+        if self.refinement in INFORMATION and not self.full_state:
+            raise ValueError(
+                f"refinement={self.refinement!r} compares rows over the full ground state"
+            )
+        if self.refinement in INFORMATION and self.min_support != 1:
+            # The tolerance takes the place of a support count (stage 1); under the
+            # stochastic refinement the bias correction does, not a count of trajectory pairs.
+            raise ValueError(f"refinement={self.refinement!r} acts on one pair (min_support=1)")
+        if self.refinement == STOCHASTIC and self.scoring != LIKELIHOOD:
+            # Conflicts, which the other rankings count, are everywhere in a stochastic log.
+            raise ValueError("refinement='stochastic' ranks by scoring='likelihood'")
 
 
 # The settings of the frozen loop of the earlier experiments (gate 0): support two, a check
