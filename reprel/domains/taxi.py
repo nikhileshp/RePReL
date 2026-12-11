@@ -68,7 +68,7 @@ class TaxiConfig:
     # behaviour, where pickup depots are drawn independently and may coincide.
     distinct_pickups: bool = False
     # Probability that a move slips to one of the two perpendicular directions (half each).
-    # 0.0 (default) is deterministic; Dietterich's (2000) stochastic Taxi is 0.2.
+    # 0.0 (default) is deterministic; Dietterich's (2000) Fickle Taxi uses 0.2.
     slip_prob: float = 0.0
     # Probability that a passenger changes destination on the taxi's first move away from
     # its pickup cell. 0.0 (default) never; Dietterich's (2000) Fickle Taxi is 0.3.
