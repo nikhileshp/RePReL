@@ -11,12 +11,17 @@
 # (reprel.logging.runlog) is counted as failed even if its exit code is 0.
 #
 # Usage: scripts/run_jobs.sh JOBFILE STATUS [PARALLEL=1] [JOBLOG=/dev/null]
-#   JOBLOG receives every job's stdout and stderr (appended).
+#   PARALLEL: a number, or a file holding one (read before every start, so the limit can be
+#   changed while the queue runs; 0 holds new starts). JOBLOG receives every job's output.
 set -u
 jobs_file=$1
 status=$2
 parallel=${3:-1}
 joblog=${4:-/dev/null}
+
+limit() {
+  if [ -f "$parallel" ]; then cat "$parallel"; else echo "$parallel"; fi
+}
 
 one() {
   local cmd=$1 t0 rc out
@@ -36,7 +41,7 @@ one() {
 
 while IFS= read -r cmd; do
   [ -z "$cmd" ] && continue
-  while [ "$(jobs -rp | wc -l)" -ge "$parallel" ]; do sleep 2; done
+  while [ "$(jobs -rp | wc -l)" -ge "$(limit)" ]; do sleep 2; done
   one "$cmd" &
 done < "$jobs_file"
 wait

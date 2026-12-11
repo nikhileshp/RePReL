@@ -8,6 +8,11 @@ job files, or from the ``argv=`` line of the run's log when no job file holds it
 stored Llama generations are reused (``--starts`` as before; no LLM call).
 D-FOCI and full state: ``scripts/dynabs_spread_replay.py --k k`` over the old Ours (LLM start)
 run's online steps (Box World D-FOCI: the RePReL rule, the default spec).
+pddl_frozen: the PDDL start's command with ``--refine off`` added, at N = 25K and 100K
+(``<root>/pddl_frozen/steps_<N>``).
+
+Order (the paper's cells first): (a) every kind at N = 25K; (b) Box World, every N; (c) N = 100K;
+(d) N = 10K and 50K; longest first within a group.
 
 Usage:
     PYTHONPATH=scripts uv run python scripts/dynabs_online_k_jobs.py --k 64
@@ -62,19 +67,23 @@ def main() -> int:
     lines = [line.strip() for f in glob.glob("results/**/*jobs*.txt", recursive=True) for line in open(f) if "dynabs_exp1.py" in line]
     steps = {(r["setting"], int(r["N"]), int(r["seed"])): int(r["steps_end"]) for r in csv.DictReader(UPDATES.open())
              if (r["kind"], r["mode"], r["start"]) == ("loop", "on", "1d")}  # fmt: skip
-    jobs: list[tuple[int, str]] = []
+    jobs: list[tuple[int, int, str]] = []
     for s in SETTINGS:
         for n in NS:
             for seed in SEEDS:
                 t = steps[(s, n, seed)]
+                group = 0 if n == 25_000 else 1 if s == "boxworld" else 2 if n == 100_000 else 3
+                flags = f"--step-replay {args.k} --epsilon-schedule global"
                 for start in ("1d", "1p"):
                     a = old_args(s, start, n, seed, lines)
-                    jobs.append((t, f"{ENV} scripts/dynabs_exp1.py {a} --step-replay {args.k} --epsilon-schedule global --out {root}/steps_{n}"))
+                    jobs.append((group, t, f"{ENV} scripts/dynabs_exp1.py {a} {flags} --out {root}/steps_{n}"))
+                    if start == "1p" and n in (25_000, 100_000):
+                        jobs.append((group, t, f"{ENV} scripts/dynabs_exp1.py {a} {flags} --refine off --out {root}/pddl_frozen/steps_{n}"))
                 for ab in ("dfoci", "none"):
-                    jobs.append((t, f"{ENV} scripts/dynabs_spread_replay.py --setting {s} --abstraction {ab} --n {n} --seed {seed} --k {args.k} --out {root}/spread"))
-    jobs.sort(key=lambda j: -j[0] * (1.6 if "boxworld" in j[1] else 1.0))
+                    jobs.append((group, t, f"{ENV} scripts/dynabs_spread_replay.py --setting {s} --abstraction {ab} --n {n} --seed {seed} --k {args.k} --out {root}/spread"))
+    jobs.sort(key=lambda j: (j[0], -j[1] * (1.6 if "boxworld" in j[2] else 1.0)))
     root.mkdir(parents=True, exist_ok=True)
-    (root / "jobs.txt").write_text("\n".join(j for _, j in jobs) + "\n")
+    (root / "jobs.txt").write_text("\n".join(j for *_, j in jobs) + "\n")
     print(f"{len(jobs)} jobs -> {root / 'jobs.txt'}")
     return 0
 
