@@ -29,7 +29,8 @@ the final abstraction; its evaluations give the final greedy return.
 Nothing here uses an answer key: that is ``scripts/dynabs_exp1_analyse.py``.
 
 Stochastic domains (2026-12-10): ``--slip-prob`` and ``--fickle-prob`` make Taxi the Fickle
-Taxi, and ``--refinement stochastic --epsilon E`` runs the loop with stage 2 of
+Taxi (LLM starts made for it come from ``Generate/prompts/exp1_fickle``: pass that folder as
+``--prompt-dir``, against which the stored generation's rules are checked), and ``--refinement stochastic --epsilon E`` runs the loop with stage 2 of
 epsilon-refinement (bias-corrected CMI, ranking by penalised likelihood), which uses logs
 with several outcomes per (state, action) instead of stopping.
 
@@ -59,6 +60,7 @@ from typing import Any
 import numpy as np
 from dynabs_problems import (
     DOMAINS,
+    EXP1_PROMPT_DIR,
     STEPS,
     dense_eval,
     llm_problem,
@@ -211,11 +213,14 @@ def run_name(domain: str, passengers: int, condition: str, seed: int, drop: str)
 
 
 @traced
-def load_generation(problem: Problem, out: Path, generation: int) -> tuple[dict[str, Any], str]:
+def load_generation(
+    problem: Problem, out: Path, generation: int, prompt_dir: Path = EXP1_PROMPT_DIR
+) -> tuple[dict[str, Any], str]:
     """The record of one stored generation and the hash of its file.
 
     Read before a run starts, so that a generation that was never finished, or one written
-    with other rules than today's, stops the run at once and not after its training.
+    with other rules than today's (those of ``prompt_dir``), stops the run at once and not
+    after its training.
     """
     file = out / "starts" / problem.name / f"g{generation}" / "generation.json"
     if not file.exists():
@@ -226,15 +231,17 @@ def load_generation(problem: Problem, out: Path, generation: int) -> tuple[dict[
     text = file.read_text()
     stored: dict[str, Any] = json.loads(text)
     # The rules of Experiment 1 (intrinsic reward), the same text the generation saw.
-    rules = next(iter(llm_problem(problem).prompts().values())).rules
+    rules = next(iter(llm_problem(problem, prompt_dir).prompts().values())).rules
     if sha256(rules) != stored["rules_sha256"]:
         raise RuntimeError(f"the rules text has changed since {file} was written")
     return stored, sha256(text)
 
 
-def llm_starting(problem: Problem, out: Path, generation: int) -> dict[str, list[DBN]]:
+def llm_starting(
+    problem: Problem, out: Path, generation: int, prompt_dir: Path = EXP1_PROMPT_DIR
+) -> dict[str, list[DBN]]:
     """One generation's stored starting DBNs per operator, in the order first given."""
-    load_generation(problem, out, generation)
+    load_generation(problem, out, generation, prompt_dir)
     folder = out / "starts" / problem.name / f"g{generation}"
     node_sets = problem.node_sets()
     found: dict[str, list[DBN]] = {}
@@ -257,6 +264,7 @@ def tie_breaker_of(
     generation: int,
     inner: Reviser | None = None,
     starts: Path | None = None,
+    prompt_dir: Path = EXP1_PROMPT_DIR,
 ) -> LLMTieBreaker:
     """The LLM tie-break of one run, on the endpoint its starting DBNs came from.
 
@@ -264,8 +272,8 @@ def tie_breaker_of(
     reviser). ``starts`` is the folder of the stored generations (default ``out``); the
     transcripts are kept under ``out``.
     """
-    stored, used = load_generation(problem, starts or out, generation)
-    rules = next(iter(llm_problem(problem).prompts().values())).rules
+    stored, used = load_generation(problem, starts or out, generation, prompt_dir)
+    rules = next(iter(llm_problem(problem, prompt_dir).prompts().values())).rules
     # Same endpoint and model; only the temperature differs (0 for a pick).
     endpoint = EndpointConfig(**{**stored["endpoint"], "temperature": settings.tie_temperature})
     folder = out / "transcripts" / name
@@ -427,7 +435,8 @@ def static_role_nodes(problem: Problem, operator: str) -> list[str]:
 
 @traced
 def starting(
-    problem: Problem, drop: str, condition: str, out: Path, seed: int
+    problem: Problem, drop: str, condition: str, out: Path, seed: int,
+    prompt_dir: Path = EXP1_PROMPT_DIR,
 ) -> dict[str, list[DBN]]:
     """The starting DBNs per operator.
 
@@ -436,7 +445,7 @@ def starting(
     ``seed``).
     """
     if condition in FROM_LLM:
-        return llm_starting(problem, out, generation_of(seed))
+        return llm_starting(problem, out, generation_of(seed), prompt_dir)
     if condition == EMPTY:
         return {op: [make_dbn(nodes, {})] for op, nodes in problem.node_sets().items()}
     if condition == PDDL:
@@ -588,6 +597,7 @@ def one_run(
     total_steps: int | None = None,
     slip_prob: float = 0.0,
     fickle_prob: float = 0.0,
+    prompt_dir: Path = EXP1_PROMPT_DIR,
 ) -> Path:
     """Run the loop once and write its record.
 
@@ -600,7 +610,8 @@ def one_run(
     fitted one and ``final_training_domain_schedule`` the other. ``total_steps``, if given,
     replaces ``final_steps``: the final training gets what the rounds leave of it.
     ``slip_prob`` and ``fickle_prob`` make Taxi the Fickle Taxi (recorded in the record's
-    ``domain_config``).
+    ``domain_config``). ``prompt_dir``: the prompt text the stored LLM generation was made
+    with (its rules are checked; the LLM tie-break uses them).
     """
     if final_schedule not in FINAL_SCHEDULES:
         raise ValueError(f"final_schedule is one of {FINAL_SCHEDULES}, not {final_schedule!r}")
@@ -623,13 +634,15 @@ def one_run(
     from_llm = condition in FROM_LLM
     generation = generation_of(seed) if from_llm else None
     # Hash of the generation file as it is before the run (None in the file conditions).
-    used = (load_generation(problem, starts_dir, generation)[1] if generation is not None
+    used = (load_generation(problem, starts_dir, generation, prompt_dir)[1]
+            if generation is not None
             else None)  # fmt: skip
     breaker = None
     if condition == "1c":
         assert generation is not None
-        breaker = tie_breaker_of(problem, out, name, settings, generation, starts=starts_dir)
-    starts = starting(problem, drop, condition, starts_dir, seed)
+        breaker = tie_breaker_of(problem, out, name, settings, generation, starts=starts_dir,
+                                 prompt_dir=prompt_dir)  # fmt: skip
+    starts = starting(problem, drop, condition, starts_dir, seed, prompt_dir)
     result: RunResult = run(
         problem, starts, settings, seed, tie_breaker=breaker,
         on_round=(lambda r, hook: store(raw, f"round_{r}", hook)) if rows else None,
@@ -700,6 +713,7 @@ def one_run(
         "generation": generation,
         "generation_sha256": used,
         "starts_dir": str(starts_dir) if from_llm else None,
+        "prompt_dir": str(prompt_dir) if from_llm else None,
         # The starting DBNs of the LLM and PDDL conditions (None otherwise).
         "starting": {op: [to_dict(d) for d in found] for op, found in starts.items()}
         if from_llm or condition == PDDL else None,
@@ -753,6 +767,9 @@ def main(argv: list[str] | None = None) -> int:
                         "penalised likelihood")
     parser.add_argument("--epsilon", type=float, default=None,
                         help="tolerance of the epsilon and stochastic refinements, in nats")
+    parser.add_argument("--prompt-dir", default=str(EXP1_PROMPT_DIR),
+                        help="prompt text the stored LLM generations were made with "
+                        "(default Generate/prompts/exp1; Fickle Taxi: Generate/prompts/exp1_fickle)")
     args = parser.parse_args(argv)
     if (args.condition == "1e") != bool(args.drop):
         parser.error("--drop goes with condition 1e, and only with it")
@@ -785,6 +802,7 @@ def main(argv: list[str] | None = None) -> int:
             args.total_steps,
             args.slip_prob,
             args.fickle_prob,
+            Path(args.prompt_dir),
         )
         note(f"wrote {path}")
     return 0
