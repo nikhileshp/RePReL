@@ -29,6 +29,7 @@ import csv
 import dataclasses
 import json
 import statistics
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -126,6 +127,14 @@ def kept_of(nodes: Any, dbn: dict[str, Any]) -> list[str]:
 
 
 def main() -> int:
+    if sys.argv[1:] == ["--summary-only"]:  # rewrite pool_summary.md from the stored CSVs, no rescoring
+        scorers = {op: Scorer(op) for op in ("pick_key", "unlock")}
+        num = lambda v: v if v == "" else (float(v) if "." in v or "e" in v else int(v))  # noqa: E731
+        rows = [{k: (v if k in ("start", "stage", "operator", "phi") else num(v)) for k, v in r.items()}
+                for r in csv.DictReader((OUT / "pool_rows.csv").open())]
+        changes = [{**r, "N": int(r["N"]), "same": r["same"] == "True"} for r in csv.DictReader((OUT / "pool_phi_changes.csv").open())]
+        (OUT / "pool_summary.md").write_text(summary(rows, changes, scorers))
+        return 0
     make_pool()
     scorers = {op: Scorer(op) for op in ("pick_key", "unlock")}
     nodes = problem_of("boxworld", 1, "1d").node_sets()
@@ -173,18 +182,22 @@ def med(v: list[float]) -> str:
 
 
 def summary(rows: list[dict[str, Any]], changes: list[dict[str, Any]], scorers: dict[str, Scorer]) -> str:
-    L = ["# Box World aliasing on one fixed pool: Ours' phi (iterations 0, 1, final) vs D-FOCI (RePReL)", "",
+    L = ["# Box World on one fixed pool: Ours' phi (iterations 0, 1, final) vs D-FOCI (RePReL)", "",
+         "Replaces the earlier per-iteration numbers (share of rows in conflicting groups, each iteration's own rows; "
+         "now in `summary_own_rows.md`), which depended on each phi's own sample.", "",
          f"Pool: {POOL_STEPS:,} environment steps, uniform random low-level actions (epsilon 1), planner as in training, "
          f"seed {POOL_SEED}; the same rows for every phi. Rows per operator: "
          + ", ".join(f"{op} {len(sc.now):,}" for op, sc in scorers.items()) + ".",
          f"Metric: (phi(s), action) groups with >= {MIN_ROWS} rows; {MIN_ROWS} rows drawn per group, {DRAWS} draws averaged; "
-         "share of those groups whose drawn rows disagree. **R/E**: on reward or ending. **R/E/phi(s')**: also on phi(s') "
-         "(rows that continue). Median [min–max] over seeds. Columns 'groups ≥5' and 'rows covered': how much of the pool the metric sees.",
+         "share of those groups whose drawn rows disagree. **Reward/ending aliased**: the drawn rows disagree on the reward or "
+         "the ending. **Next abstract state unpredictable**: they disagree on the reward, the ending or phi(s') (rows that "
+         "continue); a coarser phi has fewer next abstract states to disagree on, so this column is not a measure of "
+         "reward aliasing. Median [min–max] over seeds. Columns 'groups ≥5' and 'rows covered': how much of the pool the metric sees.",
          "Script: `scripts/dynabs_boxworld_aliasing_pool.py`.", ""]
     for op in ("pick_key", "unlock"):
         d = next(r for r in rows if r["start"] == "dfoci" and r["operator"] == op)
         L += [f"## {op}", "",
-              "| phi | N | stage | seeds | R/E | R/E/phi(s') | groups ≥5 | rows covered |", "|---|---|---|---|---|---|---|---|",
+              "| phi | N | stage | seeds | reward/ending aliased | next abstract state unpredictable | groups ≥5 | rows covered |", "|---|---|---|---|---|---|---|---|",
               f"| D-FOCI (RePReL) | all | fixed | — | {d['conflict_rd']:.3f} | {d['conflict_rd_next']:.3f} | {d['groups_5']} | {d['rows_in_groups_5']:.2f} |"]
         for start in STARTS:
             for n in NS:

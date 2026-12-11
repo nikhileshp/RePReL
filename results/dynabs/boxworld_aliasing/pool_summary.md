@@ -1,12 +1,14 @@
-# Box World aliasing on one fixed pool: Ours' phi (iterations 0, 1, final) vs D-FOCI (RePReL)
+# Box World on one fixed pool: Ours' phi (iterations 0, 1, final) vs D-FOCI (RePReL)
+
+Replaces the earlier per-iteration numbers (share of rows in conflicting groups, each iteration's own rows; now in `summary_own_rows.md`), which depended on each phi's own sample.
 
 Pool: 20,000 environment steps, uniform random low-level actions (epsilon 1), planner as in training, seed 77000; the same rows for every phi. Rows per operator: pick_key 10,742, unlock 9,320.
-Metric: (phi(s), action) groups with >= 5 rows; 5 rows drawn per group, 20 draws averaged; share of those groups whose drawn rows disagree. **R/E**: on reward or ending. **R/E/phi(s')**: also on phi(s') (rows that continue). Median [min–max] over seeds. Columns 'groups ≥5' and 'rows covered': how much of the pool the metric sees.
+Metric: (phi(s), action) groups with >= 5 rows; 5 rows drawn per group, 20 draws averaged; share of those groups whose drawn rows disagree. **Reward/ending aliased**: the drawn rows disagree on the reward or the ending. **Next abstract state unpredictable**: they disagree on the reward, the ending or phi(s') (rows that continue); a coarser phi has fewer next abstract states to disagree on, so this column is not a measure of reward aliasing. Median [min–max] over seeds. Columns 'groups ≥5' and 'rows covered': how much of the pool the metric sees.
 Script: `scripts/dynabs_boxworld_aliasing_pool.py`.
 
 ## pick_key
 
-| phi | N | stage | seeds | R/E | R/E/phi(s') | groups ≥5 | rows covered |
+| phi | N | stage | seeds | reward/ending aliased | next abstract state unpredictable | groups ≥5 | rows covered |
 |---|---|---|---|---|---|---|---|
 | D-FOCI (RePReL) | all | fixed | — | 0.000 | 0.523 | 572 | 0.85 |
 | Ours (LLM start) | 10K | iteration 0 | 10 | 0.093 [0.000–0.093] | 0.093 [0.093–0.138] | 144 [144–772] | 1.000 [0.543–1.000] |
@@ -36,7 +38,7 @@ Script: `scripts/dynabs_boxworld_aliasing_pool.py`.
 
 ## unlock
 
-| phi | N | stage | seeds | R/E | R/E/phi(s') | groups ≥5 | rows covered |
+| phi | N | stage | seeds | reward/ending aliased | next abstract state unpredictable | groups ≥5 | rows covered |
 |---|---|---|---|---|---|---|---|
 | D-FOCI (RePReL) | all | fixed | — | 0.000 | 0.497 | 345 | 0.92 |
 | Ours (LLM start) | 10K | iteration 0 | 10 | 0.050 [0.050–0.051] | 0.050 [0.050–0.051] | 8 [8–189] | 1.000 [0.997–1.000] |

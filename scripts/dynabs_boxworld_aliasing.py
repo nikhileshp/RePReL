@@ -14,7 +14,7 @@ For each: the share of rows in groups (phi(s), action) whose rows disagree on th
 ending or phi(s') (``dynabs_replay_compare.test``). Approximation: the node columns are the
 loop's lifted variables, so D-FOCI's grounding of other objects inside ``neighbor`` is the node's.
 
-Writes ``results/dynabs/boxworld_aliasing/{rows.csv,summary.md}``.
+Writes ``results/dynabs/boxworld_aliasing/{rows.csv,summary_own_rows.md}`` (superseded by pool_summary.md).
 
 Usage:
     PYTHONPATH=scripts uv run python scripts/dynabs_boxworld_aliasing.py [--workers 2]
@@ -149,7 +149,7 @@ def main(argv: list[str] | None = None) -> int:
                     lines.append(f"| {NAMES[start]} | {n // 1000}K | {st} | {len(c)} | {med([r['ours_conflict'] for r in c])} | "
                                  f"{med([r['dfoci_conflict'] for r in c])} |")
         lines.append("")
-    (OUT / "summary.md").write_text("\n".join(lines) + "\n")
+    (OUT / "summary_own_rows.md").write_text("\n".join(lines) + "\n")
     print(f"{len(rows)} rows from {len({(r['N'], r['start'], r['seed']) for r in rows})} runs -> {OUT}")
     return 0
 

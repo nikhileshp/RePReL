@@ -1,4 +1,4 @@
-# Box World: share of rows in conflicting groups, Ours' phi vs D-FOCI (RePReL), per iteration
+# SUPERSEDED by pool_summary.md (fixed pool). Box World: share of rows in conflicting groups, Ours' phi vs D-FOCI (RePReL), per iteration
 
 Rows: each iteration's own rows. Conflict: a (phi(s), action) group whose rows disagree on the reward, the ending or phi(s'). Median [min–max] over seeds. Script: `scripts/dynabs_boxworld_aliasing.py`.
 
