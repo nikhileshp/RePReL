@@ -60,3 +60,25 @@ most likely to fail both (its final φ already differs from the old run's in 5/1
 
 From now on every table and the explorer name the prompt: "LLM start (v1)", "LLM start
 (reward-parent)", "LLM start (v2)".
+
+## Added before any run or generation (2026-12-10, user)
+
+Generations approved, after the main batch, idle machine, one at a time, 1200 s per-call
+timeout, stop and report on any timeout: (1) Box World v2 g0, g2; (2) v1 Office g0-g2 and Box
+World g0-g2 (prompt `Generate/prompts/exp1`, into `llm/llama3.3-70b`). Lower priority, after a
+time estimate and the user's go: v2 g3-g9 for Taxi, Office and Box World, so the v2 condition
+has one generation per seed (seed 300k uses g<k>; needs a run option, the default stays
+seed mod 3).
+
+P3. **v2 narrows the LLM start's lag in Taxi.** Lag = median steps to 0.9 of Ours (LLM start)
+    minus that of Ours (PDDL start), same N (`online_k64` for PDDL). In Taxi 2p and 3p the v2
+    lag is smaller than the v1 lag at every N run with both (v1 from `online_k64`). Held if every
+    (setting, N) cell holds; a prompt reaching 0.9 in fewer than half the seeds has an infinite
+    lag.
+P4. **Refinement removes the start's extra edges.** For each prompt, the start's false-positive
+    edges (edges of the trained candidate not matching D-FOCI by name, as in `versions.md`) and
+    the share of them still in the final DBN. Reported per prompt, setting and generation; the
+    prediction is that the share is below 0.5 for every prompt and setting.
+
+Reporting rule for every prompt analysis: per generation (seeds grouped by the generation they
+use) as well as the median over the 10 seeds.
