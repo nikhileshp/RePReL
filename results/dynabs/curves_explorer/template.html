@@ -126,7 +126,8 @@ const BASE_STYLE = { none: ["--mute", false], dfoci: ["--ink", true], llm: ["--m
   none_nr: ["--mute", "2 3"], dfoci_nr: ["--ink", "2 3"], llm_nr: ["--faint", "2 3"],
   dfoci_sr: ["--ink", "6 2 1 2"], none_sr: ["--mute", "6 2 1 2"],
   dfoci_k64: ["--ink", "12 3"], none_k64: ["--mute", "12 3"] };
-const bname = (k, setting) => ((D.baseline_names_by_setting || {})[setting] || {})[k] || D.baseline_names[k];
+let DATA = null;  // set by boot(); bname is shared by both views
+const bname = (k, setting) => ((DATA.baseline_names_by_setting || {})[setting] || {})[k] || DATA.baseline_names[k];
 const cssv = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -136,6 +137,7 @@ const median = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1;
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
 function boot(D) {
+DATA = D;
 const S = { setting: null, x: 1, fin: "domain", xmax: null, base: [], lines: [] };
 // A line is a spec (experiment, start, N, model, warm start) drawn in the current setting.
 const specKey = l => [l.exp, l.cond, l.n, l.model, l.warm].join("|");
@@ -331,6 +333,7 @@ update();
 }
 // ---- full_state on vs off, by N: one panel per N, same axes; colour = start, line = mode.
 function bootCompare(D) {
+DATA = D;
 const ORDER = ["1g+action", "1d", "1p", "1p_frozen"], NAME = { "1g+action": "Empty + action", "1d": "Ours (1d)", "1p": "PDDL (1p)", "1p_frozen": "PDDL, refinement off" };
 const NS = [10000, 25000, 50000, 100000], MODES = ["on", "off", "k64"];
 const MDASH = { on: null, off: "6 4", k64: null }, MWIDTH = { k64: 2.6 };
