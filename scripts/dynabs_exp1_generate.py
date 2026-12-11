@@ -15,6 +15,11 @@ replays them without calling the endpoint.
 The key is read from the environment variable named by ``--api-key-env``; only the name
 of that variable is stored, never the key.
 
+``--slip-prob`` and ``--fickle-prob`` (Taxi) generate for the Fickle Taxi: the problem's
+variables then include ``dest-fixed(P)``, so the prompt's node list offers it and the answer
+is read against it. Use them with ``--prompt-dir Generate/prompts/exp1_fickle`` and an output
+folder of its own; both values are recorded in ``generation.json`` (``taxi_noise``).
+
 With ``--show`` nothing is called: the endpoint settings and every prompt are written to
 ``<out>/starts/<domain>/prompts/`` and the script ends.
 
@@ -104,16 +109,20 @@ CLAUDE_SERVER = {"provider": "anthropic", "thinking": "adaptive", "effort": EFFO
 
 
 @traced
-def problem_with_prompts(domain: str, prompt_dir: Path) -> Any:
-    """The domain's problem with the prompt text of ``prompt_dir``."""
-    return dataclasses.replace(llm_problem(make_problem(domain)), prompt_dir=prompt_dir)
+def problem_with_prompts(
+    domain: str, prompt_dir: Path, slip_prob: float = 0.0, fickle_prob: float = 0.0
+) -> Any:
+    """The domain's problem with the prompt text of ``prompt_dir``; ``slip_prob`` and
+    ``fickle_prob`` make Taxi the Fickle Taxi."""
+    return llm_problem(make_problem(domain, 1, slip_prob, fickle_prob), prompt_dir)
 
 
 @traced
 def show(domain: str, folder: Path, endpoint: EndpointConfig | None,
-         prompt_dir: Path = EXP1_PROMPT_DIR) -> None:  # fmt: skip
+         prompt_dir: Path = EXP1_PROMPT_DIR, slip_prob: float = 0.0,
+         fickle_prob: float = 0.0) -> None:  # fmt: skip
     """Write every prompt of the domain, and the endpoint settings, without any call."""
-    problem = problem_with_prompts(domain, prompt_dir)
+    problem = problem_with_prompts(domain, prompt_dir, slip_prob, fickle_prob)
     generator = LLMGenerator(RecordedReviser([]), problem.node_sets(), problem.prompts())
     prompts = folder / "prompts"
     prompts.mkdir(parents=True, exist_ok=True)
@@ -134,18 +143,22 @@ def generate(
     inner: Reviser | None = None,
     server: dict[str, Any] | None = None,
     prompt_dir: Path = EXP1_PROMPT_DIR,
+    slip_prob: float = 0.0,
+    fickle_prob: float = 0.0,
 ) -> tuple[Path, bool]:
     """Sample one generation of starting DBNs of every operator and store them.
 
     ``inner`` makes the calls; without it the endpoint is called (a test passes a scripted
     reviser). ``server`` holds settings of the model server that the endpoint does not
-    send (the context length); they are recorded and checked like the endpoint. Returns the
-    path of ``generation.json`` and whether every operator got at least one DBN.
+    send (the context length); they are recorded and checked like the endpoint.
+    ``slip_prob`` and ``fickle_prob`` make Taxi the Fickle Taxi (recorded as
+    ``taxi_noise``; a change also changes the prompts' hashes, which are checked). Returns
+    the path of ``generation.json`` and whether every operator got at least one DBN.
     """
     if endpoint.temperature <= 0:
         # At temperature 0 the generations (and the calls of one) would be the same sample.
         raise ValueError("the sampling temperature must be above 0")
-    problem = problem_with_prompts(domain, prompt_dir)
+    problem = problem_with_prompts(domain, prompt_dir, slip_prob, fickle_prob)
     prompts = problem.prompts()
     folder = start_folder(out, domain, generation)
     record: dict[str, Any] = {
@@ -154,6 +167,7 @@ def generate(
         "server": dict(server or {}),
         "reader": READER, "max_retries": MAX_RETRIES, "seed_scheme": SEED_SCHEME,
         "prompt_dir": str(prompt_dir),
+        "taxi_noise": {"slip_prob": slip_prob, "fickle_prob": fickle_prob},
         "python_hash_seed": os.environ.get("PYTHONHASHSEED"),
         "rules_sha256": sha256(next(iter(prompts.values())).rules),
         "prompt_sha256": {}, "operators": {},
@@ -259,6 +273,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--prompt-dir", default=str(EXP1_PROMPT_DIR),
                         help="folder of the prompt text (default: Generate/prompts/exp1)")
     parser.add_argument("--out", default="results/dynabs/exp1")
+    parser.add_argument("--slip-prob", type=float, default=0.0,
+                        help="Taxi: probability a move slips sideways (Fickle Taxi: 0.2)")
+    parser.add_argument("--fickle-prob", type=float, default=0.0,
+                        help="Taxi: probability a passenger changes destination (Fickle: 0.3)")
     args = parser.parse_args(argv)
     out = Path(args.out)
     with run_log("dynabs_exp1_generate", out, sys.argv[1:] if argv is None else argv):
@@ -268,7 +286,8 @@ def main(argv: list[str] | None = None) -> int:
         named = bool(args.base_url and args.model)
         endpoint = endpoint_of(args, args.temperature) if named else None
         if args.show:
-            show(args.domain, out / "starts" / args.domain, endpoint, Path(args.prompt_dir))
+            show(args.domain, out / "starts" / args.domain, endpoint, Path(args.prompt_dir),
+                 args.slip_prob, args.fickle_prob)
             return 0
         if endpoint is None or args.generation is None:
             parser.error("--base-url, --model and --generation are needed for a real call")
@@ -279,7 +298,8 @@ def main(argv: list[str] | None = None) -> int:
             args.domain, out, endpoint, args.max_calls, args.generation,
             server=CLAUDE_SERVER if claude
             else {"context_length": args.context_length} if args.context_length else None,
-            prompt_dir=Path(args.prompt_dir),
+            prompt_dir=Path(args.prompt_dir), slip_prob=args.slip_prob,
+            fickle_prob=args.fickle_prob,
         )  # fmt: skip
         note(f"wrote {path}")
         # An operator without any DBN is a result to report, and no run can start from it.

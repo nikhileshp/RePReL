@@ -116,13 +116,14 @@ def make_problem(
     raise ValueError(f"unknown domain {domain!r}; known: {DOMAINS}")
 
 
-def llm_problem(problem: Problem) -> Problem:
-    """``problem`` with the prompt text of Experiment 1; nothing else differs.
+def llm_problem(problem: Problem, prompt_dir: Path = EXP1_PROMPT_DIR) -> Problem:
+    """``problem`` with the prompt text of Experiment 1 (or of ``prompt_dir``, e.g. the
+    Fickle Taxi's ``Generate/prompts/exp1_fickle``); nothing else differs.
 
     Used by the scripts that call the LLM only, so that the file conditions and the
     earlier experiments keep the prompt folder they always had.
     """
-    return dataclasses.replace(problem, prompt_dir=EXP1_PROMPT_DIR)
+    return dataclasses.replace(problem, prompt_dir=prompt_dir)
 
 
 # Steps between evaluations where learning speed is measured (the LLM conditions of
