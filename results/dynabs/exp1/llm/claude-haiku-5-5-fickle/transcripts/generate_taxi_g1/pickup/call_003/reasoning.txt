@@ -1,0 +1,48 @@
+I'm working out which variables feed into the pickup(P) operator's dynamic Bayesian network. The current-step variables include the taxi and passenger locations, whether the passenger is in the taxi, the destination, delivery and fixed-destination flags, and the action. The next-step variables cover the same state plus reward and termination, and the wall predicate never changes so it can serve as a parent.
+
+I'm weighing whether the wall predicate should count as a parent of the Next at(taxi) node. It changes whether a move is blocked, so it does influence that variable, but since it is parameterized and never changes, I'm unsure whether it belongs among the Now nodes the edges must start from.
+
+I'm including wall edges into Next at(taxi), since walls block taxi movement, alongside the action and the current taxi location. For Next at(P), the passenger only changes on pickup, when the taxi shares its cell, so the edges come from at(P) Now, in(P,taxi), the action, and at(taxi) Now, and I'm checking whether delivery adds anything more.
+
+I'm checking whether dropoff changes at(P) Next: once the passenger is delivered, at(P) takes the taxi's cell, which happens to be the destination, so dest(P) only matters indirectly through the taxi's position. I'm now asking whether dest(P) has a direct edge into at(P) Next at all.
+
+I'm checking whether dest(P) changes at(P) Next through dropoff: if the taxi reaches the destination with the passenger on board, delivery succeeds and at(P) takes the taxi's cell, so the edge is real even though it runs through the taxi's position. Now I'm turning to in(P,taxi) Next, which pickup drives, and asking whether the no-one-in-taxi condition should add an edge from other passengers.
+
+I'm working out which parents the in(P,taxi) Next node needs: its own current value, the action, the taxi's and passenger's locations, delivery status, and the destination, since dropoff depends on the destination matching the taxi's cell. Next I'm checking how dest(P) Next responds when the taxi leaves the pickup cell with the passenger aboard.
+
+I'm checking whether dest(P) changes the taxi's pickup cell or the passenger's status when the taxi leaves that cell with P aboard. The pickup cell has no variable of its own, since at(P) has no value while P is in the taxi, so that dependence is still unclear.
+
+I'm checking whether dest-fixed Next can be set by the taxi leaving the pickup cell with the passenger aboard, since that is the only way the destination gets locked in, so dest-fixed Now and in(P) Now feed into it along with at(taxi).
+
+I'm checking whether dest-fixed Next depends on the taxi leaving the pickup cell with the passenger still aboard, since that step is what locks the destination in. I'm setting its parents as dest-fixed Now, in(P) Now, at(taxi) Now, the action, and the walls, and I'm still unsure how to represent the pickup cell without a variable of its own.
+
+I'm checking whether the wall predicate directly affects dest-fixed Next. The taxi only locks in the destination if it actually moves off the pickup cell, and whether it moves depends on walls, so I'm treating wall as a direct parent of dest-fixed Next.
+
+I'm adding wall edges into at(taxi) Next, and also into dest-fixed Next, since a blocked move keeps the taxi on the pickup cell. For dest Next, it depends on at(taxi) Now, the action, and the wall as well.
+
+I'm now working out the reward and termination parents: completion needs a pickup action with the taxi on P's cell, the passenger not yet delivered, and in(P) false, so delivered Now, in(P) Now, at(taxi) Now, at(P) Now, and the action are the Now nodes that feed into them.
+
+I'm settling the parents for the reward and termination node: completion depends on the action, the taxi and passenger locations, whether the passenger is in the taxi, and delivery status, while the destination flags don't affect it.
+
+I'm settling the reward and termination parents: completion depends on the action, the taxi and passenger locations, whether the passenger is in the taxi, and delivery status, so those are the Now nodes that feed into them. The step cost is fixed, so reward only varies through the completion condition, and since the delivered flag also gates pickup, I'm keeping it as a parent.
+
+I'm settling the parents for the Next at(P) node: its own current value, in(P), at(taxi), and the action, plus delivered, since a successful dropoff at the destination moves the passenger onto the taxi's cell, and that depends on the destination matching where the taxi is.
+
+I'm checking whether dest(P) feeds into at(P) Next: if the taxi reaches the destination with the passenger on board and dropoff succeeds, the passenger's location changes, so dest matters there. Delivered Now only matters when the passenger is in the taxi at the destination without yet being marked delivered, so I'm weighing whether a delivered flag by itself alters at(P) Next.
+
+Now I'm settling the parents for delivered Next: its own current value, in(P), and at(taxi), since delivery only happens when the passenger is in the taxi.
+
+I'm deciding the parents of the dest-fixed Next node: its current value, whether the passenger is in the taxi, the taxi's location, the action, and the wall predicate. Next I'm checking whether dest(P) Next depends on the same set plus dest-fixed Now, since the taxi leaving the pickup cell is what can change the destination flags.
+
+I'm settling the at(taxi) Next node: it depends only on its own current value, the action, and the wall predicate, since the taxi moves regardless of the passenger. Wall then feeds into at(taxi), dest-fixed, and dest Next, and at(taxi) Now also has a direct edge to its Next value.
+
+I'm now listing the parent edges for the next-step nodes: at(taxi) depends on its own current value, the action, and the wall predicate, while at(P) depends on its current value, in(P), at(taxi), the action, dest(P), and delivered. For in(P), I'm setting its parents as its own current value, at(taxi), at(P), and the action.
+
+I'm laying out the remaining parent edges for the next-step nodes, covering in(P), dest(P) and delivered, and I'm finishing with the dest-fixed node.
+
+I'm adding the last edges into the dest-fixed and reward nodes: the action, the taxi's location, the passenger's location, whether the passenger is in the taxi, and delivery status. Termination takes those same five parents, and I'm noting that dest-fixed depends on whether the passenger is in the taxi while dest(P) and at(P) don't feed into it.
+
+I'm now writing out the rationale for each edge in the network, one short sentence apiece, and checking the parent-to-child ordering matches the list.
+
+I'm writing down the remaining parameterized node names and the wall predicate, and noting that the delivered flag affects at(P) Next while the passenger waiting at their spot stays put.
+

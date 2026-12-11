@@ -1,0 +1,44 @@
+I'm working out which edges go into the pickup(P) operator's DBN. The Now nodes are at(taxi,L), at(P,L), in(P,taxi), dest(P,L), delivered(P), dest-fixed(P), and action. I'm weighing whether the constant wall node should be a parent of at(taxi) Next, since it never changes.
+
+I'm settling the wall edge: it's listed as allowed to be a parent with no Next node, and changing it does shift at(taxi) Next in some states, so I'm including it. Then I'm going through the Next nodes, starting with at(taxi), which depends on its own Now value, the action, and wall. For at(P), I'm checking when pickup actually moves the passenger, since waiting passengers stay put and delivered ones stay at their destination.
+
+I'm checking whether in(P,taxi) should be a parent of at(P) Next. Within the operator's run the passenger isn't in the taxi yet, so at(P) is what matters, and flipping in(P,taxi) would change whether at(P) has a value, so I'm leaning toward including that edge.
+
+I'm checking whether flipping in(P,taxi) changes at(P) Next under the pickup action. If the passenger is already marked in the taxi, pickup does nothing and at(P) stays without a value; if it's not, pickup sets the value the same way. So at(P) looks like it can come out the same either way, which makes me doubt that in(P,taxi) is a real parent of at(P) Next.
+
+I'm now weighing whether in(P,taxi) should feed into at(P) Next, since it decides whether pickup actually moves the passenger off the cell. The outcome is the same either way within this state, so the question is whether the edge is needed at all.
+
+I'm now checking what drives in(P,taxi) Next: its own current value, whether the taxi is on P's cell, where P is, whether P is already delivered (pickup does nothing then), and the pickup action itself.
+
+I'm now checking the dropoff side: if the taxi is at the destination while the passenger is in it, dropoff clears in(P,taxi), so dest(P,L) feeds into in(P,taxi) Next. For delivered(P), it carries over from its own current value, and it turns true when a dropoff happens with the taxi at the destination, so in(P,taxi), at(taxi), dest(P,L), and the action all bear on it.
+
+I'm now turning to dest(P,L'): it can change when the taxi leaves the pickup cell with P aboard, so I'm looking at its own current value, dest-fixed, in(P,taxi), and at(taxi).
+
+I'm checking what moves dest(P,L'): its own current value, dest-fixed, whether P is still in the taxi, and whether the taxi is moving off its cell, since that depends on the action and the walls.
+
+I'm checking whether the wall matters for dest(P,L'): if a wall stops the taxi from leaving the pickup cell, the destination stays put, so the wall could influence it directly too.
+
+I'm settling on the wall as a parent of dest(P,L') too, since a blocked move keeps the taxi on the pickup cell and leaves the destination alone. The action matters the same way, because a move versus no move decides whether dest changes. For dest-fixed(P), I'm now checking what sets it: its own current value, whether P is in the taxi, and whether the taxi leaves the pickup cell on this step.
+
+I'm now checking the remaining Next nodes: dest-fixed(P) also depends on its own value, the action, and the wall, since leaving the pickup cell with P aboard sets it. For at(P), its own value, the taxi's position, and the pickup action decide whether the passenger moves.
+
+I'm checking whether delivered(P) feeds into at(P) Next: if P is already delivered, pickup does nothing, but if it isn't, pickup would move P into the taxi, so delivered can change the outcome.
+
+I'm checking what the dropoff does to at(P) next: when the taxi is at the destination and the passenger is in it, at(P) takes the taxi's location, so at(taxi) already feeds into it. Changing dest(P) also changes whether that dropoff delivers, so dest(P) is a parent of at(P) Next too.
+
+I'm now looking at the reward and termination side: a completion needs the pickup action with the taxi on P's cell, P not in the taxi, and P not yet delivered, and the other passengers aren't in the node set, so I can't tell from these variables whether a wrong pickup would fail.
+
+I'm looking at the reward side now: completion happens on a pickup with the taxi on P's cell while P is still waiting and not yet delivered, so the parents are at(taxi), at(P), in(P), delivered(P), and the action. Destination and dest-fixed don't enter into it, and a wrong pickup by another passenger can't be seen from these variables.
+
+I'm now listing the reward and terminated parents: at(taxi), at(P), in(P), delivered(P), and the action, since a completing pickup depends on all of them. Changing at(P) alone so it sits on the taxi's cell would change completion, so it stays in the set.
+
+I'm now listing the edges into the Next nodes for at(P) and in(P): the taxi's own position, the passenger's position, the action, whether the passenger is delivered, and the destination all feed into where the passenger ends up, and the passenger being in the taxi feeds into both.
+
+I'm listing the remaining edges for dest-fixed, dest, and the delivered and in(P,taxi) nodes, and checking which Now variables feed each Next. The last few edges are the dest-fixed self-loop, which is already covered, and the trailing entry that trails off.
+
+I'm checking the remaining edges into dest-fixed and the reward and terminated nodes. Dest(P) doesn't feed dest-fixed, and dest-fixed doesn't feed at(P). Reward and terminated look like they depend on at(taxi), at(P), in(P), delivered(P), and the action.
+
+I'm checking whether dest(P) feeds into dest-fixed or the reward side, and it doesn't: the destination only changes when the taxi carries P, and that isn't in this stretch. Going through the remaining edges, the action and the taxi's position feed into in(P) and at(P) as already settled, and I'm deciding whether in(P) belongs as a parent of at(P), which I'm keeping since it changes whether at(P) is defined.
+
+I'm writing out the ordered list of edges now, with a brief rationale for each, and the reward and terminated nodes will take five parents apiece.
+

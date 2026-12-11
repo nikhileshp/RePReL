@@ -1,0 +1,40 @@
+I'm listing the Now nodes for the drop(P) action: the taxi's location, P's location, whether P is in the taxi, P's destination, whether P is delivered, whether the destination is fixed, and the action itself. I'm also weighing whether the wall should count as a parent, since it never changes and has no Next node.
+
+I'm deciding whether the wall should count as a parent of Next at(taxi), since walls block taxi moves and so could change its next location. I'm leaning toward including it, even though it's listed separately as a fixed parent, and I'll note the rationale.
+
+I'm working out which Now nodes feed into at(P,L) at the next step: when the passenger is in the taxi, their location has no value, and only a successful dropoff sets it to the taxi's cell at the destination. I'm checking whether the current at(P,L) itself has any influence on its own Next node, given that in(P,taxi) is a precondition of the operator.
+
+I'm checking whether dest(P) feeds into the Next node for at(P): the operator only runs while the passenger is in the taxi, so their location has no value during those states, and the drop target only matters once the dropoff succeeds.
+
+I'm checking whether dest(P) feeds into at(P) Next, since dropoff only delivers when the taxi is at the destination. I'm also weighing whether in(P,taxi) affects at(P) Next, because the dropoff's change to at(P) depends on the passenger being in the taxi.
+
+I'm settling the edges into the Next nodes for at(P): the passenger's current location feeds in through the taxi's position at dropoff, and the action itself matters too. For in(P,taxi), I'm checking that dropoff is what flips it to false, which depends on the passenger being in the taxi, the taxi sitting at the destination, and the destination being set.
+
+I'm checking whether delivered(P) affects anything in the operator's states, and I'm ruling it out since the operator only runs while the passenger is still in the taxi. I'm also looking at in(P,taxi)'s own edge into its Next node: pickup would flip it from false to true, so I'm counting that as a direct influence and keeping it.
+
+I'm checking whether dest(P) can change once the taxi moves off the pickup cell with the passenger aboard. That depends on whether the destination is still open, and the pickup location isn't available as a Now variable while the passenger is in the taxi, so I'm working out how to handle that gap.
+
+I'm now checking whether the taxi's position alone can change the Next value for dest(P): the destination is still open and the passenger is aboard, so a move off the pickup cell could shift it, but the pickup cell isn't available as a Now variable.
+
+I'm checking whether a change to the taxi's current cell alters dest(P) Next. With the destination still open and the passenger aboard, the first move off the pickup cell is what can shift it, so the taxi's position does matter, though the pickup cell isn't a Now variable I can read.
+
+I'm settling that a taxi cell that isn't the pickup cell with dest-fixed false can't actually occur, so it doesn't count as a state the operator can face. Still, the edge only needs one pair of states that differ in at(taxi) and where the next destination changes, so I'm checking whether a reachable state with the taxi at the pickup cell gives that.
+
+I'm settling that at(taxi) Now feeds into dest(P) Next, since the step that takes the taxi off the pickup cell is what can change the destination, and whether that happens depends on where the taxi is. The action matters for the same reason, and I'm still working out whether the wall belongs in that set too.
+
+I'm now looking at the Next dest(P) edges: the current destination, whether it's fixed, whether the passenger is in the taxi, the taxi's position, the action, and the wall. The taxi's position and the wall both matter because they decide whether the taxi leaves the pickup cell on this step.
+
+I'm checking the remaining Next nodes for dest-fixed, delivered, and reward. Dest-fixed flips to true on the first move off the pickup cell while the passenger is aboard, so its parents are its own Now value, in, at(taxi), the action, and the wall. Delivered changes only on a successful dropoff, so its parents are its own value plus in, dest, at(taxi), and the action. For reward, I'm working out which Now variables decide completion, which is the passenger aboard, a dropoff action, and the taxi on the destination.
+
+I'm checking the reward node's parents: completion depends on the passenger being in the taxi, the taxi sitting at the destination, and a dropoff action, so those three feed in. Delivered and dest-fixed don't affect it, since a delivered passenger can't be in the taxi.
+
+I'm ruling out the wall as a direct influence on the reward node, since walls don't affect whether a dropoff completes. The taxi's position and the action both feed into whether the passenger gets delivered, and the passenger being in the taxi does too.
+
+I'm listing the edges into the next-step nodes for the taxi's own position, the action, and the wall, since each can decide whether the taxi moves on this step.
+
+I'm listing the remaining edges into the next-step nodes: the taxi's position, the passenger's location, the destination, and the destination-fixed and in-taxi flags, each traced back to what can change it.
+
+I'm finishing the list of edges into the dest-fixed node, which comes from the taxi's position, the action, and the wall. Then I'm going through the delivered node's inputs and the reward node's four parents, which are the taxi's position, the destination, the passenger flag, and the action.
+
+I'm going to write out the full edge list now, one rationale per edge, numbering them in order and keeping each node name exactly as written with its Location placeholder.
+

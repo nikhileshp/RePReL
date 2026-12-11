@@ -1,0 +1,40 @@
+I'm working out which edges the pickup(P) DBN needs. The relevant variables are the taxi's and passenger's locations, whether P is in the taxi, P's destination, delivery status, and the action, with walls as a static parent. I'm also wondering whether the failure case when another passenger boards the taxi needs their states included, since those aren't in the list yet.
+
+I'm listing the edges for the next nodes: the taxi's location now drives its next location, and the action and walls feed into that too. I'm also checking whether the passenger's current location affects the pickup outcome, since changing it alters whether the pickup succeeds and so the next in-taxi status.
+
+I'm checking whether the taxi's current location feeds into the passenger's next location, since the pickup moves them into the taxi and clears their own position. I'm also noting that the passenger's in-taxi status in the next step depends on whether the pickup happened, and I'm still working out how that status carries forward from the current step.
+
+I'm checking whether the taxi's current state feeds into the passenger's next location through the pickup, and whether a dropoff, as an action, could flip the passenger's in-taxi status back to false from its current value.
+
+I'm checking whether the taxi's own position needs an edge to the passenger's next location, since at(P) is cleared once they're in the taxi. I'm also looking at whether in(P,taxi) should point to next at(P), because that value is empty while the passenger rides along. Next, I'll check whether in(P,taxi) feeds into the next dest-fixed(P).
+
+I'm working out whether dest-fixed(P) depends on in(P,taxi) and on the taxi moving off the pickup cell. That cell isn't a current node, since at(P) is cleared after pickup, so I'm checking whether at(taxi) alone can carry that dependence.
+
+I'm checking whether the taxi's own location should point to the passenger's dest-fixed status, since the step that moves the taxi off the pickup cell with the passenger aboard is what sets it. Even though the pickup cell isn't a current node, the taxi's position alone may still carry that influence.
+
+I'm checking whether the action affects the next delivered status, since a dropoff is the only operation that can set it. I'm also weighing whether the taxi's and passenger's locations and the destination feed into that same dropoff outcome.
+
+I'm checking whether a delivered passenger can still be picked up, since the pickup condition depends on delivered(P) and so it changes whether in(P,taxi) becomes true. I'm also weighing whether at(P) feeds into that same next in(P,taxi) value, because the pickup needs the passenger on the taxi's cell.
+
+I'm checking the remaining parents of the pickup outcome: the taxi has to be on P's cell, and the action has to be pickup rather than dropoff. For completion, I'm listing the conditions as P waiting on the taxi's cell, the taxi empty of P, and P not yet delivered, while failure depends on some other passenger boarding, which isn't among the nodes here.
+
+I'm now checking the reward and terminated nodes, which depend on the action, the taxi's and passenger's locations, whether P is in the taxi, and whether P is delivered. Completion needs no one in the taxi, so in(P) matters there too, while dest-fixed and the destination don't affect pickup outcomes.
+
+I'm checking whether the taxi's position and the passenger's in-taxi status feed into the next destination-fixed flag, since leaving the pickup cell with the passenger aboard is what sets it. I'm also tracking whether the current destination carries forward unchanged, with the taxi's location and the passenger's in-taxi status as the only other influences on it.
+
+I'm checking whether the action affects the dest-fixed flag for the passenger, since only a movement step can take the taxi off the pickup cell. The passenger's in-taxi status and the taxi's location feed into that as well, but once the passenger's position is cleared, the pickup cell is no longer tracked directly.
+
+I'm checking whether the wall layout feeds into the taxi's next location, since walls only restrict taxi movement. I'm also considering whether the delivered status and the destination matter for the dropoff outcome.
+
+I'm checking the remaining edges from the action node: it should point to the next at(P), since a pickup clears that position, and to the next in(P). Delivered and in(P) also feed the next at(P), while delivered(P) does not, and dropoff leaves at(P) unchanged. I'm also confirming that at(P) has no edge to the next at(taxi), and that dest(P) doesn't feed the reward.
+
+I'm now listing out the edges for the next-step state variables: taxi location, the passenger's location, and whether they're in the taxi, each tied to the current action, walls, and the relevant current values.
+
+I'm checking the edges that feed the next in(P,taxi) and dest(P) values, and whether the destination's own state and the taxi's position drive the change, with the action gating whether a move can happen at all.
+
+I'm now wiring up the edges that feed the next dest-fixed and delivered values: the taxi's location, the passenger's in-taxi status, the current destination, and the action all feed into them. For reward and terminated, I'm listing the parents as the action, the taxi's and passenger's locations, in-taxi status, and delivered status.
+
+I'm going through the remaining edges, which should total 36 once the reward and terminated nodes are counted. I'm checking whether a wall or the taxi's location feeds the next dest-fixed value, and whether in(P) matters there.
+
+I'm checking whether the taxi's location feeds into the delivered status. A dropoff only succeeds when the taxi is at the destination, so that dependence stays.
+

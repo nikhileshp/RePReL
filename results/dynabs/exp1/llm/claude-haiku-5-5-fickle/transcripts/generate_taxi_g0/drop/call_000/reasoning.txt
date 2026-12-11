@@ -1,0 +1,44 @@
+I'm working out which edges go into the drop(P) dynamic Bayesian network, starting from the current-state nodes (taxi and passenger location, in-taxi status, destination, delivered, dest-fixed, and the action) and comparing them against the next-state nodes plus reward and terminated. Since the operator's effects don't change anything over the run, the dropoff-related links are the ones I need to check one by one.
+
+I'm checking whether the wall predicate should be a parent of Next at(taxi,L), since walls block moves, even though it never changes and has no Next node. Leaning toward including wall(Location,Dir) as a parent alongside the current at(taxi) and action.
+
+I'm now checking how the action feeds into the passenger's next location. Since the passenger is already in the taxi, pickup can't apply, so the only way at(P) changes is at dropoff, where it takes on the taxi's cell.
+
+I'm checking whether delivered(P) matters here: once the passenger is delivered the operator is finished, so while the operator is running with P in the taxi, delivered should stay false and probably isn't a useful parent for the Next nodes.
+
+I'm now asking whether delivered(P) in the current state feeds into its own next value: if it's already true, it stays true, and otherwise it only flips when the taxi is at the destination and the passenger is dropped off. So changing the current delivered flag alone would change the next one whenever no dropoff happens, meaning that edge should be included.
+
+I'm now going through the Next at(taxi,L) parents, which look like the current taxi position, the action, and the wall predicate, but not the passenger or destination. Then I'll move on to what feeds into Next at(P,L).
+
+I'm now checking what feeds into Next at(P,L): the taxi's current cell matters because a successful dropoff places the passenger there, and the action matters for the same reason. Whether the passenger is still in the taxi and whether the destination is reached also set when that happens.
+
+I'm checking which parents feed into Next dest(P,L): the current destination itself persists unless the dest-fixed flag changes, so that's where the links come from. The passenger's destination only moves on the first step out of the pickup cell, so I'm weighing whether dest-fixed Now should be a parent alongside dest Now.
+
+I'm checking whether the action alone could move the taxi off the pickup cell and flip dest-fixed, since the pickup cell itself isn't one of the current-state variables. So the link into Next dest(P,L) probably runs through the action and the taxi's current cell, not through a separate pickup variable.
+
+I'm checking whether the taxi's current cell matters for the destination link: changing the action from a non-move to a move could shift the destination when the taxi is still on the pickup cell with the passenger aboard, and the taxi's location decides whether that move leaves the pickup cell at all.
+
+I'm checking the remaining parents of Next dest(P,L): the destination itself, the dest-fixed flag, whether the passenger is still in the taxi, and where the taxi currently sits, since that decides whether a move leaves the pickup cell. Then for Next dest-fixed, the candidates are its own current value, whether the passenger is in the taxi, the taxi's cell, and the action that could take the taxi off the pickup cell.
+
+I'm checking the edges into dest-fixed Next: its own current value, whether the passenger is in the taxi, where the taxi sits, and the action that could move it off the pickup cell. For delivered Next, I'm settling on delivered Now as a parent too, since holding everything else fixed, flipping it to true changes the next value.
+
+I'm checking what feeds into the reward node: completion depends on the passenger being in the taxi, the taxi sitting at the destination, and the dropoff action. I'm trying to figure out whether there's any failure condition at all, since the operator's "fails when" case isn't spelled out, and the destination change on the first move off pickup doesn't seem to count as a failure.
+
+I'm checking whether delivered(P) now should be a parent of the reward node. If it's already true, the dropoff has no effect and the operator is already finished, so the completion condition only seems to depend on the passenger being in the taxi, the taxi sitting at the destination, and the dropoff action.
+
+I'm now weighing whether delivered(P) in the current state belongs as a parent of the reward node, since if it's already true the dropoff can't complete anything new. Dest can shift during the run, so dest-fixed and the taxi's cell may be what decides whether the step completes, and I'm still unsure whether delivered should be included.
+
+I'm settling that delivered(P) can't be a parent of the reward or terminated nodes, since a passenger still in the taxi is never already delivered in the states the operator faces. I'm also noting that delivered-now only matters for delivered-next in states where the passenger has already left the taxi, which the operator never reaches.
+
+I'm dropping the delivered-now edges, since delivered can't be true while the passenger is still in the taxi, so it never changes the outcome in any state the operator actually faces. Delivered-next then depends only on in-taxi, the taxi's cell, the destination, and the action, and the reward and terminated nodes take the same four inputs.
+
+I'm checking the edges into at(P) Next: the taxi's current cell, the destination, and the action all decide whether a dropoff succeeds and moves the passenger, and in(P) Now matters because the passenger has to be aboard for that to happen. Then I'm going back to the action, which also feeds into whether the passenger stays in the taxi.
+
+I'm checking whether the wall configuration can change where the taxi ends up next, since a blocked move would keep it in place. I'll count the wall edges into the next taxi location as a parent, and then settle the remaining links from the action.
+
+I'm listing the remaining edges into the next-state nodes: the taxi's next cell depends on the wall configuration, the action, and its current cell, while the passenger's next location, in-taxi status, and destination each depend on the taxi's current cell, the action, and the current values they already hold, with the dest-fixed flag feeding into the next destination.
+
+I'm listing the edges into the dest-fixed flag, the delivered flag, and the reward and terminated nodes, and I'm checking whether passenger location, taxi location, destination, and action each feed them. That gives a total of 33 edges for the network.
+
+I'm checking the edges into dest-fixed Next and settling that its own current value doesn't feed into the destination or delivered flags directly. Leaving the pickup cell with the passenger aboard is what can set dest-fixed, so the taxi's current cell is a parent. The reward for the dropoff depends on the passenger being in the taxi, the taxi's cell, the destination, and the action, and terminated takes the same four inputs.
+
