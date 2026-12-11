@@ -1,0 +1,60 @@
+I'm working out the edges for the pickup operator. The taxi's location and the wall constraints on movement feed into the next-state edges, so I'm mapping wall(Location, Dir) onto the next at(taxi, ...) node, even though I'm still weighing how to handle wall as a node that doesn't change over time.
+
+I'm weighing whether wall edges belong in the graph at all: walls never change, but they still shape where the taxi can move next, so I'm leaning toward including wall → next at(taxi, L) even though it adds many edges. Then I'm working through the next-state at(taxi) edges, which depend on the current taxi position, the action, and the wall constraints.
+
+I'm still weighing whether delivered(P) should feed into at(P)' at all. Pickup only applies when P isn't delivered, and the operator presumably only starts from states where P is waiting, but I'm not sure whether it can face delivered states, so I'm leaning toward including the delivered(P) edge as a possible influence.
+
+I'm settling on delivered(P) as a condition on the pickup itself, since the operator only applies to passengers not yet delivered. Then I'm turning to the reward and terminated edges: termination happens either when the taxi picks up P on P's own cell, or when it picks up a different passenger instead, which is the failure case. I'm checking whether anything else, like movement, could cause failure, and so far it looks like only the wrong passenger boarding does.
+
+I'm checking which conditions decide terminated and reward for the pickup: whether the taxi is on the passenger's cell, whether the passenger is already in the taxi, and the action itself. Since the other passenger's location isn't among the nodes I'm allowed, I can only use at(taxi), at(P), in(P,taxi), and action, and I'm noting that delivered(P) also matters because a delivered passenger can't complete the pickup.
+
+I'm checking whether dest-fixed(P) affects at(P), and concluding it doesn't. Its only real influence is on dest(P) at the next step, which depends on whether P is in the taxi and where the taxi is.
+
+I'm checking whether dest(P) can change during the pickup operator, and it can't: the operator only runs while no one is in the taxi and ends the moment P boards, so the destination never gets updated mid-operator. That leaves dest(P) at the next step depending only on its own current value.
+
+I'm checking whether dest(P) at the next step is a real edge, since the operator never changes destinations and the value just carries over. Holding everything else fixed, changing dest(P) now still changes dest(P) next, so the persistence edge stays in the graph.
+
+I'm checking whether dest(P) at the next step is just a persistence edge. The operator never changes the destination while it runs, since P never boards during that stretch, so the value carries over. Changing the current dest(P) alone still changes the next one, so the edge stays in the graph.
+
+I'm checking whether dest-fixed(P) now affects dest(P) next. It only changes dest through a step that needs P in the taxi and the taxi leaving the pickup cell, which can't happen while this operator runs, so it doesn't influence the next dest(P) value. Its only edge here is the persistence edge to dest-fixed(P) next.
+
+I'm checking whether in(P) at the next step depends on its current value. Once P has boarded it stays in the taxi, and the operator only runs while no one is in the taxi, so I'm wondering whether a dropoff could ever happen inside this operator at all.
+
+I'm checking whether changing in(P) to true alone would alter in(P) next. In the states the operator actually faces, in(P) is false, and a pickup on the passenger's cell would set it true, so the value does feed into the next step in some states.
+
+I'm checking whether at(P) next depends on delivered(P) now, and it doesn't: a pickup with P already delivered does nothing, and the dropoff case doesn't arise inside this operator. The at(P) next edges come from at(P) now, at(taxi), in(P), and the action.
+
+I'm checking whether delivered(P) feeds into at(P) next. If the taxi sits on P's cell, a pickup leaves P waiting while P is still undelivered, but a delivered P leaves the cell's status unchanged, so delivered(P) does affect at(P) next and I'll keep that edge.
+
+I'm settling that delivered(P) feeds into the next in(P) value too: if P is already delivered, the pickup does nothing and P stays out of the taxi, while if it isn't, P boards, so changing delivered from false to true flips in(P) next from true to false.
+
+I'm checking the edges into at(taxi)' next: those depend only on at(taxi), the action, and the wall constraints, so passenger variables don't feed in. For dest(P), it doesn't influence the reward or termination. Delivered(P) at the next step mainly persists, though changing in(P) now can also flip it through a dropoff at the destination, so in(P) gets a direct edge there.
+
+I'm checking whether delivered(P) at the next step depends on anything beyond its current value. A dropoff at the destination would flip it, but inside the operator's states in(P) is false, so that path never fires, and delivered(P) next comes down to delivered(P) now.
+
+I'm settling on a working rule for the operator's states: it applies when in(P) is false, delivered(P) is false, and P is still waiting. Under that rule, the edges I need are taxi movement with the action and walls, the persistence of at(P), and the link from the current position and action into the next one.
+
+I'm now checking whether in(P) matters for the reward and termination, since the pickup only completes when P is not already in the taxi. I'm also weighing whether a true in(P) could flip the next in(P) or the next location of P, even though the operator never runs in that state.
+
+I'm settling that reward and terminated depend on the action, the taxi's cell, P's location, in(P), and delivered(P), since each of those decides whether the pickup completes. dest(P) and dest-fixed(P) have no bearing on either, so those edges don't belong in the graph.
+
+I'm settling on the edges into at(P) next: its current value carries over, and a pickup can change it depending on the taxi's cell, whether P is already in the taxi, and whether P has been delivered. So delivered(P) and in(P) both feed in there too, and dest-fixed(P) still looks like it has only its persistence edge.
+
+I'm now checking whether dest-fixed(P) at the next step depends on the taxi's position and the action, since a move off the pickup cell with P aboard could set it. The pickup cell isn't part of the state here, so the link runs through in(P), at(taxi), and the action.
+
+I'm now looking at which parents feed the next dest(P) value: dest(P) itself, in(P), dest-fixed(P), the taxi's position, and the action, since a move off the pickup cell with P aboard can change it.
+
+I'm now checking which parents feed the next delivered(P) value: its current value, plus the dropoff conditions of in(P), at(taxi), dest(P), and the action, since changing any one of them alone could flip whether P gets delivered.
+
+I'm now checking which wall constraints feed into the taxi's next position: the taxi's current location, the action, and the wall(Location, Dir) at each cell. So I'll add an edge from wall(Location, Dir) to the next at(taxi, Location) value.
+
+I'm now tracing the parents of the next dest-fixed(P) value, which should depend on its current value, the action, and the taxi's position, along with whether P is in the taxi.
+
+I'm mapping the remaining edges for the taxi variables: the taxi's own position persists and depends on the action and the wall constraints, and at(P) draws from its current value, the taxi's position, and whether P is in the taxi.
+
+I'm listing the remaining edges from the next-state variables, covering delivered, dest(P), and at(P) as they feed into the following step.
+
+I'm listing the rewards and termination edges now: both depend on the action, the taxi's cell, P's location, whether P is in the taxi, and whether P has been delivered, so each of those gets a link to reward and to terminated.
+
+I'm now checking the count: 27 edges plus 10 for reward and terminated makes 37. I'll write the wall edge as a Now-to-Next link into at(taxi), then give each edge a short rationale in the same order.
+

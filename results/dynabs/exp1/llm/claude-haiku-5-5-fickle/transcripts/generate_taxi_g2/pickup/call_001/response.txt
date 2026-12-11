@@ -1,0 +1,55 @@
+EDGES
+Now wall(Location,Dir) -> Next at(taxi,Location)
+Now at(taxi,Location) -> Next at(taxi,Location)
+Now action -> Next at(taxi,Location)
+Now at(taxi,Location) -> Next at(P,Location)
+Now at(P,Location) -> Next at(P,Location)
+Now in(P,taxi) -> Next at(P,Location)
+Now action -> Next at(P,Location)
+Now delivered(P) -> Next at(P,Location)
+Now at(taxi,Location) -> Next in(P,taxi)
+Now at(P,Location) -> Next in(P,taxi)
+Now in(P,taxi) -> Next in(P,taxi)
+Now action -> Next in(P,taxi)
+Now delivered(P) -> Next in(P,taxi)
+Now dest(P,Location) -> Next dest(P,Location)
+Now dest-fixed(P) -> Next dest-fixed(P)
+Now delivered(P) -> Next delivered(P)
+Now at(taxi,Location) -> Next reward
+Now at(P,Location) -> Next reward
+Now in(P,taxi) -> Next reward
+Now delivered(P) -> Next reward
+Now action -> Next reward
+Now at(taxi,Location) -> Next terminated
+Now at(P,Location) -> Next terminated
+Now in(P,taxi) -> Next terminated
+Now delivered(P) -> Next terminated
+Now action -> Next terminated
+
+RATIONALES
+Now wall(Location,Dir) -> Next at(taxi,Location): a wall decides whether a move action leaves the taxi in place, so changing it alone changes the taxi's next cell.
+Now at(taxi,Location) -> Next at(taxi,Location): the taxi's cell persists when no move happens, and it sets the starting cell for any move, so changing it alone changes the next taxi cell.
+Now action -> Next at(taxi,Location): a move action shifts the taxi while pickup leaves it in place, so changing the action alone changes the next taxi cell.
+Now at(taxi,Location) -> Next at(P,Location): pickup succeeds only when the taxi shares P's cell, so changing the taxi's cell can decide whether P moves into the taxi (at(P) becomes no value).
+Now at(P,Location) -> Next at(P,Location): P's cell persists while P waits, and it is also the cell the taxi must match for pickup, so changing it alone changes the next value.
+Now in(P,taxi) -> Next at(P,Location): if P is already in the taxi, at(P) has no value, whereas if P is waiting, its cell is kept, so flipping in(P,taxi) changes the next at(P).
+Now action -> Next at(P,Location): a pickup action can move P into the taxi (making at(P) no value), while any other action leaves P's cell unchanged.
+Now delivered(P) -> Next at(P,Location): a delivered passenger cannot be picked up, so changing delivered alone can decide whether P enters the taxi and changes next at(P).
+Now at(taxi,Location) -> Next in(P,taxi): P boards only if the taxi is on P's cell, so moving the taxi's cell alone changes whether P becomes in the taxi.
+Now at(P,Location) -> Next in(P,taxi): P boards only if P's cell matches the taxi, so changing P's cell alone can make the boarding succeed or fail.
+Now in(P,taxi) -> Next in(P,taxi): once P is in the taxi it stays in during pickup, so changing this value alone changes the next value.
+Now action -> Next in(P,taxi): only a pickup action can make P board, so changing the action alone changes next in(P,taxi).
+Now delivered(P) -> Next in(P,taxi): boarding requires P not delivered, so changing delivered alone can prevent or allow boarding.
+Now dest(P,Location) -> Next dest(P,Location): the destination is copied forward unless it changes, which can only happen after P is in the taxi and the taxi leaves the pickup cell, so changing it alone changes the next value directly.
+Now dest-fixed(P) -> Next dest-fixed(P): dest-fixed is copied forward unless it becomes true when the taxi leaves the pickup cell with P aboard, so changing it alone changes the next value directly.
+Now delivered(P) -> Next delivered(P): delivery is copied forward during pickup (only dropoff delivers), so changing it alone changes the next value.
+Now at(taxi,Location) -> Next reward: completion requires the taxi on P's cell, so moving the taxi onto or off that cell changes whether the completion bonus is paid.
+Now at(P,Location) -> Next reward: completion requires P to be on the taxi's cell, so changing P's cell alone can make the bonus step occur or not.
+Now in(P,taxi) -> Next reward: the completion step requires P not yet in the taxi, so changing in(P,taxi) alone changes whether the bonus is paid.
+Now delivered(P) -> Next reward: a delivered passenger cannot be picked up, so changing delivered alone changes whether the completion bonus is paid.
+Now action -> Next reward: only a pickup action can complete the operator, so changing the action alone changes whether the bonus is paid.
+Now at(taxi,Location) -> Next terminated: terminated is true exactly on completion, which requires the taxi to be on P's cell, so changing the taxi's cell alone can change it.
+Now at(P,Location) -> Next terminated: completion requires P on the taxi's cell, so changing P's cell alone can change terminated.
+Now in(P,taxi) -> Next terminated: completion requires P not yet aboard, so changing in(P,taxi) alone can change terminated.
+Now delivered(P) -> Next terminated: a delivered passenger cannot complete the pickup, so changing delivered alone can change terminated.
+Now action -> Next terminated: only a pickup action can end the operator by completing it, so changing the action alone changes terminated.

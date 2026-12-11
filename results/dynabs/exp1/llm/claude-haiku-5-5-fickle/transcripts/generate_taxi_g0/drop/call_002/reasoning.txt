@@ -1,0 +1,46 @@
+I'm working out which nodes in the Now and Next state should have edges into the drop(P) action, starting with the taxi's location, which changes only when the action moves the taxi. I'm checking whether the current taxi position directly influences its next position.
+
+I'm checking whether the passenger's location next step changes under drop(P). While the passenger is in the taxi there is no location value, and the drop only settles it: if the dropoff succeeds, the passenger's location becomes the destination cell.
+
+I'm checking whether the passenger's location next step depends on the taxi's current position. While the passenger is in the taxi, their location has no value, and a successful drop sets it to the taxi's cell only if that cell is the destination. So the taxi's location and the destination feed into the passenger's next location, along with the action and whether the passenger is in the taxi.
+
+I'm checking whether the taxi's next location depends on the operator, which it does only when the action moves the taxi, and whether the passenger's in-taxi flag can flip under drop(P). It stays true until the dropoff, so the passenger's flag only feeds into the passenger's next location through the delivery condition.
+
+I'm checking whether the passenger's in-taxi flag can change under drop(P), which it does only when the dropoff succeeds, and whether the delivered flag matters for that. The delivered flag doesn't seem to feed into the dropoff condition, so I'm leaning toward leaving it out as a direct influence.
+
+I'm now checking whether the next dest(P) depends on the taxi leaving the pickup cell while the passenger is still in the taxi and the destination isn't fixed yet, since the pickup cell itself isn't one of the variables in this node set.
+
+I'm checking what feeds the next destination: its current value, whether it's already fixed, whether the taxi is moving, and whether the taxi is leaving the pickup cell while the passenger is still aboard. Changing the taxi's current location by itself doesn't move the destination; that only happens on the step that pulls it off the pickup cell.
+
+I'm checking the next dest-fixed value, which flips to true on the step that takes the taxi off the pickup cell with the passenger still aboard, so its parents are its current value, whether the passenger is in the taxi, the taxi's position, and the action. For delivered, I'm looking at the dropoff-success condition, so its current value feeds it and the taxi's position and the destination matter as well.
+
+I'm now sorting out the reward and termination nodes: completion depends on the passenger being in the taxi, the taxi's position, the destination, the action, and whether the passenger is already delivered. Since the operator lists no failure condition, I'm treating failure as having no parents, and termination follows from the taxi's location, the destination, and whether the passenger is in the taxi.
+
+I'm settling on the reward and termination inputs: the passenger being in the taxi, the taxi's position, the destination, and the action, with the destination's current value mattering because the taxi has to be on it for the delivery to count.
+
+I'm checking which edges reach the reward and termination nodes: the completion condition depends on the destination, the taxi's position, the passenger being in the taxi, and the action. The delivered flag and the fixed-destination flag don't seem to change completion on their own, so I'm leaving them out. I'm now moving on to the parents of the passenger's next location.
+
+I'm checking whether the passenger's location at the next step depends on the passenger's current location, since while they're in the taxi that value doesn't exist and changing it wouldn't alter anything. Delivery is what sets the passenger's next location, and the action only matters there through the dropoff.
+
+I'm checking whether the taxi's next position can change with the wall layout, since the wall never changes and might still be a parent of the taxi's next location alongside its current position and the action.
+
+I'm checking the wall layout as a possible parent of the taxi's next location, since a blocked move would change it even with everything else held fixed. I'm also settling the next-step parents for the other nodes: the passenger's in-taxi flag, delivered, and the destination-fixed flag each depend only on their current values, the taxi's position, the destination, and the action.
+
+I'm now weighing whether the wall layout belongs among the parents of the taxi's next location, since a blocked move leaves the taxi where it is. I'm also considering whether it should feed the dest-fixed flag, because a blocked step off the pickup cell would keep that flag from flipping.
+
+I'm weighing whether the wall layout should feed the taxi's next position alone or also the dest-fixed and destination flags. A blocked move keeps the taxi on the pickup cell, which would stop the dest-fixed flag from flipping, so the wall looks like it reaches those nodes too. That would make the set of wall edges larger than the ones I've been keeping.
+
+I'm weighing whether the wall layout should reach the next taxi position, the next dest-fixed flag, and the next destination as well, since a blocked move keeps the taxi on the pickup cell. I'm leaning toward adding the wall only to the next taxi position for now and treating the other two effects as following from that.
+
+I'm checking whether the wall layout reaches the taxi's next position, the destination-fixed flag, and the destination itself, since a blocked move keeps the taxi on the pickup cell. I'm also noting that the current destination-fixed flag, the taxi's current position, and the action each feed the next destination, while the passenger's current location does not feed the next taxi position.
+
+I'm noting that the delivered flag only feeds its own next value, while the in-taxi flag, the destination, and the taxi's position each feed several next-step nodes. Whether the passenger still sits at a waiting cell with in-taxi false only matters for the next passenger location, which I'll set aside for now.
+
+I'm listing the remaining edges into the next-step nodes: the taxi's position gets its current value, the action, and the wall layout; the passenger's location gets the taxi's position, the in-taxi flag, the destination, and the action; and the in-taxi flag feeds its own next value.
+
+I'm listing the remaining edges into the delivered flag and the destination: the delivered flag persists from its current value, while the in-taxi flag, the taxi's position, the destination, and the action each feed it too.
+
+I'm listing the remaining edges into the dest-fixed flag: it persists from its current value, while the in-taxi flag, the taxi's position, the action, and the wall layout each feed it too. The reward and termination nodes take the taxi's position, the destination, the in-taxi flag, and the action.
+
+I'm laying out the edge list now, aiming for about thirty-two lines, each with a short rationale, and keeping the two required headings.
+

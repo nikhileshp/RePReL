@@ -1,0 +1,42 @@
+I'm working out which edges the drop(P) operator needs, mapping the current-state nodes (taxi and passenger locations, whether P is in the taxi, destination, delivered status, and the action) to the next-state nodes plus reward and termination. The operator can only start while P is in the taxi, and it's done once P is delivered; I'm now asking whether there's a failure condition.
+
+I'm checking whether drop(P) can fail at all. The description doesn't give a failure section for it, and while P is in the taxi the only way out is a dropoff, so I'm leaning toward no failure case. I'm now working out which current nodes feed reward and terminated: taxi and destination locations, whether P is in the taxi, and the action.
+
+I'm settling that delivered(P) can be left out of the reward and terminated parents, since a passenger who is in the taxi can't already be delivered. at(P,L) has no value while P is in the taxi, and dest-fixed doesn't affect reward either. Next I'm turning to the Next node for the taxi's location, which depends on its current location and the action, and I'm weighing whether walls should count as edges.
+
+I'm leaving out the wall edges, since the Now/Next format doesn't cover them. For the next taxi location, the parents are the current taxi location and the action, and in(P,taxi) doesn't change where the taxi is. Next I'll look at the passenger's location, which has no value while P is in the taxi.
+
+I'm checking what Next at(P,L) depends on: when the passenger is in the taxi, a dropoff sets their location to the destination, so the parents are the taxi's location, dest(P), in(P,taxi), and the action. The Now at(P,L) value doesn't matter while they're in the taxi, so it's out. Now I'm going to see if at(taxi,L) feeds into that.
+
+I'm checking whether the taxi's location feeds into the passenger's next location too: a dropoff only delivers P when the taxi is at the destination, so at(taxi,L) matters there as well as for the taxi's own next location.
+
+I'm settling the Next in(P,taxi) parents as the current in, the action, the taxi's location, and dest(P), since a successful dropoff is what turns it false. Pickup can't change it while P is already in the taxi, so I'm leaving that action out.
+
+I'm now checking which of the taxi's moves change the dest(P,L) node. That depends on whether dest-fixed is still false and whether the taxi is leaving the pickup cell while P is aboard, which I can't read directly from the Now nodes.
+
+I'm now checking whether dest(P) can change while the taxi leaves the pickup cell, which depends on dest-fixed, at(taxi), and the move action. I'm still deciding whether in(P) belongs among the parents, since the operator only runs while P is in the taxi.
+
+I'm checking whether dest(P) can change when the taxi leaves the pickup cell while P is aboard, which depends on whether dest-fixed is still false and whether the taxi is at the pickup cell before it moves off.
+
+I'm settling the Next dest-fixed parents as dest-fixed now, in(P), at(taxi), and the action, since the flag only flips on the step the taxi leaves the pickup cell with P aboard. For Next delivered, I'm weighing whether the current delivered value matters, since it can only stay true once set.
+
+I'm now considering whether the Next delivered node needs the Now delivered value as a parent for persistence, given that the operator only runs while P is still in the taxi and undelivered, and I'm also weighing the same question for dest-fixed.
+
+I'm now treating the delivered flag as a persistence edge: once it's true it stays true, so Now delivered feeds Next delivered alongside the dropoff condition. The same holds for dest-fixed, which should carry its own value forward to the next state.
+
+I'm now checking whether the passenger's Next location depends on the taxi's current position, and whether a Now at(P) value matters while P is still in the taxi. For the case where in is false, I'm tracing what a dropoff would do to the passenger's Next location, since at(P) has no value to carry forward.
+
+I'm adding the edges from the destination node: it feeds Next at(P), Next in(P), Next delivered, and reward and terminated, since changing it alters whether the dropoff succeeds and what location the passenger ends up at.
+
+I'm now deciding whether the reward and terminated nodes need the delivered flag as a parent. Since a passenger still in the taxi can't already be delivered, I'll leave it out for now and keep in(P), the action, at(taxi), and dest(P) as the parents.
+
+I'm now listing the parents for each Next node: Next at(taxi) from at(taxi) and the action, Next at(P) from at(taxi), dest(P), in(P) and the action, Next in(P) from in(P), at(taxi), dest(P) and the action, and Next dest(P) from dest(P), dest-fixed(P), at(taxi), the action and in(P).
+
+I'm now checking the remaining edges: the reward and terminated nodes depend on the taxi position, the destination, whether P is in the taxi, and the action. Next dest-fixed depends on its current value, in(P), the taxi's location, and the action. Next dest depends on whether the destination changes when the taxi leaves the pickup cell, so in(P) matters there too.
+
+I'm tallying the edge count for the drop(P) operator, going through the groups of parents for the taxi, passenger, destination, delivered, and dest-fixed nodes plus the reward and termination nodes, and checking each block against what I listed.
+
+I'm now listing the remaining edges for the drop(P) operator, one rationale per edge, starting with the taxi's own next location and running through the passenger, destination, delivered, and dest-fixed nodes, then reward and termination. I'm also tallying the total, which comes to 32 edges.
+
+I'm settling the node names now: at(taxi,Location) stays as written, and I'll use at(P,Location) and dest(P,Location) with P as the placeholder.
+
