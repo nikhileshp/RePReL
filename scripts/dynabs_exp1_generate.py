@@ -65,8 +65,9 @@ from reprel.verification.reviser import (
 
 # Candidates asked for per operator.
 K = 3
-# Independent generations per domain; a run with seed s uses generation s mod GENERATIONS.
-GENERATIONS = 3
+# Independent generations per domain (0-9). A run with seed s uses generation s mod 3 (the
+# default, generations 0-2) or, with ``--generation-rule index``, generation s - 3000.
+GENERATIONS = 10
 # Retries of a call after an unreadable answer, before the call counts as failed.
 MAX_RETRIES = 2
 

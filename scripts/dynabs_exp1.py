@@ -131,12 +131,24 @@ FROM_LLM = ("1b", "1c", "1d")
 # Outcome of ranking the two best-placed candidates again on their own logs.
 HOLDS, LEVEL, FLIPS, ONE_CANDIDATE = "holds", "level", "flips", "one candidate"
 # Independent generations of starting DBNs per domain.
-GENERATIONS = 3
+# Stored generations per domain: 0-2 for every prompt, 3-9 for v2 only (one per seed 3000-3009).
+GENERATIONS = 10
+GENERATION_RULES = ("mod3", "index")
+FIRST_SEED = 3000
 
 
-def generation_of(seed: int) -> int:
-    """The generation of starting DBNs a seed uses: seed modulo three."""
-    return seed % GENERATIONS
+def generation_of(seed: int, rule: str = "mod3") -> int:
+    """The generation of starting DBNs a seed uses: seed modulo three (``mod3``, the default
+    of every earlier run), or one generation per seed, seed - 3000 (``index``)."""
+    if rule == "mod3":
+        return seed % 3
+    if rule == "index":
+        if not 0 <= seed - FIRST_SEED < GENERATIONS:
+            last = FIRST_SEED + GENERATIONS - 1
+            raise ValueError(f"seed {seed} has no generation under rule 'index' "
+                             f"(seeds {FIRST_SEED}-{last})")
+        return seed - FIRST_SEED
+    raise ValueError(f"unknown generation rule {rule!r}; one of {GENERATION_RULES}")
 
 
 def sha256(text: str) -> str:
@@ -429,7 +441,7 @@ def static_role_nodes(problem: Problem, operator: str) -> list[str]:
 
 @traced
 def starting(
-    problem: Problem, drop: str, condition: str, out: Path, seed: int
+    problem: Problem, drop: str, condition: str, out: Path, seed: int, generation_rule: str = "mod3"
 ) -> dict[str, list[DBN]]:
     """The starting DBNs per operator.
 
@@ -438,7 +450,7 @@ def starting(
     ``seed``).
     """
     if condition in FROM_LLM:
-        return llm_starting(problem, out, generation_of(seed))
+        return llm_starting(problem, out, generation_of(seed, generation_rule))
     if condition == EMPTY:
         return {op: [make_dbn(nodes, {})] for op, nodes in problem.node_sets().items()}
     if condition == PDDL:
@@ -594,6 +606,7 @@ def one_run(
     loop_changes: dict[str, Any] | None = None,
     total_steps: int | None = None,
     eval_every: int | None = None,
+    generation_rule: str = "mod3",
 ) -> Path:
     """Run the loop once and write its record.
 
@@ -627,7 +640,7 @@ def one_run(
     raw = out / "raw" / name
     began = time.monotonic()
     from_llm = condition in FROM_LLM
-    generation = generation_of(seed) if from_llm else None
+    generation = generation_of(seed, generation_rule) if from_llm else None
     # Hash of the generation file as it is before the run (None in the file conditions).
     used = (load_generation(problem, starts_dir, generation)[1] if generation is not None
             else None)  # fmt: skip
@@ -635,7 +648,7 @@ def one_run(
     if condition == "1c":
         assert generation is not None
         breaker = tie_breaker_of(problem, out, name, settings, generation, starts=starts_dir)
-    starts = starting(problem, drop, condition, starts_dir, seed)
+    starts = starting(problem, drop, condition, starts_dir, seed, generation_rule)
     result: RunResult = run(
         problem, starts, settings, seed, tie_breaker=breaker,
         on_round=(lambda r, hook: store(raw, f"round_{r}", hook)) if rows else None,
@@ -704,6 +717,7 @@ def one_run(
         "top_two_retrained": retrained,
         # The LLM conditions only (None otherwise): which stored starting DBNs were used.
         "generation": generation,
+        "generation_rule": generation_rule if from_llm else None,
         "generation_sha256": used,
         "starts_dir": str(starts_dir) if from_llm else None,
         # The starting DBNs of the LLM and PDDL conditions (None otherwise).
@@ -761,6 +775,8 @@ def main(argv: list[str] | None = None) -> int:
                              "off: the earlier rule, rows compared in scope only")
     parser.add_argument("--starts", default=None,
                         help="folder of the stored LLM generations (default: --out)")
+    parser.add_argument("--generation-rule", choices=GENERATION_RULES, default="mod3",
+                        help="LLM generation of a seed: seed mod 3 (default) or seed - 3000")
     args = parser.parse_args(argv)
     if (args.condition == "1e") != bool(args.drop):
         parser.error("--drop goes with condition 1e, and only with it")
@@ -794,6 +810,7 @@ def main(argv: list[str] | None = None) -> int:
                                 else args.full_state == "on")) if v is not None},
             args.total_steps,
             args.eval_every,
+            args.generation_rule,
         )
         note(f"wrote {path}")
     return 0

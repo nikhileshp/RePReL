@@ -75,3 +75,20 @@ def test_refine_off_keeps_the_starting_dbn_and_stops_without_change() -> None:
     assert frozen.final.to_dict()["turn_on"] == to_dict(start)
     assert frozen.stop == "no_change" and len(frozen.rounds) == SMALL["patience"]
     assert all(r.candidates == {} for r in frozen.rounds)
+
+
+def test_generation_rule_keeps_mod3_default_and_maps_index() -> None:
+    import sys
+    from pathlib import Path as _P
+
+    sys.path.insert(0, str(_P(__file__).resolve().parents[1] / "scripts"))
+    from dynabs_exp1 import generation_of
+
+    assert [generation_of(s) for s in range(3000, 3010)] == [s % 3 for s in range(3000, 3010)]
+    assert [generation_of(s, "index") for s in range(3000, 3010)] == list(range(10))
+    import pytest
+
+    with pytest.raises(ValueError):
+        generation_of(3010, "index")
+    with pytest.raises(ValueError):
+        generation_of(3000, "other")
