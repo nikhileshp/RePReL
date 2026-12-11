@@ -54,7 +54,7 @@ from .evaluate import (
     model_test,
 )
 from .model import state_parents, without_edge
-from .settings import COARSEST, EPSILON, LLM, PERSIST, Settings
+from .settings import COARSEST, INFORMATION, LLM, PERSIST, STOCHASTIC, Settings
 from .unroll import unroll
 
 # Why an edge was changed.
@@ -226,6 +226,10 @@ def _remove_by_information(
 ) -> DBN:
     """Removal under ``refinement="epsilon"``: one edge at a time, as the exact rule.
 
+    Under ``refinement="stochastic"`` the quantities are corrected (``epsilon.removal_tests``)
+    and a tie of the trial's model test does not keep the edge: on a stochastic log such
+    ties come from pairs that differ by chance.
+
     An edge X -> T is a candidate when X adds at most epsilon about T given T's other
     parents and the parents explain T to within epsilon (``epsilon.removal_tests``), in the
     order of the targets and then of the columns. The first candidate is removed unless,
@@ -235,11 +239,12 @@ def _remove_by_information(
     rule uses the edge report of that DBN), after that on the current DBN.
     """
     tested = start
+    corrected = settings.refinement == STOCHASTIC
     while True:
         candidate = next(
             (
                 r
-                for r in eps.removal_tests(view, tested)
+                for r in eps.removal_tests(view, tested, corrected=corrected)
                 if (r.variable, r.target) not in tried
                 and r.passes(settings.epsilon)
                 and r.variable in state_parents(current, r.target)
@@ -255,10 +260,13 @@ def _remove_by_information(
         after = model_test(view, trial, operator, settings.full_state, settings.joint_search)
         if parent not in after.kept and (
             any(
-                eps.single_cmi(view, parent, t) > settings.epsilon
+                eps.single_cmi(view, parent, t, corrected=corrected) > settings.epsilon
                 for t in eps.targets_of(view, trial)
             )
-            or any(parent in e.variables for e in after.evidence if e.kind == JOINT)
+            or (
+                not corrected
+                and any(parent in e.variables for e in after.evidence if e.kind == JOINT)
+            )
         ):
             continue
         current = trial
@@ -343,12 +351,18 @@ def decide(
     # Under refinement="epsilon" every addition is decided by the information rule, on the
     # DBN the ledger and the edge report were made for. Those outside the kept set are the
     # model test's; the others are the edge check's, made at the same place as before.
-    epsilon_mode = settings.refinement == EPSILON
+    # Under refinement="stochastic" the same, with corrected quantities, and the ties of the
+    # ledger are left alone: on a stochastic log most pairs with different outcomes differ
+    # by chance, so a tie names no variable.
+    epsilon_mode = settings.refinement in INFORMATION
+    stochastic = settings.refinement == STOCHASTIC
     found: list[eps.Influence] = []
     if epsilon_mode:
         if view is None:
-            raise ValueError('refinement="epsilon" needs the rows (view)')
-        found = eps.additions(view, dbn, settings.epsilon, edge_report is None)
+            raise ValueError(f"refinement={settings.refinement!r} needs the rows (view)")
+        found = eps.additions(
+            view, dbn, settings.epsilon, edge_report is None, corrected=stochastic
+        )
     kept_before = unroll(dbn)
     if ledger.unresolved(minimum):
         if epsilon_mode:
@@ -377,6 +391,8 @@ def decide(
             # support: their ties wait for it.
             pending = {e.target for e in ledger.evidence if e.kind == SINGLE}
         for item in ledger.evidence:
+            if stochastic:
+                break
             if item.kind != JOINT or item.support < minimum or item.target in pending:
                 continue
             tie = OpenTie(item.target, tuple(sorted(item.variables)))
