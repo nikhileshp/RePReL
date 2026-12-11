@@ -1,0 +1,52 @@
+I'm working out the edges for the pickup(P) operator's dynamic Bayesian network, starting from the variables at the current and next time steps: the taxi's and passenger's locations, whether the passenger is in the taxi, the destination, delivery status, and whether the destination is fixed. I'm also beginning to note how the passenger's location relates across steps.
+
+Next, I'm working through the taxi's position at the next step: it depends on its current location, the action taken, and the walls around it. I'm leaving out the passenger's location and whether they're in the taxi, since taxi movement doesn't depend on those. I'm also weighing whether the walls should count as a direct parent, and leaning toward yes, since walls block moves.
+
+I'm noting that the wall edge should go from the current wall(Location,Dir) to the next at(taxi,Location), since walls directly block taxi moves. Now I'm turning to the passenger's next position: it only changes through pickup, when they get into the taxi, or through dropoff, which can also affect their delivered status.
+
+I'm working out what the passenger's position depends on: whether they're in the taxi, the taxi's location, delivery status, the destination, and the action taken. I'm also checking whether another passenger's pickup could affect this, since pickup depends on whether anyone is already in the taxi.
+
+I'm checking whether pickup(P) depends on other passengers: if another passenger is lower-numbered on the same cell, they'd get in instead, but since their variables aren't in this node list, I'll keep only P's nodes. I'm also confirming that at(P) Now directly affects at(P) Next, since P's position stays the same unless pickup or dropoff changes it, and that pickup succeeds only when at(taxi) matches at(P). Next I'm turning to in(P,taxi) Next, which depends on at(taxi).
+
+I'm now checking what drives the delivered-passenger edge for in(P,taxi) next: a dropoff clears it when the taxi is at the destination with the passenger aboard, so the destination and the taxi's location matter, while the destination-fixed flag does not. Next I'm turning to dest(P) for the next step, which only shifts when the taxi leaves the pickup cell while carrying the passenger.
+
+I'm checking whether the taxi's current location directly bears on the destination changing: it does, since the change happens when the taxi leaves the pickup cell while carrying the passenger. The pickup cell itself isn't in the node list, and at(P) is undefined while P is in the taxi, so that hidden cell can't be a direct parent. I'm still weighing whether at(taxi) Now alone is enough to drive dest(P) Next.
+
+I'm checking whether the taxi's position and the action bear on the destination change, and whether the walls can stop the taxi from leaving the pickup cell. Since moving off that cell is what triggers the change, at(taxi) Now, the action, and the wall edges all look like direct parents of dest(P) Next.
+
+I'm weighing whether the wall should also be a direct parent of the destination change. A blocked move keeps the taxi on the pickup cell, so the change doesn't happen, which points toward yes, though the change itself is probabilistic.
+
+I'm checking whether the dest-fixed flag and the dest value carry over to the next step, since dest-fixed turns on when the taxi leaves the pickup cell with the passenger aboard. Next I'm weighing whether the current in(P,taxi) feeds into the next destination.
+
+I'm checking whether dest-fixed Next depends on the taxi leaving the pickup cell while the passenger is aboard, so in(P,taxi) Now, at(taxi) Now, the action, and the walls all look like direct parents. Since at(P) has no value while P is in the taxi, the hidden pickup cell can't be a direct parent through at(P) Now.
+
+I'm checking the delivered-passenger edge next: it depends on whether the passenger was already delivered, whether they're in the taxi, and where the taxi is relative to the destination and the action taken, but not on the passenger's current location or the fixed-destination flag. Then I'm turning to the reward, which comes down to whether this step completes or fails the pickup.
+
+I'm looking at the reward edges now: the pickup action, the taxi's and passenger's locations, and whether the passenger is already in the taxi. Whether another passenger boards is outside this node list, so I can't settle the failure case from P's nodes alone, and I'm checking whether at(taxi) decides it.
+
+For the reward, the completing case depends on the pickup action, the taxi's and passenger's locations, whether the passenger is already aboard, and whether they've been delivered. The failure case would need other passengers' variables, which aren't in this node list, so I'm leaving that open for now. I'm also checking whether the destination and destination-fixed flag affect the reward, and they don't.
+
+I'm checking whether the passenger's current position feeds into their next position once they're in the taxi, and I'm noting that the reward for this step depends on whether the taxi is on the passenger's cell and the action is pickup. I'm also considering whether the destination and the delivered flag shape the next position through a successful dropoff.
+
+Now I'm checking which of the next-step variables the current ones feed into: the destination at the next step depends on its current value, whether it's fixed, whether the passenger is aboard, the taxi's location, the action, and the walls. The passenger's next location also depends on the taxi's location and the destination, since dropoff puts them at the destination. I'm also working out whether the walls directly bear on where the taxi ends up, and I'm still weighing that.
+
+I'm checking whether the destination at the next step can be reached from the current destination and the taxi's position, since dropoff on the destination cell is what changes the delivered flag. Dropoff also needs the passenger aboard, so the current in(P) matters too, and the next passenger location is a related question I'll return to.
+
+I'm checking whether the delivered flag now affects the next passenger location, and whether that choice depends on the passenger already being in the taxi. A passenger who has been delivered can't be picked up again, so the current delivered value looks like a direct parent of the next in-taxi status.
+
+I'm confirming that the delivered flag feeds into the next in-taxi status and the next passenger location, and that the destination, the fixed flag, and the action shape the next destination. The reward and termination checks depend on the delivered flag as well.
+
+I'm now writing out the edge list, starting with the taxi's position and the action as parents of the taxi's next location, and the walls as well. Next I'm adding the passenger's current location and in-taxi status as parents of where the passenger ends up.
+
+I'm listing the remaining edges into the next passenger location, in-taxi status, and destination, which come from the taxi's position, the passenger's current state, the destination, the fixed flag, and the action.
+
+I'm listing the remaining edges into the next destination, delivered flag, and destination-fixed flag, which come from the destination, the taxi's position, the passenger's in-taxi status, the action, and the walls.
+
+I'm checking the reward edges now: the taxi's location, the passenger's location, the in-taxi and delivered flags, and the action all feed into it, and the terminated flag follows the same set. I'm also confirming that the destination-fixed flag and the passenger's current location have no direct path into the reward, and that the taxi's current location feeds its own next location along with the walls.
+
+I'm now writing out the edge list and then a one-sentence rationale for each edge, keeping the variable names exact.
+
+I'm tallying the edge counts by group now: 3 for the taxi's location, 6 each for the passenger's location, in-taxi status and destination, 5 for delivered, 5 for destination-fixed, and 5 each for reward and terminated, giving 40 in total.
+
+I'm writing out the edges with their rationales now.
+

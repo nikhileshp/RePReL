@@ -1,0 +1,40 @@
+I'm working out the edges for the pickup(P) operator, starting with the next-state variables it affects: the taxi and passenger locations, whether P is in the taxi, and the destination and delivery flags.
+
+I'm now looking at how the taxi's position at the next step depends on its current location, the chosen action, and the walls around it. The walls are fixed, so whether to include them as a parent of the taxi node is still an open question.
+
+I'm deciding whether the wall around the taxi should count as a parent of the taxi's next position, since walls never change and the rules only mention Now-to-Next edges. The description says walls may be parents, so I'll include them. I'm also seeing that the taxi's current location feeds into the passenger's next location, because a pickup only succeeds when the taxi is on the passenger's cell.
+
+I'm still checking whether the passenger's own position and in-taxi flag carry into the next step, and whether pickup changes where the passenger sits. I'm weighing if the taxi's and passenger's current locations and the action are enough to determine the passenger's next location, without the in-taxi flag mattering while the operator runs.
+
+I'm now weighing whether the in-taxi flag for the passenger should feed into the passenger's next location: pickup only moves the passenger when they aren't already in the taxi, so changing that flag alone with the pickup action would leave their position unchanged.
+
+I'm checking whether the passenger's delivered flag changes things: if the passenger is already delivered, the pickup does nothing, so that flag also feeds into the passenger's next location. The destination flag doesn't affect pickup itself, but it changes only when the taxi leaves the pickup cell with the passenger on board, so I'm tracing what determines it next.
+
+I'm checking whether dest(P) Next depends on the pickup cell, which the model doesn't store as a variable, so I'm considering whether the taxi leaving that cell with P on board can be inferred from the current taxi location and the action alone.
+
+I'm checking whether dest(P) Next depends on the taxi's current cell, whether P is in the taxi, and whether the destination is already fixed. Since the operator only runs while no one is in the taxi, I'm asking whether a destination change can happen in any state the pickup operator actually faces.
+
+I'm checking whether dest(P) at the next step can change while the pickup operator is running. The operator only starts when no one is in the taxi, so in(P) is false in every state it actually faces, which makes the in(P) influence on dest(P) hard to justify. I'm leaning toward treating dest and its fixed flag as irrelevant to the pickup operator.
+
+I'm now seeing that the pickup can also fail when another passenger with a lower number is on the taxi's cell and gets in first, but that depends on other passengers' positions, which aren't among this operator's variables, so I'm setting that case aside.
+
+I'm now settling the parents of the reward and terminated nodes: completion needs the pickup action with the taxi and passenger on the same cell, the passenger not yet in the taxi, and the passenger not delivered. So the reward and terminated nodes take the taxi's and passenger's current locations, the in-taxi and delivered flags, and the action as parents, while the destination variables drop out. I'm also checking what the reward's next value depends on.
+
+I'm checking whether delivered(P) at the next step depends only on its current value, since pickup can't deliver anyone, so that flag simply carries over. I'm also looking at whether the destination-fixed flag belongs among the parents, and I'm treating it as not relevant to the reward here.
+
+I'm settling the direct parents of the at(taxi) and at(P) next-state nodes: the taxi's next cell depends on its current cell, the action, and the wall, while the passenger's next cell depends on both current locations, whether they're already in the taxi, and whether they're delivered, since pickup needs the taxi on the passenger's cell.
+
+I'm now weighing whether in(P) Now should feed into at(P) Next. The operator only runs while P is waiting outside the taxi, so it's unclear whether a change to in(P) alone would count within the states it actually faces, and I'm still undecided on that edge.
+
+I'm now weighing whether the in-taxi flag for the passenger should feed into the passenger's next position, since pickup only moves them when they aren't already in the taxi. I'm also listing the remaining edges for the pickup operator, starting with the taxi's current location feeding its own next location.
+
+I'm listing the remaining edges into the taxi's and passenger's next locations, which come from the current taxi position, the passenger position, the in-taxi and delivered flags, and the action.
+
+I'm now checking whether the taxi's and passenger's next-state dependencies on destination variables hold up. The question is whether the destination flag can change while pickup is running, and it looks like it doesn't, since the taxi only carries someone off after they've been picked up.
+
+I'm settling the last edges for the dest-fixed flag: it changes only when the taxi leaves the pickup cell with the passenger on board, so its parents are its current value, the in-taxi flag, and the taxi's location.
+
+I'm settling on persistence only for the dest-fixed, delivered, and destination flags, since the operator never leaves a state where the passenger is in the taxi. I'm treating the in-taxi influence on the passenger's next position as the one loose end I still need to decide.
+
+I'm settling the reward and terminated nodes, which take the taxi's and passenger's locations, the in-taxi and delivered flags, and the action as parents. For the dest-fixed flag, I'm keeping only its persistence edge, since the pickup operator doesn't change it.
+

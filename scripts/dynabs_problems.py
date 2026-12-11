@@ -96,10 +96,17 @@ def office_variant() -> str:
     return variant
 
 
-def make_problem(domain: str, passengers: int = 1) -> Problem:
-    """The problem of one domain; ``passengers`` matters for Taxi only."""
+def make_problem(
+    domain: str, passengers: int = 1, slip_prob: float = 0.0, fickle_prob: float = 0.0
+) -> Problem:
+    """The problem of one domain; ``passengers``, ``slip_prob`` and ``fickle_prob`` (the
+    Fickle Taxi's randomness, see ``TaxiSetup``) matter for Taxi only."""
+    if domain != "taxi" and (slip_prob or fickle_prob):
+        raise ValueError("slip_prob and fickle_prob are Taxi settings")
     if domain == "taxi":
-        return taxi_problem(TaxiSetup(passengers=passengers))
+        return taxi_problem(
+            TaxiSetup(passengers=passengers, slip_prob=slip_prob, fickle_prob=fickle_prob)
+        )
     if domain in ("switches", "grabber"):
         return _toy(domain)
     if domain == "office":
@@ -109,13 +116,14 @@ def make_problem(domain: str, passengers: int = 1) -> Problem:
     raise ValueError(f"unknown domain {domain!r}; known: {DOMAINS}")
 
 
-def llm_problem(problem: Problem) -> Problem:
-    """``problem`` with the prompt text of Experiment 1; nothing else differs.
+def llm_problem(problem: Problem, prompt_dir: Path = EXP1_PROMPT_DIR) -> Problem:
+    """``problem`` with the prompt text of Experiment 1 (or of ``prompt_dir``, e.g. the
+    Fickle Taxi's ``Generate/prompts/exp1_fickle``); nothing else differs.
 
     Used by the scripts that call the LLM only, so that the file conditions and the
     earlier experiments keep the prompt folder they always had.
     """
-    return dataclasses.replace(problem, prompt_dir=EXP1_PROMPT_DIR)
+    return dataclasses.replace(problem, prompt_dir=prompt_dir)
 
 
 # Steps between evaluations where learning speed is measured (the LLM conditions of

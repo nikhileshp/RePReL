@@ -1,0 +1,36 @@
+I'm working out which edges the pickup(P) operator needs, and I'm listing the current-state nodes: taxi and passenger locations, in(P,taxi), destination, delivered, and dest-fixed. I'm also weighing whether the wall relation, which never changes, could feed into the next-state taxi location, since walls block moves.
+
+I'm still weighing whether the wall relation could feed into the next taxi location, since a wall would block a move in that direction. Under a pickup action the taxi doesn't move, so the wall would only matter for move actions, and I'm checking whether that makes it a direct influence.
+
+I'm weighing whether the wall relation should be a parent of the next taxi location, since walls block moves, though the pickup action itself never moves the taxi. I'm leaning toward including it, and I'm now going through each next-state node to set its parents.
+
+I'm checking whether the at(P) next-state node needs the taxi's location, the passenger's current location, the in-taxi status, or the action, since pickup is the only thing that would take the passenger off the grid.
+
+I'm checking whether the taxi's current location feeds into the next passenger location, since a pickup at the taxi's cell would take the passenger off the grid, so at(taxi) now also bears on at(P) next.
+
+I'm checking whether the taxi's current location and the in-taxi status also bear on the next in(P,taxi) value, since a pickup only succeeds when the taxi shares P's cell and P isn't already delivered.
+
+I'm checking whether the in-taxi status feeds into the next in-taxi value, since a dropoff at the destination would clear it. Dest also bears on that, because a dropoff at the destination delivers the passenger and sets it to false.
+
+I'm checking whether the next dest(P,L) value depends on dest(P) and in(P) now, since dest-fixed(P) is already set and won't change.
+
+I'm now settling what the Next dest(P,L) node depends on: its own current value, whether the destination is already fixed, whether the passenger is in the taxi, and whether the taxi has left the pickup cell, with the move action deciding that.
+
+I'm checking whether the taxi's current cell and the chosen action decide if the taxi leaves the pickup cell, so at(taxi) and the action both feed into the next dest(P,L) value. The passenger's own location adds nothing here, since at(P) has no value while the passenger is in the taxi, and delivered only matters if the passenger isn't in the taxi.
+
+I'm working out the next-state dest-fixed node, which becomes true once the taxi leaves the pickup cell while carrying the passenger, so its parents are the current dest-fixed, in-taxi status, taxi location, and action. The delivered node is next: it flips only on a dropoff at the destination with the passenger aboard, so its parents are the current delivered, in-taxi, taxi location, destination, and action.
+
+I'm checking whether the reward and termination nodes depend on the pickup outcome: whether the passenger ends up in the taxi depends on the taxi's cell, the passenger's cell, whether the passenger is already aboard or delivered, and the action. Other passengers on the cell could also change the result, but they aren't among the nodes I'm using here.
+
+I'm settling the reward and termination parents: completion depends on the taxi reaching P's cell, P being off the taxi and undelivered, and the pickup action, so at(taxi), at(P), in(P), delivered(P), and action all bear on them directly. Reward also shifts with completion or failure, so it follows the same parents, while dest and dest-fixed don't enter into it. at(P) matters here only while P is off the taxi.
+
+I'm weighing whether the wall relation should feed into the next taxi location, and I'm listing the edges to the next at(taxi) node: its current value, the chosen action, and the walls, which decide whether a move is blocked.
+
+I'm settling the wall as a permitted parent of the next taxi location, since it never changes and blocks moves, and then I'm starting the edges into the next passenger location: the current taxi location and the current passenger location.
+
+I'm now listing the edges into the next-state nodes: next at(taxi) comes from the current taxi location, the action, and the walls, next at(P) from the taxi location, the passenger's location, in-taxi status, delivered, and action, and next in(P,taxi) from the same set plus dest. Next dest(P) depends on its current value, dest-fixed, in-taxi status, taxi location, and action, and dest-fixed carries forward from its current value with the same taxi and action inputs.
+
+I'm now listing the parents for the next dest-fixed and delivered nodes: dest-fixed takes the current in-taxi status, taxi location, and action, while delivered also depends on the current destination. The reward and termination nodes both take the taxi location, the passenger's location, in-taxi status, delivered status, and the action as parents.
+
+I'm settling the remaining edges into the next-state nodes: the current taxi location, the action, and the walls feed the next taxi location, while the next passenger location and in-taxi status pick up the taxi cell, passenger cell, and delivered status. Next dest and dest-fixed draw on their own current values plus the in-taxi status, taxi location, and action. The reward and termination nodes take the taxi location, passenger location, in-taxi status, delivered status, and action as parents.
+

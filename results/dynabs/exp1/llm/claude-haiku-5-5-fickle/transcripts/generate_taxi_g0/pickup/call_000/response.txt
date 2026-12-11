@@ -1,0 +1,85 @@
+EDGES
+Now at(taxi,Location) -> Next at(taxi,Location)
+Now action -> Next at(taxi,Location)
+Now wall(Location,Dir) -> Next at(taxi,Location)
+Now at(taxi,Location) -> Next at(P,Location)
+Now at(P,Location) -> Next at(P,Location)
+Now in(P,taxi) -> Next at(P,Location)
+Now dest(P,Location) -> Next at(P,Location)
+Now delivered(P) -> Next at(P,Location)
+Now action -> Next at(P,Location)
+Now at(taxi,Location) -> Next in(P,taxi)
+Now at(P,Location) -> Next in(P,taxi)
+Now in(P,taxi) -> Next in(P,taxi)
+Now dest(P,Location) -> Next in(P,taxi)
+Now delivered(P) -> Next in(P,taxi)
+Now action -> Next in(P,taxi)
+Now dest(P,Location) -> Next dest(P,Location)
+Now dest-fixed(P) -> Next dest(P,Location)
+Now in(P,taxi) -> Next dest(P,Location)
+Now at(taxi,Location) -> Next dest(P,Location)
+Now action -> Next dest(P,Location)
+Now wall(Location,Dir) -> Next dest(P,Location)
+Now at(taxi,Location) -> Next delivered(P)
+Now in(P,taxi) -> Next delivered(P)
+Now dest(P,Location) -> Next delivered(P)
+Now delivered(P) -> Next delivered(P)
+Now action -> Next delivered(P)
+Now dest-fixed(P) -> Next dest-fixed(P)
+Now in(P,taxi) -> Next dest-fixed(P)
+Now at(taxi,Location) -> Next dest-fixed(P)
+Now action -> Next dest-fixed(P)
+Now wall(Location,Dir) -> Next dest-fixed(P)
+Now at(taxi,Location) -> Next reward
+Now at(P,Location) -> Next reward
+Now in(P,taxi) -> Next reward
+Now delivered(P) -> Next reward
+Now action -> Next reward
+Now at(taxi,Location) -> Next terminated
+Now at(P,Location) -> Next terminated
+Now in(P,taxi) -> Next terminated
+Now delivered(P) -> Next terminated
+Now action -> Next terminated
+
+RATIONALES
+Now at(taxi,Location) -> Next at(taxi,Location): the taxi's cell is carried forward and moved by the taxi's own position, so changing its current cell changes its next cell.
+Now action -> Next at(taxi,Location): a north/south/west/east action moves the taxi, while pickup and dropoff leave it in place.
+Now wall(Location,Dir) -> Next at(taxi,Location): a wall blocks the move the taxi would make, so changing the wall changes whether it stays put or moves.
+Now at(taxi,Location) -> Next at(P,Location): a pickup succeeds only when the taxi shares P's cell, and a dropoff places P on the taxi's cell, so the taxi's cell determines P's next location.
+Now at(P,Location) -> Next at(P,Location): a waiting passenger keeps its cell unless it is picked up, so its current cell persists into the next step.
+Now in(P,taxi) -> Next at(P,Location): when P is in the taxi its location has no value, and a successful dropoff sets it to the destination, so this flag changes P's next location.
+Now dest(P,Location) -> Next at(P,Location): a dropoff sets P's location to the taxi's cell only if that cell is the destination, so changing the destination changes whether P is placed there.
+Now delivered(P) -> Next at(P,Location): a delivered passenger cannot be picked up, so changing this flag changes whether a pickup can move P off its cell.
+Now action -> Next at(P,Location): only pickup can remove P from its cell and only dropoff can place it at the destination, so the action selects the outcome.
+Now at(taxi,Location) -> Next in(P,taxi): pickup puts P in the taxi only when the taxi is on P's cell, so the taxi's position decides whether P boards.
+Now at(P,Location) -> Next in(P,taxi): pickup boards P only if P is on the taxi's cell, so P's location decides whether it boards.
+Now in(P,taxi) -> Next in(P,taxi): P stays in the taxi until a successful dropoff, so the current flag persists.
+Now dest(P,Location) -> Next in(P,taxi): a successful dropoff requires the taxi to be on P's destination and removes P from the taxi, so the destination changes whether P leaves.
+Now delivered(P) -> Next in(P,taxi): a delivered passenger cannot board, so this flag decides whether a pickup adds P to the taxi.
+Now action -> Next in(P,taxi): only pickup can set this flag true and only dropoff can set it false.
+Now dest(P,Location) -> Next dest(P,Location): the destination persists, and its current value is the starting point for any change.
+Now dest-fixed(P) -> Next dest(P,Location): once dest-fixed is true the destination cannot change, so this flag gates whether the one-time change can happen.
+Now in(P,taxi) -> Next dest(P,Location): the destination can change only while P is in the taxi, on the step the taxi leaves the pickup cell.
+Now at(taxi,Location) -> Next dest(P,Location): the change happens only on the step the taxi leaves P's pickup cell, so the taxi's current cell determines whether this step can change the destination.
+Now action -> Next dest(P,Location): the destination changes only when a move action takes the taxi off the pickup cell, so the action determines whether the change can occur.
+Now wall(Location,Dir) -> Next dest(P,Location): a wall that blocks the move keeps the taxi on the pickup cell and prevents the destination change, so the wall affects whether it happens.
+Now at(taxi,Location) -> Next delivered(P): delivery requires a dropoff while the taxi is on P's destination, so the taxi's cell determines whether P is delivered.
+Now in(P,taxi) -> Next delivered(P): delivery requires P to be in the taxi, so this flag gates the delivery.
+Now dest(P,Location) -> Next delivered(P): delivery happens only if the taxi's cell matches the current destination, so the destination determines whether a dropoff delivers P.
+Now delivered(P) -> Next delivered(P): once delivered, P stays delivered, so the current flag persists.
+Now action -> Next delivered(P): only a dropoff action can deliver P.
+Now dest-fixed(P) -> Next dest-fixed(P): once fixed it stays fixed, so the current flag persists.
+Now in(P,taxi) -> Next dest-fixed(P): dest-fixed becomes true only on a step taken while P is in the taxi and the taxi leaves the pickup cell.
+Now at(taxi,Location) -> Next dest-fixed(P): the taxi leaving the pickup cell is what sets dest-fixed, so the taxi's current cell determines whether this happens.
+Now action -> Next dest-fixed(P): only a move action that takes the taxi off the pickup cell sets dest-fixed.
+Now wall(Location,Dir) -> Next dest-fixed(P): a blocked move keeps the taxi on the pickup cell and so prevents dest-fixed from becoming true.
+Now at(taxi,Location) -> Next reward: the step completes pickup(P) only when the taxi is on P's cell, and otherwise it does not earn the bonus.
+Now at(P,Location) -> Next reward: the step completes pickup(P) only when P is on the taxi's cell, so P's location decides whether the bonus is paid.
+Now in(P,taxi) -> Next reward: if P is already in the taxi the operator is already complete, so this flag decides whether a pickup step completes it.
+Now delivered(P) -> Next reward: a delivered passenger cannot be picked up, so this flag decides whether a pickup step can complete or ever start the operator.
+Now action -> Next reward: only a pickup action can complete the operator.
+Now at(taxi,Location) -> Next terminated: terminated is true exactly when the step completes or fails the operator, which depends on whether the taxi is on P's cell.
+Now at(P,Location) -> Next terminated: whether the pickup step completes the operator depends on P being on the taxi's cell.
+Now in(P,taxi) -> Next terminated: whether the step ends the operator depends on whether P is already in the taxi.
+Now delivered(P) -> Next terminated: a delivered passenger makes pickup impossible, so this flag decides whether the step ends the operator.
+Now action -> Next terminated: only a pickup action can complete or fail the operator on a step.

@@ -1,0 +1,36 @@
+I'm working out which edges the drop(P) operator should have, and I'm listing the next-state and current-state nodes it touches: taxi and passenger locations, in(P,taxi), the destination and delivery flags, and the reward and termination nodes.
+
+I'm checking whether drop(P) can fail, since the rules don't state failure conditions outright. Passengers only leave the taxi through dropoff, so in(P,taxi) changes only there, and a dropoff at the wrong location changes nothing. I'm also weighing whether delivered(P) belongs among the parents of reward and terminated, given that in(P,taxi) already implies the passenger isn't delivered yet.
+
+I'm now checking whether the drop(P) operator's terminated and reward nodes need delivered(P) as a parent. Since in(P,taxi) already implies the passenger isn't delivered, I'm leaning toward leaving it out. Reward and termination depend on at(taxi), dest(P), in(P,taxi), and action, and I'm also turning to which Next-state edges depend on the taxi's position and the walls.
+
+I'm considering whether the wall predicate should get an edge into the Next at(taxi) node, since walls constrain where the taxi can move, and I'm weighing whether that breaks the rule that edges start from Now nodes, given walls never change.
+
+I'm checking what at(P) Next depends on: while P rides in the taxi its location has no value, and only a dropoff changes it, setting it to the taxi's location. So at(P) Next should depend on in(P,taxi), at(taxi), and action.
+
+I'm checking which Next nodes the drop(P) operator's in(P,taxi) and at(taxi) feed into. The at(P) Next node depends on at(taxi) when dropoff succeeds, and also on in(P,taxi), since a successful dropoff only moves P to the taxi's location if P was actually in the taxi.
+
+I'm checking which Next nodes the drop(P) operator's in(P,taxi) and at(taxi) feed into. The in(P,taxi) Next value depends on its current value, on the action, on the taxi's location, and on dest(P), since a dropoff only clears the passenger from the taxi at the destination. Delivered status doesn't enter here, because pickup can't apply while P is in the taxi.
+
+I'm now looking at which Next-state nodes the drop(P) operator's dest(P) edge depends on: the dest-fixed flag, in(P,taxi), and at(taxi). Since the pickup cell isn't a Now node, I'm working out how the taxi leaving that cell can be captured without it.
+
+I'm now weighing whether the dest(P) Next node depends on the taxi's location and the action, since leaving the pickup cell while carrying the passenger is what fixes the destination, though the pickup cell itself isn't one of the nodes. I'm considering whether at(taxi) and the action can stand in for it, and whether the in(P,taxi) flag should be an edge into dest(P) Next as well.
+
+I'm checking which edges the persistence and self-influence links need: whether dest(P) Now feeds dest(P) Next when the destination is already fixed, and whether at(taxi) Now and at(P) Now carry over into their Next nodes, since at(P) stays unchanged while P is in the taxi.
+
+I'm settling that the at(P) Now node can be left out, since it has no value while P rides in the taxi and changing it alone has no effect. For delivered(P) Next, the only real driver is a successful dropoff, and I'm weighing whether delivered(P) Now still belongs as a parent given that it's false throughout the operator.
+
+I'm checking whether delivered(P) Now should be an edge into delivered(P) Next. Inside this operator in(P,taxi) is always true and delivered(P) is always false, so changing delivered(P) alone only produces a state the operator never faces, which argues against the edge, though I'm unsure whether that matches the usual persistence convention.
+
+I'm settling the edges for dest-fixed Next: it depends on its own current value, on in(P,taxi), on at(taxi), and on the action, since it only flips when the taxi leaves the pickup cell with P aboard. I'm also checking whether changing in(P,taxi) alone can alter it, which it can, because the flip needs P to be in the taxi.
+
+I'm settling the remaining edges: the taxi's current location and the action both feed into the taxi's next location, and the action feeds into the destination-fixed, delivered, reward, and termination nodes as well.
+
+I'm listing the remaining edges into the Next nodes for at(P), in(P), dest(P), and the taxi's next position, feeding in the taxi's location, the walls, the action, and the current in(P) and dest(P) values.
+
+I'm now listing the remaining edges: delivered(P) takes its value from in(P), dest(P), and the action, and dest-fixed(P) from in(P), at(taxi), and the action. The reward and termination nodes depend on the taxi's location, in(P), dest(P), and the action.
+
+I'm deciding whether at(taxi) should feed into dest(P) Next. The pickup cell isn't one of the nodes, so I can't check directly whether the move leaves it, but the taxi's position is what decides that, so I'll include the edge. The wall predicate only constrains at(taxi), so I'll keep it as a parent of at(taxi) Next alone.
+
+I'm writing out the rationales for the remaining edges, one concise note per edge.
+

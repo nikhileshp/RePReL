@@ -1,0 +1,48 @@
+I'm working out the edges for the pickup(P) operator. I'm listing the state nodes: taxi and passenger locations, whether the passenger is in the taxi, the destination, delivery status, and the action node. I'm also weighing how the wall, which never changes, feeds into the next taxi location through blocked moves.
+
+I'm checking which inputs can change the next taxi location: the taxi's current cell, the action taken, and the wall layout, since walls block moves. Passenger position is more tangled, because pickup moves the passenger into the taxi and that depends on where the taxi is and whether anyone is already inside.
+
+I'm checking what can change the next passenger position: the passenger's own location, whether they're already in the taxi, and whether the taxi is on their cell, since pickup needs both. Delivery status also matters, because a delivered passenger can't be picked up, so changing it alone can flip whether they get in.
+
+I'm checking which other variables feed into whether the passenger ends up in the taxi: the passenger's current in-taxi status, the taxi's position, the passenger's location, delivery status, and the action. The destination doesn't seem to matter here, and neither does the fixed-destination flag, since pickup doesn't leave the pickup cell.
+
+I'm checking which edges into the next in(P,taxi) matter: the passenger's current in-taxi status, the taxi's cell, the passenger's location, delivery status, and the action. Pickup doesn't drop anyone off, so an already-inside passenger stays put. I'm also questioning whether the passenger's location on its own affects that next value, since it only matters as the taxi's cell has to match.
+
+I'm checking whether dest(P) can change the next value of the destination. Taxi movement is the only thing that takes a passenger off their pickup cell, and a pickup action doesn't move the taxi, so the answer leans toward no for the moment. I'm still weighing whether the pickup cell is tracked by any current variable at all, since once the passenger is in the taxi, at(P) has no value.
+
+I'm checking whether changing the action alone can move the dest(P) value. A move action could take the taxi off the pickup cell while P rides along, but the pickup cell itself isn't tracked once P is inside, so the link depends on whether the operator ever reaches that state.
+
+I'm checking whether dest(P) can change in any state the operator actually runs in. That needs P in the taxi, and the operator only runs while P is waiting and not yet inside, so the dest link looks empty for now.
+
+I'm checking whether dest(P) can change through its own persistence, which it can, so that link stays. I'm also weighing whether dest-fixed matters: it only blocks a change when P is in the taxi and the taxi leaves the pickup cell, so the link to dest(P) Next is still open.
+
+I'm settling on whether the operator can ever change dest(P): it only shifts when P is already in the taxi and the taxi leaves the pickup cell, and the operator runs while P is still waiting. So dest-fixed stays irrelevant here, and the only remaining link is dest(P) to its own next value.
+
+I'm settling that dest-fixed stays false throughout the operator's states, since P has never been in the taxi before the pickup completes. So the only link left for dest(P) Next is its own persistence, and changing dest-fixed on its own doesn't move anything here.
+
+I'm checking whether dest-fixed can change its own next value. It persists unless something flips it, so changing the current value alone would move the next one, which keeps that link open. The operator only runs while the passenger is still waiting, though, so I'm weighing whether that state is one it actually faces.
+
+I'm now checking whether changing the current destination alone shifts the next one: the next destination simply carries over the current value, so that link holds. The same carry-over applies to the taxi's location and the other persistent variables, since each next value copies its current one unless something changes it.
+
+I'm questioning whether dest-fixed can flip on its own in the states the operator actually runs in. If I treat those states as the only ones in scope, dest-fixed stays false and the link to its next value may not hold.
+
+I'm settling on what counts as a state the operator can face: P waiting, not delivered, and no one in the taxi, which means in(P) stays false there. Any link from in(P) Now to in(P) Next would have to come from a state outside that set, so I'm weighing whether to keep it.
+
+I'm now checking which of the persistent variables carry over unchanged to their next values, since that's where changing the current taxi position, passenger location, in-taxi status, and destination would each move the next value. The reward and termination links look weaker, since the destination doesn't tie into how the pickup ends.
+
+I'm now checking whether the delivered flag feeds into the next passenger location and in-taxi status, since a delivered passenger means pickup can't complete, which would change the reward and termination outcomes. I'm also noting that delivered carries over to its own next value. For dest-fixed, I'm leaning toward keeping only its persistence link, since it doesn't affect the destination within the states the operator runs in.
+
+I'm now checking whether the reward depends on the action, the taxi and passenger cells, and whether the passenger is already in the taxi. Failure would come from another passenger boarding, which none of the tracked variables capture, so that link stays uncertain.
+
+I'm checking whether the action can move the next reward and termination outcomes, since a pickup only completes under the right conditions. The action also feeds into the next taxi, passenger, and in-taxi values, so I'm keeping those links as well.
+
+I'm checking whether delivered can change through the pickup, and it can't, since pickup never delivers the passenger, so only its own persistence link applies. Changing the current passenger-in-taxi value alone would shift the next passenger location, so that link stays open as well.
+
+I'm weighing whether changing the in(P) value alone shifts the next passenger location: with P not yet in the taxi, a pickup would put them in, but if they're already in, nothing changes. Since the operator only runs while P is waiting, I'm leaning toward treating that link as uncertain.
+
+I'm settling the final edge list for the pickup operator: the wall feeds the taxi's next position, the taxi and the action feed the taxi's next position, and the taxi feeds the passenger's next position. The passenger's current location, the in-taxi flag, the action, and the delivered flag each feed the passenger's next location too, so I'm keeping those links as well.
+
+I'm moving on to the edges that feed the in-taxi flag and the destination: the taxi's location, the passenger's location, the action, and the delivered flag each link to the next in-taxi value. The destination and destination-fixed flags only carry over to their own next values, and the delivered flag does too. I'm also checking that the reward and termination outcomes depend on the taxi and passenger locations, the in-taxi and delivered flags, and the action.
+
+I'm settling the rationale for each edge, one line at a time, and writing them out in the order I listed them. For the wall and the dest-fixed persistence link, the check is simple: the wall only feeds the taxi's next position, and dest-fixed only carries over to its own next value. The reward and termination lines follow the same pattern, each tied to the taxi and passenger cells, the in-taxi and delivered flags, and the action.
+

@@ -1,0 +1,30 @@
+I'm checking which nodes can be parents in the Now-to-Next edges. The wall predicate never changes and has no Next node, so it doesn't fit the required "Now <node> -> Next <node>" form. My earlier answer used wall(Location,Dir) as a parent, and that was rejected for that reason.
+
+I'm weighing whether wall edges belong in the answer: they're never-changing and don't fit the "Now X -> Next Y" form, and the earlier attempt with them was rejected. Still, a wall does affect whether the taxi stays put, so I'm trying to decide if writing them with a Now prefix would satisfy the format.
+
+I'm mapping out the edges for the taxi's next position, which depends on its current position, the chosen action, and any wall blocking the move. For the passenger's next location, I'm checking whether they stay put or get picked up, since a pickup removes them from any cell and puts them in the taxi.
+
+I'm working out what determines the passenger's next location: whether they stay put, get picked up when the taxi reaches their cell with an empty taxi and a pickup action, or get dropped off and marked delivered at the taxi's location.
+
+I'm working out which edges point to the next position of the passenger: whether it's their current location, the taxi's location when a pickup happens, or whether they're already delivered and so can't be picked up. I'm also checking that the passenger's current in-taxi status carries into the next in(P,taxi) value.
+
+I'm now looking at which parents feed the Next dest(P,Location) edges, which should only change once the taxi leaves the pickup cell while the passenger is in it.
+
+I'm settling on the Now-to-Next dest edges: the destination depends on its current value, whether it's already fixed, whether the passenger is in the taxi, and where the taxi is as it moves off the pickup cell.
+
+I'm now working out the dest-fixed edges: whether the flag stays set, and how the passenger being in the taxi affects it.
+
+I'm now checking the parents of the Next dest-fixed(P) edge: the flag only flips when the taxi leaves the pickup cell with the passenger aboard, so it depends on in(P), at(taxi), the action, and any wall that could block the move.
+
+I'm now working out the reward edges: completion depends on the taxi reaching the passenger's cell with a pickup, while failure comes from picking up a different passenger, so the parents would be the action, the taxi and passenger locations, and the passenger's in-taxi and delivered flags.
+
+I'm checking the reward and terminated edges now: both depend on the action, the taxi's location, the passenger's location, and the in-taxi and delivered flags. Whether the passenger's location matters matters here too, since the taxi has to reach their cell for a completed pickup, and being already in the taxi blocks that.
+
+I'm listing out the edges from the current variables, starting with where the taxi can go next, then the passenger's location, and then whether the passenger is in the taxi.
+
+I'm listing the remaining edges into the next in(P) and dest(P) values, and the dest-fixed(P) edges, drawing on the current dest, dest-fixed, in, at(taxi), action, and wall variables.
+
+I'm listing the edges that feed the Next delivered(P) and reward values: the delivered flag itself, whether the passenger is in the taxi, the taxi's location, the destination, and the action. For the reward and terminated edges, I'm using the action, the taxi's and passenger's locations, and the in-taxi and delivered flags.
+
+I'm settling on the wall edges and the final count, then writing out the full list of Now-to-Next edges.
+
