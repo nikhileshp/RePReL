@@ -28,6 +28,11 @@ the final abstraction; its evaluations give the final greedy return.
 
 Nothing here uses an answer key: that is ``scripts/dynabs_exp1_analyse.py``.
 
+Stochastic domains (2026-12-10): ``--slip-prob`` and ``--fickle-prob`` make Taxi the Fickle
+Taxi, and ``--refinement stochastic --epsilon E`` runs the loop with stage 2 of
+epsilon-refinement (bias-corrected CMI, ranking by penalised likelihood), which uses logs
+with several outcomes per (state, action) instead of stopping.
+
 Usage, one run per process:
     PYTHONHASHSEED=0 uv run python scripts/dynabs_exp1.py --domain taxi --passengers 1 \
         --seed 3000 --condition 1a [--drop "pickup|at(P,Location)|reward"] \
@@ -186,10 +191,13 @@ def settings_of(domain: str, condition: str) -> Settings:
     )
 
 
-def problem_of(domain: str, passengers: int, condition: str) -> Problem:
+def problem_of(
+    domain: str, passengers: int, condition: str, slip_prob: float = 0.0, fickle_prob: float = 0.0
+) -> Problem:
     """The problem of a run. Learning speed is measured in the LLM conditions and in 1g,
-    which is compared with 1b: they evaluate every 5,000 steps (Taxi)."""
-    problem = make_problem(domain, passengers)
+    which is compared with 1b: they evaluate every 5,000 steps (Taxi). ``slip_prob`` and
+    ``fickle_prob``: the Fickle Taxi (Taxi only)."""
+    problem = make_problem(domain, passengers, slip_prob, fickle_prob)
     return dense_eval(problem) if condition in (*FROM_LLM, EMPTY, STATIC, PDDL) else problem
 
 
@@ -578,6 +586,8 @@ def one_run(
     final_schedule: str = "fitted",
     loop_changes: dict[str, Any] | None = None,
     total_steps: int | None = None,
+    slip_prob: float = 0.0,
+    fickle_prob: float = 0.0,
 ) -> Path:
     """Run the loop once and write its record.
 
@@ -589,11 +599,13 @@ def one_run(
     episodes counted) and with the fitted schedule; the record's ``final_training`` is the
     fitted one and ``final_training_domain_schedule`` the other. ``total_steps``, if given,
     replaces ``final_steps``: the final training gets what the rounds leave of it.
+    ``slip_prob`` and ``fickle_prob`` make Taxi the Fickle Taxi (recorded in the record's
+    ``domain_config``).
     """
     if final_schedule not in FINAL_SCHEDULES:
         raise ValueError(f"final_schedule is one of {FINAL_SCHEDULES}, not {final_schedule!r}")
     name = run_name(domain, passengers, condition, seed, drop)
-    problem = problem_of(domain, passengers, condition)
+    problem = problem_of(domain, passengers, condition, slip_prob, fickle_prob)
     settings = settings_of(domain, condition)
     if steps is not None:
         settings = dataclasses.replace(settings, steps_per_round=steps)
@@ -732,6 +744,15 @@ def main(argv: list[str] | None = None) -> int:
                         help="schedule of the reported final training (default: fitted)")
     parser.add_argument("--starts", default=None,
                         help="folder of the stored LLM generations (default: --out)")
+    parser.add_argument("--slip-prob", type=float, default=0.0,
+                        help="Taxi: probability a move slips sideways (Fickle Taxi: 0.2)")
+    parser.add_argument("--fickle-prob", type=float, default=0.0,
+                        help="Taxi: probability a passenger changes destination (Fickle: 0.3)")
+    parser.add_argument("--refinement", choices=("exact", "epsilon", "stochastic"),
+                        default=None, help="edge rules (default exact); stochastic ranks by "
+                        "penalised likelihood")
+    parser.add_argument("--epsilon", type=float, default=None,
+                        help="tolerance of the epsilon and stochastic refinements, in nats")
     args = parser.parse_args(argv)
     if (args.condition == "1e") != bool(args.drop):
         parser.error("--drop goes with condition 1e, and only with it")
@@ -757,8 +778,13 @@ def main(argv: list[str] | None = None) -> int:
                                ("round_schedule", args.round_schedule),
                                ("warm_start", args.warm_start),
                                ("warm_sweeps", args.warm_sweeps),
-                               ("tie_break", args.tie_break)) if v is not None},
+                               ("tie_break", args.tie_break),
+                               ("refinement", args.refinement), ("epsilon", args.epsilon),
+                               ("scoring", "likelihood" if args.refinement == "stochastic"
+                                else None)) if v is not None},
             args.total_steps,
+            args.slip_prob,
+            args.fickle_prob,
         )
         note(f"wrote {path}")
     return 0

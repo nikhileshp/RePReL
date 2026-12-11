@@ -96,10 +96,17 @@ def office_variant() -> str:
     return variant
 
 
-def make_problem(domain: str, passengers: int = 1) -> Problem:
-    """The problem of one domain; ``passengers`` matters for Taxi only."""
+def make_problem(
+    domain: str, passengers: int = 1, slip_prob: float = 0.0, fickle_prob: float = 0.0
+) -> Problem:
+    """The problem of one domain; ``passengers``, ``slip_prob`` and ``fickle_prob`` (the
+    Fickle Taxi's randomness, see ``TaxiSetup``) matter for Taxi only."""
+    if domain != "taxi" and (slip_prob or fickle_prob):
+        raise ValueError("slip_prob and fickle_prob are Taxi settings")
     if domain == "taxi":
-        return taxi_problem(TaxiSetup(passengers=passengers))
+        return taxi_problem(
+            TaxiSetup(passengers=passengers, slip_prob=slip_prob, fickle_prob=fickle_prob)
+        )
     if domain in ("switches", "grabber"):
         return _toy(domain)
     if domain == "office":
