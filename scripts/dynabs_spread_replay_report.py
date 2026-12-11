@@ -177,7 +177,7 @@ def score(data: list[dict]) -> list[str]:
         win = bool(len(hf) > len(ho) or (len(hf) == len(ho) and hf and statistics.median(hf) < statistics.median(ho)))
         ok_n += win
         parts.append(f"{n // 1000}K: RePReL {len(hf)}/10, full state {len(ho)}/10 {'(held)' if win else '(failed)'}")
-    lines.append(f"3. **{'Held' if ok_n == len(parts) else 'Failed'}** at {ok_n}/{len(parts)} N. " + "; ".join(parts) + ".")
+    lines.append(f"3. **{'Held' if ok_n == len(parts) else 'Failed'}** (held at {ok_n}/{len(parts)} N). " + "; ".join(parts) + ".")
     return lines + [""]
 
 
