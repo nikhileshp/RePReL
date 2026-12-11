@@ -66,6 +66,8 @@ def stages(record: dict[str, Any], op: str) -> list[dict[str, Any]]:
     seq: list[tuple[str, str, dict[str, list[str]], int | None]] = [
         ("Initial", "start", rounds[0]["trained_on"][op]["parents"], None)]
     for i, rd in enumerate(rounds):
+        if not rd.get("candidates", {}).get(op):  # --refine off: trained once, never refined
+            continue
         cands = {c["index"]: c for c in rd["candidates"][op]}
         b = rd["best"][op]
         best = cands[b]
@@ -206,13 +208,26 @@ def main() -> int:
     sys.path.insert(0, str(ROOT / "scripts"))
     from dynabs_fullstate_n import NS, SETTINGS, STARTS, file_name, folder
 
-    exps["fsn"] = "full_state on vs off, N = 10K-100K (Table 2 protocol)"
+    exps["fsn"] = "full_state on vs off, and per-step replay k = 64, N = 10K-100K"
     for mode in ("on", "off"):
         for n in NS:
             for s in SETTINGS:
                 for c in STARTS:
                     for seed in range(3000, 3010):
                         f = ROOT / folder(mode, n, s, c) / "runs" / file_name(s, c, seed)
+                        if f.exists():
+                            runs.append({**run_entry(str(f), "fsn", s, c), "fs": mode})
+    # Per-step replay, k = 64 (plan/2026-12-10-online-replay-k.md), listed under the same N as a
+    # third mode: "k64" (Ours, LLM and PDDL starts) and "k64 frozen" (PDDL start, --refine off).
+    k64 = ROOT / "results/dynabs/online_k64"
+    for n in NS:
+        for s in SETTINGS:
+            for c in ("1d", "1p"):
+                for sub, mode in (("", "k64"), ("pddl_frozen/", "k64 frozen")):
+                    if mode == "k64 frozen" and c != "1p":
+                        continue
+                    for seed in range(3000, 3010):
+                        f = k64 / f"{sub}steps_{n}" / "runs" / file_name(s, c, seed)
                         if f.exists():
                             runs.append({**run_entry(str(f), "fsn", s, c), "fs": mode})
     # Final abstraction per run and operator (scripts/dynabs_fullstate_n_final.py): phi,

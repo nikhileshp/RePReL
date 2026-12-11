@@ -103,7 +103,10 @@ def one(path: str, problems: list[str]) -> dict[str, Any]:
     for op in final:
         n["start"] += len(in_scope(op, rounds[0]["trained_on"][op]["parents"]))
         n["end"] += len(in_scope(op, final[op]["parents"]))
+        frozen = not any(rd.get("candidates", {}).get(op) for rd in rounds)  # --refine off
         for i, rd in enumerate(rounds):
+            if frozen:
+                break
             trained = rd["trained_on"][op]
             cands = {c["index"]: c for c in rd["candidates"][op]}
             best = cands[rd["best"][op]]
@@ -114,7 +117,7 @@ def one(path: str, problems: list[str]) -> dict[str, Any]:
             nxt = rounds[i + 1]["trained_on"][op] if i + 1 < len(rounds) else final[op]
             if nxt["parents"] != best["after"]["parents"]:
                 problems.append(f"{name} {op} round {i}: next DBN is not best.after")
-        if not any(c["before"] == rounds[0]["trained_on"][op] for c in rounds[0]["candidates"][op]):
+        if not frozen and not any(c["before"] == rounds[0]["trained_on"][op] for c in rounds[0]["candidates"][op]):
             problems.append(f"{name} {op}: round 0 trained_on is no candidate's before")
     lhs = (n["start"] + n["added"] + n["entered"] - n["removed"] - n["left"]
            + n["switch_in"] - n["switch_out"])
