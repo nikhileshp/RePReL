@@ -19,9 +19,19 @@ import matplotlib.pyplot as plt  # noqa: E402
 import matplotlib.ticker  # noqa: E402
 import numpy as np  # noqa: E402
 
-# Categorical slots 1-3 of the validated default palette, fixed order by condition.
-COLORS = {"largo": "#257de0", "reprel_dfoci": "#f47230", "reprel_none": "#00b894"}
-LABELS = {"largo": "learned (ours)", "reprel_dfoci": "hand D-FOCI", "reprel_none": "no abstraction"}
+# Categorical slots 1, 2, 3, 7 of the validated default palette, fixed per condition.
+COLORS = {
+    "largo": "#257de0",
+    "reprel_dfoci": "#f47230",
+    "reprel_none": "#00b894",
+    "largo_dropped": "#6a4ce2",
+}
+LABELS = {
+    "largo": "learned, model-irrelevant (ours)",
+    "reprel_dfoci": "hand D-FOCI",
+    "reprel_none": "no abstraction",
+    "largo_dropped": "learned + a*-drop (ours)",
+}
 TEXT, GRID = "#191919", "#e5e5e5"
 
 
