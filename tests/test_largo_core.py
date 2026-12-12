@@ -77,3 +77,16 @@ def test_unroll_follows_next_value_parents() -> None:
     g = LiftedGraph.from_edges([("x", "reward"), ("y", "x"), ("action", "y"), ("w", "z")])
     assert g.kept() == {"x", "y"}
     assert g.targets() == ["reward", "terminated", "x", "y"]
+
+
+def test_join_nodes_come_from_the_signature_alone() -> None:
+    from reprel.largo.scope import join_columns
+
+    p = make_problem("taxi", passengers=2)
+    nodes = build_node_sets(p.domain, p.planner.operator_specs)
+    names = sorted(c.name for c in join_columns(nodes["pickup"]))
+    assert names == [
+        "exists Location. at(P,Location) & dest(P,Location)",
+        "exists Location. at(taxi,Location) & at(P,Location)",
+        "exists Location. at(taxi,Location) & dest(P,Location)",
+    ]

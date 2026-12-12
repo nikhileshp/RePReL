@@ -59,7 +59,9 @@ def test_llm_prompt_is_the_one_sent_before(
     if expected is None:
         pytest.skip("old branch not fetched")
     problem = make_problem(name)
-    prompts = load_prompts(Path("reprel/llm_start/generate/prompts") / folder, name, problem.operators)
+    prompts = load_prompts(
+        Path("reprel/llm_start/generate/prompts") / folder, name, problem.operators
+    )
     nodes = build_node_sets(problem.domain, problem.planner.operator_specs)
     assert LLMGenerator(RecordedReviser([]), nodes, prompts).prompt(operator) == expected
 
