@@ -24,6 +24,7 @@ from collections import Counter
 from pathlib import Path
 
 from reprel.abstraction.nodes import build_node_sets
+from reprel.largo.scope import conditioned_join_columns
 from reprel.largo.substitute import any_columns, object_types, substitute, variable_size
 from reprel.problems import make_problem
 from reprel.scripts.largo_run import collect, refine, start_graph
@@ -60,7 +61,8 @@ def main(argv: list[str] | None = None) -> int:
             refine(table, g)
             kept = sorted(g.kept(statics, table.derived()))
             var = variable_size(nodes[op], objects)
-            for c in any_columns(nodes[op], objects, size):
+            for c in [*any_columns(nodes[op], objects, size),
+                      *conditioned_join_columns(nodes[op])]:
                 table.add_column(c)
             cands = [
                 c.name for c in table.columns

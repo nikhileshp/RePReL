@@ -25,12 +25,14 @@ COLORS = {
     "reprel_dfoci": "#f47230",
     "reprel_none": "#00b894",
     "largo_dropped": "#6a4ce2",
+    "largo_fixed": "#6a4ce2",
 }
 LABELS = {
     "largo": "learned, model-irrelevant (ours)",
     "reprel_dfoci": "hand D-FOCI",
     "reprel_none": "no abstraction",
     "largo_dropped": "learned + a*-drop (ours)",
+    "largo_fixed": "learned + fixed-size substitute (ours)",
 }
 TEXT, GRID = "#191919", "#e5e5e5"
 
