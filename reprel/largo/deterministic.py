@@ -268,11 +268,14 @@ def add_from_counterexamples(
         if pick is None and settings.cover and cx.deltas:
             # No singleton and no clean tie: add the Delta member that explains the most
             # (lowest H(T | PA + p, a)), among members in at least min_support pairs;
-            # ties go to the member with the fewest values (a join over a raw atom).
+            # ties go to the member with the higher prior (a PDDL/LLM edge), then the fewest
+            # values (a join over a raw atom), then a role atom over an other-object one
+            # (two items always co-vary when pooled: at(X) and at(Q) are confounded).
             in_pairs: Counter[str] = Counter()
             for d, n in cx.deltas.items():
                 for m in d - graph.pa(target):
                     in_pairs[m] += n
+            by_col = {c.name: c for c in table.columns}
             given = [table.now(n) for n in [ACTION, *sorted(graph.pa(target) - {ACTION})]]
             before = conditional_entropy(y := table.target(target), given)
             scored = []
@@ -281,9 +284,17 @@ def add_from_counterexamples(
                     continue
                 h = conditional_entropy(y, [*given, table.now(m)])
                 if h < before - 1e-12:
-                    scored.append((round(h, 12), len(table.values(m)), m))
+                    scored.append(
+                        (
+                            round(h, 12),
+                            -graph.prior(m, target),
+                            len(table.values(m)),
+                            int(by_col[m].other),
+                            m,
+                        )
+                    )
             if scored:
-                pick = (min(scored)[2], "cover")
+                pick = (min(scored)[-1], "cover")
         if pick is None and settings.cmi_fallback and cx.deltas:
             members = sorted(set().union(*cx.deltas) - graph.pa(target))
             given = [ACTION, *sorted(graph.pa(target) - {ACTION})]

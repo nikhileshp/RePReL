@@ -1,0 +1,141 @@
+"""Train RePReL's Q-learners on LARGO's final vectors and compare with D-FOCI and no abstraction.
+
+The abstraction of condition ``largo`` keeps, per operator, the final vector of
+``largo_run`` (read from its ``kept.json``; one seed/start chosen with ``--pick``), with
+other objects' names erased. Learning curves go to ``curves.json`` and ``summary.md``.
+Optionally the trained agents are evaluated on Taxi with more passengers (``--eval-passengers``)
+without further training: the generalization check of a fixed-size vector.
+
+Usage:
+    uv run python -m reprel.scripts.largo_learn --domain taxi --passengers 3 \
+        --kept results/largo/taxi/kept.json --steps 300000 --seeds 0,1,2,3,4 \
+        --eval-passengers 4,5 --out results/largo/taxi/learn
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+
+from reprel.abstraction import NodeAbstraction, make_abstraction
+from reprel.abstraction.abstraction import Abstraction
+from reprel.abstraction.nodes import build_node_sets
+from reprel.agents.agent_pool import AgentPool
+from reprel.agents.q_learning import QLearningAgent
+from reprel.execution.evaluation import evaluate, train
+from reprel.execution.executor import RePReLExecutor
+from reprel.problems import Problem, make_problem
+
+CONDITIONS = ("largo", "reprel_dfoci", "reprel_none")
+
+
+def pick_kept(path: str | Path, pick: str) -> dict[str, frozenset[str]]:
+    """Operator -> final vector. ``pick``: ``majority`` (most common over seeds and starts)
+    or ``<start>`` (the most common final vector of that start)."""
+    records = json.loads(Path(path).read_text())
+    out: dict[str, frozenset[str]] = {}
+    for op in sorted({r["operator"] for r in records}):
+        rows = [r for r in records if r["operator"] == op and pick in ("majority", r["start"])]
+        out[op] = Counter(frozenset(r["final"]) for r in rows).most_common(1)[0][0]
+    return out
+
+
+def abstraction_for(
+    condition: str, problem: Problem, kept: dict[str, frozenset[str]] | None
+) -> Abstraction:
+    if condition == "largo":
+        assert kept is not None
+        nodes = build_node_sets(problem.domain, problem.planner.operator_specs)
+        return NodeAbstraction(kept, nodes, other_names="erased")
+    if condition == "reprel_dfoci":
+        return make_abstraction("dfoci", signature=problem.domain.predicates, spec=problem.name)
+    return make_abstraction("none")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--domain", default="taxi")
+    parser.add_argument("--passengers", type=int, default=3)
+    parser.add_argument("--kept", required=True, help="kept.json written by largo_run")
+    parser.add_argument("--pick", default="majority")
+    parser.add_argument("--conditions", default=",".join(CONDITIONS))
+    parser.add_argument("--steps", type=int, default=300_000)
+    parser.add_argument("--seeds", default="0")
+    parser.add_argument("--eval-passengers", default="")
+    parser.add_argument("--out", default="results/largo/learn")
+    args = parser.parse_args(argv)
+    kept = pick_kept(args.kept, args.pick)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    curves: list[dict] = []
+    evals = [n for n in args.eval_passengers.split(",") if n]
+    lines = [
+        f"# Learning on {args.domain}"
+        + (f", {args.passengers} passengers" if args.domain == "taxi" else "")
+        + f", {args.steps} steps\n",
+        "LARGO final vectors: "
+        + "; ".join(f"{op}: {', '.join(sorted(v))}" for op, v in kept.items())
+        + "\n",
+        "| condition | seed | final success | final return | steps to 0.9 success |"
+        + "".join(f" success, {n} passengers |" for n in evals),
+        "|---|---|---|---|---|" + "---|" * len(evals),
+    ]
+    for condition in args.conditions.split(","):
+        for seed in map(int, args.seeds.split(",")):
+            problem = make_problem(args.domain, passengers=args.passengers)
+            pool = AgentPool(
+                lambda p=problem: QLearningAgent(p.domain.n_actions, p.alpha, p.gamma)
+            )
+            runner = RePReLExecutor(
+                problem.domain,
+                problem.planner,
+                abstraction_for(condition, problem, kept),
+                pool,
+                problem.executor,
+            )
+            rng = np.random.default_rng(seed)
+            history = train(
+                runner,
+                rng,
+                total_steps=args.steps,
+                eval_every=problem.eval_every,
+                eval_episodes=problem.eval_episodes,
+                eval_epsilon=problem.eval_epsilon,
+                schedule=problem.schedule,
+                initial_eval=True,
+            )
+            points = [
+                {"step": p.env_steps, "success": p.eval.success_rate, "return": p.eval.return_mean}
+                for p in history
+            ]
+            reach = next((p["step"] for p in points if p["success"] >= 0.9), None)
+            extra = []
+            for n in evals:
+                big = make_problem(args.domain, passengers=int(n))
+                ev = RePReLExecutor(
+                    big.domain, big.planner, abstraction_for(condition, big, kept), pool,
+                    big.executor,
+                )
+                res = evaluate(ev, np.random.default_rng(1000 + seed), 50, big.eval_epsilon)
+                extra.append(res.success_rate)
+            curves.append(
+                {"condition": condition, "seed": seed, "points": points, "transfer": extra}
+            )
+            last = points[-1]
+            lines.append(
+                f"| {condition} | {seed} | {last['success']:.2f} | {last['return']:.1f} | "
+                f"{reach if reach is not None else '-'} |"
+                + "".join(f" {x:.2f} |" for x in extra)
+            )
+            print(lines[-1], flush=True)
+            (out / "curves.json").write_text(json.dumps(curves))
+            (out / "summary.md").write_text("\n".join(lines) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
