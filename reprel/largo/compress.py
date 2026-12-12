@@ -17,7 +17,6 @@ import numpy as np
 
 from reprel.abstraction.nodes import ACTION, REWARD, TERMINATED
 
-from .stats import joint_codes
 from .table import CONTINUES, PooledTable
 
 
