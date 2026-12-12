@@ -72,6 +72,8 @@ class BoxWorldConfig:
     # The chain's colours are the first ``goal_length`` of COLORS in every episode, so that
     # object names (``key_red``) mean the same in every episode; only the layout is drawn.
     fixed_colours: bool = False
+    # Put each box's content left or right of its lock at random (default: always left).
+    random_side: bool = False
     max_steps: int | None = None  # default 100 * goal_length, as in the original tasks
     step_reward: float = -0.1
     no_move_reward: float = -0.2
@@ -186,9 +188,12 @@ class BoxWorldDomain(Domain):
         contents = keys[1:] + [GEM]
         for lk, content in zip(locks, contents, strict=True):
             r, c = place(2)
+            left, right = (c, c + 1)
+            if self.cfg.random_side and rng.random() < 0.5:
+                left, right = right, left
             atoms |= {
-                Atom("at", (content, loc_name((r, c)))),
-                Atom("at", (lk, loc_name((r, c + 1)))),
+                Atom("at", (content, loc_name((r, left)))),
+                Atom("at", (lk, loc_name((r, right)))),
             }
             atoms |= {Atom("inside", (lk, content)), Atom("locked", (content,))}
         if self.cfg.own_first_key:

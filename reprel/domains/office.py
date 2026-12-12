@@ -46,6 +46,8 @@ class OfficeConfig:
     # Draw every item's cells anew in each episode (RANDOM_ITEMS; the office stays where the
     # layout puts it, since ``office(L)`` is static), instead of the layout's fixed cells.
     random_items: bool = False
+    # Draw the office's cell anew in each episode (``office(L)`` stays fixed within one).
+    random_office: bool = False
 
     def __post_init__(self) -> None:
         if self.task not in TASKS:
@@ -105,9 +107,12 @@ class OfficeDomain(Domain):
         for item, item_cells in ITEMS.items():
             if self.cfg.random_items and item in RANDOM_ITEMS:
                 continue  # drawn in ``reset``
+            if self.cfg.random_office and item == "office":
+                continue  # drawn in ``reset``
             for cell in item_cells:
                 atoms.add(Atom("at", (item, loc_name(cell))))
-        atoms.add(Atom("office", (loc_name(ITEMS["office"][0]),)))
+        if not self.cfg.random_office:
+            atoms.add(Atom("office", (loc_name(ITEMS["office"][0]),)))
         atoms |= {Atom("plant", (loc_name(c),)) for c in PLANTS}
         atoms |= {
             Atom("wall", (loc_name(c), d))
@@ -119,6 +124,8 @@ class OfficeDomain(Domain):
 
     # ------------------------------------------------------------------ Domain API
     def reset(self, rng: np.random.Generator) -> State:
+        if self.cfg.random_office:
+            return self._reset_random_office(rng)
         if self.cfg.random_items:
             return self._reset_random(rng)
         occupied = {c for cells in ITEMS.values() for c in cells} | set(PLANTS)
@@ -141,6 +148,25 @@ class OfficeDomain(Domain):
                 atoms.add(Atom("at", (item, loc_name(drawn.pop(0)))))
         occupied = fixed | {cell_of(a.args[1]) for a in atoms}
         rest = [c for c in free if c not in occupied]
+        start = rest[int(rng.integers(len(rest)))]
+        atoms.add(Atom("at", (AGENT, loc_name(start))))
+        return State(self._static | atoms, self._objects)
+
+    def _reset_random_office(self, rng: np.random.Generator) -> State:
+        """A start with the office on a cell drawn for this episode (items as configured)."""
+        state = self._reset_random(rng) if self.cfg.random_items else None
+        cells = [(x, y) for x in range(WIDTH) for y in range(HEIGHT)]
+        if state is None:
+            taken = {c for item, cs in ITEMS.items() if item != "office" for c in cs}
+            atoms = {Atom("at", (item, loc_name(c)))
+                     for item, cs in ITEMS.items() if item != "office" for c in cs}  # fmt: skip
+        else:
+            atoms = {a for a in state.atoms_with("at") if a.args[0] != AGENT}
+            taken = {cell_of(a.args[1]) for a in atoms}
+        free = [c for c in cells if c not in taken and c not in PLANTS]
+        office = free[int(rng.integers(len(free)))]
+        atoms |= {Atom("at", ("office", loc_name(office))), Atom("office", (loc_name(office),))}
+        rest = [c for c in free if c != office]
         start = rest[int(rng.integers(len(rest)))]
         atoms.add(Atom("at", (AGENT, loc_name(start))))
         return State(self._static | atoms, self._objects)
@@ -179,7 +205,7 @@ class OfficeDomain(Domain):
 
     def _items_on(self, state: State, cell: str) -> tuple[str, ...]:
         """The items on ``cell``: the layout's, or with ``random_items`` the state's."""
-        if not self.cfg.random_items:
+        if not (self.cfg.random_items or self.cfg.random_office):
             return self._items_at.get(cell, ())
         return tuple(sorted(a.args[0] for a in state.atoms_with("at")
                             if a.args[1] == cell and a.args[0] != AGENT))  # fmt: skip
