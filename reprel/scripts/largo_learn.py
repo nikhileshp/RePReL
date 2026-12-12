@@ -31,6 +31,7 @@ from reprel.execution.executor import RePReLExecutor
 from reprel.problems import Problem, make_problem
 
 CONDITIONS = ("largo", "reprel_dfoci", "reprel_none")
+# With --features: condition "largo_fixed", the fixed-size state of largo_substitute.
 
 
 def pick_kept(path: str | Path, pick: str, use: str = "kept") -> dict[str, frozenset[str]]:
@@ -46,9 +47,35 @@ def pick_kept(path: str | Path, pick: str, use: str = "kept") -> dict[str, froze
     return out
 
 
+def feature_abstraction(problem: Problem, features: dict[str, list[str]]) -> Abstraction:
+    """Key = values of the named columns (scope, join and ``any`` columns) per operator."""
+    from reprel.largo.scope import join_columns
+    from reprel.largo.substitute import FeatureAbstraction, any_columns, object_types
+    from reprel.largo.table import scope_columns
+
+    nodes = build_node_sets(problem.domain, problem.planner.operator_specs)
+    objects = object_types(nodes)
+    cols = {}
+    for op, names in features.items():
+        size = {"dir": 4, "sensed": 8}
+        avail = {
+            c.name: c
+            for c in scope_columns(nodes[op]) + join_columns(nodes[op])
+            + any_columns(nodes[op], objects, size)
+        }
+        cols[op] = [avail[n] for n in names]
+    return FeatureAbstraction(cols)
+
+
 def abstraction_for(
-    condition: str, problem: Problem, kept: dict[str, frozenset[str]] | None
+    condition: str,
+    problem: Problem,
+    kept: dict[str, frozenset[str]] | None,
+    features: dict[str, list[str]] | None = None,
 ) -> Abstraction:
+    if condition == "largo_fixed":
+        assert features is not None
+        return feature_abstraction(problem, features)
     if condition == "largo":
         assert kept is not None
         nodes = build_node_sets(problem.domain, problem.planner.operator_specs)
@@ -63,6 +90,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--domain", default="taxi")
     parser.add_argument("--passengers", type=int, default=3)
     parser.add_argument("--kept", required=True, help="kept.json written by largo_run")
+    parser.add_argument("--features", default="", help="JSON operator -> column names")
     parser.add_argument("--pick", default="majority")
     parser.add_argument(
         "--use", default="kept", choices=("kept", "final"),
@@ -75,6 +103,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", default="results/largo/learn")
     args = parser.parse_args(argv)
     kept = pick_kept(args.kept, args.pick, args.use)
+    features = json.loads(Path(args.features).read_text()) if args.features else None
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     curves: list[dict] = []
@@ -99,7 +128,7 @@ def main(argv: list[str] | None = None) -> int:
             runner = RePReLExecutor(
                 problem.domain,
                 problem.planner,
-                abstraction_for(condition, problem, kept),
+                abstraction_for(condition, problem, kept, features),
                 pool,
                 problem.executor,
             )
@@ -123,7 +152,7 @@ def main(argv: list[str] | None = None) -> int:
             for n in evals:
                 big = make_problem(args.domain, passengers=int(n))
                 ev = RePReLExecutor(
-                    big.domain, big.planner, abstraction_for(condition, big, kept), pool,
+                    big.domain, big.planner, abstraction_for(condition, big, kept, features), pool,
                     big.executor,
                 )
                 res = evaluate(ev, np.random.default_rng(1000 + seed), 50, big.eval_epsilon)
