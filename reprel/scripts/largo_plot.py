@@ -82,9 +82,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     ax.set_ylim(-0.02, 1.02) if args.metric == "success" else None
     ax.legend(
-        fontsize=7, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.27), ncol=1
+        fontsize=7, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.24), ncol=1
     )
-    fig.tight_layout()
     fig.savefig(args.out, bbox_inches="tight")
     return 0
 
