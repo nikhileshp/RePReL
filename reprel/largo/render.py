@@ -32,11 +32,13 @@ def _short(name: str) -> str:
     return name.replace("exists ", "∃").replace("Location", "L").replace(" & ", " ∧ ")
 
 
-def graph_to_json(graph: LiftedGraph, statics: Sequence[str]) -> dict[str, object]:
+def graph_to_json(
+    graph: LiftedGraph, statics: Sequence[str], derived: dict[str, tuple[str, ...]] | None = None
+) -> dict[str, object]:
     """Edges, priors used and the kept set, for storing next to the picture."""
     return {
         "edges": [list(e) for e in graph.edges()],
-        "kept": sorted(graph.kept(statics)),
+        "kept": sorted(graph.kept(statics, derived)),
         "untested": sorted(map(list, graph.untested)),
     }
 
@@ -55,7 +57,8 @@ def draw(
     (reward and termination are always shown), so large scopes stay readable.
     """
     statics = [c.name for c in columns if c.static]
-    kept = graph.kept(statics)
+    derived = {c.name: tuple(c.bases) for c in columns if c.derived}
+    kept = graph.kept(statics, derived)
     by_name = {c.name: c for c in columns}
     edges = graph.edges()
     used_now = {p for p, _ in edges}
@@ -65,7 +68,9 @@ def draw(
     nxt = [REWARD, TERMINATED] + [
         c.name
         for c in columns
-        if not c.static and (not hide_unused or c.name in used_next or c.name in kept)
+        if not c.static
+        and not c.derived
+        and (not hide_unused or c.name in used_next or c.name in kept)
     ]
     rows = max(len(now), len(nxt), 3)
     fig, ax = plt.subplots(figsize=(11, 0.55 * rows + 1.4))
@@ -136,8 +141,11 @@ def save(graph: LiftedGraph, columns: Sequence[Column], title: str, stem: str | 
     """Write ``<stem>.png`` and ``<stem>.json``; return the PNG path."""
     stem = Path(stem)
     statics = [c.name for c in columns if c.static]
+    derived = {c.name: tuple(c.bases) for c in columns if c.derived}
     stem.parent.mkdir(parents=True, exist_ok=True)
-    stem.with_suffix(".json").write_text(json.dumps(graph_to_json(graph, statics), indent=1))
+    stem.with_suffix(".json").write_text(
+        json.dumps(graph_to_json(graph, statics, derived), indent=1)
+    )
     return draw(graph, columns, title, stem.with_suffix(".png"))
 
 

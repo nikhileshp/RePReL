@@ -292,5 +292,6 @@ def refine_target(
 def no_counterexample_left(table: PooledTable, graph: LiftedGraph) -> bool:
     """The stopping test: every target is a function of (kept, action) on D."""
     statics = [c.name for c in table.columns if c.static]
-    kept = sorted(graph.kept(statics))
-    return all(is_function(table, t, kept) for t in graph.targets(statics))
+    derived = table.derived()
+    kept = sorted(graph.kept(statics, derived))
+    return all(is_function(table, t, kept) for t in graph.targets(statics, derived))

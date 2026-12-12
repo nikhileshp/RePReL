@@ -259,6 +259,10 @@ class PooledTable:
         """Names of the candidate parents (``action`` not included)."""
         return [c.name for c in self.columns if include_static or not c.static]
 
+    def derived(self) -> dict[str, tuple[str, ...]]:
+        """Derived (logical) columns and their base columns, for ``LiftedGraph.kept``."""
+        return {c.name: tuple(c.bases) for c in self.columns if c.derived}
+
     def target_names(self) -> list[str]:
         """``reward``, ``terminated`` and every non-static column."""
         return [REWARD, TERMINATED, *[c.name for c in self.columns if not c.static]]
