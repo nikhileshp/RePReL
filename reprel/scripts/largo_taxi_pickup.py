@@ -7,10 +7,10 @@ line of ``summary.md``:
   columns, rank(P) and the join nodes enumerated from the signature);
 - start: ``empty`` or ``pddl`` (the PDDL start of ``reprel.llm_start.pddl_start``, edges
   restricted to the columns, priors 0.9 on its edges);
-- method: ``cmi`` (BIC grow-shrink), ``single`` (singleton counterexamples and join ties),
-  ``single+fb`` (plus 2N CMI when a conflict has no singleton), ``cover`` (plus, with no
-  singleton, the conflict member leaving the least mixing, fewest values on ties) and
-  ``scope``/``scope+fb`` (proof pairs compare scope columns only).
+- method: ``cmi`` (BIC grow-shrink) or ``single`` (counterexamples: a singleton, else a join
+  tie, else the conflict member that leaves the least mixing, fewest values on ties);
+  ``single+fb`` adds a 2N CMI fallback, and ``scope``/``scope+fb`` compare proof pairs on
+  scope columns only (the same as single once other objects are columns).
 
 Usage:
     uv run python -m reprel.scripts.largo_taxi_pickup --rows 15000 --out results/largo/taxi_pickup
@@ -35,7 +35,7 @@ from reprel.llm_start.pddl_start import pddl_starts
 from reprel.problems import make_problem
 
 PDDL_PRIOR = 0.9
-METHODS = ("cmi", "single", "single+fb", "cover", "scope", "scope+fb")
+METHODS = ("cmi", "single", "single+fb")
 
 
 def collect(rows: int, features: str, passengers: int = 3, seed: int = 0) -> PooledTable:
@@ -86,7 +86,6 @@ def refine(table: PooledTable, graph: LiftedGraph, method: str, rounds: int = 6)
                 settings = DeterministicSettings(
                     cmi_fallback=method.endswith("+fb"),
                     hold_others=not method.startswith("scope"),
-                    cover=method.startswith("cover"),
                 )
                 refine_target(table, graph, target, settings)
         if graph.edges() == before:
