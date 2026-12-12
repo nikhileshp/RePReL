@@ -33,6 +33,9 @@ DELIVERABLE = ("mail", "coffee")
 # The items whose cells ``random_items`` draws every episode (as many cells as the layout
 # gives each: coffee two). Distinct cells, none on a plant or the office.
 RANDOM_ITEMS = ("a", "b", "c", "d", "mail", "coffee")
+# Candidate office cells of ``random_office``: the layout's office and one cell in three other
+# rooms (none on an item or a plant).
+OFFICE_CHOICES: tuple[Cell, ...] = ((4, 4), (1, 2), (10, 6), (6, 1))
 
 
 @dataclass(frozen=True)
@@ -46,7 +49,8 @@ class OfficeConfig:
     # Draw every item's cells anew in each episode (RANDOM_ITEMS; the office stays where the
     # layout puts it, since ``office(L)`` is static), instead of the layout's fixed cells.
     random_items: bool = False
-    # Draw the office's cell anew in each episode (``office(L)`` stays fixed within one).
+    # Put the office on one of OFFICE_CHOICES drawn anew in each episode (``office(L)`` stays
+    # fixed within one). Four cells keep the tabular state small enough to learn.
     random_office: bool = False
 
     def __post_init__(self) -> None:
@@ -164,7 +168,8 @@ class OfficeDomain(Domain):
             atoms = {a for a in state.atoms_with("at") if a.args[0] != AGENT}
             taken = {cell_of(a.args[1]) for a in atoms}
         free = [c for c in cells if c not in taken and c not in PLANTS]
-        office = free[int(rng.integers(len(free)))]
+        choices = [c for c in OFFICE_CHOICES if c in free]
+        office = choices[int(rng.integers(len(choices)))]
         atoms |= {Atom("at", ("office", loc_name(office))), Atom("office", (loc_name(office),))}
         rest = [c for c in free if c != office]
         start = rest[int(rng.integers(len(rest)))]
