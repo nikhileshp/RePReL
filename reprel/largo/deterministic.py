@@ -156,8 +156,10 @@ def counterexamples(
     for c in table.columns:
         if not c.derived or c.name in graph.pa(target):
             continue
-        group = {c.name, *[b for b in c.bases if b in by_name]}
-        if len(group) < 2 or group & graph.pa(target):
+        # Bases already in PA are held fixed like any parent; the tie is between d and
+        # the bases not yet in PA (a join of a parent and a new atom is still a candidate).
+        group = {c.name, *[b for b in c.bases if b in by_name and b not in graph.pa(target)]}
+        if len(group) < 2:
             continue
         z = joint_codes(
             [table.now(ACTION), *(table.now(n) for n in scope if n not in group), others], len(y)
