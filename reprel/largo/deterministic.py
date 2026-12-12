@@ -60,7 +60,7 @@ class DeterministicSettings:
     min_support: int = 2
     pairs_per_cell: int = 20
     cmi_fallback: bool = True
-    cover: bool = False
+    cover: bool = True
     hold_others: bool = True
     ci: CISettings = CISettings()
 
