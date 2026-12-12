@@ -109,3 +109,35 @@ class RandomAgent(Agent):
 
     def load_state_dict(self, state: dict[str, Any]) -> None:
         return None
+
+
+class CountAgent(Agent):
+    """Exploration that tries the least-tried action of the current abstract state (random
+    tie-break), so every action of every reached abstract state gets tried: the data then
+    cover the (state, action) pairs a value computation on that abstraction needs."""
+
+    def __init__(self, n_actions: int) -> None:
+        self.n_actions = n_actions
+        self.counts: dict[Hashable, np.ndarray] = {}
+
+    def act(self, key: Hashable, rng: np.random.Generator, epsilon: float) -> int:
+        c = self.counts.setdefault(key, np.zeros(self.n_actions, dtype=np.int64))
+        least = np.flatnonzero(c == c.min())
+        a = int(least[rng.integers(least.size)])
+        c[a] += 1
+        return a
+
+    def update(
+        self, key: Hashable, action: int, reward: float, next_key: Hashable, *, terminal: bool
+    ) -> None:
+        return None
+
+    def state_dict(self) -> dict[str, Any]:
+        return {"counts": {k: v.tolist() for k, v in self.counts.items()}}
+
+    def load_state_dict(self, state: dict[str, Any]) -> None:
+        self.counts = {k: np.asarray(v) for k, v in state["counts"].items()}
+
+    @property
+    def n_keys(self) -> int:
+        return len(self.counts)

@@ -26,10 +26,11 @@ from pathlib import Path
 
 import numpy as np
 
+from reprel.abstraction.node_abstraction import NodeAbstraction
 from reprel.abstraction.nodes import ACTION, build_node_sets
 from reprel.abstraction.none import NoAbstraction
 from reprel.agents.agent_pool import AgentPool
-from reprel.agents.q_learning import RandomAgent
+from reprel.agents.q_learning import CountAgent, RandomAgent
 from reprel.execution.executor import ExecutorConfig, RePReLExecutor
 from reprel.largo.compress import greedy_drop
 from reprel.largo.deterministic import DeterministicSettings, no_counterexample_left, refine_target
@@ -44,9 +45,19 @@ PDDL_PRIOR = 0.9
 
 
 def collect(
-    problem: Problem, rows: int, seed: int, max_episodes: int = 50_000, op_steps: int = 50
+    problem: Problem,
+    rows: int,
+    seed: int,
+    max_episodes: int = 50_000,
+    op_steps: int = 50,
+    kept: dict[str, frozenset[str]] | None = None,
 ) -> dict[str, PooledTable]:
-    """Pooled tables of every operator from planner episodes with random actions."""
+    """Pooled tables of every operator from planner episodes.
+
+    Without ``kept``: random actions. With ``kept`` (operator -> node names): inside each
+    subtask the least-tried action of the current kept abstract state (``CountAgent``), so
+    the drop test's value computation sees every action of every reached state.
+    """
     specs = problem.planner.operator_specs
     nodes = build_node_sets(problem.domain, specs)
     hook = RowHook(
@@ -56,11 +67,17 @@ def collect(
         problem.executor.semantics,
         columns=lambda ns: scope_columns(ns) + join_columns(ns),
     )
+    n = problem.domain.n_actions
+    if kept is None:
+        abstraction, pool = NoAbstraction(), AgentPool(lambda: RandomAgent(n))
+    else:
+        abstraction = NodeAbstraction(kept, nodes, other_names="erased")
+        pool = AgentPool(lambda: CountAgent(n))
     executor = RePReLExecutor(
         problem.domain,
         problem.planner,
-        NoAbstraction(),
-        AgentPool(lambda: RandomAgent(problem.domain.n_actions)),
+        abstraction,
+        pool,
         ExecutorConfig(max_operator_steps=op_steps, max_replans=20),
     )
     rng = np.random.default_rng(seed)
@@ -129,7 +146,11 @@ def main(argv: list[str] | None = None) -> int:
                 refine(table, g)
                 done = no_counterexample_left(table, g)
                 kept = sorted(g.kept(statics, derived))
-                final, _ = greedy_drop(table, [k for k in kept if k not in statics], problem.gamma)
+                dyn, _ = greedy_drop(
+                    table, [k for k in kept if k not in statics], problem.gamma,
+                    graph=g, statics=statics, derived=derived,
+                )
+                final = sorted([*dyn, *(k for k in kept if k in statics)])
                 save(g, table.columns, f"{op}, {start}, seed {seed}, {table.n} rows", stem)
                 beta = sorted(g.pa("terminated") | g.pa("reward"))
                 lines.append(

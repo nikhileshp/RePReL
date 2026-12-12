@@ -17,6 +17,7 @@ import numpy as np
 
 from reprel.abstraction.nodes import ACTION, REWARD, TERMINATED
 
+from .graph import LiftedGraph
 from .table import CONTINUES, PooledTable
 
 
@@ -52,6 +53,88 @@ def abstract_model(table: PooledTable, kept: Sequence[str]) -> AbstractModel:
         step.setdefault((int(s[i]), int(a[i])), out)
     conflicts = sum(1 for v in seen.values() if len(v) > 1)
     return AbstractModel(kept, s, step, conflicts, {v: k for k, v in ids.items()})
+
+
+def factored_model(
+    table: PooledTable,
+    graph: LiftedGraph,
+    statics: Sequence[str],
+    derived: dict[str, tuple[str, ...]],
+    *,
+    max_states: int = 200_000,
+) -> AbstractModel:
+    """The abstract model the learned DBN defines, closed under its own predictions.
+
+    Each target (R, beta, next value of each kept dynamic column) is looked up from its own
+    parents and the action, as seen in D; a kept join is recomputed from its bases; static
+    columns keep their value. So a joint state never seen in D still gets a successor when
+    every parent configuration it needs was seen: coverage depends on the parent sets, not
+    on the joint state. (s, a) pairs with an unseen parent configuration are left out.
+    """
+    static, kept = set(statics), sorted(graph.kept(statics, derived))
+    col = {k: i for i, k in enumerate(kept)}
+    dynamic = [k for k in kept if k not in static and k not in derived]
+    a_codes = table.now(ACTION)
+    cpts: dict[str, tuple[list[int], dict[tuple[int, ...], int]]] = {}
+    for t in [REWARD, TERMINATED, *dynamic]:
+        parents = sorted(graph.pa(t) - {ACTION})
+        idx = [col[p] for p in parents]
+        keys = np.stack([table.now(p) for p in parents] + [a_codes], axis=1)
+        cpt: dict[tuple[int, ...], int] = {}
+        for k, v in zip(map(tuple, keys.tolist()), table.target(t).tolist(), strict=True):
+            cpt.setdefault(k, v)
+        cpts[t] = (idx, cpt)
+    joins: dict[str, tuple[list[int], dict[tuple[int, ...], int]]] = {}
+    for d in kept:
+        if d in derived:
+            bases = [b for b in derived[d] if b in col]
+            keys = np.stack([table.now(b) for b in bases], axis=1)
+            look = dict(zip(map(tuple, keys.tolist()), table.now(d).tolist(), strict=False))
+            joins[d] = ([col[b] for b in bases], look)
+    rewards = table._coders[REWARD].values()
+    outcomes = table._coders[TERMINATED].values()
+    actions = sorted(set(a_codes.tolist()))
+    now = np.stack([table.now(k) for k in kept], axis=1)
+    ids: dict[tuple[int, ...], int] = {}
+    queue = []
+    for row in map(tuple, now.tolist()):
+        if row not in ids:
+            ids[row] = len(ids)
+            queue.append(row)
+    states = np.array([ids[tuple(r)] for r in now.tolist()])
+    step: dict[tuple[int, int], tuple[float, bool, int]] = {}
+    while queue and len(ids) <= max_states:
+        cur = queue.pop()
+        for a in actions:
+            out: dict[str, int] = {}
+            for t, (idx, cpt) in cpts.items():
+                v = cpt.get((*(cur[i] for i in idx), a))
+                if v is None:
+                    break
+                out[t] = v
+            else:
+                nxt = list(cur)
+                for k in dynamic:
+                    nxt[col[k]] = out[k]
+                ok = True
+                for d, (idx, look) in joins.items():
+                    v = look.get(tuple(nxt[i] for i in idx))
+                    if v is None:
+                        ok = False
+                        break
+                    nxt[col[d]] = v
+                if not ok:
+                    continue
+                key = tuple(nxt)
+                if key not in ids:
+                    ids[key] = len(ids)
+                    queue.append(key)
+                step[(ids[cur], a)] = (
+                    float(rewards[out[REWARD]]),
+                    outcomes[out[TERMINATED]] != CONTINUES,
+                    ids[key],
+                )
+    return AbstractModel(kept, states, step, 0, {v: k for k, v in ids.items()})
 
 
 def q_star(model: AbstractModel, gamma: float, iters: int = 2000) -> dict[int, dict[int, float]]:
@@ -100,13 +183,14 @@ def drop_test(
     *,
     tol: float = 1e-6,
     examples: int = 3,
+    model: AbstractModel | None = None,
 ) -> DropReport:
     """Q* on ``kept``; group states by ``kept`` minus ``drop``; check a common optimal action.
 
     Only actions tried in every state of a group are compared (the data decide nothing
     about the rest).
     """
-    model = abstract_model(table, kept)
+    model = model or abstract_model(table, kept)
     q = q_star(model, gamma)
     rest = [i for i, k in enumerate(model.kept) if k not in set(drop)]
     group: dict[tuple[int, ...], list[int]] = defaultdict(list)
@@ -139,7 +223,14 @@ def drop_test(
 
 
 def greedy_drop(
-    table: PooledTable, kept: Sequence[str], gamma: float, *, tol: float = 1e-6
+    table: PooledTable,
+    kept: Sequence[str],
+    gamma: float,
+    *,
+    tol: float = 1e-6,
+    graph: LiftedGraph | None = None,
+    statics: Sequence[str] = (),
+    derived: dict[str, tuple[str, ...]] | None = None,
 ) -> tuple[list[str], list[DropReport]]:
     """Drop kept columns one at a time while the drop stays a*-irrelevant.
 
@@ -147,13 +238,17 @@ def greedy_drop(
     is tested together with everything already dropped. Columns with more values are tried
     first (the set columns of other objects, whose size grows with the number of objects).
     """
+    model = None
+    if graph is not None:
+        model = factored_model(table, graph, statics, derived or {})
+        kept = [k for k in kept if k in model.kept]
     dropped: list[str] = []
     reports: list[DropReport] = []
     order = sorted(kept, key=lambda k: (-len(table.values(k)), k))
     for col in order:
         if len(dropped) == len(kept) - 1:
             break
-        r = drop_test(table, kept, [*dropped, col], gamma, tol=tol)
+        r = drop_test(table, kept, [*dropped, col], gamma, tol=tol, model=model)
         reports.append(r)
         if r.a_star_irrelevant:
             dropped.append(col)
