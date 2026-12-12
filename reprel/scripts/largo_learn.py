@@ -67,6 +67,28 @@ def feature_abstraction(problem: Problem, features: dict[str, list[str]]) -> Abs
     return FeatureAbstraction(cols)
 
 
+def make_instance(domain: str, n: int) -> Problem:
+    """Taxi with n passengers or Box World with n boxes (layouts that do not fit the grid
+    are redrawn); other domains ignore n."""
+    if domain != "boxworld":
+        return make_problem(domain, passengers=n)
+    from reprel.problems import GridSetup, boxworld_problem
+
+    problem = boxworld_problem(GridSetup(box_goal_length=n))
+    base_reset = problem.domain.reset
+
+    def reset(rng):  # noqa: ANN001, ANN202
+        for _ in range(100):
+            try:
+                return base_reset(rng)
+            except RuntimeError:
+                continue
+        raise RuntimeError("no layout fits")
+
+    problem.domain.reset = reset  # type: ignore[method-assign]
+    return problem
+
+
 def abstraction_for(
     condition: str,
     problem: Problem,
@@ -100,6 +122,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--steps", type=int, default=300_000)
     parser.add_argument("--seeds", default="0")
     parser.add_argument("--eval-passengers", default="")
+    parser.add_argument("--boxes", type=int, default=2, help="Box World boxes to train on")
+    parser.add_argument("--target", type=int, default=0,
+                        help="after training, keep training on this many passengers/boxes")
+    parser.add_argument("--target-steps", type=int, default=0)
     parser.add_argument("--out", default="results/largo/learn")
     args = parser.parse_args(argv)
     kept = pick_kept(args.kept, args.pick, args.use)
@@ -124,7 +150,9 @@ def main(argv: list[str] | None = None) -> int:
     ]
     for condition in args.conditions.split(","):
         for seed in map(int, args.seeds.split(",")):
-            problem = make_problem(args.domain, passengers=args.passengers)
+            problem = make_instance(
+                args.domain, args.boxes if args.domain == "boxworld" else args.passengers
+            )
             pool = AgentPool(
                 lambda p=problem: QLearningAgent(p.domain.n_actions, p.alpha, p.gamma)
             )
@@ -151,6 +179,24 @@ def main(argv: list[str] | None = None) -> int:
                 for p in history
             ]
             reach = next((p["step"] for p in points if p["success"] >= 0.9), None)
+            target_points = []
+            if args.target and args.target_steps:
+                # Transfer with training: the same learners continue on the bigger instance.
+                tp = make_instance(args.domain, args.target)
+                trunner = RePReLExecutor(
+                    tp.domain, tp.planner, abstraction_for(condition, tp, kept, features), pool,
+                    tp.executor,
+                )
+                th = train(
+                    trunner, np.random.default_rng(10_000 + seed), total_steps=args.target_steps,
+                    eval_every=tp.eval_every, eval_episodes=tp.eval_episodes,
+                    eval_epsilon=tp.eval_epsilon, schedule=tp.schedule, initial_eval=True,
+                )
+                target_points = [
+                    {"step": q.env_steps, "success": q.eval.success_rate,
+                     "return": q.eval.return_mean}
+                    for q in th
+                ]
             extra = []
             unseen: list[float] = []
             for n in evals:
@@ -195,7 +241,7 @@ def main(argv: list[str] | None = None) -> int:
                 unseen.append(counts["unseen"] / max(counts["steps"], 1))
             curves.append(
                 {"condition": condition, "seed": seed, "points": points, "transfer": extra,
-                 "unseen_keys": unseen}
+                 "unseen_keys": unseen, "target_points": target_points}
             )
             last = points[-1]
             lines.append(
@@ -203,6 +249,9 @@ def main(argv: list[str] | None = None) -> int:
                 f"{reach if reach is not None else '-'} |"
                 + "".join(f" {x:.2f} |" for x in extra)
                 + (f" unseen keys {', '.join(f'{u:.1%}' for u in unseen)}" if unseen else "")
+                + (f" | after {args.target_steps} steps on {args.target}: "
+                   f"start {target_points[0]['success']:.2f}, "
+                   f"end {target_points[-1]['success']:.2f}" if target_points else "")
             )
             print(lines[-1], flush=True)
             (out / "curves.json").write_text(json.dumps(curves))
