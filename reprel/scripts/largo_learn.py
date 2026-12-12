@@ -33,14 +33,16 @@ from reprel.problems import Problem, make_problem
 CONDITIONS = ("largo", "reprel_dfoci", "reprel_none")
 
 
-def pick_kept(path: str | Path, pick: str) -> dict[str, frozenset[str]]:
+def pick_kept(path: str | Path, pick: str, use: str = "kept") -> dict[str, frozenset[str]]:
     """Operator -> final vector. ``pick``: ``majority`` (most common over seeds and starts)
     or ``<start>`` (the most common final vector of that start)."""
     records = json.loads(Path(path).read_text())
     out: dict[str, frozenset[str]] = {}
     for op in sorted({r["operator"] for r in records}):
         rows = [r for r in records if r["operator"] == op and pick in ("majority", r["start"])]
-        out[op] = Counter(frozenset(r["final"]) for r in rows).most_common(1)[0][0]
+        # Join nodes are functions of their kept bases, so the key needs only the bases.
+        sets = (frozenset(x for x in r[use] if not x.startswith("exists ")) for r in rows)
+        out[op] = Counter(sets).most_common(1)[0][0]
     return out
 
 
@@ -62,13 +64,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--passengers", type=int, default=3)
     parser.add_argument("--kept", required=True, help="kept.json written by largo_run")
     parser.add_argument("--pick", default="majority")
+    parser.add_argument(
+        "--use", default="kept", choices=("kept", "final"),
+        help="kept: model-irrelevant set (main result); final: after the a*-drop",
+    )
     parser.add_argument("--conditions", default=",".join(CONDITIONS))
     parser.add_argument("--steps", type=int, default=300_000)
     parser.add_argument("--seeds", default="0")
     parser.add_argument("--eval-passengers", default="")
     parser.add_argument("--out", default="results/largo/learn")
     args = parser.parse_args(argv)
-    kept = pick_kept(args.kept, args.pick)
+    kept = pick_kept(args.kept, args.pick, args.use)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     curves: list[dict] = []

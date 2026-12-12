@@ -7,7 +7,9 @@ deterministic rule (remove; singleton, else join tie, else cover; remove):
    own state distribution); every grounding of an operator adds rows to its pooled table.
    Columns: scope atoms, name-free other-object columns and the join nodes.
 2. Refine until no edge changes; record the stop test ("no counterexample left").
-3. Greedy a*-irrelevant drop from the kept set (``reprel.largo.compress``).
+3. The model-irrelevant kept set (the main result), and, as an extra, the greedy
+   a*-irrelevant drop (``reprel.largo.compress``) with the share of (abstract state, action)
+   pairs the data cover: the drop assumes the data cover the subtask.
 
 Writes ``summary.md`` (one line per operator x start x seed), start/final DBN pictures and
 JSON, and ``kept.json`` (model-irrelevant kept set and final vector per run).
@@ -32,7 +34,7 @@ from reprel.abstraction.none import NoAbstraction
 from reprel.agents.agent_pool import AgentPool
 from reprel.agents.q_learning import CountAgent, RandomAgent
 from reprel.execution.executor import ExecutorConfig, RePReLExecutor
-from reprel.largo.compress import greedy_drop
+from reprel.largo.compress import abstract_model, greedy_drop
 from reprel.largo.deterministic import DeterministicSettings, no_counterexample_left, refine_target
 from reprel.largo.graph import LiftedGraph
 from reprel.largo.render import save
@@ -128,9 +130,9 @@ def main(argv: list[str] | None = None) -> int:
         f"# LARGO on {args.domain}"
         + (f", {args.passengers} passengers" if args.domain == "taxi" else "")
         + f", {args.rows} in-scope rows per operator, planner episodes with random actions\n",
-        "| operator | seed | start | R / β parents | kept (model) | no cex left "
-        "| final vector (a*-drop) | rows | s |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| operator | seed | start | R / β parents | kept (model-irrelevant) | no cex left "
+        "| (s,a) coverage | a*-drop (only where coverage holds) | rows | s |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     record: list[dict] = []
     for seed in map(int, args.seeds.split(",")):
@@ -146,23 +148,27 @@ def main(argv: list[str] | None = None) -> int:
                 refine(table, g)
                 done = no_counterexample_left(table, g)
                 kept = sorted(g.kept(statics, derived))
-                dyn, _ = greedy_drop(
-                    table, [k for k in kept if k not in statics], problem.gamma,
-                    graph=g, statics=statics, derived=derived,
+                dyn_kept = [k for k in kept if k not in statics]
+                model = abstract_model(table, dyn_kept) if dyn_kept else None
+                coverage = (
+                    len(model.step) / (len(model.key) * problem.domain.n_actions) if model else 1.0
                 )
+                dyn, _ = greedy_drop(table, dyn_kept, problem.gamma) if dyn_kept else ([], [])
                 final = sorted([*dyn, *(k for k in kept if k in statics)])
                 save(g, table.columns, f"{op}, {start}, seed {seed}, {table.n} rows", stem)
                 beta = sorted(g.pa("terminated") | g.pa("reward"))
                 lines.append(
                     f"| {op} | {seed} | {start} | {', '.join(map(_short, beta)) or 'none'} | "
-                    f"{len(kept)} | {'yes' if done else 'no'} | "
+                    f"{', '.join(map(_short, kept))} | {'yes' if done else 'no'} | "
+                    f"{coverage:.0%} | "
                     f"{', '.join(map(_short, final)) or 'none'} | {table.n_in_scope} | "
                     f"{time.time() - t0:.0f} |"
                 )
                 print(lines[-1], flush=True)
                 record.append(
                     {"operator": op, "seed": seed, "start": start, "kept": kept,
-                     "final": final, "no_counterexample_left": done, "rows": table.n_in_scope}
+                     "final": final, "no_counterexample_left": done, "rows": table.n_in_scope,
+                     "coverage": coverage, "edges": [list(e) for e in sorted(g.edges())]}
                 )
     out.mkdir(parents=True, exist_ok=True)
     (out / "summary.md").write_text("\n".join(lines) + "\n")
