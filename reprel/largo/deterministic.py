@@ -81,7 +81,12 @@ def counterexamples(
     cell = _codes(table, [ACTION, *sorted(graph.pa(target) - {ACTION})])
     scope = table.column_names()
     values = np.stack([table.now(c) for c in scope], axis=1) if scope else None
-    others = table.others()
+    # The part of the state no column shows must be equal in a proof pair. When other
+    # objects are columns themselves, they are compared as columns (Delta includes them).
+    if any(c.other for c in table.columns):
+        others = np.zeros(len(y), dtype=np.int64)
+    else:
+        others = table.others()
     # Identical scope values and identical out-of-scope part share a code.
     full = joint_codes([*(table.now(c) for c in scope), others], len(y))
     same_scope = _codes(table, scope)
