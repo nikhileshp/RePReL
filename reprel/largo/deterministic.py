@@ -48,6 +48,8 @@ class DeterministicSettings:
         min_support: Distinct pairs a singleton Delta needs before its edge is added.
         pairs_per_cell: Most conflicting pairs inspected in one cell.
         cmi_fallback: Use 2N CMI to pick among Delta members when no singleton exists.
+        cover: With no singleton and no tie, add the Delta member that leaves the least
+            mixing (fewest values on ties), before any CMI fallback.
         hold_others: Require a proof pair to agree on everything outside the scope (other
             objects and name order). False compares the lifted scope columns only, as the
             legacy refinement did: role variables are skolemized to the operator's own
@@ -58,6 +60,7 @@ class DeterministicSettings:
     min_support: int = 2
     pairs_per_cell: int = 20
     cmi_fallback: bool = True
+    cover: bool = False
     hold_others: bool = True
     ci: CISettings = CISettings()
 
@@ -262,6 +265,25 @@ def add_from_counterexamples(
             ties = [(n, d) for d, n in cx.derived_ties.items() if n >= settings.min_support]
             if ties:
                 pick = (max(ties)[1], "derived tie")
+        if pick is None and settings.cover and cx.deltas:
+            # No singleton and no clean tie: add the Delta member that explains the most
+            # (lowest H(T | PA + p, a)), among members in at least min_support pairs;
+            # ties go to the member with the fewest values (a join over a raw atom).
+            in_pairs: Counter[str] = Counter()
+            for d, n in cx.deltas.items():
+                for m in d - graph.pa(target):
+                    in_pairs[m] += n
+            given = [table.now(n) for n in [ACTION, *sorted(graph.pa(target) - {ACTION})]]
+            before = conditional_entropy(y := table.target(target), given)
+            scored = []
+            for m, n in in_pairs.items():
+                if n < settings.min_support:
+                    continue
+                h = conditional_entropy(y, [*given, table.now(m)])
+                if h < before - 1e-12:
+                    scored.append((round(h, 12), len(table.values(m)), m))
+            if scored:
+                pick = (min(scored)[2], "cover")
         if pick is None and settings.cmi_fallback and cx.deltas:
             members = sorted(set().union(*cx.deltas) - graph.pa(target))
             given = [ACTION, *sorted(graph.pa(target) - {ACTION})]
