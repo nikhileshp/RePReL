@@ -129,3 +129,25 @@ def drop_test(
                     }
                 )
     return report
+
+
+def greedy_drop(
+    table: PooledTable, kept: Sequence[str], gamma: float, *, tol: float = 1e-6
+) -> tuple[list[str], list[DropReport]]:
+    """Drop kept columns one at a time while the drop stays a*-irrelevant.
+
+    Q* is computed once, on the model-irrelevant ``kept`` (the exact model); each candidate
+    is tested together with everything already dropped. Columns with more values are tried
+    first (the set columns of other objects, whose size grows with the number of objects).
+    """
+    dropped: list[str] = []
+    reports: list[DropReport] = []
+    order = sorted(kept, key=lambda k: (-len(table.values(k)), k))
+    for col in order:
+        if len(dropped) == len(kept) - 1:
+            break
+        r = drop_test(table, kept, [*dropped, col], gamma, tol=tol)
+        reports.append(r)
+        if r.a_star_irrelevant:
+            dropped.append(col)
+    return [k for k in kept if k not in dropped], reports
