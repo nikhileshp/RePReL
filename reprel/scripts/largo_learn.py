@@ -49,7 +49,7 @@ def pick_kept(path: str | Path, pick: str, use: str = "kept") -> dict[str, froze
 
 def feature_abstraction(problem: Problem, features: dict[str, list[str]]) -> Abstraction:
     """Key = values of the named columns (scope, join and ``any`` columns) per operator."""
-    from reprel.largo.scope import join_columns
+    from reprel.largo.scope import conditioned_join_columns, join_columns
     from reprel.largo.substitute import FeatureAbstraction, any_columns, object_types
     from reprel.largo.table import scope_columns
 
@@ -61,7 +61,7 @@ def feature_abstraction(problem: Problem, features: dict[str, list[str]]) -> Abs
         avail = {
             c.name: c
             for c in scope_columns(nodes[op]) + join_columns(nodes[op])
-            + any_columns(nodes[op], objects, size)
+            + any_columns(nodes[op], objects, size) + conditioned_join_columns(nodes[op])
         }
         cols[op] = [avail[n] for n in names]
     return FeatureAbstraction(cols)
