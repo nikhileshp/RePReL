@@ -54,12 +54,30 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--rows", type=int, default=15000)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--max-layouts", type=int, default=2000)
+    parser.add_argument("--boxes", type=int, default=2)
     parser.add_argument("--out", default="results/largo/exact_astar")
     args = parser.parse_args(argv)
-    problem = make_problem("boxworld")
+    from reprel.problems import GridSetup, boxworld_problem
+
+    problem = boxworld_problem(GridSetup(box_goal_length=args.boxes))
+    base_reset = problem.domain.reset
+
+    def reset(rng):  # noqa: ANN001, ANN202
+        # More boxes on the same grid: redraw a layout that does not fit.
+        for _ in range(100):
+            try:
+                return base_reset(rng)
+            except RuntimeError:
+                continue
+        raise RuntimeError("no layout fits")
+
+    problem.domain.reset = reset  # type: ignore[method-assign]
+    train = make_problem("boxworld")
     dom, sem, gamma = problem.domain, problem.executor.semantics, problem.gamma
     spec = {s.name: s for s in problem.planner.operator_specs}[args.operator]
     table = collect(problem, args.rows, args.seed)[args.operator]
+    seen_table = (collect(train, args.rows, args.seed)[args.operator]
+                  if args.boxes != 2 else table)
 
     # Start configurations: one per (layout, binding), from the recorded in-scope rows.
     starts = {}
@@ -139,18 +157,25 @@ def main(argv: list[str] | None = None) -> int:
     }
     report = {"operator": args.operator, "layouts": len(starts), "ground_states": n,
               "abstractions": {}}
-    lines = [f"# Exact a*-check, Box World {args.operator}\n",
+    lines = [f"# Exact a*-check, Box World {args.operator}, {args.boxes} boxes\n",
              f"{len(starts)} start layouts from planner episodes (seed {args.seed}), "
              f"{n} reachable ground states, true Q* by value iteration (gamma {gamma}).\n",
              "| abstraction | abstract states | with no common optimal action | ground states "
              "in them | max value lost | mean value lost over ground states | "
-             "abstract states whose members differ in Q* |",
-             "|---|---|---|---|---|---|---|"]
+             "abstract states whose members differ in Q* | ground states whose abstract "
+             "state never occurs in 2-box data |",
+             "|---|---|---|---|---|---|---|---|"]
     tol = 1e-6
     for name, phi in abstractions.items():
         groups = defaultdict(list)
         for i, (s, b, op) in enumerate(info):
             groups[phi(s, b, op)].append(i)
+        seen = set()
+        for s, b, ok in zip(seen_table.states, seen_table.bindings, seen_table.in_scope,
+                            strict=True):
+            if ok:
+                seen.add(phi(s, b, spec.instantiate(tuple(b[r] for r, _ in spec.params))))
+        unseen = sum(len(v) for k, v in groups.items() if k not in seen)
         bad = bad_states = qbad = 0
         max_loss = 0.0
         loss_sum = 0.0
@@ -169,14 +194,16 @@ def main(argv: list[str] | None = None) -> int:
         mean_loss = loss_sum / n
         report["abstractions"][name] = {"abstract": len(groups), "bad": bad,
                                         "bad_ground": bad_states, "max_loss": max_loss,
-                                        "mean_loss": mean_loss, "q_star_bad": qbad}
+                                        "mean_loss": mean_loss, "q_star_bad": qbad,
+                                        "unseen_in_2box_data": unseen}
         lines.append(f"| {name} | {len(groups)} | {bad} | {bad_states} ({bad_states / n:.1%}) | "
-                     f"{max_loss:.3f} | {mean_loss:.4f} | {qbad} |")
+                     f"{max_loss:.3f} | {mean_loss:.4f} | {qbad} | {unseen / n:.1%} |")
         print(lines[-1], flush=True)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    (out / f"{args.operator}.json").write_text(json.dumps(report, indent=1))
-    (out / f"{args.operator}.md").write_text("\n".join(lines) + "\n")
+    tag = f"{args.operator}" + (f"_{args.boxes}boxes" if args.boxes != 2 else "")
+    (out / f"{tag}.json").write_text(json.dumps(report, indent=1))
+    (out / f"{tag}.md").write_text("\n".join(lines) + "\n")
     return 0
 
 

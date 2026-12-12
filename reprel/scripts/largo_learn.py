@@ -152,6 +152,7 @@ def main(argv: list[str] | None = None) -> int:
             ]
             reach = next((p["step"] for p in points if p["success"] >= 0.9), None)
             extra = []
+            unseen: list[float] = []
             for n in evals:
                 if args.domain == "boxworld":
                     from reprel.problems import GridSetup, boxworld_problem
@@ -175,16 +176,33 @@ def main(argv: list[str] | None = None) -> int:
                     big.domain, big.planner, abstraction_for(condition, big, kept, features), pool,
                     big.executor,
                 )
+                counts = {"steps": 0, "unseen": 0}
+                originals = {}
+                for name in pool.names():
+                    ag = pool.get(name)
+                    originals[name] = ag.act
+
+                    def act(key, rng, eps, ag=ag, orig=ag.act, counts=counts):  # noqa: ANN001, ANN202
+                        counts["steps"] += 1
+                        counts["unseen"] += key not in getattr(ag, "q", {key: None})
+                        return orig(key, rng, eps)
+
+                    ag.act = act  # type: ignore[method-assign]
                 res = evaluate(ev, np.random.default_rng(1000 + seed), 50, big.eval_epsilon)
+                for name, orig in originals.items():
+                    pool.get(name).act = orig  # type: ignore[method-assign]
                 extra.append(res.success_rate)
+                unseen.append(counts["unseen"] / max(counts["steps"], 1))
             curves.append(
-                {"condition": condition, "seed": seed, "points": points, "transfer": extra}
+                {"condition": condition, "seed": seed, "points": points, "transfer": extra,
+                 "unseen_keys": unseen}
             )
             last = points[-1]
             lines.append(
                 f"| {condition} | {seed} | {last['success']:.2f} | {last['return']:.1f} | "
                 f"{reach if reach is not None else '-'} |"
                 + "".join(f" {x:.2f} |" for x in extra)
+                + (f" unseen keys {', '.join(f'{u:.1%}' for u in unseen)}" if unseen else "")
             )
             print(lines[-1], flush=True)
             (out / "curves.json").write_text(json.dumps(curves))
