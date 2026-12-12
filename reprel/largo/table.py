@@ -63,6 +63,7 @@ class Column:
         static: Never changes; it is a candidate parent but never a target.
         derived: A derived node (aggregate), not an atom of the scope.
         bases: For a derived node, the columns it is computed from (when in the scope).
+        other: About other objects of a role's type (a name-free set over them).
     """
 
     name: str
@@ -70,6 +71,7 @@ class Column:
     static: bool = False
     derived: bool = False
     bases: tuple[str, ...] = ()
+    other: bool = False
 
 
 def scope_columns(nodes: NodeSet, *, others: bool = True) -> list[Column]:
@@ -94,7 +96,7 @@ def scope_columns(nodes: NodeSet, *, others: bool = True) -> list[Column]:
 
     kinds = ("role", "global", "other") if others else ("role", "global")
     cols = [
-        Column(n.name, node_column(n, types_of), static=n.static)
+        Column(n.name, node_column(n, types_of), static=n.static, other=n.kind == "other")
         for n in nodes.now
         if n.pattern is not None and n.kind in kinds
     ]
