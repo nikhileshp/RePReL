@@ -80,9 +80,11 @@ class GridSetup:
     office_task: str = "deliver_both"
     office_max_steps: int = 300
     office_random_items: bool = False
+    office_random_office: bool = False
     box_size: int = 6
     box_goal_length: int = 2
     box_fixed_colours: bool = True
+    box_random_side: bool = False
 
 
 TERMINAL_REWARD = TaxiSetup().terminal_reward
@@ -118,7 +120,8 @@ def office_problem(s: GridSetup | None = None) -> Problem:
 
     s = s or GridSetup()
     domain = OfficeDomain(
-        task=s.office_task, max_steps=s.office_max_steps, random_items=s.office_random_items
+        task=s.office_task, max_steps=s.office_max_steps, random_items=s.office_random_items,
+        random_office=s.office_random_office,
     )
     return Problem(
         "office", domain, make_office_planner(terminal_reward=TERMINAL_REWARD), _intrinsic()
@@ -132,7 +135,8 @@ def boxworld_problem(s: GridSetup | None = None) -> Problem:
 
     s = s or GridSetup()
     domain = BoxWorldDomain(
-        size=s.box_size, goal_length=s.box_goal_length, fixed_colours=s.box_fixed_colours
+        size=s.box_size, goal_length=s.box_goal_length, fixed_colours=s.box_fixed_colours,
+        random_side=s.box_random_side,
     )
     return Problem(
         "boxworld", domain, make_boxworld_planner(terminal_reward=TERMINAL_REWARD), _intrinsic()
@@ -157,10 +161,18 @@ def toy_problem(name: str) -> Problem:
     )
 
 
+VARIANTS = {"office": ("random_office",), "boxworld": ("random_side",)}
+
+
 def make_problem(
-    domain: str, passengers: int = 1, slip_prob: float = 0.0, fickle_prob: float = 0.0
+    domain: str, passengers: int = 1, slip_prob: float = 0.0, fickle_prob: float = 0.0,
+    variant: str = "",
 ) -> Problem:
-    """The problem of one domain; the keyword values matter for Taxi only."""
+    """The problem of one domain; the keyword values matter for Taxi only. ``variant``:
+    ``random_office`` (Office: the office moves every episode) or ``random_side`` (Box World:
+    a box's content sits left or right of its lock at random)."""
+    if variant and variant not in VARIANTS.get(domain, ()):
+        raise ValueError(f"unknown variant {variant!r} for {domain}")
     if domain != "taxi" and (slip_prob or fickle_prob):
         raise ValueError("slip_prob and fickle_prob are Taxi settings")
     if domain == "taxi":
@@ -168,9 +180,9 @@ def make_problem(
             TaxiSetup(passengers=passengers, slip_prob=slip_prob, fickle_prob=fickle_prob)
         )
     if domain == "office":
-        return office_problem()
+        return office_problem(GridSetup(office_random_office=variant == "random_office"))
     if domain == "boxworld":
-        return boxworld_problem()
+        return boxworld_problem(GridSetup(box_random_side=variant == "random_side"))
     if domain in ("switches", "grabber"):
         return toy_problem(domain)
     raise ValueError(f"unknown domain {domain!r}; known: {DOMAINS}")

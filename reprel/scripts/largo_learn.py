@@ -67,14 +67,16 @@ def feature_abstraction(problem: Problem, features: dict[str, list[str]]) -> Abs
     return FeatureAbstraction(cols)
 
 
-def make_instance(domain: str, n: int) -> Problem:
+def make_instance(domain: str, n: int, variant: str = "") -> Problem:
     """Taxi with n passengers or Box World with n boxes (layouts that do not fit the grid
-    are redrawn); other domains ignore n."""
+    are redrawn); other domains ignore n. ``variant``: see ``make_problem``."""
     if domain != "boxworld":
-        return make_problem(domain, passengers=n)
+        return make_problem(domain, passengers=n, variant=variant)
     from reprel.problems import GridSetup, boxworld_problem
 
-    problem = boxworld_problem(GridSetup(box_goal_length=n))
+    problem = boxworld_problem(
+        GridSetup(box_goal_length=n, box_random_side=variant == "random_side")
+    )
     base_reset = problem.domain.reset
 
     def reset(rng):  # noqa: ANN001, ANN202
@@ -126,6 +128,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--target", type=int, default=0,
                         help="after training, keep training on this many passengers/boxes")
     parser.add_argument("--target-steps", type=int, default=0)
+    parser.add_argument("--variant", default="", help="train in this variant (make_problem)")
     parser.add_argument("--out", default="results/largo/learn")
     args = parser.parse_args(argv)
     kept = pick_kept(args.kept, args.pick, args.use)
@@ -137,6 +140,7 @@ def main(argv: list[str] | None = None) -> int:
     lines = [
         f"# Learning on {args.domain}"
         + (f", {args.passengers} passengers" if args.domain == "taxi" else "")
+        + (f", variant {args.variant}" if args.variant else "")
         + f", {args.steps} steps\n",
         "LARGO final vectors: "
         + "; ".join(f"{op}: {', '.join(sorted(v))}" for op, v in kept.items())
@@ -151,7 +155,8 @@ def main(argv: list[str] | None = None) -> int:
     for condition in args.conditions.split(","):
         for seed in map(int, args.seeds.split(",")):
             problem = make_instance(
-                args.domain, args.boxes if args.domain == "boxworld" else args.passengers
+                args.domain, args.boxes if args.domain == "boxworld" else args.passengers,
+                args.variant,
             )
             pool = AgentPool(
                 lambda p=problem: QLearningAgent(p.domain.n_actions, p.alpha, p.gamma)
@@ -182,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
             target_points = []
             if args.target and args.target_steps:
                 # Transfer with training: the same learners continue on the bigger instance.
-                tp = make_instance(args.domain, args.target)
+                tp = make_instance(args.domain, args.target, args.variant)
                 trunner = RePReLExecutor(
                     tp.domain, tp.planner, abstraction_for(condition, tp, kept, features), pool,
                     tp.executor,

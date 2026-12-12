@@ -122,9 +122,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--rows", type=int, default=15_000, help="in-scope rows per operator")
     parser.add_argument("--seeds", default="0")
     parser.add_argument("--starts", default="empty,pddl")
+    parser.add_argument("--variant", default="", help="refine on this variant (make_problem)")
     parser.add_argument("--out", default="results/largo/run")
     args = parser.parse_args(argv)
-    problem = make_problem(args.domain, passengers=args.passengers)
+    problem = make_problem(args.domain, passengers=args.passengers, variant=args.variant)
     out = Path(args.out)
     lines = [
         f"# LARGO on {args.domain}"
