@@ -16,3 +16,6 @@ LARGO final vectors: deliver: at(agent,Location), office(Location); pickup: at(X
 | reprel_dfoci | 4 | 1.00 | 35.6 | 60094 |
 | reprel_none | 0 | 0.55 | -518.2 | - |
 | reprel_none | 1 | 0.50 | -1424.4 | - |
+| reprel_none | 2 | 0.60 | -1105.3 | - |
+| reprel_none | 3 | 0.70 | -177.8 | - |
+| reprel_none | 4 | 0.60 | -1145.8 | - |
