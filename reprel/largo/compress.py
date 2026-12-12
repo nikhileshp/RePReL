@@ -79,11 +79,17 @@ class DropReport:
     groups: int = 0
     merged: int = 0  # groups holding more than one abstract state
     disagree: int = 0  # merged groups with no common optimal action
+    untestable: int = 0  # merged groups whose states share fewer than two tried actions
     examples: list[dict] = field(default_factory=list)
+
+    max_untestable: float = 0.05
 
     @property
     def a_star_irrelevant(self) -> bool:
-        return self.disagree == 0
+        """No group disagrees, and the data could compare almost every merged group (at
+        most ``max_untestable`` of them untestable: no evidence is not evidence of
+        irrelevance, so a drop the data cannot check is refused)."""
+        return self.disagree == 0 and self.untestable <= self.max_untestable * self.merged
 
 
 def drop_test(
@@ -111,10 +117,11 @@ def drop_test(
     for g, members in group.items():
         if len(members) < 2:
             continue
+        report.merged += 1
         common = set.intersection(*(set(q[s]) for s in members))
         if len(common) < 2:
+            report.untestable += 1
             continue
-        report.merged += 1
         best = [
             {a for a in common if q[s][a] >= max(q[s][b] for b in common) - tol} for s in members
         ]

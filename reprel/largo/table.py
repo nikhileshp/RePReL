@@ -308,12 +308,17 @@ class RowHook:
         specs: Iterable[OperatorSpec],
         node_sets: Mapping[str, NodeSet],
         semantics: SubtaskSemantics,
+        columns: Callable[[NodeSet], list[Column]] | None = None,
     ) -> None:
         self.domain = domain
         self.specs = {s.name: s for s in specs}
         self.semantics = semantics
+        make = columns or scope_columns
         self.tables = {
-            name: PooledTable(name, scope_columns(node_sets[name])) for name in self.specs
+            name: PooledTable(
+                name, make(node_sets[name]), static_preds=domain.static_predicates
+            )
+            for name in self.specs
         }
 
     def log(self, record: Any) -> None:
