@@ -48,12 +48,17 @@ class DeterministicSettings:
         min_support: Distinct pairs a singleton Delta needs before its edge is added.
         pairs_per_cell: Most conflicting pairs inspected in one cell.
         cmi_fallback: Use 2N CMI to pick among Delta members when no singleton exists.
+        hold_others: Require a proof pair to agree on everything outside the scope (other
+            objects and name order). False compares the lifted scope columns only, as the
+            legacy refinement did: role variables are skolemized to the operator's own
+            objects, so a pair differing only in at(P,L) is evidence for at(P,L).
         ci: Settings of that fallback test.
     """
 
     min_support: int = 2
     pairs_per_cell: int = 20
     cmi_fallback: bool = True
+    hold_others: bool = True
     ci: CISettings = CISettings()
 
 
@@ -66,6 +71,7 @@ class Counterexamples:
     deltas: Counter[frozenset[str]] = field(default_factory=Counter)
     unexplained: int = 0
     mixed_rows: int = 0
+    derived_ties: Counter[str] = field(default_factory=Counter)
 
 
 def _codes(table: PooledTable, names: Sequence[str]) -> np.ndarray:
@@ -83,7 +89,7 @@ def counterexamples(
     values = np.stack([table.now(c) for c in scope], axis=1) if scope else None
     # The part of the state no column shows must be equal in a proof pair. When other
     # objects are columns themselves, they are compared as columns (Delta includes them).
-    if any(c.other for c in table.columns):
+    if not settings.hold_others or any(c.other for c in table.columns):
         others = np.zeros(len(y), dtype=np.int64)
     else:
         others = table.others()
@@ -143,6 +149,50 @@ def counterexamples(
         groups = int(((t_per > 1) & (x_per > 1)).sum())
         if groups:
             out.singletons[p] = groups
+    # Derived ties exactly, the same way: a derived node d with bases B in the scope; group
+    # by every column outside {d} and B; a group with two values of d and two of T holds a
+    # pair that differs only in d and (some of) its bases.
+    by_name = {c.name: c for c in table.columns}
+    for c in table.columns:
+        if not c.derived or c.name in graph.pa(target):
+            continue
+        group = {c.name, *[b for b in c.bases if b in by_name]}
+        if len(group) < 2 or group & graph.pa(target):
+            continue
+        z = joint_codes(
+            [table.now(ACTION), *(table.now(n) for n in scope if n not in group), others], len(y)
+        )
+        x = table.now(c.name)
+        size = int(z.max()) + 1
+        t_per = np.bincount(
+            z[np.unique(joint_codes([z, y], len(y)), return_index=True)[1]], minlength=size
+        )
+        x_per = np.bincount(
+            z[np.unique(joint_codes([z, x], len(y)), return_index=True)[1]], minlength=size
+        )
+        groups = int(((t_per > 1) & (x_per > 1)).sum())
+        if not groups:
+            continue
+        # The tie is between d and its bases. A base b is the cause, not d, when the data
+        # also hold pairs that differ in b with d unchanged and a different T: group by
+        # (everything outside the tie, d) and look for b varying with T. Otherwise d is
+        # credited (it explains the conflict with the fewest values).
+        zd = joint_codes([z, x], len(y))
+        best, evidence = c.name, 0
+        for b in sorted(group - {c.name} - graph.pa(target)):
+            xb = table.now(b)
+            tb = np.bincount(
+                zd[np.unique(joint_codes([zd, y], len(y)), return_index=True)[1]],
+                minlength=int(zd.max()) + 1,
+            )
+            bb = np.bincount(
+                zd[np.unique(joint_codes([zd, xb], len(y)), return_index=True)[1]],
+                minlength=int(zd.max()) + 1,
+            )
+            n_b = int(((tb > 1) & (bb > 1)).sum())
+            if n_b >= settings.min_support and n_b > evidence:
+                best, evidence = b, n_b
+        out.derived_ties[best] = max(out.derived_ties[best], groups)
     return out
 
 
@@ -207,10 +257,9 @@ def add_from_counterexamples(
         if supported:
             pick = (max(supported)[1], "singleton")
         else:
-            for delta, n in cx.deltas.most_common():
-                if n >= settings.min_support and (d := derived_tie(table, delta)):
-                    pick = (d, "derived tie")
-                    break
+            ties = [(n, d) for d, n in cx.derived_ties.items() if n >= settings.min_support]
+            if ties:
+                pick = (max(ties)[1], "derived tie")
         if pick is None and settings.cmi_fallback and cx.deltas:
             members = sorted(set().union(*cx.deltas) - graph.pa(target))
             given = [ACTION, *sorted(graph.pa(target) - {ACTION})]

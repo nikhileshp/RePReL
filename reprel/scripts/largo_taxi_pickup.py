@@ -33,7 +33,7 @@ from reprel.llm_start.pddl_start import pddl_starts
 from reprel.problems import make_problem
 
 PDDL_PRIOR = 0.9
-METHODS = ("cmi", "single", "single+fb")
+METHODS = ("cmi", "single", "single+fb", "scope", "scope+fb")
 
 
 def collect(rows: int, features: str, passengers: int = 3, seed: int = 0) -> PooledTable:
@@ -81,9 +81,10 @@ def refine(table: PooledTable, graph: LiftedGraph, method: str, rounds: int = 6)
             if method == "cmi":
                 grow_shrink(table, graph, target, CISettings())
             else:
-                refine_target(
-                    table, graph, target, DeterministicSettings(cmi_fallback=method == "single+fb")
+                settings = DeterministicSettings(
+                    cmi_fallback=method.endswith("+fb"), hold_others=not method.startswith("scope")
                 )
+                refine_target(table, graph, target, settings)
         if graph.edges() == before:
             return r + 1
     return rounds
