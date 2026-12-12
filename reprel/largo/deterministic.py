@@ -175,11 +175,20 @@ class StepReport:
 
 
 def remove_unsupported(table: PooledTable, graph: LiftedGraph, target: str) -> list[str]:
-    """Drop every parent without which the target is still a function on D."""
+    """Drop every parent whose removal creates no new counterexample on D.
+
+    Score (iv) of the draft ("without the edge, the target is still a function of its other
+    parents") when the parents explain the target; while conflicts are still open (an
+    out-of-scope cause not yet resolved), the same idea read as: without p, T is mixed in
+    no more rows than with it, i.e. H(T | PA minus p, a) = H(T | PA, a) on D.
+    """
     removed = []
+    y = table.target(target)
     for p in sorted(graph.pa(target) - {ACTION}):
         rest = sorted(graph.pa(target) - {p, ACTION})
-        if is_function(table, target, rest):
+        with_p = conditional_entropy(y, [table.now(n) for n in [ACTION, *rest, p]])
+        without = conditional_entropy(y, [table.now(n) for n in [ACTION, *rest]])
+        if without - with_p <= 1e-12:
             graph.remove(p, target)
             removed.append(p)
     return removed
