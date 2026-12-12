@@ -23,8 +23,8 @@ R = "results/largo/shift"
 PANELS = {
     "Office, moving office": [
         # These three runs are identical per seed (same partition of the visited states).
-        ("refined, PDDL start = D-FOCI = re-refined on shifted data", f"{R}/office_pddl/curves.json",
-         "largo", "#257de0"),
+        ("refined, PDDL start = D-FOCI = re-refined on shifted data",
+         f"{R}/office_pddl/curves.json", "largo", "#257de0"),
         ("refined, empty start: at(agent)", f"{R}/office_empty/curves.json", "largo", "#6a4ce2"),
         ("no abstraction", f"{R}/office_pddl/curves.json", "reprel_none", "#8a8a8a"),
     ],
