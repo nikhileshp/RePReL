@@ -19,8 +19,8 @@ from reprel.execution.executor import ExecutorConfig
 from .problem import Problem
 
 # Starting DBN files (one per operator) and hand-written prompt text.
-DBN_DIR = Path("Generate/dbn/taxi")
-PROMPT_DIR = Path("Generate/prompts")
+DBN_DIR = Path("reprel/llm_start/generate/dbn/taxi")
+PROMPT_DIR = Path("reprel/llm_start/generate/prompts")
 
 
 @dataclass(frozen=True)

@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from reprel.abstraction.nodes import build_node_sets
-from reprel.llm_start.generate import LLMGenerator
+from reprel.llm_start.generator import LLMGenerator
 from reprel.llm_start.pddl_start import pddl_starts
 from reprel.llm_start.prompt import load_prompts
 from reprel.llm_start.reviser import RecordedReviser
@@ -59,7 +59,7 @@ def test_llm_prompt_is_the_one_sent_before(
     if expected is None:
         pytest.skip("old branch not fetched")
     problem = make_problem(name)
-    prompts = load_prompts(Path("Generate/prompts") / folder, name, problem.operators)
+    prompts = load_prompts(Path("reprel/llm_start/generate/prompts") / folder, name, problem.operators)
     nodes = build_node_sets(problem.domain, problem.planner.operator_specs)
     assert LLMGenerator(RecordedReviser([]), nodes, prompts).prompt(operator) == expected
 

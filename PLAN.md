@@ -31,7 +31,7 @@ reprel/seeding.py, reprel/config.py
 
 ## LLM DBN initialization: kept (Nick, Dec 12)
 
-- `Generate/` as is: prompts (exp1, exp1_v2, exp1_fickle, exp1_rewardparent), hand DBNs,
+- `reprel/llm_start/generate/` as is: prompts (exp1, exp1_v2, exp1_fickle, exp1_rewardparent), hand DBNs,
   `edges_to_dbn.py`.
 - The code path that turns those prompts into starting DBNs moves to `reprel/llm_start/`:
   `dynabs/{generate,answer,endpoint,claude,pddl_start}.py`, the prompt rendering and

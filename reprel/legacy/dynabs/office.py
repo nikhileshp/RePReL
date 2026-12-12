@@ -29,7 +29,7 @@ from reprel.execution.executor import ExecutorConfig
 from .problem import Problem
 from .taxi import TaxiSetup
 
-PROMPT_DIR = Path("Generate/prompts")
+PROMPT_DIR = Path("reprel/llm_start/generate/prompts")
 
 
 @dataclass(frozen=True)

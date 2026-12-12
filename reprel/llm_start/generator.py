@@ -1,4 +1,4 @@
-"""Generate: where the starting DBNs of an operator come from.
+"""Generator: where the starting DBNs of an operator come from.
 
 ``FileGenerator`` reads one DBN file per operator. ``LLMGenerator`` asks an LLM: it sends
 the existing prompt text for the operator, drawn over the variables in scope, and reads the

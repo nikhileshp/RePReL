@@ -143,7 +143,7 @@ def load_dbn(
     """Read a DBN from JSON with keys ``operator`` and ``parents``.
 
     Args:
-        path: File written by ``Generate/edges_to_dbn.py`` or by the refinement scripts.
+        path: File written by ``reprel/llm_start/generate/edges_to_dbn.py`` or by the refinement scripts.
         nodes: Node set of the operator the DBN is for.
         aliases: Other spellings of node names -> canonical names.
     """
