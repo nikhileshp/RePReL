@@ -239,7 +239,13 @@ def remove_unsupported(table: PooledTable, graph: LiftedGraph, target: str) -> l
     """
     removed = []
     y = table.target(target)
+    static = {c.name for c in table.columns if c.static}
     for p in sorted(graph.pa(target) - {ACTION}):
+        if p in static and np.unique(table.now(p)).size < 2:
+            # A static of this one instance (office(L), walls) never varies in D, so D
+            # cannot test it; it varies across instances, so a prior's edge stays, untested.
+            graph.untested.add((p, target))
+            continue
         rest = sorted(graph.pa(target) - {p, ACTION})
         with_p = conditional_entropy(y, [table.now(n) for n in [ACTION, *rest, p]])
         without = conditional_entropy(y, [table.now(n) for n in [ACTION, *rest]])
