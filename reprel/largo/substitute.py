@@ -235,3 +235,55 @@ def substitute(
         model_cols = sorted(set(kept) | set(chosen))
         out.a_star = drop_test(table, model_cols, rep, gamma)
     return out
+
+
+def prune_state(
+    table: PooledTable,
+    state: Sequence[str],
+    targets: Sequence[str],
+    variable: set[str] = frozenset(),  # type: ignore[assignment]
+) -> list[str]:
+    """Drop state columns that no target needs: a column goes when every target that is a
+    function of (state, a) stays one without it (the remove step, on the learner's state).
+    A logical node keeps its bounded base atoms (its value at t+1 needs them), so a base
+    of a kept logical node is never dropped and a missing one is added first. Columns with
+    more values are tried first."""
+    from reprel.abstraction.nodes import REWARD, TERMINATED
+
+    derived = table.derived()
+    cur = list(state)
+    for d in list(cur):
+        for b in derived.get(d, ()):
+            if b not in variable and b not in cur and b in table.column_names():
+                cur.append(b)
+    exact = [
+        t for t in targets
+        if t in (REWARD, TERMINATED) or t in table.target_names()
+        if is_function(table, t, cur)
+    ]
+    for c in sorted(cur, key=lambda c: (-len(table.values(c)), c)):
+        rest = [x for x in cur if x != c]
+        needed_as_base = any(c in derived.get(d, ()) for d in rest)
+        if rest and not needed_as_base and all(
+            is_function(table, t, rest) for t in exact if t != c
+        ):
+            cur = rest
+    return cur
+
+
+def unclosed(table: PooledTable, state: Sequence[str]) -> dict[str, float]:
+    """Model-irrelevance check of the learner's state itself: reward, termination and the
+    next value of every non-logical, non-static state column must be a function of
+    (state, a). Returns the targets that are not, with H(T | state, a)."""
+    from reprel.abstraction.nodes import REWARD, TERMINATED
+
+    derived = table.derived()
+    static = {c.name for c in table.columns if c.static}
+    targets = [REWARD, TERMINATED, *[s for s in state if s not in derived and s not in static]]
+    cols = [table.now(n) for n in [ACTION, *state]]
+    out = {}
+    for t in targets:
+        h = conditional_entropy(table.target(t), cols)
+        if h > 1e-12:
+            out[t] = h
+    return out
