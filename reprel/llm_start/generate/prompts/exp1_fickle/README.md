@@ -2,7 +2,7 @@
 
 The Taxi prompts of `../exp1/` rewritten for the Fickle Taxi (Dietterich 2000, Section 7.1;
 `TaxiConfig(slip_prob=0.2, fickle_prob=0.3)`), for new LLM starting DBNs
-(`scripts/dynabs_exp1_generate.py --prompt-dir Generate/prompts/exp1_fickle`).
+(`scripts/dynabs_exp1_generate.py --prompt-dir reprel/llm_start/generate/prompts/exp1_fickle`).
 
 Differences from `../exp1/taxi_*`:
 

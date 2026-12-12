@@ -160,7 +160,7 @@ def render_prompt(nodes: NodeSet, text: PromptText) -> str:
 def load_prompts(
     folder: str | Path, domain: str, operators: Sequence[str]
 ) -> dict[str, PromptText]:
-    """Prompt text per operator from a folder such as ``Generate/prompts/exp1``.
+    """Prompt text per operator from a folder such as ``reprel/llm_start/generate/prompts/exp1``.
 
     Files: ``<domain>_rules.txt`` and ``<domain>_<operator>.txt`` (both required),
     ``<domain>_predicates.txt`` (optional).

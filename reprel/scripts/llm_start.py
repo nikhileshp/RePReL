@@ -4,7 +4,7 @@ There are three independent generations per domain (``--generation 0|1|2``); a r
 seed s starts from generation s mod 3. Each generation has its own transcript folder, so
 its calls are new samples and not replays of another generation.
 
-The prompt text is that of ``Generate/prompts/exp1`` (the rules give the intrinsic subtask
+The prompt text is that of ``reprel/llm_start/generate/prompts/exp1`` (the rules give the intrinsic subtask
 reward; see the README there).
 
 For every operator the same prompt is sent until three different DBNs have come back or
@@ -17,7 +17,7 @@ of that variable is stored, never the key.
 
 ``--slip-prob`` and ``--fickle-prob`` (Taxi) generate for the Fickle Taxi: the problem's
 variables then include ``dest-fixed(P)``, so the prompt's node list offers it and the answer
-is read against it. Use them with ``--prompt-dir Generate/prompts/exp1_fickle`` and an output
+is read against it. Use them with ``--prompt-dir reprel/llm_start/generate/prompts/exp1_fickle`` and an output
 folder of its own; both values are recorded in ``generation.json`` (``taxi_noise``).
 
 With ``--show`` nothing is called: the endpoint settings and every prompt are written to
@@ -61,7 +61,7 @@ from reprel.llm_start.endpoint import (
     MeasuredTranscript,
     call_seed,
 )
-from reprel.llm_start.generate import LLMGenerator
+from reprel.llm_start.generator import LLMGenerator
 from reprel.llm_start.model import to_dict
 from reprel.llm_start.prompt import load_prompts
 from reprel.llm_start.reviser import (
@@ -296,7 +296,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-calls", type=int, default=MAX_GENERATE_CALLS)
     parser.add_argument("--show", action="store_true", help="write the prompts, call nothing")
     parser.add_argument("--prompt-dir", default=str(EXP1_PROMPT_DIR),
-                        help="folder of the prompt text (default: Generate/prompts/exp1)")
+                        help="folder of the prompt text (default: reprel/llm_start/generate/prompts/exp1)")
     parser.add_argument("--out", default="results/dynabs/exp1")
     parser.add_argument("--slip-prob", type=float, default=0.0,
                         help="Taxi: probability a move slips sideways (Fickle Taxi: 0.2)")

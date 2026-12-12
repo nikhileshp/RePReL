@@ -195,7 +195,7 @@ class LLMConfig:
     # How many times a failed request is sent again.
     retries: int = 2
     # Folder with the hand-written prompt text files (see the class description).
-    prompt_dir: str = "Generate/prompts"
+    prompt_dir: str = "reprel/llm_start/generate/prompts"
     # How much a counterexample shown to the LLM gives away: "none" shows only the two
     # states and outcomes, "diff" also lists the atoms that differ, "node" also names the
     # responsible node.

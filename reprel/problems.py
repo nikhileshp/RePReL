@@ -18,8 +18,8 @@ from reprel.execution.executor import ExecutorConfig
 from reprel.planning.planner import Planner
 
 DOMAINS = ("taxi", "office", "boxworld", "switches", "grabber")
-DBN_DIR = Path("Generate/dbn")
-PROMPT_DIR = Path("Generate/prompts/exp1")
+DBN_DIR = Path("reprel/llm_start/generate/dbn")
+PROMPT_DIR = Path("reprel/llm_start/generate/prompts/exp1")
 
 
 @dataclass(frozen=True)
