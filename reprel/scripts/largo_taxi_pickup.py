@@ -77,7 +77,7 @@ def refine(table: PooledTable, graph: LiftedGraph, method: str, rounds: int = 6)
     statics = [c.name for c in table.columns if c.static]
     for r in range(rounds):
         before = graph.edges()
-        for target in graph.targets(statics):
+        for target in graph.targets(statics, table.derived()):
             if method == "cmi":
                 grow_shrink(table, graph, target, CISettings())
             else:
@@ -129,8 +129,9 @@ def main(argv: list[str] | None = None) -> int:
                 )
                 beta = ", ".join(sorted(g.pa("terminated"))) or "none"
                 done = no_counterexample_left(table, g)
+                n_kept = len(g.kept(statics, table.derived()))
                 lines.append(
-                    f"| {features} | {start} | {method} | {beta} | {len(g.kept(statics))} | "
+                    f"| {features} | {start} | {method} | {beta} | {n_kept} | "
                     f"{'yes' if done else 'no'} | {time.time() - t0:.0f} |"
                 )
                 print(lines[-1], flush=True)

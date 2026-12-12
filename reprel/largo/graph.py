@@ -7,7 +7,7 @@ parents of reward and termination, and "new kept atom Y => Y' becomes a target".
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from reprel.abstraction.nodes import ACTION, REWARD, TERMINATED
@@ -68,13 +68,18 @@ class LiftedGraph:
         """All edges, sorted."""
         return sorted((p, t) for t, ps in self.parents.items() for p in ps)
 
-    def kept(self, statics: Iterable[str] = ()) -> frozenset[str]:
+    def kept(
+        self, statics: Iterable[str] = (), derived: Mapping[str, Sequence[str]] | None = None
+    ) -> frozenset[str]:
         """Unroll: the closure from reward and termination over next-value parents.
 
         ``action`` is followed but not returned. Static columns are returned (they can
-        be in the abstract state) but have no parents of their own.
+        be in the abstract state) but have no parents of their own. A derived (logical)
+        node, such as a join, is a function of the current state: it has no next value of
+        its own, and keeping it keeps its base atoms, whose next values are then targets.
         """
         static = set(statics)
+        bases = dict(derived or {})
         relevant: set[str] = set()
         frontier = [*self.pa(REWARD), *self.pa(TERMINATED)]
         while frontier:
@@ -82,14 +87,19 @@ class LiftedGraph:
             if name in relevant or name == ACTION:
                 continue
             relevant.add(name)
-            if name not in static:
+            if name in bases:
+                frontier.extend(bases[name])
+            elif name not in static:
                 frontier.extend(self.pa(name))
         return frozenset(relevant)
 
-    def targets(self, statics: Iterable[str] = ()) -> list[str]:
-        """Reward, termination and the next value of every kept non-static column."""
+    def targets(
+        self, statics: Iterable[str] = (), derived: Mapping[str, Sequence[str]] | None = None
+    ) -> list[str]:
+        """Reward, termination and the next value of every kept dynamic, non-derived column."""
         static = set(statics)
-        return [*SPECIAL, *sorted(k for k in self.kept(static) if k not in static)]
+        skip = static | set(derived or {})
+        return [*SPECIAL, *sorted(k for k in self.kept(static, derived) if k not in skip)]
 
     def copy(self) -> LiftedGraph:
         return LiftedGraph(
