@@ -24,8 +24,19 @@ reprel/seeding.py, reprel/config.py
 
 - `reprel/dynabs/` (28 files), `reprel/data_driven/` (20), `reprel/verification/` (15),
   `abstraction/{nodes,dbn,node_abstraction}.py`, the domain `*_adapter.py` files.
-- `scripts/` (89 one-off experiment scripts), `Generate/`, `NEXT_STEPS.md`, old `PLAN.md`,
-  `plan/`, `docs/`, and `results/` (854 MB; still on the old branches).
+- `scripts/` (89 one-off experiment scripts), `NEXT_STEPS.md`, `plan/`, `docs/`, and
+  `results/` (854 MB; still on the old branches), except what LLM initialization needs (below).
+
+## LLM DBN initialization: kept (Nick, Dec 12)
+
+- `Generate/` as is: prompts (exp1, exp1_v2, exp1_fickle, exp1_rewardparent), hand DBNs,
+  `edges_to_dbn.py`.
+- The code path that turns those prompts into starting DBNs moves to `reprel/llm_start/`:
+  `dynabs/{generate,answer,endpoint,claude,pddl_start}.py`, the prompt rendering and
+  transcript/replay revisers from `verification/{feedback,reviser}.py`, and
+  `abstraction/{dbn,nodes}.py`. `starts.py` turns their DBNs into parents and priors pi.
+- The generated starting DBNs and transcripts: `results/dynabs/exp1/llm/*/{starts,transcripts}`
+  and `results/dynabs/exp1/starts/`, so old LLM starts can be replayed without new calls.
 - All 94 test files. A new, small suite replaces them (below).
 
 ## What is new: `reprel/largo/`
