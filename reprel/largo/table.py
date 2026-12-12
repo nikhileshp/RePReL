@@ -62,16 +62,26 @@ class Column:
         fn: Its value in a state for a grounding.
         static: Never changes; it is a candidate parent but never a target.
         derived: A derived node (aggregate), not an atom of the scope.
+        bases: For a derived node, the columns it is computed from (when in the scope).
     """
 
     name: str
     fn: ColumnFn
     static: bool = False
     derived: bool = False
+    bases: tuple[str, ...] = ()
 
 
-def scope_columns(nodes: NodeSet) -> list[Column]:
-    """The base columns of an operator: its role and global nodes, static ones included."""
+def scope_columns(nodes: NodeSet, *, others: bool = True) -> list[Column]:
+    """The base columns of an operator: its role and global nodes, static ones included.
+
+    With ``others``, every ``other`` node (about any other object of a role's type, such as
+    ``at(Q,Location)``) is a column too, name-free: its value is the sorted multiset of the
+    free-variable bindings over all other objects (the cells where other passengers wait),
+    so it means the same for any number of objects and pooling still holds. A ``rank``
+    column per role gives the role object's position in name order among its type, which
+    domains use to break ties ("the lowest-numbered one").
+    """
     cache: dict[int, Mapping[str, str]] = {}
 
     def types_of(state: State) -> Mapping[str, str]:
@@ -82,11 +92,22 @@ def scope_columns(nodes: NodeSet) -> list[Column]:
             cache[key] = state.types()
         return cache[key]
 
-    return [
+    kinds = ("role", "global", "other") if others else ("role", "global")
+    cols = [
         Column(n.name, node_column(n, types_of), static=n.static)
         for n in nodes.now
-        if n.pattern is not None and n.kind in ("role", "global")
+        if n.pattern is not None and n.kind in kinds
     ]
+    if others:
+        for role in nodes.roles:
+
+            def rank(state: State, binding: Mapping[str, str], role: str = role) -> int:
+                types = types_of(state)
+                obj = binding[role]
+                return sum(1 for o, k in types.items() if k == types[obj] and o < obj)
+
+            cols.append(Column(f"rank({role})", rank, static=True))
+    return cols
 
 
 class _Coder:
@@ -123,6 +144,9 @@ class PooledTable:
     _now: dict[str, list[int]] = field(default_factory=dict)
     _next: dict[str, list[int]] = field(default_factory=dict)
     _coders: dict[str, _Coder] = field(default_factory=dict)
+    static_preds: frozenset[str] = frozenset()
+    _others: list[int] = field(default_factory=list)
+    _others_coder: _Coder = field(default_factory=_Coder)
     _world: list[int] = field(default_factory=list)
     _world_coder: _Coder = field(default_factory=_Coder)
 
@@ -147,6 +171,16 @@ class PooledTable:
     def n_in_scope(self) -> int:
         """Rows in which the operator's precondition held (the ones the tests use)."""
         return int(sum(self.in_scope))
+
+    def others(self, only_in_scope: bool = True) -> np.ndarray:
+        """Codes of the part of each row's ground state no scope column shows: every other
+        object of a role's type, as the sorted signatures of its non-static atoms (names
+        replaced, so the code does not depend on which object is which)."""
+        if len(self._others) < self.n:
+            start = len(self._others)
+            for s, b in zip(self.states[start:], self.bindings[start:], strict=True):
+                self._others.append(self._others_coder(out_of_scope(s, b, self.static_preds)))
+        return np.asarray(self._others, dtype=np.int64)[self._mask(only_in_scope)]
 
     def world(self, only_in_scope: bool = True) -> np.ndarray:
         """Codes of the whole ground state of each row (the stochastic noise floor's
@@ -230,6 +264,35 @@ class PooledTable:
     def values(self, name: str) -> list[Hashable]:
         """Decoded values of a column, in code order."""
         return self._coders[name].values()
+
+
+def out_of_scope(
+    state: State, binding: Mapping[str, str], static: frozenset[str]
+) -> tuple[tuple[str, ...], ...]:
+    """Other objects of a role's type, each as its sorted non-static atoms with its own name
+    written ``Q`` and each role object as its role (from the old ``dynabs.rows``), plus its
+    name order relative to the role objects of its type."""
+    types = state.types()
+    role_of = {obj: role for role, obj in binding.items()}
+    role_types = {types[o] for o in binding.values() if o in types}
+    others: dict[str, list[str]] = {
+        name: [] for name, kind in types.items() if kind in role_types and name not in role_of
+    }
+    for atom in state.atoms:
+        if atom.pred in static:
+            continue
+        for name in atom.args:
+            if name in others:
+                shown = ("Q" if a == name else role_of.get(a, a) for a in atom.args)
+                others[name].append(f"{atom.pred}({','.join(shown)})")
+    # Whether the other object's name sorts before each role object: domains break ties by
+    # object order (Taxi lets "the lowest-numbered" passenger in), so two rows that differ
+    # in that order do not have the same state outside the scope.
+    for name, atoms in others.items():
+        for obj, role in role_of.items():
+            if types.get(obj) == types[name]:
+                atoms.append(f"precedes(Q,{role})" if name < obj else f"follows(Q,{role})")
+    return tuple(sorted(tuple(sorted(atoms)) for atoms in others.values()))
 
 
 def outcome_of(terminated: bool, failed: bool) -> str:

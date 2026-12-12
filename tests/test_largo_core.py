@@ -84,9 +84,8 @@ def test_join_nodes_come_from_the_signature_alone() -> None:
 
     p = make_problem("taxi", passengers=2)
     nodes = build_node_sets(p.domain, p.planner.operator_specs)
-    names = sorted(c.name for c in join_columns(nodes["pickup"]))
-    assert names == [
-        "exists Location. at(P,Location) & dest(P,Location)",
-        "exists Location. at(taxi,Location) & at(P,Location)",
-        "exists Location. at(taxi,Location) & dest(P,Location)",
-    ]
+    names = {c.name for c in join_columns(nodes["pickup"])}
+    assert len(names) == 9
+    assert "exists Location. at(taxi,Location) & at(P,Location)" in names
+    # "another passenger on the taxi's cell", generated without being named
+    assert "exists Location. at(taxi,Location) & at(Q,Location)" in names

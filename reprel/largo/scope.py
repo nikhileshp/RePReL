@@ -34,7 +34,8 @@ def join_name(a: Node, b: Node, var: str) -> str:
 
 
 def join_columns(nodes: NodeSet) -> list[Column]:
-    """Every join of two role/global nodes over one shared free-variable type."""
+    """Every join of two scope nodes over one shared free-variable type (at most one of
+    them about other objects, e.g. "another passenger on the taxi's cell")."""
     cache: dict[int, Mapping[str, str]] = {}
 
     def types_of(state: State) -> Mapping[str, str]:
@@ -48,11 +49,11 @@ def join_columns(nodes: NodeSet) -> list[Column]:
     usable = [
         (n, f)
         for n in nodes.now
-        if n.kind in ("role", "global") and (f := _single_free(n)) is not None
+        if n.kind in ("role", "global", "other") and (f := _single_free(n)) is not None
     ]
     out: list[Column] = []
     for (a, (_, ta)), (b, (_, tb)) in combinations(usable, 2):
-        if ta != tb or (a.static and b.static):
+        if ta != tb or (a.static and b.static) or (a.kind == "other" and b.kind == "other"):
             continue
         fa, fb = node_column(a, types_of), node_column(b, types_of)
 
@@ -61,5 +62,7 @@ def join_columns(nodes: NodeSet) -> list[Column]:
             assert isinstance(va, tuple) and isinstance(vb, tuple)
             return bool(set(va) & set(vb))
 
-        out.append(Column(join_name(a, b, a.free_vars[0]), value, derived=True))
+        out.append(
+            Column(join_name(a, b, a.free_vars[0]), value, derived=True, bases=(a.name, b.name))
+        )
     return out
