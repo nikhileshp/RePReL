@@ -116,7 +116,10 @@ def main(argv: list[str] | None = None) -> int:
         + "; ".join(f"{op}: {', '.join(sorted(v))}" for op, v in kept.items())
         + "\n",
         "| condition | seed | final success | final return | steps to 0.9 success |"
-        + "".join(f" success, {n} passengers |" for n in evals),
+        + "".join(
+            f" success, {n} {'boxes' if args.domain == 'boxworld' else 'passengers'} |"
+            for n in evals
+        ),
         "|---|---|---|---|---|" + "---|" * len(evals),
     ]
     for condition in args.conditions.split(","):
@@ -150,7 +153,24 @@ def main(argv: list[str] | None = None) -> int:
             reach = next((p["step"] for p in points if p["success"] >= 0.9), None)
             extra = []
             for n in evals:
-                big = make_problem(args.domain, passengers=int(n))
+                if args.domain == "boxworld":
+                    from reprel.problems import GridSetup, boxworld_problem
+
+                    big = boxworld_problem(GridSetup(box_goal_length=int(n)))
+                    base_reset = big.domain.reset
+
+                    def reset(rng, base_reset=base_reset):  # noqa: ANN001, ANN202
+                        # More boxes on the same grid: redraw a layout that does not fit.
+                        for _ in range(100):
+                            try:
+                                return base_reset(rng)
+                            except RuntimeError:
+                                continue
+                        raise RuntimeError("no layout fits")
+
+                    big.domain.reset = reset  # type: ignore[method-assign]
+                else:
+                    big = make_problem(args.domain, passengers=int(n))
                 ev = RePReLExecutor(
                     big.domain, big.planner, abstraction_for(condition, big, kept, features), pool,
                     big.executor,
