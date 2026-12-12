@@ -1,0 +1,231 @@
+"""Deterministic mode: counterexamples decide, no threshold.
+
+LARGO draft, Method: "A counterexample whose two steps differ in a single predicate p shows
+that p influences the target, provided the domain is deterministic." Score (iv): an edge
+is unsupported when "without the edge, the target is still a function of its other parents
+on D".
+
+Per target T with parents PA(T):
+
+- Counterexamples: pairs of rows in one (PA(T), action) cell with different T. For each,
+  Delta is the set of scope columns whose values differ between the two rows.
+- Add: the column p of a singleton Delta = {p} with support >= ``min_support`` (number of
+  distinct pairs showing it). Tie rule: a Delta made of one derived node and only the
+  columns it is computed from adds the derived node (fewest values). Otherwise, with
+  ``cmi_fallback``, the member of the observed Deltas with the largest 2N CMI passing its
+  bar is added; else the conflict stays a tie.
+- Singleton means the two rows differ in p and nothing else, objects outside the scope
+  included (``PooledTable.others``): a pair that also differs in another passenger is not
+  proof that p matters (Proposition 2 needs the whole state equal but p).
+- Unexplained: two rows equal on every scope column with different T, so only objects
+  outside the scope differ. No column can fix it; it goes to the derived-node (resolve)
+  step.
+- Remove: p in PA(T) when T is a function of (PA(T) \\ p, action) on D.
+- Done: no counterexample left for any target, i.e. H(T | kept, a) = 0 on D.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from reprel.abstraction.nodes import ACTION
+
+from .cmi import CISettings, score_edge
+from .graph import LiftedGraph
+from .stats import conditional_entropy, joint_codes
+from .table import PooledTable
+
+
+@dataclass(frozen=True)
+class DeterministicSettings:
+    """Knobs of the counterexample rule.
+
+    Attributes:
+        min_support: Distinct pairs a singleton Delta needs before its edge is added.
+        pairs_per_cell: Most conflicting pairs inspected in one cell.
+        cmi_fallback: Use 2N CMI to pick among Delta members when no singleton exists.
+        ci: Settings of that fallback test.
+    """
+
+    min_support: int = 2
+    pairs_per_cell: int = 20
+    cmi_fallback: bool = True
+    ci: CISettings = CISettings()
+
+
+@dataclass
+class Counterexamples:
+    """What the counterexamples of one target show."""
+
+    target: str
+    singletons: Counter[str] = field(default_factory=Counter)
+    deltas: Counter[frozenset[str]] = field(default_factory=Counter)
+    unexplained: int = 0
+    mixed_rows: int = 0
+
+
+def _codes(table: PooledTable, names: Sequence[str]) -> np.ndarray:
+    return joint_codes([table.now(n) for n in names], table.n_in_scope)
+
+
+def counterexamples(
+    table: PooledTable, graph: LiftedGraph, target: str, settings: DeterministicSettings
+) -> Counterexamples:
+    """Counterexamples of ``target`` under its current parents, with their Deltas."""
+    out = Counterexamples(target)
+    y = table.target(target)
+    cell = _codes(table, [ACTION, *sorted(graph.pa(target) - {ACTION})])
+    scope = table.column_names()
+    values = np.stack([table.now(c) for c in scope], axis=1) if scope else None
+    others = table.others()
+    # Identical scope values and identical out-of-scope part share a code.
+    full = joint_codes([*(table.now(c) for c in scope), others], len(y))
+    same_scope = _codes(table, scope)
+    order = np.argsort(cell, kind="stable")
+    bounds = np.flatnonzero(np.diff(cell[order])) + 1
+    for rows in np.split(order, bounds):
+        ys = y[rows]
+        if np.unique(ys).size < 2:
+            continue
+        out.mixed_rows += len(rows)
+        # Distinct (full state, outcome) representatives keep pairs distinct.
+        _, first = np.unique(np.stack([full[rows], ys], axis=1), axis=0, return_index=True)
+        reps = rows[np.sort(first)]
+        seen = 0
+        for i in range(len(reps)):
+            if seen >= settings.pairs_per_cell:
+                break
+            for j in range(i + 1, len(reps)):
+                a, b = reps[i], reps[j]
+                if y[a] == y[b]:
+                    continue
+                if others[a] != others[b]:
+                    # Objects outside the scope differ too: no proof about scope columns.
+                    continue
+                seen += 1
+                if values is None or same_scope[a] == same_scope[b]:
+                    # Equal on every scope column: only objects outside the scope differ.
+                    out.unexplained += 1
+                else:
+                    diff = frozenset(np.asarray(scope)[values[a] != values[b]].tolist())
+                    out.deltas[diff] += 1
+                if seen >= settings.pairs_per_cell:
+                    break
+    # Singletons exactly (not from the sampled pairs): for each column p not a parent,
+    # group rows by (every other scope column, action). Rows of one group differ at most
+    # in p; the group holds a counterexample on p when it has two values of p and two of
+    # T (then some pair differs in both). Support = number of such groups.
+    out.singletons = Counter()
+    for p in scope:
+        if p in graph.pa(target):
+            continue
+        # The out-of-scope part is held fixed too: a pair must differ in p alone.
+        z = joint_codes(
+            [table.now(ACTION), *(table.now(c) for c in scope if c != p), others], len(y)
+        )
+        x = table.now(p)
+        size = int(z.max()) + 1
+        t_per = np.bincount(
+            z[np.unique(joint_codes([z, y], len(y)), return_index=True)[1]], minlength=size
+        )
+        x_per = np.bincount(
+            z[np.unique(joint_codes([z, x], len(y)), return_index=True)[1]], minlength=size
+        )
+        groups = int(((t_per > 1) & (x_per > 1)).sum())
+        if groups:
+            out.singletons[p] = groups
+    return out
+
+
+def derived_tie(table: PooledTable, delta: frozenset[str]) -> str | None:
+    """The derived node of a Delta made of it and only its own base columns."""
+    by_name = {c.name: c for c in table.columns}
+    derived = [d for d in delta if by_name[d].derived]
+    if len(derived) != 1:
+        return None
+    d = by_name[derived[0]]
+    rest = delta - {d.name}
+    return d.name if rest and rest <= set(d.bases) else None
+
+
+def is_function(table: PooledTable, target: str, given: Sequence[str]) -> bool:
+    """True when the target is a function of ``given`` and the action on D."""
+    cols = [table.now(n) for n in [ACTION, *given]]
+    return conditional_entropy(table.target(target), cols) <= 1e-12
+
+
+@dataclass
+class StepReport:
+    """What one deterministic step did to one target."""
+
+    target: str
+    added: list[tuple[str, str]] = field(default_factory=list)  # (column, reason)
+    removed: list[str] = field(default_factory=list)
+    ties: list[frozenset[str]] = field(default_factory=list)
+    unexplained: int = 0
+
+
+def remove_unsupported(table: PooledTable, graph: LiftedGraph, target: str) -> list[str]:
+    """Drop every parent without which the target is still a function on D."""
+    removed = []
+    for p in sorted(graph.pa(target) - {ACTION}):
+        rest = sorted(graph.pa(target) - {p, ACTION})
+        if is_function(table, target, rest):
+            graph.remove(p, target)
+            removed.append(p)
+    return removed
+
+
+def add_from_counterexamples(
+    table: PooledTable, graph: LiftedGraph, target: str, settings: DeterministicSettings
+) -> StepReport:
+    """Add parents until no counterexample of the target can be fixed by one column."""
+    report = StepReport(target)
+    while True:
+        cx = counterexamples(table, graph, target, settings)
+        report.unexplained = cx.unexplained
+        pick: tuple[str, str] | None = None
+        supported = [(n, p) for p, n in cx.singletons.items() if n >= settings.min_support]
+        if supported:
+            pick = (max(supported)[1], "singleton")
+        else:
+            for delta, n in cx.deltas.most_common():
+                if n >= settings.min_support and (d := derived_tie(table, delta)):
+                    pick = (d, "derived tie")
+                    break
+        if pick is None and settings.cmi_fallback and cx.deltas:
+            members = sorted(set().union(*cx.deltas) - graph.pa(target))
+            given = [ACTION, *sorted(graph.pa(target) - {ACTION})]
+            best = None
+            for p in members:
+                t = score_edge(table, graph, p, target, given, settings.ci)
+                if t.passes and (best is None or t.statistic - t.threshold > best[0]):
+                    best = (t.statistic - t.threshold, p)
+            if best is not None:
+                pick = (best[1], "cmi fallback")
+        if pick is None:
+            report.ties = [d for d in cx.deltas if len(d) > 1]
+            return report
+        graph.add(pick[0], target)
+        report.added.append(pick)
+
+
+def refine_target(
+    table: PooledTable, graph: LiftedGraph, target: str, settings: DeterministicSettings
+) -> StepReport:
+    """Remove unsupported edges, add from counterexamples, remove again."""
+    removed = remove_unsupported(table, graph, target)
+    report = add_from_counterexamples(table, graph, target, settings)
+    report.removed = removed + remove_unsupported(table, graph, target)
+    return report
+
+
+def no_counterexample_left(table: PooledTable, graph: LiftedGraph) -> bool:
+    """The stopping test: every target is a function of (kept, action) on D."""
+    statics = [c.name for c in table.columns if c.static]
+    kept = sorted(graph.kept(statics))
+    return all(is_function(table, t, kept) for t in graph.targets(statics))
