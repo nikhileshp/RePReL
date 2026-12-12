@@ -80,9 +80,7 @@ def scope_columns(nodes: NodeSet, *, others: bool = True) -> list[Column]:
     With ``others``, every ``other`` node (about any other object of a role's type, such as
     ``at(Q,Location)``) is a column too, name-free: its value is the sorted multiset of the
     free-variable bindings over all other objects (the cells where other passengers wait),
-    so it means the same for any number of objects and pooling still holds. A ``rank``
-    column per role gives the role object's position in name order among its type, which
-    domains use to break ties ("the lowest-numbered one").
+    so it means the same for any number of objects and pooling still holds.
     """
     cache: dict[int, Mapping[str, str]] = {}
 
@@ -100,15 +98,6 @@ def scope_columns(nodes: NodeSet, *, others: bool = True) -> list[Column]:
         for n in nodes.now
         if n.pattern is not None and n.kind in kinds
     ]
-    if others:
-        for role in nodes.roles:
-
-            def rank(state: State, binding: Mapping[str, str], role: str = role) -> int:
-                types = types_of(state)
-                obj = binding[role]
-                return sum(1 for o, k in types.items() if k == types[obj] and o < obj)
-
-            cols.append(Column(f"rank({role})", rank, static=True))
     return cols
 
 
