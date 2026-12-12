@@ -7,22 +7,24 @@ safe, task-specific state abstractions.
 
 Status: under construction. See `plan/` for the design specification and milestone plans.
 
-## Layout
+## Layout (branch `largo-cmi`)
 
 ```
 reprel/
   core/         atoms, immutable relational State, Domain interface + registry
-  domains/      Taxi (multi-passenger, relational) + its HTN model; Office and Box World to follow
+  domains/      Taxi (+ Fickle), Office, Box World, toy Switches/Grabber, and their HTN models
   planning/     OperatorSpec / OperatorInstance, Planner interface, GTPyhop HTN wrapper
-  abstraction/  Abstraction interface + registry: `none` (full state) and `dfoci` (D-FOCI induced)
-  dfoci/        hand-written D-FOCI statements per domain (YAML), e.g. taxi.yaml
-  agents/       tabular Q-learning, random agent, epsilon schedules, per-operator AgentPool
-  execution/    RePReLExecutor (plan -> subtasks -> replan), FlatExecutor baseline,
-                ExplorationCollector, evaluate(), train()
-  logging/      transition logs (Parquet/JSONL, full ground states) and metrics CSV + run metadata
-  seeding.py    seed_everything(seed) -> numpy Generator
-tests/
-plan/           design spec and milestone plans
+  abstraction/  Abstraction interface: none, dfoci, kept nodes; node sets and two-slice DBNs
+  dfoci/        hand-written D-FOCI statements per domain (YAML)
+  agents/       tabular Q-learning, epsilon schedules, per-operator AgentPool
+  execution/    RePReLExecutor, FlatExecutor, option baselines, train()
+  logging/      transition logs, metrics CSV, run log
+  problems.py   each domain set up for learning (simulator, planner, learner values)
+  llm_start/    starting DBNs from an LLM or from PDDL (prompts in Generate/prompts)
+  largo/        relational CMI refinement (new; see PLAN.md)
+  legacy/       the old refinement, frozen, for the equivalence check only
+Generate/       LLM prompts and hand DBNs
+results/dynabs/exp1/   generated LLM starting DBNs and their transcripts (replayable)
 ```
 
 ## Setup

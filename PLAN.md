@@ -22,8 +22,10 @@ reprel/seeding.py, reprel/config.py
 
 ## What goes (on this branch only)
 
-- `reprel/dynabs/` (28 files), `reprel/data_driven/` (20), `reprel/verification/` (15),
-  `abstraction/{nodes,dbn,node_abstraction}.py`, the domain `*_adapter.py` files.
+- The old refinement is NOT deleted: `dynabs/`, `data_driven/`, `verification/` and the
+  domain adapters are frozen under `reprel/legacy/` (imports rewritten, nothing else), used
+  only by the equivalence check: the new loop with thr -> 0 on deterministic data must give
+  the same graphs (Nick, Dec 12).
 - `scripts/` (89 one-off experiment scripts), `NEXT_STEPS.md`, `plan/`, `docs/`, and
   `results/` (854 MB; still on the old branches), except what LLM initialization needs (below).
 
@@ -72,6 +74,12 @@ final graphs) plus `reprel/configs/largo_*.yaml`. Plotting kept in `reprel/scrip
 - `test_loop.py`: deterministic Taxi, every start reaches the same graph; with thr -> 0 the
   result equals current LARGO's (the deterministic corollary).
 - `test_smoke.py`: domains, planner and executor still run.
+
+## Domains
+
+`reprel/problems.py` sets up every domain (Taxi, Fickle Taxi, Office, Box World, Switches,
+Grabber). CraftWorld will be ported from `nikhileshp/RePReL-domains` (`craftworld/`, gym) as a
+relational domain, with a rule that needs an existential aggregate.
 
 ## Order of work
 
