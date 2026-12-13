@@ -1,15 +1,16 @@
 #!/bin/bash
-# Second set (friend's server): DQN WITH continuous row/column inputs (--dqn-coords, same for
-# every abstraction), 5 abstractions (TRIM fixed-size, D-FOCI, plain lifted, grounded, none).
+# Third set: as dqn3_runs.sh, but one input per token (--dqn-vocab: no hash
+# collisions) and continuous row/column inputs (--dqn-coords), same for every abstraction.
+# 5 abstractions (TRIM fixed-size, D-FOCI, plain lifted, grounded, none).
 #   Part A: Box World 2 boxes and Taxi 3 passengers, 500k, zero-shot eval on 3 boxes / 4 passengers.
 #   Part B: Box World transfer: 500k on 2 boxes then 300k on 3 ("warm") vs 300k on 3 ("scratch").
-# Jobs run seed by seed. Defaults: SEEDS="0 1 2 3 4", JOBS=24, DIM=2048 (input width: at 512 the 150
-# static wall tokens of D-FOCI/none in Taxi fill ~90 bins and erase 2-3 of the 6 informative ones).
-# Output results/largo/dqn3.
-# Usage (repo root, Linux server): nohup bash scripts_remote/friend_runs2.sh > logs/friend2.log 2>&1 &
+# Jobs run seed by seed. Defaults: SEEDS="0 1 2 3 4", JOBS=24, DIM=2048. --dqn-vocab gives every token its own input
+# (at 512 hashed bins the 150 static wall tokens of D-FOCI/none in Taxi erased 2-3 of 6 informative ones).
+# Output results/largo/dqn4.
+# Usage (repo root, Linux server): nohup bash scripts_remote/dqn4_runs.sh > logs/dqn_driver3.log 2>&1 &
 export TMPDIR=${TMPDIR_RUNS:-$HOME/tmp}; mkdir -p $TMPDIR  # / and /tmp are nearly full
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
-O=${OUT:-results/largo/dqn3}; B=results/largo/baselines; E=$TMPDIR/empty_kept.json
+O=${OUT:-results/largo/dqn4}; B=results/largo/baselines; E=$TMPDIR/empty_kept.json
 FB=results/largo/dqn_features/boxworld.json; FT=results/largo/substitute/taxi/state.json
 STEPS=${STEPS:-500000}; TSTEPS=${TSTEPS:-300000}
 mkdir -p logs $O; echo '{}' > $E
@@ -30,5 +31,5 @@ list() {
   done
 }
 list | xargs -P ${JOBS:-24} -L1 sh -c \
-  'uv run python -m reprel.scripts.largo_learn --learner dqn --dqn-coords --dqn-dim ${DIM:-2048} "$@" --out '$O'/$0 > logs/dqn3_$0.log 2>&1'
-echo done > logs/dqn3_driver.log
+  'uv run python -m reprel.scripts.largo_learn --learner dqn --dqn-coords --dqn-vocab --dqn-dim ${DIM:-2048} "$@" --out '$O'/$0 > logs/dqn4_$0.log 2>&1'
+echo done > logs/dqn4_driver.log
