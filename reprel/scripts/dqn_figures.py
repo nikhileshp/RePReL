@@ -16,7 +16,7 @@ from reprel.scripts.paper_figures import (  # noqa: E402
 )
 
 NAMES = [("trim", "TRIM (ours)", GREEN), ("dfoci", "D-FOCI (expert)", RED),
-         ("plain", "Plain lifted TRIM", BLUE), ("ground", "Grounded TRIM", YELLOW),
+         ("plain", "TRIM without derived nodes", BLUE), ("ground", "Grounded TRIM", YELLOW),
          ("none", "No abstraction", PURPLE)]
 
 

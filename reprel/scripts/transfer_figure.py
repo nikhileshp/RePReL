@@ -10,7 +10,7 @@ def get(mode,name,key):
         for r in json.load(open(f)):
             if r.get(key): out.append(r[key])
     return out
-names=[('trim','TRIM (ours)',GREEN),('dfoci','D-FOCI (expert)',RED),('plain','Plain lifted TRIM',BLUE),('ground','Grounded TRIM',YELLOW),('none','No abstraction',PURPLE)]
+names=[('trim','TRIM (ours)',GREEN),('dfoci','D-FOCI (expert)',RED),('plain','TRIM without derived nodes',BLUE),('ground','Grounded TRIM',YELLOW),('none','No abstraction',PURPLE)]
 rows=["| abstraction | trained on 2 | jumpstart on 3 (step 0) | warm: final on 3 | warm: mean over 300k | scratch: final on 3 | scratch: mean over 300k |","|---|---|---|---|---|---|---|"]
 f=lambda v: f"{np.mean(v):.2f} ± {np.std(v):.2f}" if len(v) else "--"
 lw,ls=[],[]
