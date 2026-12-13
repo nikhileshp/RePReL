@@ -1,0 +1,204 @@
+"""DQN on abstract keys, in plain numpy (no torch dependency).
+
+The key an abstraction returns (a tuple of column values, or a frozenset of atoms) is turned
+into a fixed-width vector by hashing tokens into ``dim`` bins. Every atom or column value gives
+one token for its full value; a location ``l_x_y`` also gives tokens for its row and column, so
+the network can share what it learns across cells. The same encoder is used for every
+abstraction, so conditions differ only in what the key contains.
+
+Network: MLP ``dim -> hidden -> hidden -> n_actions`` with ReLU, Huber loss, Adam,
+experience replay and a target network synced every ``target_every`` updates.
+"""
+
+from __future__ import annotations
+
+import re
+import zlib
+from collections.abc import Hashable, Iterable
+from typing import Any
+
+import numpy as np
+
+from reprel.agents.q_learning import Agent
+
+_LOC = re.compile(r"^l_(\d+)_(\d+)$")
+
+
+def _tokens(key: Hashable) -> Iterable[str]:
+    if isinstance(key, frozenset):  # atoms (D-FOCI, none)
+        for atom in key:
+            pred, args = getattr(atom, "pred", None), getattr(atom, "args", None)
+            if pred is None:
+                yield f"v|{atom}"
+                continue
+            yield f"{pred}|{args}"
+            for i, arg in enumerate(args):
+                m = _LOC.match(str(arg))
+                if m:
+                    rest = args[:i] + args[i + 1:]
+                    yield f"{pred}|{rest}|{i}|x{m.group(1)}"
+                    yield f"{pred}|{rest}|{i}|y{m.group(2)}"
+        return
+    if isinstance(key, tuple):  # column values (TRIM fixed-size state)
+        for c, col in enumerate(key):
+            values = col if isinstance(col, tuple) else (col,)
+            if not values:
+                yield f"{c}|empty"
+            for v in values:
+                yield f"{c}|{v}"
+                parts = v if isinstance(v, tuple) else (v,)
+                for j, part in enumerate(parts):
+                    m = _LOC.match(str(part))
+                    if m:
+                        rest = parts[:j] + parts[j + 1:]
+                        yield f"{c}|{rest}|{j}|x{m.group(1)}"
+                        yield f"{c}|{rest}|{j}|y{m.group(2)}"
+        return
+    yield f"v|{key}"
+
+
+def encode(key: Hashable, dim: int) -> np.ndarray:
+    x = np.zeros(dim, dtype=np.float32)
+    for tok in _tokens(key):
+        x[zlib.crc32(tok.encode()) % dim] = 1.0
+    return x
+
+
+class _MLP:
+    def __init__(self, sizes: list[int], rng: np.random.Generator) -> None:
+        self.W = [
+            (rng.standard_normal((a, b)) * np.sqrt(2.0 / a)).astype(np.float32)
+            for a, b in zip(sizes[:-1], sizes[1:], strict=True)
+        ]
+        self.b = [np.zeros(b, dtype=np.float32) for b in sizes[1:]]
+
+    def params(self) -> list[np.ndarray]:
+        return self.W + self.b
+
+    def copy_from(self, other: _MLP) -> None:
+        self.W = [w.copy() for w in other.W]
+        self.b = [b.copy() for b in other.b]
+
+    def forward(self, x: np.ndarray) -> tuple[np.ndarray, list[np.ndarray]]:
+        acts = [x]
+        h = x
+        for i, (w, b) in enumerate(zip(self.W, self.b, strict=True)):
+            h = h @ w + b
+            if i < len(self.W) - 1:
+                h = np.maximum(h, 0.0)
+            acts.append(h)
+        return h, acts
+
+    def backward(self, acts: list[np.ndarray], grad_out: np.ndarray) -> list[np.ndarray]:
+        gW: list[np.ndarray] = [np.empty(0)] * len(self.W)
+        gb: list[np.ndarray] = [np.empty(0)] * len(self.b)
+        g = grad_out
+        for i in reversed(range(len(self.W))):
+            gW[i] = acts[i].T @ g
+            gb[i] = g.sum(0)
+            if i > 0:
+                g = (g @ self.W[i].T) * (acts[i] > 0)
+        return gW + gb
+
+
+class DQNAgent(Agent):
+    def __init__(
+        self,
+        n_actions: int,
+        gamma: float = 0.99,
+        *,
+        dim: int = 512,
+        hidden: int = 64,
+        lr: float = 5e-4,
+        batch: int = 64,
+        buffer: int = 50_000,
+        warmup: int = 1_000,
+        target_every: int = 1_000,
+        seed: int = 0,
+    ) -> None:
+        self.n_actions, self.gamma, self.dim = n_actions, gamma, dim
+        self.lr, self.batch, self.warmup, self.target_every = lr, batch, warmup, target_every
+        self.rng = np.random.default_rng(seed)
+        self.net = _MLP([dim, hidden, hidden, n_actions], self.rng)
+        self.target = _MLP([dim, hidden, hidden, n_actions], self.rng)
+        self.target.copy_from(self.net)
+        self.m = [np.zeros_like(p) for p in self.net.params()]
+        self.v = [np.zeros_like(p) for p in self.net.params()]
+        self.t = 0
+        self.cap = buffer
+        self.S = np.zeros((buffer, dim), dtype=np.float32)
+        self.S2 = np.zeros((buffer, dim), dtype=np.float32)
+        self.A = np.zeros(buffer, dtype=np.int64)
+        self.R = np.zeros(buffer, dtype=np.float32)
+        self.D = np.zeros(buffer, dtype=np.float32)
+        self.n, self.i = 0, 0
+        self.updates = 0
+        self._cache: dict[Hashable, np.ndarray] = {}
+
+    def _x(self, key: Hashable) -> np.ndarray:
+        x = self._cache.get(key)
+        if x is None:
+            x = encode(key, self.dim)
+            if len(self._cache) < 200_000:
+                self._cache[key] = x
+        return x
+
+    def q_values(self, key: Hashable) -> np.ndarray:
+        return self.net.forward(self._x(key)[None])[0][0]
+
+    def act(self, key: Hashable, rng: np.random.Generator, epsilon: float) -> int:
+        if epsilon > 0.0 and rng.random() < epsilon:
+            return int(rng.integers(self.n_actions))
+        q = self.q_values(key)
+        best = np.flatnonzero(q == q.max())
+        return int(best[0]) if len(best) == 1 else int(rng.choice(best))
+
+    def update(
+        self, key: Hashable, action: int, reward: float, next_key: Hashable, *, terminal: bool
+    ) -> None:
+        j = self.i
+        self.S[j], self.S2[j] = self._x(key), self._x(next_key)
+        self.A[j], self.R[j], self.D[j] = action, reward, float(terminal)
+        self.i = (self.i + 1) % self.cap
+        self.n = min(self.n + 1, self.cap)
+        if self.n >= self.warmup:
+            self._learn()
+
+    def _learn(self) -> None:
+        idx = self.rng.integers(self.n, size=self.batch)
+        s, a, r, s2, d = self.S[idx], self.A[idx], self.R[idx], self.S2[idx], self.D[idx]
+        # Double DQN target: online net picks, target net evaluates.
+        a2 = self.net.forward(s2)[0].argmax(1)
+        q2 = self.target.forward(s2)[0][np.arange(self.batch), a2]
+        y = r + self.gamma * (1.0 - d) * q2
+        q, acts = self.net.forward(s)
+        err = q[np.arange(self.batch), a] - y
+        g = np.zeros_like(q)
+        g[np.arange(self.batch), a] = np.clip(err, -1.0, 1.0) / self.batch  # Huber
+        grads = self.net.backward(acts, g)
+        self.t += 1
+        b1, b2, eps = 0.9, 0.999, 1e-8
+        for p, gr, m, v in zip(self.net.params(), grads, self.m, self.v, strict=True):
+            m *= b1
+            m += (1 - b1) * gr
+            v *= b2
+            v += (1 - b2) * gr * gr
+            p -= self.lr * (m / (1 - b1**self.t)) / (np.sqrt(v / (1 - b2**self.t)) + eps)
+        self.updates += 1
+        if self.updates % self.target_every == 0:
+            self.target.copy_from(self.net)
+
+    def value(self, key: Hashable) -> float:
+        return float(self.q_values(key).max())
+
+    @property
+    def n_keys(self) -> int:
+        return len(self._cache)
+
+    def state_dict(self) -> dict[str, Any]:
+        return {"n_actions": self.n_actions, "W": self.net.W, "b": self.net.b}
+
+    def load_state_dict(self, state: dict[str, Any]) -> None:
+        self.net.W = [w.copy() for w in state["W"]]
+        self.net.b = [b.copy() for b in state["b"]]
+        self.target.copy_from(self.net)

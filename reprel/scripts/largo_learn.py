@@ -129,6 +129,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="after training, keep training on this many passengers/boxes")
     parser.add_argument("--target-steps", type=int, default=0)
     parser.add_argument("--variant", default="", help="train in this variant (make_problem)")
+    parser.add_argument("--learner", default="tabular", choices=("tabular", "dqn"))
+    parser.add_argument("--dqn-hidden", type=int, default=64)
+    parser.add_argument("--dqn-lr", type=float, default=5e-4)
+    parser.add_argument("--dqn-dim", type=int, default=512, help="hashed input width")
     parser.add_argument("--out", default="results/largo/learn")
     args = parser.parse_args(argv)
     kept = pick_kept(args.kept, args.pick, args.use)
@@ -158,9 +162,19 @@ def main(argv: list[str] | None = None) -> int:
                 args.domain, args.boxes if args.domain == "boxworld" else args.passengers,
                 args.variant,
             )
-            pool = AgentPool(
-                lambda p=problem: QLearningAgent(p.domain.n_actions, p.alpha, p.gamma)
-            )
+            if args.learner == "dqn":
+                from reprel.agents.dqn import DQNAgent
+
+                pool = AgentPool(
+                    lambda p=problem, s=seed: DQNAgent(
+                        p.domain.n_actions, p.gamma, dim=args.dqn_dim,
+                        hidden=args.dqn_hidden, lr=args.dqn_lr, seed=s,
+                    )
+                )
+            else:
+                pool = AgentPool(
+                    lambda p=problem: QLearningAgent(p.domain.n_actions, p.alpha, p.gamma)
+                )
             runner = RePReLExecutor(
                 problem.domain,
                 problem.planner,
