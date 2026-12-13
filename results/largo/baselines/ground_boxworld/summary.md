@@ -1,0 +1,54 @@
+# Grounded TRIM on boxworld, 15000 rows per ground operator
+
+| ground operator | seed | start | kept | abstract states | no cex left | rows | s |
+|---|---|---|---|---|---|---|---|
+| pick_key(gem) | 0 | empty | at(agent,X1), at(gem,X1) | 922 | yes | 15000 | 51 |
+| pick_key(gem) | 0 | pddl | at(agent,X1), at(gem,X1) | 922 | yes | 15000 | 67 |
+| pick_key(key_green) | 0 | empty | at(agent,X1), at(key_green,X1) | 952 | no | 15000 | 59 |
+| pick_key(key_green) | 0 | pddl | at(agent,X1), at(key_green,X1) | 952 | no | 15000 | 53 |
+| pick_key(key_red) | 0 | empty | at(agent,X1), at(key_red,X1) | 1041 | no | 15000 | 60 |
+| pick_key(key_red) | 0 | pddl | at(agent,X1), at(key_red,X1) | 1041 | no | 15000 | 63 |
+| unlock(lock_green) | 0 | empty | at(agent,X1), at(lock_green,X1) | 973 | yes | 15000 | 61 |
+| unlock(lock_green) | 0 | pddl | at(agent,X1), at(lock_green,X1) | 973 | yes | 15000 | 55 |
+| unlock(lock_red) | 0 | empty | at(agent,X1), at(lock_red,X1) | 964 | no | 15000 | 65 |
+| unlock(lock_red) | 0 | pddl | at(agent,X1), at(lock_red,X1) | 964 | no | 15000 | 65 |
+| pick_key(gem) | 1 | empty | at(agent,X1), at(gem,X1) | 977 | yes | 15000 | 54 |
+| pick_key(gem) | 1 | pddl | at(agent,X1), at(gem,X1) | 977 | yes | 15000 | 55 |
+| pick_key(key_green) | 1 | empty | at(agent,X1), at(key_green,X1) | 958 | no | 15000 | 55 |
+| pick_key(key_green) | 1 | pddl | at(agent,X1), at(key_green,X1) | 958 | no | 15000 | 53 |
+| pick_key(key_red) | 1 | empty | at(agent,X1), at(key_red,X1) | 1081 | no | 15000 | 54 |
+| pick_key(key_red) | 1 | pddl | at(agent,X1), at(key_red,X1) | 1081 | no | 15000 | 54 |
+| unlock(lock_green) | 1 | empty | at(agent,X1), at(lock_green,X1) | 979 | yes | 15000 | 54 |
+| unlock(lock_green) | 1 | pddl | at(agent,X1), at(lock_green,X1) | 979 | yes | 15000 | 52 |
+| unlock(lock_red) | 1 | empty | at(agent,X1), at(lock_red,X1) | 972 | no | 15000 | 58 |
+| unlock(lock_red) | 1 | pddl | at(agent,X1), at(lock_red,X1) | 972 | no | 15000 | 52 |
+| pick_key(gem) | 2 | empty | at(agent,X1), at(gem,X1) | 1000 | yes | 15000 | 43 |
+| pick_key(gem) | 2 | pddl | at(agent,X1), at(gem,X1) | 1000 | yes | 15000 | 50 |
+| pick_key(key_green) | 2 | empty | at(agent,X1), at(key_green,X1) | 947 | no | 15000 | 41 |
+| pick_key(key_green) | 2 | pddl | at(agent,X1), at(key_green,X1) | 947 | no | 15000 | 43 |
+| pick_key(key_red) | 2 | empty | at(agent,X1), at(key_red,X1) | 1019 | no | 15000 | 48 |
+| pick_key(key_red) | 2 | pddl | at(agent,X1), at(key_red,X1) | 1019 | no | 15000 | 35 |
+| unlock(lock_green) | 2 | empty | at(agent,X1), at(lock_green,X1) | 951 | yes | 15000 | 44 |
+| unlock(lock_green) | 2 | pddl | at(agent,X1), at(lock_green,X1) | 951 | yes | 15000 | 44 |
+| unlock(lock_red) | 2 | empty | at(agent,X1), at(lock_red,X1) | 967 | no | 15000 | 34 |
+| unlock(lock_red) | 2 | pddl | at(agent,X1), at(lock_red,X1) | 967 | no | 15000 | 51 |
+| pick_key(gem) | 3 | empty | at(agent,X1), at(gem,X1) | 1003 | yes | 15000 | 38 |
+| pick_key(gem) | 3 | pddl | at(agent,X1), at(gem,X1) | 1003 | yes | 15000 | 40 |
+| pick_key(key_green) | 3 | empty | at(agent,X1), at(key_green,X1) | 993 | no | 15000 | 36 |
+| pick_key(key_green) | 3 | pddl | at(agent,X1), at(key_green,X1) | 993 | no | 15000 | 35 |
+| pick_key(key_red) | 3 | empty | at(agent,X1), at(key_red,X1) | 1103 | no | 15000 | 42 |
+| pick_key(key_red) | 3 | pddl | at(agent,X1), at(key_red,X1) | 1103 | no | 15000 | 40 |
+| unlock(lock_green) | 3 | empty | at(agent,X1), at(lock_green,X1) | 935 | yes | 15000 | 47 |
+| unlock(lock_green) | 3 | pddl | at(agent,X1), at(lock_green,X1) | 935 | yes | 15000 | 50 |
+| unlock(lock_red) | 3 | empty | at(agent,X1), at(lock_red,X1) | 912 | no | 15000 | 51 |
+| unlock(lock_red) | 3 | pddl | at(agent,X1), at(lock_red,X1) | 912 | no | 15000 | 38 |
+| pick_key(gem) | 4 | empty | at(agent,X1), at(gem,X1) | 970 | yes | 15000 | 39 |
+| pick_key(gem) | 4 | pddl | at(agent,X1), at(gem,X1) | 970 | yes | 15000 | 42 |
+| pick_key(key_green) | 4 | empty | at(agent,X1), at(key_green,X1) | 936 | no | 15000 | 40 |
+| pick_key(key_green) | 4 | pddl | at(agent,X1), at(key_green,X1) | 936 | no | 15000 | 44 |
+| pick_key(key_red) | 4 | empty | at(agent,X1), at(key_red,X1) | 1062 | no | 15000 | 40 |
+| pick_key(key_red) | 4 | pddl | at(agent,X1), at(key_red,X1) | 1062 | no | 15000 | 45 |
+| unlock(lock_green) | 4 | empty | at(agent,X1), at(lock_green,X1) | 991 | yes | 15000 | 44 |
+| unlock(lock_green) | 4 | pddl | at(agent,X1), at(lock_green,X1) | 991 | yes | 15000 | 43 |
+| unlock(lock_red) | 4 | empty | at(agent,X1), at(lock_red,X1) | 961 | no | 15000 | 38 |
+| unlock(lock_red) | 4 | pddl | at(agent,X1), at(lock_red,X1) | 961 | no | 15000 | 47 |
