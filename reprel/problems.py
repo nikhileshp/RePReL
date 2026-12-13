@@ -17,7 +17,7 @@ from reprel.core.domain import Domain
 from reprel.execution.executor import ExecutorConfig
 from reprel.planning.planner import Planner
 
-DOMAINS = ("taxi", "office", "boxworld", "switches", "grabber")
+DOMAINS = ("taxi", "office", "boxworld", "craftworld", "switches", "grabber")
 DBN_DIR = Path("reprel/llm_start/generate/dbn")
 PROMPT_DIR = Path("reprel/llm_start/generate/prompts/exp1")
 
@@ -143,6 +143,20 @@ def boxworld_problem(s: GridSetup | None = None) -> Problem:
     )
 
 
+def craftworld_problem(variant: str = "") -> Problem:
+    """CraftWorld (8 x 8). Default: build a house among 13-19 objects; ``one_each``: one
+    object of each kind (the original few_obj); ``make_bread``: make bread among 13-19."""
+    from reprel.domains.craftworld import CraftWorldDomain
+    from reprel.domains.craftworld_planning import make_craftworld_planner
+
+    task = "make_bread" if variant == "make_bread" else "build_house"
+    extra = {"min_extra": 0, "max_extra": 0} if variant == "one_each" else {}
+    return Problem(
+        "craftworld", CraftWorldDomain(task=task, **extra),
+        make_craftworld_planner(terminal_reward=TERMINAL_REWARD, task=task), _intrinsic(),
+    )  # fmt: skip
+
+
 def toy_problem(name: str) -> Problem:
     """Switches or Grabber, with step cost -1 and constant exploration 0.3."""
     from reprel.domains.toy import Grabber, GrabberPlanner, Switches, SwitchesPlanner
@@ -161,7 +175,10 @@ def toy_problem(name: str) -> Problem:
     )
 
 
-VARIANTS = {"office": ("random_office",), "boxworld": ("random_side",)}
+VARIANTS = {
+    "office": ("random_office",), "boxworld": ("random_side",),
+    "craftworld": ("one_each", "make_bread"),
+}  # fmt: skip
 
 
 def make_problem(
@@ -183,6 +200,8 @@ def make_problem(
         return office_problem(GridSetup(office_random_office=variant == "random_office"))
     if domain == "boxworld":
         return boxworld_problem(GridSetup(box_random_side=variant == "random_side"))
+    if domain == "craftworld":
+        return craftworld_problem(variant)
     if domain in ("switches", "grabber"):
         return toy_problem(domain)
     raise ValueError(f"unknown domain {domain!r}; known: {DOMAINS}")

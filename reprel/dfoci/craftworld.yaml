@@ -1,0 +1,48 @@
+# D-FOCI statements for CraftWorld from Hybrid Deep RePReL (Kokel et al., FUSION 2022), Eq. 3,
+# translated to this repo's predicates: Img:agent_at(X) -> at(agent,X); wood -> sticks;
+# holdable(Y) is a type test and is dropped. Source statements:
+#   {action, agent_at(X), holdable(Y), holding(Y)} -> agent_at(X)
+#   {holdable(Y), holding(Y), at(Y,L)} -> holding(Y)
+#   {at(rock,L1), at(tree,L2)} -> agent_at(X)
+#   {at(tree,L), agent_at(L), holding(hammer)} -> at(tree,L), at(wood,L)   [axe in the env]
+#   {at(wheat,L), agent_at(L), holding(axe)} -> at(wheat,L), at(bread,L)
+#   {at(wood,L), agent_at(L), holding(hammer)} -> at(wood,L), at(house,L)
+#   {at(rock,L), agent_at(L), holding(hammer)} -> at(rock,L)
+#   pick(P): holding(P) -> R
+#   go_to(P): {at(P,L), agent_at(L)} -> R
+domain: craftworld
+source: hand
+types:
+  D: dir
+  R: rock
+  T: tree
+
+statements:
+  - influences:
+      - move(D)
+      - at(agent,L2)
+      - holding(Y)
+      - at(R,L3)
+      - at(T,L4)
+    target: at(agent,L1)
+
+  # holdable(Y) restricts Y to the tools; here Y is the operator's own P (pick(P)).
+  - operator: pick(P)
+    influences:
+      - holding(P)
+      - at(P,L)
+    target: holding(P)
+
+operators:
+  pick(P):
+    reward_parents:
+      - holding(P)
+    termination_parents:
+      - holding(P)
+  go_to(P):
+    reward_parents:
+      - at(P,L)
+      - at(agent,L)
+    termination_parents:
+      - at(P,L)
+      - at(agent,L)
