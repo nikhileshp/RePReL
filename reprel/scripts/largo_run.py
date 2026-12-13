@@ -123,6 +123,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seeds", default="0")
     parser.add_argument("--starts", default="empty,pddl")
     parser.add_argument("--variant", default="", help="refine on this variant (make_problem)")
+    parser.add_argument("--cap", action="store_true",
+                        help="cut every table at --rows in-scope rows (operators reached often)")
     parser.add_argument("--out", default="results/largo/run")
     args = parser.parse_args(argv)
     problem = make_problem(args.domain, passengers=args.passengers, variant=args.variant)
@@ -138,6 +140,10 @@ def main(argv: list[str] | None = None) -> int:
     record: list[dict] = []
     for seed in map(int, args.seeds.split(",")):
         tables = collect(problem, args.rows, seed)
+        if args.cap:
+            from reprel.scripts.largo_rows import head
+
+            tables = {op: head(t, args.rows) for op, t in tables.items()}
         for op, table in tables.items():
             statics = [c.name for c in table.columns if c.static]
             derived = table.derived()
