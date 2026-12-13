@@ -309,8 +309,12 @@ class RowHook:
         node_sets: Mapping[str, NodeSet],
         semantics: SubtaskSemantics,
         columns: Callable[[NodeSet], list[Column]] | None = None,
+        cap: int | None = None,
     ) -> None:
         self.domain = domain
+        # Stop recording an operator once it has ``cap`` in-scope rows (bounds memory when
+        # one operator is reached far more often than another).
+        self.cap = cap
         self.specs = {s.name: s for s in specs}
         self.semantics = semantics
         make = columns or scope_columns
@@ -324,7 +328,7 @@ class RowHook:
     def log(self, record: Any) -> None:
         """Take one ``TransitionRecord``."""
         table = self.tables.get(record.operator)
-        if table is None:
+        if table is None or (self.cap is not None and table.n_in_scope >= self.cap):
             return
         op: OperatorInstance = self.specs[record.operator].instantiate(record.args)
         sig = self.domain.predicates

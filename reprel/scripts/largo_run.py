@@ -53,6 +53,7 @@ def collect(
     max_episodes: int = 50_000,
     op_steps: int = 50,
     kept: dict[str, frozenset[str]] | None = None,
+    cap: bool = False,
 ) -> dict[str, PooledTable]:
     """Pooled tables of every operator from planner episodes.
 
@@ -68,6 +69,7 @@ def collect(
         nodes,
         problem.executor.semantics,
         columns=lambda ns: scope_columns(ns) + join_columns(ns),
+        cap=rows if cap else None,
     )
     n = problem.domain.n_actions
     if kept is None:
@@ -139,11 +141,7 @@ def main(argv: list[str] | None = None) -> int:
     ]
     record: list[dict] = []
     for seed in map(int, args.seeds.split(",")):
-        tables = collect(problem, args.rows, seed)
-        if args.cap:
-            from reprel.scripts.largo_rows import head
-
-            tables = {op: head(t, args.rows) for op, t in tables.items()}
+        tables = collect(problem, args.rows, seed, cap=args.cap)
         for op, table in tables.items():
             statics = [c.name for c in table.columns if c.static]
             derived = table.derived()
