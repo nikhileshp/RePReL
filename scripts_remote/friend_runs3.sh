@@ -1,6 +1,7 @@
 #!/bin/bash
-# Third set for the friend's Mac: as friend_runs3.sh, but one input per token (--dqn-vocab: no hash
-# collisions) and continuous row/column inputs (--dqn-coords), same for every abstraction, 5 abstractions (TRIM fixed-size, D-FOCI, plain lifted, grounded, none).
+# Third set for the friend's Mac: as friend_runs2.sh, but one input per token (--dqn-vocab: no hash
+# collisions) and continuous row/column inputs (--dqn-coords), same for every abstraction.
+# 5 abstractions (TRIM fixed-size, D-FOCI, plain lifted, grounded, none).
 #   Part A: Box World 2 boxes and Taxi 3 passengers, 500k, zero-shot eval on 3 boxes / 4 passengers.
 #   Part B: Box World transfer: 500k on 2 boxes then 300k on 3 ("warm") vs 300k on 3 ("scratch").
 # Jobs run seed by seed. Defaults: SEEDS="0 1 2", JOBS=4, DIM=2048. --dqn-vocab gives every token its own input
