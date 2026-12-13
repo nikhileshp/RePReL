@@ -29,7 +29,7 @@ from pathlib import Path
 import numpy as np
 
 from reprel.abstraction.node_abstraction import NodeAbstraction
-from reprel.abstraction.nodes import ACTION, build_node_sets
+from reprel.abstraction.nodes import ACTION, REWARD, TERMINATED, build_node_sets
 from reprel.abstraction.none import NoAbstraction
 from reprel.agents.agent_pool import AgentPool
 from reprel.agents.q_learning import CountAgent, RandomAgent
@@ -106,6 +106,12 @@ def start_graph(problem: Problem, operator: str, kind: str, table: PooledTable) 
     ]
     if kind == "empty":
         return LiftedGraph.from_edges([], default_prior=0.5, roles=roles, definition=definition)
+    if kind == "dfoci":
+        edges = dfoci_edges(problem, operator, table, roles)
+        return LiftedGraph.from_edges(
+            edges, priors={e: PDDL_PRIOR for e in edges}, default_prior=0.5, roles=roles,
+            definition=definition,
+        )
     dbn = pddl_starts(problem.domain, problem.planner)[operator].dbn
     names, targets = set(table.column_names()), set(table.target_names())
     edges = [(a, b) for a, b in dbn.edges() if a in names and b in targets and a != ACTION]
@@ -113,6 +119,64 @@ def start_graph(problem: Problem, operator: str, kind: str, table: PooledTable) 
         edges, priors={e: PDDL_PRIOR for e in edges}, default_prior=0.5, roles=roles,
         definition=definition,
     )
+
+
+def _match(pattern: str, column: str, roles: set[str]) -> bool:
+    """Whether a D-FOCI atom pattern names a table column: same predicate and arity; a role
+    variable must be that role, another variable any non-role variable, a constant itself."""
+    if "(" not in column or column.startswith("exists"):
+        return False
+    pp, pr = pattern.split("(", 1)
+    cp, cr = column.split("(", 1)
+    if pp != cp:
+        return False
+    pa = [a.strip() for a in pr.rstrip(")").split(",")]
+    ca = [a.strip() for a in cr.rstrip(")").split(",")]
+    if len(pa) != len(ca):
+        return False
+    for x, c in zip(pa, ca, strict=True):
+        if x in roles:
+            if c != x:
+                return False
+        elif x[:1].isupper():
+            if not c[:1].isupper() or c in roles:
+                return False
+        elif x != c:
+            return False
+    return True
+
+
+def dfoci_edges(
+    problem: Problem, operator: str, table: PooledTable, roles: list[str]
+) -> list[tuple[str, str]]:
+    """The expert's D-FOCI statements for ``operator`` as edges between table columns."""
+    from reprel.abstraction.dfoci import load_dfoci
+
+    spec = load_dfoci(problem.name)
+    names, targets = table.column_names(), set(table.target_names())
+    rs = set(roles)
+
+    def cols(lits) -> list[str]:  # noqa: ANN001
+        out = []
+        for lit in lits:
+            pat = str(getattr(lit, "atom", lit)).removeprefix("not ").strip()
+            out += [c for c in names if _match(pat, c, rs)]
+        return out
+
+    edges: set[tuple[str, str]] = set()
+    for st in spec.statements:
+        if st.operator not in (None, operator):
+            continue
+        for t in cols([st.target]):
+            if t in targets:
+                edges |= {(p, t) for p in cols(st.influences)}
+    ops = {k.split("(")[0]: v for k, v in spec.operators.items()}
+    op = ops.get(operator)
+    edges |= {(p, "reward") for p in cols(spec.reward_parents)}
+    if op is not None:
+        edges |= {(p, "reward") for p in cols(op.reward_parents)}
+        edges |= {(p, "terminated") for p in cols(op.termination_parents)}
+    return sorted(edges)
 
 
 COVER_SCORE = "definition"  # set by --cover-score
@@ -128,6 +192,45 @@ def refine(table: PooledTable, graph: LiftedGraph, rounds: int = 6) -> int:
         if graph.edges() == before:
             return r + 1
     return rounds
+
+
+def witness(table: PooledTable, parents: list[str], target: str) -> tuple[int, int] | None:
+    """Two in-scope rows that agree on ``parents`` and the action but differ on ``target``
+    (a conflict: proof that the parent set is not enough), as row indices."""
+    idx = np.flatnonzero(np.asarray(table.in_scope, dtype=bool))
+    cols = [table.now(p) for p in parents] + [table.now(ACTION)]
+    tgt = table.target(target)
+    first: dict[tuple, int] = {}
+    for k in range(len(idx)):
+        key = tuple(int(c[k]) for c in cols)
+        j = first.setdefault(key, k)
+        if tgt[j] != tgt[k]:
+            return int(idx[j]), int(idx[k])
+    return None
+
+
+def describe_witness(table: PooledTable, pair: tuple[int, int], target: str) -> dict:
+    """The two rows of a conflict, by column: shared values and the columns that differ."""
+    i, j = pair
+    rows = {}
+    for c in table.columns:
+        a, b = c.fn(table.states[i], table.bindings[i]), c.fn(table.states[j], table.bindings[j])
+        rows[c.name] = (str(a), str(b))
+    names = {REWARD: table.rewards, TERMINATED: table.outcomes}
+    tv = (
+        (str(table.values(target)[names[target][i]]), str(table.values(target)[names[target][j]]))
+        if target in names
+        else (str(table.values(target)[table._next[target][i]]),
+              str(table.values(target)[table._next[target][j]]))
+    )
+    return {
+        "binding": [table.bindings[i], table.bindings[j]],
+        "action": [str(table.values(ACTION)[table.actions[i]]),
+                   str(table.values(ACTION)[table.actions[j]])],
+        "target": target, "target_values": tv,
+        "differ": {k: v for k, v in rows.items() if v[0] != v[1]},
+        "same": {k: v[0] for k, v in rows.items() if v[0] == v[1]},
+    }
 
 
 def _short(name: str) -> str:
@@ -174,7 +277,18 @@ def main(argv: list[str] | None = None) -> int:
                 g = start_graph(problem, op, start, table)
                 stem = out / f"{op}__seed{seed}__{start}"
                 save(g, table.columns, f"{op} start: {start}", f"{stem}__start")
+                g0 = g.copy()
                 refine(table, g)
+                # For each edge refinement added to the start: a conflict that proves the
+                # start's parents of that target insufficient (the start's counterexample).
+                added = sorted(set(g.edges()) - set(g0.edges()))
+                witnesses = []
+                for _p, t_ in added:
+                    if t_ in {w["target"] for w in witnesses}:
+                        continue
+                    pair = witness(table, sorted(g0.pa(t_)), t_)
+                    if pair is not None:
+                        witnesses.append(describe_witness(table, pair, t_))
                 done = no_counterexample_left(table, g)
                 kept = sorted(g.kept(statics, derived))
                 dyn_kept = [k for k in kept if k not in statics]
@@ -197,7 +311,11 @@ def main(argv: list[str] | None = None) -> int:
                 record.append(
                     {"operator": op, "seed": seed, "start": start, "kept": kept,
                      "final": final, "no_counterexample_left": done, "rows": table.n_in_scope,
-                     "coverage": coverage, "edges": [list(e) for e in sorted(g.edges())]}
+                     "coverage": coverage, "edges": [list(e) for e in sorted(g.edges())],
+                     "start_edges": [list(e) for e in sorted(g0.edges())],
+                     "added": [list(e) for e in added],
+                     "removed": [list(e) for e in sorted(set(g0.edges()) - set(g.edges()))],
+                     "witnesses": witnesses}
                 )
     out.mkdir(parents=True, exist_ok=True)
     (out / "summary.md").write_text("\n".join(lines) + "\n")
