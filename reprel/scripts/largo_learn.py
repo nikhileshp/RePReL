@@ -142,6 +142,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="also feed each location as continuous row/column values")
     parser.add_argument("--dqn-vocab", action="store_true",
                         help="one input per token (no hash collisions until --dqn-dim tokens)")
+    parser.add_argument("--dqn-drop-static", action="store_true",
+                        help="drop atoms of static predicates (walls) from the input")
     parser.add_argument("--out", default="results/largo/learn")
     args = parser.parse_args(argv)
     kept = pick_kept(args.kept, args.pick, args.use)
@@ -179,6 +181,9 @@ def main(argv: list[str] | None = None) -> int:
                         p.domain.n_actions, p.gamma, dim=args.dqn_dim,
                         hidden=args.dqn_hidden, lr=args.dqn_lr, seed=s, coords=args.dqn_coords,
                         vocab=args.dqn_vocab,
+                        drop_predicates=(
+                            p.domain.static_predicates if args.dqn_drop_static else frozenset()
+                        ),
                     )
                 )
             else:
