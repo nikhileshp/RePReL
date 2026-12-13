@@ -47,21 +47,43 @@ def pick_kept(path: str | Path, pick: str, use: str = "kept") -> dict[str, froze
     return out
 
 
+def _located_types(problem: Problem) -> list[str]:
+    """Types of objects that sit on a cell (``at`` atoms) in a fresh state, the agent's
+    own type excluded."""
+    state = problem.domain.reset(np.random.default_rng(0))
+    count = Counter(state.type_of(a.args[0]) for a in state.atoms_with("at"))
+    return sorted(t for t in count if t != "agent")
+
+
 def feature_abstraction(problem: Problem, features: dict[str, list[str]]) -> Abstraction:
     """Key = values of the named columns (scope, join and ``any`` columns) per operator."""
     from reprel.largo.scope import conditioned_join_columns, join_columns
-    from reprel.largo.substitute import FeatureAbstraction, any_columns, object_types
+    from reprel.largo.substitute import (
+        FeatureAbstraction,
+        any_columns,
+        nearest_columns,
+        object_types,
+        offset_column,
+    )
     from reprel.largo.table import scope_columns
 
     nodes = build_node_sets(problem.domain, problem.planner.operator_specs)
     objects = object_types(nodes)
     cols = {}
+    sig = problem.domain.predicates
     for op, names in features.items():
         size = {"dir": 4, "sensed": 8}
+        extra = []
+        if any(n.startswith(("nearest(", "offset(")) for n in names):
+            types = _located_types(problem)
+            extra = nearest_columns(sig, types) + [
+                offset_column(r) for r, _ in {s.name: s for s in
+                                              problem.planner.operator_specs}[op].params]
         avail = {
             c.name: c
             for c in scope_columns(nodes[op]) + join_columns(nodes[op])
             + any_columns(nodes[op], objects, size) + conditioned_join_columns(nodes[op])
+            + extra
         }
         cols[op] = [avail[n] for n in names]
     return FeatureAbstraction(cols)
@@ -142,6 +164,9 @@ def main(argv: list[str] | None = None) -> int:
                         help="also feed each location as continuous row/column values")
     parser.add_argument("--dqn-vocab", action="store_true",
                         help="one input per token (no hash collisions until --dqn-dim tokens)")
+    parser.add_argument("--dqn-relative", action="store_true",
+                        help="agent cell absolute; other located atoms as fixed dictionary "
+                        "slots with continuous offsets from the agent")
     parser.add_argument("--dqn-drop-static", action="store_true",
                         help="drop atoms of static predicates (walls) from the input")
     parser.add_argument("--out", default="results/largo/learn")
@@ -180,7 +205,7 @@ def main(argv: list[str] | None = None) -> int:
                     lambda p=problem, s=seed: DQNAgent(
                         p.domain.n_actions, p.gamma, dim=args.dqn_dim,
                         hidden=args.dqn_hidden, lr=args.dqn_lr, seed=s, coords=args.dqn_coords,
-                        vocab=args.dqn_vocab,
+                        vocab=args.dqn_vocab, relative=args.dqn_relative,
                         drop_predicates=(
                             p.domain.static_predicates if args.dqn_drop_static else frozenset()
                         ),

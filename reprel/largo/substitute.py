@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 
 from reprel.abstraction.abstraction import Abstraction
 from reprel.abstraction.nodes import ACTION, NodeSet
+from reprel.core.atoms import Atom
 from reprel.core.state import State
 from reprel.planning.operators import OperatorInstance
 
@@ -47,6 +48,43 @@ def offset_column(role: str, agent: str = "agent") -> Column:
         return None if a is None or o is None else (o[0] - a[0], o[1] - a[1])
 
     return Column(f"offset({role})", value)
+
+
+def nearest_columns(signature: Mapping[str, tuple[str, ...]], located_types: Iterable[str],
+                    agent: str = "agent") -> list[Column]:
+    """``nearest(T)``: the grid offset from the agent to the closest object of type T (Manhattan
+    distance, ties by offset), or None when no T is on a cell; and ``nearest(T, not u)`` for
+    every unary predicate u over T (the closest T for which u does not hold). One column per
+    type in the signature, bounded by the grid whatever the number of objects. Uses the same
+    grid arithmetic on cell names as ``offset`` (not given by the signature)."""
+    unary = {t: [p for p, args in signature.items() if args == (t,)] for t in located_types}
+
+    def make(t: str, neg: str | None) -> Column:
+        def value(state: State, binding: Mapping[str, str]) -> Hashable:
+            a = _cell(state, agent)
+            if a is None:
+                return None
+            best = None
+            for obj in state.objects_of_type(t):
+                if neg is not None and state.holds(Atom(neg, (obj,))):
+                    continue
+                c = _cell(state, obj)
+                if c is None:
+                    continue
+                d = (c[0] - a[0], c[1] - a[1])
+                key = (abs(d[0]) + abs(d[1]), d)
+                if best is None or key < best:
+                    best = key
+            return None if best is None else best[1]
+
+        name = f"nearest({t})" if neg is None else f"nearest({t}, not {neg})"
+        return Column(name, value, derived=True)
+
+    out = []
+    for t in sorted(located_types):
+        out.append(make(t, None))
+        out.extend(make(t, u) for u in unary[t])
+    return out
 
 
 @dataclass
