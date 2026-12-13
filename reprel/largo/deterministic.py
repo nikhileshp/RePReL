@@ -62,6 +62,11 @@ class DeterministicSettings:
     pairs_per_cell: int = 20
     cmi_fallback: bool = True
     cover: bool = True
+    # How cover ranks Delta members that lower H(T | PA, a): "definition" = atoms of the
+    # operator's preconditions and effects first, then least H(T | PA + p, a) (deterministic
+    # default, Nick Dec 13); "entropy" = least H first; "mdl" = least N*H + (k/2) log N,
+    # k = new (PA, p) cells observed (for the stochastic setting).
+    cover_score: str = "definition"
     hold_others: bool = True
     ci: CISettings = CISettings()
 
@@ -233,6 +238,11 @@ class StepReport:
 _VAR = re.compile(r"[A-Z][A-Za-z0-9]*")
 
 
+def _cells(cols: Sequence) -> int:
+    """Number of distinct value combinations observed in ``cols``."""
+    return int(np.unique(joint_codes(cols, len(cols[0]))).size) if cols else 1
+
+
 def in_definition(name: str, graph: LiftedGraph) -> bool:
     """Whether column ``name`` is an atom of the operator's preconditions or effects (a role
     argument must match that role; any other variable matches any variable)."""
@@ -333,7 +343,14 @@ def add_from_counterexamples(
                     continue
                 h = conditional_entropy(y, [*given, table.now(m)])
                 if h < before - 1e-12:
-                    scored.append((round(h, 12), *preference(table, graph, m), m))
+                    score = round(h, 12)
+                    if settings.cover_score == "definition":
+                        score = (0 if in_definition(m, graph) else 1, score)
+                    elif settings.cover_score == "mdl":
+                        n_rows = len(y)
+                        k = _cells([*given, table.now(m)]) - _cells(given)
+                        score = round(n_rows * h + 0.5 * k * np.log(n_rows), 9)
+                    scored.append((score, *preference(table, graph, m), m))
             if scored:
                 pick = (min(scored)[-1], "cover")
         if pick is None and settings.cmi_fallback and cx.deltas:

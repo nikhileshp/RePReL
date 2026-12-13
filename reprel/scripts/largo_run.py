@@ -112,12 +112,16 @@ def start_graph(problem: Problem, operator: str, kind: str, table: PooledTable) 
     )
 
 
+COVER_SCORE = "definition"  # set by --cover-score
+
+
 def refine(table: PooledTable, graph: LiftedGraph, rounds: int = 6) -> int:
     statics = [c.name for c in table.columns if c.static]
+    settings = DeterministicSettings(cover_score=COVER_SCORE)
     for r in range(rounds):
         before = graph.edges()
         for target in graph.targets(statics, table.derived()):
-            refine_target(table, graph, target, DeterministicSettings())
+            refine_target(table, graph, target, settings)
         if graph.edges() == before:
             return r + 1
     return rounds
@@ -135,10 +139,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seeds", default="0")
     parser.add_argument("--starts", default="empty,pddl")
     parser.add_argument("--variant", default="", help="refine on this variant (make_problem)")
+    parser.add_argument(
+        "--cover-score", default="definition", choices=("definition", "entropy", "mdl")
+    )
     parser.add_argument("--cap", action="store_true",
                         help="cut every table at --rows in-scope rows (operators reached often)")
     parser.add_argument("--out", default="results/largo/run")
     args = parser.parse_args(argv)
+    global COVER_SCORE
+    COVER_SCORE = args.cover_score
     problem = make_problem(args.domain, passengers=args.passengers, variant=args.variant)
     out = Path(args.out)
     lines = [
