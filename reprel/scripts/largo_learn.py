@@ -138,6 +138,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dqn-hidden", type=int, default=64)
     parser.add_argument("--dqn-lr", type=float, default=5e-4)
     parser.add_argument("--dqn-dim", type=int, default=512, help="hashed input width")
+    parser.add_argument("--dqn-coords", action="store_true",
+                        help="also feed each location as continuous row/column values")
     parser.add_argument("--out", default="results/largo/learn")
     args = parser.parse_args(argv)
     kept = pick_kept(args.kept, args.pick, args.use)
@@ -173,7 +175,7 @@ def main(argv: list[str] | None = None) -> int:
                 pool = AgentPool(
                     lambda p=problem, s=seed: DQNAgent(
                         p.domain.n_actions, p.gamma, dim=args.dqn_dim,
-                        hidden=args.dqn_hidden, lr=args.dqn_lr, seed=s,
+                        hidden=args.dqn_hidden, lr=args.dqn_lr, seed=s, coords=args.dqn_coords,
                     )
                 )
             else:

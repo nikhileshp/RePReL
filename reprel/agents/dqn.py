@@ -57,10 +57,21 @@ def _tokens(key: Hashable) -> Iterable[str]:
     yield f"v|{key}"
 
 
-def encode(key: Hashable, dim: int) -> np.ndarray:
+_COORD = re.compile(r"^(.*)\|([xy])(\d+)$")
+COORD_SCALE = 10.0  # grid indices are < 10 in every domain here
+
+
+def encode(key: Hashable, dim: int, coords: bool = False) -> np.ndarray:
+    """Hashed binary tokens; with ``coords`` each location also sets a continuous channel
+    (bin of "<prefix>|cx" / "<prefix>|cy" carries (index + 1) / COORD_SCALE), the same for
+    every abstraction. Two locations sharing a prefix keep the larger value."""
     x = np.zeros(dim, dtype=np.float32)
     for tok in _tokens(key):
         x[zlib.crc32(tok.encode()) % dim] = 1.0
+        m = _COORD.match(tok) if coords else None
+        if m:
+            b = zlib.crc32(f"{m.group(1)}|c{m.group(2)}".encode()) % dim
+            x[b] = max(x[b], (int(m.group(3)) + 1) / COORD_SCALE)
     return x
 
 
@@ -115,8 +126,10 @@ class DQNAgent(Agent):
         warmup: int = 1_000,
         target_every: int = 1_000,
         seed: int = 0,
+        coords: bool = False,
     ) -> None:
         self.n_actions, self.gamma, self.dim = n_actions, gamma, dim
+        self.coords = coords
         self.lr, self.batch, self.warmup, self.target_every = lr, batch, warmup, target_every
         self.rng = np.random.default_rng(seed)
         self.net = _MLP([dim, hidden, hidden, n_actions], self.rng)
@@ -138,7 +151,7 @@ class DQNAgent(Agent):
     def _x(self, key: Hashable) -> np.ndarray:
         x = self._cache.get(key)
         if x is None:
-            x = encode(key, self.dim)
+            x = encode(key, self.dim, self.coords)
             if len(self._cache) < 200_000:
                 self._cache[key] = x
         return x
