@@ -94,12 +94,22 @@ def collect(
 
 def start_graph(problem: Problem, operator: str, kind: str, table: PooledTable) -> LiftedGraph:
     """The empty start, or the operator's PDDL start restricted to the table's columns."""
+    spec = next(s for s in problem.planner.operator_specs if s.name == operator)
+    roles = [v for v, _ in spec.params]
+    atoms = [lit.atom for lit in spec.preconditions] + list(spec.add) + list(spec.delete)
+    definition = [
+        (a.pred, tuple(x if x in roles or not x[:1].isupper() else None for x in a.args))
+        for a in atoms
+    ]
     if kind == "empty":
-        return LiftedGraph.from_edges([], default_prior=0.5)
+        return LiftedGraph.from_edges([], default_prior=0.5, roles=roles, definition=definition)
     dbn = pddl_starts(problem.domain, problem.planner)[operator].dbn
     names, targets = set(table.column_names()), set(table.target_names())
     edges = [(a, b) for a, b in dbn.edges() if a in names and b in targets and a != ACTION]
-    return LiftedGraph.from_edges(edges, priors={e: PDDL_PRIOR for e in edges}, default_prior=0.5)
+    return LiftedGraph.from_edges(
+        edges, priors={e: PDDL_PRIOR for e in edges}, default_prior=0.5, roles=roles,
+        definition=definition,
+    )
 
 
 def refine(table: PooledTable, graph: LiftedGraph, rounds: int = 6) -> int:

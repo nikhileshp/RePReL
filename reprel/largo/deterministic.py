@@ -26,6 +26,7 @@ Per target T with parents PA(T):
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -229,7 +230,44 @@ class StepReport:
     unexplained: int = 0
 
 
-def remove_unsupported(table: PooledTable, graph: LiftedGraph, target: str) -> list[str]:
+_VAR = re.compile(r"[A-Z][A-Za-z0-9]*")
+
+
+def in_definition(name: str, graph: LiftedGraph) -> bool:
+    """Whether column ``name`` is an atom of the operator's preconditions or effects (a role
+    argument must match that role; any other variable matches any variable)."""
+    if "(" not in name or name.startswith("exists"):
+        return False
+    pred, rest = name.split("(", 1)
+    cargs = tuple(a.strip() for a in rest.rstrip(")").split(","))
+    for dpred, dargs in graph.definition:
+        if dpred != pred or len(dargs) != len(cargs):
+            continue
+        pairs = zip(dargs, cargs, strict=True)
+        if all((d is None and c[:1].isupper()) or d == c for d, c in pairs):
+            return True
+    return False
+
+
+def preference(table: PooledTable, graph: LiftedGraph, name: str) -> tuple:
+    """How much to prefer keeping column ``name`` when the data cannot choose (smaller is
+    preferred): an atom of the operator's preconditions or effects, named by the start (node
+    prior), about the operator's own arguments, a role column rather than other objects,
+    fewest values. Replaces name order as the tie-break."""
+    col = next((c for c in table.columns if c.name == name), None)
+    args = set(_VAR.findall(name[name.find("("):])) if "(" in name else set()
+    return (
+        0 if in_definition(name, graph) else 1,
+        -graph.node_prior(name),
+        0 if args & graph.roles else 1,
+        int(col.other) if col is not None else 1,
+        len(table.values(name)),
+    )
+
+
+def remove_unsupported(
+    table: PooledTable, graph: LiftedGraph, target: str, keep_priors: bool = False
+) -> list[str]:
     """Drop every parent whose removal creates no new counterexample on D.
 
     Score (iv) of the draft ("without the edge, the target is still a function of its other
@@ -240,7 +278,13 @@ def remove_unsupported(table: PooledTable, graph: LiftedGraph, target: str) -> l
     removed = []
     y = table.target(target)
     static = {c.name for c in table.columns if c.static}
-    for p in sorted(graph.pa(target) - {ACTION}):
+    # Least preferred first, so of two interchangeable parents the preferred one stays.
+    order = sorted(graph.pa(target) - {ACTION}, key=lambda q: (preference(table, graph, q), q))
+    for p in reversed(order):
+        if keep_priors and graph.prior(p, target) > graph.default_prior:
+            # Before anything is added, a prior parent may look useless only because its
+            # partner (e.g. the agent's cell) is not a parent yet: test it after the add step.
+            continue
         if p in static and np.unique(table.now(p)).size < 2:
             # A static of this one instance (office(L), walls) never varies in D, so D
             # cannot test it; it varies across instances, so a prior's edge stays, untested.
@@ -281,7 +325,6 @@ def add_from_counterexamples(
             for d, n in cx.deltas.items():
                 for m in d - graph.pa(target):
                     in_pairs[m] += n
-            by_col = {c.name: c for c in table.columns}
             given = [table.now(n) for n in [ACTION, *sorted(graph.pa(target) - {ACTION})]]
             before = conditional_entropy(y := table.target(target), given)
             scored = []
@@ -290,15 +333,7 @@ def add_from_counterexamples(
                     continue
                 h = conditional_entropy(y, [*given, table.now(m)])
                 if h < before - 1e-12:
-                    scored.append(
-                        (
-                            round(h, 12),
-                            -graph.prior(m, target),
-                            len(table.values(m)),
-                            int(by_col[m].other),
-                            m,
-                        )
-                    )
+                    scored.append((round(h, 12), *preference(table, graph, m), m))
             if scored:
                 pick = (min(scored)[-1], "cover")
         if pick is None and settings.cmi_fallback and cx.deltas:
@@ -322,7 +357,7 @@ def refine_target(
     table: PooledTable, graph: LiftedGraph, target: str, settings: DeterministicSettings
 ) -> StepReport:
     """Remove unsupported edges, add from counterexamples, remove again."""
-    removed = remove_unsupported(table, graph, target)
+    removed = remove_unsupported(table, graph, target, keep_priors=True)
     report = add_from_counterexamples(table, graph, target, settings)
     report.removed = removed + remove_unsupported(table, graph, target)
     return report

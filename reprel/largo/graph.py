@@ -33,6 +33,11 @@ class LiftedGraph:
     priors: dict[tuple[str, str], float] = field(default_factory=dict)
     default_prior: float = NO_PRIOR
     untested: set[tuple[str, str]] = field(default_factory=set)
+    # The operator's own arguments (its parameters), for the tie-break preference.
+    roles: frozenset[str] = frozenset()
+    # Lifted atoms of the operator's preconditions and effects, as (pred, args) with args
+    # that are roles kept and other variables as None: columns matching them come first.
+    definition: frozenset[tuple[str, tuple[str | None, ...]]] = frozenset()
 
     @classmethod
     def from_edges(
@@ -40,9 +45,12 @@ class LiftedGraph:
         edges: Iterable[tuple[str, str]],
         priors: Mapping[tuple[str, str], float] | None = None,
         default_prior: float = NO_PRIOR,
+        roles: Iterable[str] = (),
+        definition: Iterable[tuple[str, tuple[str | None, ...]]] = (),
     ) -> LiftedGraph:
         """A graph from (parent, target) pairs."""
-        g = cls(default_prior=default_prior, priors=dict(priors or {}))
+        g = cls(default_prior=default_prior, priors=dict(priors or {}), roles=frozenset(roles),
+                definition=frozenset(definition))  # fmt: skip
         for p, t in edges:
             g.parents.setdefault(t, set()).add(p)
         for t in SPECIAL:
@@ -52,6 +60,11 @@ class LiftedGraph:
     def prior(self, parent: str, target: str) -> float:
         """pi of an edge."""
         return self.priors.get((parent, target), self.default_prior)
+
+    def node_prior(self, node: str) -> float:
+        """The highest prior of any edge out of ``node``: whether the start names it at all."""
+        return max((p for (a, _), p in self.priors.items() if a == node),
+                   default=self.default_prior)  # fmt: skip
 
     def pa(self, target: str) -> set[str]:
         """Current parents of a target (a new set)."""
@@ -107,4 +120,6 @@ class LiftedGraph:
             dict(self.priors),
             self.default_prior,
             set(self.untested),
+            self.roles,
+            self.definition,
         )
