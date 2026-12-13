@@ -35,7 +35,7 @@ def _tokens(key: Hashable) -> Iterable[str]:
             for i, arg in enumerate(args):
                 m = _LOC.match(str(arg))
                 if m:
-                    rest = args[:i] + args[i + 1:]
+                    rest = args[:i] + args[i + 1 :]
                     yield f"{pred}|{rest}|{i}|x{m.group(1)}"
                     yield f"{pred}|{rest}|{i}|y{m.group(2)}"
         return
@@ -50,7 +50,7 @@ def _tokens(key: Hashable) -> Iterable[str]:
                 for j, part in enumerate(parts):
                     m = _LOC.match(str(part))
                     if m:
-                        rest = parts[:j] + parts[j + 1:]
+                        rest = parts[:j] + parts[j + 1 :]
                         yield f"{c}|{rest}|{j}|x{m.group(1)}"
                         yield f"{c}|{rest}|{j}|y{m.group(2)}"
         return
