@@ -9,7 +9,7 @@
 # nearest_state.json), TRIM model-irrelevant set (runs2/craftworld_full s0 kept, pddl start),
 # D-FOCI, none. 20 jobs = 4 x 5 seeds, 1M steps each. Output results/largo/dqn6.
 # Part B (REFINE=1): TRIM refined from the D-FOCI graph on 50k rows, 5 seeds -> runs3.
-# Usage (repo root): JOBS=20 nohup bash scripts_remote/friend_runs5.sh > logs/friend5.log 2>&1 &
+# Usage (repo root): JOBS=20 nohup bash scripts_remote/dqn6_runs.sh > logs/dqn_driver5.log 2>&1 &
 export TMPDIR=${TMPDIR_RUNS:-$HOME/tmp}; mkdir -p $TMPDIR
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 O=${OUT:-results/largo/dqn6}; E=$TMPDIR/empty_kept.json; STEPS=${STEPS:-1000000}

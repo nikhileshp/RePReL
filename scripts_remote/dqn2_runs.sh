@@ -5,7 +5,7 @@
 # SEEDS (default "0 1 2 3 4"). Jobs run seed by seed, so stopping early still leaves whole seeds.
 # DQN_EXTRA=--dqn-coords adds continuous row/column inputs (same for every abstraction).
 # Needs results/largo/baselines (already in the repo). JOBS = parallel jobs (default 16).
-# Usage (repo root, after `uv sync`): bash scripts_remote/friend_runs.sh ; then push results/largo/dqn2
+# Usage (repo root, after `uv sync`): bash scripts_remote/dqn2_runs.sh ; then push results/largo/dqn2
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1  # essential: else 10x slower (VECLIB: macOS)
 STEPS=${STEPS:-500000}; O=${OUT:-results/largo/dqn2}; B=results/largo/baselines
 mkdir -p logs $O; echo '{}' > /tmp/empty_kept.json

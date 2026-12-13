@@ -1,11 +1,11 @@
 #!/bin/bash
-# Fourth set (friend's server): Taxi only, as friend_runs3.sh (one input per token, continuous
+# Fourth set: Taxi only, as dqn4_runs.sh (one input per token, continuous
 # locations) plus --dqn-drop-static: atoms of static predicates (Taxi's 150 wall atoms) are left
 # out of the DQN input for EVERY abstraction. With them, D-FOCI and the full state stay at 0
 # success even without hash collisions; without them D-FOCI reaches 1.00 by 80k (seed 0 check).
 # Box World has no static predicates, so its runs3 results are unchanged.
 # 25 jobs: 5 abstractions x 5 seeds, train 500k on 3 passengers, zero-shot on 4. Output dqn5.
-# Usage (repo root): JOBS=25 nohup bash scripts_remote/friend_runs4.sh > logs/friend4.log 2>&1 &
+# Usage (repo root): JOBS=25 nohup bash scripts_remote/dqn5_runs.sh > logs/dqn_driver4.log 2>&1 &
 export TMPDIR=${TMPDIR_RUNS:-$HOME/tmp}; mkdir -p $TMPDIR
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 O=${OUT:-results/largo/dqn5}; B=results/largo/baselines; E=$TMPDIR/empty_kept.json
