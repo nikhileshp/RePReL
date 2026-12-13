@@ -1,8 +1,9 @@
 """HTN model of CraftWorld: fetch the tool, then use it on the nearest material.
 
 Build house: ``pick(hammer)`` then ``go_to(S)`` for sticks S. Make bread: ``pick(axe)`` then
-``go_to(W)`` for wheat W (operator names as in Hybrid Deep RePReL, FUSION 2022). The planner chooses the material nearest (Manhattan) to the tool, or to the agent
-when it already holds the tool. Paths, obstacles and dropping another held object are left to
+``go_to(W)`` for wheat W (operator names as in Hybrid Deep RePReL, FUSION 2022). The planner
+chooses the material nearest (Manhattan) to the tool, or to the agent when it already holds
+the tool. Paths, obstacles and dropping another held object are left to
 the learners.
 """
 
