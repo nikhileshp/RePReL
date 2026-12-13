@@ -63,7 +63,7 @@ COORD_SCALE = 10.0  # grid indices are < 10 in every domain here
 
 def encode(
     key: Hashable, dim: int, coords: bool = False, vocab: dict[str, int] | None = None,
-    drop: frozenset[str] = frozenset(),
+    drop: frozenset[str] = frozenset(), relative: bool = False, agent: str = "agent",
 ) -> np.ndarray:
     """Hashed binary tokens; with ``coords`` each location also sets a continuous channel
     (bin of "<prefix>|cx" / "<prefix>|cy" carries (index + 1) / COORD_SCALE), the same for
@@ -81,6 +81,9 @@ def encode(
 
     if drop and isinstance(key, frozenset):  # atoms of static predicates (walls): constant
         key = frozenset(a for a in key if getattr(a, "pred", None) not in drop)
+    if relative:
+        _encode_relative(key, x, index, agent)
+        return x
     for tok in _tokens(key):
         x[index(tok)] = 1.0
         m = _COORD.match(tok) if coords else None
@@ -127,6 +130,58 @@ class _MLP:
         return gW + gb
 
 
+def _encode_relative(key: Hashable, x: np.ndarray, index: Any, agent: str) -> None:
+    """Relative, continuous encoding (``--dqn-relative``). The agent's own cell is absolute
+    (two continuous inputs). Every other located atom ``p(.., l_x_y, ..)`` gets a fixed slot
+    from the dictionary (keyed by the atom without its location): a presence input and two
+    continuous inputs (x - x_agent, y - y_agent) / COORD_SCALE. Atoms with no location and
+    column values that are not locations are one-hot tokens, as before. A column value that
+    is a pair of ints (``offset``, ``nearest``) is already relative: two continuous inputs."""
+    if isinstance(key, frozenset):
+        ax = ay = None
+        for atom in key:
+            if getattr(atom, "pred", None) == "at" and atom.args[0] == agent:
+                m = _LOC.match(str(atom.args[1]))
+                if m:
+                    ax, ay = int(m.group(1)), int(m.group(2))
+        if ax is not None:
+            x[index("agent|cx")] = (ax + 1) / COORD_SCALE
+            x[index("agent|cy")] = (ay + 1) / COORD_SCALE
+        for atom in key:
+            pred, args = getattr(atom, "pred", None), getattr(atom, "args", None)
+            if pred is None:
+                x[index(f"v|{atom}")] = 1.0
+                continue
+            if pred == "at" and args[0] == agent:
+                continue
+            locs = [(i, _LOC.match(str(a))) for i, a in enumerate(args)]
+            locs = [(i, m) for i, m in locs if m]
+            if not locs or ax is None:
+                x[index(f"{pred}|{args}")] = 1.0
+                continue
+            i, m = locs[0]
+            slot = f"{pred}|{args[:i] + args[i + 1:]}|{i}"
+            x[index(slot + "|on")] = 1.0
+            x[index(slot + "|dx")] = (int(m.group(1)) - ax) / COORD_SCALE
+            x[index(slot + "|dy")] = (int(m.group(2)) - ay) / COORD_SCALE
+        return
+    if isinstance(key, tuple):
+        for c, col in enumerate(key):
+            if (isinstance(col, tuple) and len(col) == 2
+                    and all(isinstance(v, int) for v in col)):
+                x[index(f"{c}|on")] = 1.0
+                x[index(f"{c}|dx")] = col[0] / COORD_SCALE
+                x[index(f"{c}|dy")] = col[1] / COORD_SCALE
+                continue
+            values = col if isinstance(col, tuple) else (col,)
+            if not values:
+                x[index(f"{c}|empty")] = 1.0
+            for v in values:
+                x[index(f"{c}|{v}")] = 1.0
+        return
+    x[index(f"v|{key}")] = 1.0
+
+
 class DQNAgent(Agent):
     def __init__(
         self,
@@ -143,10 +198,12 @@ class DQNAgent(Agent):
         seed: int = 0,
         coords: bool = False,
         vocab: bool = False,
+        relative: bool = False,
         drop_predicates: frozenset[str] = frozenset(),
     ) -> None:
         self.n_actions, self.gamma, self.dim = n_actions, gamma, dim
         self.coords = coords
+        self.relative = relative
         self.vocab: dict[str, int] | None = {} if vocab else None
         self.drop = frozenset(drop_predicates)
         self.lr, self.batch, self.warmup, self.target_every = lr, batch, warmup, target_every
@@ -170,7 +227,7 @@ class DQNAgent(Agent):
     def _x(self, key: Hashable) -> np.ndarray:
         x = self._cache.get(key)
         if x is None:
-            x = encode(key, self.dim, self.coords, self.vocab, self.drop)
+            x = encode(key, self.dim, self.coords, self.vocab, self.drop, self.relative)
             if len(self._cache) < 200_000:
                 self._cache[key] = x
         return x
