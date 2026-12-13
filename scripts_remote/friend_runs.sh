@@ -3,6 +3,7 @@
 #   Box World 2 boxes (500k) -> 3 boxes;  Taxi 3 passengers (500k) -> 4 passengers.
 #   Abstractions: TRIM fixed-size, D-FOCI, plain lifted TRIM, grounded TRIM, none. 5 seeds.
 # SEEDS (default "0 1 2 3 4"). Jobs run seed by seed, so stopping early still leaves whole seeds.
+# DQN_EXTRA=--dqn-coords adds continuous row/column inputs (same for every abstraction).
 # Needs results/largo/baselines (already in the repo). JOBS = parallel jobs (default 16).
 # Usage (repo root, after `uv sync`): bash scripts_remote/friend_runs.sh ; then push results/largo/dqn2
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1  # essential: else 10x slower (VECLIB: macOS)
@@ -22,5 +23,5 @@ jobs_list() {
   done
 }
 jobs_list | xargs -P ${JOBS:-16} -L1 sh -c \
-  'n=$1; shift; uv run python -m reprel.scripts.largo_learn --learner dqn --steps '$STEPS' "$@" --out '$O'/$0_$n > logs/dqn2_$0_$n.log 2>&1'
+  'n=$1; shift; uv run python -m reprel.scripts.largo_learn --learner dqn '"$DQN_EXTRA"' --steps '$STEPS' "$@" --out '$O'/$0_$n > logs/dqn2_$0_$n.log 2>&1'
 echo done > logs/dqn2_driver.log
