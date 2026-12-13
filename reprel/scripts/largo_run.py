@@ -54,6 +54,7 @@ def collect(
     op_steps: int = 50,
     kept: dict[str, frozenset[str]] | None = None,
     cap: bool = False,
+    plain: bool = False,
 ) -> dict[str, PooledTable]:
     """Pooled tables of every operator from planner episodes.
 
@@ -68,7 +69,9 @@ def collect(
         specs,
         nodes,
         problem.executor.semantics,
-        columns=lambda ns: scope_columns(ns) + join_columns(ns),
+        # plain: lifted TRIM without relational nodes (no joins, no other-object columns).
+        columns=(lambda ns: scope_columns(ns, others=False)) if plain
+        else (lambda ns: scope_columns(ns) + join_columns(ns)),
         cap=rows if cap else None,
     )
     n = problem.domain.n_actions
@@ -144,6 +147,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--cap", action="store_true",
                         help="cut every table at --rows in-scope rows (operators reached often)")
+    parser.add_argument("--plain", action="store_true",
+                        help="baseline: scope atoms only (no join or other-object columns)")
     parser.add_argument("--out", default="results/largo/run")
     args = parser.parse_args(argv)
     global COVER_SCORE
@@ -160,7 +165,7 @@ def main(argv: list[str] | None = None) -> int:
     ]
     record: list[dict] = []
     for seed in map(int, args.seeds.split(",")):
-        tables = collect(problem, args.rows, seed, cap=args.cap)
+        tables = collect(problem, args.rows, seed, cap=args.cap, plain=args.plain)
         for op, table in tables.items():
             statics = [c.name for c in table.columns if c.static]
             derived = table.derived()

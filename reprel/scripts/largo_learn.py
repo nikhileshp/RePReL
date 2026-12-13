@@ -97,6 +97,11 @@ def abstraction_for(
     kept: dict[str, frozenset[str]] | None,
     features: dict[str, list[str]] | None = None,
 ) -> Abstraction:
+    if condition == "grounded":
+        from reprel.scripts.largo_ground import GroundedAbstraction
+
+        assert features is not None
+        return GroundedAbstraction(features, problem)
     if condition == "largo_fixed":
         assert features is not None
         return feature_abstraction(problem, features)
@@ -243,7 +248,7 @@ def main(argv: list[str] | None = None) -> int:
                 )
                 counts = {"steps": 0, "unseen": 0}
                 originals = {}
-                for name in pool.names():
+                for name in pool.names:
                     ag = pool.get(name)
                     originals[name] = ag.act
 
