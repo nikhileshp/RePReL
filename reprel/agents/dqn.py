@@ -62,7 +62,8 @@ COORD_SCALE = 10.0  # grid indices are < 10 in every domain here
 
 
 def encode(
-    key: Hashable, dim: int, coords: bool = False, vocab: dict[str, int] | None = None
+    key: Hashable, dim: int, coords: bool = False, vocab: dict[str, int] | None = None,
+    drop: frozenset[str] = frozenset(),
 ) -> np.ndarray:
     """Hashed binary tokens; with ``coords`` each location also sets a continuous channel
     (bin of "<prefix>|cx" / "<prefix>|cy" carries (index + 1) / COORD_SCALE), the same for
@@ -78,6 +79,8 @@ def encode(
             vocab[tok] = len(vocab)
         return vocab.get(tok, zlib.crc32(tok.encode()) % dim)
 
+    if drop and isinstance(key, frozenset):  # atoms of static predicates (walls): constant
+        key = frozenset(a for a in key if getattr(a, "pred", None) not in drop)
     for tok in _tokens(key):
         x[index(tok)] = 1.0
         m = _COORD.match(tok) if coords else None
@@ -140,10 +143,12 @@ class DQNAgent(Agent):
         seed: int = 0,
         coords: bool = False,
         vocab: bool = False,
+        drop_predicates: frozenset[str] = frozenset(),
     ) -> None:
         self.n_actions, self.gamma, self.dim = n_actions, gamma, dim
         self.coords = coords
         self.vocab: dict[str, int] | None = {} if vocab else None
+        self.drop = frozenset(drop_predicates)
         self.lr, self.batch, self.warmup, self.target_every = lr, batch, warmup, target_every
         self.rng = np.random.default_rng(seed)
         self.net = _MLP([dim, hidden, hidden, n_actions], self.rng)
@@ -165,7 +170,7 @@ class DQNAgent(Agent):
     def _x(self, key: Hashable) -> np.ndarray:
         x = self._cache.get(key)
         if x is None:
-            x = encode(key, self.dim, self.coords, self.vocab)
+            x = encode(key, self.dim, self.coords, self.vocab, self.drop)
             if len(self._cache) < 200_000:
                 self._cache[key] = x
         return x
