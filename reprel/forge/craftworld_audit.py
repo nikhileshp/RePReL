@@ -220,15 +220,15 @@ def report_all(a, problem, spec, actions, gamma, states, Q, V, sample, unresolve
              f"{len(states)} sampled in-scope states with exact Q* ({unresolved} unresolved), "
              f"seed {a.seed}, gamma {gamma}.\n",
              "| abstraction | abstract states (in sample) | states losing the optimal action "
-             "| max value lost | states whose group differs in Q* | epsilon |",
-             "|---|---|---|---|---|---|"]
+             "| max value lost | states whose group differs in Q* | epsilon | mean Q* deviation |",
+             "|---|---|---|---|---|---|---|"]
     for name, phi in abstractions.items():
         groups = defaultdict(list)
         for i, (s, b) in enumerate(states):
             op = spec.instantiate(tuple(b[r] for r, _ in spec.params))
             groups[phi.abstract(s, op)].append(i)
         bad = qd = 0
-        eps = max_loss = 0.0
+        eps = max_loss = dev = 0.0
         examples = []
         for members in groups.values():
             m = np.array(members)
@@ -243,6 +243,8 @@ def report_all(a, problem, spec, actions, gamma, states, Q, V, sample, unresolve
                                      "loss": round(float(loss[k]), 3),
                                      "state": sorted(str(x) for x in states[w][0].atoms
                                                      if x.pred in ("at", "holding"))})
+            # mean Q* deviation (as largo_audit): max_a |Q*(s,a) - mean over its group|
+            dev += float(np.abs(Q[m] - Q[m].mean(0)).max(1).sum())
             if len(m) > 1:
                 gap = float(np.ptp(Q[m], axis=0).max())
                 if gap > tol:
@@ -254,9 +256,10 @@ def report_all(a, problem, spec, actions, gamma, states, Q, V, sample, unresolve
         report["abstractions"][name] = {"abstract": len(groups), "bad": bad,
                                         "bad_share": bad / n, "max_loss": max_loss,
                                         "q_differ_share": qd / n, "epsilon": eps,
+                                        "mean_q_dev": dev / n,
                                         "examples": examples}
         lines.append(f"| {name} | {len(groups)} | {bad} ({bad / n:.1%}) | {max_loss:.3f} | "
-                     f"{qd / n:.1%} | {eps:.3f} |")
+                     f"{qd / n:.1%} | {eps:.3f} | {dev / n:.4f} |")
         print(lines[-1], flush=True)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -315,8 +318,11 @@ def write_feedback(a, spec, actions, phi, groups, states, Q, V, tol):  # noqa: A
                 "value lost in state B": round(float(V[worst] - Q[worst, k]), 3)})
     eps = max((float(np.ptp(Q[np.array(m)], axis=0).max()) for m in groups.values()
                if len(m) > 1), default=0.0)
+    dev = sum(float(np.abs(Q[np.array(m)] - Q[np.array(m)].mean(0)).max(1).sum())
+              for m in groups.values()) / max(len(states), 1)
     out = {"operator": a.operator, "audited ground states": len(states),
            "abstract states": len(groups), "max Q* gap": round(eps, 4),
+           "mean Q* deviation": round(dev, 5),
            "abstract states losing the optimal action": bad, "ground states in them": bad_states,
            "share": round(bad_states / max(len(states), 1), 4),
            "code errors": dict(errors), "examples": examples}
