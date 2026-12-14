@@ -1,0 +1,26 @@
+{
+ "unlock": {
+  "keep": [
+   "at(agent,Location)",
+   "neighbor(Dir,L)",
+   "neighbor(Dir,Sensed)"
+  ],
+  "new": [
+   {
+    "name": "lock_rel",
+    "code": "def lock_rel(v):\n    '''Sign pair and clipped Manhattan distance from agent to lock L.'''\n    a = v['at(agent,Location)']\n    l = v['at(L,Location)']\n    if not a or not l:\n        return None\n    ar, ac = [int(x) for x in a[0][0].split('_')[1:]]\n    lr, lc = [int(x) for x in l[0][0].split('_')[1:]]\n    return ((lr > ar) - (lr < ar), (lc > ac) - (lc < ac), min(abs(lr - ar) + abs(lc - ac), 4))"
+   },
+   {
+    "name": "key_rel",
+    "code": "def key_rel(v):\n    '''Sign pair and clipped distance from agent to the nearest key_* cell (None if no such key on grid).'''\n    a = v['at(agent,Location)']\n    if not a:\n        return None\n    ar, ac = [int(x) for x in a[0][0].split('_')[1:]]\n    cands = []\n    for name, loc in v['at(Key,Location)']:\n        if name.startswith('key'):\n            kr, kc = [int(x) for x in loc.split('_')[1:]]\n            cands.append((abs(kr - ar) + abs(kc - ac), (kr > ar) - (kr < ar), (kc > ac) - (kc < ac)))\n    if not cands:\n        return None\n    d, sr, sc = min(cands)\n    return (sr, sc, min(d, 4))"
+   }
+  ],
+  "inputs": [
+   "at(agent,Location)",
+   "neighbor(Dir,L)",
+   "at(L,Location)",
+   "at(Key,Location)",
+   "neighbor(Dir,Sensed)"
+  ]
+ }
+}

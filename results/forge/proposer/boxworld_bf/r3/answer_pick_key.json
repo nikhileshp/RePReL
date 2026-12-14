@@ -1,0 +1,22 @@
+{
+ "keep": [
+  "neighbor(Dir,Sensed)"
+ ],
+ "new": [
+  {
+   "name": "key_off",
+   "code": "def key_off(v):\n    '''Offset from the agent to the target key, each axis clipped to [-3, 3].'''\n    if not v['at(K,Location)'] or not v['at(agent,Location)']:\n        return None\n    ar, ac = [int(x) for x in v['at(agent,Location)'][0][0].split('_')[1:]]\n    kr, kc = [int(x) for x in v['at(K,Location)'][0][0].split('_')[1:]]\n    cl = lambda x: max(-3, min(3, x))\n    return (cl(kr - ar), cl(kc - ac))",
+   "reason": "clipped key offset"
+  },
+  {
+   "name": "near_obj",
+   "code": "def near_obj(v):\n    '''Offsets of each lock and of the target key lying within two cells of the agent.'''\n    if not v['at(agent,Location)']:\n        return None\n    ar, ac = [int(x) for x in v['at(agent,Location)'][0][0].split('_')[1:]]\n    cells = [c for _, c in v['at(Lock,Location)']] + [c for (c,) in v['at(K,Location)']]\n    out = set()\n    for c in cells:\n        r, k = [int(x) for x in c.split('_')[1:]]\n        if max(abs(r - ar), abs(k - ac)) <= 2:\n            out.add((r - ar, k - ac))\n    return tuple(sorted(out))",
+   "reason": "nearby objects"
+  },
+  {
+   "name": "edge_dist",
+   "code": "def edge_dist(v):\n    '''Distance from the agent to the north, south, west and east edges, capped at 2.'''\n    if not v['at(agent,Location)']:\n        return None\n    ar, ac = [int(x) for x in v['at(agent,Location)'][0][0].split('_')[1:]]\n    n = 6\n    return (min(ar, 2), min(n - 1 - ar, 2), min(ac, 2), min(n - 1 - ac, 2))",
+   "reason": "edge distances"
+  }
+ ]
+}

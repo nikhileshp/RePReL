@@ -1,0 +1,17 @@
+{
+ "keep": [
+  "neighbor(Dir,L)"
+ ],
+ "new": [
+  {
+   "name": "lock_offset",
+   "code": "def lock_offset(v):\n    \"\"\"Sign of the row and column displacement from the agent to lock L.\"\"\"\n    a = v[\"at(agent,Location)\"]\n    l = v[\"at(L,Location)\"]\n    if not a or not l:\n        return None\n    ar, ac = [int(x) for x in a[0][0].split('_')[1:]]\n    lr, lc = [int(x) for x in l[0][0].split('_')[1:]]\n    return (max(-1, min(1, lr - ar)), max(-1, min(1, lc - ac)))",
+   "reason": "sign"
+  },
+  {
+   "name": "key_offset",
+   "code": "def key_offset(v):\n    \"\"\"Sign of the row and column displacement from the agent to the nearest key, or None if no key is on the grid.\"\"\"\n    a = v[\"at(agent,Location)\"]\n    keys = v[\"at(Key,Location)\"]\n    if not a or not keys:\n        return None\n    ar, ac = [int(x) for x in a[0][0].split('_')[1:]]\n    best = None\n    for name, loc in keys:\n        kr, kc = [int(x) for x in loc.split('_')[1:]]\n        cand = (abs(kr - ar) + abs(kc - ac), kr, kc)\n        if best is None or cand < best:\n            best = cand\n    _, kr, kc = best\n    return (max(-1, min(1, kr - ar)), max(-1, min(1, kc - ac)))",
+   "reason": "nearest key"
+  }
+ ]
+}

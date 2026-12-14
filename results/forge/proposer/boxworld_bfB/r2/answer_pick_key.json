@@ -1,0 +1,20 @@
+{
+ "keep": [
+  "at(K,Location)",
+  "at(agent,Location)",
+  "neighbor(Dir,K)",
+  "neighbor(Dir,Sensed)"
+ ],
+ "new": [
+  {
+   "name": "lock_in_box",
+   "code": "def lock_in_box(v):\n    \"\"\"True if any lock lies in the bounding box of agent and key.\"\"\"\n    a = v['at(agent,Location)']\n    k = v['at(K,Location)']\n    if not a or not k:\n        return None\n    ar, ac = [int(x) for x in a[0][0].split('_')[1:3]]\n    kr, kc = [int(x) for x in k[0][0].split('_')[1:3]]\n    r0, r1 = min(ar, kr), max(ar, kr)\n    c0, c1 = min(ac, kc), max(ac, kc)\n    for name, cell in v['at(Lock,Location)']:\n        r, c = [int(x) for x in cell.split('_')[1:3]]\n        if r0 <= r <= r1 and c0 <= c <= c1:\n            return True\n    return False\n",
+   "reason": "flag"
+  },
+  {
+   "name": "lock_dir",
+   "code": "def lock_dir(v):\n    \"\"\"Sign pattern from agent to the nearest lock, or None if no lock.\"\"\"\n    a = v['at(agent,Location)']\n    if not a:\n        return None\n    ar, ac = [int(x) for x in a[0][0].split('_')[1:3]]\n    best = None\n    for name, cell in v['at(Lock,Location)']:\n        r, c = [int(x) for x in cell.split('_')[1:3]]\n        cand = (abs(r - ar) + abs(c - ac), r, c)\n        if best is None or cand < best:\n            best = cand\n    if best is None:\n        return None\n    dr = best[1] - ar\n    dc = best[2] - ac\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))\n",
+   "reason": "dir"
+  }
+ ]
+}

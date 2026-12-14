@@ -1,0 +1,18 @@
+{
+ "keep": [
+  "at(agent,Location)",
+  "neighbor(Dir,L)"
+ ],
+ "new": [
+  {
+   "name": "key_on_grid",
+   "code": "def key_on_grid(v):\n    '''Number of keys (not gems) still on the grid, capped at 2.'''\n    n = sum(1 for k in v['at(Key,Location)'] if k[0].startswith('key'))\n    return min(n, 2)",
+   "reason": "Counts keys still on the grid (0, 1 or 2), which separates states where the agent already owns the needed key from states where it must still fetch one; gems are excluded."
+  },
+  {
+   "name": "key_dir",
+   "code": "def key_dir(v):\n    '''Compass direction from the agent to the nearest key (not a gem); here if same cell, None if no key is on the grid.'''\n    a = v['at(agent,Location)']\n    keys = [k for k in v['at(Key,Location)'] if k[0].startswith('key')]\n    if not a or not keys:\n        return None\n    ar, ac = [int(x) for x in a[0][0].split('_')[1:]]\n    best = None\n    bestd = None\n    for k in keys:\n        r, c = [int(x) for x in k[1].split('_')[1:]]\n        d = max(abs(r - ar), abs(c - ac))\n        if bestd is None or d < bestd:\n            bestd = d\n            best = (r - ar, c - ac)\n    dr, dc = best\n    if dr == 0 and dc == 0:\n        return 'here'\n    ns = 'n' if dr < 0 else ('s' if dr > 0 else '')\n    ew = 'w' if dc < 0 else ('e' if dc > 0 else '')\n    return ns + ew",
+   "reason": "Points to the nearest actual key."
+  }
+ ]
+}

@@ -1,0 +1,69 @@
+You are given one subtask of a reinforcement-learning agent and the variables of its
+current abstract state. These variables keep the optimal action in every state, but some
+may be finer than needed, or may take more values when the number of objects grows.
+
+Subtask: pick_key(K)
+Agent actions: north, south, west, east (north = row - 1, south = row + 1, west = col - 1, east = col + 1; moving into a wall or an object that cannot be entered leaves the agent in place)
+
+Value types (the constants that appear inside variable values):
+- Location: a grid cell, written 'l_<row>_<col>' with integer row and column, both counted from 0 at the top-left corner (row grows downwards, column grows to the right); the grid is square (6 x 6 by default)
+- Q: (no description given)
+- Dir: one of the 8 compass directions 'n','ne','e','se','s','sw','w','nw'; 'n' is one row up (row - 1), 'e' one column right (col + 1), 'ne' is row - 1 and col + 1, and so on
+- Sensed: 'wall' (outside the grid) or 'cell' (an empty cell); a direction that is missing from neighbor(Dir,Sensed) means the adjacent cell holds an object (a key or a lock)
+
+Current variables. Your code receives them as a Python dict `v`. Each variable is an
+atom pattern; its value is a tuple with one entry per true atom matching the pattern,
+each entry a tuple of the values the pattern's free variables take in that atom
+(an empty tuple when no such atom is true).
+- v["at(K,Location)"]: the cell of the key K this subtask must collect
+    entries: (Location); example values: (('l_1_0',),); (('l_5_3',),); (('l_4_0',),)
+- v["at(agent,Location)"]: the agent's cell
+    entries: (Location); example values: (('l_1_4',),); (('l_1_3',),); (('l_1_2',),)
+- v["at(Q,Location)"]: the cells of the other keys (one entry per other key; names removed, sorted)
+    entries: (Q, Location); example values: (('l_3_1',), ('l_5_3',)); (('l_3_1',),); (('l_0_4',), ('l_2_2',))
+- v["neighbor(Dir,K)"]: the directions (of 8) in which K is in the adjacent cell
+    entries: (Dir); example values: (); (('w',),); (('sw',),)
+- v["neighbor(Dir,Sensed)"]: for each of the 8 directions, what the adjacent cell holds
+    entries: (Dir, Sensed); example values: (('e', 'cell'), ('n', 'cell'), ('ne', 'cell'), ('nw', 'cell'), ('s', 'cell'), ('se', 'cell'), ('sw', 'cell'), ('w', 'cell')); (('e', 'cell'), ('n', 'cell'), ('ne', 'cell'), ('nw', 'cell'), ('s', 'cell'), ('se', 'cell'), ('sw', 'cell')); (('e', 'cell'), ('n', 'cell'), ('ne', 'cell'), ('nw', 'cell'), ('s', 'wall'), ('se', 'wall'), ('sw', 'wall'))
+
+Task: write up to 3 new variables, each as a Python function
+
+    def <name>(v: dict) -> Hashable:
+        """<one-line meaning>"""
+        ...
+
+using only the entries of `v` above and Python builtins (no imports). Together with the
+current variables you choose to keep, the new variables must
+  1. keep the information needed to choose the best action,
+  2. take a number of values that does not grow with the number of objects,
+  3. be coarser than the current variables (fewer distinct values).
+Return values should be ints, strings, None, or tuples of these.
+
+Reply with one JSON object and nothing else:
+{"keep": [<names of current variables to keep>],
+ "new": [{"name": "<name>", "code": "<the function source>", "reason": "<one line>"}]}
+
+--- Feedback on your previous proposal ---
+
+Your previous answer:
+{
+ "keep": [
+  "neighbor(Dir,Sensed)",
+  "neighbor(Dir,K)",
+  "at(agent,Location)",
+  "at(K,Location)"
+ ],
+ "new": [
+  {
+   "name": "other_key_in_box",
+   "code": "def other_key_in_box(v):\n    '''1 if another key lies in the box spanned by the agent and the target key, else 0.'''\n    def parse(s):\n        _, r, c = s.split('_')\n        return int(r), int(c)\n    ks = v['at(K,Location)']\n    if not ks:\n        return 0\n    ar, ac = parse(v['at(agent,Location)'][0][0])\n    kr, kc = parse(ks[0][0])\n    r0, r1 = min(ar, kr), max(ar, kr)\n    c0, c1 = min(ac, kc), max(ac, kc)\n    for e in v['at(Q,Location)']:\n        r, c = parse(e[-1])\n        if r0 <= r <= r1 and c0 <= c <= c1:\n            return 1\n    return 0",
+   "reason": "Keeps the exact agent and key cells needed for next-state prediction, drops the growing other-key list, and keeps only a 2-valued flag for whether another key could block the route."
+  }
+ ]
+}
+
+2. Your variables cannot predict their own next values. In each pair below, two logged steps had the same values of your variables and the same action, but the variable named under 'target' had different next values; the pair differed only in a variable you dropped ('needs'):
+   - {"target": "neighbor(Dir,Sensed)", "action": "north", "proposed values (same in both)": {"neighbor(Dir,Sensed)": [["e", "wall"], ["n", "cell"], ["ne", "wall"], ["nw", "cell"], ["s", "cell"], ["se", "wall"], ["sw", "cell"], ["w", "cell"]], "neighbor(Dir,K)": [], "at(agent,Location)": [["l_2_5"]], "at(K,Location)": [["l_5_0"]], "other_key_in_box": 1}, "target next value": [[["e", "wall"], ["n", "cell"], ["ne", "wall"], ["s", "cell"], ["se", "wall"], ["sw", "cell"], ["w", "cell"]], [["e", "wall"], ["n", "cell"], ["ne", "wall"], ["nw", "cell"], ["s", "cell"], ["se", "wall"], ["sw", "cell"], ["w", "cell"]]], "needs": "at(Q,Location)", "needed atom values": [[["l_0_3"], ["l_2_2"]], [["l_1_0"], ["l_4_3"]]]}
+   - {"target": "other_key_in_box", "action": "north", "proposed values (same in both)": {"neighbor(Dir,Sensed)": [["e", "wall"], ["n", "cell"], ["ne", "wall"], ["nw", "cell"], ["s", "cell"], ["se", "wall"], ["sw", "cell"], ["w", "cell"]], "neighbor(Dir,K)": [], "at(agent,Location)": [["l_3_5"]], "at(K,Location)": [["l_4_0"]], "other_key_in_box": 0}, "target next value": [1, 0], "needs": "at(Q,Location)", "needed atom values": [[["l_0_4"], ["l_2_2"]], [["l_0_3"]]]}
+
+Revise your proposal so that it fixes these problems while still meeting criteria 1-3. Reply with one JSON object in the same format and nothing else.

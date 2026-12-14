@@ -1,0 +1,82 @@
+You are given one subtask of a reinforcement-learning agent and the variables of its
+current abstract state. These variables keep the optimal action in every state, but some
+may be finer than needed, or may take more values when the number of objects grows.
+
+Subtask: pick_key(K)
+Agent actions: north, south, west, east (north = row - 1, south = row + 1, west = col - 1, east = col + 1; moving into a wall or an object that cannot be entered leaves the agent in place)
+
+Value types (the constants that appear inside variable values):
+- Location: a grid cell, written 'l_<row>_<col>' with integer row and column, both counted from 0 at the top-left corner (row grows downwards, column grows to the right); the grid is square (6 x 6 by default)
+- Lock: (no description given)
+- Dir: one of the 8 compass directions 'n','ne','e','se','s','sw','w','nw'; 'n' is one row up (row - 1), 'e' one column right (col + 1), 'ne' is row - 1 and col + 1, and so on
+- Sensed: 'wall' (outside the grid) or 'cell' (an empty cell); a direction that is missing from neighbor(Dir,Sensed) means the adjacent cell holds an object (a key or a lock)
+
+Current variables. Your code receives them as a Python dict `v`. Each variable is an
+atom pattern; its value is a tuple with one entry per true atom matching the pattern,
+each entry a tuple of the values the pattern's free variables take in that atom
+(an empty tuple when no such atom is true).
+- v["at(K,Location)"]: the cell of the key K this subtask must collect
+    entries: (Location); example values: (('l_1_0',),); (('l_5_3',),); (('l_4_0',),)
+- v["at(Lock,Location)"]: the cell of each lock on the grid: (lock name, cell)
+    entries: (Lock, Location); example values: (('lock_green', 'l_3_2'), ('lock_red', 'l_5_4')); (('lock_green', 'l_3_2'),); (('lock_green', 'l_0_5'), ('lock_red', 'l_2_3'))
+- v["at(agent,Location)"]: the agent's cell
+    entries: (Location); example values: (('l_1_4',),); (('l_1_3',),); (('l_1_2',),)
+- v["neighbor(Dir,K)"]: the directions (of 8) in which K is in the adjacent cell
+    entries: (Dir); example values: (); (('w',),); (('sw',),)
+- v["neighbor(Dir,Sensed)"]: for each of the 8 directions, what the adjacent cell holds
+    entries: (Dir, Sensed); example values: (('e', 'cell'), ('n', 'cell'), ('ne', 'cell'), ('nw', 'cell'), ('s', 'cell'), ('se', 'cell'), ('sw', 'cell'), ('w', 'cell')); (('e', 'cell'), ('n', 'cell'), ('ne', 'cell'), ('nw', 'cell'), ('s', 'cell'), ('se', 'cell'), ('sw', 'cell')); (('e', 'cell'), ('n', 'cell'), ('ne', 'cell'), ('nw', 'cell'), ('s', 'wall'), ('se', 'wall'), ('sw', 'wall'))
+
+Task: write up to 3 new variables, each as a Python function
+
+    def <name>(v: dict) -> Hashable:
+        """<one-line meaning>"""
+        ...
+
+using only the entries of `v` above and Python builtins (no imports). Together with the
+current variables you choose to keep, the new variables must
+  1. keep the information needed to choose the best action,
+  2. take a number of values that does not grow with the number of objects,
+  3. be coarser than the current variables (fewer distinct values).
+Return values should be ints, strings, None, or tuples of these.
+
+Reply with one JSON object and nothing else:
+{"keep": [<names of current variables to keep>],
+ "new": [{"name": "<name>", "code": "<the function source>", "reason": "<one line>"}]}
+
+--- Feedback on your previous proposal ---
+
+Your previous answer:
+{
+ "keep": [
+  "neighbor(Dir,Sensed)"
+ ],
+ "new": [
+  {
+   "name": "key_dir",
+   "code": "def key_dir(v):\n    '''Sign of the key's row and column offset from the agent, and its Chebyshev distance capped at 3.'''\n    if not v['at(K,Location)'] or not v['at(agent,Location)']:\n        return None\n    ar, ac = [int(x) for x in v['at(agent,Location)'][0][0].split('_')[1:]]\n    kr, kc = [int(x) for x in v['at(K,Location)'][0][0].split('_')[1:]]\n    sg = lambda x: (x > 0) - (x < 0)\n    return (sg(kr - ar), sg(kc - ac), min(max(abs(kr - ar), abs(kc - ac)), 3))",
+   "reason": "coarse key direction and distance"
+  },
+  {
+   "name": "wall_dist",
+   "code": "def wall_dist(v):\n    '''Distance from the agent to the north, south, west and east edges, capped at 2 (assumes the 6 x 6 grid).'''\n    if not v['at(agent,Location)']:\n        return None\n    ar, ac = [int(x) for x in v['at(agent,Location)'][0][0].split('_')[1:]]\n    n = 6\n    return (min(ar, 2), min(n - 1 - ar, 2), min(ac, 2), min(n - 1 - ac, 2))",
+   "reason": "walls two steps away"
+  },
+  {
+   "name": "lock_near",
+   "code": "def lock_near(v):\n    '''Sign offsets and Chebyshev distance (1 or 2) of each lock within two cells of the agent.'''\n    if not v['at(agent,Location)']:\n        return None\n    ar, ac = [int(x) for x in v['at(agent,Location)'][0][0].split('_')[1:]]\n    sg = lambda x: (x > 0) - (x < 0)\n    out = set()\n    for _, cell in v['at(Lock,Location)']:\n        r, c = [int(x) for x in cell.split('_')[1:]]\n        d = max(abs(r - ar), abs(c - ac))\n        if 1 <= d <= 2:\n            out.add((sg(r - ar), sg(c - ac), d))\n    return tuple(sorted(out))",
+   "reason": "locks within two steps"
+  }
+ ]
+}
+
+2. Your variables cannot predict their own next values. In each pair below, two logged steps had the same values of your variables and the same action, but the variable named under 'target' had different next values; the pair differed only in a variable you dropped ('needs'):
+   - {"target": "neighbor(Dir,Sensed)", "action": "west", "proposed values (same in both)": {"neighbor(Dir,Sensed)": [["e", "cell"], ["n", "cell"], ["ne", "cell"], ["nw", "cell"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], "key_dir": [1, -1, 2], "wall_dist": [2, 2, 2, 2], "lock_near": []}, "target next value": [[["e", "cell"], ["n", "cell"], ["ne", "cell"], ["nw", "cell"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], [["e", "cell"], ["n", "cell"], ["ne", "cell"], ["nw", "cell"], ["s", "cell"], ["se", "cell"], ["w", "cell"]]], "needs": "at(agent,Location)", "needed atom values": [[["l_3_2"]], [["l_2_3"]]]}
+   - {"target": "neighbor(Dir,Sensed)", "action": "south", "proposed values (same in both)": {"neighbor(Dir,Sensed)": [["e", "wall"], ["n", "cell"], ["ne", "wall"], ["nw", "cell"], ["s", "cell"], ["se", "wall"], ["sw", "cell"], ["w", "cell"]], "key_dir": [1, -1, 2], "wall_dist": [2, 2, 2, 0], "lock_near": []}, "target next value": [[["e", "wall"], ["n", "cell"], ["ne", "wall"], ["nw", "cell"], ["s", "cell"], ["se", "wall"], ["sw", "cell"], ["w", "cell"]], [["e", "wall"], ["n", "cell"], ["ne", "wall"], ["nw", "cell"], ["s", "cell"], ["se", "wall"], ["w", "cell"]]], "needs": "at(K,Location)", "needed atom values": [[["l_5_3"]], [["l_5_4"]]]}
+   - {"target": "neighbor(Dir,Sensed)", "action": "east", "proposed values (same in both)": {"neighbor(Dir,Sensed)": [["e", "cell"], ["n", "wall"], ["ne", "wall"], ["nw", "wall"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], "key_dir": [1, -1, 2], "wall_dist": [0, 2, 2, 2], "lock_near": []}, "target next value": [[["e", "cell"], ["n", "wall"], ["ne", "wall"], ["nw", "wall"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], [["e", "cell"], ["n", "wall"], ["ne", "wall"], ["nw", "wall"], ["s", "cell"], ["sw", "cell"], ["w", "cell"]]], "needs": "at(Q,Location)", "needed atom values": [[["l_5_1"]], [["l_1_4"], ["l_3_4"]]]}
+
+3. Your variables lose the optimal action in 1% of states (5 of your 1436 abstract states). In each case below, your variables give the same values in states A and B, so the agent must take the same action in both, but the optimal actions differ (exact values by value iteration):
+   - {"task": "pick_key(key_red)", "your variables (same in both states)": {"neighbor(Dir,Sensed)": [["e", "wall"], ["n", "wall"], ["ne", "wall"], ["nw", "wall"], ["s", "cell"], ["se", "wall"], ["sw", "cell"], ["w", "cell"]], "key_dir": [1, -1, 3], "wall_dist": [0, 2, 2, 0], "lock_near": [[1, -1, 2]]}, "state A": {"binding": {"K": "key_red"}, "objects": ["agent at l_0_5", "gem at l_2_3", "key_green at l_4_2", "key_red at l_5_0", "lock_green at l_2_4", "lock_red at l_4_3"], "facts": ["locked(gem)", "locked(key_green)"], "optimal actions": ["south", "west"]}, "state B": {"binding": {"K": "key_red"}, "objects": ["agent at l_0_5", "gem at l_1_2", "key_green at l_3_1", "key_red at l_1_0", "lock_green at l_1_3", "lock_red at l_3_2"], "facts": ["locked(gem)", "locked(key_green)"], "optimal actions": ["west"]}, "action your state chooses": "north", "value lost in state B": 0.199}
+   - {"task": "pick_key(key_red)", "your variables (same in both states)": {"neighbor(Dir,Sensed)": [["e", "cell"], ["n", "cell"], ["ne", "cell"], ["nw", "wall"], ["s", "cell"], ["sw", "wall"], ["w", "wall"]], "key_dir": [1, 1, 3], "wall_dist": [2, 2, 0, 2], "lock_near": [[1, 1, 2]]}, "state A": {"binding": {"K": "key_red"}, "objects": ["agent at l_2_0", "gem at l_5_3", "key_green at l_3_1", "key_red at l_3_5", "lock_green at l_5_4", "lock_red at l_3_2"], "facts": ["locked(gem)", "locked(key_green)"], "optimal actions": ["east"]}, "state B": {"binding": {"K": "key_red"}, "objects": ["agent at l_2_0", "gem at l_0_4", "key_green at l_3_1", "key_red at l_5_1", "lock_green at l_0_5", "lock_red at l_3_2"], "facts": ["locked(gem)", "locked(key_green)"], "optimal actions": ["south"]}, "action your state chooses": "west", "value lost in state B": 0.203}
+   - {"task": "pick_key(key_green)", "your variables (same in both states)": {"neighbor(Dir,Sensed)": [["e", "cell"], ["n", "cell"], ["nw", "wall"], ["s", "cell"], ["se", "cell"], ["sw", "wall"], ["w", "wall"]], "key_dir": [-1, 1, 3], "wall_dist": [2, 1, 0, 2], "lock_near": [[-1, 1, 2]]}, "state A": {"binding": {"K": "key_red"}, "objects": ["agent at l_4_0", "gem at l_3_1", "key_green at l_5_3", "key_red at l_0_5", "lock_green at l_3_2", "lock_red at l_5_4"], "facts": ["locked(gem)", "locked(key_green)"], "optimal actions": ["north", "east"]}, "state B": {"binding": {"K": "key_green"}, "objects": ["agent at l_4_0", "gem at l_3_1", "key_green at l_0_1", "lock_green at l_3_2"], "facts": ["locked(gem)", "open(lock_red)"], "optimal actions": ["north"]}, "action your state chooses": "west", "value lost in state B": 0.201}
+
+Revise your proposal so that it fixes these problems while still meeting criteria 1-3. Reply with one JSON object in the same format and nothing else.
