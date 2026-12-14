@@ -2,7 +2,7 @@
 # CraftWorld DQN baselines with the fixed-size agent-centred input (no hashed slots):
 # reprel/scripts/ego_fixed_run.py. Same DQN settings as ego_2m (2M steps, EPS_END=0.1, repo
 # defaults otherwise). Input: 15x15 grid x 12 channels (off-board, ?P, 7 object types,
-# baked/built/chopped at the object's cell) + 9-way held-object one-hot = 2709.
+# baked/built/chopped at the object's cell), free (known-empty neighbour) + 9-way held one-hot + 9 directions x 8 kinds = 3006.
 # No abstraction now carries the operator binding (?P channel).
 #   none       : No abstraction
 #   expert     : Expert-written (D-FOCI statements)
@@ -12,7 +12,7 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 O=results/forge/craftworld/egofix2m; mkdir -p $O logs; E=$O/empty_kept.json; echo '{}' > $E
 K=results/forge/craftworld/refine50k/s0/kept.json
 S=reprel/scripts/ego_fixed_run.py
-C="--domain craftworld --steps ${STEPS:-2000000} --learner dqn --dqn-dim 2709"
+C="--domain craftworld --steps ${STEPS:-2000000} --learner dqn --dqn-dim 3006"
 for s in ${SEEDS:-0 1 2 3 4}; do
   EPS_END=0.1 uv run python $S $C --seeds $s --kept $E --conditions reprel_none \
     --out $O/none_$s > logs/forge_cw_egofix_none_$s.log 2>&1 &
