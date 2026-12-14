@@ -49,5 +49,16 @@ for s in 0 1 2 3 4; do
   EGO=1 EGO_CH=16 EGO_FEATURES=$F EPS_END=0.1 uv run python $O/grid_run_fixed.py $C --dqn-dim 3728 --seeds $s \
     --kept $E --features $F --conditions largo_fixed \
     --out $O/fixed_ego_$s > logs/ego2m_fixed_ego_$s.log 2>&1 &
+  # batch 3: D-FOCI, TRIM lifted, full state with the repo relative encoder (no EGO), same
+  # flags and width as "fixed" in batch 1: the relative-encoder column of the 4 x 2 table.
+  EPS_END=0.1 uv run python $O/grid_run.py $C --dqn-dim 2378 --dqn-relative --dqn-vocab --dqn-drop-static --seeds $s \
+    --kept $E --conditions reprel_dfoci \
+    --out $O/dfoci_rel_$s > logs/ego2m_dfoci_rel_$s.log 2>&1 &
+  EPS_END=0.1 uv run python $O/grid_run.py $C --dqn-dim 2378 --dqn-relative --dqn-vocab --dqn-drop-static --seeds $s \
+    --kept $K --pick pddl --conditions largo \
+    --out $O/lifted_rel_$s > logs/ego2m_lifted_rel_$s.log 2>&1 &
+  EPS_END=0.1 uv run python $O/grid_run.py $C --dqn-dim 2378 --dqn-relative --dqn-vocab --dqn-drop-static --seeds $s \
+    --kept $E --conditions reprel_none \
+    --out $O/none_rel_$s > logs/ego2m_none_rel_$s.log 2>&1 &
 done
 wait
