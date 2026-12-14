@@ -15,7 +15,8 @@ R = Path("results/forge/runs")
 LINES = [("New Test: pick_key 1124 + unlock 1084", "tab3m_forgestrict", "#1b7f3b", "-"),
          ("Earlier Test: pick_key 1867 + unlock 635", "tab3m_forgebfB", "#d95f02", "--"),
          ("card_free: pick_key 1615 + unlock 635", "tab3m_forgedev", "#7570b3", ":"),
-         ("Grounded", "tab3m_ground", "#999999", "-.")]
+         ("Grounded", "tab3m_ground", "#999999", "-."),
+         ("Expert-written", "tab3m_dfoci", "#d62728", "-")]
 W = 5
 fig, ax = plt.subplots(figsize=(6.4, 4.0), constrained_layout=True)
 for label, run, c, ls in LINES:
@@ -29,7 +30,7 @@ for label, run, c, ls in LINES:
     m, sd = ys.mean(0), ys.std(0, ddof=1)
     ax.plot(xs, m, ls, color=c, lw=1.8, label=f"{label} ({len(series)} seeds)")
     ax.fill_between(xs, m - sd, m + sd, color=c, alpha=0.12, lw=0)
-ax.set_ylim(0.5, 1.0)
+ax.set_ylim(0.4, 1.0)
 ax.set_xlabel("environment steps")
 ax.set_ylabel(f"success rate (running mean of {W} evals)")
 ax.set_title("Box World, tabular, 2 boxes: FORGE variants\nmean ± SD over 5 seeds", fontsize=10)
