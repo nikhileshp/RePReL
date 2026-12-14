@@ -1,0 +1,21 @@
+{
+ "unlock": {
+  "keep": [
+   "neighbor(Dir,L)",
+   "neighbor(Dir,Sensed)"
+  ],
+  "new": [
+   {
+    "name": "lock_line_clear",
+    "code": "def lock_line_clear(v):\n    '''Whether agent and lock share a row or column, and whether a key lies strictly between them on that line.'''\n    if not v['at(L,Location)'] or not v['at(agent,Location)']:\n        return None\n    lr, lc = [int(x) for x in v['at(L,Location)'][0][0].split('_')[1:3]]\n    ar, ac = [int(x) for x in v['at(agent,Location)'][0][0].split('_')[1:3]]\n    if ar != lr and ac != lc:\n        return ('off_line', False)\n    blocked = False\n    for name, cell in v['at(Key,Location)']:\n        kr, kc = [int(x) for x in cell.split('_')[1:3]]\n        if ar == lr == kr and min(ac, lc) < kc < max(ac, lc):\n            blocked = True\n        if ac == lc == kc and min(ar, lr) < kr < max(ar, lr):\n            blocked = True\n    return ('on_line', blocked)\n"
+   }
+  ],
+  "inputs": [
+   "at(L,Location)",
+   "at(agent,Location)",
+   "neighbor(Dir,L)",
+   "neighbor(Dir,Sensed)",
+   "at(Key,Location)"
+  ]
+ }
+}

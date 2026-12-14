@@ -1,0 +1,124 @@
+You are given one subtask of a reinforcement-learning agent and the variables of its
+current abstract state. The state the agent currently uses is only at(P,Location) and at(taxi,Location). It keeps
+an optimal action in every state, but it merges states whose optimal values differ.
+The third variable below grows with the number of passengers; your code may read it but it
+must not be kept.
+
+Subtask: pickup(P)
+Agent actions: north, south, west, east, pickup, dropoff (north = row - 1, south = row + 1, west = col - 1, east = col + 1 (a wall leaves the taxi in place); pickup puts into the taxi a passenger standing on the taxi's cell who is not yet delivered (if several stand there, one of them by a fixed order); dropoff delivers the carried passenger if the taxi is on that passenger's destination)
+
+Value types (the constants that appear inside variable values):
+- Location: a grid cell, written 'l_<row>_<col>' with integer row and column, both counted from 0 at the top-left corner (row grows downwards, column grows to the right); the map (8 x 8, with fixed internal walls) is the same in every episode, and passengers start at and are delivered to one of 4 fixed depot cells
+
+Current variables. Your code receives them as a Python dict `v`. Each variable is an
+atom pattern; its value is a tuple with one entry per true atom matching the pattern,
+each entry a tuple of the values the pattern's free variables take in that atom
+(an empty tuple when no such atom is true).
+- v["at(P,Location)"]: the cell of the passenger P this subtask must pick up
+    entries: (Location); example values: (('l_0_0',),); (('l_7_0',),); (('l_7_5',),)
+- v["at(taxi,Location)"]: the taxi's cell
+    entries: (Location); example values: (('l_6_3',),); (('l_5_3',),); (('l_7_3',),)
+- v["others(Q): at(Q,Location), dest(Q,Location), delivered(Q)"]: one entry per other passenger Q that is not in the taxi: (Q's cell, Q's destination cell, whether Q is already delivered); name-free and sorted, so it grows with the number of passengers and may be read but not kept
+    entries: (cell, destination, delivered), one per other passenger not in the taxi; example values: (('l_0_7', 'l_7_5', False), ('l_7_5', 'l_0_7', False)); (('l_0_0', 'l_7_5', False), ('l_7_5', 'l_0_7', False)); (('l_0_7', 'l_0_7', True), ('l_7_5', 'l_0_7', False))
+
+Task: write up to 3 new variables, each as a Python function
+
+    def <name>(v: dict) -> Hashable:
+        """<one-line meaning>"""
+        ...
+
+using only the entries of `v` above and Python builtins (no imports). Together with
+at(P,Location) and at(taxi,Location) (which you may keep or drop), the new variables must
+  1. separate the steps in the pairs below: in each pair the current variables and the
+     action are the same, but the reward R and the subtask outcome beta differ,
+  2. keep the information needed to choose the best action,
+  3. take a number of values that does not grow with the number of passengers,
+  4. add as few distinct values as possible.
+Return values should be ints, strings, None, or tuples of these.
+
+Pairs of logged steps that the current state cannot tell apart (beta: continues = subtask
+goes on, fails = subtask ends in failure):
+   - {"action": "pickup", "same values": {"at(P,Location)": [["l_0_0"]], "at(taxi,Location)": [["l_0_7"]]}, "step A": {"R": -0.1, "beta": "continues", "others(Q)": [["l_0_7", "l_0_7", true], ["l_7_5", "l_0_7", false]]}, "step B": {"R": -11.1, "beta": "fails", "others(Q)": [["l_0_7", "l_7_5", false], ["l_7_5", "l_7_0", false]]}}
+   - {"action": "pickup", "same values": {"at(P,Location)": [["l_7_0"]], "at(taxi,Location)": [["l_0_0"]]}, "step A": {"R": -11.1, "beta": "fails", "others(Q)": [["l_0_0", "l_0_7", false], ["l_7_5", "l_0_7", false]]}, "step B": {"R": -0.1, "beta": "continues", "others(Q)": [["l_0_7", "l_0_7", true], ["l_7_5", "l_0_7", false]]}}
+   - {"action": "pickup", "same values": {"at(P,Location)": [["l_7_0"]], "at(taxi,Location)": [["l_7_5"]]}, "step A": {"R": -11.1, "beta": "fails", "others(Q)": [["l_0_7", "l_0_7", true], ["l_7_5", "l_0_7", false]]}, "step B": {"R": -0.1, "beta": "continues", "others(Q)": [["l_0_0", "l_0_0", true], ["l_0_7", "l_0_0", false]]}}
+   - {"action": "pickup", "same values": {"at(P,Location)": [["l_7_0"]], "at(taxi,Location)": [["l_0_7"]]}, "step A": {"R": -0.1, "beta": "continues", "others(Q)": [["l_0_7", "l_0_7", true], ["l_0_7", "l_0_7", true]]}, "step B": {"R": -11.1, "beta": "fails", "others(Q)": [["l_0_0", "l_0_7", false], ["l_0_7", "l_0_0", false]]}}
+   - {"action": "pickup", "same values": {"at(P,Location)": [["l_7_5"]], "at(taxi,Location)": [["l_0_7"]]}, "step A": {"R": -11.1, "beta": "fails", "others(Q)": [["l_0_7", "l_7_0", false], ["l_7_0", "l_7_5", false]]}, "step B": {"R": -0.1, "beta": "continues", "others(Q)": [["l_0_0", "l_0_7", false], ["l_7_0", "l_0_0", false]]}}
+
+--- How proposals are judged ---
+A proposal passes if (a) your variables, together with the ones you keep, predict the reward, termination and their own next values on logged data (no counterexample; your new variables' own next values are exempt), and (b) no abstract state loses the optimal action (checked exactly by value iteration).
+Among passing proposals the one with the FEWEST abstract states wins; ties go to the smaller largest Q* gap between merged states.
+Best passing so far: 214 abstract states (Q* gap 2.166). Find a passing proposal with fewer abstract states.
+
+--- All candidates so far, best first ---
+1. round 2 #0: keep ['at(taxi,Location)'], new ['rel', 'blocked'] -> passes, 214 abstract states, lost optimal action in 0.0% of states, Q* gap 2.166, counterexamples need nothing
+2. round 2 #3: keep ['at(taxi,Location)'], new ['rowside', 'colside_blocked'] -> passes, 214 abstract states, lost optimal action in 0.0% of states, Q* gap 2.166, counterexamples need nothing
+3. round 2 #2: keep ['at(taxi,Location)'], new ['clip_off', 'blocked'] -> passes, 222 abstract states, lost optimal action in 0.0% of states, Q* gap 2.144, counterexamples need nothing
+4. round 1 #0: keep ['at(P,Location)', 'at(taxi,Location)'], new ['blocked'] -> passes, 231 abstract states, lost optimal action in 0.0% of states, Q* gap 0.0, counterexamples need nothing
+5. round 1 #1: keep ['at(P,Location)', 'at(taxi,Location)'], new ['pickup_outcome'] -> passes, 231 abstract states, lost optimal action in 0.0% of states, Q* gap 0.0, counterexamples need nothing
+6. round 1 #2: keep ['at(P,Location)', 'at(taxi,Location)'], new ['waiting_here'] -> passes, 231 abstract states, lost optimal action in 0.0% of states, Q* gap 0.0, counterexamples need nothing
+7. round 3 #1: keep ['at(P,Location)', 'at(taxi,Location)'], new ['flag'] -> passes, 231 abstract states, lost optimal action in 0.0% of states, Q* gap 0.0, counterexamples need nothing
+8. round 3 #3: keep ['at(P,Location)', 'at(taxi,Location)'], new ['blocked'] -> passes, 231 abstract states, lost optimal action in 0.0% of states, Q* gap 0.0, counterexamples need nothing
+
+--- Details for round 3 ---
+Candidate #0 code:
+def domdir(v):
+    '''Dominant axis offset from taxi to P as (axis, sign), or None when P is on the taxi cell.'''
+    t = v['at(taxi,Location)']
+    p = v['at(P,Location)']
+    if not t or not p:
+        return None
+    a = t[0][0].split('_')
+    b = p[0][0].split('_')
+    dr = int(b[1]) - int(a[1])
+    dc = int(b[2]) - int(a[2])
+    if abs(dr) >= abs(dc):
+        return None if dr == 0 else ('r', (dr > 0) - (dr < 0))
+    return ('c', (dc > 0) - (dc < 0))
+def blocked(v):
+    '''True if an undelivered passenger other than P waits on the taxi cell.'''
+    t = v['at(taxi,Location)']
+    taxi = t[0][0] if t else None
+    return any(c == taxi and not d for (c, _, d) in v['others(Q): at(Q,Location), dest(Q,Location), delivered(Q)'])
+  lost optimal action: {"task": "pickup(p1)", "your variables (same in both states)": {"at(taxi,Location)": [["l_4_2"]], "domdir": ["r", 1], "blocked": false}, "state A": {"binding": {"P": "p1"}, "objects": ["p1 at l_7_5", "p2 at l_0_0", "p3 at l_0_7", "taxi at l_4_2"], "facts": [], "optimal actions": ["east"]}, "state B": {"binding": {"P": "p1"}, "objects": ["p1 at l_7_0", "p2 at l_0_0", "p3 at l_7_5", "taxi at l_4_2"], "facts": [], "optimal actions": ["west"]}, "action your state chooses": "pickup", "value lost in state B": 0.199}
+  lost optimal action: {"task": "pickup(p1)", "your variables (same in both states)": {"at(taxi,Location)": [["l_4_3"]], "domdir": ["r", 1], "blocked": false}, "state A": {"binding": {"P": "p1"}, "objects": ["p1 at l_7_0", "p2 at l_0_0", "p3 at l_7_5", "taxi at l_4_3"], "facts": [], "optimal actions": ["west"]}, "state B": {"binding": {"P": "p1"}, "objects": ["p1 at l_7_5", "p2 at l_0_0", "p3 at l_0_7", "taxi at l_4_3"], "facts": [], "optimal actions": ["east"]}, "action your state chooses": "pickup", "value lost in state B": 0.199}
+Candidate #1 code:
+def flag(v):
+    '''blk if an undelivered other passenger waits on the taxi cell, pick if the taxi is on P, else move.'''
+    t = v['at(taxi,Location)']
+    p = v['at(P,Location)']
+    if not t or not p:
+        return None
+    taxi = t[0][0]
+    if any(c == taxi and not d for (c, _, d) in v['others(Q): at(Q,Location), dest(Q,Location), delivered(Q)']):
+        return 'blk'
+    return 'pick' if p[0][0] == taxi else 'move'
+Candidate #2 code:
+def axis_first(v):
+    '''Row sign of the offset from taxi to P if nonzero, else column sign, as (axis, sign).'''
+    t = v['at(taxi,Location)']
+    p = v['at(P,Location)']
+    if not t or not p:
+        return None
+    a = t[0][0].split('_')
+    b = p[0][0].split('_')
+    dr = int(b[1]) - int(a[1])
+    dc = int(b[2]) - int(a[2])
+    if dr:
+        return ('r', (dr > 0) - (dr < 0))
+    return ('c', (dc > 0) - (dc < 0))
+def blocked(v):
+    '''True if an undelivered passenger other than P waits on the taxi cell.'''
+    t = v['at(taxi,Location)']
+    taxi = t[0][0] if t else None
+    return any(c == taxi and not d for (c, _, d) in v['others(Q): at(Q,Location), dest(Q,Location), delivered(Q)'])
+  lost optimal action: {"task": "pickup(p1)", "your variables (same in both states)": {"at(taxi,Location)": [["l_4_0"]], "axis_first": ["r", 1], "blocked": false}, "state A": {"binding": {"P": "p1"}, "objects": ["p1 at l_7_5", "p2 at l_0_0", "p3 at l_0_7", "taxi at l_4_0"], "facts": [], "optimal actions": ["east"]}, "state B": {"binding": {"P": "p1"}, "objects": ["p1 at l_7_0", "p2 at l_0_0", "p3 at l_7_5", "taxi at l_4_0"], "facts": [], "optimal actions": ["south"]}, "action your state chooses": "west", "value lost in state B": 0.203}
+  lost optimal action: {"task": "pickup(p1)", "your variables (same in both states)": {"at(taxi,Location)": [["l_4_1"]], "axis_first": ["r", 1], "blocked": false}, "state A": {"binding": {"P": "p1"}, "objects": ["p1 at l_7_5", "p2 at l_0_0", "p3 at l_0_7", "taxi at l_4_1"], "facts": [], "optimal actions": ["east"]}, "state B": {"binding": {"P": "p1"}, "objects": ["p1 at l_7_0", "p2 at l_0_0", "p3 at l_7_5", "taxi at l_4_1"], "facts": [], "optimal actions": ["west"]}, "action your state chooses": "south", "value lost in state B": 0.201}
+Candidate #3 code:
+def blocked(v):
+    '''True if an undelivered passenger other than P waits on the taxi cell.'''
+    t = v['at(taxi,Location)']
+    taxi = t[0][0] if t else None
+    return any(c == taxi and not d for (c, _, d) in v['others(Q): at(Q,Location), dest(Q,Location), delivered(Q)'])
+
+Give 4 DIFFERENT candidate proposals (different ideas, not small variations), each meeting criteria 1-3. Reply with one JSON object and nothing else:
+{"candidates": [{"keep": [<names of current variables to keep>], "new": [{"name": "<name>", "code": "<the function source>", "reason": "<one line>"}]}, ...]}

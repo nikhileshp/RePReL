@@ -1,0 +1,234 @@
+"""Batch proposer loop (CLARA-style): each round asks for several candidates, evaluates each
+(check, exact audit, step-2 refinement on the same data) and feeds back a ranked list of
+every candidate so far, with the number of abstract states to beat.
+
+Selection rule (same as the paper): Test = no counterexample left (new variables' own next
+values and the sensors exempt) and no lost optimal action; then fewer abstract states; then
+smaller max Q* gap (epsilon). The baseline to beat is Refine+Drop when it passes the Test.
+
+  python reprel/forge/proposer/batch.py prompt --task bw_pick_key --dir RUN --round 1
+  (proposer writes RUN/r1/answer.json = {"candidates": [{"keep": [...], "new": [...]}, ...]})
+  python reprel/forge/proposer/batch.py eval   --task bw_pick_key --dir RUN --round 1
+  python reprel/forge/proposer/batch.py select --task bw_pick_key --dir RUN
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+HERE = Path(__file__).parent
+RES = Path("results/forge/proposer")
+
+TASKS = {
+    "bw_pick_key": dict(
+        domain="boxworld", op="pick_key", n=2, state=RES / "boxworld_bfB/state.json",
+        prompt=RES / "boxworld_bfB/r1/prompt_pick_key.txt", exempt=["neighbor(Dir,Sensed)"],
+        baseline=("Refine+Drop", 1867, 0.404), grouped=False),
+    "bw_unlock": dict(
+        domain="boxworld", op="unlock", n=2, state=RES / "boxworld_bfB/state.json",
+        prompt=RES / "boxworld_bfB/r1/prompt_unlock.txt", exempt=["neighbor(Dir,Sensed)"],
+        baseline=("Refine+Drop", 1084, 0.799), grouped=False),
+    # Taxi: Refine+Drop (at(P), at(taxi)) leaves counterexamples, so it fails the Test.
+    "taxi_pickup": dict(
+        domain="taxi", op="pickup", n=3, state=RES / "taxi_haiku_r4/inputs.json",
+        prompt=RES / "taxi_haiku_r4/r4_prompt_pickup.txt", exempt=[],
+        baseline=None, grouped=True),
+}
+BATCH = 4
+
+
+def py(cfg: dict, script: str, args: list[str]) -> list[str]:
+    """Command running one proposer script; Taxi goes through the grouped others(Q) patch."""
+    if not cfg["grouped"]:
+        return ["uv", "run", "python", str(HERE / script), *args]
+    code = (f"import sys; sys.path.insert(0, {str(HERE)!r}); import grouped; grouped.patch(); "
+            f"import propose, {script[:-3]} as m; ")
+    if script == "refine_proposal.py":
+        code += "m.base_columns = propose.base_columns; m.spec_columns = propose.spec_columns; "
+    code += f"sys.exit(m.main({args!r}))"
+    return ["uv", "run", "python", "-c", code]
+
+
+def evaluate(cfg: dict, d: Path, cand: dict) -> dict:
+    d.mkdir(parents=True, exist_ok=True)
+    op = cfg["op"]
+    (d / "answer.json").write_text(json.dumps({op: cand} | cand, indent=1))
+    res: dict = {"keep": cand.get("keep", []), "new": [e.get("name") for e in cand.get("new", [])]}
+
+    def run(script, args, log):  # noqa: ANN001, ANN202
+        with open(d / log, "w") as f:
+            return subprocess.run(py(cfg, script, args), stdout=f, stderr=subprocess.STDOUT).returncode
+
+    chk = ["check", "--domain", cfg["domain"], "--operator", op, "--features", str(cfg["state"]),
+           "--answer", str(d / "answer.json"), "--out", str(d / "spec.json")]
+    if cfg["grouped"]:
+        rc = subprocess.run(["uv", "run", "python", str(HERE / "run_grouped.py"), *chk],
+                            stdout=open(d / "check.log", "w"), stderr=subprocess.STDOUT).returncode
+    else:
+        rc = run("propose.py", chk, "check.log")
+    if not (d / "spec.json").exists():
+        res["errors"] = [(d / "check.log").read_text()[-600:]]
+        res["passes"] = False
+        return res
+    if rc:
+        log = (d / "check.log").read_text()
+        res["errors"] = [ln.strip() for ln in log.splitlines() if "Error" in ln][:3] or [log[-400:]]
+    run("audit_feedback.py", ["--domain", cfg["domain"], "--operator", op, "--spec",
+                              str(d / "spec.json"), "--passengers", str(cfg["n"]), "--out",
+                              str(d / "audit.json")], "audit.log")
+    exempt = ";".join(cfg["exempt"] + res["new"])
+    run("refine_proposal.py", ["--domain", cfg["domain"], "--operator", op, "--n", str(cfg["n"]),
+                               "--spec", str(d / "spec.json"), "--exempt", exempt,
+                               "--out", str(d / "step2.json")], "step2.log")
+    try:
+        au = json.loads((d / "audit.json").read_text())
+        st = json.loads((d / "step2.json").read_text())
+    except (OSError, json.JSONDecodeError):
+        res["errors"] = res.get("errors", []) + ["evaluation failed (see logs)"]
+        res["passes"] = False
+        return res
+    res.update(states=au["abstract states"], lost=au["share"], eps=au.get("max Q* gap"),
+               held_back=st.get("held back added", []),
+               errors=res.get("errors", []) + list(au.get("code errors", {})) +
+               list(st.get("code errors", {})))
+    res["passes"] = not res["errors"] and res["lost"] == 0 and not res["held_back"]
+    return res
+
+
+def history(run: Path) -> list[dict]:
+    out = []
+    for f in sorted(run.glob("r*/results.json")):
+        out += json.loads(f.read_text())
+    return out
+
+
+def rank_key(r: dict) -> tuple:
+    return (not r.get("passes"), r.get("lost", 1.0) if r.get("lost") is not None else 1.0,
+            len(r.get("held_back", [])) if "held_back" in r else 99,
+            r.get("states", 10**9), r.get("eps") or 0.0)
+
+
+def best(cfg: dict, hist: list[dict]):  # noqa: ANN201
+    passing = sorted((r for r in hist if r.get("passes")), key=lambda r: (r["states"], r["eps"]))
+    b = cfg["baseline"]
+    if passing and (b is None or (passing[0]["states"], passing[0]["eps"]) < (b[1], b[2])):
+        return passing[0]
+    return None
+
+
+def cmd_prompt(a) -> int:  # noqa: ANN001
+    cfg, run = TASKS[a.task], Path(a.dir)
+    base = cfg["prompt"].read_text().rstrip()
+    base = base[:base.rindex("Reply with one JSON object")].rstrip()
+    hist = history(run)
+    b = cfg["baseline"]
+    top = best(cfg, hist)
+    lines = [base, "", "--- How proposals are judged ---",
+             "A proposal passes if (a) your variables, together with the ones you keep, predict "
+             "the reward, termination and their own next values on logged data (no "
+             "counterexample; your new variables' own next values are exempt), and (b) no "
+             "abstract state loses the optimal action (checked exactly by value iteration).",
+             "Among passing proposals the one with the FEWEST abstract states wins; ties go to "
+             "the smaller largest Q* gap between merged states."]
+    if top is not None:
+        lines.append(f"Best passing so far: {top['states']} abstract states (Q* gap "
+                     f"{top['eps']}). Find a passing proposal with fewer abstract states.")
+    elif b is not None:
+        lines.append(f"The current state already passes with {b[1]} abstract states (Q* gap "
+                     f"{b[2]}). Only a passing proposal with fewer abstract states is useful.")
+    else:
+        lines.append("No proposal has passed yet; the current state leaves counterexamples.")
+    if hist:
+        lines += ["", "--- All candidates so far, best first ---"]
+        for i, r in enumerate(sorted(hist, key=rank_key)[:8], 1):
+            lines.append(f"{i}. round {r['round']} #{r['idx']}: keep {r['keep']}, new "
+                         f"{r['new']} -> " + (
+                             "passes, " if r.get("passes") else "fails, ") + (
+                             f"{r['states']} abstract states, lost optimal action in "
+                             f"{r['lost']:.1%} of states, Q* gap {r['eps']}, counterexamples "
+                             f"need {r['held_back'] or 'nothing'}" if "states" in r else
+                             f"errors: {r.get('errors')}"))
+        last = max(r["round"] for r in hist)
+        lines += ["", f"--- Details for round {last} ---"]
+        sys.path.insert(0, str(HERE))
+        for r in [r for r in hist if r["round"] == last]:
+            d = run / f"r{last}" / f"c{r['idx']}"
+            lines.append(f"Candidate #{r['idx']} code:")
+            ans = json.loads((d / "answer.json").read_text())
+            lines += [e["code"] for e in ans.get("new", [])]
+            if r.get("errors"):
+                lines.append(f"  code errors: {r['errors']}")
+            try:
+                st = json.loads((d / "step2.json").read_text())
+                au = json.loads((d / "audit.json").read_text())
+            except (OSError, json.JSONDecodeError):
+                continue
+            ex = [e for e in st.get("examples", [])
+                  if not e["target"].startswith(("at(", "direction(", "neighbor(Dir,Q"))] \
+                or st.get("examples", [])
+            for e in ex[:2]:
+                lines.append("  counterexample (same values of your variables and action, "
+                             "different next value of 'target'; differ only in 'needs'): " +
+                             json.dumps({k: e[k] for k in ("target", "action",
+                                         "proposed values (same in both)", "target next value",
+                                         "needs", "needed atom values")}, default=str))
+            for e in au.get("examples", [])[:2]:
+                lines.append("  lost optimal action: " + json.dumps(e, default=str))
+    lines += ["", f"Give {BATCH} DIFFERENT candidate proposals (different ideas, not small "
+              "variations), each meeting criteria 1-3. Reply with one JSON object and nothing "
+              "else:",
+              '{"candidates": [{"keep": [<names of current variables to keep>], "new": '
+              '[{"name": "<name>", "code": "<the function source>", "reason": "<one line>"}]}, '
+              '...]}']
+    out = run / f"r{a.round}"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "prompt.txt").write_text("\n".join(lines) + "\n")
+    print(out / "prompt.txt")
+    return 0
+
+
+def cmd_eval(a) -> int:  # noqa: ANN001
+    cfg, run = TASKS[a.task], Path(a.dir)
+    rd = run / f"r{a.round}"
+    cands = json.loads((rd / "answer.json").read_text())["candidates"][:BATCH]
+    with ThreadPoolExecutor(a.jobs) as ex:
+        res = list(ex.map(lambda ic: evaluate(cfg, rd / f"c{ic[0]}", ic[1]), enumerate(cands)))
+    for i, r in enumerate(res):
+        r.update(round=a.round, idx=i)
+    (rd / "results.json").write_text(json.dumps(res, indent=1))
+    for r in res:
+        print(json.dumps(r))
+    return 0
+
+
+def cmd_select(a) -> int:  # noqa: ANN001
+    cfg, run = TASKS[a.task], Path(a.dir)
+    hist = history(run)
+    top = best(cfg, hist)
+    sel = ({"selected": "proposal", **top} if top else
+           {"selected": cfg["baseline"][0] if cfg["baseline"] else "Refine only (fallback)"})
+    sel["candidates evaluated"] = len(hist)
+    sel["passing"] = sum(bool(r.get("passes")) for r in hist)
+    (run / "selected.json").write_text(json.dumps(sel, indent=1))
+    print(json.dumps(sel))
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser()
+    p.add_argument("cmd", choices=["prompt", "eval", "select"])
+    p.add_argument("--task", required=True, choices=list(TASKS))
+    p.add_argument("--dir", required=True)
+    p.add_argument("--round", type=int, default=1)
+    p.add_argument("--jobs", type=int, default=2)
+    a = p.parse_args(argv)
+    return {"prompt": cmd_prompt, "eval": cmd_eval, "select": cmd_select}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
