@@ -2,9 +2,9 @@
 (check, exact audit, step-2 refinement on the same data) and feeds back a ranked list of
 every candidate so far, with the number of abstract states to beat.
 
-Selection rule (same as the paper): Test = no counterexample left (new variables' own next
-values and the sensors exempt) and no lost optimal action; then fewer abstract states; then
-smaller max Q* gap (epsilon). The baseline to beat is Refine+Drop when it passes the Test.
+Selection rule (Nick, Dec 14: epsilon first): Test = no counterexample left (new variables' own
+next values and the sensors exempt) and no lost optimal action; then smaller max Q* gap
+(epsilon, rounded to 3 decimals); then fewer abstract states. The baseline to beat is Refine+Drop when it passes the Test.
 
   python reprel/forge/proposer/batch.py prompt --task bw_pick_key --dir RUN --round 1
   (proposer writes RUN/r1/answer.json = {"candidates": [{"keep": [...], "new": [...]}, ...]})
@@ -114,9 +114,11 @@ def rank_key(r: dict) -> tuple:
 
 
 def best(cfg: dict, hist: list[dict]):  # noqa: ANN201
-    passing = sorted((r for r in hist if r.get("passes")), key=lambda r: (r["states"], r["eps"]))
+    passing = sorted((r for r in hist if r.get("passes")),
+                     key=lambda r: (round(r["eps"], 3), r["states"]))
     b = cfg["baseline"]
-    if passing and (b is None or (passing[0]["states"], passing[0]["eps"]) < (b[1], b[2])):
+    if passing and (b is None or (round(passing[0]["eps"], 3), passing[0]["states"]) <
+                    (round(b[2], 3), b[1])):
         return passing[0]
     return None
 
@@ -133,14 +135,16 @@ def cmd_prompt(a) -> int:  # noqa: ANN001
              "the reward, termination and their own next values on logged data (no "
              "counterexample; your new variables' own next values are exempt), and (b) no "
              "abstract state loses the optimal action (checked exactly by value iteration).",
-             "Among passing proposals the one with the FEWEST abstract states wins; ties go to "
-             "the smaller largest Q* gap between merged states."]
+             "Among passing proposals the one with the SMALLEST largest Q* gap between merged "
+             "states wins; ties go to the one with fewer abstract states."]
     if top is not None:
-        lines.append(f"Best passing so far: {top['states']} abstract states (Q* gap "
-                     f"{top['eps']}). Find a passing proposal with fewer abstract states.")
+        lines.append(f"Best passing so far: Q* gap {top['eps']} with {top['states']} abstract "
+                     "states. Find a passing proposal with a smaller Q* gap, or the same gap "
+                     "and fewer abstract states.")
     elif b is not None:
-        lines.append(f"The current state already passes with {b[1]} abstract states (Q* gap "
-                     f"{b[2]}). Only a passing proposal with fewer abstract states is useful.")
+        lines.append(f"The current state already passes with Q* gap {b[2]} and {b[1]} abstract "
+                     "states. Only a passing proposal with a smaller Q* gap, or the same gap and "
+                     "fewer abstract states, is useful.")
     else:
         lines.append("No proposal has passed yet; the current state leaves counterexamples.")
     if hist:
