@@ -2,6 +2,7 @@
 
 python -m reprel.scripts.play_minigrid
 python -m reprel.scripts.play_minigrid --task key_corridor --distractors 4 --seed 3
+python -m reprel.scripts.play_minigrid --task door_key --size 16 --distractors 3
 
 Keys (as MiniGrid's manual_control): arrows turn and move, Tab or PageUp pick up, Shift or
 PageDown drop, Space toggle (open doors and boxes), Backspace restarts the episode, N draws a
@@ -35,7 +36,7 @@ class Game:
     def __init__(self, cfg: MiniGridConfig, seed: int, tile: int) -> None:
         self.cfg, self.seed, self.tile = cfg, seed, tile
         self.domain = MiniGridDomain(cfg)
-        self.planner = make_minigrid_planner()
+        self.planner = make_minigrid_planner(task=cfg.task)
         self.rng = np.random.default_rng(0)
         self.reset()
 
@@ -92,7 +93,7 @@ def run(args: argparse.Namespace) -> int:
 
     cfg = MiniGridConfig(
         task=args.task, num_distractors=args.distractors, room_size=args.room_size,
-        num_rows=args.rows,
+        num_rows=args.rows, size=args.size,
     )  # fmt: skip
     game = Game(cfg, args.seed, args.tile)
     print("opening the MiniGrid window (it may open behind this terminal) ...", flush=True)
@@ -115,7 +116,7 @@ def run(args: argparse.Namespace) -> int:
             str(a) for a in game.state.atoms if a.pred in static_preds and a.pred != "wall"
         )
         rows: list[tuple[str, tuple[int, int, int], pygame.font.Font]] = []
-        rows.append((game.env.mission, YELLOW, big))
+        rows += [(line, YELLOW, big) for line in _wrap(game.env.mission, 40)]
         status = "SOLVED - press N for a new episode" if game.done else game.last
         rows.append((f"seed {game.seed}   step {game.steps}   total {game.total:+.2f}", DIM, font))
         rows.append((status, GREEN if game.done else FG, font))
@@ -186,11 +187,12 @@ def main(argv: list[str] | None = None) -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument(
-        "--task", default="unlock_pickup", choices=("unlock_pickup", "key_corridor")
+        "--task", default="unlock_pickup", choices=("unlock_pickup", "key_corridor", "door_key")
     )
     parser.add_argument("--distractors", type=int, default=0)
     parser.add_argument("--room-size", type=int, default=4, help="key_corridor")
     parser.add_argument("--rows", type=int, default=3, help="key_corridor")
+    parser.add_argument("--size", type=int, default=8, help="door_key: grid size")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--tile", type=int, default=48, help="pixels per grid cell")
     parser.add_argument("--screenshot", default="", help=argparse.SUPPRESS)

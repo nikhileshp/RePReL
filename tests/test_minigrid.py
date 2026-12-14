@@ -21,6 +21,9 @@ SETUPS = [
     MiniGridConfig(task="unlock_pickup", num_distractors=6),
     MiniGridConfig(task="key_corridor", room_size=3, num_rows=3),
     MiniGridConfig(task="key_corridor", room_size=4, num_rows=3, num_distractors=4),
+    MiniGridConfig(task="door_key", size=5),
+    MiniGridConfig(task="door_key", size=8, num_distractors=3),
+    MiniGridConfig(task="door_key", size=16, num_distractors=3),
 ]
 
 
@@ -113,7 +116,10 @@ def test_planned_episodes_match_minigrid(cfg: MiniGridConfig) -> None:
             op = problem.planner.plan(state, domain.goal(state))[0]
             obj = op.args[0]
             what = "empty" if op.name == "drop" else obj
-            last = {"pickup": "pickup", "unlock": "toggle", "open": "toggle", "drop": "drop"}
+            last = {
+                "pickup": "pickup", "unlock": "toggle", "open": "toggle", "drop": "drop",
+                "reach": "forward",
+            }  # fmt: skip
             path = _face(domain, state, what, rng)
             if path is None:
                 break
@@ -126,3 +132,21 @@ def test_planned_episodes_match_minigrid(cfg: MiniGridConfig) -> None:
             assert op.is_terminated(state, signature=MiniGridDomain.predicates)
         solved += domain.is_success(state)
     assert solved >= 4
+
+
+@pytest.mark.parametrize(("size", "keys"), [(5, 1), (8, 3), (16, 3)])
+def test_door_key(size: int, keys: int) -> None:
+    problem = make_problem("minigrid", variant="door_key", distractors=keys)
+    domain = MiniGridDomain(task="door_key", size=size, num_distractors=keys)
+    state = domain.reset(np.random.default_rng(3))
+    items = [o.name for o in state.objects if o.type == "item"]
+    assert len(items) == keys + 1 and all(i.startswith("key_") for i in items)
+    door = next(o.name for o in state.objects if o.type == "door")
+    key = "key_" + MiniGridDomain.colour(state, door)
+    plan = [str(op) for op in problem.planner.plan(state, domain.goal(state))]
+    assert plan == [f"pickup({key})", f"unlock({door})", "reach(goal)"]
+
+
+def test_door_key_too_many_keys() -> None:
+    with pytest.raises(ValueError):
+        MiniGridConfig(task="door_key", size=5, num_distractors=2)
