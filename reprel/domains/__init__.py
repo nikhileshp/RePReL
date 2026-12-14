@@ -2,7 +2,15 @@
 
 from .boxworld import BoxWorldDomain
 from .craftworld import CraftWorldDomain
+from .minigrid_domain import MiniGridDomain
 from .office import OfficeDomain
 from .taxi import TaxiConfig, TaxiDomain
 
-__all__ = ["BoxWorldDomain", "CraftWorldDomain", "OfficeDomain", "TaxiConfig", "TaxiDomain"]
+__all__ = [
+    "BoxWorldDomain",
+    "CraftWorldDomain",
+    "MiniGridDomain",
+    "OfficeDomain",
+    "TaxiConfig",
+    "TaxiDomain",
+]
