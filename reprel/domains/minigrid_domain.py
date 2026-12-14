@@ -225,7 +225,13 @@ def name_objects(env: Any) -> dict[int, str]:
         found.append(env.carrying)
     names: dict[int, str] = {}
     seen: dict[str, int] = {}
+    # A lone door is named ``door``: its colour changes between episodes, and a lifted
+    # abstraction reads a type's only object as a constant, so its name must not change.
+    lone_door = sum(o.type == "door" for o in found) == 1
     for obj in found:
+        if obj.type == "door" and lone_door:
+            names[id(obj)] = "door"
+            continue
         base = f"{obj.type}_{obj.color}"
         seen[base] = seen.get(base, 0) + 1
         names[id(obj)] = base if seen[base] == 1 else f"{base}_{seen[base]}"
@@ -296,6 +302,13 @@ class MiniGridDomain(Domain):
         """Relational state of a reset (or stepped) MiniGrid env under the naming ``names``."""
         target = GOAL if env.obj is None else names[id(env.obj)]
         atoms = env_atoms(env, names, target)
+        if not hasattr(env, "_reprel_colours"):  # colours never change: read them once
+            grid = [
+                env.grid.get(x, y) for x in range(env.grid.width) for y in range(env.grid.height)
+            ]
+            objs = [o for o in [*grid, env.carrying] if o is not None and id(o) in names]
+            env._reprel_colours = {names[id(o)]: o.color for o in objs}
+        colours = env._reprel_colours
         objects = {Obj(AGENT, "agent")}
         if target == GOAL:
             objects.add(Obj(GOAL, "goal"))
@@ -309,9 +322,9 @@ class MiniGridDomain(Domain):
             for y in range(env.grid.height)
         }
         for name in names.values():
-            kind, colour = name.split("_")[:2]
+            kind = name.split("_")[0]
             objects.add(Obj(name, "door" if kind == "door" else "item"))
-            atoms.add(Atom("color", (name, colour)))
+            atoms.add(Atom("color", (name, colours[name])))
             if kind != "door":
                 atoms.add(Atom("shape", (name, kind)))
         base = State(frozenset(atoms), frozenset(objects))

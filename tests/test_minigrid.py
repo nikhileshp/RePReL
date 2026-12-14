@@ -69,7 +69,7 @@ def test_plan(variant: str) -> None:
     state = problem.domain.reset(np.random.default_rng(2))
     plan = [str(op) for op in problem.planner.plan(state, problem.domain.goal(state))]
     target = MiniGridDomain.target(state)
-    assert plan[0].startswith("pickup(key_") and plan[1].startswith("unlock(door_")
+    assert plan[0].startswith("pickup(key_") and plan[1].startswith("unlock(door")
     assert plan[2:] == [plan[0].replace("pickup", "drop"), f"pickup({target})"]
 
 
