@@ -1,0 +1,6 @@
+# LARGO on craftworld, 50000 in-scope rows per operator, planner episodes with random actions
+
+| operator | seed | start | R / β parents | kept (model-irrelevant) | no cex left | (s,a) coverage | a*-drop (only where coverage holds) | rows | s |
+|---|---|---|---|---|---|---|---|---|---|
+| pick | 0 | pddl | direction(P,Dir), holding(Sticks) | agent-at(Sensed), at(Bread,Location), at(P,Location), at(Sticks,Location), at(agent,Location), at(axe_1,Location), direction(P,Dir), direction(Sticks,Dir), direction(axe_1,Dir), holding(Sticks), neighbor(Dir,Sensed) | yes | 50% | agent-at(Sensed), at(P,Location), at(Sticks,Location), at(agent,Location), at(axe_1,Location) | 50000 | 1054 |
+| go_to | 0 | pddl | agent-at(Sensed), at(P,Location), direction(Tree,Dir), neighbor(Dir,Sensed) | agent-at(Sensed), at(Bread,Location), at(P,Location), at(Rock,Location), at(Wheat,Location), at(agent,Location), at(axe_1,Location), at(hammer_1,Location), direction(Tree,Dir), direction(Wheat,Dir), direction(axe_1,Dir), holding(P), neighbor(Dir,Sensed) | yes | 24% | agent-at(Sensed), at(P,Location), at(Rock,Location), at(agent,Location), at(axe_1,Location), at(hammer_1,Location), neighbor(Dir,Sensed) | 50000 | 2462 |

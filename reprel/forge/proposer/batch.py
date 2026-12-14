@@ -38,6 +38,24 @@ TASKS = {
         domain="taxi", op="pickup", n=3, state=RES / "taxi_haiku_r4/inputs.json",
         prompt=RES / "taxi_haiku_r4/r4_prompt_pickup.txt", exempt=[],
         baseline=None, grouped=True),
+    # CraftWorld (build house): the exact reachable-state audit does not scale, so the Test
+    # uses exact Q* at sampled states (reprel/forge/craftworld_audit.py, cached Q*). Sensor
+    # atoms (neighbor, direction, agent-at) are observed each step, so exempt in step 2.
+    # Refine+Drop loses the optimal action in pick (0.4% of sampled states): no baseline.
+    "cw_pick": dict(
+        domain="craftworld", op="pick", n=0, state=RES / "craftworld/state_pick.json",
+        prompt=RES / "craftworld/r1/prompt_pick.txt",
+        exempt=["neighbor(Dir,Sensed)", "agent-at(Sensed)", "direction(P,Dir)",
+                "direction(axe_1,Dir)"],
+        baseline=None, grouped=False,
+        qstar="results/forge/craftworld/audit/qstar_pick.pkl"),
+    "cw_go_to": dict(
+        domain="craftworld", op="go_to", n=0, state=RES / "craftworld/state_go_to.json",
+        prompt=RES / "craftworld/r1/prompt_go_to.txt",
+        exempt=["neighbor(Dir,Sensed)", "agent-at(Sensed)", "direction(P,Dir)",
+                "direction(axe_1,Dir)", "direction(hammer_1,Dir)"],
+        baseline=None, grouped=False,
+        qstar="results/forge/craftworld/audit/qstar_go_to.pkl"),
 }
 BATCH = 4
 
@@ -78,9 +96,17 @@ def evaluate(cfg: dict, d: Path, cand: dict) -> dict:
     if rc:
         log = (d / "check.log").read_text()
         res["errors"] = [ln.strip() for ln in log.splitlines() if "Error" in ln][:3] or [log[-400:]]
-    run("audit_feedback.py", ["--domain", cfg["domain"], "--operator", op, "--spec",
-                              str(d / "spec.json"), "--passengers", str(cfg["n"]), "--out",
-                              str(d / "audit.json")], "audit.log")
+    if cfg.get("qstar"):
+        with open(d / "audit.log", "w") as f:
+            subprocess.run(["uv", "run", "python", str(HERE.parent / "craftworld_audit.py"),
+                            "--operator", op, "--spec", f"proposal={d / 'spec.json'}",
+                            "--feedback", "proposal", "--feedback-out", str(d / "audit.json"),
+                            "--cache", cfg["qstar"], "--out", str(d / "audit_md")],
+                           stdout=f, stderr=subprocess.STDOUT)
+    else:
+        run("audit_feedback.py", ["--domain", cfg["domain"], "--operator", op, "--spec",
+                                  str(d / "spec.json"), "--passengers", str(cfg["n"]), "--out",
+                                  str(d / "audit.json")], "audit.log")
     exempt = ";".join(cfg["exempt"] + res["new"])
     run("refine_proposal.py", ["--domain", cfg["domain"], "--operator", op, "--n", str(cfg["n"]),
                                "--spec", str(d / "spec.json"), "--exempt", exempt,
