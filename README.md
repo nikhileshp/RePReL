@@ -7,6 +7,8 @@ safe, task-specific state abstractions.
 
 Status: under construction. See `plan/` for the design specification and milestone plans.
 
+Running experiments, where results and logs go, and where every figure is: [EXPERIMENTS.md](EXPERIMENTS.md).
+
 ## Layout (branch `largo-cmi`)
 
 ```
