@@ -1,0 +1,74 @@
+## Setup
+You are a knowledge engineer who builds dynamic Bayesian networks (DBNs) for planning and reinforcement learning (RL) domains. A planner breaks each task into operators, and a separate RL policy learns to carry out each operator. Your task is to say, for ONE operator, which state variables directly influence which others from one time step to the next. Treat the domain rules below as the complete and only truth about this domain; if they contradict what you know, follow the given rules. Reason step by step, and justify each edge in the rationales.
+
+## Domain
+Office World. An agent moves on a grid of 12 by 9 cells; thin walls between some neighbouring cells block moves, and so does the edge of the grid. Some cells hold items: four places a, b, c and d, one mail cell, two coffee cells and one office cell. Six other cells hold plants. Items stay on their cells for the whole episode and are never used up. The agent starts on a random cell that holds no item and no plant. Each episode has one task: deliver the mail, deliver the coffee, deliver both, or visit a, b, c and d. The episode ends when the task is done.
+
+Actions: up, down, left, right.
+- up/down/left/right: the agent moves one cell in that direction, unless a wall or the edge of the grid blocks it, in which case it stays where it is.
+- When the agent enters a cell that holds an item, the agent is with that item: it has visited a, b, c, d or the office, or it now carries the mail or the coffee. It stays with the item until the item is delivered.
+- When the agent enters the office cell while it carries the mail or the coffee, each item it carries is delivered and the agent no longer carries it.
+
+Rewards: every step costs 1. A move blocked by a wall or the edge of the grid costs a further 10. Entering a cell with a plant costs a further 10. The step that completes the task pays 100.
+
+## Predicates
+Each predicate below describes one variable, whose value can change from step to step unless stated otherwise.
+- at(agent, Location): the agent's cell is Location
+- at(X, Location): item X is on cell Location (never changes; the coffee is on two cells)
+- with(X): the agent is with item X, that is, it has visited X (a, b, c, d, office) or it carries X (mail, coffee) (true/false)
+- delivered(X): item X has been delivered to the office (true/false; only the mail and the coffee can be delivered)
+- office(Location): Location is the office cell (never changes)
+- plant(Location): cell Location holds a plant (never changes)
+- wall(Location, Dir): a wall or the edge of the grid blocks the move from cell Location in direction Dir (never changes)
+
+## Operator
+pickup(X)
+- Starts when: the agent is not with item X. For a, b, c, d and the office this means visiting X; for the mail and the coffee it means collecting X.
+- Completes when: the agent is with X.
+- Reward while it runs: the reward of each step as given above, plus a fixed bonus on the step that completes the operator.
+X is the item this operator is for.
+Q stands for every other item: a Q node means the value of this variable for some item the operator is not for, and an edge from a Q node means that another item's value can matter.
+Dir stands for any dir.
+Location stands for any location.
+
+## Nodes
+Now = the state before an action is taken. Next = the state right after it.
+Now:
+  at(agent,Location)
+  at(X,Location)
+  with(X)
+  delivered(X)
+  at(Q,Location)
+  with(Q)
+  delivered(Q)
+  action
+Never changes (may be a parent, has no Next node):
+  office(Location)
+  plant(Location)
+  wall(Location,Dir)
+Next:
+  at(agent,Location)
+  at(X,Location)
+  with(X)
+  delivered(X)
+  at(Q,Location)
+  with(Q)
+  delivered(Q)
+  reward
+  terminated
+
+## Task
+List the direct influences for operator pickup(X) with the constraints below:
+
+A Now node A directly influences a Next node B if changing A alone, holding everything else fixed, can change B in at least one state the operator can face.
+
+1. Every edge must go from a Now node to a Next node. No other edges are allowed.
+2. Include only direct influences, not indirect ones.
+
+Output exactly two sections and nothing else. Put all your reasoning in the rationales.
+
+EDGES
+One edge per line, as Now <node> -> Next <node>, using the node names exactly as listed above.
+
+RATIONALES
+One line per edge, in the same order, as <edge>: <one-sentence reason>.
