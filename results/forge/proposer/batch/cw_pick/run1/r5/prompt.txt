@@ -1,0 +1,131 @@
+You are given one subtask of a reinforcement-learning agent and the variables of its
+current abstract state. These variables keep the optimal action in every state, but some
+may be finer than needed, or may take more values when the number of objects grows.
+
+Subtask: pick(P)
+Agent actions: north, south, west, east, pickup, drop (north = row - 1, south = row + 1, west = col - 1, east = col + 1; moving off the grid leaves the agent in place; moving onto a tree is blocked unless the agent holds the axe (the tree is then chopped and can be walked over); moving onto a rock is blocked unless the agent holds the hammer (the rock is then removed); walking onto sticks while holding the hammer builds a house there (ends the episode); walking onto wheat while holding the axe bakes it; pickup takes the hammer, the axe or sticks on the agent's cell if the agent holds nothing (one held object at a time, carried along); drop puts the held object down if nothing else is on the cell)
+
+Value types (the constants that appear inside variable values):
+- Sensed: 'wall' (outside the grid) or 'cell' (an empty cell)
+- Location: a grid cell, written 'l_<row>_<col>' with integer row and column, both counted from 0 at the top-left corner (row grows downwards, column grows to the right); the grid is 8 x 8 and the objects are placed at random in every episode
+- Dir: one of the 8 compass directions 'n','ne','e','se','s','sw','w','nw'; 'n' is one row up (row - 1), 'e' one column right (col + 1), 'ne' is row - 1 and col + 1, and so on
+- Bread: a bread object, named 'bread_<i>'; the number varies between episodes
+- Sticks: a sticks object, named 'sticks_<i>'; the number varies between episodes
+
+Current variables. Your code receives them as a Python dict `v`. Each variable is an
+atom pattern; its value is a tuple with one entry per true atom matching the pattern,
+each entry a tuple of the values the pattern's free variables take in that atom
+(an empty tuple when no such atom is true).
+- v["agent-at(Sensed)"]: 'cell' if nothing else is on the agent's cell
+    entries: (Sensed); example values: (('cell',),); ()
+- v["at(P,Location)"]: the cell of the object P this subtask is about
+    entries: (Location); example values: (('l_3_7',),); (('l_6_2',),); (('l_2_6',),)
+- v["at(agent,Location)"]: the agent's cell
+    entries: (Location); example values: (('l_0_5',),); (('l_0_6',),); (('l_1_5',),)
+- v["at(axe_1,Location)"]: the axe's cell
+    entries: (Location); example values: (('l_7_5',),); (('l_0_3',),); (('l_1_6',),)
+- v["direction(P,Dir)"]: the compass direction from the agent to P (one of 8, or none on the same cell)
+    entries: (Dir); example values: (('se',),); (('s',),); (('e',),)
+- v["direction(axe_1,Dir)"]: the compass direction from the agent to the axe
+    entries: (Dir); example values: (('s',),); (('sw',),); (('se',),)
+- v["neighbor(Dir,Sensed)"]: for each of the 8 directions, whether the adjacent cell is a wall or an empty cell (a missing direction means the adjacent cell holds an object)
+    entries: (Dir, Sensed); example values: (('e', 'cell'), ('n', 'wall'), ('ne', 'wall'), ('nw', 'wall'), ('s', 'cell'), ('se', 'cell'), ('sw', 'cell')); (('e', 'cell'), ('n', 'wall'), ('ne', 'wall'), ('nw', 'wall'), ('s', 'cell'), ('se', 'cell'), ('sw', 'cell'), ('w', 'cell')); (('e', 'cell'), ('n', 'cell'), ('ne', 'cell'), ('s', 'cell'), ('se', 'cell'), ('w', 'cell'))
+- v["at(Bread,Location)"]: the cell of each bread object: (name, cell)
+    entries: (Bread, Location); example values: (('bread_1', 'l_4_7'), ('bread_2', 'l_7_3')); (('bread_1', 'l_2_3'),); (('bread_1', 'l_1_1'), ('bread_2', 'l_4_2'), ('bread_3', 'l_6_0'), ('bread_4', 'l_5_3'))
+- v["at(Sticks,Location)"]: the cell of each sticks object: (name, cell)
+    entries: (Sticks, Location); example values: (('sticks_1', 'l_4_3'), ('sticks_2', 'l_7_6'), ('sticks_3', 'l_0_4')); (('sticks_1', 'l_4_3'), ('sticks_2', 'l_7_6'), ('sticks_3', 'l_1_4')); (('sticks_1', 'l_4_3'), ('sticks_2', 'l_7_6'), ('sticks_3', 'l_1_5'))
+- v["direction(Sticks,Dir)"]: the compass direction from the agent to each sticks object
+    entries: (Sticks, Dir); example values: (('sticks_1', 'sw'), ('sticks_2', 'se'), ('sticks_3', 'w')); (('sticks_1', 'sw'), ('sticks_2', 's'), ('sticks_3', 'w')); (('sticks_1', 'sw'), ('sticks_2', 'se'), ('sticks_3', 'nw'))
+- v["holding(Sticks)"]: the sticks the agent holds, if any
+    entries: (Sticks); example values: (); (('sticks_3',),); (('sticks_2',),)
+
+The current abstract state is: agent-at(Sensed), at(P,Location), at(agent,Location), at(axe_1,Location), direction(P,Dir), direction(axe_1,Dir), neighbor(Dir,Sensed). You may keep any of these.
+The other variables above (at(Bread,Location), at(Sticks,Location), direction(Sticks,Dir), holding(Sticks)) are readable inputs only: your code may use them, but you must not keep them as they are (they take more values as objects are added).
+
+Task: write up to 3 new variables, each as a Python function
+
+    def <name>(v: dict) -> Hashable:
+        """<one-line meaning>"""
+        ...
+
+using only the entries of `v` above and Python builtins (no imports). Together with the
+current variables you choose to keep, the new variables must
+  1. keep the information needed to choose the best action,
+  2. take a number of values that does not grow with the number of objects,
+  3. be coarser than the current variables (fewer distinct values).
+Return values should be ints, strings, None, or tuples of these.
+
+--- How proposals are judged ---
+A proposal passes if (a) your variables, together with the ones you keep, predict the reward, termination and their own next values on logged data (no counterexample; this includes your new variables' own next values: a variable whose next value cannot be predicted without the positions of all objects fails), and (b) no abstract state loses the optimal action (checked exactly by value iteration, on the training size and on one more object).
+Among passing proposals whose average Q* deviation within abstract states is at most 0.02, the one with the FEWEST abstract states wins.
+No proposal has passed yet; the current state leaves counterexamples.
+
+--- All candidates so far, best first ---
+1. round 1 #2: keep ['direction(axe_1,Dir)', 'neighbor(Dir,Sensed)'], new ['p_offset'] -> fails, 1283 abstract states, lost optimal action in 1.1% of states, Q* gap 1.7363, counterexamples need nothing
+2. round 2 #1: keep ['direction(axe_1,Dir)', 'neighbor(Dir,Sensed)', 'direction(P,Dir)'], new ['hand_full', 'p_reach'] -> fails, 1291 abstract states, lost optimal action in 1.3% of states, Q* gap 2.1225, counterexamples need nothing
+3. round 4 #0: keep ['direction(P,Dir)', 'neighbor(Dir,Sensed)', 'direction(axe_1,Dir)'], new ['hold_sticks'] -> fails, 1270 abstract states, lost optimal action in 1.7% of states, Q* gap 2.3273, counterexamples need ['agent-at(Sticks)', 'direction(Sticks,Dir)', 'agent-at(Sensed)', 'at(Sticks,Location)', 'at(agent,Location)', 'at(axe_1,Location)']
+4. round 1 #0: keep ['agent-at(Sensed)', 'neighbor(Dir,Sensed)', 'direction(P,Dir)'], new ['p_dist'] -> fails, 1042 abstract states, lost optimal action in 5.1% of states, Q* gap 1.9197, counterexamples need nothing
+5. round 2 #0: keep ['agent-at(Sensed)', 'neighbor(Dir,Sensed)', 'direction(P,Dir)'], new ['hand_full'] -> fails, 1029 abstract states, lost optimal action in 5.3% of states, Q* gap 2.304, counterexamples need nothing
+6. round 1 #3: keep ['agent-at(Sensed)', 'neighbor(Dir,Sensed)'], new ['p_sign'] -> fails, 965 abstract states, lost optimal action in 6.2% of states, Q* gap 2.304, counterexamples need nothing
+7. round 3 #1: keep ['direction(P,Dir)', 'neighbor(Dir,Sensed)'], new ['axe_held', 'p_dist'] -> fails, 936 abstract states, lost optimal action in 6.3% of states, Q* gap 1.9005, counterexamples need nothing
+8. round 4 #2: keep ['direction(P,Dir)', 'neighbor(Dir,Sensed)'], new ['route_kind'] -> fails, 885 abstract states, lost optimal action in 6.4% of states, Q* gap 2.3273, counterexamples need ['agent-at(Sensed)', 'direction(Rock,Dir)', 'at(Sticks,Location)', 'at(agent,Location)', 'holding(Sticks)', 'at(axe_1,Location)', 'direction(axe_1,Dir)']
+
+--- Details for round 4 ---
+Candidate #0 code:
+def hold_sticks(v):
+    '''1 if the agent holds any sticks object, else 0.'''
+    return 1 if v['holding(Sticks)'] else 0
+
+  counterexample (same values of your variables and action, different next value of 'target'; differ only in 'needs'): {"target": "hold_sticks", "action": "pickup", "proposed values (same in both)": {"direction(P,Dir)": [["se"]], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "wall"], ["ne", "wall"], ["nw", "wall"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], "direction(axe_1,Dir)": [["se"]], "hold_sticks": 0}, "target next value": [0, 1], "needs": "agent-at(Sticks)", "needed atom values": [[], [["sticks_3"]]]}
+  counterexample (same values of your variables and action, different next value of 'target'; differ only in 'needs'): {"target": "agent-at(Sticks)", "action": "drop", "proposed values (same in both)": {"direction(P,Dir)": [["se"]], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "wall"], ["ne", "wall"], ["nw", "wall"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], "direction(axe_1,Dir)": [["se"]], "hold_sticks": 0}, "target next value": [[["sticks_3"]], []], "needs": "direction(Sticks,Dir)", "needed atom values": [[["sticks_1", "sw"], ["sticks_2", "se"]], [["sticks_1", "se"], ["sticks_2", "se"], ["sticks_3", "e"]]]}
+  lost optimal action: {"task": "pick(hammer_1)", "your variables (same in both states)": {"direction(P,Dir)": [["se"]], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "cell"], ["ne", "cell"], ["nw", "cell"], ["s", "cell"], ["sw", "cell"], ["w", "cell"]], "direction(axe_1,Dir)": [["se"]], "hold_sticks": 0}, "state A": {"binding": {"P": "hammer_1"}, "objects": ["agent at l_1_2", "axe_1 at l_7_5", "bread_1 at l_4_7", "bread_2 at l_7_3", "hammer_1 at l_3_7", "rock_1 at l_2_0", "rock_2 at l_1_0", "rock_3 at l_5_7", "rock_4 at l_2_4", "rock_5 at l_3_3", "sticks_1 at l_4_3", "sticks_2 at l_7_6", "sticks_3 at l_0_4", "tree_1 at l_7_2", "tree_2 at l_5_5", "wheat_1 at l_6_6", "wheat_2 at l_3_6", "wheat_3 at l_3_5", "wheat_4 at l_5_3", "wheat_5 at l_2_3", "wheat_6 at l_6_2"], "facts": [], "optimal actions": ["east"]}, "state B": {"binding": {"P": "hammer_1"}, "objects": ["agent at l_1_5", "axe_1 at l_2_6", "bread_1 at l_1_1", "bread_2 at l_4_2", "bread_3 at l_6_0", "bread_4 at l_5_3", "hammer_1 at l_3_7", "rock_1 at l_0_2", "rock_2 at l_1_3", "rock_3 at l_2_2", "rock_4 at l_4_5", "sticks_1 at l_6_3", "sticks_2 at l_3_5", "sticks_3 at l_7_2", "sticks_4 at l_3_2", "sticks_5 at l_4_6", "sticks_6 at l_5_2", "tree_1 at l_3_3", "tree_2 at l_5_5", "wheat_1 at l_7_0", "wheat_2 at l_2_7", "wheat_3 at l_1_5"], "facts": [], "optimal actions": ["south", "east"]}, "action your state chooses": "drop", "value lost in state B": 0.201}
+  lost optimal action: {"task": "pick(hammer_1)", "your variables (same in both states)": {"direction(P,Dir)": [["sw"]], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "cell"], ["ne", "cell"], ["nw", "cell"], ["s", "cell"], ["se", "cell"]], "direction(axe_1,Dir)": [["nw"]], "hold_sticks": 0}, "state A": {"binding": {"P": "hammer_1"}, "objects": ["agent at l_6_6", "axe_1 at l_0_3", "bread_1 at l_0_2", "hammer_1 at l_7_3", "rock_1 at l_5_3", "rock_2 at l_4_3", "rock_3 at l_1_3", "rock_4 at l_6_4", "rock_5 at l_4_6", "sticks_1 at l_7_1", "sticks_2 at l_0_7", "tree_1 at l_3_7", "tree_2 at l_6_5", "tree_3 at l_7_5", "tree_4 at l_1_4", "wheat_1 at l_4_7", "wheat_2 at l_3_2", "wheat_3 at l_4_2"], "facts": ["chopped(tree_4)"], "optimal actions": ["north"]}, "state B": {"binding": {"P": "hammer_1"}, "objects": ["agent at l_5_3", "axe_1 at l_0_0", "bread_1 at l_2_4", "bread_2 at l_6_2", "hammer_1 at l_7_1", "rock_1 at l_0_7", "rock_2 at l_3_2", "rock_3 at l_6_1", "rock_4 at l_3_7", "sticks_1 at l_7_6", "sticks_2 at l_3_3", "sticks_3 at l_0_3", "tree_1 at l_1_4", "tree_2 at l_5_2", "tree_3 at l_0_6", "tree_4 at l_6_7", "wheat_1 at l_2_3", "wheat_2 at l_5_1"], "facts": [], "optimal actions": ["south"]}, "action your state chooses": "west", "value lost in state B": 0.201}
+Candidate #1 code:
+def open_toward(v):
+    '''Free orthogonal steps toward P (0 to 2), number of orthogonal steps toward P, and the diagonal cell state (None if P is orthogonal or the diagonal holds an object); 'here' if P is on the agent cell.'''
+    d = v['direction(P,Dir)']
+    if not d:
+        return 'here'
+    d = d[0][0]
+    nb = dict(v['neighbor(Dir,Sensed)'])
+    steps = [s for s in (d[0] if d[0] in 'ns' else None, d[-1] if d[-1] in 'ew' else None) if s]
+    free = sum(1 for s in steps if nb.get(s) == 'cell')
+    diag = nb.get(d) if len(d) == 2 else None
+    return (free, len(steps), diag)
+
+  counterexample (same values of your variables and action, different next value of 'target'; differ only in 'needs'): {"target": "open_toward", "action": "east", "proposed values (same in both)": {"agent-at(Sensed)": [["cell"]], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "wall"], ["ne", "wall"], ["nw", "wall"], ["s", "cell"], ["se", "cell"], ["w", "cell"]], "direction(P,Dir)": [["se"]], "open_toward": [2, 2, "cell"]}, "target next value": [[2, 2, "cell"], [1, 1, null]], "needs": "at(Sticks,Location)", "needed atom values": [[["sticks_1", "l_4_3"], ["sticks_2", "l_7_6"], ["sticks_3", "l_0_4"]], [["sticks_1", "l_4_3"], ["sticks_2", "l_7_6"], ["sticks_3", "l_1_5"]]]}
+  counterexample (same values of your variables and action, different next value of 'target'; differ only in 'needs'): {"target": "open_toward", "action": "east", "proposed values (same in both)": {"agent-at(Sensed)": [["cell"]], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "wall"], ["ne", "wall"], ["nw", "wall"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], "direction(P,Dir)": [["se"]], "open_toward": [2, 2, "cell"]}, "target next value": [[1, 1, null], [1, 2, "cell"]], "needs": "at(agent,Location)", "needed atom values": [[["l_0_6"]], [["l_0_2"]]]}
+  lost optimal action: {"task": "pick(hammer_1)", "your variables (same in both states)": {"agent-at(Sensed)": [["cell"]], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "wall"], ["ne", "wall"], ["nw", "wall"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], "direction(P,Dir)": [["sw"]], "open_toward": [2, 2, "cell"]}, "state A": {"binding": {"P": "hammer_1"}, "objects": ["agent at l_0_6", "axe_1 at l_3_7", "bread_1 at l_7_5", "hammer_1 at l_4_0", "rock_1 at l_4_3", "rock_2 at l_6_3", "sticks_1 at l_5_7", "sticks_2 at l_6_4", "sticks_3 at l_6_1", "tree_1 at l_3_4", "tree_2 at l_3_3", "wheat_1 at l_1_0", "wheat_2 at l_4_5", "wheat_3 at l_7_4", "wheat_4 at l_5_2", "wheat_5 at l_7_6"], "facts": [], "optimal actions": ["south", "west"]}, "state B": {"binding": {"P": "hammer_1"}, "objects": ["agent at l_0_4", "axe_1 at l_1_7", "bread_1 at l_6_0", "bread_2 at l_6_1", "bread_3 at l_7_5", "bread_4 at l_4_5", "bread_5 at l_7_3", "hammer_1 at l_4_3", "rock_1 at l_7_1", "sticks_1 at l_6_6", "sticks_2 at l_0_4", "sticks_3 at l_1_2", "tree_1 at l_2_0", "tree_2 at l_6_7", "tree_3 at l_4_2", "tree_4 at l_5_4", "wheat_1 at l_3_7", "wheat_2 at l_2_6"], "facts": ["holding(sticks_2)"], "optimal actions": ["south", "west", "drop"]}, "action your state chooses": "north", "value lost in state B": 0.197}
+  lost optimal action: {"task": "pick(hammer_1)", "your variables (same in both states)": {"agent-at(Sensed)": [["cell"]], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "cell"], ["ne", "cell"], ["nw", "cell"], ["s", "cell"], ["se", "cell"], ["w", "cell"]], "direction(P,Dir)": [["sw"]], "open_toward": [2, 2, null]}, "state A": {"binding": {"P": "hammer_1"}, "objects": ["agent at l_2_5", "axe_1 at l_3_7", "bread_1 at l_7_5", "hammer_1 at l_4_0", "rock_1 at l_4_3", "rock_2 at l_6_3", "sticks_1 at l_5_7", "sticks_2 at l_6_4", "sticks_3 at l_6_1", "tree_1 at l_3_4", "tree_2 at l_3_3", "wheat_1 at l_1_0", "wheat_2 at l_4_5", "wheat_3 at l_7_4", "wheat_4 at l_5_2", "wheat_5 at l_7_6"], "facts": [], "optimal actions": ["west"]}, "state B": {"binding": {"P": "hammer_1"}, "objects": ["agent at l_3_1", "axe_1 at l_3_7", "bread_1 at l_7_5", "hammer_1 at l_4_0", "rock_1 at l_4_3", "rock_2 at l_6_3", "sticks_1 at l_5_7", "sticks_2 at l_6_4", "sticks_3 at l_6_1", "tree_1 at l_3_4", "tree_2 at l_3_3", "wheat_1 at l_1_0", "wheat_2 at l_4_5", "wheat_3 at l_7_4", "wheat_4 at l_5_2", "wheat_5 at l_7_6"], "facts": [], "optimal actions": ["south", "west"]}, "action your state chooses": "pickup", "value lost in state B": 0.205}
+Candidate #2 code:
+def route_kind(v):
+    '''(free orthogonal steps toward P, whether the axe lies on the way to P); 'here' if P is on the agent cell.'''
+    d = v['direction(P,Dir)']
+    if not d:
+        return 'here'
+    d = d[0][0]
+    x = v['direction(axe_1,Dir)']
+    x = x[0][0] if x else None
+    nb = dict(v['neighbor(Dir,Sensed)'])
+    steps = [s for s in (d[0] if d[0] in 'ns' else None, d[-1] if d[-1] in 'ew' else None) if s]
+    free = sum(1 for s in steps if nb.get(s) == 'cell')
+    on_way = 1 if x and (x == d or x in steps) else 0
+    return (free, on_way)
+
+  counterexample (same values of your variables and action, different next value of 'target'; differ only in 'needs'): {"target": "route_kind", "action": "west", "proposed values (same in both)": {"direction(P,Dir)": [["se"]], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "wall"], ["ne", "wall"], ["nw", "wall"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], "route_kind": [2, 1]}, "target next value": [[2, 1], [1, 1]], "needs": "agent-at(Sensed)", "needed atom values": [[["cell"]], []]}
+  counterexample (same values of your variables and action, different next value of 'target'; differ only in 'needs'): {"target": "route_kind", "action": "south", "proposed values (same in both)": {"direction(P,Dir)": [["se"]], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "wall"], ["ne", "wall"], ["nw", "wall"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], "route_kind": [1, 1]}, "target next value": [[1, 1], [2, 1]], "needs": "direction(Rock,Dir)", "needed atom values": [[["rock_1", "sw"], ["rock_2", "sw"], ["rock_3", "se"], ["rock_4", "s"], ["rock_5", "sw"]], [["rock_1", "sw"], ["rock_2", "sw"], ["rock_3", "se"], ["rock_4", "sw"], ["rock_5", "sw"]]]}
+  lost optimal action: {"task": "pick(hammer_1)", "your variables (same in both states)": {"direction(P,Dir)": [["nw"]], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "cell"], ["ne", "cell"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], "route_kind": [2, 0]}, "state A": {"binding": {"P": "hammer_1"}, "objects": ["agent at l_5_6", "axe_1 at l_3_7", "bread_1 at l_7_5", "hammer_1 at l_4_0", "rock_1 at l_4_3", "rock_2 at l_6_3", "sticks_1 at l_5_6", "sticks_2 at l_6_4", "sticks_3 at l_6_1", "tree_1 at l_3_4", "tree_2 at l_3_3", "wheat_1 at l_1_0", "wheat_2 at l_4_5", "wheat_3 at l_7_4", "wheat_4 at l_5_2", "wheat_5 at l_7_6"], "facts": ["holding(sticks_1)"], "optimal actions": ["west", "drop"]}, "state B": {"binding": {"P": "hammer_1"}, "objects": ["agent at l_3_4", "axe_1 at l_6_6", "bread_1 at l_4_7", "bread_2 at l_6_1", "hammer_1 at l_2_3", "rock_1 at l_0_5", "rock_2 at l_0_7", "rock_3 at l_1_0", "rock_4 at l_1_2", "sticks_1 at l_2_6", "sticks_2 at l_4_1", "sticks_3 at l_5_3", "tree_1 at l_5_5", "tree_2 at l_0_1", "wheat_1 at l_7_6", "wheat_2 at l_5_1"], "facts": [], "optimal actions": ["north", "west"]}, "action your state chooses": "drop", "value lost in state B": 0.205}
+  lost optimal action: {"task": "pick(hammer_1)", "your variables (same in both states)": {"direction(P,Dir)": [["sw"]], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "cell"], ["nw", "cell"], ["s", "cell"], ["se", "cell"], ["w", "cell"]], "route_kind": [2, 0]}, "state A": {"binding": {"P": "hammer_1"}, "objects": ["agent at l_3_6", "axe_1 at l_3_6", "bread_1 at l_5_1", "bread_2 at l_3_3", "bread_3 at l_7_1", "bread_4 at l_5_0", "hammer_1 at l_4_4", "rock_1 at l_0_1", "rock_2 at l_2_4", "rock_3 at l_0_6", "rock_4 at l_1_1", "sticks_1 at l_1_3", "sticks_2 at l_7_4", "sticks_3 at l_6_3", "tree_1 at l_7_5", "tree_2 at l_6_5", "tree_3 at l_4_5", "tree_4 at l_3_0", "tree_5 at l_6_1", "wheat_1 at l_4_3", "wheat_2 at l_2_7"], "facts": ["holding(axe_1)"], "optimal actions": ["west", "drop"]}, "state B": {"binding": {"P": "hammer_1"}, "objects": ["agent at l_1_4", "axe_1 at l_6_6", "bread_1 at l_4_7", "bread_2 at l_6_1", "hammer_1 at l_2_3", "rock_1 at l_0_5", "rock_2 at l_0_7", "rock_3 at l_1_0", "rock_4 at l_1_2", "sticks_1 at l_2_6", "sticks_2 at l_4_1", "sticks_3 at l_5_3", "tree_1 at l_5_5", "tree_2 at l_0_1", "wheat_1 at l_7_6", "wheat_2 at l_5_1"], "facts": [], "optimal actions": ["south", "west"]}, "action your state chooses": "drop", "value lost in state B": 0.205}
+Candidate #3 code:
+def mobility(v):
+    '''Coarse count of free adjacent cells: 0 (0 to 2 free), 1 (3 to 5 free), 2 (6 to 8 free).'''
+    n = sum(1 for e in v['neighbor(Dir,Sensed)'] if e[1] == 'cell')
+    return 0 if n <= 2 else (1 if n <= 5 else 2)
+
+  counterexample (same values of your variables and action, different next value of 'target'; differ only in 'needs'): {"target": "R", "action": "pickup", "proposed values (same in both)": {"direction(P,Dir)": [], "direction(axe_1,Dir)": [["se"]], "mobility": 1}, "target next value": [10.9, -0.1], "needs": "holding(Sticks)", "needed atom values": [[], [["sticks_3"]]]}
+  counterexample (same values of your variables and action, different next value of 'target'; differ only in 'needs'): {"target": "beta", "action": "pickup", "proposed values (same in both)": {"direction(P,Dir)": [], "direction(axe_1,Dir)": [["se"]], "mobility": 1}, "target next value": ["completes", "continues"], "needs": "holding(Sticks)", "needed atom values": [[], [["sticks_3"]]]}
+  lost optimal action: {"task": "pick(hammer_1)", "your variables (same in both states)": {"direction(P,Dir)": [["ne"]], "direction(axe_1,Dir)": [["ne"]], "mobility": 1}, "state A": {"binding": {"P": "hammer_1"}, "objects": ["agent at l_7_1", "axe_1 at l_3_6", "bread_1 at l_7_7", "bread_2 at l_6_6", "bread_3 at l_7_6", "bread_4 at l_3_1", "hammer_1 at l_3_2", "rock_1 at l_1_5", "rock_2 at l_2_3", "rock_3 at l_4_4", "sticks_1 at l_1_7", "sticks_2 at l_3_4", "sticks_3 at l_7_1", "tree_1 at l_4_3", "tree_2 at l_0_2", "tree_3 at l_4_7", "wheat_1 at l_0_7", "wheat_2 at l_5_7"], "facts": ["holding(sticks_3)"], "optimal actions": ["north", "east", "drop"]}, "state B": {"binding": {"P": "hammer_1"}, "objects": ["agent at l_5_3", "axe_1 at l_3_7", "bread_1 at l_5_1", "bread_2 at l_3_3", "bread_3 at l_7_1", "bread_4 at l_5_0", "hammer_1 at l_4_4", "rock_1 at l_0_1", "rock_2 at l_2_4", "rock_3 at l_0_6", "rock_4 at l_1_1", "sticks_1 at l_0_5", "sticks_2 at l_7_4", "sticks_3 at l_6_3", "tree_1 at l_7_5", "tree_2 at l_6_5", "tree_3 at l_4_5", "tree_4 at l_3_0", "tree_5 at l_6_1", "wheat_1 at l_4_3", "wheat_2 at l_2_7"], "facts": [], "optimal actions": ["north", "east"]}, "action your state chooses": "drop", "value lost in state B": 0.205}
+  lost optimal action: {"task": "pick(hammer_1)", "your variables (same in both states)": {"direction(P,Dir)": [["sw"]], "direction(axe_1,Dir)": [["nw"]], "mobility": 2}, "state A": {"binding": {"P": "hammer_1"}, "objects": ["agent at l_3_5", "axe_1 at l_0_3", "bread_1 at l_2_3", "hammer_1 at l_6_2", "rock_1 at l_7_7", "rock_2 at l_4_2", "rock_3 at l_3_3", "sticks_1 at l_7_2", "sticks_2 at l_3_5", "sticks_3 at l_4_3", "tree_1 at l_3_1", "tree_2 at l_4_1", "tree_3 at l_7_0", "tree_4 at l_6_7", "wheat_1 at l_2_6", "wheat_2 at l_6_0", "wheat_3 at l_3_2", "wheat_4 at l_4_4"], "facts": ["holding(sticks_2)"], "optimal actions": ["south", "west", "drop"]}, "state B": {"binding": {"P": "hammer_1"}, "objects": ["agent at l_6_6", "axe_1 at l_1_1", "bread_1 at l_1_6", "bread_2 at l_4_3", "hammer_1 at l_7_4", "rock_1 at l_1_5", "rock_2 at l_5_0", "rock_3 at l_6_2", "rock_4 at l_2_6", "rock_5 at l_5_1", "sticks_1 at l_0_5", "sticks_2 at l_3_3", "tree_1 at l_7_5", "tree_2 at l_5_4", "tree_3 at l_3_5", "tree_4 at l_3_7", "wheat_1 at l_7_2", "wheat_2 at l_1_0", "wheat_3 at l_0_1"], "facts": [], "optimal actions": ["west"]}, "action your state chooses": "drop", "value lost in state B": 0.203}
+
+Give 4 DIFFERENT candidate proposals (different ideas, not small variations), each meeting criteria 1-3. Reply with one JSON object and nothing else:
+{"candidates": [{"keep": [<names of current variables to keep>], "new": [{"name": "<name>", "code": "<the function source>", "reason": "<one line>"}]}, ...]}
