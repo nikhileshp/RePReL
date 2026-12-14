@@ -52,6 +52,7 @@ class Line:
     globs: list[str]
     condition: str | None = None
     style: str = "-"
+    z: float = 2
     runs: list[Run] = field(default_factory=list)
 
     def load(self) -> "Line":
@@ -119,9 +120,9 @@ def curve_panel(ax, lines: list[Line], title: str, key: str = "points") -> None:
         x = np.array([st.median(s[i]["step"] for s in series) for i in range(n)])
         y = np.array([[s[i]["success"] for i in range(n)] for s in series])
         m, sd = y.mean(0), (y.std(0, ddof=1) if len(series) > 1 else np.zeros(n))
-        ax.plot(x, m, ln.style, color=ln.color, lw=1.6, label=f"{ln.label} ({len(series)} seeds)")
+        ax.plot(x, m, ln.style, color=ln.color, lw=1.6, zorder=ln.z, label=f"{ln.label} ({len(series)} seeds)")
         seeds.add(len(series))
-        ax.fill_between(x, np.clip(m - sd, 0, 1), np.clip(m + sd, 0, 1), color=ln.color, alpha=0.15, lw=0)
+        ax.fill_between(x, np.clip(m - sd, 0, 1), np.clip(m + sd, 0, 1), color=ln.color, alpha=0.15, lw=0, zorder=ln.z - 1)
     sub = (f"mean \u00b1 SD over {seeds.pop()} seeds" if len(seeds) == 1
            else "mean \u00b1 SD; seeds per line in legend")
     ax.set_title(f"{title}\n{sub}", fontsize=10)

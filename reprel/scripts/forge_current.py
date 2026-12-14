@@ -9,15 +9,15 @@ import forge_results as fr
 from forge_results import L, GREEN, RED, BLUE, YELLOW, PURPLE, TEAL
 
 taxi = [
-    L("forge", "FORGE", GREEN, ["forge/runs/taxi_forge_tab_s*/curves.json"]),
+    L("forge", "FORGE", GREEN, ["forge/runs/taxi_forge_tab_s*/curves.json"], style="--", z=5),
     L("dfoci", "Expert-written", RED, ["largo/learn/taxi/curves.json"], "reprel_dfoci"),
     L("keep", "Refine only", BLUE, ["largo/learn/taxi/curves.json"], "largo"),
     L("ground", "Grounded", YELLOW, ["largo/baselines/learn_ground_taxi/s*/curves.json"], "grounded"),
     L("none", "No abstraction", PURPLE, ["largo/learn/taxi/curves.json"], "reprel_none"),
 ]
 bw = [
-    L("forge", "FORGE", GREEN, ["forge/runs/tab3m_forgedev_s*/curves.json"]),
-    L("forge_eps", "FORGE, previous rule (pick_key = Refine+Drop)", GREEN, ["forge/runs/tab3m_forgebfB_s*/curves.json"], style="--"),
+    L("forge", "FORGE (pick_key 1615)", GREEN, ["forge/runs/tab3m_forgedev_s*/curves.json"], style="--", z=6),
+    L("forge_eps", "FORGE", GREEN, ["forge/runs/tab3m_forgebfB_s*/curves.json"], z=5),
     L("dfoci", "Expert-written", RED, ["forge/runs/tab3m_dfoci_s*/curves.json"]),
     L("keep", "Refine only", BLUE, ["forge/runs/tab3m_keep_s*/curves.json", "forge/runs/fulltrim_tab3m_s*/curves.json"]),
     L("ground", "Grounded", YELLOW, ["forge/runs/tab3m_ground_s*/curves.json"]),
