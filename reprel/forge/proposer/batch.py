@@ -309,6 +309,9 @@ def cmd_eval(a) -> int:  # noqa: ANN001
         res = list(ex.map(lambda ic: evaluate(cfg, rd / f"c{ic[0]}", ic[1]), enumerate(cands)))
     for i, r in enumerate(res):
         r.update(round=a.round, idx=i)
+    with ThreadPoolExecutor(a.jobs) as ex:  # drop step on failing candidates
+        res += [x for x in ex.map(lambda r: with_drop(cfg, rd, r),
+                                  [r for r in res if not r.get("passes")]) if x]
     (rd / "results.json").write_text(json.dumps(res, indent=1))
     for r in res:
         print(json.dumps(r))
@@ -335,6 +338,56 @@ def cmd_retest(a) -> int:  # noqa: ANN001
         f.write_text(json.dumps(res, indent=1))
         print(f, [(r["idx"], r.get("passes"), r.get("held_back"), r.get("lost_plus"))
                   for r in res], flush=True)
+    return cmd_select(a)
+
+
+def drop_root(d: Path, cand: dict) -> str | None:
+    """Drop step (Nick, Dec 14 17:13Z): if every counterexample left traces back to ONE invented
+    variable's own next value (the only non-held-back target whose parents needed a held-back
+    atom), return that variable's name, else None."""
+    try:
+        st = json.loads((d / "step2.json").read_text())
+    except (OSError, json.JSONDecodeError):
+        return None
+    held = set(st.get("held back added", []))
+    if not held:
+        return None
+    roots = {t for t, v in st.get("targets", {}).items()
+             if t not in held and not v.get("exempt") and set(v.get("parents", [])) & held}
+    new = {e.get("name") for e in cand.get("new", [])}
+    return roots.pop() if len(roots) == 1 and roots <= new else None
+
+
+def with_drop(cfg: dict, rd: Path, r: dict) -> dict | None:
+    """Evaluate candidate r with its root variable dropped (dir c<idx>d)."""
+    d = rd / f"c{r['idx']}"
+    cand = json.loads((d / "answer.json").read_text())
+    cand = {k: v for k, v in cand.items() if k in ("keep", "new")}
+    name = drop_root(d, cand)
+    if name is None:
+        return None
+    var = {"keep": [k for k in cand.get("keep", []) if k != name],
+           "new": [e for e in cand.get("new", []) if e.get("name") != name]}
+    out = evaluate(cfg, rd / f"c{r['idx']}d", var)
+    out.update(round=r["round"], idx=f"{r['idx']}d", dropped=name, base=r["idx"])
+    return out
+
+
+def cmd_dropstep(a) -> int:  # noqa: ANN001
+    """Apply the drop step to every saved candidate that fails only through one invented
+    variable's counterexamples; appends the variants to results.json, then selects."""
+    cfg, run = TASKS[a.task], Path(a.dir)
+    for f in sorted(run.glob("r*/results.json")):
+        res = json.loads(f.read_text())
+        have = {str(r["idx"]) for r in res}
+        todo = [r for r in res if not r.get("passes") and not str(r["idx"]).endswith("d")
+                and f"{r['idx']}d" not in have and (f.parent / f"c{r['idx']}").exists()]
+        with ThreadPoolExecutor(a.jobs) as ex:
+            new = [x for x in ex.map(lambda r: with_drop(cfg, f.parent, r), todo) if x]
+        res += new
+        f.write_text(json.dumps(res, indent=1))
+        print(f, [(x["idx"], x["dropped"], x.get("states"), x.get("lost"), x.get("passes"))
+                  for x in new], flush=True)
     return cmd_select(a)
 
 
@@ -370,14 +423,15 @@ def cmd_select(a) -> int:  # noqa: ANN001
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser()
-    p.add_argument("cmd", choices=["prompt", "eval", "select", "rescore", "retest"])
+    p.add_argument("cmd", choices=["prompt", "eval", "select", "rescore", "retest", "dropstep"])
     p.add_argument("--task", required=True, choices=list(TASKS))
     p.add_argument("--dir", required=True)
     p.add_argument("--round", type=int, default=1)
     p.add_argument("--jobs", type=int, default=2)
     a = p.parse_args(argv)
     return {"prompt": cmd_prompt, "eval": cmd_eval, "select": cmd_select,
-            "rescore": cmd_rescore, "retest": cmd_retest}[a.cmd](a)
+            "rescore": cmd_rescore, "retest": cmd_retest,
+            "dropstep": cmd_dropstep}[a.cmd](a)
 
 
 if __name__ == "__main__":
