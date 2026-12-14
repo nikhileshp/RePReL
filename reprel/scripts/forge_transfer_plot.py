@@ -13,9 +13,13 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 R = Path("results/forge/runs")
-PANELS = [("Taxi: 3 → 4 passengers", "tx4", {"forge": "forge", "dfoci": "dfoci"}, 1),
-          ("Box World: 2 → 3 boxes", "tr3", {"forge": "dev", "dfoci": "dfoci"}, 5)]
-LINES = [("forge", "FORGE", "#1b7f3b"), ("dfoci", "Expert-written", "#d62728")]
+BASE = {"dfoci": "dfoci", "keep": "keep", "ground": "ground", "none": "none"}
+PANELS = [("Taxi: 3 \u2192 4 passengers", "tx4", {"forge": "forge", **BASE}, 1),
+          ("Box World: 2 \u2192 3 boxes", "tr3", {"forge": "dev", **BASE}, 5)]
+# Grounded names the training objects: warm start only.
+LINES = [("forge", "FORGE", "#1b7f3b"), ("dfoci", "Expert-written", "#d62728"),
+         ("keep", "Refine only", "#1f77b4"), ("ground", "Grounded", "#e6a700"),
+         ("none", "No abstraction", "#7b3294")]
 
 
 def curve(files, key, w):
@@ -31,7 +35,7 @@ def curve(files, key, w):
     return x, y.mean(0), sd, len(series)
 
 
-fig, axes = plt.subplots(1, 2, figsize=(10, 3.6), constrained_layout=True)
+fig, axes = plt.subplots(1, 2, figsize=(12, 3.8), constrained_layout=True)
 seeds = set()
 for ax, (title, pre, names, w) in zip(axes, PANELS):
     for key, label, c in LINES:
@@ -42,14 +46,16 @@ for ax, (title, pre, names, w) in zip(axes, PANELS):
                 continue
             x, m, sd, n = curve(files, ck, w)
             seeds.add(n)
-            ax.plot(x, m, ls, color=c, lw=1.7, label=f"{label}, {lab}")
+            ax.plot(x, m, ls, color=c, lw=1.7, label=f"{label}, {lab}",
+                    zorder=5 if key == "forge" else 2)
             ax.fill_between(x, np.clip(m - sd, 0, 1), np.clip(m + sd, 0, 1), color=c, alpha=0.12, lw=0)
     ax.set_title(title, fontsize=10)
     ax.set_xlabel("steps on the larger task")
     ax.set_ylim(-0.02, 1.02)
     ax.grid(alpha=0.3)
 axes[0].set_ylabel("success rate")
-axes[1].legend(fontsize=8, loc="lower right")
+h, l = axes[0].get_legend_handles_labels()
+fig.legend(h, l, fontsize=8, loc="outside right center")
 sub = f"{seeds.pop()} seeds" if len(seeds) == 1 else "seeds: see text"
 fig.suptitle(f"Transfer, tabular Q-learning, mean ± SD over {sub}", fontsize=10)
 out = Path("results/forge/paper/figures/transfer")
