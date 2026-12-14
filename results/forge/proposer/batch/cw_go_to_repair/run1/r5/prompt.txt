@@ -1,0 +1,300 @@
+You are given one subtask of a reinforcement-learning agent and the variables of its
+current abstract state. These variables keep the optimal action in every state, but some
+may be finer than needed, or may take more values when the number of objects grows.
+
+Subtask: go_to(P)
+Agent actions: north, south, west, east, pickup, drop (north = row - 1, south = row + 1, west = col - 1, east = col + 1; moving off the grid leaves the agent in place; moving onto a tree is blocked unless the agent holds the axe (the tree is then chopped and can be walked over); moving onto a rock is blocked unless the agent holds the hammer (the rock is then removed); walking onto sticks while holding the hammer builds a house there (ends the episode); walking onto wheat while holding the axe bakes it; pickup takes the hammer, the axe or sticks on the agent's cell if the agent holds nothing (one held object at a time, carried along); drop puts the held object down if nothing else is on the cell)
+
+Value types (the constants that appear inside variable values):
+- Sensed: 'wall' (outside the grid) or 'cell' (an empty cell)
+- Location: a grid cell, written 'l_<row>_<col>' with integer row and column, both counted from 0 at the top-left corner (row grows downwards, column grows to the right); the grid is 8 x 8 and the objects are placed at random in every episode
+- Dir: one of the 8 compass directions 'n','ne','e','se','s','sw','w','nw'; 'n' is one row up (row - 1), 'e' one column right (col + 1), 'ne' is row - 1 and col + 1, and so on
+- Bread: a bread object, named 'bread_<i>'; the number varies between episodes
+- Rock: a rock object, named 'rock_<i>'; the number of rocks varies between episodes
+- Wheat: a wheat object, named 'wheat_<i>'; the number varies between episodes
+- Tree: a tree object, named 'tree_<i>'; the number varies between episodes
+- DR: row offset from the agent, -7..7
+- DC: column offset from the agent, -7..7
+- Kind: the kind of thing in a cell (see the grid variable)
+
+Current variables. Your code receives them as a Python dict `v`. Each variable is an
+atom pattern; its value is a tuple with one entry per true atom matching the pattern,
+each entry a tuple of the values the pattern's free variables take in that atom
+(an empty tuple when no such atom is true).
+- v["agent-at(Sensed)"]: 'cell' if nothing else is on the agent's cell
+    entries: (Sensed); example values: (('cell',),); ()
+- v["at(P,Location)"]: the cell of the object P this subtask is about
+    entries: (Location); example values: (('l_4_6',),); (('l_3_5',),); (('l_3_3',),)
+- v["at(agent,Location)"]: the agent's cell
+    entries: (Location); example values: (('l_3_7',),); (('l_4_7',),); (('l_2_6',),)
+- v["at(axe_1,Location)"]: the axe's cell
+    entries: (Location); example values: (('l_7_5',),); (('l_1_6',),); (('l_2_6',),)
+- v["at(hammer_1,Location)"]: the hammer's cell
+    entries: (Location); example values: (('l_3_7',),); (('l_4_7',),); (('l_2_6',),)
+- v["direction(axe_1,Dir)"]: the compass direction from the agent to the axe
+    entries: (Dir); example values: (('sw',),); (('n',),); (('nw',),)
+- v["holding(P)"]: whether the agent holds P (one empty entry if so, none otherwise)
+    no free variables; example values: (); ((),)
+- v["neighbor(Dir,Sensed)"]: for each of the 8 directions, whether the adjacent cell is a wall or an empty cell (a missing direction means the adjacent cell holds an object)
+    entries: (Dir, Sensed); example values: (('e', 'wall'), ('n', 'cell'), ('ne', 'wall'), ('nw', 'cell'), ('se', 'wall')); (('e', 'wall'), ('n', 'cell'), ('ne', 'wall'), ('se', 'wall'), ('sw', 'cell')); (('ne', 'cell'), ('s', 'cell'), ('se', 'cell'), ('w', 'cell'))
+- v["at(Bread,Location)"]: the cell of each bread object: (name, cell)
+    entries: (Bread, Location); example values: (('bread_1', 'l_4_7'), ('bread_2', 'l_7_3')); (('bread_1', 'l_1_1'), ('bread_2', 'l_4_2'), ('bread_3', 'l_6_0'), ('bread_4', 'l_5_3')); (('bread_1', 'l_2_1'),)
+- v["at(Rock,Location)"]: the cell of each rock: (rock name, cell)
+    entries: (Rock, Location); example values: (('rock_1', 'l_2_0'), ('rock_2', 'l_1_0'), ('rock_3', 'l_5_7'), ('rock_4', 'l_2_4'), ('rock_5', 'l_3_3')); (('rock_1', 'l_0_2'), ('rock_2', 'l_1_3'), ('rock_3', 'l_2_2'), ('rock_4', 'l_4_5')); (('rock_1', 'l_7_4'), ('rock_2', 'l_5_4'), ('rock_3', 'l_2_0'), ('rock_4', 'l_6_6'), ('rock_5', 'l_0_0'), ('rock_6', 'l_3_0'), ('rock_7', 'l_2_3'))
+- v["at(Wheat,Location)"]: the cell of each wheat object: (name, cell)
+    entries: (Wheat, Location); example values: (('wheat_1', 'l_6_6'), ('wheat_2', 'l_3_6'), ('wheat_3', 'l_3_5'), ('wheat_4', 'l_5_3'), ('wheat_5', 'l_2_3'), ('wheat_6', 'l_6_2')); (('wheat_1', 'l_7_0'), ('wheat_2', 'l_2_7'), ('wheat_3', 'l_1_5')); (('wheat_1', 'l_1_1'), ('wheat_2', 'l_0_2'))
+- v["direction(Tree,Dir)"]: the compass direction from the agent to each tree: (tree name, direction)
+    entries: (Tree, Dir); example values: (('tree_1', 'sw'), ('tree_2', 'sw')); (('tree_1', 'w'), ('tree_2', 'sw')); (('tree_1', 'se'), ('tree_2', 'se'))
+- v["direction(Wheat,Dir)"]: the compass direction from the agent to each wheat object
+    entries: (Wheat, Dir); example values: (('wheat_1', 'sw'), ('wheat_2', 'w'), ('wheat_3', 'w'), ('wheat_4', 'sw'), ('wheat_5', 'nw'), ('wheat_6', 'sw')); (('wheat_1', 'sw'), ('wheat_2', 'nw'), ('wheat_3', 'nw'), ('wheat_4', 'sw'), ('wheat_5', 'nw'), ('wheat_6', 'sw')); (('wheat_1', 'sw'), ('wheat_2', 'e'), ('wheat_3', 'nw'))
+- v["grid(DR,DC,Kind)"]: the agent-centred grid: one entry (row offset, column offset, kind) for each non-empty cell within 7 rows and columns of the agent (this covers the whole board), offsets = object row/column minus agent row/column; kind is 'P' for this subtask's object, otherwise the object's type ('rock', 'tree', 'chopped_tree', 'sticks', 'built_sticks', 'wheat', 'baked_wheat', 'bread', 'axe', 'hammer'), or 'wall' for an adjacent cell outside the grid; the held object is not listed; (0, 0, kind) entries are objects on the agent's own cell
+    entries: (DR, DC, Kind); example values: ((-2, -7, 'rock'), (-1, -7, 'rock'), (-1, -4, 'wheat'), (-1, -3, 'rock'), (-1, 1, 'wall'), (0, -4, 'rock'), (0, -2, 'wheat'), (0, -1, 'wheat'), (0, 1, 'wall'), (1, -4, 'sticks'), (1, -1, 'P'), (1, 0, 'bread'), (1, 1, 'wall'), (2, -4, 'wheat'), (2, -2, 'tree'), (2, 0, 'rock'), (3, -5, 'wheat'), (3, -1, 'wheat'), (4, -5, 'tree'), (4, -4, 'bread'), (4, -2, 'axe'), (4, -1, 'sticks')); ((-3, -7, 'rock'), (-2, -7, 'rock'), (-2, -4, 'wheat'), (-2, -3, 'rock'), (-1, -4, 'rock'), (-1, -2, 'wheat'), (-1, -1, 'wheat'), (-1, 1, 'wall'), (0, -4, 'sticks'), (0, -1, 'P'), (0, 0, 'bread'), (0, 1, 'wall'), (1, -4, 'wheat'), (1, -2, 'tree'), (1, 0, 'rock'), (1, 1, 'wall'), (2, -5, 'wheat'), (2, -1, 'wheat'), (3, -5, 'tree'), (3, -4, 'bread'), (3, -2, 'axe'), (3, -1, 'sticks')); ((-2, -4, 'rock'), (-1, -5, 'bread'), (-1, -3, 'rock'), (-1, -1, 'wheat'), (-1, 0, 'axe'), (0, -4, 'rock'), (0, 1, 'wheat'), (1, -4, 'sticks'), (1, -3, 'tree'), (1, -1, 'P'), (2, -4, 'bread'), (2, -1, 'rock'), (2, 0, 'sticks'), (3, -4, 'sticks'), (3, -3, 'bread'), (3, -1, 'tree'), (4, -6, 'bread'), (4, -3, 'sticks'), (5, -6, 'wheat'), (5, -4, 'sticks'))
+
+The current abstract state is: agent-at(Sensed), at(P,Location), at(agent,Location), at(axe_1,Location), at(hammer_1,Location), direction(axe_1,Dir), holding(P), neighbor(Dir,Sensed). You may keep any of these.
+The other variables above (at(Bread,Location), at(Rock,Location), at(Wheat,Location), direction(Tree,Dir), direction(Wheat,Dir), grid(DR,DC,Kind)) are readable inputs only: your code may use them, but you must not keep them as they are (they take more values as objects are added, or, for the grid, far too many values).
+
+Your code may only read and combine the values in `v` (lookups, comparisons, arithmetic, a fixed number of cells). It must not search or plan: no loops that expand cells or paths (no breadth-first search, shortest-path or route length), because a variable must be an observation of the state, not the output of a planner. Such proposals are rejected.
+
+--- How proposals are judged ---
+A proposal passes if (a) its variables, with the ones it keeps, predict the reward, termination and their own next values on logged data (no counterexample). A new variable whose value depends only on the agent's cell and the 8 cells around it (for example what blocks each move) is a local observation like the sensors and need not predict its own next value; any other new variable must predict its own next value from the kept and new variables, and (b) no abstract state loses the optimal action (checked with exact optimal values on a sample of states). Among passing proposals the one with the fewest abstract states wins.
+
+--- Best candidates so far (start from these) ---
+None has passed. Earlier rounds kept starting over with new ideas and lost what worked. This time, REPAIR these candidates: keep what they have and add or change only what is needed to fix the failures shown.
+In the 5x5 views: P = this subtask's object, a = axe, h = hammer, r = rock, t = tree, s = sticks, w = wheat, b = bread (upper case = chopped tree, built sticks or baked wheat), # = outside the grid, . = empty; held objects are not drawn (see the facts).
+
+Candidate A (from cw_go_to_repair/r3/c3): 2588 abstract states, loses the optimal action in 0.0% of audited states, max Q* gap 0.4076, mean Q* deviation 0.0004; counterexamples left that need ['direction(Bread,Dir)', 'at(P,Location)', 'at(Bread,Location)']
+  keeps: ['agent-at(Sensed)', 'holding(P)', 'neighbor(Dir,Sensed)']
+  new variable clip_offset: Widened the clip from -2..2 to the full grid range -7..7 so offsets beyond 2 cells are no longer merged (cases 1 and 2).
+    def clip_offset(v):
+        'Row and column offset from the agent to P, each clipped to the range -7 to 7 (the whole grid).'
+        if not v['at(P,Location)'] or not v['at(agent,Location)']:
+            return None
+        a = v['at(agent,Location)'][0][0].split('_')
+        t = v['at(P,Location)'][0][0].split('_')
+        dr = max(-7, min(7, int(t[1]) - int(a[1])))
+        dc = max(-7, min(7, int(t[2]) - int(a[2])))
+        return (dr, dc)
+  new variable step_kind: Kept unchanged from candidate C: kind of the cell toward P decides whether the next move is blocked.
+    def step_kind(v):
+        'Kind of the adjacent cell in the direction of P (sign of each offset), or here when P is on this cell.'
+        if not v['at(P,Location)'] or not v['at(agent,Location)']:
+            return None
+        a = v['at(agent,Location)'][0][0].split('_')
+        t = v['at(P,Location)'][0][0].split('_')
+        sr = (int(t[1]) > int(a[1])) - (int(t[1]) < int(a[1]))
+        sc = (int(t[2]) > int(a[2])) - (int(t[2]) < int(a[2]))
+        if sr == 0 and sc == 0:
+            return 'here'
+        for r, c, k in v['grid(DR,DC,Kind)']:
+            if r == sr and c == sc:
+                return k
+        return 'cell'
+  new variable held_tool: Kept unchanged from candidate C: whether the agent holds the axe or hammer.
+    def held_tool(v):
+        'The tool that sits on the agent cell (held by the agent), or none.'
+        if not v['at(agent,Location)']:
+            return None
+        me = v['at(agent,Location)'][0][0]
+        if v['at(axe_1,Location)'] and v['at(axe_1,Location)'][0][0] == me:
+            return 'axe'
+        if v['at(hammer_1,Location)'] and v['at(hammer_1,Location)'][0][0] == me:
+            return 'hammer'
+        return 'none'
+  new variable adj_kinds: Added: kinds of all four orthogonal neighbours, so obstacles in every cardinal direction are visible (cases 1 and 2, and the at(Wheat,Location) and at(Bread,Location) counterexamples).
+    def adj_kinds(v):
+        'Kinds of the four orthogonal neighbours (north, south, east, west): an object kind, wall, or cell when empty.'
+        found = {}
+        for r, c, k in v['grid(DR,DC,Kind)']:
+            if abs(r) + abs(c) == 1:
+                found[(r, c)] = k
+        return tuple(found.get(d, 'cell') for d in ((-1, 0), (1, 0), (0, 1), (0, -1)))
+  new variable axe_adj: Added for the at(axe_1,Location) and direction(axe_1,Dir) differences: the axe direction when adjacent.
+    def axe_adj(v):
+        'Direction from the agent to the axe when the axe is in an adjacent cell, otherwise None.'
+        if not v['at(axe_1,Location)'] or not v['at(agent,Location)']:
+            return None
+        a = v['at(agent,Location)'][0][0].split('_')
+        h = v['at(axe_1,Location)'][0][0].split('_')
+        dr = int(h[1]) - int(a[1])
+        dc = int(h[2]) - int(a[2])
+        names = {(-1, 0): 'n', (1, 0): 's', (0, 1): 'e', (0, -1): 'w', (-1, 1): 'ne', (-1, -1): 'nw', (1, 1): 'se', (1, -1): 'sw'}
+        return names.get((dr, dc))
+  Counterexample: same values of this candidate's variables, action 'north', but 'step_kind' next takes ['cell', 'tree']; the two rows differ in direction(Bread,Dir) = [[['bread_1', 'sw']], [['bread_1', 'w'], ['bread_2', 'nw']]], which the candidate does not have
+  Counterexample: same values of this candidate's variables, action 'north', but 'direction(Bread,Dir)' next takes [[['bread_1', 'ne']], [['bread_1', 'se'], ['bread_2', 'ne']]]; the two rows differ in at(Bread,Location) = [[['bread_1', 'l_3_5']], [['bread_1', 'l_5_4'], ['bread_2', 'l_0_7']]], which the candidate does not have
+  Counterexample: same values of this candidate's variables, action 'north', but 'at(P,Location)' next takes [[['l_7_4']], [['l_6_4']]]; the two rows differ in at(P,Location) = [[['l_7_4']], [['l_6_4']]], which the candidate does not have
+  Counterexample: same values of this candidate's variables, action 'north', but 'at(Bread,Location)' next takes [[['bread_1', 'l_3_5']], [['bread_1', 'l_5_4'], ['bread_2', 'l_0_7']]]; the two rows differ in at(Bread,Location) = [[['bread_1', 'l_3_5']], [['bread_1', 'l_5_4'], ['bread_2', 'l_0_7']]], which the candidate does not have
+
+Candidate B (from cw_go_to_repair/r4/c0): 2591 abstract states, loses the optimal action in 0.0% of audited states, max Q* gap 0.4076, mean Q* deviation 0.0004; counterexamples left that need ['direction(Bread,Dir)', 'at(agent,Location)', 'at(Bread,Location)']
+  keeps: ['agent-at(Sensed)', 'holding(P)', 'neighbor(Dir,Sensed)']
+  new variable clip_offset: Kept from candidate A: widened clip to the full grid range so offsets beyond 2 cells are not merged.
+    def clip_offset(v):
+        'Row and column offset from the agent to P, each clipped to the range -7 to 7 (the whole grid).'
+        if not v['at(P,Location)'] or not v['at(agent,Location)']:
+            return None
+        a = v['at(agent,Location)'][0][0].split('_')
+        t = v['at(P,Location)'][0][0].split('_')
+        dr = max(-7, min(7, int(t[1]) - int(a[1])))
+        dc = max(-7, min(7, int(t[2]) - int(a[2])))
+        return (dr, dc)
+  new variable step_kind: Kept from candidate A: kind of the cell toward P decides whether the next move is blocked.
+    def step_kind(v):
+        'Kind of the adjacent cell in the direction of P (sign of each offset), or here when P is on this cell.'
+        if not v['at(P,Location)'] or not v['at(agent,Location)']:
+            return None
+        a = v['at(agent,Location)'][0][0].split('_')
+        t = v['at(P,Location)'][0][0].split('_')
+        sr = (int(t[1]) > int(a[1])) - (int(t[1]) < int(a[1]))
+        sc = (int(t[2]) > int(a[2])) - (int(t[2]) < int(a[2]))
+        if sr == 0 and sc == 0:
+            return 'here'
+        for r, c, k in v['grid(DR,DC,Kind)']:
+            if r == sr and c == sc:
+                return k
+        return 'cell'
+  new variable held_tool: Kept from candidate A: whether the agent holds the axe or hammer.
+    def held_tool(v):
+        'The tool that sits on the agent cell (held by the agent), or none.'
+        if not v['at(agent,Location)']:
+            return None
+        me = v['at(agent,Location)'][0][0]
+        if v['at(axe_1,Location)'] and v['at(axe_1,Location)'][0][0] == me:
+            return 'axe'
+        if v['at(hammer_1,Location)'] and v['at(hammer_1,Location)'][0][0] == me:
+            return 'hammer'
+        return 'none'
+  new variable adj_kinds: Kept from candidate A: kinds of the four orthogonal neighbours.
+    def adj_kinds(v):
+        'Kinds of the four orthogonal neighbours (north, south, east, west): an object kind, wall, or cell when empty.'
+        found = {}
+        for r, c, k in v['grid(DR,DC,Kind)']:
+            if abs(r) + abs(c) == 1:
+                found[(r, c)] = k
+        return tuple(found.get(d, 'cell') for d in ((-1, 0), (1, 0), (0, 1), (0, -1)))
+  new variable axe_adj: Kept from candidate A: axe direction when adjacent.
+    def axe_adj(v):
+        'Direction from the agent to the axe when the axe is in an adjacent cell, otherwise None.'
+        if not v['at(axe_1,Location)'] or not v['at(agent,Location)']:
+            return None
+        a = v['at(agent,Location)'][0][0].split('_')
+        h = v['at(axe_1,Location)'][0][0].split('_')
+        dr = int(h[1]) - int(a[1])
+        dc = int(h[2]) - int(a[2])
+        names = {(-1, 0): 'n', (1, 0): 's', (0, 1): 'e', (0, -1): 'w', (-1, 1): 'ne', (-1, -1): 'nw', (1, 1): 'se', (1, -1): 'sw'}
+        return names.get((dr, dc))
+  new variable here_kind: Added: objects on the agent's own cell decide pickup and drop, which adj_kinds does not see (local observation, failures at at(Wheat,Location) and at(Bread,Location)).
+    def here_kind(v):
+        'Kind of the object on the agent cell (grid entry at offset 0,0), or empty when no object is there.'
+        for r, c, k in v['grid(DR,DC,Kind)']:
+            if r == 0 and c == 0:
+                return k
+        return 'empty'
+  new variable blocked_moves: Added: which cardinal moves are blocked, given the held tool (local observation, covers the move-outcome counterexamples for north and east).
+    def blocked_moves(v):
+        'North, south, east, west: 1 if the move is blocked (wall; tree unless holding the axe; rock unless holding the hammer), else 0.'
+        if not v['at(agent,Location)']:
+            return None
+        me = v['at(agent,Location)'][0][0]
+        has_axe = bool(v['at(axe_1,Location)']) and v['at(axe_1,Location)'][0][0] == me
+        has_hammer = bool(v['at(hammer_1,Location)']) and v['at(hammer_1,Location)'][0][0] == me
+        found = {}
+        for r, c, k in v['grid(DR,DC,Kind)']:
+            if abs(r) + abs(c) == 1:
+                found[(r, c)] = k
+        out = []
+        for d in ((-1, 0), (1, 0), (0, 1), (0, -1)):
+            k = found.get(d, 'cell')
+            b = 0
+            if k == 'wall':
+                b = 1
+            elif k == 'tree' and not has_axe:
+                b = 1
+            elif k == 'rock' and not has_hammer:
+                b = 1
+            out.append(b)
+        return tuple(out)
+  Counterexample: same values of this candidate's variables, action 'north', but 'step_kind' next takes ['cell', 'tree']; the two rows differ in direction(Bread,Dir) = [[['bread_1', 'sw']], [['bread_1', 'w'], ['bread_2', 'nw']]], which the candidate does not have
+  Counterexample: same values of this candidate's variables, action 'north', but 'direction(Bread,Dir)' next takes [[['bread_1', 'ne']], [['bread_1', 'se'], ['bread_2', 'ne']]]; the two rows differ in at(Bread,Location) = [[['bread_1', 'l_3_5']], [['bread_1', 'l_5_4'], ['bread_2', 'l_0_7']]], which the candidate does not have
+  Counterexample: same values of this candidate's variables, action 'north', but 'at(agent,Location)' next takes [[['l_4_0']], [['l_3_0']]]; the two rows differ in at(agent,Location) = [[['l_5_0']], [['l_4_0']]], which the candidate does not have
+  Counterexample: same values of this candidate's variables, action 'north', but 'at(Bread,Location)' next takes [[['bread_1', 'l_3_5']], [['bread_1', 'l_5_4'], ['bread_2', 'l_0_7']]]; the two rows differ in at(Bread,Location) = [[['bread_1', 'l_3_5']], [['bread_1', 'l_5_4'], ['bread_2', 'l_0_7']]], which the candidate does not have
+
+Candidate C (from cw_go_to_repair/r4/c3): 2690 abstract states, loses the optimal action in 0.0% of audited states, max Q* gap 0.4076, mean Q* deviation 0.00027; counterexamples left that need ['direction(Bread,Dir)', 'at(hammer_1,Location)', 'at(Bread,Location)']
+  keeps: ['agent-at(Sensed)', 'holding(P)', 'neighbor(Dir,Sensed)']
+  new variable clip_offset: Kept from candidate A: widened clip to the full grid range.
+    def clip_offset(v):
+        'Row and column offset from the agent to P, each clipped to the range -7 to 7 (the whole grid).'
+        if not v['at(P,Location)'] or not v['at(agent,Location)']:
+            return None
+        a = v['at(agent,Location)'][0][0].split('_')
+        t = v['at(P,Location)'][0][0].split('_')
+        dr = max(-7, min(7, int(t[1]) - int(a[1])))
+        dc = max(-7, min(7, int(t[2]) - int(a[2])))
+        return (dr, dc)
+  new variable step_kind: Kept from candidate A: kind of the cell toward P.
+    def step_kind(v):
+        'Kind of the adjacent cell in the direction of P (sign of each offset), or here when P is on this cell.'
+        if not v['at(P,Location)'] or not v['at(agent,Location)']:
+            return None
+        a = v['at(agent,Location)'][0][0].split('_')
+        t = v['at(P,Location)'][0][0].split('_')
+        sr = (int(t[1]) > int(a[1])) - (int(t[1]) < int(a[1]))
+        sc = (int(t[2]) > int(a[2])) - (int(t[2]) < int(a[2]))
+        if sr == 0 and sc == 0:
+            return 'here'
+        for r, c, k in v['grid(DR,DC,Kind)']:
+            if r == sr and c == sc:
+                return k
+        return 'cell'
+  new variable held_tool: Kept from candidate A: whether the agent holds the axe or hammer.
+    def held_tool(v):
+        'The tool that sits on the agent cell (held by the agent), or none.'
+        if not v['at(agent,Location)']:
+            return None
+        me = v['at(agent,Location)'][0][0]
+        if v['at(axe_1,Location)'] and v['at(axe_1,Location)'][0][0] == me:
+            return 'axe'
+        if v['at(hammer_1,Location)'] and v['at(hammer_1,Location)'][0][0] == me:
+            return 'hammer'
+        return 'none'
+  new variable neigh8: Replaces adj_kinds with all eight neighbours (holds at least the same information; local observation covering the diagonal cells that the bread and wheat counterexamples depend on).
+    def neigh8(v):
+        'Kinds of all eight neighbours in a fixed order (n, ne, e, se, s, sw, w, nw): wall, an object kind, or cell when empty.'
+        found = {}
+        for r, c, k in v['grid(DR,DC,Kind)']:
+            if abs(r) <= 1 and abs(c) <= 1 and (r, c) != (0, 0):
+                found[(r, c)] = k
+        order = ((-1, 0), (-1, 1), (0, 1), (1, 1), (1, 0), (1, -1), (0, -1), (-1, -1))
+        return tuple(found.get(d, 'cell') for d in order)
+  new variable axe_adj: Kept from candidate A: axe direction when adjacent.
+    def axe_adj(v):
+        'Direction from the agent to the axe when the axe is in an adjacent cell, otherwise None.'
+        if not v['at(axe_1,Location)'] or not v['at(agent,Location)']:
+            return None
+        a = v['at(agent,Location)'][0][0].split('_')
+        h = v['at(axe_1,Location)'][0][0].split('_')
+        dr = int(h[1]) - int(a[1])
+        dc = int(h[2]) - int(a[2])
+        names = {(-1, 0): 'n', (1, 0): 's', (0, 1): 'e', (0, -1): 'w', (-1, 1): 'ne', (-1, -1): 'nw', (1, 1): 'se', (1, -1): 'sw'}
+        return names.get((dr, dc))
+  new variable here_kind: Added: objects on the agent's own cell decide pickup and drop, which the neighbour kinds do not show (local observation).
+    def here_kind(v):
+        'Kind of the object on the agent cell (grid entry at offset 0,0), or empty when no object is there.'
+        for r, c, k in v['grid(DR,DC,Kind)']:
+            if r == 0 and c == 0:
+                return k
+        return 'empty'
+  Counterexample: same values of this candidate's variables, action 'north', but 'step_kind' next takes ['cell', 'tree']; the two rows differ in direction(Bread,Dir) = [[['bread_1', 'sw']], [['bread_1', 'w'], ['bread_2', 'nw']]], which the candidate does not have
+  Counterexample: same values of this candidate's variables, action 'north', but 'direction(Bread,Dir)' next takes [[['bread_1', 'ne']], [['bread_1', 'se'], ['bread_2', 'ne']]]; the two rows differ in at(Bread,Location) = [[['bread_1', 'l_3_5']], [['bread_1', 'l_5_4'], ['bread_2', 'l_0_7']]], which the candidate does not have
+  Counterexample: same values of this candidate's variables, action 'north', but 'at(hammer_1,Location)' next takes [[['l_4_0']], [['l_3_0']]]; the two rows differ in at(hammer_1,Location) = [[['l_5_0']], [['l_4_0']]], which the candidate does not have
+  Counterexample: same values of this candidate's variables, action 'north', but 'at(Bread,Location)' next takes [[['bread_1', 'l_3_5']], [['bread_1', 'l_5_4'], ['bread_2', 'l_0_7']]]; the two rows differ in at(Bread,Location) = [[['bread_1', 'l_3_5']], [['bread_1', 'l_5_4'], ['bread_2', 'l_0_7']]], which the candidate does not have
+
+Task: give 4 repaired candidates. Each one must:
+  - start from one of the candidates above (say which in "base": A, B or C),
+  - keep all of that candidate's kept and new variables (you may fix their code), and drop one only if you replace it with a variable that holds at least the same information,
+  - if the counterexamples left are all about one variable's own next value, you may instead drop that variable when the other variables already hold what it is used for,
+  - add or change at most 3 variables, each aimed at the failure cases and counterexamples shown for that candidate (say which in "reason"),
+  - take a number of values that does not grow with the number of objects, and not search or plan (no loops that expand cells or paths).
+Each new variable is a Python function `def <name>(v: dict) -> Hashable:` that only reads `v` and uses builtins (no imports), returning ints, strings, None, or tuples of these.
+
+Reply with one valid JSON object and nothing else:
+{"candidates": [{"base": "A", "keep": [<names of current variables to keep>], "new": [{"name": "<name>", "code": "<the full function source>", "reason": "<one line>"}]}, ...]}
+List under "new" the full code of EVERY non-current variable the candidate uses, including the base candidate's variables you keep unchanged.

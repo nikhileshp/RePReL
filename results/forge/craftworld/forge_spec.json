@@ -1,0 +1,85 @@
+{
+ "pick": {
+  "keep": [
+   "direction(axe_1,Dir)",
+   "neighbor(Dir,Sensed)"
+  ],
+  "new": [
+   {
+    "name": "p_offset",
+    "code": "def p_offset(v):\n    \"\"\"Exact row and column offset from the agent to P, each in [-7, 7].\"\"\"\n    a = v[\"at(agent,Location)\"]\n    p = v[\"at(P,Location)\"]\n    if not a or not p:\n        return None\n    ar, ac = [int(x) for x in a[0][0].split('_')[1:]]\n    pr, pc = [int(x) for x in p[0][0].split('_')[1:]]\n    return (pr - ar, pc - ac)"
+   },
+   {
+    "name": "hold_sticks",
+    "code": "def hold_sticks(v):\n    '''1 if the agent holds any sticks object, else 0.'''\n    return 1 if v['holding(Sticks)'] else 0"
+   },
+   {
+    "name": "move_block",
+    "code": "def move_block(v):\n    '''Kind of each cardinal neighbour (n, s, e, w) that blocks a move: tree, rock or wall, else free.'''\n    kinds = {}\n    for dr, dc, k in v['grid(DR,DC,Kind)']:\n        if abs(dr) + abs(dc) == 1:\n            kinds[(dr, dc)] = k\n    out = []\n    for d in ((-1, 0), (1, 0), (0, 1), (0, -1)):\n        k = kinds.get(d)\n        out.append(k if k in ('wall', 'tree', 'rock') else 'free')\n    return tuple(out)"
+   }
+  ],
+  "inputs": [
+   "agent-at(Sensed)",
+   "at(P,Location)",
+   "at(agent,Location)",
+   "at(axe_1,Location)",
+   "direction(P,Dir)",
+   "direction(axe_1,Dir)",
+   "neighbor(Dir,Sensed)",
+   "at(Bread,Location)",
+   "at(Sticks,Location)",
+   "direction(Sticks,Dir)",
+   "holding(Sticks)",
+   "grid(DR,DC,Kind)"
+  ]
+ },
+ "go_to": {
+  "keep": [
+   "agent-at(Sensed)",
+   "holding(P)",
+   "neighbor(Dir,Sensed)"
+  ],
+  "new": [
+   {
+    "name": "clip_offset",
+    "code": "def clip_offset(v):\n    'Row and column offset from the agent to P, each clipped to the range -7 to 7 (the whole grid).'\n    if not v['at(P,Location)'] or not v['at(agent,Location)']:\n        return None\n    a = v['at(agent,Location)'][0][0].split('_')\n    t = v['at(P,Location)'][0][0].split('_')\n    dr = max(-7, min(7, int(t[1]) - int(a[1])))\n    dc = max(-7, min(7, int(t[2]) - int(a[2])))\n    return (dr, dc)"
+   },
+   {
+    "name": "held_tool",
+    "code": "def held_tool(v):\n    'The tool that sits on the agent cell (held by the agent), or none.'\n    if not v['at(agent,Location)']:\n        return None\n    me = v['at(agent,Location)'][0][0]\n    if v['at(axe_1,Location)'] and v['at(axe_1,Location)'][0][0] == me:\n        return 'axe'\n    if v['at(hammer_1,Location)'] and v['at(hammer_1,Location)'][0][0] == me:\n        return 'hammer'\n    return 'none'"
+   },
+   {
+    "name": "adj_kinds",
+    "code": "def adj_kinds(v):\n    'Kinds of the four orthogonal neighbours (north, south, east, west): an object kind, wall, or cell when empty.'\n    found = {}\n    for r, c, k in v['grid(DR,DC,Kind)']:\n        if abs(r) + abs(c) == 1:\n            found[(r, c)] = k\n    return tuple(found.get(d, 'cell') for d in ((-1, 0), (1, 0), (0, 1), (0, -1)))"
+   },
+   {
+    "name": "axe_adj",
+    "code": "def axe_adj(v):\n    'Direction from the agent to the axe when the axe is in an adjacent cell, otherwise None.'\n    if not v['at(axe_1,Location)'] or not v['at(agent,Location)']:\n        return None\n    a = v['at(agent,Location)'][0][0].split('_')\n    h = v['at(axe_1,Location)'][0][0].split('_')\n    dr = int(h[1]) - int(a[1])\n    dc = int(h[2]) - int(a[2])\n    names = {(-1, 0): 'n', (1, 0): 's', (0, 1): 'e', (0, -1): 'w', (-1, 1): 'ne', (-1, -1): 'nw', (1, 1): 'se', (1, -1): 'sw'}\n    return names.get((dr, dc))"
+   },
+   {
+    "name": "here_kind",
+    "code": "def here_kind(v):\n    'Kind of the object on the agent cell (grid entry at offset 0,0), or empty when no object is there.'\n    for r, c, k in v['grid(DR,DC,Kind)']:\n        if r == 0 and c == 0:\n            return k\n    return 'empty'"
+   },
+   {
+    "name": "blocked_moves",
+    "code": "def blocked_moves(v):\n    'North, south, east, west: 1 if the move is blocked (wall; tree unless holding the axe; rock unless holding the hammer), else 0.'\n    if not v['at(agent,Location)']:\n        return None\n    me = v['at(agent,Location)'][0][0]\n    has_axe = bool(v['at(axe_1,Location)']) and v['at(axe_1,Location)'][0][0] == me\n    has_hammer = bool(v['at(hammer_1,Location)']) and v['at(hammer_1,Location)'][0][0] == me\n    found = {}\n    for r, c, k in v['grid(DR,DC,Kind)']:\n        if abs(r) + abs(c) == 1:\n            found[(r, c)] = k\n    out = []\n    for d in ((-1, 0), (1, 0), (0, 1), (0, -1)):\n        k = found.get(d, 'cell')\n        b = 0\n        if k == 'wall':\n            b = 1\n        elif k == 'tree' and not has_axe:\n            b = 1\n        elif k == 'rock' and not has_hammer:\n            b = 1\n        out.append(b)\n    return tuple(out)"
+   }
+  ],
+  "inputs": [
+   "agent-at(Sensed)",
+   "at(P,Location)",
+   "at(agent,Location)",
+   "at(axe_1,Location)",
+   "at(hammer_1,Location)",
+   "direction(axe_1,Dir)",
+   "holding(P)",
+   "neighbor(Dir,Sensed)",
+   "at(Bread,Location)",
+   "at(Rock,Location)",
+   "at(Wheat,Location)",
+   "direction(Tree,Dir)",
+   "direction(Wheat,Dir)",
+   "grid(DR,DC,Kind)"
+  ]
+ }
+}
