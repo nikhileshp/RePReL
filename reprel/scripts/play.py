@@ -3,11 +3,14 @@
 python -m reprel.scripts.play minigrid                       # UnlockPickup
 python -m reprel.scripts.play minigrid --task key_corridor --distractors 4 --seed 3
 python -m reprel.scripts.play minigrid --gui                 # also open MiniGrid's window
+python -m reprel.scripts.play dungeon --dragons 2 --wraiths 1 --layout large
 python -m reprel.scripts.play boxworld                       # any domain of reprel.problems
 
 Type an action by name, by its number, or (MiniGrid) by key: a/d turn left/right, w forward,
-p pick up, x drop, t toggle. Other commands: ``plan`` (the HTN plan from here), ``atoms``
-(all atoms, static ones too), ``r`` (new episode), ``q`` (quit).
+p pick up, x drop, t toggle; (Dungeon) w/a/s/d move or turn, f attack, g defend, e pick up,
+u unlock. A line of Dungeon keys (``fgfgf``) plays them in order. Other commands: ``plan``
+(the HTN plan from here), ``atoms`` (all atoms, static ones too), ``r`` (new episode),
+``q`` (quit).
 """
 
 from __future__ import annotations
@@ -19,7 +22,7 @@ from typing import Any
 import numpy as np
 
 from reprel.core.state import State
-from reprel.problems import DOMAINS, Problem, make_problem
+from reprel.problems import DOMAINS, DungeonSetup, Problem, dungeon_problem, make_problem
 
 MINIGRID_KEYS = {
     "a": "left",
@@ -28,6 +31,16 @@ MINIGRID_KEYS = {
     "p": "pickup",
     "x": "drop",
     "t": "toggle",
+}
+DUNGEON_KEYS = {
+    "w": "up",
+    "s": "down",
+    "a": "left",
+    "d": "right",
+    "f": "attack",
+    "g": "defend",
+    "e": "pickup",
+    "u": "unlock",
 }
 
 
@@ -69,10 +82,14 @@ def play(args: argparse.Namespace) -> int:
         from reprel.problems import minigrid_problem
 
         problem = minigrid_problem(args.task, args.distractors, args.room_size, args.rows)
+    elif args.domain == "dungeon":
+        problem = dungeon_problem(
+            DungeonSetup(args.dragons, args.skeletons, args.wraiths, args.layout, args.hp)
+        )
     else:
         problem = make_problem(args.domain, passengers=args.passengers, variant=args.variant)
     domain = problem.domain
-    keys = MINIGRID_KEYS if args.domain == "minigrid" else {}
+    keys = {"minigrid": MINIGRID_KEYS, "dungeon": DUNGEON_KEYS}.get(args.domain, {})
     rng = np.random.default_rng(args.seed)
     menu = ", ".join(
         f"{i}={a}" + (f" ({k})" if (k := {v: k for k, v in keys.items()}.get(a)) else "")
@@ -110,11 +127,22 @@ def play(args: argparse.Namespace) -> int:
     steps, total = 0, 0.0
     _show(problem, state)
     print("plan:", _plan_text(problem, state))
+    queue: list[str] = []
     while True:
-        try:
-            text = input(f"[{steps}] action ({menu}; plan, atoms, r, q)> ").strip()
-        except EOFError:
-            return 0
+        if queue:
+            text = queue.pop(0)
+        else:
+            try:
+                text = input(f"[{steps}] action ({menu}; plan, atoms, r, q)> ").strip()
+            except EOFError:
+                return 0
+            if (
+                len(text) > 1
+                and _parse(text, domain.actions, keys) is None
+                and all(ch in keys for ch in text.replace(" ", ""))
+            ):
+                queue = list(text.replace(" ", ""))
+                continue
         if text in ("q", "quit"):
             return 0
         if text in ("r", "reset"):
@@ -147,7 +175,11 @@ def play(args: argparse.Namespace) -> int:
         print("  removed:", ", ".join(removed) or "-")
         print("plan:", _plan_text(problem, state))
         if tr.done or steps >= domain.max_steps:
-            print("SOLVED" if tr.done else "out of steps", "- starting a new episode")
+            verdict = "out of steps"
+            if tr.done:
+                verdict = "SOLVED" if domain.is_success(state) else "FAILED"
+            print(verdict, f"(return {total:+.2f}) - starting a new episode")
+            queue.clear()
             state, env = new_episode()
             steps, total = 0, 0.0
             _show(problem, state)
@@ -167,6 +199,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--distractors", type=int, default=0, help="MiniGrid extra objects")
     parser.add_argument("--room-size", type=int, default=4, help="MiniGrid key_corridor")
     parser.add_argument("--rows", type=int, default=3, help="MiniGrid key_corridor")
+    parser.add_argument("--dragons", type=int, default=1, help="Dungeon")
+    parser.add_argument("--skeletons", type=int, default=1, help="Dungeon")
+    parser.add_argument("--wraiths", type=int, default=0, help="Dungeon")
+    parser.add_argument("--layout", default="small", choices=("small", "large"), help="Dungeon")
+    parser.add_argument("--hp", type=int, default=3, help="Dungeon: the agent's hp")
     parser.add_argument("--gui", action="store_true", help="MiniGrid: also open its window")
     return play(parser.parse_args(argv))
 

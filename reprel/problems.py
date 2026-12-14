@@ -17,7 +17,9 @@ from reprel.core.domain import Domain
 from reprel.execution.executor import ExecutorConfig
 from reprel.planning.planner import Planner
 
-DOMAINS = ("taxi", "office", "boxworld", "craftworld", "minigrid", "switches", "grabber")
+DOMAINS = (
+    "taxi", "office", "boxworld", "craftworld", "minigrid", "dungeon", "switches", "grabber",
+)  # fmt: skip
 DBN_DIR = Path("reprel/llm_start/generate/dbn")
 PROMPT_DIR = Path("reprel/llm_start/generate/prompts/exp1")
 
@@ -173,6 +175,33 @@ def minigrid_problem(
     )
 
 
+@dataclass(frozen=True)
+class DungeonSetup:
+    """Dungeon World values: enemy counts per kind and the room (``small`` 6 x 6 or
+    ``large`` 11 x 8, both MaRePReL's)."""
+
+    dragons: int = 1
+    skeletons: int = 1
+    wraiths: int = 0
+    layout: str = "small"
+    player_hp: int = 3
+
+
+def dungeon_problem(s: DungeonSetup | None = None) -> Problem:
+    """Dungeon World (single agent): kill every enemy and put its key in the door."""
+    from reprel.domains.dungeon import DungeonDomain
+    from reprel.domains.dungeon_planning import make_dungeon_planner
+
+    s = s or DungeonSetup()
+    domain = DungeonDomain(
+        layout=s.layout, dragons=s.dragons, skeletons=s.skeletons, wraiths=s.wraiths,
+        player_hp=s.player_hp,
+    )  # fmt: skip
+    return Problem(
+        "dungeon", domain, make_dungeon_planner(terminal_reward=TERMINAL_REWARD), _intrinsic()
+    )
+
+
 def toy_problem(name: str) -> Problem:
     """Switches or Grabber, with step cost -1 and constant exploration 0.3."""
     from reprel.domains.toy import Grabber, GrabberPlanner, Switches, SwitchesPlanner
@@ -194,7 +223,7 @@ def toy_problem(name: str) -> Problem:
 VARIANTS = {
     "office": ("random_office",), "boxworld": ("random_side",),
     "craftworld": ("one_each", "make_bread"),
-    "minigrid": ("unlock_pickup", "key_corridor"),
+    "minigrid": ("unlock_pickup", "key_corridor"), "dungeon": ("large",),
 }  # fmt: skip
 
 
@@ -220,6 +249,8 @@ def make_problem(
         return boxworld_problem(GridSetup(box_random_side=variant == "random_side"))
     if domain == "craftworld":
         return craftworld_problem(variant)
+    if domain == "dungeon":
+        return dungeon_problem(DungeonSetup(layout=variant or "small"))
     if domain == "minigrid":
         return minigrid_problem(variant or "unlock_pickup", num_distractors=distractors)
     if domain in ("switches", "grabber"):

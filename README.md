@@ -42,6 +42,8 @@ uv sync --extra dev --extra minigrid
 uv run python -m reprel.scripts.play minigrid                  # UnlockPickup
 uv run python -m reprel.scripts.play minigrid --task key_corridor --distractors 4 --seed 3
 uv run python -m reprel.scripts.play minigrid --gui            # also opens MiniGrid's window
+uv run python -m reprel.scripts.play dungeon                   # 1 dragon, 1 skeleton, 6x6 room
+uv run python -m reprel.scripts.play dungeon --dragons 2 --skeletons 1 --wraiths 1 --layout large
 uv run python -m reprel.scripts.play boxworld                  # any domain in reprel/problems.py
 ```
 
@@ -49,6 +51,13 @@ Each step prints the grid, the ground atoms, the atoms added and removed, and th
 MiniGrid keys: `a`/`d` turn, `w` forward, `p` pick up, `x` drop, `t` toggle; `plan`, `atoms`,
 `r` (new episode), `q`. MiniGrid is used fully observed: atoms come from the whole grid, not
 the 7x7 egocentric view (see `reprel/domains/minigrid_domain.py`).
+
+Dungeon (single-agent port of MaRePReL's Dungeon, `reprel/domains/dungeon.py`): kill every
+enemy, pick up the key it drops and put all keys in the door. Keys: `w`/`a`/`s`/`d` move (or
+turn, when blocked), `f` attack, `g` defend, `e` pick up, `u` unlock (all act on the faced
+cell). A line of keys plays in order, e.g. `fgfgf`. An enemy you hit strikes back on the next
+step if you are next to it, unless you defend in that step. Map: `^v<>` agent, `d s w` enemies
+(capital = about to strike), `k` key, `O` pillar, `D` door.
 
 ## Quick look
 
