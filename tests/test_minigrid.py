@@ -134,7 +134,7 @@ def test_planned_episodes_match_minigrid(cfg: MiniGridConfig) -> None:
     assert solved >= 4
 
 
-@pytest.mark.parametrize(("size", "keys"), [(5, 1), (8, 3), (16, 3)])
+@pytest.mark.parametrize(("size", "keys"), [(6, 1), (8, 3), (16, 3)])
 def test_door_key(size: int, keys: int) -> None:
     problem = make_problem("minigrid", variant="door_key", distractors=keys)
     domain = MiniGridDomain(task="door_key", size=size, num_distractors=keys)
@@ -149,4 +149,4 @@ def test_door_key(size: int, keys: int) -> None:
 
 def test_door_key_too_many_keys() -> None:
     with pytest.raises(ValueError):
-        MiniGridConfig(task="door_key", size=5, num_distractors=2)
+        MiniGridConfig(task="door_key", size=5, num_distractors=1)
