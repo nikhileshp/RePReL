@@ -1,0 +1,26 @@
+{
+ "go_to": {
+  "keep": [
+   "holding(P)",
+   "agent-at(Sensed)"
+  ],
+  "new": [
+   {
+    "name": "goal_compass_block",
+    "code": "def goal_compass_block(v):\n    # (compass name toward P or None on P's cell, tool held (axe, hammer or none), kinds of the 4 orthogonal neighbours: w=wall, t=tree, r=rock, o=other or empty); None if unknown\n    p = v['at(P,Location)']\n    a = v['at(agent,Location)']\n    if not p or not a:\n        return None\n    _, pr, pc = p[0][0].split('_')\n    _, ar, ac = a[0][0].split('_')\n    dr = int(pr) - int(ar)\n    dc = int(pc) - int(ac)\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    names = {(-1, 0): 'n', (-1, 1): 'ne', (0, 1): 'e', (1, 1): 'se', (1, 0): 's', (1, -1): 'sw', (0, -1): 'w', (-1, -1): 'nw'}\n    on_cell = set(k for r, c, k in v['grid(DR,DC,Kind)'] if r == 0 and c == 0)\n    has_axe = bool(v['at(axe_1,Location)']) and v['at(axe_1,Location)'][0][0] == a[0][0] and 'axe' not in on_cell\n    has_hammer = bool(v['at(hammer_1,Location)']) and v['at(hammer_1,Location)'][0][0] == a[0][0] and 'hammer' not in on_cell\n    tool = 'axe' if has_axe else ('hammer' if has_hammer else 'none')\n    kinds = {}\n    for r, c, k in v['grid(DR,DC,Kind)']:\n        kinds[(r, c)] = k\n    mask = []\n    for step in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        k = kinds.get(step)\n        mask.append({'wall': 'w', 'tree': 't', 'rock': 'r'}.get(k, 'o'))\n    return (names.get((sr, sc)), tool, tuple(mask))",
+    "reason": "Compass direction toward P, held tool, and the kinds of the four orthogonal neighbours (local 3x3 reads only)."
+   }
+  ]
+ },
+ "keep": [
+  "holding(P)",
+  "agent-at(Sensed)"
+ ],
+ "new": [
+  {
+   "name": "goal_compass_block",
+   "code": "def goal_compass_block(v):\n    # (compass name toward P or None on P's cell, tool held (axe, hammer or none), kinds of the 4 orthogonal neighbours: w=wall, t=tree, r=rock, o=other or empty); None if unknown\n    p = v['at(P,Location)']\n    a = v['at(agent,Location)']\n    if not p or not a:\n        return None\n    _, pr, pc = p[0][0].split('_')\n    _, ar, ac = a[0][0].split('_')\n    dr = int(pr) - int(ar)\n    dc = int(pc) - int(ac)\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    names = {(-1, 0): 'n', (-1, 1): 'ne', (0, 1): 'e', (1, 1): 'se', (1, 0): 's', (1, -1): 'sw', (0, -1): 'w', (-1, -1): 'nw'}\n    on_cell = set(k for r, c, k in v['grid(DR,DC,Kind)'] if r == 0 and c == 0)\n    has_axe = bool(v['at(axe_1,Location)']) and v['at(axe_1,Location)'][0][0] == a[0][0] and 'axe' not in on_cell\n    has_hammer = bool(v['at(hammer_1,Location)']) and v['at(hammer_1,Location)'][0][0] == a[0][0] and 'hammer' not in on_cell\n    tool = 'axe' if has_axe else ('hammer' if has_hammer else 'none')\n    kinds = {}\n    for r, c, k in v['grid(DR,DC,Kind)']:\n        kinds[(r, c)] = k\n    mask = []\n    for step in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        k = kinds.get(step)\n        mask.append({'wall': 'w', 'tree': 't', 'rock': 'r'}.get(k, 'o'))\n    return (names.get((sr, sc)), tool, tuple(mask))",
+   "reason": "Compass direction toward P, held tool, and the kinds of the four orthogonal neighbours (local 3x3 reads only)."
+  }
+ ]
+}
