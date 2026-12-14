@@ -80,7 +80,7 @@ REACH = OperatorSpec(
 )
 
 MINIGRID_OPERATORS: tuple[OperatorSpec, ...] = (PICKUP, UNLOCK, OPEN, DROP)
-DOOR_KEY_OPERATORS: tuple[OperatorSpec, ...] = (PICKUP, UNLOCK, REACH)
+DOOR_KEY_OPERATORS: tuple[OperatorSpec, ...] = (PICKUP, UNLOCK, DROP, REACH)
 
 
 def _held(state: State) -> str | None:
