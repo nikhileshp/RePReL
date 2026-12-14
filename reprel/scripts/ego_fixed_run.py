@@ -8,8 +8,10 @@ Built from the domain signature only (Nick, Dec 14 18:47Z: replace the hashed sl
     then         one per unary predicate over a located type (e.g. chopped(tree)), drawn at
                  that object's cell
   then a one-hot of the held object's kind (holding(obj)): none, P, or one per located type.
-  Atoms of other predicates (sensors: neighbor, direction, agent-at) are functions of the
-  positions on the grid and are left out. No hashed slots.
+  Sensors: neighbor(Dir,X) and agent-at(X) are drawn in the 3x3 ring / centre cell (X's type
+  channel, or a "free" channel for an empty cell; wall = channel 0); direction(obj,Dir) has no
+  distance, so it is a 9-way multi-hot per kind (?P or type). For No abstraction they repeat
+  the grid; they matter for abstractions that keep sensors but not positions. No hashed slots.
 No abstraction gets the operator binding (P channel); without it go_to cannot tell which
 sticks is the target. Keys that are not sets of atoms (fixed-size tuples) keep the repo encoder.
 
@@ -44,9 +46,12 @@ class Layout:
         self.types = sorted({t for t in s.types().values() if t not in NON_OBJECT})
         self.flags = sorted(p for p, args in sig.items()
                             if len(args) == 1 and args[0] in self.types and p != "holding")
-        self.channels = ["#edge", "?P"] + self.types + [f"{p}" for p in self.flags]
+        self.channels = ["#edge", "?P"] + self.types + [f"{p}" for p in self.flags] + ["free"]
         self.held = ["none", "?P"] + self.types
-        self.dim = W * W * len(self.channels) + len(self.held)
+        self.dirs = ["n", "ne", "e", "se", "s", "sw", "w", "nw", ""]
+        self.dir_kinds = ["?P"] + self.types
+        self.dim = (W * W * len(self.channels) + len(self.held)
+                    + len(self.dir_kinds) * len(self.dirs))
 
     def kind(self, name: str) -> str:
         return re.sub(r"_\d+$", "", name)
@@ -85,6 +90,34 @@ class Layout:
             if k in ch and k != "?P":
                 put(k, cell)
         held = "none"
+        off = {"n": (-1, 0), "ne": (-1, 1), "e": (0, 1), "se": (1, 1), "s": (1, 0),
+               "sw": (1, -1), "w": (0, -1), "nw": (-1, -1)}
+        base = W * W * len(self.channels) + len(self.held)
+        for a in key:  # sensors: drawn in the 3x3 ring / one-hot, so abstractions that keep
+            p = getattr(a, "pred", None)  # sensors without positions lose nothing
+            if p == "neighbor" and a.args[0] in off:
+                cell = (ag[0] + off[a.args[0]][0], ag[1] + off[a.args[0]][1])
+                v = str(a.args[1])
+                if v == "cell":
+                    put("free", cell)
+                elif v != "wall":  # wall: already in channel 0
+                    k = "?P" if v in targets else self.kind(v)
+                    if k in ch:
+                        put(k, cell)
+            elif p == "agent-at":
+                v = str(a.args[0])
+                if v == "cell":
+                    put("free", ag)
+                else:
+                    k = "?P" if v in targets else self.kind(v)
+                    if k in ch:
+                        put(k, ag)
+            elif p == "direction" and a.args[1] in self.dirs:
+                o = str(a.args[0])
+                k = "?P" if o in targets else self.kind(o)
+                if k in self.dir_kinds:
+                    x[base + self.dir_kinds.index(k) * len(self.dirs)
+                      + self.dirs.index(a.args[1])] = 1.0
         for a in key:
             p = getattr(a, "pred", None)
             if p in self.flags and a.args[0] in cells:
