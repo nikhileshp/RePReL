@@ -2,6 +2,7 @@
 
 python -m reprel.scripts.play minigrid                       # window (play_minigrid.py)
 python -m reprel.scripts.play minigrid --task key_corridor --distractors 4 --seed 3
+python -m reprel.scripts.play minigrid --task door_key --size 16 --distractors 3
 python -m reprel.scripts.play minigrid --text                # terminal instead
 python -m reprel.scripts.play dungeon --dragons 2 --wraiths 1 --layout large   # window
 python -m reprel.scripts.play boxworld                       # any domain of reprel.problems
@@ -95,7 +96,9 @@ def play(args: argparse.Namespace) -> int:
     if args.domain == "minigrid":
         from reprel.problems import minigrid_problem
 
-        problem = minigrid_problem(args.task, args.distractors, args.room_size, args.rows)
+        problem = minigrid_problem(
+            args.task, args.distractors, args.room_size, args.rows, size=args.size
+        )
     elif args.domain == "dungeon":
         problem = dungeon_problem(
             DungeonSetup(args.dragons, args.skeletons, args.wraiths, args.layout, args.hp)
@@ -208,11 +211,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--variant", default="", help="make_problem variant (not MiniGrid)")
     parser.add_argument("--passengers", type=int, default=2, help="Taxi")
     parser.add_argument(
-        "--task", default="unlock_pickup", choices=("unlock_pickup", "key_corridor")
+        "--task", default="unlock_pickup", choices=("unlock_pickup", "key_corridor", "door_key")
     )
     parser.add_argument("--distractors", type=int, default=0, help="MiniGrid extra objects")
     parser.add_argument("--room-size", type=int, default=4, help="MiniGrid key_corridor")
     parser.add_argument("--rows", type=int, default=3, help="MiniGrid key_corridor")
+    parser.add_argument("--size", type=int, default=8, help="MiniGrid door_key: grid size")
     parser.add_argument("--dragons", type=int, default=1, help="Dungeon")
     parser.add_argument("--skeletons", type=int, default=1, help="Dungeon")
     parser.add_argument("--wraiths", type=int, default=0, help="Dungeon")

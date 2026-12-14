@@ -160,19 +160,21 @@ def craftworld_problem(variant: str = "") -> Problem:
 
 
 def minigrid_problem(
-    task: str = "unlock_pickup", num_distractors: int = 0, room_size: int = 4, num_rows: int = 3
+    task: str = "unlock_pickup", num_distractors: int = 0, room_size: int = 4, num_rows: int = 3,
+    size: int = 8,
 ) -> Problem:
-    """MiniGrid, fully observed: ``unlock_pickup`` (default) or ``key_corridor`` (rooms of
-    ``room_size`` in ``num_rows`` rows), with ``num_distractors`` extra keys/balls/boxes."""
+    """MiniGrid, fully observed: ``unlock_pickup`` (default), ``key_corridor`` (rooms of
+    ``room_size`` in ``num_rows`` rows), with ``num_distractors`` extra keys/balls/boxes, or
+    ``door_key`` (``size`` x ``size``, ``num_distractors`` extra keys)."""
     from reprel.domains.minigrid_domain import MiniGridDomain
     from reprel.domains.minigrid_planning import make_minigrid_planner
 
     domain = MiniGridDomain(
-        task=task, num_distractors=num_distractors, room_size=room_size, num_rows=num_rows
+        task=task, num_distractors=num_distractors, room_size=room_size, num_rows=num_rows,
+        size=size,
     )
-    return Problem(
-        "minigrid", domain, make_minigrid_planner(terminal_reward=TERMINAL_REWARD), _intrinsic()
-    )
+    planner = make_minigrid_planner(terminal_reward=TERMINAL_REWARD, task=task)
+    return Problem("minigrid", domain, planner, _intrinsic())
 
 
 @dataclass(frozen=True)
@@ -223,7 +225,7 @@ def toy_problem(name: str) -> Problem:
 VARIANTS = {
     "office": ("random_office",), "boxworld": ("random_side",),
     "craftworld": ("one_each", "make_bread"),
-    "minigrid": ("unlock_pickup", "key_corridor"), "dungeon": ("large",),
+    "minigrid": ("unlock_pickup", "key_corridor", "door_key"), "dungeon": ("large",),
 }  # fmt: skip
 
 

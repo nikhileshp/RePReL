@@ -5,7 +5,7 @@ the agent's 7x7 egocentric view) into ground atoms and steps those atoms with Mi
 rules, so ``step`` stays a pure function of ``(state, action)``. ``tests/test_minigrid.py``
 checks the atoms against the real package on random play, step by step.
 
-Tasks (both: pick up the target object; more distractors = more objects, same task):
+Tasks (more distractors = more objects, same task):
 
 * ``unlock_pickup``: MiniGrid-UnlockPickup (two 6x6 rooms joined by a locked door, the key
   in the left room, the target box in the right one) plus ``num_distractors`` random
@@ -13,6 +13,12 @@ Tasks (both: pick up the target object; more distractors = more objects, same ta
 * ``key_corridor``: MiniGrid-KeyCorridor S{room_size}R{num_rows} (a corridor of rooms behind
   closed doors, the target ball behind a locked door, its key in another room), plus
   ``num_distractors``. More rows means more rooms and doors.
+* ``door_key``: MiniGrid-DoorKey-{size}x{size} (a wall splits the grid; the agent and the
+  key are left of it, a locked door in it, the green goal square in the bottom-right
+  corner: reach the goal). Two changes: the door (and its key) gets a random colour instead
+  of always yellow, and ``num_distractors`` extra keys of other colours lie in the left
+  room (Veronese et al., AAMAS 2026, test DoorKey with 2 and 4 keys). The target is the
+  goal square, ``goal``, which the agent can walk onto.
 
 Coordinates follow MiniGrid: ``l_x_y`` is column x, row y (y grows downwards).
 Objects: ``agent``; items ``key_<colour>``, ``ball_<colour>``, ``box_<colour>`` (type
@@ -25,8 +31,8 @@ Predicates (ground state):
 
 * ``at(X, L)``: object or agent X is on cell L. A carried object has no ``at`` atom.
   An open door shares its cell with the agent when the agent stands in the doorway.
-* ``wall(L)``, ``color(X, C)``, ``shape(X, S)`` and ``target(X)`` (the mission object):
-  static.
+* ``wall(L)``, ``color(X, C)``, ``shape(X, S)`` and ``target(X)`` (the mission object, or
+  ``goal`` in DoorKey): static.
 * ``facing(D)``: the agent's direction, one of east/south/west/north.
 * ``carrying(X)``, ``open(D)``, ``locked(D)`` (a locked door is closed).
 * ``front(X)``: what is on the cell in front of the agent: an object, ``wall`` or ``empty``
@@ -38,7 +44,7 @@ locked door opens it only while carrying the key of its colour; toggling a box r
 by its content, and these tasks' boxes are empty, so the box is gone. Rewards: MiniGrid
 gives ``1 - 0.9 t / T`` on success, which depends on the step count and not on the state,
 so this domain uses Box World's values instead: -0.1 per step, +1 and done when the
-target is picked up.
+target is picked up (DoorKey: when the agent steps onto the goal).
 """
 
 from __future__ import annotations
@@ -54,7 +60,8 @@ from reprel.core.domain import Action, Domain, Goal, Transition, register_domain
 from reprel.core.state import State
 
 AGENT = "agent"
-TASKS = ("unlock_pickup", "key_corridor")
+TASKS = ("unlock_pickup", "key_corridor", "door_key")
+GOAL = "goal"
 COLOURS = ("red", "green", "blue", "purple", "yellow", "grey")  # minigrid.core.constants
 # MiniGrid's agent_dir 0..3 and the step each one takes, as (dx, dy).
 DIRS: tuple[str, ...] = ("east", "south", "west", "north")
@@ -70,6 +77,7 @@ class MiniGridConfig:
     task: str = "unlock_pickup"
     num_distractors: int = 0
     room_size: int = 4  # key_corridor only (UnlockPickup's rooms are always 6x6)
+    size: int = 8  # door_key only: the grid is size x size, walls included
     num_rows: int = 3  # key_corridor only
     max_steps: int | None = None  # default: MiniGrid's own budget for the task
     step_reward: float = -0.1
@@ -78,8 +86,15 @@ class MiniGridConfig:
     def __post_init__(self) -> None:
         if self.task not in TASKS:
             raise ValueError(f"unknown task {self.task!r}; known: {TASKS}")
+        if self.task == "door_key" and self.num_distractors > self.size - 4:
+            # The narrowest left room is one column of size - 2 cells, shared with the agent.
+            raise ValueError(f"DoorKey {self.size}x{self.size} fits {self.size - 4} extra keys")
         if self.max_steps is None:
-            budget = 8 * 6**2 if self.task == "unlock_pickup" else 30 * self.room_size**2
+            budget = {
+                "unlock_pickup": 8 * 6**2,
+                "key_corridor": 30 * self.room_size**2,
+                "door_key": 10 * self.size**2,
+            }[self.task]
             object.__setattr__(self, "max_steps", budget)
 
 
@@ -96,7 +111,10 @@ def cell_of(name: str) -> tuple[int, int]:
 def make_env(cfg: MiniGridConfig, render_mode: str | None = None) -> Any:
     """The real MiniGrid environment of ``cfg`` (distractors added after the task's own
     objects, so the task's layout draw is MiniGrid's own)."""
-    from minigrid.envs import KeyCorridorEnv, UnlockPickupEnv
+    from minigrid.core.constants import COLOR_NAMES
+    from minigrid.core.grid import Grid
+    from minigrid.core.world_object import Door, Goal, Key
+    from minigrid.envs import DoorKeyEnv, KeyCorridorEnv, UnlockPickupEnv
 
     n = cfg.num_distractors
 
@@ -112,6 +130,28 @@ def make_env(cfg: MiniGridConfig, render_mode: str | None = None) -> Any:
             if n:
                 self.add_distractors(num_distractors=n, all_unique=True)
 
+    class _DoorKey(DoorKeyEnv):  # type: ignore[misc]
+        """DoorKeyEnv._gen_grid with a random door colour and ``n`` extra keys."""
+
+        def _gen_grid(self, width: int, height: int) -> None:
+            self.grid = Grid(width, height)
+            self.grid.wall_rect(0, 0, width, height)
+            self.put_obj(Goal(), width - 2, height - 2)
+            split = self._rand_int(2, width - 2)
+            self.grid.vert_wall(split, 0)
+            self.place_agent(size=(split, height))
+            colours = list(COLOR_NAMES)
+            colour = self._rand_elem(colours)
+            self.put_obj(Door(colour, is_locked=True), split, self._rand_int(1, height - 2))
+            self.place_obj(obj=Key(colour), top=(0, 0), size=(split, height))
+            others = [c for c in colours if c != colour]
+            for c in self._rand_subset(others, n):
+                self.place_obj(obj=Key(c), top=(0, 0), size=(split, height))
+            self.obj = None
+            self.mission = "use the key to open the door and then get to the goal"
+
+    if cfg.task == "door_key":
+        return _DoorKey(size=cfg.size, max_steps=cfg.max_steps, render_mode=render_mode)
     if cfg.task == "unlock_pickup":
         return _UnlockPickup(max_steps=cfg.max_steps, render_mode=render_mode)
     return _KeyCorridor(
@@ -127,6 +167,8 @@ def name_objects(env: Any) -> dict[int, str]:
         for x in range(env.grid.width):
             obj = env.grid.get(x, y)
             if obj is None or obj.type == "wall":
+                continue
+            if obj.type == "goal":
                 continue
             if obj.type not in (*SHAPES, "door"):
                 raise NotImplementedError(f"MiniGrid tile {obj.type!r} is not modelled")
@@ -156,6 +198,9 @@ def env_atoms(env: Any, names: Mapping[int, str], target: str) -> set[Atom]:
             if obj.type == "wall":
                 atoms.add(Atom("wall", (here,)))
                 continue
+            if obj.type == "goal":
+                atoms.add(Atom("at", (GOAL, here)))
+                continue
             name = names[id(obj)]
             atoms.add(Atom("at", (name, here)))
             if obj.type == "door":
@@ -176,7 +221,7 @@ def env_atoms(env: Any, names: Mapping[int, str], target: str) -> set[Atom]:
 class MiniGridDomain(Domain):
     name: ClassVar[str] = "minigrid"
     types: ClassVar[dict[str, str | None]] = {
-        "agent": None, "item": None, "door": None, "location": None, "dir": None,
+        "agent": None, "item": None, "door": None, "goal": None, "location": None, "dir": None,
         "color": None, "shape": None, "sensed": None,
     }  # fmt: skip
     predicates: ClassVar[dict[str, tuple[str, ...]]] = {
@@ -203,9 +248,11 @@ class MiniGridDomain(Domain):
     @classmethod
     def state_from_env(cls, env: Any, names: Mapping[int, str]) -> State:
         """Relational state of a reset (or stepped) MiniGrid env under the naming ``names``."""
-        target = names[id(env.obj)]
+        target = GOAL if env.obj is None else names[id(env.obj)]
         atoms = env_atoms(env, names, target)
         objects = {Obj(AGENT, "agent")}
+        if target == GOAL:
+            objects.add(Obj(GOAL, "goal"))
         objects |= {Obj(d, "dir") for d in DIRS}
         objects |= {Obj(c, "color") for c in COLOURS}
         objects |= {Obj(s, "shape") for s in SHAPES}
@@ -247,8 +294,10 @@ class MiniGridDomain(Domain):
             remove.add(Atom("facing", (facing,)))
             add.add(Atom("facing", (new_dir,)))
         elif action == "forward":
-            passable = occupant is None or (
-                state.type_of(occupant) == "door" and state.holds(Atom("open", (occupant,)))
+            passable = (
+                occupant is None
+                or occupant == GOAL
+                or (state.type_of(occupant) == "door" and state.holds(Atom("open", (occupant,))))
             )
             if not blocked and passable:
                 remove.add(Atom("at", (AGENT, here)))
@@ -276,7 +325,9 @@ class MiniGridDomain(Domain):
                     remove.add(is_open)
                 else:
                     add.add(is_open)
-            elif self.shape(state, occupant) == "box":  # an empty box: toggling it removes it
+            elif (
+                state.type_of(occupant) == "item" and self.shape(state, occupant) == "box"
+            ):  # an empty box: toggling it removes it
                 remove.add(Atom("at", (occupant, front)))
         base = state.with_atoms(add=add, remove=remove)
         next_state = base.with_atoms(add=[self._front(base)])
@@ -286,10 +337,17 @@ class MiniGridDomain(Domain):
 
     def goal(self, state: State) -> Goal:
         target = self.target(state)
+        if target == GOAL:
+            cell = next(a.args[1] for a in state.atoms_with("at") if a.args[0] == GOAL)
+            return frozenset({Literal(Atom("at", (AGENT, cell)), True)})
         return frozenset({Literal.parse(f"carrying({target})")})
 
     def is_success(self, state: State) -> bool:
-        return state.holds(Atom("carrying", (self.target(state),)))
+        target = self.target(state)
+        if target == GOAL:
+            here = self.agent_cell(state)
+            return state.holds(Atom("at", (GOAL, here)))
+        return state.holds(Atom("carrying", (target,)))
 
     # ------------------------------------------------------------------ helpers
     @staticmethod
@@ -348,6 +406,10 @@ class MiniGridDomain(Domain):
         for atom in state.atoms_with("at"):
             obj, cell = atom.args
             if obj == AGENT:
+                continue
+            if obj == GOAL:
+                x, y = cell_of(cell)
+                grid[y][x] = "GG"
                 continue
             x, y = cell_of(cell)
             col = initial[cls.colour(state, obj)]
