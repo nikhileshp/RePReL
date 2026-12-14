@@ -1,9 +1,12 @@
-"""HTN model of the MiniGrid tasks: ``pickup(X)``, ``unlock(D)``, ``open(D)``, ``drop(X)``.
+"""HTN model of the MiniGrid tasks: ``pickup(X)``, ``unlock(D)``, ``open(D)``, ``drop(X)``,
+``reach(G)``.
 
 Plan for "pick up the target T": if a door is locked, fetch its key (dropping whatever is
-held first), unlock the door, drop the key, then pick up T. Walking, turning, and opening
-the closed doors on the way are left to the learners (``open(D)`` is there for plans that
-need a door opened on its own). Operators are subtasks for the RL agents, as in Box World.
+held first), unlock the door, drop the key, then pick up T. DoorKey ("reach the goal G"):
+fetch the key, unlock the door, then ``reach(G)`` (the key may stay in hand). Walking,
+turning, and opening the closed doors on the way are left to the learners (``open(D)`` is
+there for plans that need a door opened on its own). Operators are subtasks for the RL
+agents, as in Box World.
 """
 
 from __future__ import annotations
@@ -15,7 +18,7 @@ from reprel.core.state import State
 from reprel.planning.htn_gtpyhop import GTPyhopPlanner, Method, Task
 from reprel.planning.operators import Goal, OperatorSpec
 
-from .minigrid_domain import MiniGridDomain
+from .minigrid_domain import GOAL, MiniGridDomain
 
 
 def _lits(*texts: str) -> tuple[Literal, ...]:
@@ -65,7 +68,19 @@ DROP = OperatorSpec(
     termination=_lits("not carrying(X)"),
 )
 
+# Walk onto the goal square (DoorKey). The planner-level effect only adds the agent's new
+# cell: reach is the last step of a plan.
+REACH = OperatorSpec(
+    name="reach",
+    params=(("G", "goal"),),
+    preconditions=_lits("at(G,L)"),
+    add=_atoms("at(agent,L)"),
+    delete=(),
+    termination=_lits("at(G,L)", "at(agent,L)"),
+)
+
 MINIGRID_OPERATORS: tuple[OperatorSpec, ...] = (PICKUP, UNLOCK, OPEN, DROP)
+DOOR_KEY_OPERATORS: tuple[OperatorSpec, ...] = (PICKUP, UNLOCK, REACH)
 
 
 def _held(state: State) -> str | None:
@@ -89,10 +104,15 @@ def m_achieve(state: State, goal: Goal) -> list[Task] | None:
 
 
 def m_get(state: State, target: str) -> list[Task] | None:
-    """Hold ``target``: unlock the locked door first (with its key), then pick it up."""
+    """Hold ``target`` (or stand on it, for the goal square): unlock the locked door first
+    (with its key), then pick the target up or walk onto it."""
     held = _held(state)
     if held == target:
         return []
+    if target == GOAL:
+        here = MiniGridDomain.agent_cell(state)
+        if state.holds(Atom("at", (GOAL, here))):
+            return []
     locked = sorted(a.args[0] for a in state.atoms_with("locked"))
     if locked:
         door = locked[0]
@@ -105,6 +125,8 @@ def m_get(state: State, target: str) -> list[Task] | None:
         if held != key:
             tasks.append(("pickup", key))
         return [*tasks, ("unlock", door), ("get", target)]
+    if target == GOAL:
+        return [("reach", GOAL)]
     if held is not None:
         return [("drop", held), ("pickup", target)]
     return [("pickup", target)]
@@ -113,8 +135,11 @@ def m_get(state: State, target: str) -> list[Task] | None:
 MINIGRID_METHODS: dict[str, list[Method]] = {"achieve": [m_achieve], "get": [m_get]}
 
 
-def make_minigrid_planner(terminal_reward: float = 1.0) -> GTPyhopPlanner:
-    operators = tuple(replace(op, terminal_reward=terminal_reward) for op in MINIGRID_OPERATORS)
+def make_minigrid_planner(
+    terminal_reward: float = 1.0, task: str = "unlock_pickup"
+) -> GTPyhopPlanner:
+    ops = DOOR_KEY_OPERATORS if task == "door_key" else MINIGRID_OPERATORS
+    operators = tuple(replace(op, terminal_reward=terminal_reward) for op in ops)
     return GTPyhopPlanner(
         operators,
         MINIGRID_METHODS,
