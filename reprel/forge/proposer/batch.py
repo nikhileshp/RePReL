@@ -3,7 +3,8 @@
 every candidate so far, with the number of abstract states to beat.
 
 Selection rule (Nick, Dec 14, 13:55Z: deviation threshold; 14:20Z: stricter Test): Test = no
-counterexample left (new variables' own next values INCLUDED; only observed sensors exempt; a
+counterexample left (new variables' own next values INCLUDED unless the variable is a local
+observation of the agent's 3x3 window (local.py), like the sensors; a
 counterexample counts only when step 2 must add a held-back multi-grounding atom to fix it) and
 no lost optimal action at O and at O+1 (Box World); then mean Q*
 deviation <= DEV_MAX (average over reachable states of max_a |Q*(s,a) - mean Q* of its
@@ -41,7 +42,7 @@ TASKS = {
     "taxi_pickup": dict(
         domain="taxi", op="pickup", n=3, state=RES / "taxi_haiku_r4/inputs.json",
         prompt=RES / "taxi_haiku_r4/r4_prompt_pickup.txt", exempt=[],
-        baseline=None, grouped=True),
+        baseline=None, grouped=True, n_plus=4),
     # CraftWorld (build house): the exact reachable-state audit does not scale, so the Test
     # uses exact Q* at sampled states (reprel/forge/craftworld_audit.py, cached Q*). Sensor
     # atoms (neighbor, direction, agent-at) are observed each step, so exempt in step 2.
@@ -115,7 +116,8 @@ def evaluate(cfg: dict, d: Path, cand: dict) -> dict:
         run("audit_feedback.py", ["--domain", cfg["domain"], "--operator", op, "--spec",
                                   str(d / "spec.json"), "--passengers", str(cfg["n"]), "--out",
                                   str(d / "audit.json")], "audit.log")
-    # Dec 14 14:20Z (Nick): invented variables' own next values are no longer exempt.
+    # Dec 14 14:20Z/14:45Z (Nick): invented variables' own next values are checked unless the
+    # variable is a local observation (a function of the agent's 3x3 window), like the sensors.
     exempt = ";".join(cfg["exempt"])
     if cfg.get("n_plus"):  # optimal-action check also with one more object (held-out size)
         run("audit_feedback.py", ["--domain", cfg["domain"], "--operator", op, "--spec",
@@ -123,6 +125,7 @@ def evaluate(cfg: dict, d: Path, cand: dict) -> dict:
                                   "--out", str(d / "audit_plus.json")], "audit_plus.log")
     run("refine_proposal.py", ["--domain", cfg["domain"], "--operator", op, "--n", str(cfg["n"]),
                                "--spec", str(d / "spec.json"), "--exempt", exempt,
+                               "--local-check", ";".join(n for n in res["new"] if n),
                                "--out", str(d / "step2.json")], "step2.log")
     try:
         au = json.loads((d / "audit.json").read_text())
@@ -180,8 +183,9 @@ def cmd_prompt(a) -> int:  # noqa: ANN001
     lines = [base, "", "--- How proposals are judged ---",
              "A proposal passes if (a) your variables, together with the ones you keep, predict "
              "the reward, termination and their own next values on logged data (no "
-             "counterexample; this includes your new variables' own next values: a variable whose "
-             "next value cannot be predicted without the positions of all objects fails), and "
+             "counterexample; this includes your new variables' own next values, unless the variable "
+             "only reads the agent's cell and the 8 cells around it: a variable whose next value "
+             "cannot be predicted without the positions of all objects fails), and "
              "(b) no abstract state loses the optimal action (checked exactly by value "
              "iteration, on the training size and on one more object).",
              f"Among passing proposals whose average Q* deviation within abstract states is at "

@@ -80,6 +80,8 @@ def main(argv=None) -> int:  # noqa: ANN001
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--exempt", default="")
     p.add_argument("--max-adds", type=int, default=12)
+    p.add_argument("--local-check", default="",
+                   help="';'-separated invented variables: exempt those that are local observations")
     p.add_argument("--out", default="")
     a = p.parse_args(argv)
 
@@ -146,6 +148,15 @@ def main(argv=None) -> int:  # noqa: ANN001
         return sum(1 for v in seen.values() if len(v) > 1), len(seen)
 
     exempt = {x.strip() for x in a.exempt.split(";") if x.strip()}
+    local = {}
+    lc = [x.strip() for x in a.local_check.split(";") if x.strip() in cols]
+    if lc:
+        from local import local_variables
+        local = local_variables(cols, [table.states[i] for i in rows] +
+                                [table.next_states[i] for i in rows],
+                                [table.bindings[i] for i in rows] * 2, lc)
+        exempt |= {n for n, r in local.items() if r["local"]}
+        print("local observation check:", local, flush=True)
     state = list(pnames)
     parents: dict[str, list[str]] = {}
     added_held: list[str] = []
@@ -220,7 +231,8 @@ def main(argv=None) -> int:  # noqa: ANN001
                "abstract states seen": len(keyset),
                "coverage (seen state-action / states x actions)":
                    round(len(pairs_seen) / (len(keyset) * problem.domain.n_actions), 3),
-               "targets": report, "code errors": dict(errs), "examples": examples}
+               "targets": report, "code errors": dict(errs), "examples": examples,
+               "local observations": local}
     print(json.dumps(summary, indent=1, default=str))
     if a.out:
         Path(a.out).write_text(json.dumps(summary, indent=1, default=str))
