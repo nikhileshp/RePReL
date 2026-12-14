@@ -1,13 +1,23 @@
-% CraftWorld rows for Table 1 (Q1 Safety), same columns as paper/v3/table-q1-safety.tex:
-% Operator & O & Expert-written & Grounded & Refine only & Refine+Drop & FORGE.
-% Cell = % of sampled states that lose the optimal action / epsilon (max Q* gap between merged states).
-% Q* is exact (shortest paths: deterministic domain, constant step cost) at sampled in-scope
-% states from planner episodes, seed 0: 1822 states for pick, 3000 for go_to. The exact
-% reachable-state audit does not scale (20 start states reach more than 300k states). With a
-% sample, few states merge, so epsilon is a lower bound. O: 13-19 objects per episode (random).
-% Refine = 50k rows per operator, plain lifted atoms (no joins), PDDL start. FORGE: no Haiku
-% candidate passed the Test in 5 rounds x 4 candidates, and Refine+Drop fails it, so FORGE =
-% Refine only (fallback). Grounded: pending (50k-row grounded refinement still running).
-% Source: results/forge/craftworld/audit/table/craftworld_{pick,go_to}.md (FORGE branch).
-CraftWorld pick$(P)$  & 13--19 & 0.0 / 0.21 & --  & 0.0 / 0.0 & 0.4 / 0.82 & 0.0 / 0.0 \\
-CraftWorld go\_to$(P)$ & 13--19 & 0.0 / 21.6 & -- & 0.0 / 0.0 & 0.1 / 0.61 & 0.0 / 0.0 \\
+% CraftWorld rows for Table 1 (Q1 Safety), columns as paper/v3/table-q1-safety.tex:
+% Domain & Operator & O & Expert-written & Grounded & Refine+Drop & FORGE.
+% Cell = % of sampled states that lose the optimal action / epsilon (rewards scaled to [0,1]:
+% divided by the subtask reward range 22, +11 completion to -11 failure) / Delta V.
+% Q* exact (shortest paths; deterministic, constant step cost) at sampled in-scope states from
+% planner episodes, seed 0: 1822 states (pick), 3000 (go_to). Exact reachable audit does not scale
+% (20 start states reach >300k states); with a sample few states merge, so epsilon is a lower bound.
+% Delta V not computed (needs policy evaluation over all reachable states) -> '--'.
+% O = 13-19 objects per episode. Refine = 50k rows/operator, plain lifted atoms, PDDL start.
+% Refine only (column removed in the paper): 0 / 0 for both operators (1809 / 2986 abstract states).
+% FORGE (stricter Test, then mean Q* dev <= 0.02, then fewest states):
+%   pick  = repair round 1: p_offset (exact offset to P), hold_sticks, move_block (n,s,e,w: tree/rock/wall/free)
+%           + direction(axe_1,Dir), neighbor(Dir,Sensed): 1598 states, raw eps 0.76, dev 0.005.
+%   go_to = repair round 3 candidate after the drop step (step_kind dropped): clip_offset (exact
+%           offset to P), held_tool, adj_kinds, axe_adj + agent-at(Sensed), holding(P),
+%           neighbor(Dir,Sensed): 2581 states, raw eps 0.41, dev 0.0007.
+% Grounded: pending (50k-row grounded refinement not finished).
+% Source: results/forge/craftworld/audit/table/craftworld_{pick,go_to}.md and
+% results/forge/proposer/batch/cw_{pick,go_to}_repair/run1/selected.json (FORGE branch).
+\midrule
+\multirow{2}{*}{CraftWorld}
+ & pick$(P)$   & 13--19 & 0 / .01 / -- & -- & 0.4 / .04 / -- & 0 / .03 / -- \\
+ & go\_to$(P)$ & 13--19 & 0 / .98 / -- & -- & 0.1 / .03 / -- & 0 / .02 / -- \\
