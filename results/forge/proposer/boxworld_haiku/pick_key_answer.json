@@ -1,0 +1,18 @@
+{
+ "keep": [
+  "neighbor(Dir,K)"
+ ],
+ "new": [
+  {
+   "name": "key_rel",
+   "code": "def pick_key_rel(v):\n    '''Signs of the row and column offset from the agent to the key (each -1, 0 or 1).'''\n    k = v['at(K,Location)']\n    a = v['at(agent,Location)']\n    if not k or not a:\n        return None\n    def rc(loc):\n        _, r, c = loc.split('_')\n        return int(r), int(c)\n    kr, kc = rc(k[0][0])\n    ar, ac = rc(a[0][0])\n    def sign(x):\n        return (x > 0) - (x < 0)\n    return (sign(kr - ar), sign(kc - ac))",
+   "reason": "The direction of travel toward the key depends only on the sign of the offset, which has 9 values regardless of grid size or object count."
+  },
+  {
+   "name": "key_blocked",
+   "code": "def pick_key_blocked(v):\n    '''Cardinal directions that reduce the distance to the key but are blocked by a wall or object.'''\n    k = v['at(K,Location)']\n    a = v['at(agent,Location)']\n    if not k or not a:\n        return None\n    _, kr, kc = k[0][0].split('_')\n    _, ar, ac = a[0][0].split('_')\n    kr, kc, ar, ac = int(kr), int(kc), int(ar), int(ac)\n    open_dirs = set(d for d, s in v['neighbor(Dir,Sensed)'] if s == 'cell')\n    wanted = []\n    if kr < ar:\n        wanted.append('n')\n    if kr > ar:\n        wanted.append('s')\n    if kc < ac:\n        wanted.append('w')\n    if kc > ac:\n        wanted.append('e')\n    return tuple(d for d in wanted if d not in open_dirs)",
+   "reason": "Captures whether the useful moves toward the key are obstructed, which replaces the finer wall/cell map and absolute positions with a set of at most two directions."
+  }
+ ],
+ "model": "claude-haiku-5-5 (Claude Code subagent, no tools)"
+}

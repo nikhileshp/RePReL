@@ -1,0 +1,41 @@
+{
+ "unlock": {
+  "keep": [
+   "neighbor(Dir,Sensed)",
+   "neighbor(Dir,L)"
+  ],
+  "new": [
+   {
+    "name": "lock_offset_sign",
+    "code": "def lock_offset_sign(v: dict) -> Hashable:\n    \"\"\"Sign of the row and column offset from the agent to the lock, as (-1/0/1, -1/0/1).\"\"\"\n    lr, lc = (int(x) for x in v[\"at(L,Location)\"][0][0].split(\"_\")[1:])\n    ar, ac = (int(x) for x in v[\"at(agent,Location)\"][0][0].split(\"_\")[1:])\n    return ((lr > ar) - (lr < ar), (lc > ac) - (lc < ac))"
+   }
+  ],
+  "inputs": [
+   "at(L,Location)",
+   "at(agent,Location)",
+   "neighbor(Dir,L)",
+   "neighbor(Dir,Sensed)"
+  ]
+ },
+ "pick_key": {
+  "keep": [
+   "neighbor(Dir,K)"
+  ],
+  "new": [
+   {
+    "name": "key_rel",
+    "code": "def pick_key_rel(v):\n    '''Signs of the row and column offset from the agent to the key (each -1, 0 or 1).'''\n    k = v['at(K,Location)']\n    a = v['at(agent,Location)']\n    if not k or not a:\n        return None\n    def rc(loc):\n        _, r, c = loc.split('_')\n        return int(r), int(c)\n    kr, kc = rc(k[0][0])\n    ar, ac = rc(a[0][0])\n    def sign(x):\n        return (x > 0) - (x < 0)\n    return (sign(kr - ar), sign(kc - ac))"
+   },
+   {
+    "name": "key_blocked",
+    "code": "def pick_key_blocked(v):\n    '''Cardinal directions that reduce the distance to the key but are blocked by a wall or object.'''\n    k = v['at(K,Location)']\n    a = v['at(agent,Location)']\n    if not k or not a:\n        return None\n    _, kr, kc = k[0][0].split('_')\n    _, ar, ac = a[0][0].split('_')\n    kr, kc, ar, ac = int(kr), int(kc), int(ar), int(ac)\n    open_dirs = set(d for d, s in v['neighbor(Dir,Sensed)'] if s == 'cell')\n    wanted = []\n    if kr < ar:\n        wanted.append('n')\n    if kr > ar:\n        wanted.append('s')\n    if kc < ac:\n        wanted.append('w')\n    if kc > ac:\n        wanted.append('e')\n    return tuple(d for d in wanted if d not in open_dirs)"
+   }
+  ],
+  "inputs": [
+   "at(K,Location)",
+   "at(agent,Location)",
+   "neighbor(Dir,K)",
+   "neighbor(Dir,Sensed)"
+  ]
+ }
+}

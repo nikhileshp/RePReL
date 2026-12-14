@@ -1,0 +1,39 @@
+You are given one subtask of a reinforcement-learning agent and the variables of its
+current abstract state. These variables keep the optimal action in every state, but some
+may be finer than needed, or may take more values when the number of objects grows.
+
+Subtask: pickup(P)
+Agent actions: north, south, west, east, pickup, dropoff (north = row - 1, south = row + 1, west = col - 1, east = col + 1 (a wall leaves the taxi in place); pickup puts into the taxi a passenger standing on the taxi's cell who is not yet delivered (if several stand there, one of them by a fixed order); dropoff delivers the carried passenger if the taxi is on that passenger's destination)
+
+Value types (the constants that appear inside variable values):
+- Location: a grid cell, written 'l_<row>_<col>' with integer row and column, both counted from 0 at the top-left corner (row grows downwards, column grows to the right); the map (8 x 8, with fixed internal walls) is the same in every episode, and passengers start at and are delivered to one of 4 fixed depot cells
+
+Current variables. Your code receives them as a Python dict `v`. Each variable is an
+atom pattern; its value is a tuple with one entry per true atom matching the pattern,
+each entry a tuple of the values the pattern's free variables take in that atom
+(an empty tuple when no such atom is true).
+- v["at(P,Location)"]: the cell of the passenger P this subtask must pick up
+    entries: (Location); example values: (('l_0_0',),); (('l_7_0',),); (('l_7_5',),)
+- v["at(Q,Location)"]: the cells of the other passengers Q that are not in the taxi (one entry per such passenger; delivered passengers stay on their destination cell)
+    entries: (Location), one per other passenger, name-free and sorted (so the i-th entry of at(Q,Location) and the i-th entry of dest(Q,Location) need not be the same passenger); example values: (('l_0_7',), ('l_7_5',)); (('l_0_0',), ('l_7_5',)); (('l_0_0',), ('l_0_7',))
+- v["at(taxi,Location)"]: the taxi's cell
+    entries: (Location); example values: (('l_6_3',),); (('l_5_3',),); (('l_7_3',),)
+- v["dest(Q,Location)"]: the destination cells of the other passengers Q (one entry per passenger); a passenger standing on its destination has been delivered
+    entries: (Location), one per other passenger, name-free and sorted (so the i-th entry of at(Q,Location) and the i-th entry of dest(Q,Location) need not be the same passenger); example values: (('l_0_7',), ('l_7_5',)); (('l_0_7',), ('l_0_7',)); (('l_7_5',), ('l_7_5',))
+
+Task: write up to 3 new variables, each as a Python function
+
+    def <name>(v: dict) -> Hashable:
+        """<one-line meaning>"""
+        ...
+
+using only the entries of `v` above and Python builtins (no imports). Together with the
+current variables you choose to keep, the new variables must
+  1. keep the information needed to choose the best action,
+  2. take a number of values that does not grow with the number of objects,
+  3. be coarser than the current variables (fewer distinct values).
+Return values should be ints, strings, None, or tuples of these.
+
+Reply with one JSON object and nothing else:
+{"keep": [<names of current variables to keep>],
+ "new": [{"name": "<name>", "code": "<the function source>", "reason": "<one line>"}]}
