@@ -14,7 +14,7 @@ import numpy as np
 
 R = Path("results/forge/runs")
 PANELS = [("Taxi: 3 → 4 passengers", "tx4", {"forge": "forge", "dfoci": "dfoci"}, 1),
-          ("Box World: 2 → 3 boxes", "tr3", {"forge": "strict", "dfoci": "dfoci"}, 5)]
+          ("Box World: 2 → 3 boxes", "tr3", {"forge": "dev", "dfoci": "dfoci"}, 5)]
 LINES = [("forge", "FORGE", "#1b7f3b"), ("dfoci", "Expert-written", "#d62728")]
 
 
