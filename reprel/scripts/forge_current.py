@@ -13,7 +13,7 @@ taxi = [
     L("dfoci", "Expert-written", RED, ["largo/learn/taxi/curves.json"], "reprel_dfoci"),
     L("keep", "Refine only", BLUE, ["largo/learn/taxi/curves.json"], "largo"),
     L("ground", "Grounded", YELLOW, ["largo/baselines/learn_ground_taxi/s*/curves.json"], "grounded"),
-    L("none", "No abstraction", PURPLE, ["largo/learn/taxi/curves.json"], "reprel_none"),
+    L("none", "No abstraction", PURPLE, ["largo/learn/taxi/curves.json"], "reprel_none", style="--", z=3),
 ]
 bw = [
     L("forge", "FORGE (pick_key 1615)", GREEN, ["forge/runs/tab3m_forgedev_s*/curves.json"], style="--", z=6),
@@ -21,7 +21,7 @@ bw = [
     L("dfoci", "Expert-written", RED, ["forge/runs/tab3m_dfoci_s*/curves.json"]),
     L("keep", "Refine only", BLUE, ["forge/runs/tab3m_keep_s*/curves.json", "forge/runs/fulltrim_tab3m_s*/curves.json"]),
     L("ground", "Grounded", YELLOW, ["forge/runs/tab3m_ground_s*/curves.json"]),
-    L("none", "No abstraction", PURPLE, ["forge/runs/tab3m_none_s*/curves.json"]),
+    L("none", "No abstraction", PURPLE, ["forge/runs/tab3m_none_s*/curves.json"], style="--", z=3),
 ]
 taxi = [x for x in taxi if x.runs]; bw = [x for x in bw if x.runs]
 print(fr.plot([("Taxi, tabular, 3 passengers", taxi, "points"),
