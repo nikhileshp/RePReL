@@ -1,16 +1,16 @@
 """Play a domain by hand in the terminal and watch its ground atoms change.
 
-python -m reprel.scripts.play minigrid                       # UnlockPickup
+python -m reprel.scripts.play minigrid                       # window (play_minigrid.py)
 python -m reprel.scripts.play minigrid --task key_corridor --distractors 4 --seed 3
-python -m reprel.scripts.play minigrid --gui                 # also open MiniGrid's window
+python -m reprel.scripts.play minigrid --text                # terminal instead
 python -m reprel.scripts.play dungeon --dragons 2 --wraiths 1 --layout large
 python -m reprel.scripts.play boxworld                       # any domain of reprel.problems
 
-Type an action by name, by its number, or (MiniGrid) by key: a/d turn left/right, w forward,
-p pick up, x drop, t toggle; (Dungeon) w/a/s/d move or turn, f attack, g defend, e pick up,
-u unlock. A line of Dungeon keys (``fgfgf``) plays them in order. Other commands: ``plan``
-(the HTN plan from here), ``atoms`` (all atoms, static ones too), ``r`` (new episode),
-``q`` (quit).
+In the terminal, type an action by name, by its number, or (MiniGrid) by key: a/d turn
+left/right, w forward, p pick up, x drop, t toggle; (Dungeon) w/a/s/d move or turn, f attack,
+g defend, e pick up, u unlock. A line of Dungeon keys (``fgfgf``) plays them in order. Other
+commands: ``plan`` (the HTN plan from here), ``atoms`` (all atoms, static ones too), ``r``
+(new episode), ``q`` (quit).
 """
 
 from __future__ import annotations
@@ -78,6 +78,10 @@ def _parse(text: str, actions: tuple[str, ...], keys: dict[str, str]) -> str | N
 
 
 def play(args: argparse.Namespace) -> int:
+    if args.domain == "minigrid" and not args.text:
+        from reprel.scripts.play_minigrid import run
+
+        return run(args)
     if args.domain == "minigrid":
         from reprel.problems import minigrid_problem
 
@@ -204,7 +208,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--wraiths", type=int, default=0, help="Dungeon")
     parser.add_argument("--layout", default="small", choices=("small", "large"), help="Dungeon")
     parser.add_argument("--hp", type=int, default=3, help="Dungeon: the agent's hp")
-    parser.add_argument("--gui", action="store_true", help="MiniGrid: also open its window")
+    parser.add_argument("--gui", action="store_true", help="MiniGrid --text: also open its window")
+    parser.add_argument("--text", action="store_true", help="MiniGrid: play in the terminal")
+    parser.add_argument("--tile", type=int, default=48, help="MiniGrid window: pixels per cell")
+    parser.add_argument("--screenshot", default="", help=argparse.SUPPRESS)
+    parser.add_argument("--actions", default="", help=argparse.SUPPRESS)
     return play(parser.parse_args(argv))
 
 
