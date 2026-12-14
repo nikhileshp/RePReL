@@ -1,0 +1,26 @@
+{
+ "go_to": {
+  "keep": [
+   "holding(P)",
+   "agent-at(Sensed)"
+  ],
+  "new": [
+   {
+    "name": "goal_step_ok",
+    "code": "def goal_step_ok(v):\n    # signs (row, col) of the step toward P, and for each nonzero sign whether that one orthogonal step is 'open' or 'blocked' with the current tools; None if unknown\n    p = v['at(P,Location)']\n    a = v['at(agent,Location)']\n    if not p or not a:\n        return None\n    _, pr, pc = p[0][0].split('_')\n    _, ar, ac = a[0][0].split('_')\n    dr = int(pr) - int(ar)\n    dc = int(pc) - int(ac)\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    on_cell = set(k for r, c, k in v['grid(DR,DC,Kind)'] if r == 0 and c == 0)\n    has_axe = bool(v['at(axe_1,Location)']) and v['at(axe_1,Location)'][0][0] == a[0][0] and 'axe' not in on_cell\n    has_hammer = bool(v['at(hammer_1,Location)']) and v['at(hammer_1,Location)'][0][0] == a[0][0] and 'hammer' not in on_cell\n    kinds = {}\n    for r, c, k in v['grid(DR,DC,Kind)']:\n        kinds[(r, c)] = k\n    status = []\n    for step in ((sr, 0), (0, sc)):\n        if step == (0, 0):\n            status.append('none')\n            continue\n        k = kinds.get(step)\n        if k == 'wall' or (k == 'tree' and not has_axe) or (k == 'rock' and not has_hammer):\n            status.append('blocked')\n        else:\n            status.append('open')\n    return (sr, sc, status[0], status[1])",
+    "reason": "Direction signs toward P plus whether the single step along each axis is open or blocked with the tools held."
+   }
+  ]
+ },
+ "keep": [
+  "holding(P)",
+  "agent-at(Sensed)"
+ ],
+ "new": [
+  {
+   "name": "goal_step_ok",
+   "code": "def goal_step_ok(v):\n    # signs (row, col) of the step toward P, and for each nonzero sign whether that one orthogonal step is 'open' or 'blocked' with the current tools; None if unknown\n    p = v['at(P,Location)']\n    a = v['at(agent,Location)']\n    if not p or not a:\n        return None\n    _, pr, pc = p[0][0].split('_')\n    _, ar, ac = a[0][0].split('_')\n    dr = int(pr) - int(ar)\n    dc = int(pc) - int(ac)\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    on_cell = set(k for r, c, k in v['grid(DR,DC,Kind)'] if r == 0 and c == 0)\n    has_axe = bool(v['at(axe_1,Location)']) and v['at(axe_1,Location)'][0][0] == a[0][0] and 'axe' not in on_cell\n    has_hammer = bool(v['at(hammer_1,Location)']) and v['at(hammer_1,Location)'][0][0] == a[0][0] and 'hammer' not in on_cell\n    kinds = {}\n    for r, c, k in v['grid(DR,DC,Kind)']:\n        kinds[(r, c)] = k\n    status = []\n    for step in ((sr, 0), (0, sc)):\n        if step == (0, 0):\n            status.append('none')\n            continue\n        k = kinds.get(step)\n        if k == 'wall' or (k == 'tree' and not has_axe) or (k == 'rock' and not has_hammer):\n            status.append('blocked')\n        else:\n            status.append('open')\n    return (sr, sc, status[0], status[1])",
+   "reason": "Direction signs toward P plus whether the single step along each axis is open or blocked with the tools held."
+  }
+ ]
+}

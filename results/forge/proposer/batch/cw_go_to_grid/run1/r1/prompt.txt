@@ -1,0 +1,75 @@
+You are given one subtask of a reinforcement-learning agent and the variables of its
+current abstract state. These variables keep the optimal action in every state, but some
+may be finer than needed, or may take more values when the number of objects grows.
+
+Subtask: go_to(P)
+Agent actions: north, south, west, east, pickup, drop (north = row - 1, south = row + 1, west = col - 1, east = col + 1; moving off the grid leaves the agent in place; moving onto a tree is blocked unless the agent holds the axe (the tree is then chopped and can be walked over); moving onto a rock is blocked unless the agent holds the hammer (the rock is then removed); walking onto sticks while holding the hammer builds a house there (ends the episode); walking onto wheat while holding the axe bakes it; pickup takes the hammer, the axe or sticks on the agent's cell if the agent holds nothing (one held object at a time, carried along); drop puts the held object down if nothing else is on the cell)
+
+Value types (the constants that appear inside variable values):
+- Sensed: 'wall' (outside the grid) or 'cell' (an empty cell)
+- Location: a grid cell, written 'l_<row>_<col>' with integer row and column, both counted from 0 at the top-left corner (row grows downwards, column grows to the right); the grid is 8 x 8 and the objects are placed at random in every episode
+- Dir: one of the 8 compass directions 'n','ne','e','se','s','sw','w','nw'; 'n' is one row up (row - 1), 'e' one column right (col + 1), 'ne' is row - 1 and col + 1, and so on
+- Bread: a bread object, named 'bread_<i>'; the number varies between episodes
+- Rock: a rock object, named 'rock_<i>'; the number of rocks varies between episodes
+- Wheat: a wheat object, named 'wheat_<i>'; the number varies between episodes
+- Tree: a tree object, named 'tree_<i>'; the number varies between episodes
+- DR: row offset from the agent, -7..7
+- DC: column offset from the agent, -7..7
+- Kind: the kind of thing in a cell (see the grid variable)
+
+Current variables. Your code receives them as a Python dict `v`. Each variable is an
+atom pattern; its value is a tuple with one entry per true atom matching the pattern,
+each entry a tuple of the values the pattern's free variables take in that atom
+(an empty tuple when no such atom is true).
+- v["agent-at(Sensed)"]: 'cell' if nothing else is on the agent's cell
+    entries: (Sensed); example values: (('cell',),); ()
+- v["at(P,Location)"]: the cell of the object P this subtask is about
+    entries: (Location); example values: (('l_4_6',),); (('l_3_5',),); (('l_3_3',),)
+- v["at(agent,Location)"]: the agent's cell
+    entries: (Location); example values: (('l_3_7',),); (('l_4_7',),); (('l_2_6',),)
+- v["at(axe_1,Location)"]: the axe's cell
+    entries: (Location); example values: (('l_7_5',),); (('l_1_6',),); (('l_2_6',),)
+- v["at(hammer_1,Location)"]: the hammer's cell
+    entries: (Location); example values: (('l_3_7',),); (('l_4_7',),); (('l_2_6',),)
+- v["direction(axe_1,Dir)"]: the compass direction from the agent to the axe
+    entries: (Dir); example values: (('sw',),); (('n',),); (('nw',),)
+- v["holding(P)"]: whether the agent holds P (one empty entry if so, none otherwise)
+    no free variables; example values: (); ((),)
+- v["neighbor(Dir,Sensed)"]: for each of the 8 directions, whether the adjacent cell is a wall or an empty cell (a missing direction means the adjacent cell holds an object)
+    entries: (Dir, Sensed); example values: (('e', 'wall'), ('n', 'cell'), ('ne', 'wall'), ('nw', 'cell'), ('se', 'wall')); (('e', 'wall'), ('n', 'cell'), ('ne', 'wall'), ('se', 'wall'), ('sw', 'cell')); (('ne', 'cell'), ('s', 'cell'), ('se', 'cell'), ('w', 'cell'))
+- v["at(Bread,Location)"]: the cell of each bread object: (name, cell)
+    entries: (Bread, Location); example values: (('bread_1', 'l_4_7'), ('bread_2', 'l_7_3')); (('bread_1', 'l_1_1'), ('bread_2', 'l_4_2'), ('bread_3', 'l_6_0'), ('bread_4', 'l_5_3')); (('bread_1', 'l_2_1'),)
+- v["at(Rock,Location)"]: the cell of each rock: (rock name, cell)
+    entries: (Rock, Location); example values: (('rock_1', 'l_2_0'), ('rock_2', 'l_1_0'), ('rock_3', 'l_5_7'), ('rock_4', 'l_2_4'), ('rock_5', 'l_3_3')); (('rock_1', 'l_0_2'), ('rock_2', 'l_1_3'), ('rock_3', 'l_2_2'), ('rock_4', 'l_4_5')); (('rock_1', 'l_7_4'), ('rock_2', 'l_5_4'), ('rock_3', 'l_2_0'), ('rock_4', 'l_6_6'), ('rock_5', 'l_0_0'), ('rock_6', 'l_3_0'), ('rock_7', 'l_2_3'))
+- v["at(Wheat,Location)"]: the cell of each wheat object: (name, cell)
+    entries: (Wheat, Location); example values: (('wheat_1', 'l_6_6'), ('wheat_2', 'l_3_6'), ('wheat_3', 'l_3_5'), ('wheat_4', 'l_5_3'), ('wheat_5', 'l_2_3'), ('wheat_6', 'l_6_2')); (('wheat_1', 'l_7_0'), ('wheat_2', 'l_2_7'), ('wheat_3', 'l_1_5')); (('wheat_1', 'l_1_1'), ('wheat_2', 'l_0_2'))
+- v["direction(Tree,Dir)"]: the compass direction from the agent to each tree: (tree name, direction)
+    entries: (Tree, Dir); example values: (('tree_1', 'sw'), ('tree_2', 'sw')); (('tree_1', 'w'), ('tree_2', 'sw')); (('tree_1', 'se'), ('tree_2', 'se'))
+- v["direction(Wheat,Dir)"]: the compass direction from the agent to each wheat object
+    entries: (Wheat, Dir); example values: (('wheat_1', 'sw'), ('wheat_2', 'w'), ('wheat_3', 'w'), ('wheat_4', 'sw'), ('wheat_5', 'nw'), ('wheat_6', 'sw')); (('wheat_1', 'sw'), ('wheat_2', 'nw'), ('wheat_3', 'nw'), ('wheat_4', 'sw'), ('wheat_5', 'nw'), ('wheat_6', 'sw')); (('wheat_1', 'sw'), ('wheat_2', 'e'), ('wheat_3', 'nw'))
+- v["grid(DR,DC,Kind)"]: the agent-centred grid: one entry (row offset, column offset, kind) for each non-empty cell within 7 rows and columns of the agent (this covers the whole board), offsets = object row/column minus agent row/column; kind is 'P' for this subtask's object, otherwise the object's type ('rock', 'tree', 'chopped_tree', 'sticks', 'built_sticks', 'wheat', 'baked_wheat', 'bread', 'axe', 'hammer'), or 'wall' for an adjacent cell outside the grid; the held object is not listed; (0, 0, kind) entries are objects on the agent's own cell
+    entries: (DR, DC, Kind); example values: ((-2, -7, 'rock'), (-1, -7, 'rock'), (-1, -4, 'wheat'), (-1, -3, 'rock'), (-1, 1, 'wall'), (0, -4, 'rock'), (0, -2, 'wheat'), (0, -1, 'wheat'), (0, 1, 'wall'), (1, -4, 'sticks'), (1, -1, 'P'), (1, 0, 'bread'), (1, 1, 'wall'), (2, -4, 'wheat'), (2, -2, 'tree'), (2, 0, 'rock'), (3, -5, 'wheat'), (3, -1, 'wheat'), (4, -5, 'tree'), (4, -4, 'bread'), (4, -2, 'axe'), (4, -1, 'sticks')); ((-3, -7, 'rock'), (-2, -7, 'rock'), (-2, -4, 'wheat'), (-2, -3, 'rock'), (-1, -4, 'rock'), (-1, -2, 'wheat'), (-1, -1, 'wheat'), (-1, 1, 'wall'), (0, -4, 'sticks'), (0, -1, 'P'), (0, 0, 'bread'), (0, 1, 'wall'), (1, -4, 'wheat'), (1, -2, 'tree'), (1, 0, 'rock'), (1, 1, 'wall'), (2, -5, 'wheat'), (2, -1, 'wheat'), (3, -5, 'tree'), (3, -4, 'bread'), (3, -2, 'axe'), (3, -1, 'sticks')); ((-2, -4, 'rock'), (-1, -5, 'bread'), (-1, -3, 'rock'), (-1, -1, 'wheat'), (-1, 0, 'axe'), (0, -4, 'rock'), (0, 1, 'wheat'), (1, -4, 'sticks'), (1, -3, 'tree'), (1, -1, 'P'), (2, -4, 'bread'), (2, -1, 'rock'), (2, 0, 'sticks'), (3, -4, 'sticks'), (3, -3, 'bread'), (3, -1, 'tree'), (4, -6, 'bread'), (4, -3, 'sticks'), (5, -6, 'wheat'), (5, -4, 'sticks'))
+
+The current abstract state is: agent-at(Sensed), at(P,Location), at(agent,Location), at(axe_1,Location), at(hammer_1,Location), direction(axe_1,Dir), holding(P), neighbor(Dir,Sensed). You may keep any of these.
+The other variables above (at(Bread,Location), at(Rock,Location), at(Wheat,Location), direction(Tree,Dir), direction(Wheat,Dir), grid(DR,DC,Kind)) are readable inputs only: your code may use them, but you must not keep them as they are (they take more values as objects are added, or, for the grid, far too many values).
+
+Task: write up to 3 new variables, each as a Python function
+
+    def <name>(v: dict) -> Hashable:
+        """<one-line meaning>"""
+        ...
+
+using only the entries of `v` above and Python builtins (no imports). Together with the
+current variables you choose to keep, the new variables must
+  1. keep the information needed to choose the best action,
+  2. take a number of values that does not grow with the number of objects,
+  3. be coarser than the current variables (fewer distinct values).
+Return values should be ints, strings, None, or tuples of these.
+
+--- How proposals are judged ---
+A proposal passes if (a) your variables, together with the ones you keep, predict the reward, termination and their own next values on logged data (no counterexample; this includes your new variables' own next values, unless the variable only reads the agent's cell and the 8 cells around it: a variable whose next value cannot be predicted without the positions of all objects fails), and (b) no abstract state loses the optimal action (checked exactly by value iteration, on the training size and on one more object).
+Among passing proposals whose average Q* deviation within abstract states is at most 0.02, the one with the FEWEST abstract states wins.
+No proposal has passed yet; the current state leaves counterexamples.
+
+Give 4 DIFFERENT candidate proposals (different ideas, not small variations), each meeting criteria 1-3. Reply with one JSON object and nothing else:
+{"candidates": [{"keep": [<names of current variables to keep>], "new": [{"name": "<name>", "code": "<the function source>", "reason": "<one line>"}]}, ...]}

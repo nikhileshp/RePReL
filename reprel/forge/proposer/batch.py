@@ -61,6 +61,22 @@ TASKS = {
                 "direction(axe_1,Dir)", "direction(hammer_1,Dir)"],
         baseline=None, grouped=False,
         qstar="results/forge/craftworld/audit/qstar_go_to.pkl"),
+    # Nick, Dec 14 15:16Z: CraftWorld again with the DQN's agent-centred grid readable
+    # (propose.craftworld_grid_column), on top of the Refine+Drop and dropped atoms.
+    "cw_pick_grid": dict(
+        domain="craftworld", op="pick", n=0, state=RES / "craftworld/state_pick_grid.json",
+        prompt=RES / "craftworld/grid_r1/prompt_pick.txt",
+        exempt=["neighbor(Dir,Sensed)", "agent-at(Sensed)", "direction(P,Dir)",
+                "direction(axe_1,Dir)"],
+        baseline=None, grouped=False,
+        qstar="results/forge/craftworld/audit/qstar_pick.pkl"),
+    "cw_go_to_grid": dict(
+        domain="craftworld", op="go_to", n=0, state=RES / "craftworld/state_go_to_grid.json",
+        prompt=RES / "craftworld/grid_r1/prompt_go_to.txt",
+        exempt=["neighbor(Dir,Sensed)", "agent-at(Sensed)", "direction(P,Dir)",
+                "direction(axe_1,Dir)", "direction(hammer_1,Dir)"],
+        baseline=None, grouped=False,
+        qstar="results/forge/craftworld/audit/qstar_go_to.pkl"),
 }
 BATCH = 4
 # Both domains' step reward is -0.1, so 0.02 is a fifth of one step's cost. In the Box World
