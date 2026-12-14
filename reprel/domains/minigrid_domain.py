@@ -86,9 +86,13 @@ class MiniGridConfig:
     def __post_init__(self) -> None:
         if self.task not in TASKS:
             raise ValueError(f"unknown task {self.task!r}; known: {TASKS}")
-        if self.task == "door_key" and self.num_distractors > self.size - 4:
-            # The narrowest left room is one column of size - 2 cells, shared with the agent.
-            raise ValueError(f"DoorKey {self.size}x{self.size} fits {self.size - 4} extra keys")
+        if self.task == "door_key" and self.num_distractors:
+            # The widest left room has (size - 4) * (size - 2) cells; it must hold the agent,
+            # all keys and two free cells (see make_env), and colours are 6.
+            most = max(min((self.size - 4) * (self.size - 2) - 4, 5), 0)
+            most = most if self.size >= 6 else 0
+            if self.num_distractors > most:
+                raise ValueError(f"DoorKey {self.size}x{self.size} fits {most} extra keys")
         if self.max_steps is None:
             budget = {
                 "unlock_pickup": 8 * 6**2,
@@ -118,17 +122,44 @@ def make_env(cfg: MiniGridConfig, render_mode: str | None = None) -> Any:
 
     n = cfg.num_distractors
 
-    class _UnlockPickup(UnlockPickupEnv):  # type: ignore[misc]
-        def _gen_grid(self, width: int, height: int) -> None:
-            super()._gen_grid(width, height)
-            if n:
-                self.add_distractors(num_distractors=n, all_unique=True)
+    def doorway_blocked(env: Any) -> bool:
+        """True if a distractor lies on a cell next to a locked door: the locked door's own
+        key or the target there is fine (the plan picks them up anyway), anything else must
+        be carried away while the key is in hand, which no operator allows."""
+        for x in range(env.grid.width):
+            for y in range(env.grid.height):
+                door = env.grid.get(x, y)
+                if door is None or door.type != "door" or not door.is_locked:
+                    continue
+                for dx, dy in DIR_VEC.values():
+                    obj = env.grid.get(x + dx, y + dy)
+                    if obj is None or obj.type not in SHAPES or obj is env.obj:
+                        continue
+                    if not (obj.type == "key" and obj.color == door.color):
+                        return True
+        return False
 
-    class _KeyCorridor(KeyCorridorEnv):  # type: ignore[misc]
+    class _WithDistractors:
+        """Adds ``n`` distractors after the task's own objects, and draws the whole layout
+        again while a distractor blocks a locked door (MiniGrid itself does not check)."""
+
         def _gen_grid(self, width: int, height: int) -> None:
-            super()._gen_grid(width, height)
-            if n:
-                self.add_distractors(num_distractors=n, all_unique=True)
+            for _ in range(1000):
+                super()._gen_grid(width, height)  # type: ignore[misc]
+                if n:
+                    try:
+                        self.add_distractors(num_distractors=n, all_unique=True)  # type: ignore[attr-defined]
+                    except RecursionError as err:  # rejection sampling found no free cell
+                        raise ValueError(f"no room for {n} distractors in this layout") from err
+                if not doorway_blocked(self):
+                    return
+            raise RuntimeError("could not draw a layout with clear doorways")
+
+    class _UnlockPickup(_WithDistractors, UnlockPickupEnv):  # type: ignore[misc]
+        pass
+
+    class _KeyCorridor(_WithDistractors, KeyCorridorEnv):  # type: ignore[misc]
+        pass
 
     class _DoorKey(DoorKeyEnv):  # type: ignore[misc]
         """DoorKeyEnv._gen_grid with a random door colour and ``n`` extra keys."""
@@ -137,16 +168,31 @@ def make_env(cfg: MiniGridConfig, render_mode: str | None = None) -> Any:
             self.grid = Grid(width, height)
             self.grid.wall_rect(0, 0, width, height)
             self.put_obj(Goal(), width - 2, height - 2)
-            split = self._rand_int(2, width - 2)
+            # With extra keys, the left room keeps two free cells beyond the agent and all
+            # keys, so that keys can be moved out of the way; stock DoorKey when n == 0.
+            # In a one-column room keys cannot pass each other, so a key between the agent
+            # and the door's key can end up stuck in front of the door: with extra keys the
+            # room is two columns wide or more.
+            splits = [
+                s
+                for s in range(2, width - 2)
+                if n == 0 or (s >= 3 and (s - 1) * (height - 2) >= n + 4)
+            ]
+            split = self._rand_elem(splits)
             self.grid.vert_wall(split, 0)
             self.place_agent(size=(split, height))
             colours = list(COLOR_NAMES)
             colour = self._rand_elem(colours)
-            self.put_obj(Door(colour, is_locked=True), split, self._rand_int(1, height - 2))
+            door_y = self._rand_int(1, height - 2)
+            self.put_obj(Door(colour, is_locked=True), split, door_y)
             self.place_obj(obj=Key(colour), top=(0, 0), size=(split, height))
             others = [c for c in colours if c != colour]
+            # Never in front of the door: moving it away would need the key put down.
             for c in self._rand_subset(others, n):
-                self.place_obj(obj=Key(c), top=(0, 0), size=(split, height))
+                self.place_obj(
+                    obj=Key(c), top=(0, 0), size=(split, height),
+                    reject_fn=lambda _env, pos, y=door_y, x=split - 1: tuple(pos) == (x, y),
+                )  # fmt: skip
             self.obj = None
             self.mission = "use the key to open the door and then get to the goal"
 
