@@ -166,10 +166,12 @@ def main(argv: list[str] | None = None) -> int:
         + f", Q* by value iteration (gamma {gamma}).\n",
         "| abstraction | abstract states | with no common optimal action | ground states in "
         "them | max value lost | mean value lost | ground states in abstract states whose "
-        "members differ in Q* | max Q* gap |",
-        "|---|---|---|---|---|---|---|---|",
+        "members differ in Q* | max Q* gap | mean Q* deviation | max Q* gap / reward range | "
+        "policy value loss max | policy value loss mean |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     tol = 1e-6
+    r_range = float(R[audit].max() - R[audit].min()) or 1.0  # for epsilon with rewards in [0,1]
     for name, phi in abstractions.items():
         groups = defaultdict(list)
         for i in audit:
@@ -179,10 +181,12 @@ def main(argv: list[str] | None = None) -> int:
         qgap = 0.0
         gap_sum = 0.0  # sum over ground states of max_a |Q*(s,a) - mean of its abstract state|
         max_loss = loss_sum = 0.0
+        pi = Q.argmax(1)  # states outside the audit keep their optimal action
         for members in groups.values():
             m = np.array(members)
             losses = (V[m][:, None] - Q[m]).max(0)
             a = int(losses.argmin())
+            pi[m] = a  # abstract policy: one action per abstract state (least worst-case loss)
             if losses[a] > tol:
                 bad += 1
                 bad_states += len(m)
@@ -195,6 +199,17 @@ def main(argv: list[str] | None = None) -> int:
                 qbad_states += len(m)
                 qgap = max(qgap, gap)
         mean_loss = loss_sum / max(len(audit), 1)
+        # Exact value of the abstract policy (policy evaluation on the ground model).
+        idx = np.arange(n)
+        Rp, Dp, Jp = R[idx, pi], D[idx, pi], J[idx, pi]
+        Vp = np.zeros(n)
+        for _ in range(100_000):
+            V2 = Rp + gamma * np.where(Dp, 0.0, Vp[Jp])
+            if np.max(np.abs(V2 - Vp)) < 1e-10:
+                Vp = V2
+                break
+            Vp = V2
+        pl = (V - Vp)[audit]
         report["abstractions"][name] = {
             "abstract": len(groups),
             "bad": bad,
@@ -206,12 +221,17 @@ def main(argv: list[str] | None = None) -> int:
             "q_differ_ground": qbad_states,
             "q_differ_share": qbad_states / max(len(audit), 1),
             "max_q_gap": qgap,
+            "max_q_gap_scaled": qgap / r_range,
+            "policy_value_loss_max": float(pl.max()),
+            "policy_value_loss_mean": float(pl.mean()),
+            "reward_range": r_range,
             "mean_q_dev": gap_sum / max(len(audit), 1),
         }
         lines.append(
             f"| {name} | {len(groups)} | {bad} | {bad_states} "
             f"({bad_states / max(len(audit), 1):.1%}) | {max_loss:.3f} | {mean_loss:.4f} | "
-            f"{qbad_states / max(len(audit), 1):.1%} | {qgap:.3f} | {gap_sum / max(len(audit), 1):.4f} |"
+            f"{qbad_states / max(len(audit), 1):.1%} | {qgap:.3f} | {gap_sum / max(len(audit), 1):.4f} | "
+            f"{qgap / r_range:.3f} | {pl.max():.3f} | {pl.mean():.4f} |"
         )
         print(lines[-1], flush=True)
     out = Path(args.out)

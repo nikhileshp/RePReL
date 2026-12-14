@@ -11,7 +11,6 @@ from forge_results import L, GREEN, RED, BLUE, YELLOW, PURPLE, TEAL
 taxi = [
     L("forge", "FORGE", GREEN, ["forge/runs/taxi_forge_tab_s*/curves.json"]),
     L("dfoci", "Expert-written", RED, ["largo/learn/taxi/curves.json"], "reprel_dfoci"),
-    L("discard", "Refine+Drop", TEAL, ["largo/baselines/learn_plain_taxi/s*/curves.json"], "largo"),
     L("keep", "Refine only", BLUE, ["largo/learn/taxi/curves.json"], "largo"),
     L("ground", "Grounded", YELLOW, ["largo/baselines/learn_ground_taxi/s*/curves.json"], "grounded"),
     L("none", "No abstraction", PURPLE, ["largo/learn/taxi/curves.json"], "reprel_none"),
