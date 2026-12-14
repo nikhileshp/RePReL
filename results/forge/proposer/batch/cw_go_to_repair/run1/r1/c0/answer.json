@@ -1,0 +1,50 @@
+{
+ "go_to": {
+  "base": "A",
+  "keep": [
+   "agent-at(Sensed)",
+   "holding(P)",
+   "neighbor(Dir,Sensed)"
+  ],
+  "new": [
+   {
+    "name": "clip_offset",
+    "code": "def clip_offset(v):\n    'Row and column offset from the agent to P, each clipped to the range -2 to 2.'\n    if not v['at(P,Location)'] or not v['at(agent,Location)']:\n        return None\n    a = v['at(agent,Location)'][0][0].split('_')\n    t = v['at(P,Location)'][0][0].split('_')\n    dr = max(-2, min(2, int(t[1]) - int(a[1])))\n    dc = max(-2, min(2, int(t[2]) - int(a[2])))\n    return (dr, dc)",
+    "reason": "Kept unchanged from candidate A: near-target offset detail."
+   },
+   {
+    "name": "step_kind",
+    "code": "def step_kind(v):\n    'Kind of the adjacent cell in the direction of P (sign of each offset), or here when P is on this cell.'\n    if not v['at(P,Location)'] or not v['at(agent,Location)']:\n        return None\n    a = v['at(agent,Location)'][0][0].split('_')\n    t = v['at(P,Location)'][0][0].split('_')\n    sr = (int(t[1]) > int(a[1])) - (int(t[1]) < int(a[1]))\n    sc = (int(t[2]) > int(a[2])) - (int(t[2]) < int(a[2]))\n    if sr == 0 and sc == 0:\n        return 'here'\n    for r, c, k in v['grid(DR,DC,Kind)']:\n        if r == sr and c == sc:\n            return k\n    return 'cell'",
+    "reason": "Cases 1 and 2 of A: the kind of the adjacent cell toward P (rock, tree, wheat, wall, sticks) decides whether the next move is blocked, which clip_offset cannot see."
+   },
+   {
+    "name": "hammer_adj",
+    "code": "def hammer_adj(v):\n    'Direction from the agent to the hammer when the hammer is in an adjacent cell, otherwise None.'\n    if not v['at(hammer_1,Location)'] or not v['at(agent,Location)']:\n        return None\n    a = v['at(agent,Location)'][0][0].split('_')\n    h = v['at(hammer_1,Location)'][0][0].split('_')\n    dr = int(h[1]) - int(a[1])\n    dc = int(h[2]) - int(a[2])\n    names = {(-1, 0): 'n', (1, 0): 's', (0, 1): 'e', (0, -1): 'w', (-1, 1): 'ne', (-1, -1): 'nw', (1, 1): 'se', (1, -1): 'sw'}\n    return names.get((dr, dc))",
+    "reason": "Counterexamples that differ in direction(hammer_1,Dir): records whether the hammer is in an adjacent cell and in which direction."
+   }
+  ]
+ },
+ "base": "A",
+ "keep": [
+  "agent-at(Sensed)",
+  "holding(P)",
+  "neighbor(Dir,Sensed)"
+ ],
+ "new": [
+  {
+   "name": "clip_offset",
+   "code": "def clip_offset(v):\n    'Row and column offset from the agent to P, each clipped to the range -2 to 2.'\n    if not v['at(P,Location)'] or not v['at(agent,Location)']:\n        return None\n    a = v['at(agent,Location)'][0][0].split('_')\n    t = v['at(P,Location)'][0][0].split('_')\n    dr = max(-2, min(2, int(t[1]) - int(a[1])))\n    dc = max(-2, min(2, int(t[2]) - int(a[2])))\n    return (dr, dc)",
+   "reason": "Kept unchanged from candidate A: near-target offset detail."
+  },
+  {
+   "name": "step_kind",
+   "code": "def step_kind(v):\n    'Kind of the adjacent cell in the direction of P (sign of each offset), or here when P is on this cell.'\n    if not v['at(P,Location)'] or not v['at(agent,Location)']:\n        return None\n    a = v['at(agent,Location)'][0][0].split('_')\n    t = v['at(P,Location)'][0][0].split('_')\n    sr = (int(t[1]) > int(a[1])) - (int(t[1]) < int(a[1]))\n    sc = (int(t[2]) > int(a[2])) - (int(t[2]) < int(a[2]))\n    if sr == 0 and sc == 0:\n        return 'here'\n    for r, c, k in v['grid(DR,DC,Kind)']:\n        if r == sr and c == sc:\n            return k\n    return 'cell'",
+   "reason": "Cases 1 and 2 of A: the kind of the adjacent cell toward P (rock, tree, wheat, wall, sticks) decides whether the next move is blocked, which clip_offset cannot see."
+  },
+  {
+   "name": "hammer_adj",
+   "code": "def hammer_adj(v):\n    'Direction from the agent to the hammer when the hammer is in an adjacent cell, otherwise None.'\n    if not v['at(hammer_1,Location)'] or not v['at(agent,Location)']:\n        return None\n    a = v['at(agent,Location)'][0][0].split('_')\n    h = v['at(hammer_1,Location)'][0][0].split('_')\n    dr = int(h[1]) - int(a[1])\n    dc = int(h[2]) - int(a[2])\n    names = {(-1, 0): 'n', (1, 0): 's', (0, 1): 'e', (0, -1): 'w', (-1, 1): 'ne', (-1, -1): 'nw', (1, 1): 'se', (1, -1): 'sw'}\n    return names.get((dr, dc))",
+   "reason": "Counterexamples that differ in direction(hammer_1,Dir): records whether the hammer is in an adjacent cell and in which direction."
+  }
+ ]
+}
