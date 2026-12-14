@@ -17,7 +17,7 @@ from reprel.core.domain import Domain
 from reprel.execution.executor import ExecutorConfig
 from reprel.planning.planner import Planner
 
-DOMAINS = ("taxi", "office", "boxworld", "craftworld", "switches", "grabber")
+DOMAINS = ("taxi", "office", "boxworld", "craftworld", "minigrid", "switches", "grabber")
 DBN_DIR = Path("reprel/llm_start/generate/dbn")
 PROMPT_DIR = Path("reprel/llm_start/generate/prompts/exp1")
 
@@ -157,6 +157,22 @@ def craftworld_problem(variant: str = "") -> Problem:
     )  # fmt: skip
 
 
+def minigrid_problem(
+    task: str = "unlock_pickup", num_distractors: int = 0, room_size: int = 4, num_rows: int = 3
+) -> Problem:
+    """MiniGrid, fully observed: ``unlock_pickup`` (default) or ``key_corridor`` (rooms of
+    ``room_size`` in ``num_rows`` rows), with ``num_distractors`` extra keys/balls/boxes."""
+    from reprel.domains.minigrid_domain import MiniGridDomain
+    from reprel.domains.minigrid_planning import make_minigrid_planner
+
+    domain = MiniGridDomain(
+        task=task, num_distractors=num_distractors, room_size=room_size, num_rows=num_rows
+    )
+    return Problem(
+        "minigrid", domain, make_minigrid_planner(terminal_reward=TERMINAL_REWARD), _intrinsic()
+    )
+
+
 def toy_problem(name: str) -> Problem:
     """Switches or Grabber, with step cost -1 and constant exploration 0.3."""
     from reprel.domains.toy import Grabber, GrabberPlanner, Switches, SwitchesPlanner
@@ -178,16 +194,18 @@ def toy_problem(name: str) -> Problem:
 VARIANTS = {
     "office": ("random_office",), "boxworld": ("random_side",),
     "craftworld": ("one_each", "make_bread"),
+    "minigrid": ("unlock_pickup", "key_corridor"),
 }  # fmt: skip
 
 
 def make_problem(
     domain: str, passengers: int = 1, slip_prob: float = 0.0, fickle_prob: float = 0.0,
-    variant: str = "",
+    variant: str = "", distractors: int = 0,
 ) -> Problem:
     """The problem of one domain; the keyword values matter for Taxi only. ``variant``:
     ``random_office`` (Office: the office moves every episode) or ``random_side`` (Box World:
-    a box's content sits left or right of its lock at random)."""
+    a box's content sits left or right of its lock at random), and for MiniGrid the task
+    (``unlock_pickup`` or ``key_corridor``); ``distractors``: MiniGrid's extra objects."""
     if variant and variant not in VARIANTS.get(domain, ()):
         raise ValueError(f"unknown variant {variant!r} for {domain}")
     if domain != "taxi" and (slip_prob or fickle_prob):
@@ -202,6 +220,8 @@ def make_problem(
         return boxworld_problem(GridSetup(box_random_side=variant == "random_side"))
     if domain == "craftworld":
         return craftworld_problem(variant)
+    if domain == "minigrid":
+        return minigrid_problem(variant or "unlock_pickup", num_distractors=distractors)
     if domain in ("switches", "grabber"):
         return toy_problem(domain)
     raise ValueError(f"unknown domain {domain!r}; known: {DOMAINS}")
