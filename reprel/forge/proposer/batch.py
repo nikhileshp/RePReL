@@ -78,6 +78,23 @@ TASKS = {
                 "direction(axe_1,Dir)", "direction(hammer_1,Dir)"],
         baseline=None, grouped=False, no_search=True,
         qstar="results/forge/craftworld/audit/qstar_go_to.pkl"),
+    # Nick, Dec 14 16:23Z: repair rounds. Start from the best candidates so far (lost optimal
+    # action <= 5%, top 3), explain their variables and failures, ask for repairs only
+    # (prompt built by repair_prompt.py; same inputs and Test as the grid tasks).
+    "cw_pick_repair": dict(
+        domain="craftworld", op="pick", n=0, state=RES / "craftworld/state_pick_grid.json",
+        prompt=RES / "craftworld/grid_r1/prompt_pick.txt",
+        exempt=["neighbor(Dir,Sensed)", "agent-at(Sensed)", "direction(P,Dir)",
+                "direction(axe_1,Dir)"],
+        baseline=None, grouped=False, no_search=True,
+        qstar="results/forge/craftworld/audit/qstar_pick.pkl"),
+    "cw_go_to_repair": dict(
+        domain="craftworld", op="go_to", n=0, state=RES / "craftworld/state_go_to_grid.json",
+        prompt=RES / "craftworld/grid_r1/prompt_go_to.txt",
+        exempt=["neighbor(Dir,Sensed)", "agent-at(Sensed)", "direction(P,Dir)",
+                "direction(axe_1,Dir)", "direction(hammer_1,Dir)"],
+        baseline=None, grouped=False, no_search=True,
+        qstar="results/forge/craftworld/audit/qstar_go_to.pkl"),
 }
 # Nick, Dec 14: no planner inside proposed predicates. With the whole grid readable, Haiku
 # started writing breadth-first searches (route length, first move of a shortest route); the
