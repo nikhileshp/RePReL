@@ -143,7 +143,11 @@ def describe(i: int, r: dict, op: str) -> list[str]:
         st = json.loads((r["dir"] / "step2.json").read_text())
     except (OSError, json.JSONDecodeError):
         st = {}
-    for e in st.get("examples", [])[:2]:
+    new_names = {e["name"] for e in ans.get("new", [])}
+    exs2 = sorted(st.get("examples", []), key=lambda e: (e["target"] not in new_names,
+                                                         e["target"] not in ("R", "beta")))
+    seen_t: set = set()
+    for e in [e for e in exs2 if not (e["target"] in seen_t or seen_t.add(e["target"]))][:4]:
         lines.append(f"  Counterexample: same values of this candidate's variables, action "
                      f"'{e['action']}', but '{e['target']}' next takes {e['target next value']}; "
                      f"the two rows differ in {e['needs']} = {e['needed atom values']}, which the "
@@ -163,8 +167,11 @@ def main() -> int:
     lines = [base, "",
              "--- How proposals are judged ---",
              "A proposal passes if (a) its variables, with the ones it keeps, predict the reward, "
-             "termination and their own next values on logged data (no counterexample; only the "
-             "agent's own sensors are exempt), and (b) no abstract state loses the optimal action "
+             "termination and their own next values on logged data (no counterexample). A new variable "
+             "whose value depends only on the agent's cell and the 8 cells around it (for example "
+             "what blocks each move) is a local observation like the sensors and need not "
+             "predict its own next value; any other new variable must predict its own next "
+             "value from the kept and new variables, and (b) no abstract state loses the optimal action "
              "(checked with exact optimal values on a sample of states). Among passing proposals "
              "the one with the fewest abstract states wins.",
              "",
@@ -188,6 +195,8 @@ def main() -> int:
         "  - keep all of that candidate's kept and new variables (you may fix their code), and "
         "drop one only if you replace it with a variable that holds at least the same "
         "information,",
+        "  - if the counterexamples left are all about one variable's own next value, you may "
+        "instead drop that variable when the other variables already hold what it is used for,",
         "  - add or change at most 3 variables, each aimed at the failure cases and "
         "counterexamples shown for that candidate (say which in \"reason\"),",
         "  - take a number of values that does not grow with the number of objects, and not "

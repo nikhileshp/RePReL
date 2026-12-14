@@ -1,0 +1,43 @@
+{
+ "go_to": {
+  "keep": [
+   "agent-at(Sensed)",
+   "holding(P)",
+   "neighbor(Dir,Sensed)"
+  ],
+  "new": [
+   {
+    "name": "clip_offset",
+    "code": "def clip_offset(v):\n    'Row and column offset from the agent to P, each clipped to the range -2 to 2.'\n    if not v['at(P,Location)'] or not v['at(agent,Location)']:\n        return None\n    a = v['at(agent,Location)'][0][0].split('_')\n    t = v['at(P,Location)'][0][0].split('_')\n    dr = max(-2, min(2, int(t[1]) - int(a[1])))\n    dc = max(-2, min(2, int(t[2]) - int(a[2])))\n    return (dr, dc)"
+   },
+   {
+    "name": "step_kind",
+    "code": "def step_kind(v):\n    'Kind of the adjacent cell in the direction of P (sign of each offset), or here when P is on this cell.'\n    if not v['at(P,Location)'] or not v['at(agent,Location)']:\n        return None\n    a = v['at(agent,Location)'][0][0].split('_')\n    t = v['at(P,Location)'][0][0].split('_')\n    sr = (int(t[1]) > int(a[1])) - (int(t[1]) < int(a[1]))\n    sc = (int(t[2]) > int(a[2])) - (int(t[2]) < int(a[2]))\n    if sr == 0 and sc == 0:\n        return 'here'\n    for r, c, k in v['grid(DR,DC,Kind)']:\n        if r == sr and c == sc:\n            return k\n    return 'cell'"
+   },
+   {
+    "name": "held_tool",
+    "code": "def held_tool(v):\n    'The tool that sits on the agent cell (held by the agent), or none.'\n    if not v['at(agent,Location)']:\n        return None\n    me = v['at(agent,Location)'][0][0]\n    if v['at(axe_1,Location)'] and v['at(axe_1,Location)'][0][0] == me:\n        return 'axe'\n    if v['at(hammer_1,Location)'] and v['at(hammer_1,Location)'][0][0] == me:\n        return 'hammer'\n    return 'none'"
+   },
+   {
+    "name": "hammer_adj",
+    "code": "def hammer_adj(v):\n    'Direction from the agent to the hammer when the hammer is in an adjacent cell, otherwise None.'\n    if not v['at(hammer_1,Location)'] or not v['at(agent,Location)']:\n        return None\n    a = v['at(agent,Location)'][0][0].split('_')\n    h = v['at(hammer_1,Location)'][0][0].split('_')\n    dr = int(h[1]) - int(a[1])\n    dc = int(h[2]) - int(a[2])\n    names = {(-1, 0): 'n', (1, 0): 's', (0, 1): 'e', (0, -1): 'w', (-1, 1): 'ne', (-1, -1): 'nw', (1, 1): 'se', (1, -1): 'sw'}\n    return names.get((dr, dc))"
+   }
+  ],
+  "inputs": [
+   "agent-at(Sensed)",
+   "at(P,Location)",
+   "at(agent,Location)",
+   "at(axe_1,Location)",
+   "at(hammer_1,Location)",
+   "direction(axe_1,Dir)",
+   "holding(P)",
+   "neighbor(Dir,Sensed)",
+   "at(Bread,Location)",
+   "at(Rock,Location)",
+   "at(Wheat,Location)",
+   "direction(Tree,Dir)",
+   "direction(Wheat,Dir)",
+   "grid(DR,DC,Kind)"
+  ]
+ }
+}
