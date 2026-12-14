@@ -1,0 +1,18 @@
+{
+ "pickup": {
+  "keep": [
+   "at(P,Location)"
+  ],
+  "new": [
+   {
+    "name": "taxi_rel_clip",
+    "code": "def taxi_rel_clip(v: dict) -> Hashable:\n    '''Taxi offset from P's cell (row, col), each clipped to [-2, 2], plus the decoy flag.'''\n    ts = v['at(taxi,Location)']\n    ps = v['at(P,Location)']\n    if not ts or not ps:\n        return None\n    t = ts[0][0]\n    p = ps[0][0]\n    tr, tc = int(t[2:].split('_')[0]), int(t[2:].split('_')[1])\n    pr, pc = int(p[2:].split('_')[0]), int(p[2:].split('_')[1])\n    dr = max(-2, min(2, tr - pr))\n    dc = max(-2, min(2, tc - pc))\n    dec = any(c == t and not d for (c, _, d) in v['others(Q): at(Q,Location), dest(Q,Location), delivered(Q)'])\n    return (dr, dc, dec)\n"
+   }
+  ],
+  "inputs": [
+   "at(P,Location)",
+   "at(taxi,Location)",
+   "others(Q): at(Q,Location), dest(Q,Location), delivered(Q)"
+  ]
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "pickup": {
+  "keep": [],
+  "new": [
+   {
+    "name": "capped_offset",
+    "code": "def capped_offset(v):\n    '''Row and column offsets from the taxi to P, each clipped to the range -2 to 2, with the blocked flag; one shared value when the taxi is on P and unblocked.'''\n    t = v['at(taxi,Location)'][0][0]\n    b = int(any(c == t and not d for (c, _, d) in v['others(Q): at(Q,Location), dest(Q,Location), delivered(Q)']))\n    if not v['at(P,Location)']:\n        return None\n    p = v['at(P,Location)'][0][0]\n    tr, tc = [int(x) for x in t.split('_')[1:]]\n    pr, pc = [int(x) for x in p.split('_')[1:]]\n    dr = max(-2, min(2, pr - tr))\n    dc = max(-2, min(2, pc - tc))\n    if dr == 0 and dc == 0 and not b:\n        return 'arrived'\n    return (dr, dc, b)\n"
+   }
+  ],
+  "inputs": [
+   "at(P,Location)",
+   "at(taxi,Location)",
+   "others(Q): at(Q,Location), dest(Q,Location), delivered(Q)"
+  ]
+ }
+}

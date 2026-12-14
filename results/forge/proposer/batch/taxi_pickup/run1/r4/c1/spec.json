@@ -1,0 +1,18 @@
+{
+ "pickup": {
+  "keep": [
+   "at(P,Location)"
+  ],
+  "new": [
+   {
+    "name": "dominant_axis_dec",
+    "code": "def dominant_axis_dec(v: dict) -> Hashable:\n    '''Dominant axis of the taxi offset from P (vertical or horizontal, diagonal ties kept as quadrants), plus the decoy flag.'''\n    ts = v['at(taxi,Location)']\n    ps = v['at(P,Location)']\n    if not ts or not ps:\n        return None\n    t = ts[0][0]\n    p = ps[0][0]\n    tr, tc = int(t[2:].split('_')[0]), int(t[2:].split('_')[1])\n    pr, pc = int(p[2:].split('_')[0]), int(p[2:].split('_')[1])\n    dr, dc = tr - pr, tc - pc\n    dec = any(c == t and not d for (c, _, d) in v['others(Q): at(Q,Location), dest(Q,Location), delivered(Q)'])\n    if dr == 0 and dc == 0:\n        key = 'on'\n    elif abs(dr) > abs(dc):\n        key = ('V', dr > 0)\n    elif abs(dc) > abs(dr):\n        key = ('H', dc > 0)\n    else:\n        key = ('D', dr > 0, dc > 0)\n    return (key, dec)\n"
+   }
+  ],
+  "inputs": [
+   "at(P,Location)",
+   "at(taxi,Location)",
+   "others(Q): at(Q,Location), dest(Q,Location), delivered(Q)"
+  ]
+ }
+}

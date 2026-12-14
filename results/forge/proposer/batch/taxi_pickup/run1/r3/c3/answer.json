@@ -1,0 +1,24 @@
+{
+ "pickup": {
+  "keep": [
+   "at(taxi,Location)"
+  ],
+  "new": [
+   {
+    "name": "p_near_or_dec",
+    "code": "def p_near_or_dec(v: dict) -> Hashable:\n    '''P's cell when the taxi is within Manhattan distance 1 of it (else 'far'), plus whether an undelivered non-P passenger stands on the taxi cell.'''\n    ts = v['at(taxi,Location)']\n    ps = v['at(P,Location)']\n    if not ts:\n        return None\n    t = ts[0][0]\n    tr, tc = int(t[2:].split('_')[0]), int(t[2:].split('_')[1])\n    dec = any(c == t and not d for (c, _, d) in v['others(Q): at(Q,Location), dest(Q,Location), delivered(Q)'])\n    if not ps:\n        return (None, dec)\n    p = ps[0][0]\n    pr, pc = int(p[2:].split('_')[0]), int(p[2:].split('_')[1])\n    near = abs(pr - tr) + abs(pc - tc) <= 1\n    return (p if near else 'far', dec)\n",
+    "reason": "Keeps the taxi cell and forgets P's identity whenever the taxi is far from P; this reduces states but will probably lose optimal actions far from P, so it is a weak, untested idea."
+   }
+  ]
+ },
+ "keep": [
+  "at(taxi,Location)"
+ ],
+ "new": [
+  {
+   "name": "p_near_or_dec",
+   "code": "def p_near_or_dec(v: dict) -> Hashable:\n    '''P's cell when the taxi is within Manhattan distance 1 of it (else 'far'), plus whether an undelivered non-P passenger stands on the taxi cell.'''\n    ts = v['at(taxi,Location)']\n    ps = v['at(P,Location)']\n    if not ts:\n        return None\n    t = ts[0][0]\n    tr, tc = int(t[2:].split('_')[0]), int(t[2:].split('_')[1])\n    dec = any(c == t and not d for (c, _, d) in v['others(Q): at(Q,Location), dest(Q,Location), delivered(Q)'])\n    if not ps:\n        return (None, dec)\n    p = ps[0][0]\n    pr, pc = int(p[2:].split('_')[0]), int(p[2:].split('_')[1])\n    near = abs(pr - tr) + abs(pc - tc) <= 1\n    return (p if near else 'far', dec)\n",
+   "reason": "Keeps the taxi cell and forgets P's identity whenever the taxi is far from P; this reduces states but will probably lose optimal actions far from P, so it is a weak, untested idea."
+  }
+ ]
+}

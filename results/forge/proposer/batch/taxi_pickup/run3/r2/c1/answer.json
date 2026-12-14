@@ -1,0 +1,34 @@
+{
+ "pickup": {
+  "keep": [
+   "at(taxi,Location)"
+  ],
+  "new": [
+   {
+    "name": "dist_band",
+    "code": "def dist_band(v):\n    '''Manhattan distance from the taxi cell to P, capped at 3.'''\n    t = v['at(taxi,Location)']\n    p = v['at(P,Location)']\n    if not t or not p:\n        return None\n    a = t[0][0].split('_')\n    b = p[0][0].split('_')\n    d = abs(int(b[1]) - int(a[1])) + abs(int(b[2]) - int(a[2]))\n    return min(d, 3)",
+    "reason": "Replaces the P cell by a distance band, so taxi cells at the same distance from P share a state."
+   },
+   {
+    "name": "blocked",
+    "code": "def blocked(v):\n    '''True if an undelivered passenger other than P waits on the taxi cell.'''\n    t = v['at(taxi,Location)']\n    taxi = t[0][0] if t else None\n    return any(c == taxi and not d for (c, _, d) in v['others(Q): at(Q,Location), dest(Q,Location), delivered(Q)'])",
+    "reason": "Separates the pickup-failure pairs, which all turn on an undelivered other passenger on the taxi cell."
+   }
+  ]
+ },
+ "keep": [
+  "at(taxi,Location)"
+ ],
+ "new": [
+  {
+   "name": "dist_band",
+   "code": "def dist_band(v):\n    '''Manhattan distance from the taxi cell to P, capped at 3.'''\n    t = v['at(taxi,Location)']\n    p = v['at(P,Location)']\n    if not t or not p:\n        return None\n    a = t[0][0].split('_')\n    b = p[0][0].split('_')\n    d = abs(int(b[1]) - int(a[1])) + abs(int(b[2]) - int(a[2]))\n    return min(d, 3)",
+   "reason": "Replaces the P cell by a distance band, so taxi cells at the same distance from P share a state."
+  },
+  {
+   "name": "blocked",
+   "code": "def blocked(v):\n    '''True if an undelivered passenger other than P waits on the taxi cell.'''\n    t = v['at(taxi,Location)']\n    taxi = t[0][0] if t else None\n    return any(c == taxi and not d for (c, _, d) in v['others(Q): at(Q,Location), dest(Q,Location), delivered(Q)'])",
+   "reason": "Separates the pickup-failure pairs, which all turn on an undelivered other passenger on the taxi cell."
+  }
+ ]
+}

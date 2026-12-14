@@ -1,0 +1,24 @@
+{
+ "pickup": {
+  "keep": [
+   "at(P,Location)"
+  ],
+  "new": [
+   {
+    "name": "taxi_block",
+    "code": "def taxi_block(v: dict) -> Hashable:\n    '''Exact taxi cell when within Manhattan distance 2 of P, otherwise its 4x4 block index; plus the decoy flag.'''\n    ts = v['at(taxi,Location)']\n    ps = v['at(P,Location)']\n    if not ts or not ps:\n        return None\n    t = ts[0][0]\n    p = ps[0][0]\n    tr, tc = int(t[2:].split('_')[0]), int(t[2:].split('_')[1])\n    pr, pc = int(p[2:].split('_')[0]), int(p[2:].split('_')[1])\n    dec = any(c == t and not d for (c, _, d) in v['others(Q): at(Q,Location), dest(Q,Location), delivered(Q)'])\n    if abs(pr - tr) + abs(pc - tc) <= 2:\n        key = t\n    else:\n        key = ('block', tr // 4, tc // 4)\n    return (key, dec)\n",
+    "reason": "Keeps exact taxi positions near P and merges far-away taxi cells into 4x4 blocks to cut states; the far-field merge may lose optimal actions, so it is untested."
+   }
+  ]
+ },
+ "keep": [
+  "at(P,Location)"
+ ],
+ "new": [
+  {
+   "name": "taxi_block",
+   "code": "def taxi_block(v: dict) -> Hashable:\n    '''Exact taxi cell when within Manhattan distance 2 of P, otherwise its 4x4 block index; plus the decoy flag.'''\n    ts = v['at(taxi,Location)']\n    ps = v['at(P,Location)']\n    if not ts or not ps:\n        return None\n    t = ts[0][0]\n    p = ps[0][0]\n    tr, tc = int(t[2:].split('_')[0]), int(t[2:].split('_')[1])\n    pr, pc = int(p[2:].split('_')[0]), int(p[2:].split('_')[1])\n    dec = any(c == t and not d for (c, _, d) in v['others(Q): at(Q,Location), dest(Q,Location), delivered(Q)'])\n    if abs(pr - tr) + abs(pc - tc) <= 2:\n        key = t\n    else:\n        key = ('block', tr // 4, tc // 4)\n    return (key, dec)\n",
+   "reason": "Keeps exact taxi positions near P and merges far-away taxi cells into 4x4 blocks to cut states; the far-field merge may lose optimal actions, so it is untested."
+  }
+ ]
+}

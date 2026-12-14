@@ -1,0 +1,22 @@
+{
+ "pickup": {
+  "keep": [
+   "at(taxi,Location)"
+  ],
+  "new": [
+   {
+    "name": "rel",
+    "code": "def rel(v):\n    '''Sign of the row and column offset from the taxi cell to P, as (dr, dc) in {-1,0,1}.'''\n    t = v['at(taxi,Location)']\n    p = v['at(P,Location)']\n    if not t or not p:\n        return None\n    a = t[0][0].split('_')\n    b = p[0][0].split('_')\n    dr = int(b[1]) - int(a[1])\n    dc = int(b[2]) - int(a[2])\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+   },
+   {
+    "name": "blocked",
+    "code": "def blocked(v):\n    '''True if an undelivered passenger other than P waits on the taxi cell.'''\n    t = v['at(taxi,Location)']\n    taxi = t[0][0] if t else None\n    return any(c == taxi and not d for (c, _, d) in v['others(Q): at(Q,Location), dest(Q,Location), delivered(Q)'])"
+   }
+  ],
+  "inputs": [
+   "at(P,Location)",
+   "at(taxi,Location)",
+   "others(Q): at(Q,Location), dest(Q,Location), delivered(Q)"
+  ]
+ }
+}
