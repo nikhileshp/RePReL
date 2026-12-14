@@ -16,8 +16,9 @@ taxi = [
     L("none", "No abstraction", PURPLE, ["largo/learn/taxi/curves.json"], "reprel_none", style="--", z=3),
 ]
 bw = [
-    L("forge", "FORGE (pick_key 1615)", GREEN, ["forge/runs/tab3m_forgedev_s*/curves.json"], style="--", z=6),
-    L("forge_eps", "FORGE", GREEN, ["forge/runs/tab3m_forgebfB_s*/curves.json"], z=5),
+    L("forge", "FORGE (pick_key 1124, unlock 1084)", GREEN, ["forge/runs/tab3m_forgestrict_s*/curves.json"], z=6),
+    L("forge_eps", "Earlier Test (pick_key 1867, unlock 635)", TEAL, ["forge/runs/tab3m_forgebfB_s*/curves.json"], style="--", z=5),
+    L("forge_cf", "card_free (pick_key 1615, unlock 635)", GREEN, ["forge/runs/tab3m_forgedev_s*/curves.json"], style=":", z=5),
     L("dfoci", "Expert-written", RED, ["forge/runs/tab3m_dfoci_s*/curves.json"]),
     L("keep", "Refine only", BLUE, ["forge/runs/tab3m_keep_s*/curves.json", "forge/runs/fulltrim_tab3m_s*/curves.json"]),
     L("ground", "Grounded", YELLOW, ["forge/runs/tab3m_ground_s*/curves.json"]),
