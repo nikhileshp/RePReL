@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -68,16 +69,20 @@ TASKS = {
         prompt=RES / "craftworld/grid_r1/prompt_pick.txt",
         exempt=["neighbor(Dir,Sensed)", "agent-at(Sensed)", "direction(P,Dir)",
                 "direction(axe_1,Dir)"],
-        baseline=None, grouped=False,
+        baseline=None, grouped=False, no_search=True,
         qstar="results/forge/craftworld/audit/qstar_pick.pkl"),
     "cw_go_to_grid": dict(
         domain="craftworld", op="go_to", n=0, state=RES / "craftworld/state_go_to_grid.json",
         prompt=RES / "craftworld/grid_r1/prompt_go_to.txt",
         exempt=["neighbor(Dir,Sensed)", "agent-at(Sensed)", "direction(P,Dir)",
                 "direction(axe_1,Dir)", "direction(hammer_1,Dir)"],
-        baseline=None, grouped=False,
+        baseline=None, grouped=False, no_search=True,
         qstar="results/forge/craftworld/audit/qstar_go_to.pkl"),
 }
+# Nick, Dec 14: no planner inside proposed predicates. With the whole grid readable, Haiku
+# started writing breadth-first searches (route length, first move of a shortest route); the
+# grid prompts now forbid it and such code is rejected before evaluation (no_search tasks).
+SEARCH = re.compile(r"\bwhile\b|deque|heapq|frontier|queue|visited|\bbfs\b|shortest")
 BATCH = 4
 # Both domains' step reward is -0.1, so 0.02 is a fifth of one step's cost. In the Box World
 # trade-off runs every candidate at or below it learned well (0.71-0.80) and every one above it
@@ -100,6 +105,13 @@ def py(cfg: dict, script: str, args: list[str]) -> list[str]:
 def evaluate(cfg: dict, d: Path, cand: dict) -> dict:
     d.mkdir(parents=True, exist_ok=True)
     op = cfg["op"]
+    if cfg.get("no_search"):
+        bad = [e.get("name") for e in cand.get("new", []) if SEARCH.search(e.get("code", ""))]
+        if bad:
+            (d / "answer.json").write_text(json.dumps({op: cand} | cand, indent=1))
+            return {"keep": cand.get("keep", []), "new": [e.get("name") for e in cand.get("new", [])],
+                    "errors": [f"rejected: {bad} search or plan (planner predicate)"],
+                    "passes": False}
     (d / "answer.json").write_text(json.dumps({op: cand} | cand, indent=1))
     res: dict = {"keep": cand.get("keep", []), "new": [e.get("name") for e in cand.get("new", [])]}
 

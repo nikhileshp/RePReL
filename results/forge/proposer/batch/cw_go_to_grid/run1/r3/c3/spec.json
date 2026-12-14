@@ -1,0 +1,30 @@
+{
+ "go_to": {
+  "keep": [
+   "holding(P)",
+   "agent-at(Sensed)"
+  ],
+  "new": [
+   {
+    "name": "ring_mask",
+    "code": "def ring_mask(v):\n    # passability of the 8 neighbours in the order n, ne, e, se, s, sw, w, nw: 'x' blocked, 'p' the goal P, 'o' otherwise; plus the tool held\n    a = v['at(agent,Location)']\n    if not a:\n        return None\n    kinds = {}\n    on_cell = set()\n    for r, c, k in v['grid(DR,DC,Kind)']:\n        kinds[(r, c)] = k\n        if r == 0 and c == 0:\n            on_cell.add(k)\n    axe = v['at(axe_1,Location)'] == a and 'axe' not in on_cell\n    ham = v['at(hammer_1,Location)'] == a and 'hammer' not in on_cell\n    tool = 'axe' if axe else ('hammer' if ham else 'none')\n    order = [(-1, 0), (-1, 1), (0, 1), (1, 1), (1, 0), (1, -1), (0, -1), (-1, -1)]\n    s = ''\n    for dr, dc in order:\n        k = kinds.get((dr, dc))\n        if k == 'P':\n            s += 'p'\n        elif k == 'wall' or (k == 'tree' and not axe) or (k == 'rock' and not ham):\n            s += 'x'\n        else:\n            s += 'o'\n    return (s, tool)"
+   }
+  ],
+  "inputs": [
+   "agent-at(Sensed)",
+   "at(P,Location)",
+   "at(agent,Location)",
+   "at(axe_1,Location)",
+   "at(hammer_1,Location)",
+   "direction(axe_1,Dir)",
+   "holding(P)",
+   "neighbor(Dir,Sensed)",
+   "at(Bread,Location)",
+   "at(Rock,Location)",
+   "at(Wheat,Location)",
+   "direction(Tree,Dir)",
+   "direction(Wheat,Dir)",
+   "grid(DR,DC,Kind)"
+  ]
+ }
+}
