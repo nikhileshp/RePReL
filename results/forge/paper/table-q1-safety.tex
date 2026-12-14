@@ -11,13 +11,14 @@
 %   action per abstract state (the action with least worst-case one-step loss) and V^{pi_phi} is exact
 %   policy evaluation on the ground model. Delta V = 0 whenever 0% of states lose the optimal action.
 %   Nonzero Delta V ~1.84 = the fixed action bumps into an obstacle forever (deterministic policy).
-% /np FORGE = current selection rule (Test, then mean Q* deviation <= 0.02, then fewest states).
-%   Box World pick_key = at(K), at(agent), neighbor(Dir,K), card_free (1615 states; mean dev 0.012);
-%   unlock = lock offset + key_in_box + neighbor(Dir,L) + sensors (635). Taxi pickup = at(P), at(taxi),
-%   decoy_here (231). pick_key 1615 loses the optimal action in 9 of 2706 states (0.3%) at O=3:
-%   card_free has no diagonals, and in some 3-box layouts a diagonal decides the detour. Test at O=2
-%   missed it because card_free's own next value was exempt. Refine+Drop pick_key (1867) is 0/.04/0 at both O.
-%   Sources: results/forge/proposer/batch/bw_pick_key/run2, results/forge/audits/forgedev_3boxes.
+% /np FORGE = selection under the stricter Test (Nick, Dec 14 14:20Z): invented variables' own
+%   next values are checked (only observed sensors exempt), optimal action checked at O and O+1;
+%   then mean Q* deviation <= 0.02, then fewest states.
+%   Box World pick_key = key_offset (exact (dr,dc) to K) + neighbor(Dir,Sensed): 1124 states, eps
+%   0.404 raw (O=2), 0.791 raw (O=3), mean dev 0.007; found in 1 of 3 batch runs (run2 round 6).
+%   unlock = Refine+Drop (1084): every invented candidate, incl. the earlier 635, fails the new Test.
+%   Taxi pickup = at(P), at(taxi), decoy_here (231) [not yet re-tested under the stricter Test].
+%   Earlier pick_key 1615 (card_free) lost 0.3% at O=3; it now fails Test (card_free' needs at(Q)).
 \begin{table}[t]
 \centering
 \footnotesize
@@ -33,9 +34,9 @@ Domain & Operator & $O$ & Expert-written & Grounded & Refine+Drop & \method \\
  & drop$(P)$   & 3 & 0 / 0 / 0   & 0 / 0 / 0   & 0 / 0 / 0   & 0 / 0 / 0 \\
 \midrule
 \multirow{4}{*}{Box World}
- & pick\_key$(K)$ & 2 & 2.7 / .13 / 1.84  & 5.7 / .09 / 1.84 & 0 / .04 / 0 & 0 / .07 / 0 \\
+ & pick\_key$(K)$ & 2 & 2.7 / .13 / 1.84  & 5.7 / .09 / 1.84 & 0 / .04 / 0 & 0 / .04 / 0 \\
  & unlock$(L)$    & 2 & 27.4 / .13 / 1.86 & 3.8 / .09 / 1.83 & 0 / .07 / 0 & 0 / .07 / 0 \\
- & pick\_key$(K)$ & 3 & 2.1 / .13 / 1.84  & --               & 0 / .04 / 0 & 0.3 / .07 / 1.84 \\
+ & pick\_key$(K)$ & 3 & 2.1 / .13 / 1.84  & --               & 0 / .04 / 0 & 0 / .07 / 0 \\
  & unlock$(L)$    & 3 & 11.7 / .13 / 1.86 & --               & 0 / .07 / 0 & 0 / .07 / 0 \\
 \bottomrule
 \end{tabular}}
