@@ -39,17 +39,18 @@ uv run ruff check . && uv run mypy reprel tests
 
 ```bash
 uv sync --extra dev --extra minigrid
-uv run python -m reprel.scripts.play minigrid                  # UnlockPickup
+uv run python -m reprel.scripts.play minigrid                  # UnlockPickup, in a window
 uv run python -m reprel.scripts.play minigrid --task key_corridor --distractors 4 --seed 3
-uv run python -m reprel.scripts.play minigrid --gui            # also opens MiniGrid's window
 uv run python -m reprel.scripts.play dungeon                   # 1 dragon, 1 skeleton, 6x6 room
 uv run python -m reprel.scripts.play dungeon --dragons 2 --skeletons 1 --wraiths 1 --layout large
-uv run python -m reprel.scripts.play boxworld                  # any domain in reprel/problems.py
+uv run python -m reprel.scripts.play boxworld                  # other domains: terminal
 ```
 
-Each step prints the grid, the ground atoms, the atoms added and removed, and the HTN plan.
-MiniGrid keys: `a`/`d` turn, `w` forward, `p` pick up, `x` drop, `t` toggle; `plan`, `atoms`,
-`r` (new episode), `q`. MiniGrid is used fully observed: atoms come from the whole grid, not
+MiniGrid opens a window with MiniGrid's graphics on the left and, on the right, the HTN
+plan, the ground atoms (just added in green, removed in red) and the static atoms. Keys:
+arrows turn and move, Tab pick up, Shift drop, Space toggle, Backspace restart, N new
+episode, Esc quit. `--text` plays MiniGrid in the terminal instead. MiniGrid is used fully
+observed: atoms come from the whole grid, not
 the 7x7 egocentric view (see `reprel/domains/minigrid_domain.py`).
 
 Dungeon (single-agent port of MaRePReL's Dungeon, `reprel/domains/dungeon.py`): kill every
