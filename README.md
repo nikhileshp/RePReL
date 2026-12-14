@@ -41,7 +41,7 @@ uv run ruff check . && uv run mypy reprel tests
 uv sync --extra dev --extra minigrid
 uv run python -m reprel.scripts.play minigrid                  # UnlockPickup, in a window
 uv run python -m reprel.scripts.play minigrid --task key_corridor --distractors 4 --seed 3
-uv run python -m reprel.scripts.play dungeon                   # 1 dragon, 1 skeleton, 6x6 room
+uv run python -m reprel.scripts.play dungeon                   # window; --text for terminal
 uv run python -m reprel.scripts.play dungeon --dragons 2 --skeletons 1 --wraiths 1 --layout large
 uv run python -m reprel.scripts.play boxworld                  # other domains: terminal
 ```

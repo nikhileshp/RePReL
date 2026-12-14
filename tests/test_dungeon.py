@@ -73,7 +73,7 @@ def test_planner_and_scripted_play(
     assert [op.spec.name for op in plan].count("get_key_in_door") == 4
     lines = iter([SOLVE_SEED0, "q"])
     monkeypatch.setattr("builtins.input", lambda _prompt="": next(lines))
-    play_main(["dungeon"])
+    play_main(["dungeon", "--text"])
     assert "SOLVED" in capsys.readouterr().out
 
 
