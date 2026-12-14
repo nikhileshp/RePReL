@@ -2,8 +2,10 @@
 (check, exact audit, step-2 refinement on the same data) and feeds back a ranked list of
 every candidate so far, with the number of abstract states to beat.
 
-Selection rule (Nick, Dec 14, 13:55Z: deviation threshold): Test = no counterexample left (new
-variables' own next values and the sensors exempt) and no lost optimal action; then mean Q*
+Selection rule (Nick, Dec 14, 13:55Z: deviation threshold; 14:20Z: stricter Test): Test = no
+counterexample left (new variables' own next values INCLUDED; only observed sensors exempt; a
+counterexample counts only when step 2 must add a held-back multi-grounding atom to fix it) and
+no lost optimal action at O and at O+1 (Box World); then mean Q*
 deviation <= DEV_MAX (average over reachable states of max_a |Q*(s,a) - mean Q* of its
 abstract state|); then fewer abstract states; then smaller max Q* gap (epsilon, reported as
 the worst-case guarantee). The baseline to beat is Refine+Drop when it passes the Test.
@@ -30,11 +32,11 @@ TASKS = {
     "bw_pick_key": dict(
         domain="boxworld", op="pick_key", n=2, state=RES / "boxworld_bfB/state.json",
         prompt=RES / "boxworld_bfB/r1/prompt_pick_key.txt", exempt=["neighbor(Dir,Sensed)"],
-        baseline=("Refine+Drop", 1867, 0.404, 0.0054), grouped=False),
+        baseline=("Refine+Drop", 1867, 0.404, 0.0054), grouped=False, n_plus=3),
     "bw_unlock": dict(
         domain="boxworld", op="unlock", n=2, state=RES / "boxworld_bfB/state.json",
         prompt=RES / "boxworld_bfB/r1/prompt_unlock.txt", exempt=["neighbor(Dir,Sensed)"],
-        baseline=("Refine+Drop", 1084, 0.799, 0.0091), grouped=False),
+        baseline=("Refine+Drop", 1084, 0.799, 0.0091), grouped=False, n_plus=3),
     # Taxi: Refine+Drop (at(P), at(taxi)) leaves counterexamples, so it fails the Test.
     "taxi_pickup": dict(
         domain="taxi", op="pickup", n=3, state=RES / "taxi_haiku_r4/inputs.json",
@@ -113,7 +115,12 @@ def evaluate(cfg: dict, d: Path, cand: dict) -> dict:
         run("audit_feedback.py", ["--domain", cfg["domain"], "--operator", op, "--spec",
                                   str(d / "spec.json"), "--passengers", str(cfg["n"]), "--out",
                                   str(d / "audit.json")], "audit.log")
-    exempt = ";".join(cfg["exempt"] + res["new"])
+    # Dec 14 14:20Z (Nick): invented variables' own next values are no longer exempt.
+    exempt = ";".join(cfg["exempt"])
+    if cfg.get("n_plus"):  # optimal-action check also with one more object (held-out size)
+        run("audit_feedback.py", ["--domain", cfg["domain"], "--operator", op, "--spec",
+                                  str(d / "spec.json"), "--passengers", str(cfg["n_plus"]),
+                                  "--out", str(d / "audit_plus.json")], "audit_plus.log")
     run("refine_proposal.py", ["--domain", cfg["domain"], "--operator", op, "--n", str(cfg["n"]),
                                "--spec", str(d / "spec.json"), "--exempt", exempt,
                                "--out", str(d / "step2.json")], "step2.log")
@@ -129,7 +136,14 @@ def evaluate(cfg: dict, d: Path, cand: dict) -> dict:
                held_back=st.get("held back added", []),
                errors=res.get("errors", []) + list(au.get("code errors", {})) +
                list(st.get("code errors", {})))
-    res["passes"] = not res["errors"] and res["lost"] == 0 and not res["held_back"]
+    if cfg.get("n_plus"):
+        try:
+            ap = json.loads((d / "audit_plus.json").read_text())
+            res["lost_plus"] = ap["share"]
+        except (OSError, json.JSONDecodeError, KeyError):
+            res["lost_plus"] = None
+    res["passes"] = (not res["errors"] and res["lost"] == 0 and not res["held_back"]
+                     and (not cfg.get("n_plus") or res.get("lost_plus") == 0))
     return res
 
 
@@ -166,8 +180,10 @@ def cmd_prompt(a) -> int:  # noqa: ANN001
     lines = [base, "", "--- How proposals are judged ---",
              "A proposal passes if (a) your variables, together with the ones you keep, predict "
              "the reward, termination and their own next values on logged data (no "
-             "counterexample; your new variables' own next values are exempt), and (b) no "
-             "abstract state loses the optimal action (checked exactly by value iteration).",
+             "counterexample; this includes your new variables' own next values: a variable whose "
+             "next value cannot be predicted without the positions of all objects fails), and "
+             "(b) no abstract state loses the optimal action (checked exactly by value "
+             "iteration, on the training size and on one more object).",
              f"Among passing proposals whose average Q* deviation within abstract states is at "
              f"most {DEV_MAX}, the one with the FEWEST abstract states wins."]
     if top is not None:
@@ -216,6 +232,13 @@ def cmd_prompt(a) -> int:  # noqa: ANN001
                                          "needs", "needed atom values")}, default=str))
             for e in au.get("examples", [])[:2]:
                 lines.append("  lost optimal action: " + json.dumps(e, default=str))
+            try:
+                ap = json.loads((d / "audit_plus.json").read_text())
+            except (OSError, json.JSONDecodeError):
+                ap = {}
+            for e in ap.get("examples", [])[:2]:
+                lines.append(f"  lost optimal action with {cfg['n_plus']} objects: " +
+                             json.dumps(e, default=str))
     lines += ["", f"Give {BATCH} DIFFERENT candidate proposals (different ideas, not small "
               "variations), each meeting criteria 1-3. Reply with one JSON object and nothing "
               "else:",
@@ -241,6 +264,29 @@ def cmd_eval(a) -> int:  # noqa: ANN001
     for r in res:
         print(json.dumps(r))
     return 0
+
+
+def cmd_retest(a) -> int:  # noqa: ANN001
+    """Re-run step 2 and the audits of every saved candidate under the current Test; keeps the
+    old verdict as passes_v1. Then select."""
+    cfg, run = TASKS[a.task], Path(a.dir)
+    for f in sorted(run.glob("r*/results.json")):
+        res = json.loads(f.read_text())
+        todo = [r for r in res if (f.parent / f"c{r['idx']}" / "spec.json").exists()]
+
+        def one(r):  # noqa: ANN001, ANN202
+            d = f.parent / f"c{r['idx']}"
+            cand = json.loads((d / "answer.json").read_text())
+            new = evaluate(cfg, d, {k: v for k, v in cand.items() if k in ("keep", "new")})
+            return r, new
+        with ThreadPoolExecutor(a.jobs) as ex:
+            for r, new in ex.map(one, todo):
+                r.setdefault("passes_v1", r.get("passes"))
+                r.update({k: v for k, v in new.items() if k not in ("round", "idx")})
+        f.write_text(json.dumps(res, indent=1))
+        print(f, [(r["idx"], r.get("passes"), r.get("held_back"), r.get("lost_plus"))
+                  for r in res], flush=True)
+    return cmd_select(a)
 
 
 def cmd_rescore(a) -> int:  # noqa: ANN001
@@ -275,14 +321,14 @@ def cmd_select(a) -> int:  # noqa: ANN001
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser()
-    p.add_argument("cmd", choices=["prompt", "eval", "select", "rescore"])
+    p.add_argument("cmd", choices=["prompt", "eval", "select", "rescore", "retest"])
     p.add_argument("--task", required=True, choices=list(TASKS))
     p.add_argument("--dir", required=True)
     p.add_argument("--round", type=int, default=1)
     p.add_argument("--jobs", type=int, default=2)
     a = p.parse_args(argv)
     return {"prompt": cmd_prompt, "eval": cmd_eval, "select": cmd_select,
-            "rescore": cmd_rescore}[a.cmd](a)
+            "rescore": cmd_rescore, "retest": cmd_retest}[a.cmd](a)
 
 
 if __name__ == "__main__":
