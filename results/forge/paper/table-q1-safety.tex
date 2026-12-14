@@ -1,0 +1,42 @@
+% /np Q1 Safety. Exact audit: Q* by value iteration (gamma 0.99) over reachable states, seed-0 layouts.
+% Sources (FORGE branch): results/forge/audits/table1_v2/ (largo_audit with policy value loss and
+% scaled epsilon), results/forge/audits/forgebfB_{2,3}boxes, results/forge/audits/refine_drop_bf_{2,3}boxes,
+% results/forge/proposer/taxi_haiku_r4/audit_{3,4}pass. O = number of objects of the operator's type.
+% /np Each cell: % of reachable states that lose the optimal action / epsilon / Delta V.
+%   epsilon = max over merged pairs and over ALL actions of |Q*(s1,a)-Q*(s2,a)|, with rewards scaled
+%   to [0,1] (divided by the operator's reward range: Taxi pickup 22, all others 11; subtask rewards
+%   include the failure penalty). epsilon = 0 is Q*-irrelevance (Abel, Hershkowitz & Littman 2016, Sec 3.3).
+%   Delta V = max over reachable states of V*(s) - V^{pi_phi}(s), also scaled, where pi_phi takes one
+%   action per abstract state (the action with least worst-case one-step loss) and V^{pi_phi} is exact
+%   policy evaluation on the ground model. Delta V = 0 whenever 0% of states lose the optimal action.
+%   Nonzero Delta V ~1.84 = the fixed action bumps into an obstacle forever (deterministic policy).
+% /np FORGE = current selection rule (Test, then mean Q* deviation <= 0.02, then fewest states).
+%   Box World pick_key = at(K), at(agent), neighbor(Dir,K), card_free (1615 states; mean dev 0.012);
+%   unlock = lock offset + key_in_box + neighbor(Dir,L) + sensors (635). Taxi pickup = at(P), at(taxi),
+%   decoy_here (231). pick_key 1615 loses the optimal action in 9 of 2706 states (0.3%) at O=3:
+%   card_free has no diagonals, and in some 3-box layouts a diagonal decides the detour. Test at O=2
+%   missed it because card_free's own next value was exempt. Refine+Drop pick_key (1867) is 0/.04/0 at both O.
+%   Sources: results/forge/proposer/batch/bw_pick_key/run2, results/forge/audits/forgedev_3boxes.
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Operator & $O$ & Expert-written & Grounded & Refine only & Refine+Drop & \method \\
+\midrule
+Taxi pickup$(P)$   & 3 & 0 / .93 / 0 & 0 / .93 / 0 & 0 / 0 / 0 & 0 / .93 / 0 & \textbf{0 / 0 / 0} \\
+Taxi pickup$(P)$   & 4 & 0 / .93 / 0 & --          & --        & 0 / .93 / 0 & \textbf{0 / 0 / 0} \\
+Taxi drop$(P)$     & 3 & 0 / 0 / 0   & 0 / 0 / 0   & 0 / 0 / 0 & 0 / 0 / 0   & 0 / 0 / 0 \\
+Office pickup$(X)$ & -- & 0 / 0 / 0  & 0 / 0 / 0   & 0 / 0 / 0 & 0 / 0 / 0   & 0 / 0 / 0 \\
+Office deliver$(X)$& -- & 0 / 0 / 0  & 0 / 0 / 0   & 0 / 0 / 0 & 0 / 0 / 0   & 0 / 0 / 0 \\
+Box World pick\_key$(K)$ & 2 & 2.7 / .13 / 1.84  & 5.7 / .09 / 1.84 & 0 / 0 / 0 & 0 / .04 / 0 & 0 / .07 / 0 \\
+Box World unlock$(L)$    & 2 & 27.4 / .13 / 1.86 & 3.8 / .09 / 1.83 & 0 / 0 / 0 & 0 / .07 / 0 & 0 / .07 / 0 \\
+Box World pick\_key$(K)$ & 3 & 2.1 / .13 / 1.84  & --               & 0 / 0 / 0 & 0 / .04 / 0 & 0.3 / .07 / 1.84 \\
+Box World unlock$(L)$    & 3 & 11.7 / .13 / 1.86 & --               & 0 / 0 / 0 & 0 / .07 / 0 & 0 / .07 / 0 \\
+\bottomrule
+\end{tabular}}
+\caption{Safety (Q1), computed exactly: \% of states that lose the optimal action / $\epsilon$ / $\Delta V$, rewards scaled to $[0,1]$. Lower is better.}
+\label{tab:q1}
+\end{table}
