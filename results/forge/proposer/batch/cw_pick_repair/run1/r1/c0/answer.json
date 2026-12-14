@@ -1,0 +1,48 @@
+{
+ "pick": {
+  "base": "A",
+  "keep": [
+   "direction(axe_1,Dir)",
+   "neighbor(Dir,Sensed)"
+  ],
+  "new": [
+   {
+    "name": "p_offset",
+    "code": "def p_offset(v):\n    \"\"\"Row and column offset from the agent to P, each clamped to [-2, 2].\"\"\"\n    a = v[\"at(agent,Location)\"]\n    p = v[\"at(P,Location)\"]\n    if not a or not p:\n        return None\n    ar, ac = [int(x) for x in a[0][0].split('_')[1:]]\n    pr, pc = [int(x) for x in p[0][0].split('_')[1:]]\n    dr = max(-2, min(2, pr - ar))\n    dc = max(-2, min(2, pc - ac))\n    return (dr, dc)",
+    "reason": "Kept unchanged from candidate A."
+   },
+   {
+    "name": "hold_sticks",
+    "code": "def hold_sticks(v):\n    '''1 if the agent holds any sticks object, else 0.'''\n    return 1 if v['holding(Sticks)'] else 0",
+    "reason": "Adds the sticks-held flag that separates the three pick(hammer_1) failure pairs, where holding sticks blocks pickup and changes the optimal drop or north action."
+   },
+   {
+    "name": "move_block",
+    "code": "def move_block(v):\n    '''Kind of each cardinal neighbour (n, s, e, w) that blocks a move: tree, rock or wall, else free.'''\n    kinds = {}\n    for dr, dc, k in v['grid(DR,DC,Kind)']:\n        if abs(dr) + abs(dc) == 1:\n            kinds[(dr, dc)] = k\n    out = []\n    for d in ((-1, 0), (1, 0), (0, 1), (0, -1)):\n        k = kinds.get(d)\n        out.append(k if k in ('wall', 'tree', 'rock') else 'free')\n    return tuple(out)",
+    "reason": "Tells apart a blocked move from a free one, fixing the west and south counterexamples where a tree or rock next to the agent decides the action."
+   }
+  ]
+ },
+ "base": "A",
+ "keep": [
+  "direction(axe_1,Dir)",
+  "neighbor(Dir,Sensed)"
+ ],
+ "new": [
+  {
+   "name": "p_offset",
+   "code": "def p_offset(v):\n    \"\"\"Row and column offset from the agent to P, each clamped to [-2, 2].\"\"\"\n    a = v[\"at(agent,Location)\"]\n    p = v[\"at(P,Location)\"]\n    if not a or not p:\n        return None\n    ar, ac = [int(x) for x in a[0][0].split('_')[1:]]\n    pr, pc = [int(x) for x in p[0][0].split('_')[1:]]\n    dr = max(-2, min(2, pr - ar))\n    dc = max(-2, min(2, pc - ac))\n    return (dr, dc)",
+   "reason": "Kept unchanged from candidate A."
+  },
+  {
+   "name": "hold_sticks",
+   "code": "def hold_sticks(v):\n    '''1 if the agent holds any sticks object, else 0.'''\n    return 1 if v['holding(Sticks)'] else 0",
+   "reason": "Adds the sticks-held flag that separates the three pick(hammer_1) failure pairs, where holding sticks blocks pickup and changes the optimal drop or north action."
+  },
+  {
+   "name": "move_block",
+   "code": "def move_block(v):\n    '''Kind of each cardinal neighbour (n, s, e, w) that blocks a move: tree, rock or wall, else free.'''\n    kinds = {}\n    for dr, dc, k in v['grid(DR,DC,Kind)']:\n        if abs(dr) + abs(dc) == 1:\n            kinds[(dr, dc)] = k\n    out = []\n    for d in ((-1, 0), (1, 0), (0, 1), (0, -1)):\n        k = kinds.get(d)\n        out.append(k if k in ('wall', 'tree', 'rock') else 'free')\n    return tuple(out)",
+   "reason": "Tells apart a blocked move from a free one, fixing the west and south counterexamples where a tree or rock next to the agent decides the action."
+  }
+ ]
+}
