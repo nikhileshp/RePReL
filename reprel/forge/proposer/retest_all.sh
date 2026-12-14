@@ -1,11 +1,12 @@
 #!/bin/bash
-# Re-test every saved Box World batch candidate under the stricter Test (Dec 14 14:20Z).
+# Re-test every saved batch candidate under the current Test (Dec 14 14:45Z: local observations
+# exempt, optimal action audited at O and O+1).
 cd "$(dirname "$0")/../../.."
 B=results/forge/proposer/batch
-for t in pick_key unlock; do
+for t in bw_pick_key bw_unlock taxi_pickup; do
   for r in 1 2 3; do
-    uv run python reprel/forge/proposer/batch.py retest --task bw_$t --dir $B/bw_$t/run$r --jobs 2 \
-      > logs/retest_bw_${t}_run$r.log 2>&1 &
+    uv run python reprel/forge/proposer/batch.py retest --task $t --dir $B/$t/run$r --jobs 1 \
+      > logs/retest_${t}_run$r.log 2>&1 &
   done
   wait
 done
