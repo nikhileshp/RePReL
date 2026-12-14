@@ -27,9 +27,47 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from propose import base_columns, spec_columns  # noqa: E402
+from propose import spec_columns  # noqa: E402
 
 R, B = "R", "beta"
+
+
+class _Coder:
+    def __init__(self, vals):  # noqa: ANN001
+        self._v = vals
+
+    def values(self):  # noqa: ANN202
+        return self._v
+
+
+def cached_table(problem, a, collect):  # noqa: ANN001, ANN201
+    """The operator's exploration table D_o. With FORGE_STEP2_CACHE=DIR set, the fields
+    step 2 reads are stored once per (domain, n, rows, seed, operator) and reused, so the
+    candidates of a batch share one collection (same data, same result, faster)."""
+    import os
+    import pickle
+    from types import SimpleNamespace
+
+    from reprel.largo.table import ACTION, REWARD, TERMINATED
+
+    d = os.environ.get("FORGE_STEP2_CACHE")
+    path = (Path(d) / f"{a.domain}_{a.n}_{a.rows}_{a.seed}_{a.operator}.pkl") if d else None
+    if path is not None and path.exists():
+        return pickle.loads(path.read_bytes())
+    t = collect(problem, a.rows, a.seed, cap=True)[a.operator]
+    if path is None:
+        return t
+
+    lite = SimpleNamespace(
+        in_scope=list(t.in_scope), states=list(t.states), next_states=list(t.next_states),
+        bindings=list(t.bindings), actions=list(t.actions), rewards=list(t.rewards),
+        outcomes=list(t.outcomes),
+        _coders={k: _Coder(list(t._coders[k].values())) for k in (ACTION, REWARD, TERMINATED)})
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_bytes(pickle.dumps(lite))
+    tmp.rename(path)
+    return lite
 
 
 def main(argv=None) -> int:  # noqa: ANN001
@@ -50,7 +88,7 @@ def main(argv=None) -> int:  # noqa: ANN001
     from reprel.scripts.largo_run import collect
 
     problem = make_instance(a.domain, a.n)
-    table = collect(problem, a.rows, a.seed, cap=True)[a.operator]
+    table = cached_table(problem, a, collect)
     rows = [i for i, ok in enumerate(table.in_scope) if ok]
     spec = json.loads(Path(a.spec).read_text())[a.operator]
     proposed = spec_columns(problem, a.operator, spec)
