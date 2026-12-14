@@ -1,0 +1,15 @@
+# Verification and refinement of Office World abstractions (plan step B2). Used by
+# reprel.scripts.verify / refine / ground_check. Tasks: deliver_both | visit_abcd
+# (--set domain.task=...). Subtask reward: env (default) or intrinsic with step cost -1
+# (--set executor.subtask_reward=intrinsic executor.step_cost=-1.0).
+name: office_verify
+condition: reprel_dbn
+domain: {name: office, task: deliver_both, max_steps: 300}
+# One DBN file per operator; `other_names: kept` leaves other items under their names.
+abstraction: {name: nodes, path: Generate/dbn/office, other_names: kept}
+agent: {alpha: 0.1, gamma: 0.99, terminal_reward: 100.0}
+# On for uniformity with Taxi. No Office precondition mentions another item, so it is
+# expected never to fire because of one.
+executor: {fail_on_precondition_break: true}
+verification: {pairs: 600, per_state: 4, explore_episodes: 100, max_violation_rate: 0.01, seed: 0}
+output_dir: results/office_refine

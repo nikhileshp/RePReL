@@ -73,6 +73,14 @@ def build_planner(cfg: RunConfig) -> Planner:
         from reprel.domains.taxi_planning import make_taxi_planner
 
         return make_taxi_planner(terminal_reward=cfg.agent.terminal_reward)
+    if cfg.domain.name == "office":
+        from reprel.domains.office_planning import make_office_planner
+
+        return make_office_planner(terminal_reward=cfg.agent.terminal_reward)
+    if cfg.domain.name == "boxworld":
+        from reprel.domains.boxworld_planning import make_boxworld_planner
+
+        return make_boxworld_planner(terminal_reward=cfg.agent.terminal_reward)
     # Fallback for every other domain: the Planner registry, keyed by domain name. A domain
     # (including the synthetic test domains) only has to call ``register_planner`` to be
     # usable by all scripts, without this function knowing about it.
@@ -136,10 +144,12 @@ def build_dbn_abstraction(cfg: RunConfig, domain: Domain, planner: Planner) -> N
 @traced
 def build_abstraction(cfg: RunConfig, domain: Domain, planner: Planner) -> Abstraction:
     """The abstraction of a RePReL condition: full state, D-FOCI, or kept nodes from DBNs."""
-    # ``reprel_none``: the key is the full ground state. Only the ``include_binding`` option
-    # applies to it; other abstraction parameters in the config are ignored.
+    # ``reprel_none``: the key is the full ground state. Only the ``include_binding`` and
+    # ``exclude`` options apply to it; other abstraction parameters in the config are ignored.
     if cfg.condition == "reprel_none":
-        none_params = {k: v for k, v in cfg.abstraction.params.items() if k == "include_binding"}
+        none_params = {
+            k: v for k, v in cfg.abstraction.params.items() if k in ("include_binding", "exclude")
+        }
         return make_abstraction("none", **none_params)
     # ``reprel_dbn``: the key is made of the nodes kept by one DBN file per operator.
     if cfg.condition == "reprel_dbn":
