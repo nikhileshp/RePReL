@@ -1,0 +1,379 @@
+% ======================================================================
+% Appendix: additional results (Dec 14). Panels and tables come in side-by-side pairs.
+% Panels: one PDF each, made by reprel/scripts/forge_appendix.py (FORGE branch) into
+% results/forge/paper/appendix/. Copy them to \appdir (or change \appdir).
+% Needs: graphicx, booktabs, multirow (already in the paper), optional placeins: \FloatBarrier before each \subsection keeps each
+% float under its heading but takes 9 pages instead of 4 (figure* floats go to the next page top). No subcaption/caption package
+% (AAAI style), so each pair has ONE caption and the panels are named Left / Right.
+% /np Prose is yours: each subsection has only a % /np note on what it shows.
+% /np Numbers in tables are computed from curves.json / audit files by the same script
+%     (results/forge/paper/appendix/rows_*.tex hold the generated rows if you want \input).
+% ======================================================================
+\providecommand{\appdir}{figures/appendix}
+\providecommand{\np}[1]{\textcolor{red}{#1}}
+
+\appendix
+\section{Additional Results}
+
+% ----------------------------------------------------------------------
+\subsection{State variables of each abstraction}
+% /np Nick's rule: every plot comes with the state variables of each abstraction. This table
+%     covers Figures A1-A5; candidate-specific variables are in the tables next to each plot.
+% /np Refine only, Box World unlock: CHECK which multi-grounding atom bound-first refinement keeps
+%     (results/forge/refine_boundfirst). The old (non-bound-first) run kept at(Key).
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllll}
+\toprule
+ & Taxi pickup$(P)$ & Taxi drop$(P)$ & Box World pick\_key$(K)$ & Box World unlock$(L)$ \\
+\midrule
+\method & at$(P)$, at(taxi), decoy\_here & at(taxi), dest$(P)$ & key\_offset$(K)$, neighbor(Dir,Sensed) & = Refine+Drop \\
+Refine+Drop & at$(P)$, at(taxi) & at(taxi), dest$(P)$ & at$(K)$, at(agent), neighbor(Dir,$K$), neighbor(Dir,Sensed) & at$(L)$, at(agent), neighbor(Dir,$L$), neighbor(Dir,Sensed) \\
+Refine only & + at$(Q)$, dest$(Q)$ of every $Q \neq P$ & at(taxi), dest$(P)$ & Refine+Drop + at(Lock) of every lock & Refine+Drop + \np{at(Key) of every key} \\
+Expert-written & at(taxi), at$(P)$, in$(P$,taxi$)$ & + in$(P$,taxi$)$, delivered$(P)$ & neighbor(Dir,C)$\times 8$, agent-at, direction$(K$,Dir$)$ & neighbor(Dir,C)$\times 8$, agent-at, direction$(L$,Dir$)$ \\
+Grounded & per $p_i$: at$(p_i)$, at(taxi) & per $p_i$: at(taxi), dest$(p_i)$ & per $k_i$: at(agent), at$(k_i)$ & per $l_i$: at(agent), at$(l_i)$ \\
+No abstraction & \multicolumn{4}{l}{full ground state} \\
+\bottomrule
+\end{tabular}}
+\caption{State variables of each abstraction, per operator. decoy\_here: an undelivered passenger other than $P$ is on the taxi's cell. key\_offset: exact (row, column) offset from the agent to $K$.}
+\label{tab:app-vars}
+\end{table*}
+
+% ----------------------------------------------------------------------
+\subsection{Safety at $O$ and $O+1$ objects}
+% /np Full version of Table 1: adds the number of abstract states (Q2) and the O+1 audit.
+%     Cells: abstract states / % states that lose the optimal action / epsilon (scaled to [0,1]).
+% /np Sources: results/forge/paper/RESULTS.md audit sections + paper/v3/table-q1-safety.tex.
+%     Grounded and Refine only were not audited at 3 boxes (pick_key Refine only 2706 is from the
+%     Refine+Drop audit run). Taxi Refine+Drop at 4 passengers: states not in the saved audit.
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\begin{tabular}{lcc}
+\toprule
+pick\_key$(K)$ & $O=2$ & $O=3$ \\
+\midrule
+Expert-written & 478 / 2.7 / .13 & 772 / 2.1 / .13 \\
+Grounded       & 1829 / 5.7 / .09 & -- \\
+Refine only    & 3043 / 0 / 0 & 2706 / 0 / 0 \\
+Refine+Drop    & 1867 / 0 / .04 & 2060 / 0 / .04 \\
+\method        & \textbf{1124} / 0 / .04 & \textbf{1353} / 0 / .07 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\begin{tabular}{lcc}
+\toprule
+unlock$(L)$ & $O=2$ & $O=3$ \\
+\midrule
+Expert-written & 236 / 27.4 / .13 & 469 / 11.7 / .13 \\
+Grounded       & 1208 / 3.8 / .09 & -- \\
+Refine only    & 1916 / 0 / 0 & 2096 / 0 / 0 \\
+Refine+Drop    & 1084 / 0 / .07 & 1394 / 0 / .07 \\
+\method        & 1084 / 0 / .07 & 1394 / 0 / .07 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+
+\vspace{6pt}
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\begin{tabular}{lcc}
+\toprule
+Taxi pickup$(P)$ & $O=3$ & $O=4$ \\
+\midrule
+Expert-written & 220 / 0 / .93 & 220 / 0 / .93 \\
+Grounded       & 330 / 0 / .93 & -- \\
+Refine only    & 1320 / 0 / 0 & -- \\
+Refine+Drop    & 220 / 0 / .93 & \np{220} / 0 / .93 \\
+\method        & 231 / 0 / \textbf{0} & 228 / 0 / \textbf{0} \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\begin{tabular}{lcc}
+\toprule
+Taxi drop$(P)$ & $O=3$ & \\
+\midrule
+Expert-written & 220 / 0 / 0 & \\
+Grounded       & 495 / 0 / 0 & \\
+Refine only    & 220 / 0 / 0 & \\
+Refine+Drop    & 220 / 0 / 0 & \\
+\method        & 220 / 0 / 0 & \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\caption{Exact audit at $O$ and $O+1$ objects: abstract states / \% of states that lose the optimal action / $\epsilon$ (rewards scaled to $[0,1]$).}
+\label{tab:app-safety}
+\end{table*}
+
+% ----------------------------------------------------------------------
+\subsection{Box World: \method{} under earlier selection rules}
+% /np What it shows: the two earlier picks (Test before the O+1 audit and the next-value check on
+%     invented variables) learn as well or better, but card_free loses 0.3% of optimal actions at
+%     O=3 and unlock 635 needs at(Q) to close (key_in_box'). The difference is mostly unlock.
+% /np Curves are a running mean over 5 evaluations; y-axis starts at 0.4.
+\begin{figure*}[t]
+\centering
+\begin{minipage}[c]{0.43\textwidth}
+\includegraphics[width=\linewidth]{\appdir/bw_variants.pdf}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.55\textwidth}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llccc}
+\toprule
+Variant & pick\_key / unlock state & mean dev. & Final & Steps to .9 \\
+\midrule
+\method & key\_offset, sensors (1124) / & .007 / .009 & 0.83 $\pm$ .02 & 220k \\
+        & \quad Refine+Drop (1084) & & & \\
+Earlier Test & Refine+Drop (1867) / & .005 / .010 & 0.87 $\pm$ .03 & 400k \\
+        & \quad lock\_offset, key\_in\_box, nb$(L)$, sensors (635) & & & \\
+card\_free & at$(K)$, at(agent), nb$(K)$, card\_free (1615) / & .012 / .010 & 0.91 $\pm$ .03 & 260k \\
+        & \quad same as Earlier Test (635) & & & \\
+Grounded & see Table~\ref{tab:app-vars} & -- & 0.88 $\pm$ .02 & 220k \\
+Expert-written & see Table~\ref{tab:app-vars} & -- & 0.69 $\pm$ .04 & 1.80M \\
+\bottomrule
+\end{tabular}}
+\end{minipage}
+\caption{Box World, 2 boxes, tabular, 3M steps, 5 seeds. Left: success rate. Right: state per operator (abstract states), mean $Q^*$ deviation, final success, median steps to 0.9. nb = neighbor(Dir,$\cdot$); sensors = neighbor(Dir,Sensed).}
+\label{fig:app-bw-variants}
+\end{figure*}
+
+% ----------------------------------------------------------------------
+\subsection{Taxi: proposer candidates}
+% /np The 3 batch runs pick different passing candidates (231, 228, 223); all learn alike.
+%     214 (sign of the offset + blocked) keeps the optimal action but fails the deviation
+%     threshold (0.13), and learns slower (180k vs 100-120k to 0.9).
+% /np FORGE = 231 (decoy_here, run 1). Under "fewest states" 223 would win; it was kept at 231
+%     (Experiments thread, Dec 14). CHECK before submitting which one the main text reports.
+\begin{figure*}[t]
+\centering
+\begin{minipage}[c]{0.43\textwidth}
+\includegraphics[width=\linewidth]{\appdir/taxi_candidates.pdf}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.55\textwidth}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llcccc}
+\toprule
+States & pickup$(P)$ state & $\epsilon$ & mean dev. & Steps to .9 & 4 pass. \\
+\midrule
+231 (\method) & at$(P)$, at(taxi), decoy\_here & 0 & 0 & 120k & 1.00 \\
+228 & nav: `arrived', else (at(taxi), at$(P)$, blocked) & .009 & .002 & 100k & 1.00 \\
+223 & at(taxi), quad\_blk: blocked, else quadrant of $P$ & .060 & .011 & 120k & 1.00 \\
+214 & at(taxi), sign of offset to $P$, blocked & .098 & .134 & 180k & 1.00 \\
+220 & Expert-written & .93 & -- & 120k & 1.00 \\
+\bottomrule
+\end{tabular}}
+\end{minipage}
+\caption{Taxi pickup candidates, 3 passengers, tabular, 500k steps, 5 seeds. Left: success rate. Right: state, $\epsilon$ (scaled), mean $Q^*$ deviation, median steps to 0.9, zero-shot success with 4 passengers. blocked = decoy\_here.}
+\label{fig:app-taxi-cands}
+\end{figure*}
+
+% ----------------------------------------------------------------------
+\subsection{Abstraction size against value error}
+% /np Why the selection rule uses mean Q* deviation and not max epsilon (Nick, Dec 14 13:55Z):
+%     early learning tracks mean deviation; max epsilon does not separate the candidates.
+% /np Pass/fail = the current (stricter) Test. 1124 and 1867 use the first 1M steps of seeds 0-1
+%     of their 3M runs; the others are the 1M trade-off runs (tab11).
+\begin{figure*}[t]
+\centering
+\begin{minipage}[c]{0.49\textwidth}
+\includegraphics[width=\linewidth]{\appdir/tradeoff_pick_key.pdf}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.49\textwidth}
+\includegraphics[width=\linewidth]{\appdir/tradeoff_unlock.pdf}
+\end{minipage}
+
+\vspace{4pt}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{rlccc}
+\toprule
+States & pick\_key$(K)$ state & $\epsilon$ & dev. & Succ. \\
+\midrule
+513 & offset to $K$ clipped to $\pm2$, sensors & .108 & .137 & .66 \\
+805 & offset clipped to $\pm3$, nb$(K)$, sensors & .073 & .063 & .74 \\
+1124 & exact offset to $K$, sensors & .037 & .007 & .75 \\
+1444 & at$(K)$, nb$(K)$, sensors, agent's $3{\times}3$ block & .073 & .055 & .77 \\
+1464 & at$(K)$, sensors, $|$offset$|$ capped at 2 & .074 & .068 & .71 \\
+1615 & at$(K)$, at(agent), nb$(K)$, card\_free & .071 & .012 & .80 \\
+1867 & Refine+Drop & .037 & .005 & .74 \\
+\bottomrule
+\end{tabular}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{rlccc}
+\toprule
+States & unlock$(L)$ state & $\epsilon$ & dev. & Succ. \\
+\midrule
+314 & offset to $L$ clipped to $\pm2$, nb$(L)$, sensors & .128 & .134 & .62 \\
+440 & offset clipped to $\pm3$, sensors & .109 & .066 & .67 \\
+635 & offset clipped to $\pm5$, key\_in\_box, nb$(L)$, sensors & .073 & .010 & .74 \\
+1084 & Refine+Drop & .073 & .009 & .71 \\
+\bottomrule
+\end{tabular}}
+\end{minipage}
+\caption{Box World proposer candidates, 2 boxes. Top: mean $Q^*$ deviation against abstract states, colour = mean success over the first 1M tabular steps (2 seeds). Bottom: state, $\epsilon$ (scaled), mean deviation, success. card\_free: which cardinal neighbours are free. key\_in\_box: a key lies in the rectangle between agent and lock.}
+\label{fig:app-tradeoff}
+\end{figure*}
+
+% ----------------------------------------------------------------------
+\subsection{Deep RL}
+% /np ENCODING CAVEAT: the Box World "Offsets" line uses --dqn-relative (2 seeds); every other
+%     Box World line is dqn4 (--dqn-coords --dqn-vocab). Say this, or rerun. Its unlock is
+%     lock_offset (605), an earlier FORGE pick, not the current Refine+Drop unlock.
+% /np Taxi: dqn5 (static wall atoms removed for every abstraction). "Exists-bit" = an
+%     undelivered passenger on the taxi's cell (231 states, same count as decoy_here; not the
+%     same code as FORGE's variable). FORGE's exact Taxi state was not run with DQN.
+% /np Message: with DQN, No abstraction learns Box World at 2 boxes (0.97) but drops to 0.10
+%     with 3 boxes; Grounded drops to 0.00-0.01 in both domains.
+\begin{figure*}[t]
+\centering
+\begin{minipage}[c]{0.49\textwidth}
+\includegraphics[width=\linewidth]{\appdir/dqn_bw.pdf}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.49\textwidth}
+\includegraphics[width=\linewidth]{\appdir/dqn_taxi.pdf}
+\end{minipage}
+
+\vspace{4pt}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\begin{tabular}{lccc}
+\toprule
+Box World & Final (2 boxes) & Steps to .9 & 3 boxes \\
+\midrule
+Offsets (1124 + 605) & 0.99 $\pm$ .01 & 80k & 0.98 \\
+Refine+Drop (1867 + 1084) & 0.99 $\pm$ .01 & 80k & 0.98 \\
+Expert-written & 0.81 $\pm$ .05 & 60k & 0.64 \\
+Grounded & 0.50 $\pm$ .04 & 90k (2/5) & 0.00 \\
+No abstraction & 0.97 $\pm$ .02 & 180k & 0.10 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\begin{tabular}{lccc}
+\toprule
+Taxi & Final (3 pass.) & Steps to .9 & 4 pass. \\
+\midrule
+Exists-bit (231) & 1.00 $\pm$ .00 & 100k & 1.00 \\
+Refine+Drop (220) & 0.98 $\pm$ .04 & 100k & 0.95 \\
+Expert-written & 1.00 $\pm$ .01 & 100k & 0.98 \\
+Grounded & 0.98 $\pm$ .05 & 120k & 0.01 \\
+No abstraction & 0.00 $\pm$ .00 & -- & 0.00 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\caption{DQN, 500k steps, mean $\pm$ SD (Offsets: 2 seeds, others 5). Top: success rate. Bottom: final success, median steps to 0.9, zero-shot success with one more object.}
+\label{fig:app-dqn}
+\end{figure*}
+
+% ----------------------------------------------------------------------
+\subsection{Training with more objects}
+% /np Left: DQN, train 2 boxes then continue on 3 (warm) vs train on 3 from scratch, 300k on 3.
+% /np Right: tabular, 3M on 2 boxes then 3M on 3 vs 3M on 3 from scratch (tab15/tab16, 2 seeds,
+%     running on the Experiments thread). Rerun forge_appendix.py when they land; the panel and
+%     rows_transfer_tab.tex fill in by themselves.
+\begin{figure*}[t]
+\centering
+\begin{minipage}[c]{0.49\textwidth}
+\includegraphics[width=\linewidth]{\appdir/transfer_dqn.pdf}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.49\textwidth}
+\includegraphics[width=\linewidth]{\appdir/transfer_tab.pdf}
+\end{minipage}
+
+\vspace{4pt}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+DQN & Seeds & Warm, first eval & Warm final & Scratch final \\
+\midrule
+Offsets & 2/2 & 0.97 & 0.99 $\pm$ .01 & 1.00 $\pm$ .00 \\
+Refine+Drop & 5/5 & 1.00 & 0.98 $\pm$ .01 & 0.98 $\pm$ .02 \\
+Expert-written & 5/5 & 0.63 & 0.61 $\pm$ .06 & 0.55 $\pm$ .07 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+Tabular & Seeds & Warm, first eval & Warm final & Scratch final \\
+\midrule
+\method & \np{2/2} & \np{--} & \np{--} & \np{--} \\
+Earlier Test & \np{2/2} & \np{--} & \np{--} & \np{--} \\
+card\_free & \np{2/2} & \np{--} & \np{--} & \np{--} \\
+Expert-written & \np{2/2} & \np{--} & \np{--} & \np{--} \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\caption{Box World, 3 boxes, warm start from 2 boxes (solid) vs from scratch (dashed). Left: DQN, 300k steps on 3 boxes. Right: tabular, 3M steps on 3 boxes. Seeds = warm/scratch.}
+\label{fig:app-transfer}
+\end{figure*}
+
+% ----------------------------------------------------------------------
+\subsection{Craft World}
+% /np Audit is on SAMPLED states (exact reachable audit does not scale): 1822 pick, 3000 go_to,
+%     so epsilon is a lower bound. epsilon here is RAW (not scaled): scale it like Table 1
+%     once the operator reward range is fixed. Grounded refinement: pending.
+% /np FORGE = Refine only (fallback): no candidate passed in run 1 (atoms, 5 rounds x 4) or run 2
+%     (egocentric grid, 3 rounds). Repair rounds (CraftWorld thread) were still running at 16:35Z;
+%     update the right table if one passes.
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\begin{tabular}{lcc}
+\toprule
+ & pick$(P)$ & go\_to$(P)$ \\
+\midrule
+Expert-written & 1454 / 0 / 0.21 & 2973 / 0 / 21.6 \\
+Refine only (= \method) & 1809 / 0 / 0 & 2986 / 0 / 0 \\
+Refine+Drop & 1603 / 0.4 / 0.82 & 2972 / 0.1 / 0.61 \\
+Grounded & \np{--} & \np{--} \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\begin{tabular}{llcc}
+\toprule
+Proposer input & Rounds $\times$ cand. & Best pick & Best go\_to \\
+\midrule
+Atoms only & 5 $\times$ 4 & 1.1\% lost & 0.8\% lost \\
++ egocentric grid & 3 $\times$ 4 & \np{--} & \np{--} \\
+Repair rounds & \np{--} & \np{--} & \np{--} \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\caption{Craft World (13--19 objects), audit on sampled states. Left: abstract states / \% of states that lose the optimal action / $\epsilon$. Right: best proposer candidate per operator; none passes the Test.}
+\label{tab:app-craft}
+\end{table*}
