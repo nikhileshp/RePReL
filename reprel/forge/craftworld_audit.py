@@ -70,6 +70,9 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901, PLR0915
     p.add_argument("--examples", type=int, default=3)
     p.add_argument("--cache", default="", help="pickle of the sampled states and their Q*: "
                    "read if it exists, else written")
+    p.add_argument("--feedback", default="", help="NAME of a --spec abstraction: also write "
+                   "its proposer feedback (audit_feedback.py format) to --feedback-out")
+    p.add_argument("--feedback-out", default="")
     p.add_argument("--out", required=True)
     a = p.parse_args(argv)
 
@@ -246,6 +249,8 @@ def report_all(a, problem, spec, actions, gamma, states, Q, V, sample, unresolve
                     qd += len(m)
                     eps = max(eps, gap)
         n = max(len(states), 1)
+        if name == a.feedback:
+            write_feedback(a, spec, actions, phi, groups, states, Q, V, tol)
         report["abstractions"][name] = {"abstract": len(groups), "bad": bad,
                                         "bad_share": bad / n, "max_loss": max_loss,
                                         "q_differ_share": qd / n, "epsilon": eps,
@@ -259,6 +264,63 @@ def report_all(a, problem, spec, actions, gamma, states, Q, V, sample, unresolve
     (out / f"{tag}.json").write_text(json.dumps(report, indent=1, default=str))
     (out / f"{tag}.md").write_text("\n".join(lines) + "\n")
     return 0
+
+
+def write_feedback(a, spec, actions, phi, groups, states, Q, V, tol):  # noqa: ANN001, ANN201, N803
+    """Proposer feedback in audit_feedback.py's format: merged states that lose the optimal
+    action, with the proposed variables' values and the optimal actions in each."""
+    cols = phi.columns[a.operator]
+    errors: dict = defaultdict(int)
+
+    def values(s, b):  # noqa: ANN001, ANN202
+        out = {}
+        for c in cols:
+            try:
+                out[c.name] = c.fn(s, b)
+            except Exception as e:  # noqa: BLE001
+                errors[f"{c.name}: {type(e).__name__}: {e}"] += 1
+                out[c.name] = "<error>"
+        return out
+
+    def describe(i):  # noqa: ANN001, ANN202
+        s, b = states[i]
+        best = [actions[k] for k in np.flatnonzero(Q[i] >= V[i] - 1e-6)]
+        return {"binding": dict(b),
+                "objects": sorted(f"{x.args[0]} at {x.args[1]}" for x in s.atoms_with("at")),
+                "facts": sorted(str(x) for x in s.atoms
+                                if x.pred in ("holding", "chopped", "built", "baked")),
+                "optimal actions": best}
+
+    for s, b in states:
+        values(s, b)
+    bad = bad_states = 0
+    examples = []
+    for _key, members in sorted(groups.items(), key=lambda kv: -len(kv[1])):
+        m = np.array(members)
+        loss = (V[m][:, None] - Q[m]).max(0)
+        k = int(loss.argmin())
+        if loss[k] <= tol:
+            continue
+        bad += 1
+        bad_states += len(m)
+        if len(examples) < 5:
+            worst = int(m[int(np.argmax(V[m] - Q[m, k]))])
+            other = int(m[int(np.argmin(V[m] - Q[m, k]))])
+            s, b = states[worst]
+            examples.append({
+                "task": f"{a.operator}({', '.join(b[r] for r, _ in spec.params)})",
+                "your variables (same in both states)": values(s, b),
+                "state A": describe(other), "state B": describe(worst),
+                "action your state chooses": actions[k],
+                "value lost in state B": round(float(V[worst] - Q[worst, k]), 3)})
+    eps = max((float(np.ptp(Q[np.array(m)], axis=0).max()) for m in groups.values()
+               if len(m) > 1), default=0.0)
+    out = {"operator": a.operator, "audited ground states": len(states),
+           "abstract states": len(groups), "max Q* gap": round(eps, 4),
+           "abstract states losing the optimal action": bad, "ground states in them": bad_states,
+           "share": round(bad_states / max(len(states), 1), 4),
+           "code errors": dict(errors), "examples": examples}
+    Path(a.feedback_out).write_text(json.dumps(out, indent=1, default=str))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,31 @@
+{
+ "pick": {
+  "keep": [
+   "agent-at(Sensed)",
+   "direction(P,Dir)"
+  ],
+  "new": [
+   {
+    "name": "p_step_free",
+    "code": "def p_step_free(v):\n    \"\"\"'here' if P is on the agent's cell, else whether the cardinal step toward P (vertical first) is an empty cell.\"\"\"\n    d = v[\"direction(P,Dir)\"]\n    if not d:\n        return 'here'\n    d = d[0][0]\n    vert = 'n' if d.startswith('n') else ('s' if d.startswith('s') else None)\n    horiz = d[-1] if d[-1] in 'ew' else None\n    step = vert if vert else horiz\n    nb = dict(v[\"neighbor(Dir,Sensed)\"])\n    return 'free' if nb.get(step) == 'cell' else 'blocked'\n"
+   },
+   {
+    "name": "p_near",
+    "code": "def p_near(v):\n    \"\"\"Manhattan distance from the agent to P, capped at 3.\"\"\"\n    a = v[\"at(agent,Location)\"]\n    p = v[\"at(P,Location)\"]\n    if not a or not p:\n        return None\n    ar, ac = [int(x) for x in a[0][0].split('_')[1:]]\n    pr, pc = [int(x) for x in p[0][0].split('_')[1:]]\n    return min(abs(pr - ar) + abs(pc - ac), 3)\n"
+   }
+  ],
+  "inputs": [
+   "agent-at(Sensed)",
+   "at(P,Location)",
+   "at(agent,Location)",
+   "at(axe_1,Location)",
+   "direction(P,Dir)",
+   "direction(axe_1,Dir)",
+   "neighbor(Dir,Sensed)",
+   "at(Bread,Location)",
+   "at(Sticks,Location)",
+   "direction(Sticks,Dir)",
+   "holding(Sticks)"
+  ]
+ }
+}
