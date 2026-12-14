@@ -2,9 +2,11 @@
 (check, exact audit, step-2 refinement on the same data) and feeds back a ranked list of
 every candidate so far, with the number of abstract states to beat.
 
-Selection rule (Nick, Dec 14: epsilon first): Test = no counterexample left (new variables' own
-next values and the sensors exempt) and no lost optimal action; then smaller max Q* gap
-(epsilon, rounded to 3 decimals); then fewer abstract states. The baseline to beat is Refine+Drop when it passes the Test.
+Selection rule (Nick, Dec 14, 13:55Z: deviation threshold): Test = no counterexample left (new
+variables' own next values and the sensors exempt) and no lost optimal action; then mean Q*
+deviation <= DEV_MAX (average over reachable states of max_a |Q*(s,a) - mean Q* of its
+abstract state|); then fewer abstract states; then smaller max Q* gap (epsilon, reported as
+the worst-case guarantee). The baseline to beat is Refine+Drop when it passes the Test.
 
   python reprel/forge/proposer/batch.py prompt --task bw_pick_key --dir RUN --round 1
   (proposer writes RUN/r1/answer.json = {"candidates": [{"keep": [...], "new": [...]}, ...]})
@@ -28,11 +30,11 @@ TASKS = {
     "bw_pick_key": dict(
         domain="boxworld", op="pick_key", n=2, state=RES / "boxworld_bfB/state.json",
         prompt=RES / "boxworld_bfB/r1/prompt_pick_key.txt", exempt=["neighbor(Dir,Sensed)"],
-        baseline=("Refine+Drop", 1867, 0.404), grouped=False),
+        baseline=("Refine+Drop", 1867, 0.404, 0.0054), grouped=False),
     "bw_unlock": dict(
         domain="boxworld", op="unlock", n=2, state=RES / "boxworld_bfB/state.json",
         prompt=RES / "boxworld_bfB/r1/prompt_unlock.txt", exempt=["neighbor(Dir,Sensed)"],
-        baseline=("Refine+Drop", 1084, 0.799), grouped=False),
+        baseline=("Refine+Drop", 1084, 0.799, 0.0091), grouped=False),
     # Taxi: Refine+Drop (at(P), at(taxi)) leaves counterexamples, so it fails the Test.
     "taxi_pickup": dict(
         domain="taxi", op="pickup", n=3, state=RES / "taxi_haiku_r4/inputs.json",
@@ -58,6 +60,10 @@ TASKS = {
         qstar="results/forge/craftworld/audit/qstar_go_to.pkl"),
 }
 BATCH = 4
+# Both domains' step reward is -0.1, so 0.02 is a fifth of one step's cost. In the Box World
+# trade-off runs every candidate at or below it learned well (0.71-0.80) and every one above it
+# (deviation >= 0.055) learned worse, so the threshold sits in that gap.
+DEV_MAX = 0.02
 
 
 def py(cfg: dict, script: str, args: list[str]) -> list[str]:
@@ -119,6 +125,7 @@ def evaluate(cfg: dict, d: Path, cand: dict) -> dict:
         res["passes"] = False
         return res
     res.update(states=au["abstract states"], lost=au["share"], eps=au.get("max Q* gap"),
+               dev=au.get("mean Q* deviation"),
                held_back=st.get("held back added", []),
                errors=res.get("errors", []) + list(au.get("code errors", {})) +
                list(st.get("code errors", {})))
@@ -140,11 +147,11 @@ def rank_key(r: dict) -> tuple:
 
 
 def best(cfg: dict, hist: list[dict]):  # noqa: ANN201
-    passing = sorted((r for r in hist if r.get("passes")),
-                     key=lambda r: (round(r["eps"], 3), r["states"]))
+    passing = sorted((r for r in hist if r.get("passes") and r.get("dev") is not None
+                      and r["dev"] <= DEV_MAX), key=lambda r: (r["states"], r["eps"]))
     b = cfg["baseline"]
-    if passing and (b is None or (round(passing[0]["eps"], 3), passing[0]["states"]) <
-                    (round(b[2], 3), b[1])):
+    if passing and (b is None or b[3] > DEV_MAX or
+                    (passing[0]["states"], passing[0]["eps"]) < (b[1], b[2])):
         return passing[0]
     return None
 
@@ -161,16 +168,16 @@ def cmd_prompt(a) -> int:  # noqa: ANN001
              "the reward, termination and their own next values on logged data (no "
              "counterexample; your new variables' own next values are exempt), and (b) no "
              "abstract state loses the optimal action (checked exactly by value iteration).",
-             "Among passing proposals the one with the SMALLEST largest Q* gap between merged "
-             "states wins; ties go to the one with fewer abstract states."]
+             f"Among passing proposals whose average Q* deviation within abstract states is at "
+             f"most {DEV_MAX}, the one with the FEWEST abstract states wins."]
     if top is not None:
-        lines.append(f"Best passing so far: Q* gap {top['eps']} with {top['states']} abstract "
-                     "states. Find a passing proposal with a smaller Q* gap, or the same gap "
-                     "and fewer abstract states.")
+        lines.append(f"Best passing so far: {top['states']} abstract states (average Q* "
+                     f"deviation {top['dev']}). Find a passing proposal with fewer abstract states "
+                     f"and average deviation at most {DEV_MAX}.")
     elif b is not None:
-        lines.append(f"The current state already passes with Q* gap {b[2]} and {b[1]} abstract "
-                     "states. Only a passing proposal with a smaller Q* gap, or the same gap and "
-                     "fewer abstract states, is useful.")
+        lines.append(f"The current state already passes with {b[1]} abstract states (average Q* "
+                     f"deviation {b[3]}). Only a passing proposal with fewer abstract states and "
+                     f"average deviation at most {DEV_MAX} is useful.")
     else:
         lines.append("No proposal has passed yet; the current state leaves counterexamples.")
     if hist:
@@ -236,6 +243,23 @@ def cmd_eval(a) -> int:  # noqa: ANN001
     return 0
 
 
+def cmd_rescore(a) -> int:  # noqa: ANN001
+    """Re-audit passing candidates (adds mean Q* deviation to results.json), then select."""
+    cfg, run = TASKS[a.task], Path(a.dir)
+    for f in sorted(run.glob("r*/results.json")):
+        res = json.loads(f.read_text())
+        for r in res:
+            if r.get("passes") and r.get("dev") is None:
+                d = f.parent / f"c{r['idx']}"
+                subprocess.run(py(cfg, "audit_feedback.py", [
+                    "--domain", cfg["domain"], "--operator", cfg["op"], "--spec",
+                    str(d / "spec.json"), "--passengers", str(cfg["n"]), "--out",
+                    str(d / "audit.json")]), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                r["dev"] = json.loads((d / "audit.json").read_text()).get("mean Q* deviation")
+        f.write_text(json.dumps(res, indent=1))
+    return cmd_select(a)
+
+
 def cmd_select(a) -> int:  # noqa: ANN001
     cfg, run = TASKS[a.task], Path(a.dir)
     hist = history(run)
@@ -251,13 +275,14 @@ def cmd_select(a) -> int:  # noqa: ANN001
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser()
-    p.add_argument("cmd", choices=["prompt", "eval", "select"])
+    p.add_argument("cmd", choices=["prompt", "eval", "select", "rescore"])
     p.add_argument("--task", required=True, choices=list(TASKS))
     p.add_argument("--dir", required=True)
     p.add_argument("--round", type=int, default=1)
     p.add_argument("--jobs", type=int, default=2)
     a = p.parse_args(argv)
-    return {"prompt": cmd_prompt, "eval": cmd_eval, "select": cmd_select}[a.cmd](a)
+    return {"prompt": cmd_prompt, "eval": cmd_eval, "select": cmd_select,
+            "rescore": cmd_rescore}[a.cmd](a)
 
 
 if __name__ == "__main__":

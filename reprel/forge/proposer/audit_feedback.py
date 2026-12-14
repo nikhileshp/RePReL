@@ -126,11 +126,13 @@ def main(argv=None) -> int:  # noqa: ANN001
 
     tol = 1e-6
     bad, bad_states, examples = 0, 0, []
+    dev = 0.0  # sum over states of max_a |Q*(s,a) - mean Q*(., a) of its abstract state|
     eps = 0.0  # largest Q* gap between merged states (Abel, Hershkowitz & Littman 2016)
     for key, members in sorted(groups.items(), key=lambda kv: -len(kv[1])):
         m = np.array(members)
         if len(m) > 1:
             eps = max(eps, float(np.ptp(Q[m], axis=0).max()))
+            dev += float(np.abs(Q[m] - Q[m].mean(0)).max(1).sum())
         losses = (V[m][:, None] - Q[m]).max(0)
         k = int(losses.argmin())
         if losses[k] <= tol:
@@ -151,6 +153,7 @@ def main(argv=None) -> int:  # noqa: ANN001
            "ground states in them": bad_states,
            "share": round(bad_states / max(len(exp), 1), 4),
            "max Q* gap": round(eps, 3),
+           "mean Q* deviation": round(dev / max(len(exp), 1), 4),
            "code errors": dict(errors), "examples": examples}
     Path(a.out).write_text(json.dumps(out, indent=1, default=str))
     print(json.dumps({k: v for k, v in out.items() if k != "examples"}, indent=1))
