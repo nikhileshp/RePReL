@@ -106,7 +106,60 @@ def base_columns(problem, op: str) -> dict:
     cols = (scope_columns(nodes[op]) + join_columns(nodes[op])
             + any_columns(nodes[op], objects, {"dir": 4, "sensed": 8})
             + conditioned_join_columns(nodes[op]) + extra)
+    if getattr(problem, "name", "") == "craftworld":
+        cols.append(craftworld_grid_column(problem.domain.size))
     return {c.name: c for c in cols}
+
+
+GRID = "grid(DR,DC,Kind)"
+
+
+def craftworld_grid_column(size: int):  # noqa: ANN201
+    """CraftWorld's agent-centred grid, as the DQN encoder sees it (results/largo/ego_2m):
+    every cell within 7 rows and columns of the agent (all of the 8 x 8 board from any
+    cell), as (row offset, column offset, kind) for each non-empty cell. Kind = 'wall' off
+    the board, 'P' for the operator's own object, else the object's type ('rock', 'tree',
+    'chopped_tree', 'sticks', 'built_sticks', 'wheat', 'baked_wheat', 'bread', 'axe',
+    'hammer'). No object names. The held object is carried by the agent and not listed. Its
+    size depends on the board, not on the number of objects."""
+    from reprel.core.atoms import Atom
+    from reprel.largo.table import Column
+
+    def value(state, binding):  # noqa: ANN001, ANN202
+        held = next((a.args[0] for a in state.atoms_with("holding")), None)
+        cells = {}
+        agent = None
+        for a in state.atoms_with("at"):
+            obj, loc = a.args
+            if obj == "agent":
+                agent = loc
+            elif obj != held:
+                cells.setdefault(loc, []).append(obj)
+        _, ar, ac = agent.split("_")
+        ar, ac = int(ar), int(ac)
+        targets = set(binding.values())
+        out = []
+        for dr in range(-7, 8):
+            for dc in range(-7, 8):
+                r, c = ar + dr, ac + dc
+                if not (0 <= r < size and 0 <= c < size):
+                    if abs(dr) <= 1 and abs(dc) <= 1:
+                        out.append((dr, dc, "wall"))
+                    continue
+                for obj in cells.get(f"l_{r}_{c}", ()):
+                    k = obj.split("_")[0]
+                    if obj in targets:
+                        k = "P"
+                    elif k == "tree" and state.holds(Atom("chopped", (obj,))):
+                        k = "chopped_tree"
+                    elif k == "sticks" and state.holds(Atom("built", (obj,))):
+                        k = "built_sticks"
+                    elif k == "wheat" and state.holds(Atom("baked", (obj,))):
+                        k = "baked_wheat"
+                    out.append((dr, dc, k))
+        return tuple(sorted(out))
+
+    return Column(GRID, value)
 
 
 def compile_new(entry: Mapping) -> callable:
