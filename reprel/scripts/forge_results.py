@@ -109,6 +109,7 @@ def md_table(head: list[str], rows: list[list[str]]) -> str:
 
 # --------------------------------------------------------------------------- plotting
 def curve_panel(ax, lines: list[Line], title: str, key: str = "points") -> None:
+    seeds: set[int] = set()
     for ln in lines:
         series = [getattr(r, "points" if key == "points" else "target") for r in ln.runs]
         series = [s for s in series if s]
@@ -118,9 +119,12 @@ def curve_panel(ax, lines: list[Line], title: str, key: str = "points") -> None:
         x = np.array([st.median(s[i]["step"] for s in series) for i in range(n)])
         y = np.array([[s[i]["success"] for i in range(n)] for s in series])
         m, sd = y.mean(0), (y.std(0, ddof=1) if len(series) > 1 else np.zeros(n))
-        ax.plot(x, m, ln.style, color=ln.color, lw=1.6, label=f"{ln.label} (n={len(series)})")
+        ax.plot(x, m, ln.style, color=ln.color, lw=1.6, label=f"{ln.label} ({len(series)} seeds)")
+        seeds.add(len(series))
         ax.fill_between(x, np.clip(m - sd, 0, 1), np.clip(m + sd, 0, 1), color=ln.color, alpha=0.15, lw=0)
-    ax.set_title(title, fontsize=10)
+    sub = (f"mean \u00b1 SD over {seeds.pop()} seeds" if len(seeds) == 1
+           else "mean \u00b1 SD; seeds per line in legend")
+    ax.set_title(f"{title}\n{sub}", fontsize=10)
     ax.set_ylim(-0.02, 1.02)
     ax.set_xlabel("environment steps")
     ax.grid(alpha=0.3)
@@ -162,11 +166,11 @@ def audit_table(path: Path) -> tuple[str, dict[str, list[str]]]:
 # Audit rows -> FORGE names (pick_key: Discard of at(Lock) == TRIM fixed-size state;
 # "offset + sensors" == FORGE's invented-predicate state, same partition as Haiku's round-3 spec).
 AUDIT_NAMES = {
-    "D-FOCI (expert)": "D-FOCI (expert)",
+    "D-FOCI (expert)": "Expert-written",
     "offset + sensors": "FORGE: invented predicates (offset + sensors)",
     "TRIM fixed-size": "Grammar replace / TRIM fixed-size",
-    "TRIM model-irrelevant": "Keep (model-irrelevant)",
-    "TRIM from D-FOCI": "Keep, refined from D-FOCI",
+    "TRIM model-irrelevant": "Refine only (model-irrelevant)",
+    "TRIM from D-FOCI": "Keep, refined from expert-written",
     "lifted, no relational nodes": "No derived nodes (restricted language)",
     "grounded": "Grounded",
 }
@@ -180,7 +184,13 @@ def audit_section() -> tuple[str, str]:
         ("Box World pick_key(K), 3 boxes", [R / "forge/audits/boxworld_3boxes/pick_key/boxworld_pick_key.md"]),
         ("Box World unlock(L), 3 boxes", [R / "forge/audits/boxworld_3boxes/unlock/boxworld_unlock.md"]),
         ("Taxi pickup(P), 3 passengers", [R / "largo/audit/taxi_pickup.md"]),
+        ("Taxi pickup(P), FORGE invented predicate, 3 passengers", [R / "forge/proposer/taxi_haiku_r4/audit_3pass/taxi_pickup.md"]),
+        ("Taxi pickup(P), FORGE invented predicate, 4 passengers", [R / "forge/proposer/taxi_haiku_r4/audit_4pass/taxi_pickup.md"]),
         ("Taxi drop(P), 3 passengers", [R / "largo/audit/taxi_drop.md"]),
+        ("Box World, Refine+Drop audit, 2 boxes, pick_key(K)", [R / "forge/audits/refine_drop/2boxes_pick_key/boxworld_pick_key.md"]),
+        ("Box World, Refine+Drop audit, 2 boxes, unlock(L)", [R / "forge/audits/refine_drop/2boxes_unlock/boxworld_unlock.md"]),
+        ("Box World, Refine+Drop audit, 3 boxes, pick_key(K)", [R / "forge/audits/refine_drop/3boxes_pick_key/boxworld_pick_key.md"]),
+        ("Box World, Refine+Drop audit, 3 boxes, unlock(L)", [R / "forge/audits/refine_drop/3boxes_unlock/boxworld_unlock.md"]),
         ("Office pickup(X)", [R / "largo/audit/office_pickup.md"]),
         ("Office deliver(X)", [R / "largo/audit/office_deliver.md"]),
     ]
@@ -194,12 +204,12 @@ def audit_section() -> tuple[str, str]:
         q1.append(f"**{title}.** {head}\n\n" + md_table(
             ["abstraction", "abstract states", "ground states losing the optimal action",
              "max value lost", "ground states with Q* differing", "max Q* gap"],
-            [[AUDIT_NAMES.get(k, k), v[0], v[2], v[3], v[5], v[6]] for k, v in rows.items()]))
+            [[("Refine+Drop" if "Refine+Drop" in title and k == "TRIM fixed-size" else AUDIT_NAMES.get(k, k)), v[0], v[2], v[3], v[5], v[6]] for k, v in rows.items()]))
         q2.append([title] + [rows.get(k, ["--"])[0] for k in
                              ("D-FOCI (expert)", "offset + sensors", "TRIM fixed-size",
                               "TRIM model-irrelevant", "grounded")])
-    q2t = md_table(["operator", "D-FOCI", "FORGE (invented)", "Grammar replace / TRIM fixed",
-                    "Keep (model-irr.)", "Grounded"], q2)
+    q2t = md_table(["operator", "Expert-written", "FORGE (invented)", "Grammar replace / TRIM fixed",
+                    "Refine only (model-irr.)", "Grounded"], q2)
     return "\n\n".join(q1), q2t
 
 
@@ -208,12 +218,12 @@ STATES = """# State each line gets (per operator)
 
 | line | Taxi pickup(P) | Taxi drop(P) | Box World pick_key(K) | Box World unlock(L) |
 |---|---|---|---|---|
-| FORGE: invented predicates | = Discard (proposer never passed; fallback) | at(taxi), dest(P) | key_offset(K) = (dr, dc), neighbor(Dir,K), neighbor(Dir,Sensed) | lock_offset(L) = (dr, dc), neighbor(Dir,L), neighbor(Dir,Sensed) |
+| FORGE: invented predicates | at(P), at(taxi), wrong_pickup_here = undelivered Q≠P on taxi's cell (r5; r1-r3 never passed) | at(taxi), dest(P) | key_offset(K) = (dr, dc), neighbor(Dir,K), neighbor(Dir,Sensed) | lock_offset(L) = (dr, dc), neighbor(Dir,L), neighbor(Dir,Sensed) |
 | Offset + sensors (hand-written) | -- | -- | offset(K), neighbor(Dir,Sensed) (same partition as FORGE) | offset(L), neighbor(Dir,Sensed) |
 | Grammar replace / TRIM fixed | at(P), at(taxi), ∃Q,L. at(Q,L) ∧ at(taxi,L) ∧ ¬delivered(Q) | at(taxi), dest(P) | at(K), at(agent), neighbor(Dir,K), neighbor(Dir,Sensed) (= Discard of at(Lock)) | at(L), at(agent), neighbor(Dir,L), neighbor(Dir,Sensed) |
-| Discard | at(P), at(taxi) | at(taxi), dest(P) | = TRIM fixed | at(agent), neighbor(Dir,L) (no runs) |
-| Keep (model-irrelevant) | + at(Q), dest(Q) of every other passenger | at(taxi), dest(P) | + positions of all other objects | at(Key), at(agent), neighbor(Dir,L) |
-| D-FOCI (expert) | at(taxi), at(P), in(P,taxi) | at(taxi), dest(P), in(P,taxi), delivered(P) | neighbor(Dir,C) x8, agent-at, direction(K,Dir) | neighbor(Dir,C) x8, agent-at, direction(L,Dir) |
+| Refine+Drop | at(P), at(taxi) | at(taxi), dest(P) | = TRIM fixed | at(agent), neighbor(Dir,L) (audited: loses 84%; refinement keeps at(Key), never at(L)) |
+| Refine only (model-irrelevant) | + at(Q), dest(Q) of every other passenger | at(taxi), dest(P) | + positions of all other objects | at(Key), at(agent), neighbor(Dir,L) |
+| Expert-written (D-FOCI) | at(taxi), at(P), in(P,taxi) | at(taxi), dest(P), in(P,taxi), delivered(P) | neighbor(Dir,C) x8, agent-at, direction(K,Dir) | neighbor(Dir,C) x8, agent-at, direction(L,Dir) |
 | No derived nodes | at(P), at(taxi) | at(taxi), dest(P) | at(K), at(agent), neighbor(Dir,K) | at(L), at(agent), neighbor(Dir,L) |
 | Grounded | per pickup(p_i): at(p_i), at(taxi) | per drop(p_i): at(taxi), dest(p_i) | per pick_key(k_i): at(agent), at(k_i) | per unlock(l_i): at(agent), at(l_i) |
 | No abstraction | full ground state | | | |
@@ -238,7 +248,7 @@ MISSING = """# What is missing (as of this commit)
 - FORGE Box World: 2 seeds tabular (Haiku), 2 seeds DQN. Offset (same partition) has 4 tabular / 2 DQN; need 5 seeds of the FORGE state.
 - Box World DQN: FORGE uses `--dqn-relative`, every baseline (dqn4) uses `--dqn-coords --dqn-vocab`. Rerun baselines with `--dqn-relative`, or FORGE with the dqn4 encoding.
 - Box World tabular: FORGE-era runs are 3M; D-FOCI / Grounded / No abstraction only 500k. Need all lines at one budget, 5 seeds.
-- Taxi FORGE = Discard (fallback): no FORGE run at 3 passengers with 5 seeds under its own name (dqn5 "plain" and tabular "plain" are the same state, 5 seeds).
+- Taxi: FORGE now passes (Haiku r5 wrong_pickup_here, 5 tabular seeds); FORGE DQN with this state not run yet.
 - Grounded at 500k tabular Box World (0.83) beats TRIM fixed at 500k (0.76): needs a sentence or the 3M comparison.
 - No CDL learning curves (only held-out conflict rate, results/largo/cdl).
 
@@ -277,30 +287,34 @@ def main() -> None:
 
     # ---------------- Q3 tabular
     taxi_tab = [
-        L("trim", "Grammar replace (∃ waiting passenger bit)", GREEN, ["largo/learn/taxi_fixed/s*/curves.json"], "largo_fixed"),
-        L("dfoci", "D-FOCI (expert)", RED, ["largo/learn/taxi/curves.json"], "reprel_dfoci"),
-        L("discard", "FORGE = Discard (at(P), at(taxi))", TEAL, ["largo/baselines/learn_plain_taxi/s*/curves.json"], "largo"),
-        L("keep", "Keep (model-irrelevant)", BLUE, ["largo/learn/taxi/curves.json"], "largo"),
+        L("forge", "FORGE: invented wrong_pickup_here (Haiku r5)", GREEN, ["forge/runs/taxi_forge_tab_s*/curves.json"]),
+        L("trim", "Grammar replace (∃ waiting passenger bit)", ORANGE, ["largo/learn/taxi_fixed/s*/curves.json"], "largo_fixed"),
+        L("dfoci", "Expert-written", RED, ["largo/learn/taxi/curves.json"], "reprel_dfoci"),
+        L("discard", "Refine+Drop (at(P), at(taxi))", TEAL, ["largo/baselines/learn_plain_taxi/s*/curves.json"], "largo"),
+        L("keep", "Refine only (model-irrelevant)", BLUE, ["largo/learn/taxi/curves.json"], "largo"),
         L("ground", "Grounded", YELLOW, ["largo/baselines/learn_ground_taxi/s*/curves.json"], "grounded"),
         L("none", "No abstraction", PURPLE, ["largo/learn/taxi/curves.json"], "reprel_none"),
     ]
     office_tab = [
         L("trim", "FORGE (already fixed-size)", GREEN, ["largo/learn/office/curves.json"], "largo"),
-        L("dfoci", "D-FOCI (expert)", RED, ["largo/learn/office/curves.json"], "reprel_dfoci"),
+        L("dfoci", "Expert-written", RED, ["largo/learn/office/curves.json"], "reprel_dfoci"),
         L("ground", "Grounded", YELLOW, ["largo/baselines/learn_ground_office/s*/curves.json"], "grounded"),
         L("none", "No abstraction", PURPLE, ["largo/learn/office/curves.json"], "reprel_none"),
     ]
     bw_tab3m = [
-        L("forge", "FORGE: invented predicates (Haiku)", GREEN, ["forge/runs/haiku_tab_s*/curves.json"]),
+        L("forge", "FORGE: invented predicates (Haiku)", GREEN, ["forge/runs/haiku_tab_s*/curves.json", "forge/runs/tab3m_forge_s*/curves.json"]),
         L("offset", "Offset + sensors (hand-written; same partition)", TEAL, ["forge/runs/offset_tab3m_s*/curves.json"], style="--"),
-        L("fixed", "Grammar replace = Discard at(Lock) (TRIM fixed)", ORANGE, ["forge/runs/trimfixed_tab3m_s*/curves.json"]),
+        L("fixed", "Grammar replace = Discard at(Lock) (TRIM fixed)", ORANGE, ["forge/runs/trimfixed_tab3m_s*/curves.json", "forge/runs/tab3m_trimfixed_s*/curves.json"]),
+        L("dfoci", "Expert-written", RED, ["forge/runs/tab3m_dfoci_s*/curves.json"]),
+        L("ground", "Grounded", YELLOW, ["forge/runs/tab3m_ground_s*/curves.json"]),
+        L("none", "No abstraction", PURPLE, ["forge/runs/tab3m_none_s*/curves.json"]),
         L("plain", "No derived nodes (restricted language)", GREY, ["forge/runs/plain_tab3m_s*/curves.json"]),
-        L("keep", "Keep (model-irrelevant)", BLUE, ["forge/runs/fulltrim_tab3m_s*/curves.json"]),
+        L("keep", "Refine only (model-irrelevant)", BLUE, ["forge/runs/fulltrim_tab3m_s*/curves.json", "forge/runs/tab3m_keep_s*/curves.json"]),
     ]
     bw_tab500 = [
         L("fixed", "Grammar replace = Discard at(Lock) (TRIM fixed)", ORANGE, ["largo/learn/boxworld_fixed/s*/curves.json"], "largo_fixed"),
-        L("dfoci", "D-FOCI (expert)", RED, ["largo/learn/boxworld/curves.json"], "reprel_dfoci"),
-        L("keep", "Keep (model-irrelevant)", BLUE, ["largo/learn/boxworld/curves.json"], "largo"),
+        L("dfoci", "Expert-written", RED, ["largo/learn/boxworld/curves.json"], "reprel_dfoci"),
+        L("keep", "Refine only (model-irrelevant)", BLUE, ["largo/learn/boxworld/curves.json"], "largo"),
         L("ground", "Grounded", YELLOW, ["largo/baselines/learn_ground_boxworld/s*/curves.json"], "grounded"),
         L("none", "No abstraction", PURPLE, ["largo/learn/boxworld/curves.json"], "reprel_none"),
     ]
@@ -320,14 +334,14 @@ def main() -> None:
         L("forge", "FORGE: invented predicates (--dqn-relative)", GREEN, ["forge/runs/haiku_dqn_s*/curves.json"]),
         L("offset", "Offset + sensors (--dqn-relative)", TEAL, ["forge/runs/offset_dqn_s[0-9]/curves.json"], style="--"),
         L("trim", "Grammar replace / TRIM fixed (dqn4)", ORANGE, ["largo/dqn4/A_boxworld_trim_*/curves.json"]),
-        L("dfoci", "D-FOCI (dqn4)", RED, ["largo/dqn4/A_boxworld_dfoci_*/curves.json"]),
+        L("dfoci", "Expert-written (dqn4)", RED, ["largo/dqn4/A_boxworld_dfoci_*/curves.json"]),
         L("plain", "No derived nodes (dqn4)", GREY, ["largo/dqn4/A_boxworld_plain_*/curves.json"]),
         L("ground", "Grounded (dqn4)", YELLOW, ["largo/dqn4/A_boxworld_ground_*/curves.json"]),
         L("none", "No abstraction (dqn4)", PURPLE, ["largo/dqn4/A_boxworld_none_*/curves.json"]),
     ]
     taxi_dqn = [
         L("trim", "Grammar replace (∃ bit) (dqn5)", GREEN, ["largo/dqn5/taxi_trim_*/curves.json"]),
-        L("dfoci", "D-FOCI (dqn5)", RED, ["largo/dqn5/taxi_dfoci_*/curves.json"]),
+        L("dfoci", "Expert-written (dqn5)", RED, ["largo/dqn5/taxi_dfoci_*/curves.json"]),
         L("plain", "Discard = FORGE fallback (dqn5)", TEAL, ["largo/dqn5/taxi_plain_*/curves.json"]),
         L("ground", "Grounded (dqn5)", YELLOW, ["largo/dqn5/taxi_ground_*/curves.json"]),
         L("none", "No abstraction (dqn5)", PURPLE, ["largo/dqn5/taxi_none_*/curves.json"]),
@@ -359,7 +373,7 @@ def main() -> None:
                           zs_rows(taxi_tab, ["4"]))
     bw_zs_tab = [
         L("fixed", "Grammar replace / TRIM fixed", ORANGE, ["largo/learn/boxworld_zeroshot3/largo_fixed/s*/curves.json"]),
-        L("dfoci", "D-FOCI", RED, ["largo/learn/boxworld_zeroshot3/reprel_dfoci/s*/curves.json"]),
+        L("dfoci", "Expert-written", RED, ["largo/learn/boxworld_zeroshot3/reprel_dfoci/s*/curves.json"]),
         L("none", "No abstraction", PURPLE, ["largo/learn/boxworld_zeroshot3/reprel_none/s*/curves.json"]),
     ]
     zs_bwtab = md_table(["abstraction (tabular, 500k on 2 boxes)", "seeds", "final on 2", "zero-shot on 3"],
@@ -387,7 +401,7 @@ def main() -> None:
          L("s", "offset scratch", TEAL, ["forge/runs/offset_dqn_scratch_s*/curves.json"], style="--")),
     ] + [(n, L("w", n + " warm", c, [f"largo/dqn4/B_warm_{k}_*/curves.json"]),
           L("s", n + " scratch", c, [f"largo/dqn4/B_scratch_{k}_*/curves.json"], style="--"))
-         for k, n, c in [("trim", "Grammar replace / TRIM fixed (dqn4)", ORANGE), ("dfoci", "D-FOCI (dqn4)", RED),
+         for k, n, c in [("trim", "Grammar replace / TRIM fixed (dqn4)", ORANGE), ("dfoci", "Expert-written (dqn4)", RED),
                          ("plain", "No derived nodes (dqn4)", GREY), ("none", "No abstraction (dqn4)", PURPLE),
                          ("ground", "Grounded (dqn4)", YELLOW)]]
     t_dqnws = md_table(WS, ws_rows(dqn_ws))
@@ -405,7 +419,7 @@ def main() -> None:
         ("Keep (seed 0)", L("w", "", BLUE, ["forge/runs/transfer_tab_warm_full/curves.json"]),
          L("s", "", BLUE, ["forge/runs/transfer_tab_scratch_full/curves.json"])),
     ] + [(n, L("w", "", c, [f"largo/transfer/warm_{k}_*/curves.json"]), L("s", "", c, [f"largo/transfer/scratch_{k}_*/curves.json"]))
-         for k, n, c in [("trim", "TRIM fixed, 500k→300k", ORANGE), ("dfoci", "D-FOCI, 500k→300k", RED),
+         for k, n, c in [("trim", "TRIM fixed, 500k→300k", ORANGE), ("dfoci", "Expert-written, 500k→300k", RED),
                          ("plain", "No derived nodes, 500k→300k", GREY), ("none", "No abstraction, 500k→300k", PURPLE)]]
     t_tabws = md_table(WS, ws_rows(tab_ws))
     f4 = plot([("Box World DQN: 3 boxes, warm from 2 (solid) vs scratch (dashed)",
