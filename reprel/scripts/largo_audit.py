@@ -177,6 +177,7 @@ def main(argv: list[str] | None = None) -> int:
             groups[phi.abstract(s, op)].append(i)
         bad = bad_states = qbad = qbad_states = 0
         qgap = 0.0
+        gap_sum = 0.0  # sum over ground states of max_a |Q*(s,a) - mean of its abstract state|
         max_loss = loss_sum = 0.0
         for members in groups.values():
             m = np.array(members)
@@ -188,6 +189,7 @@ def main(argv: list[str] | None = None) -> int:
                 max_loss = max(max_loss, float(losses[a]))
             loss_sum += float((V[m] - Q[m, a]).sum())
             gap = float(np.ptp(Q[m], axis=0).max()) if len(m) > 1 else 0.0
+            gap_sum += float(np.abs(Q[m] - Q[m].mean(0)).max(1).sum())
             if gap > tol:  # members differ in Q*: not Q*-irrelevant (weaker than a* loss)
                 qbad += 1
                 qbad_states += len(m)
@@ -204,11 +206,12 @@ def main(argv: list[str] | None = None) -> int:
             "q_differ_ground": qbad_states,
             "q_differ_share": qbad_states / max(len(audit), 1),
             "max_q_gap": qgap,
+            "mean_q_dev": gap_sum / max(len(audit), 1),
         }
         lines.append(
             f"| {name} | {len(groups)} | {bad} | {bad_states} "
             f"({bad_states / max(len(audit), 1):.1%}) | {max_loss:.3f} | {mean_loss:.4f} | "
-            f"{qbad_states / max(len(audit), 1):.1%} | {qgap:.3f} |"
+            f"{qbad_states / max(len(audit), 1):.1%} | {qgap:.3f} | {gap_sum / max(len(audit), 1):.4f} |"
         )
         print(lines[-1], flush=True)
     out = Path(args.out)
