@@ -1,0 +1,8 @@
+# LARGO on taxi, 3 passengers, 15000 in-scope rows per operator, planner episodes with random actions
+
+| operator | seed | start | R / β parents | kept (model-irrelevant) | no cex left | (s,a) coverage | a*-drop (only where coverage holds) | rows | s |
+|---|---|---|---|---|---|---|---|---|---|
+| pickup | 0 | empty | at(P,Location), at(taxi,Location), dest(P,Location), ∃Location. at(taxi,Location)∧at(Q,Location), ∃Location. at(taxi,Location)∧dest(Q,Location), ∃Location. dest(P,Location)∧at(Q,Location) | at(P,Location), at(Q,Location), at(taxi,Location), dest(P,Location), dest(Q,Location), ∃Location. at(taxi,Location)∧at(P,Location), ∃Location. at(taxi,Location)∧at(Q,Location), ∃Location. at(taxi,Location)∧dest(Q,Location), ∃Location. dest(P,Location)∧at(Q,Location) | yes | 62% | at(P,Location), at(Q,Location), at(taxi,Location), dest(P,Location), dest(Q,Location) | 15046 | 164 |
+| pickup | 0 | pddl | at(P,Location), at(taxi,Location), dest(Q,Location), ∃Location. at(taxi,Location)∧at(Q,Location), ∃Location. at(taxi,Location)∧dest(P,Location) | at(P,Location), at(Q,Location), at(taxi,Location), dest(P,Location), dest(Q,Location), ∃Location. at(taxi,Location)∧at(Q,Location), ∃Location. at(taxi,Location)∧dest(P,Location) | yes | 62% | at(P,Location), at(Q,Location), at(taxi,Location), dest(P,Location), dest(Q,Location) | 15046 | 109 |
+| drop | 0 | empty | ∃Location. at(taxi,Location)∧dest(P,Location) | at(taxi,Location), dest(P,Location), ∃Location. at(taxi,Location)∧dest(P,Location) | yes | 100% | at(taxi,Location), dest(P,Location) | 35983 | 53 |
+| drop | 0 | pddl | at(taxi,Location), dest(P,Location) | at(taxi,Location), dest(P,Location) | yes | 100% | at(taxi,Location), dest(P,Location) | 35983 | 37 |

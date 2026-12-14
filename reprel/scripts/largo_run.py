@@ -182,9 +182,20 @@ def dfoci_edges(
 COVER_SCORE = "definition"  # set by --cover-score
 
 
-def refine(table: PooledTable, graph: LiftedGraph, rounds: int = 6) -> int:
+def _multi_grounding(problem: Problem, op: str, table: PooledTable) -> frozenset:
+    """Columns whose value grows with the number of objects (what Drop removes)."""
+    from reprel.largo.substitute import object_types, variable_size
+    from reprel.scripts.largo_learn import build_node_sets as bns
+
+    nodes = bns(problem.domain, problem.planner.operator_specs)
+    return frozenset(variable_size(nodes[op], object_types(nodes)) & set(table.column_names()))
+
+
+def refine(
+    table: PooledTable, graph: LiftedGraph, rounds: int = 6, defer: frozenset = frozenset()
+) -> int:
     statics = [c.name for c in table.columns if c.static]
-    settings = DeterministicSettings(cover_score=COVER_SCORE)
+    settings = DeterministicSettings(cover_score=COVER_SCORE, defer=frozenset(defer))
     for r in range(rounds):
         before = graph.edges()
         for target in graph.targets(statics, table.derived()):
@@ -252,6 +263,9 @@ def main(argv: list[str] | None = None) -> int:
                         help="cut every table at --rows in-scope rows (operators reached often)")
     parser.add_argument("--plain", action="store_true",
                         help="baseline: scope atoms only (no join or other-object columns)")
+    parser.add_argument("--bound-first", action="store_true",
+                        help="add step tries columns without multiple groundings first "
+                             "(Box World only; off by default)")
     parser.add_argument("--out", default="results/largo/run")
     args = parser.parse_args(argv)
     global COVER_SCORE
@@ -278,7 +292,8 @@ def main(argv: list[str] | None = None) -> int:
                 stem = out / f"{op}__seed{seed}__{start}"
                 save(g, table.columns, f"{op} start: {start}", f"{stem}__start")
                 g0 = g.copy()
-                refine(table, g)
+                refine(table, g, defer=_multi_grounding(problem, op, table)
+                       if args.bound_first else frozenset())
                 # For each edge refinement added to the start: a conflict that proves the
                 # start's parents of that target insufficient (the start's counterexample).
                 added = sorted(set(g.edges()) - set(g0.edges()))

@@ -1,0 +1,80 @@
+You are given one subtask of a reinforcement-learning agent and the variables of its
+current abstract state. These variables keep the optimal action in every state, but some
+may be finer than needed, or may take more values when the number of objects grows.
+
+Subtask: unlock(L)
+Agent actions: north, south, west, east (north = row - 1, south = row + 1, west = col - 1, east = col + 1; moving into a wall or an object that cannot be entered leaves the agent in place)
+
+Value types (the constants that appear inside variable values):
+- Location: a grid cell, written 'l_<row>_<col>' with integer row and column, both counted from 0 at the top-left corner (row grows downwards, column grows to the right); the grid is square (6 x 6 by default)
+- Dir: one of the 8 compass directions 'n','ne','e','se','s','sw','w','nw'; 'n' is one row up (row - 1), 'e' one column right (col + 1), 'ne' is row - 1 and col + 1, and so on
+- Key: (no description given)
+- Sensed: 'wall' (outside the grid) or 'cell' (an empty cell); a direction that is missing from neighbor(Dir,Sensed) means the adjacent cell holds an object (a key or a lock)
+
+Current variables. Your code receives them as a Python dict `v`. Each variable is an
+atom pattern; its value is a tuple with one entry per true atom matching the pattern,
+each entry a tuple of the values the pattern's free variables take in that atom
+(an empty tuple when no such atom is true).
+- v["at(agent,Location)"]: the agent's cell
+    entries: (Location); example values: (('l_1_0',),); (('l_1_1',),); (('l_2_1',),)
+- v["neighbor(Dir,L)"]: the directions (of 8) in which L is in the adjacent cell
+    entries: (Dir); example values: (); (('se',),); (('s',),)
+- v["at(L,Location)"]: the cell of the lock L this subtask must open
+    entries: (Location); example values: (('l_5_4',),); (('l_3_2',),); (('l_2_3',),)
+- v["at(Key,Location)"]: the cell of each key on the grid: (key name, cell)
+    entries: (Key, Location); example values: (('gem', 'l_3_1'), ('key_green', 'l_5_3')); (('gem', 'l_3_1'),); (('gem', 'l_0_4'), ('key_green', 'l_2_2'))
+- v["neighbor(Dir,Sensed)"]: for each of the 8 directions, what the adjacent cell holds
+    entries: (Dir, Sensed); example values: (('e', 'cell'), ('n', 'cell'), ('ne', 'cell'), ('nw', 'wall'), ('s', 'cell'), ('se', 'cell'), ('sw', 'wall'), ('w', 'wall')); (('e', 'cell'), ('n', 'cell'), ('ne', 'cell'), ('nw', 'cell'), ('s', 'cell'), ('se', 'cell'), ('sw', 'cell'), ('w', 'cell')); (('e', 'cell'), ('n', 'cell'), ('ne', 'cell'), ('nw', 'cell'), ('sw', 'cell'), ('w', 'cell'))
+
+The current abstract state is: at(agent,Location), neighbor(Dir,L). You may keep any of these.
+The other variables above (at(L,Location), at(Key,Location), neighbor(Dir,Sensed)) are readable inputs: your code may use them. You may keep neighbor(Dir,Sensed) (fixed size), but not at(L,Location) or at(Key,Location) as they are.
+
+Task: write up to 3 new variables, each as a Python function
+
+    def <name>(v: dict) -> Hashable:
+        """<one-line meaning>"""
+        ...
+
+using only the entries of `v` above and Python builtins (no imports). Together with the
+current variables you choose to keep, the new variables must
+  1. keep the information needed to choose the best action,
+  2. take a number of values that does not grow with the number of objects,
+  3. take as few distinct values as possible.
+Return values should be ints, strings, None, or tuples of these.
+
+Reply with one JSON object and nothing else:
+{"keep": [<names of current variables to keep>],
+ "new": [{"name": "<name>", "code": "<the function source>", "reason": "<one line>"}]}
+
+--- Feedback on your previous proposal ---
+
+Your previous answer:
+{
+ "keep": [
+  "at(agent,Location)",
+  "neighbor(Dir,L)",
+  "neighbor(Dir,Sensed)"
+ ],
+ "new": [
+  {
+   "name": "lock_rel",
+   "code": "def lock_rel(v):\n    '''Sign pair and clipped Manhattan distance from agent to lock L.'''\n    a = v['at(agent,Location)']\n    l = v['at(L,Location)']\n    if not a or not l:\n        return None\n    ar, ac = [int(x) for x in a[0][0].split('_')[1:]]\n    lr, lc = [int(x) for x in l[0][0].split('_')[1:]]\n    return ((lr > ar) - (lr < ar), (lc > ac) - (lc < ac), min(abs(lr - ar) + abs(lc - ac), 4))",
+   "reason": "rel"
+  },
+  {
+   "name": "key_rel",
+   "code": "def key_rel(v):\n    '''Sign pair and clipped distance from agent to the nearest key_* cell (None if no such key on grid).'''\n    a = v['at(agent,Location)']\n    if not a:\n        return None\n    ar, ac = [int(x) for x in a[0][0].split('_')[1:]]\n    cands = []\n    for name, loc in v['at(Key,Location)']:\n        if name.startswith('key'):\n            kr, kc = [int(x) for x in loc.split('_')[1:]]\n            cands.append((abs(kr - ar) + abs(kc - ac), (kr > ar) - (kr < ar), (kc > ac) - (kc < ac)))\n    if not cands:\n        return None\n    d, sr, sc = min(cands)\n    return (sr, sc, min(d, 4))",
+   "reason": "key"
+  }
+ ]
+}
+
+2. Your variables cannot predict their own next values. In each pair below, two logged steps had the same values of your variables and the same action, but the variable named under 'target' had different next values; the pair differed only in a variable you dropped ('needs'):
+   - {"target": "neighbor(Dir,L)", "action": "south", "proposed values (same in both)": {"at(agent,Location)": [["l_1_5"]], "neighbor(Dir,L)": [], "neighbor(Dir,Sensed)": [["e", "wall"], ["n", "cell"], ["ne", "wall"], ["nw", "cell"], ["s", "cell"], ["se", "wall"], ["sw", "cell"], ["w", "cell"]], "lock_rel": [1, -1, 3], "key_rel": [1, -1, 4]}, "target next value": [[["sw"]], []], "needs": "at(L,Location)", "needed atom values": [[["l_3_4"]], [["l_2_3"]]]}
+   - {"target": "neighbor(Dir,Sensed)", "action": "east", "proposed values (same in both)": {"at(agent,Location)": [["l_3_0"]], "neighbor(Dir,L)": [], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "cell"], ["ne", "cell"], ["nw", "wall"], ["s", "cell"], ["se", "cell"], ["sw", "wall"], ["w", "wall"]], "lock_rel": [-1, 1, 4], "key_rel": [-1, 1, 4]}, "target next value": [[["e", "cell"], ["n", "cell"], ["ne", "cell"], ["nw", "cell"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], [["e", "cell"], ["n", "cell"], ["nw", "cell"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]]], "needs": "at(Key,Location)", "needed atom values": [[["gem", "l_3_4"], ["key_green", "l_0_2"]], [["gem", "l_2_2"], ["key_green", "l_0_3"]]]}
+   - {"target": "lock_rel", "action": "west", "proposed values (same in both)": {"at(agent,Location)": [["l_5_5"]], "neighbor(Dir,L)": [], "neighbor(Dir,Sensed)": [["e", "wall"], ["n", "cell"], ["ne", "wall"], ["nw", "cell"], ["s", "wall"], ["se", "wall"], ["sw", "wall"], ["w", "cell"]], "lock_rel": [-1, -1, 4], "key_rel": [-1, -1, 4]}, "target next value": [[-1, -1, 4], [-1, 0, 4]], "needs": "at(L,Location)", "needed atom values": [[["l_1_1"]], [["l_0_4"]]]}
+
+3. Your variables lose the optimal action in 1% of states (1 of your 1029 abstract states). In each case below, your variables give the same values in states A and B, so the agent must take the same action in both, but the optimal actions differ (exact values by value iteration):
+   - {"task": "unlock(lock_red)", "your variables (same in both states)": {"at(agent,Location)": [["l_5_0"]], "neighbor(Dir,L)": [], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "cell"], ["ne", "cell"], ["nw", "wall"], ["s", "wall"], ["se", "wall"], ["sw", "wall"], ["w", "wall"]], "lock_rel": [-1, 1, 4], "key_rel": [-1, 1, 4]}, "state A": {"binding": {"L": "lock_red"}, "objects": ["agent at l_5_0", "gem at l_4_4", "key_green at l_0_4", "lock_green at l_4_5", "lock_red at l_0_5"], "facts": ["locked(gem)", "locked(key_green)", "own(key_red)"], "optimal actions": ["north", "east"]}, "state B": {"binding": {"L": "lock_red"}, "objects": ["agent at l_5_0", "gem at l_0_4", "key_green at l_4_3", "lock_green at l_0_5", "lock_red at l_4_4"], "facts": ["locked(gem)", "locked(key_green)", "own(key_red)"], "optimal actions": ["east"]}, "action your state chooses": "south", "value lost in state B": 0.201}
+
+Revise your proposal so that it fixes these problems while still meeting criteria 1-3. Reply with one JSON object in the same format and nothing else.

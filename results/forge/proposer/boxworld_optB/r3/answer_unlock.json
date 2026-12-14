@@ -1,0 +1,17 @@
+{
+ "keep": [
+  "neighbor(Dir,L)"
+ ],
+ "new": [
+  {
+   "name": "lock_sign",
+   "code": "def lock_sign(v):\n    '''Sign (-1, 0 or 1) of the row and column offset from the agent to the lock.'''\n    def rc(s):\n        p = s.split('_')\n        return int(p[-2]), int(p[-1])\n    a = v['at(agent,Location)']\n    l = v['at(L,Location)']\n    if not a or not a[0] or not l or not l[0]:\n        return None\n    ar, ac = rc(a[0][0])\n    lr, lc = rc(l[0][0])\n    def sg(x):\n        return (x > 0) - (x < 0)\n    return (sg(lr - ar), sg(lc - ac))",
+   "reason": "sign"
+  },
+  {
+   "name": "key_blocked",
+   "code": "def key_blocked(v):\n    '''Number (0-2) of the cells one step from the agent toward the lock, along each nonzero offset axis, that hold a key.'''\n    def rc(s):\n        p = s.split('_')\n        return int(p[-2]), int(p[-1])\n    a = v['at(agent,Location)']\n    l = v['at(L,Location)']\n    if not a or not a[0] or not l or not l[0]:\n        return None\n    ar, ac = rc(a[0][0])\n    lr, lc = rc(l[0][0])\n    dr, dc = lr - ar, lc - ac\n    cells = []\n    if dr:\n        cells.append('l_%d_%d' % (ar + (1 if dr > 0 else -1), ac))\n    if dc:\n        cells.append('l_%d_%d' % (ar, ac + (1 if dc > 0 else -1)))\n    n = sum(1 for e in v['at(Key,Location)'] if len(e) > 1 and e[-1] in cells)\n    return min(2, n)",
+   "reason": "blocking count"
+  }
+ ]
+}

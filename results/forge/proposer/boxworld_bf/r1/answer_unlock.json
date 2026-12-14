@@ -1,0 +1,18 @@
+{
+ "keep": [
+  "neighbor(Dir,Sensed)",
+  "neighbor(Dir,L)"
+ ],
+ "new": [
+  {
+   "name": "lock_dir",
+   "code": "def lock_dir(v):\n    '''Sign (dr, dc) of the offset from the agent to the lock, each in {-1,0,1}.'''\n    a = v['at(agent,Location)']\n    l = v['at(L,Location)']\n    if not a or not l:\n        return None\n    ar, ac = map(int, a[0][0].split('_')[1:])\n    lr, lc = map(int, l[0][0].split('_')[1:])\n    return ((lr > ar) - (lr < ar), (lc > ac) - (lc < ac))",
+   "reason": "9-valued direction to lock"
+  },
+  {
+   "name": "key_dir",
+   "code": "def key_dir(v):\n    '''Sign (dr, dc) from the agent toward the nearest key (preferring names containing key), or None if no key is on the grid.'''\n    a = v['at(agent,Location)']\n    ks = v['at(Key,Location)']\n    if not a or not ks:\n        return None\n    ar, ac = map(int, a[0][0].split('_')[1:])\n    keys = [e for e in ks if 'key' in e[0]] or list(ks)\n    best = None\n    for _, loc in keys:\n        r, c = map(int, loc.split('_')[1:])\n        d = (abs(r - ar) + abs(c - ac), r, c)\n        if best is None or d < best:\n            best = d\n    _, r, c = best\n    return ((r > ar) - (r < ar), (c > ac) - (c < ac))",
+   "reason": "direction to nearest key"
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "keep": [
+  "neighbor(Dir,Sensed)"
+ ],
+ "new": [
+  {
+   "name": "key_dir",
+   "code": "def key_dir(v):\n    '''Sign of the key's row and column offset from the agent, and its Chebyshev distance capped at 3.'''\n    if not v['at(K,Location)'] or not v['at(agent,Location)']:\n        return None\n    ar, ac = [int(x) for x in v['at(agent,Location)'][0][0].split('_')[1:]]\n    kr, kc = [int(x) for x in v['at(K,Location)'][0][0].split('_')[1:]]\n    sg = lambda x: (x > 0) - (x < 0)\n    return (sg(kr - ar), sg(kc - ac), min(max(abs(kr - ar), abs(kc - ac)), 3))",
+   "reason": "coarse key direction and distance"
+  },
+  {
+   "name": "wall_dist",
+   "code": "def wall_dist(v):\n    '''Distance from the agent to the north, south, west and east edges, capped at 2 (assumes the 6 x 6 grid).'''\n    if not v['at(agent,Location)']:\n        return None\n    ar, ac = [int(x) for x in v['at(agent,Location)'][0][0].split('_')[1:]]\n    n = 6\n    return (min(ar, 2), min(n - 1 - ar, 2), min(ac, 2), min(n - 1 - ac, 2))",
+   "reason": "walls two steps away"
+  },
+  {
+   "name": "lock_near",
+   "code": "def lock_near(v):\n    '''Sign offsets and Chebyshev distance (1 or 2) of each lock within two cells of the agent.'''\n    if not v['at(agent,Location)']:\n        return None\n    ar, ac = [int(x) for x in v['at(agent,Location)'][0][0].split('_')[1:]]\n    sg = lambda x: (x > 0) - (x < 0)\n    out = set()\n    for _, cell in v['at(Lock,Location)']:\n        r, c = [int(x) for x in cell.split('_')[1:]]\n        d = max(abs(r - ar), abs(c - ac))\n        if 1 <= d <= 2:\n            out.add((sg(r - ar), sg(c - ac), d))\n    return tuple(sorted(out))",
+   "reason": "locks within two steps"
+  }
+ ]
+}

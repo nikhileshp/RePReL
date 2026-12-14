@@ -69,6 +69,14 @@ class DeterministicSettings:
     cover_score: str = "definition"
     hold_others: bool = True
     ci: CISettings = CISettings()
+    # Bound-first (opt-in, Box World only; Nick Dec 14): columns with multiple groundings
+    # (logical variable not bound by the operator's parameters, e.g. at(Key,Location) in
+    # unlock(L)). The add step first looks for a parent as if these columns did not exist,
+    # and uses them only when no other column fixes a counterexample. Without it a
+    # multi-grounding column that also carries a bound atom's information (named key cells
+    # reveal at(L)) wins, and the bound atom, which survives the later drop, is lost.
+    # Not used in Taxi: there it adds a false dest(P) (pairs differing in other passengers).
+    defer: frozenset[str] = frozenset()
 
 
 @dataclass
@@ -88,13 +96,15 @@ def _codes(table: PooledTable, names: Sequence[str]) -> np.ndarray:
 
 
 def counterexamples(
-    table: PooledTable, graph: LiftedGraph, target: str, settings: DeterministicSettings
+    table: PooledTable, graph: LiftedGraph, target: str, settings: DeterministicSettings,
+    hide: frozenset[str] = frozenset(),
 ) -> Counterexamples:
-    """Counterexamples of ``target`` under its current parents, with their Deltas."""
+    """Counterexamples of ``target`` under its current parents, with their Deltas.
+    Columns in ``hide`` (not parents) are treated as unobserved."""
     out = Counterexamples(target)
     y = table.target(target)
     cell = _codes(table, [ACTION, *sorted(graph.pa(target) - {ACTION})])
-    scope = table.column_names()
+    scope = [c for c in table.column_names() if c not in hide or c in graph.pa(target)]
     values = np.stack([table.now(c) for c in scope], axis=1) if scope else None
     # The part of the state no column shows must be equal in a proof pair. When other
     # objects are columns themselves, they are compared as columns (Delta includes them).
@@ -315,8 +325,31 @@ def add_from_counterexamples(
     """Add parents until no counterexample of the target can be fixed by one column."""
     report = StepReport(target)
     while True:
+        pick: tuple[str, str] | None = None
+        hide = settings.defer - graph.pa(target)
+        if hide:
+            pick = _pick(table, graph, target, settings,
+                         counterexamples(table, graph, target, settings, hide=hide))
+            if pick is not None:
+                pick = (pick[0], pick[1] + " (bound first)")
         cx = counterexamples(table, graph, target, settings)
         report.unexplained = cx.unexplained
+        if pick is None:
+            pick = _pick(table, graph, target, settings, cx)
+        if pick is None:
+            report.ties = [d for d in cx.deltas if len(d) > 1]
+            return report
+        graph.add(pick[0], target)
+        report.added.append(pick)
+
+
+def _pick(
+    table: PooledTable, graph: LiftedGraph, target: str, settings: DeterministicSettings,
+    cx: Counterexamples,
+) -> tuple[str, str] | None:
+    """The parent to add for these counterexamples: singleton, else derived tie, else
+    cover, else CMI fallback; None when nothing fixes a counterexample."""
+    if True:
         pick: tuple[str, str] | None = None
         supported = [(n, p) for p, n in cx.singletons.items() if n >= settings.min_support]
         if supported:
@@ -363,11 +396,7 @@ def add_from_counterexamples(
                     best = (t.statistic - t.threshold, p)
             if best is not None:
                 pick = (best[1], "cmi fallback")
-        if pick is None:
-            report.ties = [d for d in cx.deltas if len(d) > 1]
-            return report
-        graph.add(pick[0], target)
-        report.added.append(pick)
+        return pick
 
 
 def refine_target(
