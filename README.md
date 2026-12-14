@@ -53,6 +53,15 @@ episode, Esc quit. `--text` plays MiniGrid in the terminal instead. MiniGrid is 
 observed: atoms come from the whole grid, not
 the 7x7 egocentric view (see `reprel/domains/minigrid_domain.py`).
 
+In a window instead of the terminal (pygame; Dungeon is drawn with MaRePReL's sprites, other
+domains show their text map; atoms and plan on the right, Z undoes a step):
+
+```bash
+uv sync --extra dev --extra gui
+uv run python -m reprel.scripts.play_window dungeon
+uv run python -m reprel.scripts.play_window dungeon --dragons 2 --wraiths 1 --layout large
+```
+
 Dungeon (single-agent port of MaRePReL's Dungeon, `reprel/domains/dungeon.py`): kill every
 enemy, pick up the key it drops and put all keys in the door. Keys: `w`/`a`/`s`/`d` move (or
 turn, when blocked), `f` attack, `g` defend, `e` pick up, `u` unlock (all act on the faced

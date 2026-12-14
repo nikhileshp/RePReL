@@ -75,3 +75,12 @@ def test_planner_and_scripted_play(
     monkeypatch.setattr("builtins.input", lambda _prompt="": next(lines))
     play_main(["dungeon"])
     assert "SOLVED" in capsys.readouterr().out
+
+
+def test_window_draws(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    pytest.importorskip("pygame")
+    from reprel.scripts.play_window import main as window_main
+
+    shot = tmp_path / "frame.png"
+    window_main(["dungeon", "--keys", "afgf", "--screenshot", str(shot)])
+    assert shot.stat().st_size > 10_000
