@@ -13,6 +13,7 @@ in the real MiniGrid env, and a red banner appears if the two ever disagree.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 
 import numpy as np
@@ -85,6 +86,8 @@ def _wrap(text: str, width: int) -> list[str]:
 
 
 def run(args: argparse.Namespace) -> int:
+    os.environ.setdefault("SDL_VIDEO_CENTERED", "1")
+    os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
     import pygame
 
     cfg = MiniGridConfig(
@@ -92,10 +95,14 @@ def run(args: argparse.Namespace) -> int:
         num_rows=args.rows,
     )  # fmt: skip
     game = Game(cfg, args.seed, args.tile)
+    print("opening the MiniGrid window (it may open behind this terminal) ...", flush=True)
     pygame.display.init()
     pygame.font.init()
-    font = pygame.font.SysFont("dejavusansmono,menlo,consolas,monospace", 15)
-    big = pygame.font.SysFont("dejavusans,helvetica,arial", 18, bold=True)
+    # pygame's bundled font: SysFont scans the system fonts, which can hang for minutes on
+    # a first run on macOS.
+    font = pygame.font.Font(None, 20)
+    big = pygame.font.Font(None, 24)
+    big.set_bold(True)
     line_h = font.get_linesize()
     panel_w = 470
 
@@ -143,6 +150,7 @@ def run(args: argparse.Namespace) -> int:
     surf = draw()
     screen = pygame.display.set_mode(surf.get_size())
     pygame.display.set_caption("RePReL MiniGrid")
+    print("window open: click it, then use the arrow keys (Esc quits)", flush=True)
     if args.screenshot:
         pygame.image.save(surf, args.screenshot)
         for action in args.actions.split(",") if args.actions else []:
