@@ -18,7 +18,7 @@ job() {  # name seed
   case $n in
     forge|refinedrop)
       F=$FS; [ $n = refinedrop ] && F=$RD
-      EGO=1 EPS_END=0.1 PROGRESS_FILE=$d/progress.jsonl uv run python $W results/forge/craftworld/grid_run_spec.py \
+      DQN_POSITIONAL=1 EGO=1 EPS_END=0.1 PROGRESS_FILE=$d/progress.jsonl uv run python $W results/forge/craftworld/grid_run_spec.py \
         --domain craftworld --steps $ST --learner dqn --dqn-dim 2378 --seeds $s --kept $E --features $F \
         --conditions largo_fixed --dqn-relative --dqn-vocab --dqn-drop-static --out $d ;;
     none|expert|refine50k)
