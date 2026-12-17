@@ -5,6 +5,7 @@
 #   none, expert, refine50k : sets of atoms, fixed-size agent-centred grid without hashing (ego_fixed_run.py)
 # Usage (repo root): nohup setsid bash scripts_remote/forge_craftworld_all_dqn.sh > logs/cw_all_dqn.log 2>&1 &
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+export DQN_CACHE=20000  # cap the encoded-input cache: 200k cached inputs reached 7.7 GB in one run
 O=results/forge/craftworld/dqn_q3; mkdir -p $O logs; E=$O/empty_kept.json; echo '{}' > $E
 K=results/forge/craftworld/refine50k/s0/kept.json
 RD=results/forge/craftworld/refine50k/s0/refine_drop_spec.json
