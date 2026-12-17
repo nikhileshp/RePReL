@@ -12,6 +12,7 @@ experience replay and a target network synced every ``target_every`` updates.
 
 from __future__ import annotations
 
+import os
 import re
 import zlib
 from collections.abc import Hashable, Iterable
@@ -130,6 +131,12 @@ class _MLP:
         return gW + gb
 
 
+# DQN_POSITIONAL=1 (Dec 17): flat tuple column values are encoded by position. Off by default so
+# earlier runs stay reproducible; without it a 4-direction value such as ('tree','free','wall',
+# 'free') becomes the SET {tree, free, wall} and loses which direction is blocked.
+POSITIONAL = bool(os.environ.get("DQN_POSITIONAL"))
+
+
 def _encode_relative(key: Hashable, x: np.ndarray, index: Any, agent: str) -> None:
     """Relative, continuous encoding (``--dqn-relative``). The agent's own cell is absolute
     (two continuous inputs). Every other located atom ``p(.., l_x_y, ..)`` gets a fixed slot
@@ -176,6 +183,13 @@ def _encode_relative(key: Hashable, x: np.ndarray, index: Any, agent: str) -> No
             values = col if isinstance(col, tuple) else (col,)
             if not values:
                 x[index(f"{c}|empty")] = 1.0
+            if (POSITIONAL and isinstance(col, tuple)
+                    and not any(isinstance(v, tuple) for v in col)):
+                # a flat tuple is ONE structured value (e.g. what blocks n, s, e, w): keep
+                # each entry's position, else ('free','tree') and ('tree','free') coincide
+                for j, v in enumerate(col):
+                    x[index(f"{c}|{j}|{v}")] = 1.0
+                continue
             for v in values:
                 x[index(f"{c}|{v}")] = 1.0
         return
