@@ -135,6 +135,9 @@ class _MLP:
 # earlier runs stay reproducible; without it a 4-direction value such as ('tree','free','wall',
 # 'free') becomes the SET {tree, free, wall} and loses which direction is blocked.
 POSITIONAL = bool(os.environ.get("DQN_POSITIONAL"))
+# Encoded-input cache per agent (speed only). 200k x 3006 floats = 2.4 GB per agent; set
+# DQN_CACHE lower when many runs share memory.
+CACHE_MAX = int(os.environ.get("DQN_CACHE", 200_000))
 
 
 def _encode_relative(key: Hashable, x: np.ndarray, index: Any, agent: str) -> None:
@@ -242,7 +245,7 @@ class DQNAgent(Agent):
         x = self._cache.get(key)
         if x is None:
             x = encode(key, self.dim, self.coords, self.vocab, self.drop, self.relative)
-            if len(self._cache) < 200_000:
+            if len(self._cache) < CACHE_MAX:
                 self._cache[key] = x
         return x
 
