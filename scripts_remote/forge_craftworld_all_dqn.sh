@@ -1,5 +1,5 @@
 #!/bin/bash
-# All CraftWorld DQN conditions for Q3, 4 at a time (JOBS), ordered by seed so every
+# All CraftWorld DQN conditions for Q3, JOBS at a time (default 3), ordered by seed so every
 # condition gets seed 0 first. Each run appends eval points to <out>/progress.jsonl.
 #   forge, refinedrop       : fixed-size tuples, repo encoder (--dqn-relative --dqn-vocab), as ego_2m "fixed"
 #   none, expert, refine50k : sets of atoms, fixed-size agent-centred grid without hashing (ego_fixed_run.py)
@@ -30,6 +30,19 @@ job() {  # name seed
   esac > logs/cw_q3_$1_$2.log 2>&1
 }
 export -f job; export O E K RD FS ST W
-for s in ${SEEDS:-0 1 2 3 4}; do for n in forge expert none refinedrop refine50k; do echo "$n $s"; done; done \
-  | xargs -P ${JOBS:-4} -L 1 bash -c 'job $0 $1'
+# Launch in order, at most MAXJOBS runs at once (counts runs already going, e.g. after a
+# restart); skip finished runs and runs already in progress. 4 GB per run at full replay
+# buffer: 3 runs fit in 15 GB, 4 do not (one was OOM-killed on Dec 17).
+MAXJOBS=${JOBS:-3}
+running() { pgrep -fc "bin/python3 [^ ]*with_progress.py .*--out $O/" ; }
+for s in ${SEEDS:-0 1 2 3 4}; do for n in forge expert none refinedrop refine50k; do
+  d=$O/${n}_$s
+  [ -f $d/curves.json ] && continue
+  pgrep -f "with_progress.py .*--out $d( |$)" > /dev/null && continue
+  while [ "$(running)" -ge $MAXJOBS ]; do sleep 30; done
+  echo "$(date -u +%H:%M) start $n $s"
+  job $n $s &
+  sleep 20
+done; done
+wait
 echo done > logs/cw_all_dqn_driver.log
