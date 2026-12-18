@@ -21,7 +21,10 @@ for f in glob.glob(f"{D}/*/progress.jsonl"):
     m = re.fullmatch(r"(\w+?)_(\d+)", f.split("/")[-2])
     if not m or m.group(1) not in NAMES:
         continue
-    pts = [json.loads(line) for line in open(f)]
+    pts = []
+    for line in open(f):  # a resumed run re-logs points after its last checkpoint
+        q = json.loads(line)
+        pts = [p for p in pts if p["step"] < q["step"]] + [q]
     if len(pts) > 1:
         runs[m.group(1)].append(pts)
 grid = np.arange(0, 2_000_001, 20_000)
