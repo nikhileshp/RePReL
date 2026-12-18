@@ -11,11 +11,15 @@ K=results/forge/craftworld/refine50k/s0/kept.json
 RD=results/forge/craftworld/refine50k/s0/refine_drop_spec.json
 FS=results/forge/craftworld/forge_spec.json
 ST=${STEPS:-2000000}
+CK=${CKPT_DIR:-$HOME/cw_q3_ckpt}  # 2.4 GB per run, outside the repo
 W=reprel/scripts/with_progress.py
 job() {  # name seed
   local n=$1 s=$2 d=$O/$1_$2
   [ -f $d/curves.json ] && return
-  mkdir -p $d; rm -f $d/progress.jsonl
+  mkdir -p $d $CK
+  # resume from the last checkpoint if there is one (container restarts kill all runs)
+  [ -f $CK/$1_$2.pkl ] || rm -f $d/progress.jsonl
+  export CKPT_FILE=$CK/$1_$2.pkl
   case $n in
     forge|refinedrop)
       F=$FS; [ $n = refinedrop ] && F=$RD
@@ -29,8 +33,9 @@ job() {  # name seed
       EPS_END=0.1 PROGRESS_FILE=$d/progress.jsonl uv run python $W reprel/scripts/ego_fixed_run.py \
         --domain craftworld --steps $ST --learner dqn --dqn-dim 3006 --seeds $s $X --conditions $C --out $d ;;
   esac > logs/cw_q3_$1_$2.log 2>&1
+  [ -f $d/curves.json ] && rm -f $CKPT_FILE  # finished: free the 2.4 GB checkpoint
 }
-export -f job; export O E K RD FS ST W
+export -f job; export O E K RD FS ST W CK
 # Launch in order, at most MAXJOBS runs at once (counts runs already going, e.g. after a
 # restart); skip finished runs and runs already in progress. 4 GB per run at full replay
 # buffer: 3 runs fit in 15 GB, 4 do not (one was OOM-killed on Dec 17).
