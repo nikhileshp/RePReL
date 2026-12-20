@@ -31,6 +31,8 @@ from reprel.execution.executor import RePReLExecutor
 from reprel.problems import Problem, make_problem
 
 CONDITIONS = ("largo", "reprel_dfoci", "reprel_none")
+# What the instance size counts in the summary table, per domain (passengers otherwise).
+UNITS = {"boxworld": "boxes", "blocksworld": "blocks"}
 # With --features: condition "largo_fixed", the fixed-size state of largo_substitute.
 
 
@@ -68,8 +70,11 @@ def feature_abstraction(problem: Problem, features: dict[str, list[str]]) -> Abs
 
 
 def make_instance(domain: str, n: int, variant: str = "") -> Problem:
-    """Taxi with n passengers or Box World with n boxes (layouts that do not fit the grid
-    are redrawn); other domains ignore n. ``variant``: see ``make_problem``."""
+    """Taxi with n passengers, Blocksworld with n blocks or Box World with n boxes (layouts
+    that do not fit the grid are redrawn); other domains ignore n. ``variant``: see
+    ``make_problem``."""
+    if domain == "blocksworld":
+        return make_problem(domain, blocks=n, variant=variant)
     if domain != "boxworld":
         return make_problem(domain, passengers=n, variant=variant)
     from reprel.problems import GridSetup, boxworld_problem
@@ -89,6 +94,11 @@ def make_instance(domain: str, n: int, variant: str = "") -> Problem:
 
     problem.domain.reset = reset  # type: ignore[method-assign]
     return problem
+
+
+def size_arg(args: argparse.Namespace) -> int:
+    """The instance size flag of the domain: boxes, blocks or (all others) passengers."""
+    return {"boxworld": args.boxes, "blocksworld": args.blocks}.get(args.domain, args.passengers)
 
 
 def abstraction_for(
@@ -130,6 +140,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seeds", default="0")
     parser.add_argument("--eval-passengers", default="")
     parser.add_argument("--boxes", type=int, default=2, help="Box World boxes to train on")
+    parser.add_argument("--blocks", type=int, default=4, help="Blocksworld blocks to train on")
     parser.add_argument("--target", type=int, default=0,
                         help="after training, keep training on this many passengers/boxes")
     parser.add_argument("--target-steps", type=int, default=0)
@@ -156,17 +167,14 @@ def main(argv: list[str] | None = None) -> int:
         + "\n",
         "| condition | seed | final success | final return | steps to 0.9 success |"
         + "".join(
-            f" success, {n} {'boxes' if args.domain == 'boxworld' else 'passengers'} |"
+            f" success, {n} {UNITS.get(args.domain, 'passengers')} |"
             for n in evals
         ),
         "|---|---|---|---|---|" + "---|" * len(evals),
     ]
     for condition in args.conditions.split(","):
         for seed in map(int, args.seeds.split(",")):
-            problem = make_instance(
-                args.domain, args.boxes if args.domain == "boxworld" else args.passengers,
-                args.variant,
-            )
+            problem = make_instance(args.domain, size_arg(args), args.variant)
             if args.learner == "dqn":
                 from reprel.agents.dqn import DQNAgent
 
@@ -240,6 +248,8 @@ def main(argv: list[str] | None = None) -> int:
                         raise RuntimeError("no layout fits")
 
                     big.domain.reset = reset  # type: ignore[method-assign]
+                elif args.domain == "blocksworld":
+                    big = make_instance(args.domain, int(n), args.variant)
                 else:
                     big = make_problem(args.domain, passengers=int(n))
                 ev = RePReLExecutor(

@@ -17,7 +17,7 @@ from reprel.core.domain import Domain
 from reprel.execution.executor import ExecutorConfig
 from reprel.planning.planner import Planner
 
-DOMAINS = ("taxi", "office", "boxworld", "craftworld", "switches", "grabber")
+DOMAINS = ("taxi", "office", "boxworld", "craftworld", "blocksworld", "switches", "grabber")
 DBN_DIR = Path("reprel/llm_start/generate/dbn")
 PROMPT_DIR = Path("reprel/llm_start/generate/prompts/exp1")
 
@@ -85,6 +85,15 @@ class GridSetup:
     box_goal_length: int = 2
     box_fixed_colours: bool = True
     box_random_side: bool = False
+
+
+@dataclass(frozen=True)
+class BlocksSetup:
+    """Blocksworld values (the learner's are Taxi's): 4 blocks, one tower of all of them."""
+
+    blocks: int = 4
+    goal: str = "on_all"
+    max_steps: int = 300
 
 
 TERMINAL_REWARD = TaxiSetup().terminal_reward
@@ -157,6 +166,19 @@ def craftworld_problem(variant: str = "") -> Problem:
     )  # fmt: skip
 
 
+def blocksworld_problem(s: BlocksSetup | None = None) -> Problem:
+    """Blocksworld from GRAPL (4 blocks, ``on_all`` goal by default)."""
+    from reprel.domains.blocksworld import BlocksworldDomain
+    from reprel.domains.blocksworld_planning import make_blocksworld_planner
+
+    s = s or BlocksSetup()
+    domain = BlocksworldDomain(blocks=s.blocks, goal=s.goal, max_steps=s.max_steps)
+    return Problem(
+        "blocksworld", domain, make_blocksworld_planner(terminal_reward=TERMINAL_REWARD),
+        _intrinsic(),
+    )
+
+
 def toy_problem(name: str) -> Problem:
     """Switches or Grabber, with step cost -1 and constant exploration 0.3."""
     from reprel.domains.toy import Grabber, GrabberPlanner, Switches, SwitchesPlanner
@@ -177,17 +199,19 @@ def toy_problem(name: str) -> Problem:
 
 VARIANTS = {
     "office": ("random_office",), "boxworld": ("random_side",),
-    "craftworld": ("one_each", "make_bread"),
+    "craftworld": ("one_each", "make_bread"), "blocksworld": ("on_a_b",),
 }  # fmt: skip
 
 
 def make_problem(
     domain: str, passengers: int = 1, slip_prob: float = 0.0, fickle_prob: float = 0.0,
-    variant: str = "",
+    variant: str = "", blocks: int = BlocksSetup().blocks,
 ) -> Problem:
-    """The problem of one domain; the keyword values matter for Taxi only. ``variant``:
-    ``random_office`` (Office: the office moves every episode) or ``random_side`` (Box World:
-    a box's content sits left or right of its lock at random)."""
+    """The problem of one domain; ``passengers``, ``slip_prob`` and ``fickle_prob`` matter for
+    Taxi only, ``blocks`` for Blocksworld only. ``variant``: ``random_office`` (Office: the
+    office moves every episode), ``random_side`` (Box World: a box's content sits left or right
+    of its lock at random) or ``on_a_b`` (Blocksworld: one ``on(a, b)`` goal instead of a
+    tower of every block)."""
     if variant and variant not in VARIANTS.get(domain, ()):
         raise ValueError(f"unknown variant {variant!r} for {domain}")
     if domain != "taxi" and (slip_prob or fickle_prob):
@@ -202,6 +226,10 @@ def make_problem(
         return boxworld_problem(GridSetup(box_random_side=variant == "random_side"))
     if domain == "craftworld":
         return craftworld_problem(variant)
+    if domain == "blocksworld":
+        return blocksworld_problem(
+            BlocksSetup(blocks=blocks, goal="on_a_b" if variant == "on_a_b" else "on_all")
+        )
     if domain in ("switches", "grabber"):
         return toy_problem(domain)
     raise ValueError(f"unknown domain {domain!r}; known: {DOMAINS}")
