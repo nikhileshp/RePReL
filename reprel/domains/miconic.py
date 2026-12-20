@@ -40,7 +40,7 @@ from reprel.core.state import State
 class MiconicConfig:
     floors: int = 4
     passengers: int = 3
-    max_steps: int = 500
+    max_steps: int = 100
     step_reward: float = -0.1
     pickup_reward: float = 10.0
     drop_reward: float = 20.0

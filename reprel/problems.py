@@ -9,7 +9,7 @@ loop (``reprel.largo``). The values are those of the earlier experiments (old
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from reprel.agents.schedules import ConstantSchedule, EpsilonSchedule, LinearSchedule
@@ -104,7 +104,7 @@ class MiconicSetup:
 
     floors: int = 4
     passengers: int = 3
-    max_steps: int = 500
+    max_steps: int = 100
 
 
 TERMINAL_REWARD = TaxiSetup().terminal_reward
@@ -229,10 +229,12 @@ VARIANTS = {
 def make_problem(
     domain: str, passengers: int = 1, slip_prob: float = 0.0, fickle_prob: float = 0.0,
     variant: str = "", blocks: int = BlocksSetup().blocks, floors: int = MiconicSetup().floors,
+    max_steps: int = 0,
 ) -> Problem:
     """The problem of one domain; ``passengers`` matters for Taxi and Miconic only, ``slip_prob``
     and ``fickle_prob`` for Taxi only, ``blocks`` for Blocksworld only and ``floors`` for
-    Miconic only. ``variant``: ``random_office`` (Office: the office moves every episode),
+    Miconic only; ``max_steps`` (Miconic only) overrides the episode limit when positive.
+    ``variant``: ``random_office`` (Office: the office moves every episode),
     ``random_side`` (Box World: a box's content sits left or right of its lock at random) or
     ``on_a_b`` (Blocksworld: one ``on(a, b)`` goal instead of a tower of every block)."""
     if variant and variant not in VARIANTS.get(domain, ()):
@@ -254,7 +256,8 @@ def make_problem(
             BlocksSetup(blocks=blocks, goal="on_a_b" if variant == "on_a_b" else "on_all")
         )
     if domain == "miconic":
-        return miconic_problem(MiconicSetup(floors=floors, passengers=passengers))
+        setup = MiconicSetup(floors=floors, passengers=passengers)
+        return miconic_problem(replace(setup, max_steps=max_steps) if max_steps > 0 else setup)
     if domain in ("switches", "grabber"):
         return toy_problem(domain)
     raise ValueError(f"unknown domain {domain!r}; known: {DOMAINS}")
