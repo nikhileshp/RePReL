@@ -17,7 +17,9 @@ from reprel.core.domain import Domain
 from reprel.execution.executor import ExecutorConfig
 from reprel.planning.planner import Planner
 
-DOMAINS = ("taxi", "office", "boxworld", "craftworld", "blocksworld", "switches", "grabber")
+DOMAINS = (
+    "taxi", "office", "boxworld", "craftworld", "blocksworld", "miconic", "switches", "grabber",
+)  # fmt: skip
 DBN_DIR = Path("reprel/llm_start/generate/dbn")
 PROMPT_DIR = Path("reprel/llm_start/generate/prompts/exp1")
 
@@ -94,6 +96,15 @@ class BlocksSetup:
     blocks: int = 4
     goal: str = "on_all"
     max_steps: int = 300
+
+
+@dataclass(frozen=True)
+class MiconicSetup:
+    """Miconic values (the learner's are Taxi's): GRAPL level l2, 4 floors and 3 passengers."""
+
+    floors: int = 4
+    passengers: int = 3
+    max_steps: int = 500
 
 
 TERMINAL_REWARD = TaxiSetup().terminal_reward
@@ -179,6 +190,18 @@ def blocksworld_problem(s: BlocksSetup | None = None) -> Problem:
     )
 
 
+def miconic_problem(s: MiconicSetup | None = None) -> Problem:
+    """Miconic from GRAPL with Taxi-style actions (4 floors, 3 passengers by default)."""
+    from reprel.domains.miconic import MiconicDomain
+    from reprel.domains.miconic_planning import make_miconic_planner
+
+    s = s or MiconicSetup()
+    domain = MiconicDomain(floors=s.floors, passengers=s.passengers, max_steps=s.max_steps)
+    return Problem(
+        "miconic", domain, make_miconic_planner(terminal_reward=TERMINAL_REWARD), _intrinsic()
+    )
+
+
 def toy_problem(name: str) -> Problem:
     """Switches or Grabber, with step cost -1 and constant exploration 0.3."""
     from reprel.domains.toy import Grabber, GrabberPlanner, Switches, SwitchesPlanner
@@ -205,13 +228,13 @@ VARIANTS = {
 
 def make_problem(
     domain: str, passengers: int = 1, slip_prob: float = 0.0, fickle_prob: float = 0.0,
-    variant: str = "", blocks: int = BlocksSetup().blocks,
+    variant: str = "", blocks: int = BlocksSetup().blocks, floors: int = MiconicSetup().floors,
 ) -> Problem:
-    """The problem of one domain; ``passengers``, ``slip_prob`` and ``fickle_prob`` matter for
-    Taxi only, ``blocks`` for Blocksworld only. ``variant``: ``random_office`` (Office: the
-    office moves every episode), ``random_side`` (Box World: a box's content sits left or right
-    of its lock at random) or ``on_a_b`` (Blocksworld: one ``on(a, b)`` goal instead of a
-    tower of every block)."""
+    """The problem of one domain; ``passengers`` matters for Taxi and Miconic only, ``slip_prob``
+    and ``fickle_prob`` for Taxi only, ``blocks`` for Blocksworld only and ``floors`` for
+    Miconic only. ``variant``: ``random_office`` (Office: the office moves every episode),
+    ``random_side`` (Box World: a box's content sits left or right of its lock at random) or
+    ``on_a_b`` (Blocksworld: one ``on(a, b)`` goal instead of a tower of every block)."""
     if variant and variant not in VARIANTS.get(domain, ()):
         raise ValueError(f"unknown variant {variant!r} for {domain}")
     if domain != "taxi" and (slip_prob or fickle_prob):
@@ -230,6 +253,8 @@ def make_problem(
         return blocksworld_problem(
             BlocksSetup(blocks=blocks, goal="on_a_b" if variant == "on_a_b" else "on_all")
         )
+    if domain == "miconic":
+        return miconic_problem(MiconicSetup(floors=floors, passengers=passengers))
     if domain in ("switches", "grabber"):
         return toy_problem(domain)
     raise ValueError(f"unknown domain {domain!r}; known: {DOMAINS}")
