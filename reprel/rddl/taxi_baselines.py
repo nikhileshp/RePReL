@@ -4,6 +4,7 @@ Each abstraction is written as (phi, psi) code over the same state view as the p
 (``taxi_propose.VIEW``) and scored with ``taxi_propose.score`` on the same rows (four_walls_2p,
 actions kept after pruning), so the numbers compare directly with the Haiku and D2L rows.
 
+  - No abstraction: the ground state and the ground action (move offset = target cell).
   - D-FOCI (Kokel et al. ICAPS 2021, reprel/dfoci/taxi.yaml): pickup(P) at(taxi), at(P),
     in(P,taxi); drop(P) at(taxi), in(P,taxi), dest(P), delivered(P); both with wall(L,Dir) at
     the taxi's cell; psi = move(Dir).
@@ -32,6 +33,11 @@ WALLS = ('def f(s, P):\n    r, c = s["taxi"]\n'
 # around the taxi's cell.
 LAYOUT = ('def f(s, P):\n    n, m = s["size"]\n'
           '    return tuple((r, c) in s["free"] for r in range(n) for c in range(m))')
+# No abstraction: the whole ground state (every passenger, the taxi, the map).
+GROUND = ('def f(s, P):\n    ps = s["passengers"]\n'
+          '    return (P, s["size"], s["taxi"], tuple(sorted(s["free"])),\n'
+          '            tuple((p, ps[p]["at"], ps[p]["dest"], ps[p]["in_taxi"], ps[p]["delivered"])'
+          ' for p in sorted(ps)))')
 MOVE_DIR = ('def g(s, P, a):\n    if a["name"] != "move":\n        return (0, 0)\n'
             '    r, c = s["taxi"]\n    return (a["to"][0] - r, a["to"][1] - c)')
 
@@ -42,6 +48,7 @@ def feats(**codes: str) -> list[dict]:
 
 CANDIDATES = {
     "pickup": {
+        "No abstraction": {"phi": feats(ground=GROUND), "psi": feats(move_dir=MOVE_DIR)},
         "D-FOCI": {"phi": feats(at_taxi=TAXI, at_P=AT_P, in_P=IN_P, wall=WALLS),
                    "psi": feats(move_dir=MOVE_DIR)},
         "PDDL init DBN no refinement": {"phi": feats(at_P=AT_P, at_taxi=TAXI, delivered_P=DELIVERED,
@@ -50,6 +57,7 @@ CANDIDATES = {
                                        "psi": feats(move_dir=MOVE_DIR)},
     },
     "drop": {
+        "No abstraction": {"phi": feats(ground=GROUND), "psi": feats(move_dir=MOVE_DIR)},
         "D-FOCI": {"phi": feats(at_taxi=TAXI, in_P=IN_P, dest_P=DEST, delivered_P=DELIVERED,
                                 wall=WALLS), "psi": feats(move_dir=MOVE_DIR)},
         "PDDL init DBN no refinement": {"phi": feats(at_taxi=TAXI, dest_P=DEST, in_P=IN_P),
