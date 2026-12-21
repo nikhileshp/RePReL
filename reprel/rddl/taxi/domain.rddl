@@ -14,6 +14,9 @@
 //    An illegal one (pickup: taxi full, ?p delivered or not on the taxi's cell;
 //    drop: ?p not in the taxi or the taxi not on dest(?p)) changes nothing and
 //    costs ILLEGAL-REWARD (-1, RePReL's illegal_reward) on top of the step.
+//  * No terminal rewards in the env (Nick, Dec 21): the Python env gave +10 for a
+//    pickup and +20 for a delivery; here the HTN/subtask wrapper gives operator
+//    rewards. The env reward is only the step cost and the illegal-action cost.
 // Fickle Taxi (Dietterich 2000): SLIP-PROB and FICKLE-PROB as in TaxiConfig.
 ////////////////////////////////////////////////////////////////////
 // pyRDDLGym note: an aggregation (sum_, exists_) extends to the end of the enclosing
@@ -40,8 +43,6 @@ domain taxi {
 
     // ---- rewards and noise (non-fluents)
     STEP-REWARD         : { non-fluent, real, default = -0.1 };
-    PICKUP-REWARD       : { non-fluent, real, default = 10.0 };
-    DROP-REWARD         : { non-fluent, real, default = 20.0 };
     ILLEGAL-REWARD      : { non-fluent, real, default = -1.0 };
     SLIP-PROB           : { non-fluent, real, default = 0.0 };
     FICKLE-PROB         : { non-fluent, real, default = 0.0 };
@@ -122,10 +123,8 @@ domain taxi {
   };
 
     reward = STEP-REWARD
-         + (sum_{?p : passenger}[if (pickup(?p) ^ pickup-ok(?p)) then PICKUP-REWARD
-                                 else if (pickup(?p)) then ILLEGAL-REWARD else 0.0])
-         + (sum_{?q : passenger}[if (drop(?q) ^ drop-ok(?q)) then DROP-REWARD
-                                 else if (drop(?q)) then ILLEGAL-REWARD else 0.0]);
+         + (sum_{?p : passenger}[if (pickup(?p) ^ ~pickup-ok(?p)) then ILLEGAL-REWARD else 0.0])
+         + (sum_{?q : passenger}[if (drop(?q) ^ ~drop-ok(?q)) then ILLEGAL-REWARD else 0.0]);
 
   action-preconditions {
     forall_{?c : loc}[move(?c) => exists_{?l : loc, ?d : dir}[taxi-at(?l) ^ NBR(?l, ?d, ?c)]];

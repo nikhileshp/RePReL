@@ -5,7 +5,9 @@ Rule changes (see reprel/rddl/taxi/domain.rddl):
 2. Moves into a wall are inapplicable (Python: no change, reward -0.1).
 3. pickup(p) and drop(p) are applicable for every passenger. An illegal one changes nothing
    and gives step + illegal reward (-1.1), as an illegal Python pickup/dropoff does.
-4. Slippery taxi only: a move towards a wall does not exist, so it cannot slip sideways
+4. No terminal rewards in the env: RDDL reward = Python reward - pickup_reward (10) on a legal
+   pickup and - drop_reward (20) on a delivery (the HTN wrapper gives operator rewards).
+5. Slippery taxi only: a move towards a wall does not exist, so it cannot slip sideways
    (Python: it slips with probability slip_prob to a free perpendicular cell).
 
 Each test checks the RDDL state (as atoms), reward and termination against the Python env.
@@ -50,7 +52,10 @@ def check_step(dom, env, state, action, rng, py_action=None):
         return nxt, reward, done
     t = dom.step(state, py_action, rng)
     assert nxt == t.next_state, (action, nxt.diff(t.next_state))
-    assert np.isclose(reward, t.reward), (action, reward, t.reward)
+    boarded = len(t.next_state.atoms_with("in")) > len(state.atoms_with("in"))
+    dropped = len(t.next_state.atoms_with("delivered")) > len(state.atoms_with("delivered"))
+    want = t.reward - dom.cfg.pickup_reward * boarded - dom.cfg.drop_reward * dropped  # change 4
+    assert np.isclose(reward, want), (action, reward, want)
     assert done == t.done
     return nxt, reward, done
 
@@ -92,7 +97,7 @@ def test_random_episodes_match(cfg, tmp_path):
                     want = state.with_atoms(
                         add=[Atom("in", (p, TAXI))], remove=[Atom("at", (p, taxi))]
                     )
-                    assert nxt == want and np.isclose(reward, -0.1 + 10.0)
+                    assert nxt == want and np.isclose(reward, -0.1)
                 else:  # illegal: no change, step + illegal reward
                     assert nxt == state and np.isclose(reward, -0.1 - 1.0)
                 state = nxt
@@ -164,7 +169,7 @@ def _outcomes(sample, n):
 
 
 def test_fickle_distribution_matches(tmp_path):
-    """Slip and change of mind: same outcome frequencies as Python (rule change 4 aside)."""
+    """Slip and change of mind: same outcome frequencies as Python (rule change 5 aside)."""
     dom = TaxiDomain(num_passengers=1, layout="five", slip_prob=0.2, fickle_prob=0.3)
     rng = np.random.default_rng(0)
     state = dom.reset(rng)

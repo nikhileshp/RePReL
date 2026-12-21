@@ -1,4 +1,4 @@
-"""RDDL Taxi: atom map, instance writer, and conversion of Python Taxi actions.
+"""RDDL Taxi (env reward = step cost + illegal-action cost only; the HTN wrapper gives operator rewards): atom map, instance writer, and conversion of Python Taxi actions.
 
 ``reprel/rddl/taxi/domain.rddl`` is the lifted domain. An instance is written from a
 ``TaxiDomain`` (layout, rewards, noise) and an initial ``State`` (usually ``TaxiDomain.reset``),
@@ -77,8 +77,6 @@ def write_taxi_instance(
     nf += [
         f"NUM-DEPOTS = {len(grid.depots)}",
         f"STEP-REWARD = {cfg.step_reward}",
-        f"PICKUP-REWARD = {cfg.pickup_reward}",
-        f"DROP-REWARD = {cfg.drop_reward}",
         f"ILLEGAL-REWARD = {cfg.illegal_reward}",
         f"SLIP-PROB = {cfg.slip_prob}",
         f"FICKLE-PROB = {cfg.fickle_prob}",
