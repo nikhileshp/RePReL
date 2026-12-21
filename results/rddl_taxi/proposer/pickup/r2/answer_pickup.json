@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "sign_mag_free_neighbours",
+     "code": "def f(s, P):\n    tr, tc = s[\"taxi\"]\n    pr, pc = s[\"passengers\"][P][\"at\"]\n    dr, dc = pr - tr, pc - tc\n    if dr == 0 and dc == 0:\n        return (\"on\",)\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    ar = min(abs(dr), 2)\n    ac = min(abs(dc), 2)\n    nb = tuple(((tr + i, tc + j) in s[\"free\"]) for i, j in ((-1, 0), (1, 0), (0, -1), (0, 1)))\n    return (sr, sc, ar, ac, nb)\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    if a[\"name\"] == \"move\":\n        tr, tc = s[\"taxi\"]\n        r, c = a[\"to\"]\n        return (r - tr, c - tc)\n    return (0, 0)\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "progress_free_bits",
+     "code": "def f(s, P):\n    tr, tc = s[\"taxi\"]\n    pr, pc = s[\"passengers\"][P][\"at\"]\n    d0 = abs(pr - tr) + abs(pc - tc)\n    if d0 == 0:\n        return (\"on\",)\n    bits = []\n    for i, j in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        nr, nc = tr + i, tc + j\n        ok = (nr, nc) in s[\"free\"] and abs(pr - nr) + abs(pc - nc) < d0\n        bits.append(ok)\n    return (min(abs(pr - tr), 2), min(abs(pc - tc), 2), tuple(bits))\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    if a[\"name\"] == \"move\":\n        tr, tc = s[\"taxi\"]\n        r, c = a[\"to\"]\n        return (r - tr, c - tc)\n    return (0, 0)\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_mag_neighbour_and_beyond",
+     "code": "def f(s, P):\n    tr, tc = s[\"taxi\"]\n    pr, pc = s[\"passengers\"][P][\"at\"]\n    dr, dc = pr - tr, pc - tc\n    if dr == 0 and dc == 0:\n        return (\"on\",)\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    out = []\n    for i, j in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        f1 = (tr + i, tc + j) in s[\"free\"]\n        f2 = (tr + 2 * i, tc + 2 * j) in s[\"free\"]\n        out.append((f1, f2))\n    return (sr, sc, min(abs(dr), 2), min(abs(dc), 2), tuple(out))\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    if a[\"name\"] == \"move\":\n        tr, tc = s[\"taxi\"]\n        r, c = a[\"to\"]\n        return (r - tr, c - tc)\n    return (0, 0)\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_and_toward_free",
+     "code": "def f(s, P):\n    tr, tc = s[\"taxi\"]\n    pr, pc = s[\"passengers\"][P][\"at\"]\n    dr, dc = pr - tr, pc - tc\n    if dr == 0 and dc == 0:\n        return (\"on\",)\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    row_ok = sr != 0 and (tr + sr, tc) in s[\"free\"]\n    col_ok = sc != 0 and (tr, tc + sc) in s[\"free\"]\n    return (sr, sc, row_ok, col_ok)\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    if a[\"name\"] == \"move\":\n        tr, tc = s[\"taxi\"]\n        r, c = a[\"to\"]\n        return (r - tr, c - tc)\n    return (0, 0)\n"
+    }
+   ]
+  }
+ ]
+}
