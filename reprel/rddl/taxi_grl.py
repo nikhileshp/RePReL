@@ -91,14 +91,22 @@ class World:
             beta = bool(data.beta[key][j])
             broken = not beta and (key, j) not in dom
             rew = r + (TERMINAL_REWARD if beta else 0.0) - (TERMINAL_REWARD if broken else 0.0)
-            x = np.concatenate([G[self.row[(i, p)]], G[self.row[(j, p)]] - G[self.row[(i, p)]],
-                                [0.0 if a.startswith("move") else 1.0]]).astype(np.float32)
+            # stored as row indices; the input vector is built on demand (see xs) to save memory
+            x = (G, self.row[(i, p)], self.row[(j, p)], 0.0 if a.startswith("move") else 1.0)
             self.acts.setdefault((key, i), []).append((x, (key, j), rew, beta or broken))
         self.states = list(self.acts)
 
 
+def xs(items: list) -> np.ndarray:
+    """Input rows [g(s), g(s') - g(s), is_op] for stored (G, row(s), row(s'), is_op) tuples."""
+    out = []
+    for G, i, j, f in items:
+        out.append(np.concatenate([G[i], G[j] - G[i], np.float32([f])]))
+    return np.stack(out).astype(np.float32)
+
+
 def greedy(net: MLP, acts: list) -> tuple:
-    q = net(np.stack([x for x, *_ in acts]))
+    q = net(xs([x for x, *_ in acts]))
     return acts[int(np.argmax(q))]
 
 
@@ -135,12 +143,12 @@ def td(net: MLP, w: World, steps: int, rng, buf: list, target: MLP | None = None
         cur = None if term else nxt
         if len(buf) >= BATCH:
             idx = rng.integers(len(buf), size=BATCH)
-            X = np.stack([buf[k][0] for k in idx])
+            X = xs([buf[k][0] for k in idx])
             y = np.array([buf[k][1] for k in idx], dtype=np.float32)
             for n, k in enumerate(idx):
                 if not buf[k][2]:
                     nx = buf[k][4].acts[buf[k][3]]
-                    y[n] += GAMMA * float(target(np.stack([a[0] for a in nx])).max())
+                    y[n] += GAMMA * float(target(xs([a[0] for a in nx])).max())
             net.update(X, y)
         if done % TARGET_EVERY == 0:
             target = net.copy()

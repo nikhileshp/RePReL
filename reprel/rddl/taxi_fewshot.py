@@ -141,11 +141,12 @@ def main(argv: list[str] | None = None) -> int:
                     continue
                 cand = json.loads(path.read_text())
                 m = from_candidate(name, cand.get(op, cand.get("cand", cand)))
-            elif name in ("d2l", "d2l_tc", "d2l_k5"):
+            elif name in ("d2l", "d2l_tc", "d2l_k5", "d2l_ms", "d2l_k5_ms"):
                 from .taxi_d2l import d2l_method
                 m = d2l_method(tr, list(tests.values()), op, OUT / "generalize" / "d2l",
                                tc=name == "d2l_tc",
-                               k=5 if name == "d2l_k5" else 9)
+                               k=5 if name.startswith("d2l_k5") else 9,
+                               maxsat=name.endswith("_ms"))
             else:
                 m = builtin(name, op)
             init = q_init(m, tr, op)

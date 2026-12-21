@@ -178,8 +178,121 @@ def select(rows: list, data, val: dict, n_feat: int) -> list[int]:  # noqa: ANN0
     return chosen
 
 
+def select_maxsat(rows: list, data, val: dict, n_feat: int, cost: list[int],  # noqa: ANN001
+                  max_features: int = MAX_FEATURES) -> tuple[list[int], dict]:
+    """Weighted MaxSAT selection as in D2L (Frances, Bonet and Geffner 2021), labels from exact Q*.
+
+    A transition is good if its ground action is optimal (zero Q* loss), bad otherwise. Hard
+    clauses: every (good transition from s, bad transition from t) pair whose abstract actions
+    could coincide must be told apart by a selected feature, either by its qualitative value in
+    s vs t or by its change along the two transitions. Soft clauses: not x_f with weight =
+    complexity of f (minimise total complexity). Hard cardinality: at most max_features
+    features. The pairs are added lazily (constraint generation): solve, find abstract
+    (state, action) groups that still mix good and bad transitions on ALL training rows, add one
+    clause per such group, repeat. Pairs that no feature in the pool separates are counted and
+    left out (no subset can fix them). Needs python-sat (RC2).
+    """
+    from pysat.card import CardEnc, EncType
+    from pysat.examples.rc2 import RC2
+    from pysat.formula import WCNF
+
+    from .taxi_generalize import _loss
+
+    src, dst, name, good = [], [], [], []
+    for key, p, i, a, j in rows:
+        src.append(val[(i, p)])
+        dst.append(val[(j, p)])
+        name.append(0 if a.startswith("move") else 1)
+        good.append(_loss(data, key, i, a) <= 1e-6)
+    src, dst = np.array(src), np.array(dst)
+    qual = (src > 0).astype(np.int8)
+    delta = (np.sign(dst.astype(np.int32) - src) + 1).astype(np.int8)
+    del src, dst
+    name = np.array(name, dtype=np.int64)
+    good = np.array(good)
+    first: dict[bytes, int] = {}
+    for f in range(n_feat):
+        first.setdefault(qual[:, f].tobytes() + delta[:, f].tobytes(), f)
+    pool = sorted(first.values(), key=lambda f: (cost[f], f))
+    var = {f: n + 1 for n, f in enumerate(pool)}
+    print(f"  d2l maxsat: {len(pool)} distinct candidates of {n_feat}, rows {len(rows)}, "
+          f"good {int(good.sum())}", flush=True)
+    Q, D = qual[:, pool], delta[:, pool]
+    rid = np.unique(np.concatenate([Q, D], axis=1), axis=0, return_inverse=True)[1].ravel()
+
+    wcnf = WCNF()
+    card = CardEnc.atmost(lits=list(var.values()), bound=max_features, top_id=len(pool),
+                          encoding=EncType.seqcounter)
+    for cl in card.clauses:
+        wcnf.append(cl)
+    for f in pool:
+        wcnf.append([-var[f]], weight=int(cost[f]))
+    seen: set = set()
+    unfixable = 0
+    chosen: list[int] = []
+    info = {"rounds": 0, "clauses": 0}
+    while True:
+        info["rounds"] += 1
+        with RC2(wcnf) as rc2:
+            model = rc2.compute()
+        if model is None:
+            info["status"] = "UNSAT"
+            print("  d2l maxsat: UNSAT", flush=True)
+            break
+        on = {v for v in model if v > 0}
+        chosen = [f for f in pool if var[f] in on]
+        cols = [n for n, f in enumerate(pool) if var[f] in on]
+        x = _compress(np.zeros(len(rows), dtype=np.int64) if not cols else
+                      np.unique(Q[:, cols], axis=0, return_inverse=True)[1].ravel())
+        b = name.copy()
+        if cols:
+            u = np.unique(D[:, cols], axis=0, return_inverse=True)[1].ravel()
+            b = _compress(b * (u.max() + 1) + u)
+        grp = _compress(x * (b.max() + 1) + b)
+        ng = grp.max() + 1
+        has_g = np.bincount(grp, weights=good, minlength=ng) > 0
+        has_b = np.bincount(grp, weights=~good, minlength=ng) > 0
+        mixed = np.flatnonzero(has_g & has_b)
+        added = 0
+        rng = np.random.default_rng(info["rounds"])
+        for g_ in mixed:
+            members = np.flatnonzero(grp == g_)
+            gs, bs = members[good[members]], members[~good[members]]
+            # rows equal on the whole pool can never be separated: pair only differing ids
+            for _try in range(3):
+                r1 = int(rng.choice(gs))
+                cand = bs[rid[bs] != rid[r1]]
+                if cand.size == 0:
+                    r2b = bs[np.isin(rid[bs], rid[gs], invert=True)]
+                    if r2b.size == 0:
+                        continue
+                    r2 = int(rng.choice(r2b))
+                    r1 = int(rng.choice(gs))
+                else:
+                    r2 = int(rng.choice(cand))
+                if (r1, r2) in seen:
+                    continue
+                seen.add((r1, r2))
+                sep = np.flatnonzero((Q[r1] != Q[r2]) | (D[r1] != D[r2]))
+                wcnf.append([var[pool[n]] for n in sep])
+                added += 1
+        info["clauses"] += added
+        print(f"  d2l maxsat round {info['rounds']}: {len(chosen)} features "
+              f"(cost {sum(cost[f] for f in chosen)}), mixed groups {mixed.size}, "
+              f"+{added} clauses", flush=True)
+        if added == 0:
+            # mixed groups left contain only pairs that no feature in the pool separates
+            info["status"] = "SAFE" if mixed.size == 0 else "POOL-LIMITED"
+            unfixable = int(mixed.size)
+            break
+    info.update({"mixed_groups": int(mixed.size) if model is not None else None,
+                 "pool_limited_groups": unfixable, "features": len(chosen),
+                 "cost": int(sum(cost[f] for f in chosen))})
+    return chosen, info
+
+
 def d2l_method(train, tests: list, op: str, out: Path, tc: bool = False,  # noqa: ANN001, ANN201
-               k: int = K):
+               k: int = K, maxsat: bool = False):
     from .taxi_generalize import Method, rows_of
 
     out.mkdir(parents=True, exist_ok=True)
@@ -192,21 +305,26 @@ def d2l_method(train, tests: list, op: str, out: Path, tc: bool = False,  # noqa
     sample = [states[k] for k in rng.choice(len(states), min(GEN_STATES, len(states)),
                                             replace=False)]
     feats = generate(enc, sample, tc, k)
-    tag = ("_tc" if tc else "") + ("" if k == K else f"_k{k}")
+    tag = ("_tc" if tc else "") + ("" if k == K else f"_k{k}") + ("_ms" if maxsat else "")
     print(f"  d2l {op}: {len(feats)} features (k={k}) from {len(sample)} states, "
           f"{time.time() - t0:.0f}s", flush=True)
-    cache = out / f"raw_{op}{tag}.npy"
+    cache = out / f"raw_{op}{tag.replace('_ms', '')}.npy"
     raw = np.load(cache) if cache.exists() else None
     if raw is None or raw.shape != (len(states), len(feats)):
         raw = valuate(feats, states)
         np.save(cache, raw)
     val = {pr: raw[n] for n, pr in enumerate(pairs)}
     print(f"  d2l {op}: valuated {raw.shape}, {time.time() - t0:.0f}s", flush=True)
-    chosen = select(rows, train, val, len(feats))
+    extra = {}
+    if maxsat:
+        chosen, extra = select_maxsat(rows, train, val, len(feats),
+                                      [f.compute_complexity() for f in feats])
+    else:
+        chosen = select(rows, train, val, len(feats))
     sel = [feats[f] for f in chosen]
     desc = [str(f) for f in sel]
     (out / f"selected_{op}{tag}.json").write_text(json.dumps(
-        {"k": k, "pool": len(feats), "selected": desc}, indent=1))
+        {"k": k, "pool": len(feats), "selected": desc, **extra}, indent=1))
     caches = dc.DenotationsCaches()
 
     def vec(d, i, p):  # noqa: ANN001, ANN202
