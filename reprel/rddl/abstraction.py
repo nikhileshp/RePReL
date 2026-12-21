@@ -72,6 +72,7 @@ class Rows:
     next_states: list[int]
     values: dict[str, list[Hashable]] = field(default_factory=dict)  # col -> per row
     next_values: dict[str, list[Hashable]] = field(default_factory=dict)  # state col -> per row
+    instance: list[Hashable] = field(default_factory=list)  # instance (non-fluents) per row
 
     def __len__(self) -> int:
         return len(self.actions)
@@ -171,6 +172,7 @@ def build_rows(
     outcome_of: Callable[[Any, int], str],
     reward_of: Callable[[Any, int, float, int], float],
     cols: Sequence[Col],
+    instance_of: Callable[[Any], Hashable] | None = None,
 ) -> Rows:
     rows = Rows(op_name, [], [], [], [], [], [])
     for oq, binding in groundings:
@@ -183,6 +185,9 @@ def build_rows(
                 rows.reward.append(reward_of(oq, i, r, j))
                 rows.outcome.append(outcome_of(oq, j) if j not in live else CONTINUES)
                 rows.next_states.append(j)
+    if instance_of is not None:
+        inst: dict[int, Hashable] = {}
+        rows.instance = [inst.setdefault(i, instance_of(model.states[i])) for i in rows.states]
     for c in cols:
         if c.kind == "state":
             cache: dict[tuple[int, tuple], Hashable] = {}
@@ -232,21 +237,26 @@ def targets(rows: Rows, phi: Sequence[str], psi: Sequence[str] = ()) -> list[tup
 
 
 def conflicts(rows: Rows, phi: Sequence[str], psi: Sequence[str],
-              target_phi: Sequence[str] | None = None) -> list[list[int]]:
+              target_phi: Sequence[str] | None = None,
+              by_instance: bool = False) -> list[list[int]]:
     """Groups of rows with one key and more than one target (only the conflicting groups).
 
     Targets are r_o, the outcome and the next values of ``target_phi`` (default ``phi``).
+    With ``by_instance`` two rows can conflict only if they come from the same instance (same
+    non-fluents): model-irrelevance is a property of each MDP of the family.
     """
     by_key: dict[tuple, dict[tuple, list[int]]] = defaultdict(lambda: defaultdict(list))
     tg = targets(rows, phi if target_phi is None else target_phi, psi)
     for k, key in enumerate(keys(rows, [*phi, *psi])):
+        if by_instance:
+            key = (rows.instance[k], *key)
         by_key[key][tg[k]].append(k)
     return [sum(g.values(), []) for g in by_key.values() if len(g) > 1]
 
 
 def n_conflicting(rows: Rows, phi: Sequence[str], psi: Sequence[str],
-                  target_phi: Sequence[str] | None = None) -> int:
-    return sum(len(g) for g in conflicts(rows, phi, psi, target_phi))
+                  target_phi: Sequence[str] | None = None, by_instance: bool = False) -> int:
+    return sum(len(g) for g in conflicts(rows, phi, psi, target_phi, by_instance))
 
 
 @dataclass
@@ -274,14 +284,19 @@ def refine(
     model: Any = None,
     max_steps: int = 50,
     log: Callable[[str], None] = print,
+    by_instance: bool = False,
 ) -> tuple[list[str], list[str], list[Step]]:
     """Counterexample refinement of (phi, psi) until no two rows conflict."""
+    from functools import partial
+
+    conflicts_ = partial(conflicts, by_instance=by_instance)
+    n_conflicting_ = partial(n_conflicting, by_instance=by_instance)
     kind = {c.name: c.kind for c in cols}
     phi, psi = list(phi0), list(psi0)
     steps: list[Step] = []
     n_vals = {c.name: len(set(rows.values[c.name])) for c in cols}
     for _ in range(max_steps):
-        groups = conflicts(rows, phi, psi)
+        groups = conflicts_(rows, phi, psi)
         if not groups:
             break
         candidates = [c.name for c in cols if c.name not in phi and c.name not in psi]
@@ -305,7 +320,7 @@ def refine(
 
         def score(n: str) -> tuple:
             ph, ps = (phi + [n], psi) if kind[n] == "state" else (phi, psi + [n])
-            return (n_conflicting(rows, ph, ps), n_vals[n])
+            return (n_conflicting_(rows, ph, ps), n_vals[n])
 
         if single:
             pick = max(single, key=lambda n: (single[n], -n_vals[n]))
@@ -322,7 +337,7 @@ def refine(
             a, b = example[pick]
             ex = {"row_a": _describe(rows, model, a, phi, psi),
                   "row_b": _describe(rows, model, b, phi, psi)}
-        after = n_conflicting(rows, phi, psi)
+        after = n_conflicting_(rows, phi, psi)
         steps.append(Step("add", pick, reason, after, ex))
         log(f"  add {pick:40s} ({reason}); conflicting rows left {after}")
         # remove columns that are no longer needed (largest value count first). A removed
@@ -332,9 +347,9 @@ def refine(
                 continue
             ph = [x for x in phi if x != n]
             ps = [x for x in psi if x != n]
-            if n_conflicting(rows, ph, ps, target_phi=phi) <= after:
+            if n_conflicting_(rows, ph, ps, target_phi=phi) <= after:
                 phi, psi = ph, ps
-                steps.append(Step("remove", n, "not needed", n_conflicting(rows, phi, psi)))
+                steps.append(Step("remove", n, "not needed", n_conflicting_(rows, phi, psi)))
                 log(f"  remove {n}")
     # final pass: remove every column the targets do not need (e.g. one fixed by pre_o)
     for n in sorted([*phi, *psi], key=lambda n: -n_vals[n]):
@@ -342,9 +357,9 @@ def refine(
             continue
         ph = [x for x in phi if x != n]
         ps = [x for x in psi if x != n]
-        if n_conflicting(rows, ph, ps, target_phi=phi) <= n_conflicting(rows, phi, psi):
+        if n_conflicting_(rows, ph, ps, target_phi=phi) <= n_conflicting_(rows, phi, psi):
             phi, psi = ph, ps
-            steps.append(Step("remove", n, "not needed", n_conflicting(rows, phi, psi)))
+            steps.append(Step("remove", n, "not needed", n_conflicting_(rows, phi, psi)))
             log(f"  remove {n}")
     return phi, psi, steps
 
@@ -430,4 +445,40 @@ def restrict(rows: Rows, keep: Sequence[int]) -> Rows:
                pick(rows.reward), pick(rows.outcome), pick(rows.next_states))
     out.values = {n: pick(v) for n, v in rows.values.items()}
     out.next_values = {n: pick(v) for n, v in rows.next_values.items()}
+    out.instance = pick(rows.instance) if rows.instance else []
     return out
+
+
+def pi_refine(
+    rows: Rows, qs: Mapping[str, Any], cols: Sequence[Col], phi: Sequence[str],
+    psi: Sequence[str], op_key: Callable[[dict[str, str]], str], max_steps: int = 10,
+    log: Callable[[str], None] = print,
+) -> tuple[list[str], list[Step]]:
+    """Across instances: add state columns until every abstract state has an abstract action
+    optimal in all its member states (each judged by its own instance's exact Q*). Each step
+    adds the column leaving the fewest unsafe ground states (ties: fewest abstract states, i.e.
+    the coarsest, then fewest values)."""
+    phi = list(phi)
+    steps: list[Step] = []
+    n_vals = {c.name: len(set(rows.values[c.name])) for c in cols if c.kind == "state"}
+    ev = evaluate(rows, qs, phi, psi, op_key)
+    for _ in range(max_steps):
+        if ev.pi_star:
+            break
+        best = None
+        for c in cols:
+            if c.kind != "state" or c.name in phi:
+                continue
+            e = evaluate(rows, qs, phi + [c.name], psi, op_key)
+            sc = (e.unsafe_ground_states, e.abstract_states, n_vals[c.name])
+            if best is None or sc < best[0]:
+                best = (sc, c.name, e)
+        if best is None or best[0][0] >= ev.unsafe_ground_states:
+            log(f"  pi-stop: nothing reduces {ev.unsafe_ground_states} unsafe ground states")
+            break
+        _, name, ev = best
+        phi.append(name)
+        steps.append(Step("add", name, "pi*: fewest unsafe ground states",
+                          ev.unsafe_ground_states))
+        log(f"  pi-add {name}: unsafe ground states {ev.unsafe_ground_states}")
+    return phi, steps

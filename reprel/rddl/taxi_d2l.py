@@ -3,15 +3,16 @@
 The DLPlan vocabulary is the Taxi signature: at/2, in/2, dest/2, delivered/1 (dynamic) and
 north/2, south/2, east/2, west/2 (static adjacency between free cells, from the wall atoms) and
 param/1 (the operator's passenger P, static per instance). `taxi` is a constant. Distance
-features and transitive closure roles are switched off (no planning or reachability inside a
-feature).
+features are switched off (no planning inside a feature). Transitive closure roles are off
+by default; the d2l_tc variant allows them (e.g. north+ = any cell straight north, stopped by a
+wall), which is reachability along one direction.
 
 As in D2L policies (Frances, Bonet and Geffner 2021), a feature enters the abstract state as a
 qualitative value (boolean p / not p, numerical n = 0 / n > 0), and an action enters the
 abstract action as the change it makes to each selected feature (+, -, none). The features
 are selected greedily on the training maps: each step adds the feature that leaves the fewest
-ground states in abstract states with no action optimal for all members (exact Q*); ties go to
-fewer abstract states. Selection stops when no ground state is unsafe, nothing improves, or
+ground states not served by their abstract state's best abstract action (exact Q*); ties go
+to fewer abstract states. Selection stops when no ground state is unsafe, nothing improves, or
 MAX_FEATURES features are selected.
 """
 
@@ -84,13 +85,13 @@ class Encoder:
         return st
 
 
-def generate(enc: Encoder, states: list) -> list:  # noqa: ANN001
+def generate(enc: Encoder, states: list, tc: bool = False) -> list:  # noqa: ANN001
     factory = dc.SyntacticElementFactory(enc.vocab)
     bools, nums, _c, _r = dg.generate_features(
         factory, states, concept_complexity_limit=K, role_complexity_limit=K,
         boolean_complexity_limit=K, count_numerical_complexity_limit=K,
         distance_numerical_complexity_limit=0, time_limit=900, feature_limit=20000,
-        generate_concept_distance_numerical=False, generate_transitive_closure_role=False)
+        generate_concept_distance_numerical=False, generate_transitive_closure_role=tc)
     return list(bools) + list(nums)
 
 
@@ -135,20 +136,24 @@ def select(rows: list, data, val: dict, n_feat: int) -> list[int]:  # noqa: ANN0
     print(f"  d2l: {len(pool)} distinct candidates of {n_feat}", flush=True)
 
     def score(x: np.ndarray, b: np.ndarray) -> tuple[int, int]:
+        """(ground states not served by their abstract state's best abstract action,
+        abstract states). An abstract action serves a member state if it is available there
+        and all its ground actions there are optimal; this credits partial splits, unlike
+        counting whole unsafe abstract states."""
         mx = np.zeros(n_mem, dtype=np.int64)
         mx[m_idx] = x
         nx = np.bincount(mx, minlength=x.max() + 1)
         xb = _compress(x * (b.max() + 1) + b)
-        trip = np.unique(xb * n_mem + m_idx) // n_mem
-        n_xb = np.bincount(trip, minlength=xb.max() + 1)
-        worst = np.full(xb.max() + 1, -np.inf)
-        np.maximum.at(worst, xb, loss)
+        pair = xb * n_mem + m_idx
+        uniq, inv = np.unique(pair, return_inverse=True)
+        worst = np.full(uniq.size, -np.inf)
+        np.maximum.at(worst, inv, loss)
+        served = np.bincount(uniq // n_mem, weights=(worst <= 1e-6), minlength=xb.max() + 1)
         x_of_xb = np.zeros(xb.max() + 1, dtype=np.int64)
         x_of_xb[xb] = x
-        safe_xb = (n_xb == nx[x_of_xb]) & (worst <= 1e-6)
-        safe_x = np.zeros(nx.size, dtype=bool)
-        safe_x[x_of_xb[safe_xb]] = True
-        return int(nx[~safe_x].sum()), int((nx > 0).sum())
+        best = np.zeros(nx.size)
+        np.maximum.at(best, x_of_xb, served)
+        return int(round((nx - best).sum())), int((nx > 0).sum())
 
     chosen: list[int] = []
     x = np.zeros(len(rows), dtype=np.int64)
@@ -168,12 +173,12 @@ def select(rows: list, data, val: dict, n_feat: int) -> list[int]:  # noqa: ANN0
             break
         best, f, x, b = cand
         chosen.append(f)
-        print(f"  d2l add {f}: unsafe ground states {best[0]}, abstract states {best[1]}",
+        print(f"  d2l add {f}: ground states not served {best[0]}, abstract states {best[1]}",
               flush=True)
     return chosen
 
 
-def d2l_method(train, tests: list, op: str, out: Path):  # noqa: ANN001, ANN201
+def d2l_method(train, tests: list, op: str, out: Path, tc: bool = False):  # noqa: ANN001, ANN201
     from .taxi_generalize import Method, rows_of
 
     out.mkdir(parents=True, exist_ok=True)
@@ -185,10 +190,11 @@ def d2l_method(train, tests: list, op: str, out: Path):  # noqa: ANN001, ANN201
     rng = np.random.default_rng(0)
     sample = [states[k] for k in rng.choice(len(states), min(GEN_STATES, len(states)),
                                             replace=False)]
-    feats = generate(enc, sample)
+    feats = generate(enc, sample, tc)
+    tag = "_tc" if tc else ""
     print(f"  d2l {op}: {len(feats)} features (k={K}) from {len(sample)} states, "
           f"{time.time() - t0:.0f}s", flush=True)
-    cache = out / f"raw_{op}.npy"
+    cache = out / f"raw_{op}{tag}.npy"
     raw = np.load(cache) if cache.exists() else None
     if raw is None or raw.shape != (len(states), len(feats)):
         raw = valuate(feats, states)
@@ -198,7 +204,7 @@ def d2l_method(train, tests: list, op: str, out: Path):  # noqa: ANN001, ANN201
     chosen = select(rows, train, val, len(feats))
     sel = [feats[f] for f in chosen]
     desc = [str(f) for f in sel]
-    (out / f"selected_{op}.json").write_text(json.dumps(
+    (out / f"selected_{op}{tag}.json").write_text(json.dumps(
         {"k": K, "pool": len(feats), "selected": desc}, indent=1))
     caches = dc.DenotationsCaches()
 
@@ -214,4 +220,4 @@ def d2l_method(train, tests: list, op: str, out: Path):  # noqa: ANN001, ANN201
         return ("move" if a.startswith("move") else a.split("(")[0],) + tuple(
             int(np.sign(y - x)) for x, y in zip(u, w))
 
-    return Method("d2l", phi, psi, "; ".join(desc) + " (qualitative values; psi = changes)")
+    return Method("d2l" + tag, phi, psi, "; ".join(desc) + " (qualitative values; psi = changes)")

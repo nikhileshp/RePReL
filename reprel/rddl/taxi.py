@@ -63,6 +63,7 @@ def write_taxi_instance(
     passengers = sorted(state.objects_of_type("passenger"), key=lambda p: int(p[1:]))
     nf: list[str] = []
     for cell in cells:
+        nf += [f"ROW({loc_name(cell)}) = {cell[0]}", f"COL({loc_name(cell)}) = {cell[1]}"]
         for d in DIRECTIONS:
             nxt = grid.neighbour(cell, d)
             if grid.is_blocked(nxt):

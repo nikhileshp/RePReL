@@ -65,9 +65,33 @@ a = {"name": "move", "to": (r, c)}           # an adjacent free cell
   | {"name": "pickup", "passenger": p} | {"name": "drop", "passenger": p}"""
 
 
+_COORDS: dict[str, tuple[int, int]] = {}
+
+
 def cell(name: str) -> tuple[int, int]:
-    _, r, c = name.split("_")
-    return int(r), int(c)
+    """(ROW(l), COL(l)) from the RDDL instances' non-fluents (not from the object's name)."""
+    if name not in _COORDS:
+        _COORDS.update(instance_coords())
+    return _COORDS[name]
+
+
+def instance_coords() -> dict[str, tuple[int, int]]:
+    import re
+
+    from .taxi import INSTANCE_DIR
+
+    rows: dict[str, int] = {}
+    cols: dict[str, int] = {}
+    out: dict[str, tuple[int, int]] = {}
+    for f in sorted(INSTANCE_DIR.glob("*.rddl")):
+        text = f.read_text()
+        r = {m[1]: int(m[2]) for m in re.finditer(r"ROW\((\w+)\)\s*=\s*(-?\d+)", text)}
+        c = {m[1]: int(m[2]) for m in re.finditer(r"COL\((\w+)\)\s*=\s*(-?\d+)", text)}
+        for loc in r:
+            rc = (r[loc], c[loc])
+            if out.setdefault(loc, rc) != rc:
+                raise ValueError(f"{loc} has different ROW/COL in {f.name}")
+    return out
 
 
 def view(state: State) -> dict:

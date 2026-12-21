@@ -92,7 +92,9 @@ def run(layout: str, passengers: int, out_root: Path, log=print) -> dict:
             return r + (TERMINAL_REWARD if beta[j] else 0.0) - (
                 TERMINAL_REWARD if (not beta[j] and not pre[j]) else 0.0)
 
-        rows = ab.build_rows(spec.name, groundings, model, outcome, reward, cols)
+        rows = ab.build_rows(spec.name, groundings, model, outcome, reward, cols,
+                             instance_of=lambda s: frozenset(a for a in s.atoms
+                                                             if a.pred == "wall"))
         dbn = starts[spec.name].dbn
         phi0 = sorted({a for a, _ in dbn.edges() if a in {c.name for c in scols}})
         psi0 = ["name", "role(0)"]
@@ -135,6 +137,21 @@ def run(layout: str, passengers: int, out_root: Path, log=print) -> dict:
         log(f"  [prune+refine] phi={phi2} psi={psi2}: {ev.abstract_states} abstract states, "
             f"{ev.abstract_actions} abstract actions, conflicts "
             f"{stages['prune+refine']['conflicting_rows']}, unsafe {ev.unsafe_abstract_states}")
+        # Per-instance model-irrelevance (counterexample pairs only within one instance), then
+        # pi*-irrelevance across instances (static columns enter only here).
+        phi3, psi3, steps3 = ab.refine(sub, cols, phi0, psi1, model=model, log=log,
+                                       by_instance=True)
+        phi3, steps3b = ab.pi_refine(sub, qs, cols, phi3, psi3, op_key, log=log)
+        ev = ab.evaluate(sub, qs, phi3, psi3, op_key)
+        stages["prune+refine/instance"] = {
+            "phi": phi3, "psi": psi3,
+            "conflicting_rows_within_instance": ab.n_conflicting(sub, phi3, psi3,
+                                                                 by_instance=True),
+            **asdict(ev), "pi_star": ev.pi_star,
+            "steps": [asdict(x) for x in steps3 + steps3b],
+        }
+        log(f"  [prune+refine/instance] phi={phi3} psi={psi3}: {ev.abstract_states} abstract "
+            f"states, unsafe {ev.unsafe_abstract_states} ({ev.unsafe_ground_states} ground)")
         report["operators"][spec.name] = {"rows": len(rows), "groundings": len(groundings),
                                           "stages": stages}
     (d / "stages.json").write_text(json.dumps(report, indent=1, default=str))
