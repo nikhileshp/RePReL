@@ -147,6 +147,55 @@ class RDDLEnv:
             raise ValueError(f"unknown action {action!r}")
         return self.sampler.prepare_actions_for_sim({key: True})
 
+    def _fluent_of(self, atom: Atom) -> tuple[str, tuple[str, ...]] | None:
+        """The state fluent (name, objects) that reads as ``atom``, if any."""
+        for name in self.model.state_fluents:
+            amap = self.adapter.atoms.get(name)
+            if amap is None or amap.pred != atom.pred or len(amap.args) != len(atom.args):
+                continue
+            params = self.model.variable_params[name]
+            args: list[str | None] = [None] * len(params)
+            ok = True
+            for pos, spec in enumerate(amap.args):
+                if isinstance(spec, str):
+                    ok = ok and atom.args[pos] == spec
+                else:
+                    args[spec] = atom.args[pos]
+            ok = ok and all(
+                a is not None and self.model.object_to_type.get(a) == t
+                for a, t in zip(args, params, strict=True)
+            )
+            if ok:
+                return name, tuple(args)  # type: ignore[arg-type]
+        return None
+
+    def set_state(self, state: State) -> None:
+        """Make ``state`` the simulator's current state (static atoms are ignored)."""
+        subs = self.sampler.subs
+        for name in self.model.state_fluents:
+            subs[name] = np.zeros_like(subs[name])
+        for atom in state.atoms:
+            hit = self._fluent_of(atom)
+            if hit is None:
+                continue
+            name, args = hit
+            subs[name][self.model.object_indices(args)] = True
+        self.state = state
+
+    def transition(self, state: State, action: str) -> tuple[State, float, bool]:
+        """One step from an arbitrary ``state`` (the episode counter is not touched)."""
+        self.set_state(state)
+        sim = self._sim_action(action)
+        self.sampler.check_action_preconditions(sim, silent=False)
+        obs, reward, done = self.sampler.step(sim)
+        nxt = self.adapter.state({**self._static, **obs}, self.model)
+        return nxt, float(reward), bool(done)
+
+    def legal_in(self, state: State) -> list[str]:
+        """Â(state) for an arbitrary state."""
+        self.set_state(state)
+        return self.legal_actions()
+
     # ------------------------------------------------------------------ API
     def reset(self, seed: int | None = None) -> State:
         self.env.reset(seed=seed)

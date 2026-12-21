@@ -56,7 +56,6 @@ def write_taxi_instance(
     state: State,
     path: str | Path,
     name: str = "taxi_inst",
-    wrong_drop_reward: float = -10.0,
 ) -> Path:
     """RDDL instance with ``domain``'s layout and parameters, starting in ``state``."""
     grid, cfg = domain.grid, domain.cfg
@@ -80,7 +79,7 @@ def write_taxi_instance(
         f"STEP-REWARD = {cfg.step_reward}",
         f"PICKUP-REWARD = {cfg.pickup_reward}",
         f"DROP-REWARD = {cfg.drop_reward}",
-        f"WRONG-DROP-REWARD = {wrong_drop_reward}",
+        f"ILLEGAL-REWARD = {cfg.illegal_reward}",
         f"SLIP-PROB = {cfg.slip_prob}",
         f"FICKLE-PROB = {cfg.fickle_prob}",
     ]
@@ -118,9 +117,9 @@ def make_env(domain: TaxiDomain, state: State, path: str | Path, seed: int | Non
 def grounded_action(domain: TaxiDomain, state: State, action: str) -> str | None:
     """The grounded RDDL action doing what Python ``action`` does in ``state``.
 
-    ``None`` when the Python action changes nothing (wall move, pickup/drop that the Python
-    env treats as illegal): these are inapplicable in RDDL. A Python dropoff away from the
-    destination maps to ``None`` too (in RDDL it is drop(p) with WRONG-DROP-REWARD).
+    ``None`` when the Python action changes nothing: a wall move (inapplicable in RDDL) or an
+    illegal pickup/dropoff (in RDDL any pickup(p)/drop(p) that is illegal does the same: no
+    change, step + illegal reward).
     """
     taxi = TaxiDomain._taxi_location(state)
     if action in DIRECTIONS:

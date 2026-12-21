@@ -8,13 +8,12 @@
 // Rule changes from the Python environment (deliberate):
 //  * pickup(?p) boards that passenger; the Python pickup boarded the waiting
 //    passenger with the smallest index.
-//  * Actions that would do nothing are inapplicable (action-preconditions):
-//    moves into a wall, pickup with a full taxi or nobody waiting, drop with an
-//    empty taxi. The Python env allowed them (wall move: no change, -0.1;
-//    pickup/drop: no change, -0.1 - 1).
-//  * drop(?p) away from the destination is applicable and costs WRONG-DROP
-//    (default -10, Dietterich 2000) on top of the step reward; nothing changes.
-//
+//  * Moves into a wall are inapplicable (action-preconditions); the Python env
+//    allowed them (no change, -0.1).
+//  * pickup(?p) and drop(?p) are applicable for every passenger, as in RePReL.
+//    An illegal one (pickup: taxi full, ?p delivered or not on the taxi's cell;
+//    drop: ?p not in the taxi or the taxi not on dest(?p)) changes nothing and
+//    costs ILLEGAL-REWARD (-1, RePReL's illegal_reward) on top of the step.
 // Fickle Taxi (Dietterich 2000): SLIP-PROB and FICKLE-PROB as in TaxiConfig.
 ////////////////////////////////////////////////////////////////////
 // pyRDDLGym note: an aggregation (sum_, exists_) extends to the end of the enclosing
@@ -43,7 +42,7 @@ domain taxi {
     STEP-REWARD         : { non-fluent, real, default = -0.1 };
     PICKUP-REWARD       : { non-fluent, real, default = 10.0 };
     DROP-REWARD         : { non-fluent, real, default = 20.0 };
-    WRONG-DROP-REWARD   : { non-fluent, real, default = -10.0 };
+    ILLEGAL-REWARD      : { non-fluent, real, default = -1.0 };
     SLIP-PROB           : { non-fluent, real, default = 0.0 };
     FICKLE-PROB         : { non-fluent, real, default = 0.0 };
 
@@ -62,6 +61,8 @@ domain taxi {
     actual-dir(dir)           : { interm-fluent, bool };  // direction really taken
     moved                     : { interm-fluent, bool };  // the taxi changes cell
     at-dest(passenger)        : { interm-fluent, bool };
+    pickup-ok(passenger)      : { interm-fluent, bool };  // pickup(?p) is legal
+    drop-ok(passenger)        : { interm-fluent, bool };  // drop(?p) is legal
     trigger(passenger)        : { interm-fluent, bool };  // rider's one chance to change mind
     change(passenger)         : { interm-fluent, bool };
     cur-idx(passenger)        : { interm-fluent, int };
@@ -88,6 +89,10 @@ domain taxi {
 
     at-dest(?p) = exists_{?l : loc}[taxi-at(?l) ^ dest(?p, ?l)];
 
+    pickup-ok(?p) = ~(exists_{?q : passenger}[in-taxi(?q)]) ^ ~delivered(?p)
+                    ^ (exists_{?l : loc}[taxi-at(?l) ^ at(?p, ?l)]);
+    drop-ok(?p)   = in-taxi(?p) ^ at-dest(?p);
+
     trigger(?p) = (FICKLE-PROB > 0) ^ in-taxi(?p) ^ ~dest-fixed(?p) ^ moved;
     change(?p)  = trigger(?p) ^ Bernoulli(FICKLE-PROB);
     cur-idx(?p) = sum_{?l : loc}[dest(?p, ?l) * DEPOT-IDX(?l)];
@@ -98,13 +103,13 @@ domain taxi {
         else taxi-at(?c);
 
     at'(?p, ?l) =
-        if (pickup(?p)) then false
-        else if (drop(?p) ^ at-dest(?p)) then (taxi-at(?l) ^ dest(?p, ?l))
+        if (pickup(?p) ^ pickup-ok(?p)) then false
+        else if (drop(?p) ^ drop-ok(?p)) then (taxi-at(?l) ^ dest(?p, ?l))
         else at(?p, ?l);
 
-    in-taxi'(?p) = pickup(?p) | (in-taxi(?p) ^ ~(drop(?p) ^ at-dest(?p)));
+    in-taxi'(?p) = (pickup(?p) ^ pickup-ok(?p)) | (in-taxi(?p) ^ ~(drop(?p) ^ drop-ok(?p)));
 
-    delivered'(?p) = delivered(?p) | (drop(?p) ^ at-dest(?p));
+    delivered'(?p) = delivered(?p) | (drop(?p) ^ drop-ok(?p));
 
     dest-fixed'(?p) = dest-fixed(?p) | trigger(?p);
 
@@ -117,16 +122,13 @@ domain taxi {
   };
 
     reward = STEP-REWARD
-         + (sum_{?p : passenger}[PICKUP-REWARD * pickup(?p)])
-         + (sum_{?q : passenger}[if (drop(?q) ^ at-dest(?q)) then DROP-REWARD
-                                 else if (drop(?q)) then WRONG-DROP-REWARD else 0.0]);
+         + (sum_{?p : passenger}[if (pickup(?p) ^ pickup-ok(?p)) then PICKUP-REWARD
+                                 else if (pickup(?p)) then ILLEGAL-REWARD else 0.0])
+         + (sum_{?q : passenger}[if (drop(?q) ^ drop-ok(?q)) then DROP-REWARD
+                                 else if (drop(?q)) then ILLEGAL-REWARD else 0.0]);
 
   action-preconditions {
     forall_{?c : loc}[move(?c) => exists_{?l : loc, ?d : dir}[taxi-at(?l) ^ NBR(?l, ?d, ?c)]];
-    forall_{?p : passenger}[pickup(?p) =>
-        (~(exists_{?q : passenger}[in-taxi(?q)]) ^ ~delivered(?p)
-         ^ (exists_{?l : loc}[taxi-at(?l) ^ at(?p, ?l)]))];
-    forall_{?p : passenger}[drop(?p) => in-taxi(?p)];
     ((sum_{?c : loc}[move(?c)]) + (sum_{?p : passenger}[pickup(?p)])
      + (sum_{?q : passenger}[drop(?q)])) == 1;
   };

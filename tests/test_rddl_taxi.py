@@ -2,10 +2,9 @@
 
 Rule changes (see reprel/rddl/taxi/domain.rddl):
 1. pickup(p) boards p; Python pickup boards the waiting passenger with the smallest index.
-2. Actions that change nothing are inapplicable: moves into a wall, pickup with a full taxi or
-   nobody waiting, drop with an empty taxi (Python: no change, reward -0.1 or -1.1).
-3. drop(p) away from p's destination: no change, reward step + WRONG-DROP (-10.1);
-   Python dropoff there: no change, -1.1.
+2. Moves into a wall are inapplicable (Python: no change, reward -0.1).
+3. pickup(p) and drop(p) are applicable for every passenger. An illegal one changes nothing
+   and gives step + illegal reward (-1.1), as an illegal Python pickup/dropoff does.
 4. Slippery taxi only: a move towards a wall does not exist, so it cannot slip sideways
    (Python: it slips with probability slip_prob to a free perpendicular cell).
 
@@ -37,17 +36,10 @@ CONFIGS = [
 
 
 def python_legal(dom: TaxiDomain, state: State) -> set[str]:
-    """Â(s) written directly from the Python rules (rule changes 1-3)."""
-    taxi = TaxiDomain._taxi_location(state)
+    """Â(s) written directly from the Python rules (rule changes 2-3)."""
     legal = {grounded_action(dom, state, d) for d in DIRECTIONS} - {None}
-    carried = dom._carried(state)
-    if carried is None:
-        for a in state.atoms_with("at"):
-            p, cell = a.args
-            if p != TAXI and cell == taxi and not state.holds(Atom("delivered", (p,))):
-                legal.add(f"pickup({p})")
-    else:
-        legal.add(f"drop({carried})")
+    for p in state.objects_of_type("passenger"):
+        legal |= {f"pickup({p})", f"drop({p})"}
     return legal  # type: ignore[return-value]
 
 
@@ -83,17 +75,26 @@ def test_random_episodes_match(cfg, tmp_path):
                 state, _, done = check_step(dom, env, state, action, rng, "pickup")
             elif name == "drop" and grounded_action(dom, state, "dropoff") == action:
                 state, _, done = check_step(dom, env, state, action, rng, "dropoff")
+            elif grounded_action(dom, state, "pickup" if name == "pickup" else "dropoff") is None:
+                # illegal in both: Python's own pickup/dropoff is a no-op here too
+                py = "pickup" if name == "pickup" else "dropoff"
+                state, _, done = check_step(dom, env, state, action, rng, py)
             else:  # rule changes 1 and 3
                 p = action[action.index("(") + 1 : -1]
                 taxi = TaxiDomain._taxi_location(state)
+                legal_pickup = (
+                    name == "pickup" and dom._carried(state) is None
+                    and state.holds(Atom("at", (p, taxi)))
+                    and not state.holds(Atom("delivered", (p,)))
+                )  # fmt: skip
                 nxt, reward, done = check_step(dom, env, state, action, rng)
-                if name == "pickup":
+                if legal_pickup:  # a waiting passenger other than the smallest index
                     want = state.with_atoms(
                         add=[Atom("in", (p, TAXI))], remove=[Atom("at", (p, taxi))]
                     )
                     assert nxt == want and np.isclose(reward, -0.1 + 10.0)
-                else:
-                    assert nxt == state and np.isclose(reward, -0.1 - 10.0)
+                else:  # illegal: no change, step + illegal reward
+                    assert nxt == state and np.isclose(reward, -0.1 - 1.0)
                 state = nxt
             if done:
                 assert dom.is_success(state)
