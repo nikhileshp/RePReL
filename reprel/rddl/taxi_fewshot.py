@@ -5,7 +5,7 @@ Each method learns Q(x, b) over its own abstract states and actions on the test 
         the value a learner converged on the training maps would hold), or
   cold: no initial entries.
 Pairs without an entry are worth the mean training value in both cases (neutral).
-After 0, 10, 25, 50, 100, 200 episodes the greedy policy is rolled out from EVAL_STATES
+After 0, 250, 500, 1k, 2k, 4k, 8k environment steps the greedy policy is rolled out from EVAL_STATES
 sampled states of op(P) (exact model of the test map), and the share reaching beta_o within
 MAX_STEPS is reported, mean over seeds. Episodes start in a random state of op(P); reward as
 in the HTN wrapper (env reward + 11 on beta_o, -11 when pre_o breaks); gamma 0.99,
@@ -27,7 +27,7 @@ import numpy as np
 from .taxi_exact import GAMMA, OUT, TERMINAL_REWARD
 from .taxi_generalize import MAX_STEPS, TRAIN, builtin, from_candidate, load, rows_of
 
-CHECKPOINTS = [0, 10, 25, 50, 100, 200]
+CHECKPOINTS = [0, 250, 500, 1000, 2000, 4000, 8000]  # environment steps on the test map
 EVAL_STATES = 400
 ALPHA, EPS = 0.1, 0.1
 
@@ -94,9 +94,9 @@ def run(m, init: dict, env: dict, seed: int, q0: float = 0.0) -> list[float]:  #
     starts = [states[k] for k in rng.choice(len(states), min(EVAL_STATES, len(states)),
                                             replace=False)]
     Q = dict(init)
-    curve, done = [], 0
+    curve, steps = [], 0
     for cp in CHECKPOINTS:
-        while done < cp:
+        while steps < cp:  # episodes run to the end; a checkpoint is read once it is passed
             key, i = states[rng.integers(len(states))]
             cur = (key, i)
             for _ in range(MAX_STEPS):
@@ -111,10 +111,10 @@ def run(m, init: dict, env: dict, seed: int, q0: float = 0.0) -> list[float]:  #
                     target += GAMMA * max(Q.get((x2, b2), Q0) for b2, *_ in acts2)
                 q = Q.get((x, b), Q0)
                 Q[(x, b)] = q + ALPHA * (target - q)
-                if term:
+                steps += 1
+                if term or steps >= cp:
                     break
                 cur = (key, j)
-            done += 1
         curve.append(success(Q, env, starts, rng))
     return curve
 
@@ -141,10 +141,11 @@ def main(argv: list[str] | None = None) -> int:
                     continue
                 cand = json.loads(path.read_text())
                 m = from_candidate(name, cand.get(op, cand.get("cand", cand)))
-            elif name in ("d2l", "d2l_tc"):
+            elif name in ("d2l", "d2l_tc", "d2l_k5"):
                 from .taxi_d2l import d2l_method
                 m = d2l_method(tr, list(tests.values()), op, OUT / "generalize" / "d2l",
-                               tc=name == "d2l_tc")
+                               tc=name == "d2l_tc",
+                               k=5 if name == "d2l_k5" else 9)
             else:
                 m = builtin(name, op)
             init = q_init(m, tr, op)

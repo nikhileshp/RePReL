@@ -276,9 +276,10 @@ def main(argv: list[str] | None = None) -> int:
     for name in [x for x in a.methods.split(",") if x] + [c.split("=")[0] for c in a.candidate]:
         results["methods"][name] = {}
         for op in ("pickup", "drop"):
-            if name in ("d2l", "d2l_tc"):
+            if name in ("d2l", "d2l_tc", "d2l_k5"):
                 from .taxi_d2l import d2l_method
-                m = d2l_method(tr, list(tests.values()), op, out / "d2l", tc=name == "d2l_tc")
+                m = d2l_method(tr, list(tests.values()), op, out / "d2l", tc=name == "d2l_tc",
+                               k=5 if name == "d2l_k5" else 9)
             elif name in ("none", "dfoci", "refined"):
                 m = builtin(name, op)
             else:

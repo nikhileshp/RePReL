@@ -32,7 +32,7 @@ from reprel.domains.taxi import TAXI
 from .taxi_propose import cell
 
 K = 9
-MAX_FEATURES = 12
+MAX_FEATURES = 40
 GEN_STATES = 4000
 DIRS = {"north": (-1, 0), "south": (1, 0), "east": (0, 1), "west": (0, -1)}
 
@@ -85,11 +85,11 @@ class Encoder:
         return st
 
 
-def generate(enc: Encoder, states: list, tc: bool = False) -> list:  # noqa: ANN001
+def generate(enc: Encoder, states: list, tc: bool = False, k: int = K) -> list:  # noqa: ANN001
     factory = dc.SyntacticElementFactory(enc.vocab)
     bools, nums, _c, _r = dg.generate_features(
-        factory, states, concept_complexity_limit=K, role_complexity_limit=K,
-        boolean_complexity_limit=K, count_numerical_complexity_limit=K,
+        factory, states, concept_complexity_limit=k, role_complexity_limit=k,
+        boolean_complexity_limit=k, count_numerical_complexity_limit=k,
         distance_numerical_complexity_limit=0, time_limit=900, feature_limit=20000,
         generate_concept_distance_numerical=False, generate_transitive_closure_role=tc)
     return list(bools) + list(nums)
@@ -178,7 +178,8 @@ def select(rows: list, data, val: dict, n_feat: int) -> list[int]:  # noqa: ANN0
     return chosen
 
 
-def d2l_method(train, tests: list, op: str, out: Path, tc: bool = False):  # noqa: ANN001, ANN201
+def d2l_method(train, tests: list, op: str, out: Path, tc: bool = False,  # noqa: ANN001, ANN201
+               k: int = K):
     from .taxi_generalize import Method, rows_of
 
     out.mkdir(parents=True, exist_ok=True)
@@ -190,9 +191,9 @@ def d2l_method(train, tests: list, op: str, out: Path, tc: bool = False):  # noq
     rng = np.random.default_rng(0)
     sample = [states[k] for k in rng.choice(len(states), min(GEN_STATES, len(states)),
                                             replace=False)]
-    feats = generate(enc, sample, tc)
-    tag = "_tc" if tc else ""
-    print(f"  d2l {op}: {len(feats)} features (k={K}) from {len(sample)} states, "
+    feats = generate(enc, sample, tc, k)
+    tag = ("_tc" if tc else "") + ("" if k == K else f"_k{k}")
+    print(f"  d2l {op}: {len(feats)} features (k={k}) from {len(sample)} states, "
           f"{time.time() - t0:.0f}s", flush=True)
     cache = out / f"raw_{op}{tag}.npy"
     raw = np.load(cache) if cache.exists() else None
@@ -205,7 +206,7 @@ def d2l_method(train, tests: list, op: str, out: Path, tc: bool = False):  # noq
     sel = [feats[f] for f in chosen]
     desc = [str(f) for f in sel]
     (out / f"selected_{op}{tag}.json").write_text(json.dumps(
-        {"k": K, "pool": len(feats), "selected": desc}, indent=1))
+        {"k": k, "pool": len(feats), "selected": desc}, indent=1))
     caches = dc.DenotationsCaches()
 
     def vec(d, i, p):  # noqa: ANN001, ANN202
