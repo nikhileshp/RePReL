@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import json
 import pickle
+import re
 import statistics
 from collections import defaultdict
 from pathlib import Path
@@ -37,6 +38,7 @@ from reprel.core.state import State
 from reprel.domains.taxi import TAXI
 from reprel.domains.taxi_planning import TAXI_OPERATORS
 
+from .taxi import INSTANCE_DIR
 from .taxi_exact import OUT, TERMINAL_REWARD
 from .taxi_exact import four_wall_layouts as _register
 
@@ -53,6 +55,7 @@ SAFE_BUILTINS = {n: __builtins__[n] if isinstance(__builtins__, dict) else getat
                  if n not in ("None", "True", "False")}
 
 VIEW = """s = {
+  # (r, c) = (ROW(l), COL(l)): the grid embedding declared as RDDL non-fluents
   "size": (rows, cols),                      # grid size
   "taxi": (r, c),                            # taxi's cell
   "free": set of (r, c),                     # cells the taxi can be on (others are walls)
@@ -65,9 +68,28 @@ a = {"name": "move", "to": (r, c)}           # an adjacent free cell
   | {"name": "pickup", "passenger": p} | {"name": "drop", "passenger": p}"""
 
 
+_COORDS: dict[str, tuple[int, int]] = {}
+_NF = re.compile(r"\b(ROW|COL)\((\w+)\)\s*=\s*(-?\d+)")
+
+
+def coords() -> dict[str, tuple[int, int]]:
+    """loc object -> (ROW, COL), read from the RDDL instances' non-fluents (the declared grid
+    embedding). Object names are never parsed."""
+    if not _COORDS:
+        rc: dict[str, dict[str, int]] = defaultdict(dict)
+        for f in sorted(INSTANCE_DIR.glob("*.rddl")):
+            for kind, loc, v in _NF.findall(f.read_text()):
+                if rc[loc].setdefault(kind, int(v)) != int(v):
+                    raise ValueError(f"{loc}: {kind} differs between instances ({f.name})")
+        _COORDS.update({loc: (d["ROW"], d["COL"]) for loc, d in rc.items()})
+    return _COORDS
+
+
 def cell(name: str) -> tuple[int, int]:
-    _, r, c = name.split("_")
-    return int(r), int(c)
+    try:
+        return coords()[name]
+    except KeyError:
+        raise KeyError(f"{name}: no ROW/COL non-fluent in {INSTANCE_DIR}") from None
 
 
 def view(state: State) -> dict:
