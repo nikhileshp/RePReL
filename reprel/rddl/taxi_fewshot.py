@@ -3,7 +3,8 @@
 Each method learns Q(x, b) over its own abstract states and actions on the test map, either
   warm: Q initialised from the training maps (mean exact Q* of the ground (s, a) in (x, b),
         the value a learner converged on the training maps would hold), or
-  cold: Q = 0.
+  cold: no initial entries.
+Pairs without an entry are worth the mean training value in both cases (neutral).
 After 0, 10, 25, 50, 100, 200 episodes the greedy policy is rolled out from EVAL_STATES
 sampled states of op(P) (exact model of the test map), and the share reaching beta_o within
 MAX_STEPS is reported, mean over seeds. Episodes start in a random state of op(P); reward as
@@ -54,10 +55,13 @@ def env_of(m, data, op: str) -> dict:  # noqa: ANN001
     return out
 
 
+Q0 = 0.0  # value of (x, b) pairs with no entry; set per run (see run)
+
+
 def greedy(Q: dict, x, acts: list, rng=None) -> tuple:  # noqa: ANN001
     """argmax_b Q(x, b); ties broken at random while learning, by order when evaluating (so
     an untrained abstract state does not reach the goal by a lucky random walk)."""
-    vals = [Q.get((x, b), 0.0) for b, *_ in acts]
+    vals = [Q.get((x, b), Q0) for b, *_ in acts]
     best = max(vals)
     pick = [k for k, v in enumerate(vals) if v >= best - 1e-9]
     return acts[pick[0] if rng is None else pick[rng.integers(len(pick))]]
@@ -79,7 +83,12 @@ def success(Q: dict, env: dict, starts: list, rng) -> float:  # noqa: ANN001
     return ok / len(starts)
 
 
-def run(m, init: dict, env: dict, seed: int) -> list[float]:  # noqa: ANN001
+def run(m, init: dict, env: dict, seed: int, q0: float = 0.0) -> list[float]:  # noqa: ANN001
+    """q0: value of pairs without an entry. Warm and cold both use the mean training value,
+    so unseen pairs are neutral (with 0, bootstrapping from unseen pairs drags transferred
+    values down) and the two starts differ only in what was learned on the training maps."""
+    global Q0
+    Q0 = q0
     rng = np.random.default_rng(seed)
     states = list(env)
     starts = [states[k] for k in rng.choice(len(states), min(EVAL_STATES, len(states)),
@@ -99,8 +108,8 @@ def run(m, init: dict, env: dict, seed: int) -> list[float]:  # noqa: ANN001
                 target = r
                 if not term:
                     x2, acts2 = env[(key, j)]
-                    target += GAMMA * max(Q.get((x2, b2), 0.0) for b2, *_ in acts2)
-                q = Q.get((x, b), 0.0)
+                    target += GAMMA * max(Q.get((x2, b2), Q0) for b2, *_ in acts2)
+                q = Q.get((x, b), Q0)
                 Q[(x, b)] = q + ALPHA * (target - q)
                 if term:
                     break
@@ -132,13 +141,18 @@ def main(argv: list[str] | None = None) -> int:
                     continue
                 cand = json.loads(path.read_text())
                 m = from_candidate(name, cand.get(op, cand.get("cand", cand)))
+            elif name in ("d2l", "d2l_tc"):
+                from .taxi_d2l import d2l_method
+                m = d2l_method(tr, list(tests.values()), op, OUT / "generalize" / "d2l",
+                               tc=name == "d2l_tc")
             else:
                 m = builtin(name, op)
             init = q_init(m, tr, op)
             for tn, td in tests.items():
                 env = env_of(m, td, op)
                 for mode, q0 in (("warm", init), ("cold", {})):
-                    curves = [run(m, q0, env, s) for s in range(a.seeds)]
+                    c0 = float(np.mean(list(init.values())))
+                    curves = [run(m, q0, env, s, c0) for s in range(a.seeds)]
                     mean = np.mean(curves, axis=0).round(3).tolist()
                     res["results"].setdefault(name, {}).setdefault(op, {}).setdefault(
                         tn, {})[mode] = {"mean": mean, "curves": curves}

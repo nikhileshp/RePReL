@@ -156,13 +156,15 @@ def from_candidate(name: str, cand: dict) -> Method:
     """A proposer candidate {"phi": [{name, code}], "psi": [...]} (taxi_propose format)."""
     phis = [compile_fn(f["code"]) for f in cand.get("phi", [])]
     psis = [compile_fn(f["code"]) for f in cand.get("psi", [])]
+    # candidates proposed before the window view (Haiku rounds of Dec 21) read s["free"]
+    cv = (lambda v: v) if cand.get("view") == "full" else code_view
 
     def phi(d, i, p):  # noqa: ANN001, ANN202
-        v = code_view(d.view(i))
+        v = cv(d.view(i))
         return tuple(f(v, p) for f in phis)
 
     def psi(d, i, p, a, j):  # noqa: ANN001, ANN202
-        v, av = code_view(d.view(i)), action_view(a)
+        v, av = cv(d.view(i)), action_view(a)
         return (av["name"],) + tuple(g(v, p, av) for g in psis)
     vars_ = ", ".join(f["name"] for f in cand.get("phi", [])) + "; name + " + ", ".join(
         f["name"] for f in cand.get("psi", []))
