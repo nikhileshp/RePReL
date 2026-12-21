@@ -1,0 +1,137 @@
+////////////////////////////////////////////////////////////////////
+// Relational multi-passenger Taxi, ported from reprel/domains/taxi.py.
+//
+// Actions are grounded on objects: move(?c) to an adjacent cell with no wall in
+// between, pickup(?p) of a passenger waiting on the taxi's cell, drop(?p) of the
+// passenger in the taxi. Exactly one action per step (no noop).
+//
+// Rule changes from the Python environment (deliberate):
+//  * pickup(?p) boards that passenger; the Python pickup boarded the waiting
+//    passenger with the smallest index.
+//  * Actions that would do nothing are inapplicable (action-preconditions):
+//    moves into a wall, pickup with a full taxi or nobody waiting, drop with an
+//    empty taxi. The Python env allowed them (wall move: no change, -0.1;
+//    pickup/drop: no change, -0.1 - 1).
+//  * drop(?p) away from the destination is applicable and costs WRONG-DROP
+//    (default -10, Dietterich 2000) on top of the step reward; nothing changes.
+//
+// Fickle Taxi (Dietterich 2000): SLIP-PROB and FICKLE-PROB as in TaxiConfig.
+////////////////////////////////////////////////////////////////////
+// pyRDDLGym note: an aggregation (sum_, exists_) extends to the end of the enclosing
+// expression, so every aggregation that is followed by more terms is bracketed.
+domain taxi {
+
+  requirements = { reward-deterministic, intermediate-nodes, constrained-state };
+
+  types {
+    passenger : object;
+    loc       : object;
+    dir       : object;
+  };
+
+  pvariables {
+    // ---- layout (non-fluents)
+    NBR(loc, dir, loc)  : { non-fluent, bool, default = false };  // moving ?d from ?l reaches ?c (no wall)
+    WALL(loc, dir)      : { non-fluent, bool, default = false };  // wall(?l, ?d) atom
+    PERP-L(dir, dir)    : { non-fluent, bool, default = false };  // first perpendicular of a move
+    PERP-R(dir, dir)    : { non-fluent, bool, default = false };  // second perpendicular of a move
+    DEPOT(loc)          : { non-fluent, bool, default = false };
+    DEPOT-IDX(loc)      : { non-fluent, int,  default = -1 };     // depots in label order: 0, 1, ...
+    NUM-DEPOTS          : { non-fluent, int,  default = 4 };
+
+    // ---- rewards and noise (non-fluents)
+    STEP-REWARD         : { non-fluent, real, default = -0.1 };
+    PICKUP-REWARD       : { non-fluent, real, default = 10.0 };
+    DROP-REWARD         : { non-fluent, real, default = 20.0 };
+    WRONG-DROP-REWARD   : { non-fluent, real, default = -10.0 };
+    SLIP-PROB           : { non-fluent, real, default = 0.0 };
+    FICKLE-PROB         : { non-fluent, real, default = 0.0 };
+
+    // ---- state
+    taxi-at(loc)              : { state-fluent, bool, default = false };
+    at(passenger, loc)        : { state-fluent, bool, default = false };
+    in-taxi(passenger)        : { state-fluent, bool, default = false };
+    dest(passenger, loc)      : { state-fluent, bool, default = false };
+    delivered(passenger)      : { state-fluent, bool, default = false };
+    dest-fixed(passenger)     : { state-fluent, bool, default = false };
+
+    // ---- intermediate
+    move-dir(dir)             : { interm-fluent, bool };  // direction of the chosen move
+    slip                      : { interm-fluent, bool };
+    slip-left                 : { interm-fluent, bool };
+    actual-dir(dir)           : { interm-fluent, bool };  // direction really taken
+    moved                     : { interm-fluent, bool };  // the taxi changes cell
+    at-dest(passenger)        : { interm-fluent, bool };
+    trigger(passenger)        : { interm-fluent, bool };  // rider's one chance to change mind
+    change(passenger)         : { interm-fluent, bool };
+    cur-idx(passenger)        : { interm-fluent, int };
+    new-rank(passenger)       : { interm-fluent, int };
+
+    // ---- actions
+    move(loc)                 : { action-fluent, bool, default = false };
+    pickup(passenger)         : { action-fluent, bool, default = false };
+    drop(passenger)           : { action-fluent, bool, default = false };
+  };
+
+  cpfs {
+    move-dir(?d) = exists_{?l : loc, ?c : loc}[taxi-at(?l) ^ move(?c) ^ NBR(?l, ?d, ?c)];
+
+    slip      = Bernoulli(SLIP-PROB);
+    slip-left = Bernoulli(0.5);
+
+    actual-dir(?d) =
+        if (~slip) then move-dir(?d)
+        else if (slip-left) then (exists_{?m : dir}[move-dir(?m) ^ PERP-L(?m, ?d)])
+        else exists_{?m : dir}[move-dir(?m) ^ PERP-R(?m, ?d)];
+
+    moved = exists_{?l : loc, ?d : dir, ?c : loc}[taxi-at(?l) ^ actual-dir(?d) ^ NBR(?l, ?d, ?c)];
+
+    at-dest(?p) = exists_{?l : loc}[taxi-at(?l) ^ dest(?p, ?l)];
+
+    trigger(?p) = (FICKLE-PROB > 0) ^ in-taxi(?p) ^ ~dest-fixed(?p) ^ moved;
+    change(?p)  = trigger(?p) ^ Bernoulli(FICKLE-PROB);
+    cur-idx(?p) = sum_{?l : loc}[dest(?p, ?l) * DEPOT-IDX(?l)];
+    new-rank(?p) = min[NUM-DEPOTS - 2, floor[Uniform(0, NUM-DEPOTS - 1)]];
+
+    taxi-at'(?c) =
+        if (moved) then (exists_{?l : loc, ?d : dir}[taxi-at(?l) ^ actual-dir(?d) ^ NBR(?l, ?d, ?c)])
+        else taxi-at(?c);
+
+    at'(?p, ?l) =
+        if (pickup(?p)) then false
+        else if (drop(?p) ^ at-dest(?p)) then (taxi-at(?l) ^ dest(?p, ?l))
+        else at(?p, ?l);
+
+    in-taxi'(?p) = pickup(?p) | (in-taxi(?p) ^ ~(drop(?p) ^ at-dest(?p)));
+
+    delivered'(?p) = delivered(?p) | (drop(?p) ^ at-dest(?p));
+
+    dest-fixed'(?p) = dest-fixed(?p) | trigger(?p);
+
+    // A change of mind draws uniformly among the other depots, in label order.
+    dest'(?p, ?l) =
+        if (change(?p)) then
+            DEPOT(?l) ^ (DEPOT-IDX(?l) ~= cur-idx(?p))
+            ^ ((DEPOT-IDX(?l) - (if (DEPOT-IDX(?l) > cur-idx(?p)) then 1 else 0)) == new-rank(?p))
+        else dest(?p, ?l);
+  };
+
+    reward = STEP-REWARD
+         + (sum_{?p : passenger}[PICKUP-REWARD * pickup(?p)])
+         + (sum_{?q : passenger}[if (drop(?q) ^ at-dest(?q)) then DROP-REWARD
+                                 else if (drop(?q)) then WRONG-DROP-REWARD else 0.0]);
+
+  action-preconditions {
+    forall_{?c : loc}[move(?c) => exists_{?l : loc, ?d : dir}[taxi-at(?l) ^ NBR(?l, ?d, ?c)]];
+    forall_{?p : passenger}[pickup(?p) =>
+        (~(exists_{?q : passenger}[in-taxi(?q)]) ^ ~delivered(?p)
+         ^ (exists_{?l : loc}[taxi-at(?l) ^ at(?p, ?l)]))];
+    forall_{?p : passenger}[drop(?p) => in-taxi(?p)];
+    ((sum_{?c : loc}[move(?c)]) + (sum_{?p : passenger}[pickup(?p)])
+     + (sum_{?q : passenger}[drop(?q)])) == 1;
+  };
+
+  termination {
+    forall_{?p : passenger}[delivered(?p)];
+  };
+}
