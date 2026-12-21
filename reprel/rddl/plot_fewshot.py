@@ -73,11 +73,14 @@ def series(op: str) -> tuple[list[int], dict]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", default=str(OUT / "fewshot_steps" / "success_curves.png"))
+    ap.add_argument("--xmax", type=int, default=None, help="crop the (linear) x-axis")
     a = ap.parse_args(argv)
     fig, axes = plt.subplots(2, 2, figsize=(12, 8.5), sharey=True)
     for r, op in enumerate(("pickup", "drop")):
         x, data = series(op)
-        xs = [v if v else x[1] / 3 for v in x]
+        xmax = a.xmax or x[-1]
+        keep = [k for k, v in enumerate(x) if v <= xmax]
+        xs = [x[k] for k in keep]  # linear: equal distance = equal number of steps
         for c, s in enumerate(("walls_new_2p", "five_2p")):
             ax = axes[r][c]
             for name, modes in data.get(s, {}).items():
@@ -85,15 +88,16 @@ def main(argv: list[str] | None = None) -> int:
                             if name.startswith(k)), "#444")
                 if "greedy subset" in name:
                     col = "#d2691e" if "k=9" in name else "#e0b84a"
-                ax.plot(xs, modes["transfer"], color=col, lw=2, marker="o", ms=3.5,
+                ax.plot(xs, [modes["transfer"][k] for k in keep], color=col, lw=2, marker="o", ms=3.5,
                         label=f"{name} — transfer")
                 if modes.get("scratch") != modes["transfer"]:
-                    ax.plot(xs, modes["scratch"], color=col, lw=1.3, ls="--",
+                    ax.plot(xs, [modes["scratch"][k] for k in keep], color=col, lw=1.3, ls="--",
                             label=f"{name} — scratch")
-            ax.set_xscale("log")
-            ax.set_xticks(xs)
-            ax.set_xticklabels(["0\n(zero-shot)"] + [f"{v // 1000}k" if v >= 1000 else str(v)
-                                                     for v in x[1:]], fontsize=8)
+            step = 10_000 if xmax > 20_000 else 1_000
+            ticks = list(range(0, xmax + 1, step))
+            ax.set_xticks(ticks)
+            ax.set_xticklabels(["0\n(zero-shot)"] + [f"{v // 1000}k" for v in ticks[1:]], fontsize=8)
+            ax.set_xlim(-xmax * 0.02, xmax * 1.02)
             ax.set_ylim(0, 1.02)
             ax.grid(alpha=.25)
             ax.set_title(f"{op}(P) — {TITLES[s]}")
