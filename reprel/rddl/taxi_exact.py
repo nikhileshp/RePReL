@@ -135,6 +135,37 @@ def four_wall_layouts(k: int = 6, walls: int = 2, seed: int = 0) -> list[str]:
     return names
 
 
+SIX_OPEN = """\
+wwwwwwww
+wR    Gw
+w      w
+w      w
+w      w
+w      w
+wY    Bw
+wwwwwwww
+"""
+SIX_WALLS = """\
+wwwwwwww
+wR    Gw
+w  w   w
+w  w w w
+w    w w
+w w    w
+wY w  Bw
+wwwwwwww
+"""
+
+
+def register_test_layouts() -> list[str]:
+    """Held-out maps for generalization: 6 x 6 open and 6 x 6 with walls."""
+    from reprel.domains.taxi_layouts import LAYOUTS, parse_layout
+
+    LAYOUTS["six_open"] = parse_layout(SIX_OPEN)
+    LAYOUTS["six_walls"] = parse_layout(SIX_WALLS)
+    return ["six_open", "six_walls"]
+
+
 def merge(models: list[ExactModel], name: str) -> ExactModel:
     """One model over several layouts (state indices offset; no transitions between them)."""
     out = ExactModel(name, models[0].passengers, [], {})
@@ -203,13 +234,22 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--wall-layouts", type=int, default=0,
                     help="instead of --layout: four_open + this many random 4x4 wall layouts")
+    ap.add_argument("--layouts", default="",
+                    help="instead of --layout: merge these layouts (four_w<k> registered up "
+                    "to k=7) into the set --name")
+    ap.add_argument("--name", default="four_new")
     a = ap.parse_args(argv)
+    register_test_layouts()
     if a.wall_layouts:
         layouts = ["four_open", *four_wall_layouts(a.wall_layouts)]
         a.layout = "four_walls"
+    elif a.layouts:
+        four_wall_layouts(8)
+        layouts = a.layouts.split(",")
+        a.layout = a.name
     out = Path(a.out) / f"{a.layout}_{a.passengers}p"
     out.mkdir(parents=True, exist_ok=True)
-    if a.wall_layouts:
+    if a.wall_layouts or a.layouts:
         for name in layouts:
             print(name + "\n" + "\n".join(
                 "".join("#" if (r, c) not in __import__("reprel.domains.taxi_layouts",
