@@ -180,7 +180,7 @@ def baseline(op: str) -> dict:
     return st["prune+refine"]
 
 
-def prompt_text(op: str, run: Path, rnd: int, k: int) -> str:
+def prompt_text(op: str, run: Path, rnd: int, k: int, code_feedback: bool = False) -> str:
     spec = next(s for s in BOXWORLD_OPERATORS if s.name == op)
     base = baseline(op)
     goal = ("collect key K (or the gem when K is the gem)" if op == "pick_key"
@@ -236,6 +236,13 @@ def prompt_text(op: str, run: Path, rnd: int, k: int) -> str:
                 f"action {[f['name'] for f in h['cand'].get('psi', [])]}: "
                 f"{r['abstract_states']} states, unsafe {r['unsafe']} ({r['unsafe_share']:.0%}), "
                 f"max loss {r['max_loss']:.3g}, mean dev {r['mean_dev']:.3g}")
+        if code_feedback:
+            lines += ["", "Code of the 3 best candidates so far (build on them; keep what works, "
+                      "fix what merges states with different optimal moves):"]
+            for h in hist[:3]:
+                lines.append(f"- r{h['round']}c{h['index']}:")
+                lines.append(json.dumps({"phi": h["cand"].get("phi", []),
+                                         "psi": h["cand"].get("psi", [])}, indent=1))
         top = next((h for h in hist if "error" not in h["result"] and h["result"]["unsafe"]), None)
         if top:
             lines += ["", "Failures of the best unsafe candidate (two states merged by its state "
@@ -252,12 +259,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dir", required=True)
     ap.add_argument("--round", type=int, default=1)
     ap.add_argument("--k", type=int, default=4)
+    ap.add_argument("--code-feedback", action="store_true",
+                    help="also show the code of the 3 best candidates (rounds 6+, Dec 21)")
     a = ap.parse_args(argv)
     run = Path(a.dir)
     rd = run / f"r{a.round}"
     rd.mkdir(parents=True, exist_ok=True)
     if a.cmd == "prompt":
-        (rd / f"prompt_{a.op}.txt").write_text(prompt_text(a.op, run, a.round, a.k))
+        (rd / f"prompt_{a.op}.txt").write_text(prompt_text(a.op, run, a.round, a.k,
+                                                           a.code_feedback))
         print(rd / f"prompt_{a.op}.txt")
     elif a.cmd == "eval":
         rows, data = load_rows(a.op)
