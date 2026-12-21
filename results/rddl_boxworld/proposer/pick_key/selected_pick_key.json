@@ -1,0 +1,427 @@
+{
+ "round": 1,
+ "index": 3,
+ "cand": {
+  "phi": [
+   {
+    "name": "sign_K",
+    "code": "def f(s, P):\n    k = s['keys'][P]['at']\n    if k is None:\n        return (0, 0)\n    ar, ac = s['agent']\n    return ((k[0] > ar) - (k[0] < ar), (k[1] > ac) - (k[1] < ac))"
+   },
+   {
+    "name": "dist_K",
+    "code": "def f(s, P):\n    k = s['keys'][P]['at']\n    if k is None:\n        return 0\n    ar, ac = s['agent']\n    return min(abs(k[0] - ar) + abs(k[1] - ac), 3)"
+   },
+   {
+    "name": "nbr_codes",
+    "code": "def f(s, P):\n    k = s['keys'][P]['at']\n    if k is None:\n        return (0, 0, 0, 0)\n    ar, ac = s['agent']\n    d0 = abs(k[0] - ar) + abs(k[1] - ac)\n    out = []\n    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        t = s['window'].get((dr, dc), 'off')\n        if t in ('off', 'locked_key', 'lock_other'):\n            out.append(0)\n        else:\n            d1 = abs(k[0] - ar - dr) + abs(k[1] - ac - dc)\n            out.append(2 if d1 < d0 else 1)\n    return tuple(out)"
+   },
+   {
+    "name": "owned_lock_visible",
+    "code": "def f(s, P):\n    if s['owned'] is None:\n        return 0\n    if any(t == 'lock_match' for t in s['window'].values()):\n        return 1\n    return 2"
+   }
+  ],
+  "psi": [
+   {
+    "name": "action_kind",
+    "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    t = s['window'].get((tr - ar, tc - ac), 'off')\n    k = s['keys'][P]['at']\n    if t in ('off', 'locked_key', 'lock_other'):\n        return 'bump'\n    if k is None:\n        return 'away'\n    if (tr, tc) == tuple(k):\n        return 'collect_K'\n    if t == 'lock_match':\n        return 'open'\n    if t in ('key', 'gem'):\n        return 'collect_other'\n    if abs(k[0] - tr) + abs(k[1] - tc) < abs(k[0] - ar) + abs(k[1] - ac):\n        return 'toward'\n    return 'away'"
+   }
+  ]
+ },
+ "result": {
+  "abstract_states": 175,
+  "abstract_actions": 5,
+  "unsafe": 43,
+  "unsafe_share": 0.24571428571428572,
+  "max_loss": 0.4117508999999995,
+  "mean_dev": 0.20639523988297181,
+  "examples": [
+   {
+    "phi": {
+     "sign_K": [
+      1,
+      -1
+     ],
+     "dist_K": 3,
+     "nbr_codes": [
+      1,
+      2,
+      2,
+      1
+     ],
+     "owned_lock_visible": 0
+    },
+    "states": [
+     {
+      "P": "gem",
+      "agent": [
+       1,
+       2
+      ],
+      "owned": null,
+      "keys": {
+       "gem": {
+        "at": [
+         3,
+         1
+        ],
+        "locked": false,
+        "own": false,
+        "colour": null,
+        "gem": true
+       },
+       "k1": {
+        "at": null,
+        "locked": false,
+        "own": false,
+        "colour": "c1",
+        "gem": false
+       },
+       "k2": {
+        "at": null,
+        "locked": false,
+        "own": false,
+        "colour": "c2",
+        "gem": false
+       }
+      },
+      "locks": {
+       "l1": {
+        "at": null,
+        "open": true,
+        "colour": "c1",
+        "holds": "k2"
+       },
+       "l2": {
+        "at": null,
+        "open": true,
+        "colour": "c2",
+        "holds": "gem"
+       }
+      },
+      "optimal": [
+       "move(l_1_1)",
+       "move(l_2_2)"
+      ]
+     },
+     {
+      "P": "k2",
+      "agent": [
+       1,
+       4
+      ],
+      "owned": null,
+      "keys": {
+       "gem": {
+        "at": [
+         1,
+         1
+        ],
+        "locked": true,
+        "own": false,
+        "colour": null,
+        "gem": true
+       },
+       "k1": {
+        "at": null,
+        "locked": false,
+        "own": false,
+        "colour": "c1",
+        "gem": false
+       },
+       "k2": {
+        "at": [
+         4,
+         0
+        ],
+        "locked": false,
+        "own": false,
+        "colour": "c2",
+        "gem": false
+       }
+      },
+      "locks": {
+       "l1": {
+        "at": null,
+        "open": true,
+        "colour": "c1",
+        "holds": "k2"
+       },
+       "l2": {
+        "at": [
+         1,
+         2
+        ],
+        "open": false,
+        "colour": "c2",
+        "holds": "gem"
+       }
+      },
+      "optimal": [
+       "move(l_1_3)",
+       "move(l_2_4)"
+      ]
+     }
+    ]
+   },
+   {
+    "phi": {
+     "sign_K": [
+      -1,
+      -1
+     ],
+     "dist_K": 3,
+     "nbr_codes": [
+      2,
+      1,
+      2,
+      1
+     ],
+     "owned_lock_visible": 0
+    },
+    "states": [
+     {
+      "P": "gem",
+      "agent": [
+       4,
+       3
+      ],
+      "owned": null,
+      "keys": {
+       "gem": {
+        "at": [
+         3,
+         1
+        ],
+        "locked": false,
+        "own": false,
+        "colour": null,
+        "gem": true
+       },
+       "k1": {
+        "at": null,
+        "locked": false,
+        "own": false,
+        "colour": "c1",
+        "gem": false
+       },
+       "k2": {
+        "at": null,
+        "locked": false,
+        "own": false,
+        "colour": "c2",
+        "gem": false
+       }
+      },
+      "locks": {
+       "l1": {
+        "at": null,
+        "open": true,
+        "colour": "c1",
+        "holds": "k2"
+       },
+       "l2": {
+        "at": null,
+        "open": true,
+        "colour": "c2",
+        "holds": "gem"
+       }
+      },
+      "optimal": [
+       "move(l_3_3)",
+       "move(l_4_2)"
+      ]
+     },
+     {
+      "P": "k2",
+      "agent": [
+       4,
+       3
+      ],
+      "owned": null,
+      "keys": {
+       "gem": {
+        "at": [
+         4,
+         4
+        ],
+        "locked": true,
+        "own": false,
+        "colour": null,
+        "gem": true
+       },
+       "k1": {
+        "at": null,
+        "locked": false,
+        "own": false,
+        "colour": "c1",
+        "gem": false
+       },
+       "k2": {
+        "at": [
+         2,
+         2
+        ],
+        "locked": false,
+        "own": false,
+        "colour": "c2",
+        "gem": false
+       }
+      },
+      "locks": {
+       "l1": {
+        "at": null,
+        "open": true,
+        "colour": "c1",
+        "holds": "k2"
+       },
+       "l2": {
+        "at": [
+         4,
+         5
+        ],
+        "open": false,
+        "colour": "c2",
+        "holds": "gem"
+       }
+      },
+      "optimal": [
+       "move(l_3_3)",
+       "move(l_4_2)"
+      ]
+     }
+    ]
+   },
+   {
+    "phi": {
+     "sign_K": [
+      -1,
+      -1
+     ],
+     "dist_K": 3,
+     "nbr_codes": [
+      2,
+      0,
+      2,
+      1
+     ],
+     "owned_lock_visible": 0
+    },
+    "states": [
+     {
+      "P": "gem",
+      "agent": [
+       5,
+       2
+      ],
+      "owned": null,
+      "keys": {
+       "gem": {
+        "at": [
+         3,
+         1
+        ],
+        "locked": false,
+        "own": false,
+        "colour": null,
+        "gem": true
+       },
+       "k1": {
+        "at": null,
+        "locked": false,
+        "own": false,
+        "colour": "c1",
+        "gem": false
+       },
+       "k2": {
+        "at": null,
+        "locked": false,
+        "own": false,
+        "colour": "c2",
+        "gem": false
+       }
+      },
+      "locks": {
+       "l1": {
+        "at": null,
+        "open": true,
+        "colour": "c1",
+        "holds": "k2"
+       },
+       "l2": {
+        "at": null,
+        "open": true,
+        "colour": "c2",
+        "holds": "gem"
+       }
+      },
+      "optimal": [
+       "move(l_4_2)",
+       "move(l_5_1)"
+      ]
+     },
+     {
+      "P": "k2",
+      "agent": [
+       5,
+       4
+      ],
+      "owned": null,
+      "keys": {
+       "gem": {
+        "at": [
+         1,
+         1
+        ],
+        "locked": true,
+        "own": false,
+        "colour": null,
+        "gem": true
+       },
+       "k1": {
+        "at": null,
+        "locked": false,
+        "own": false,
+        "colour": "c1",
+        "gem": false
+       },
+       "k2": {
+        "at": [
+         4,
+         0
+        ],
+        "locked": false,
+        "own": false,
+        "colour": "c2",
+        "gem": false
+       }
+      },
+      "locks": {
+       "l1": {
+        "at": null,
+        "open": true,
+        "colour": "c1",
+        "holds": "k2"
+       },
+       "l2": {
+        "at": [
+         1,
+         2
+        ],
+        "open": false,
+        "colour": "c2",
+        "holds": "gem"
+       }
+      },
+      "optimal": [
+       "move(l_4_4)",
+       "move(l_5_3)"
+      ]
+     }
+    ]
+   }
+  ],
+  "eps_a_star": 1.3915795275919027,
+  "mean_eps_a_star": 0.35479680081876425,
+  "a_star_states": 87
+ }
+}

@@ -1,0 +1,84 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "target_sign",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['keys'][P]['at']\n    if t is None:\n        return ('done',)\n    return ((t[0] > r) - (t[0] < r), (t[1] > c) - (t[1] < c))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_delta",
+     "code": "def g(s, P, a):\n    r, c = s['agent']\n    return (a['to'][0] - r, a['to'][1] - c)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target_sign",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['keys'][P]['at']\n    if t is None:\n        return ('done',)\n    return ((t[0] > r) - (t[0] < r), (t[1] > c) - (t[1] < c))"
+    },
+    {
+     "name": "blocked4",
+     "code": "def f(s, P):\n    w = s['window']\n    return tuple(int(w.get(d, 'off') in ('off', 'lock_other', 'locked_key')) for d in ((-1, 0), (1, 0), (0, -1), (0, 1)))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_delta",
+     "code": "def g(s, P, a):\n    r, c = s['agent']\n    return (a['to'][0] - r, a['to'][1] - c)"
+    },
+    {
+     "name": "hits_target",
+     "code": "def g(s, P, a):\n    t = s['keys'][P]['at']\n    return int(t is not None and tuple(a['to']) == tuple(t))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target_sign",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['keys'][P]['at']\n    if t is None:\n        return ('done',)\n    return ((t[0] > r) - (t[0] < r), (t[1] > c) - (t[1] < c))"
+    },
+    {
+     "name": "target_dist",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['keys'][P]['at']\n    if t is None:\n        return -1\n    return min(abs(t[0] - r) + abs(t[1] - c), 4)"
+    },
+    {
+     "name": "neighbour_class",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['keys'][P]['at']\n    w = s['window']\n    out = []\n    for d in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        tag = w.get(d, 'off')\n        cell = (r + d[0], c + d[1])\n        if tag == 'off':\n            out.append('wall')\n        elif tag in ('lock_other', 'locked_key'):\n            out.append('block')\n        elif tag in ('key', 'gem'):\n            out.append('target' if (t is not None and cell == tuple(t)) else 'other_key')\n        else:\n            out.append('free')\n    return tuple(out)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_delta_toward",
+     "code": "def g(s, P, a):\n    r, c = s['agent']\n    t = s['keys'][P]['at']\n    dr, dc = a['to'][0] - r, a['to'][1] - c\n    if t is None:\n        return (dr, dc, 0)\n    d0 = abs(t[0] - r) + abs(t[1] - c)\n    d1 = abs(t[0] - a['to'][0]) + abs(t[1] - a['to'][1])\n    return (dr, dc, int(d1 < d0))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target_sign",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['keys'][P]['at']\n    if t is None:\n        return ('done',)\n    return ((t[0] > r) - (t[0] < r), (t[1] > c) - (t[1] < c))"
+    },
+    {
+     "name": "vertical_step_ok",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['keys'][P]['at']\n    if t is None:\n        return 'na'\n    sr = (t[0] > r) - (t[0] < r)\n    if sr == 0:\n        return 'na'\n    tag = s['window'].get((sr, 0), 'off')\n    return 'blk' if tag in ('off', 'lock_other', 'locked_key') else 'ok'"
+    },
+    {
+     "name": "horizontal_step_ok",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['keys'][P]['at']\n    if t is None:\n        return 'na'\n    sc = (t[1] > c) - (t[1] < c)\n    if sc == 0:\n        return 'na'\n    tag = s['window'].get((0, sc), 'off')\n    return 'blk' if tag in ('off', 'lock_other', 'locked_key') else 'ok'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_delta",
+     "code": "def g(s, P, a):\n    r, c = s['agent']\n    return (a['to'][0] - r, a['to'][1] - c)"
+    }
+   ]
+  }
+ ]
+}
