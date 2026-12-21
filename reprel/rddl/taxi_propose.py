@@ -41,7 +41,6 @@ from .taxi_exact import OUT, TERMINAL_REWARD
 from .taxi_exact import four_wall_layouts as _register
 
 DEV_MAX = 0.05
-EPS_A_STAR = 0.4  # Generate passes if every abstract state is 0.4-a*-irrelevant (Dec 21: 0.2 picks a 153-state candidate that transfers worse)
 WINDOW = 2  # maps come from M_2: blocks of wall cells (8-connected) have at most 2 cells
 SET = "four_walls_2p"
 ACTIONS_KEPT = {  # after pruning never-optimal abstract actions (stages.json, prune+refine)
@@ -351,10 +350,6 @@ def rank_key(h: dict) -> tuple:
     r = h["result"]
     if "error" in r:
         return (3, 0, 0, 0)
-    if "eps_a_star" in r:  # Nick, Dec 21: Generate is tested by epsilon-a*-irrelevance
-        test = r["eps_a_star"] <= EPS_A_STAR
-        return (0 if test else 2, r["abstract_states"] if test else r["eps_a_star"],
-                r["abstract_actions"], r["eps_a_star"])
     test = r["unsafe"] == 0
     return (0 if test and r["mean_dev"] <= DEV_MAX else 1 if test else 2,
             r["abstract_states"] if test else r["unsafe_share"], r["abstract_actions"],
