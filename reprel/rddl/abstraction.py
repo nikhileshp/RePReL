@@ -1,0 +1,351 @@
+"""State and action abstraction (phi_o, psi_o) of one operator, refined on an exact model.
+
+Everything here is offline: the rows are every (state, grounding, legal ground action) of an
+instance type, with the HTN wrapper's reward and outcome, and the evaluation uses exact Q*.
+
+Rows. For operator o and grounding theta (P -> p), every state s with pre_o and not beta_o and
+every a in Â(s) gives a row (s, theta, a) with targets r_o, outcome (continue / complete /
+fail) and the next state s'.
+
+Columns.
+* State columns: the operator's lifted atoms (``reprel.abstraction.nodes``), e.g.
+  ``at(taxi,Location)``, ``at(P,Location)``, ``at(Q,Location)`` (Q: other passengers).
+  Value = sorted tuple of the free arguments of the matching atoms.
+* Action columns, functions of (s, theta, a):
+  - ``name``: the action's name (always in psi);
+  - ``role(i)``: for an object argument i, the role it is bound to (``P``) or ``other``;
+  - ``eq(i,c)``: argument i equals the value of location column c (e.g. move to P's cell);
+  - ``rel(i,R,c)``: the object k with R(value of c, k, argument i) for a static relation R
+    of the RDDL instance (``NBR(?l, ?d, ?c)`` gives the direction of a move from the taxi).
+  psi^0 = {name} + role(i) of every object argument (the "role or other" lifting).
+
+Abstract key of a row = (phi values of s, psi values of a). The pair (phi, psi) is
+model-irrelevant on the rows if equal keys always give the same (r_o, outcome, phi(s')).
+
+Refinement (deterministic counterexamples, as reprel/largo/deterministic.py): while two
+rows share a key and differ in their targets, add a candidate column that separates them
+(a singleton difference first; else the column that leaves the fewest conflicting rows,
+fewest values on ties), then try to remove columns that are no longer needed.
+
+Evaluation against exact Q*: an abstract action b is safe in abstract state x if every ground
+action mapped to b in every member state of x is optimal there; (phi, psi) is pi*-irrelevant
+if every abstract state has a safe abstract action.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
+from reprel.abstraction.nodes import NodeSet
+from reprel.core.atoms import Atom
+from reprel.core.state import State
+from reprel.largo.table import node_column
+
+COMPLETES, CONTINUES, FAILS = "completes", "continues", "fails"
+
+StateFn = Callable[[State, Mapping[str, str]], Hashable]
+ActionFn = Callable[[State, Mapping[str, str], Atom], Hashable]
+
+
+@dataclass(frozen=True)
+class Col:
+    name: str
+    kind: str  # "state" or "action"
+    fn: Any
+    other: bool = False  # a state column about other objects (multiple groundings)
+
+
+@dataclass
+class Rows:
+    """All rows of one operator, columns evaluated once."""
+
+    op: str
+    states: list[int]  # model state index per row
+    bindings: list[dict[str, str]]
+    actions: list[str]
+    reward: list[float]
+    outcome: list[str]
+    next_states: list[int]
+    values: dict[str, list[Hashable]] = field(default_factory=dict)  # col -> per row
+    next_values: dict[str, list[Hashable]] = field(default_factory=dict)  # state col -> per row
+
+    def __len__(self) -> int:
+        return len(self.actions)
+
+
+# ------------------------------------------------------------------ columns
+def state_columns(nodes: NodeSet) -> list[Col]:
+    types_of = lambda s: s.types()  # noqa: E731
+    cols = []
+    for node in nodes.now:
+        if node.pattern is None or node.static:
+            continue
+        cols.append(Col(node.name, "state", node_column(node, types_of), other=node.kind == "other"))
+    return cols
+
+
+def action_columns(
+    action_names: Iterable[str],
+    arity: Mapping[str, int],
+    location_cols: Sequence[Col],
+    relations: Mapping[str, set[tuple[str, str, str]]],
+    location_type: str = "location",
+) -> list[Col]:
+    """Candidate action columns. ``relations``: static R -> {(l, k, c)} triples (R(l,k,c))."""
+    cols = [Col("name", "action", lambda s, b, a: a.pred)]
+
+    def role(i: int):
+        def f(s, b, a):
+            if len(a.args) <= i:
+                return None
+            x = a.args[i]
+            if s.type_of(x) == location_type:
+                return "loc"
+            return next((r for r, o in b.items() if o == x), "other")
+        return f
+
+    def eq(i: int, c: Col):
+        def f(s, b, a):
+            if len(a.args) <= i or s.type_of(a.args[i]) != location_type:
+                return None
+            return a.args[i] in [v[0] if isinstance(v, tuple) else v for v in c.fn(s, b)]
+        return f
+
+    def rel(i: int, rname: str, c: Col):
+        triples = relations[rname]
+        by_ends: dict[tuple[str, str], str] = {(l, x): k for l, k, x in triples}
+
+        def f(s, b, a):
+            if len(a.args) <= i or s.type_of(a.args[i]) != location_type:
+                return None
+            vals = [v[0] if isinstance(v, tuple) else v for v in c.fn(s, b)]
+            return tuple(sorted(by_ends.get((v, a.args[i]), "-") for v in vals))
+        return f
+
+    max_arity = max(arity.values(), default=0)
+    for i in range(max_arity):
+        cols.append(Col(f"role({i})", "action", role(i)))
+        for c in location_cols:
+            cols.append(Col(f"eq({i},{c.name})", "action", eq(i, c)))
+            for rname in relations:
+                cols.append(Col(f"rel({i},{rname},{c.name})", "action", rel(i, rname, c)))
+    return cols
+
+
+# ------------------------------------------------------------------ rows
+def build_rows(
+    op_name: str,
+    groundings: Sequence[tuple[Any, dict[str, str]]],  # (OperatorQ-like, binding)
+    model: Any,
+    outcome_of: Callable[[Any, int], str],
+    reward_of: Callable[[Any, int, float, int], float],
+    cols: Sequence[Col],
+) -> Rows:
+    rows = Rows(op_name, [], [], [], [], [], [])
+    for oq, binding in groundings:
+        live = set(oq.states)
+        for i in oq.states:
+            for a, j, r, _done in model.moves[i]:
+                rows.states.append(i)
+                rows.bindings.append(binding)
+                rows.actions.append(a)
+                rows.reward.append(reward_of(oq, i, r, j))
+                rows.outcome.append(outcome_of(oq, j) if j not in live else CONTINUES)
+                rows.next_states.append(j)
+    for c in cols:
+        if c.kind == "state":
+            cache: dict[tuple[int, tuple], Hashable] = {}
+
+            def val(i: int, b: Mapping[str, str], c: Col = c) -> Hashable:
+                key = (i, tuple(sorted(b.items())))
+                if key not in cache:
+                    cache[key] = c.fn(model.states[i], b)
+                return cache[key]
+
+            rows.values[c.name] = [val(i, b) for i, b in zip(rows.states, rows.bindings)]
+            rows.next_values[c.name] = [val(j, b) for j, b in zip(rows.next_states, rows.bindings)]
+        else:
+            atoms = [Atom.parse(a) for a in rows.actions]
+            rows.values[c.name] = [
+                c.fn(model.states[i], b, a) for i, b, a in zip(rows.states, rows.bindings, atoms)
+            ]
+    return rows
+
+
+# ------------------------------------------------------------------ model-irrelevance
+def keys(rows: Rows, names: Sequence[str]) -> list[tuple]:
+    cols = [rows.values[n] for n in names]
+    return list(zip(*cols)) if cols else [()] * len(rows)
+
+
+def targets(rows: Rows, phi: Sequence[str]) -> list[tuple]:
+    nxt = [rows.next_values[n] for n in phi]
+    return [
+        (round(rows.reward[k], 6), rows.outcome[k],
+         tuple(col[k] for col in nxt) if rows.outcome[k] == CONTINUES else None)
+        for k in range(len(rows))
+    ]
+
+
+def conflicts(rows: Rows, phi: Sequence[str], psi: Sequence[str],
+              target_phi: Sequence[str] | None = None) -> list[list[int]]:
+    """Groups of rows with one key and more than one target (only the conflicting groups).
+
+    Targets are r_o, the outcome and the next values of ``target_phi`` (default ``phi``).
+    """
+    by_key: dict[tuple, dict[tuple, list[int]]] = defaultdict(lambda: defaultdict(list))
+    tg = targets(rows, phi if target_phi is None else target_phi)
+    for k, key in enumerate(keys(rows, [*phi, *psi])):
+        by_key[key][tg[k]].append(k)
+    return [sum(g.values(), []) for g in by_key.values() if len(g) > 1]
+
+
+def n_conflicting(rows: Rows, phi: Sequence[str], psi: Sequence[str],
+                  target_phi: Sequence[str] | None = None) -> int:
+    return sum(len(g) for g in conflicts(rows, phi, psi, target_phi))
+
+
+@dataclass
+class Step:
+    action: str  # "add" / "remove"
+    column: str
+    reason: str
+    conflicting_rows_after: int
+    example: dict | None = None
+
+
+def _describe(rows: Rows, model: Any, k: int, phi: Sequence[str], psi: Sequence[str]) -> dict:
+    return {
+        "binding": rows.bindings[k], "action": rows.actions[k],
+        "phi": {n: rows.values[n][k] for n in phi}, "psi": {n: rows.values[n][k] for n in psi},
+        "reward": rows.reward[k], "outcome": rows.outcome[k],
+    }
+
+
+def refine(
+    rows: Rows,
+    cols: Sequence[Col],
+    phi0: Sequence[str],
+    psi0: Sequence[str],
+    model: Any = None,
+    max_steps: int = 50,
+    log: Callable[[str], None] = print,
+) -> tuple[list[str], list[str], list[Step]]:
+    """Counterexample refinement of (phi, psi) until no two rows conflict."""
+    kind = {c.name: c.kind for c in cols}
+    phi, psi = list(phi0), list(psi0)
+    steps: list[Step] = []
+    n_vals = {c.name: len(set(rows.values[c.name])) for c in cols}
+    for _ in range(max_steps):
+        groups = conflicts(rows, phi, psi)
+        if not groups:
+            break
+        candidates = [c.name for c in cols if c.name not in phi and c.name not in psi]
+        tg = targets(rows, phi)
+        # singleton differences between two rows of a group with different targets
+        single: dict[str, int] = defaultdict(int)
+        example: dict[str, tuple[int, int]] = {}
+        for g in groups:
+            by_t: dict[tuple, int] = {}
+            for k in g:
+                by_t.setdefault(tg[k], k)
+            reps = list(by_t.values())
+            for x in range(len(reps)):
+                for y in range(x + 1, len(reps)):
+                    a, b = reps[x], reps[y]
+                    delta = [n for n in candidates if rows.values[n][a] != rows.values[n][b]]
+                    if len(delta) == 1:
+                        single[delta[0]] += 1
+                        example.setdefault(delta[0], (a, b))
+        before = sum(len(g) for g in groups)
+
+        def score(n: str) -> tuple:
+            ph, ps = (phi + [n], psi) if kind[n] == "state" else (phi, psi + [n])
+            return (n_conflicting(rows, ph, ps), n_vals[n])
+
+        if single:
+            pick = max(single, key=lambda n: (single[n], -n_vals[n]))
+            reason = f"only difference in {single[pick]} counterexample pairs"
+        else:
+            pick = min(candidates, key=score)
+            reason = "leaves the fewest conflicting rows"
+            if score(pick)[0] >= before:
+                log(f"  stop: no candidate reduces the {before} conflicting rows")
+                break
+        (phi if kind[pick] == "state" else psi).append(pick)
+        ex = None
+        if pick in example:
+            a, b = example[pick]
+            ex = {"row_a": _describe(rows, model, a, phi, psi),
+                  "row_b": _describe(rows, model, b, phi, psi)}
+        after = n_conflicting(rows, phi, psi)
+        steps.append(Step("add", pick, reason, after, ex))
+        log(f"  add {pick:40s} ({reason}); conflicting rows left {after}")
+        # remove columns that are no longer needed (largest value count first). A removed
+        # state column stays a target, so it can go only if no target needs it as an input.
+        for n in sorted([*phi, *psi], key=lambda n: -n_vals[n]):
+            if n == "name" or n == pick:
+                continue
+            ph = [x for x in phi if x != n]
+            ps = [x for x in psi if x != n]
+            if n_conflicting(rows, ph, ps, target_phi=phi) <= after:
+                phi, psi = ph, ps
+                steps.append(Step("remove", n, "not needed", n_conflicting(rows, phi, psi)))
+                log(f"  remove {n}")
+    return phi, psi, steps
+
+
+# ------------------------------------------------------------------ evaluation vs Q*
+@dataclass
+class Evaluation:
+    abstract_states: int
+    abstract_actions: int
+    ground_states: int
+    unsafe_abstract_states: int  # no safe abstract action
+    unsafe_ground_states: int
+    max_loss: float  # max over unsafe x of min over b of max_s (V*(s) - Q*(s, a)), a ~ b
+    examples: list[dict]
+
+    @property
+    def pi_star(self) -> bool:
+        return self.unsafe_abstract_states == 0
+
+
+def evaluate(
+    rows: Rows, qs: Mapping[str, Any], phi: Sequence[str], psi: Sequence[str],
+    op_key: Callable[[dict[str, str]], str], tol: float = 1e-6,
+) -> Evaluation:
+    """pi*-irrelevance of (phi, psi) against exact Q* of every grounding."""
+    xs = keys(rows, phi)
+    bs = keys(rows, psi)
+    members: dict[tuple, set[tuple[str, int]]] = defaultdict(set)
+    acts: dict[tuple, dict[tuple, list[tuple[str, int, str]]]] = defaultdict(lambda: defaultdict(list))
+    for k in range(len(rows)):
+        g = op_key(rows.bindings[k])
+        members[xs[k]].add((g, rows.states[k]))
+        acts[xs[k]][bs[k]].append((g, rows.states[k], rows.actions[k]))
+    unsafe, unsafe_ground, max_loss, examples = 0, 0, 0.0, []
+    for x, by_b in acts.items():
+        best_loss = None
+        for b, triples in by_b.items():
+            loss = 0.0
+            covered = {(g, s) for g, s, _ in triples}
+            if covered != members[x]:  # b is not available in every member state
+                continue
+            for g, s, a in triples:
+                q = qs[g].q[s]
+                loss = max(loss, max(q.values()) - q[a])
+            best_loss = loss if best_loss is None else min(best_loss, loss)
+        if best_loss is None or best_loss > tol:
+            unsafe += 1
+            unsafe_ground += len(members[x])
+            max_loss = max(max_loss, best_loss if best_loss is not None else float("inf"))
+            if len(examples) < 5:
+                examples.append({"phi": dict(zip(phi, x)), "members": len(members[x]),
+                                 "loss": best_loss})
+    n_b = len({b for by_b in acts.values() for b in by_b})
+    return Evaluation(len(members), n_b, sum(len(m) for m in members.values()), unsafe,
+                      unsafe_ground, max_loss, examples)
