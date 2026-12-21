@@ -1,0 +1,84 @@
+{
+ "pick": {
+  "keep": [
+   "holding(axe_1)",
+   "agent-at(axe_1)"
+  ],
+  "new": [
+   {
+    "name": "p_offset",
+    "code": "def p_offset(v):\n    \"\"\"Exact row and column offset from the agent to P, each in [-7, 7].\"\"\"\n    a = v[\"at(agent,Location)\"]\n    p = v[\"at(P,Location)\"]\n    if not a or not p:\n        return None\n    ar, ac = [int(x) for x in a[0][0].split('_')[1:]]\n    pr, pc = [int(x) for x in p[0][0].split('_')[1:]]\n    return (pr - ar, pc - ac)"
+   },
+   {
+    "name": "hold_sticks",
+    "code": "def hold_sticks(v):\n    \"\"\"1 if the agent carries a sticks object, else 0.\"\"\"\n    return 1 if v['holding(Sticks)'] else 0\n"
+   },
+   {
+    "name": "blocked4",
+    "code": "def blocked4(v):\n    \"\"\"North, south, east, west: 1 if the move is blocked (wall, rock, or tree unless the axe is carried), else 0.\"\"\"\n    axe = bool(v['holding(axe_1)'])\n    found = {}\n    for r, c, k in v['grid(DR,DC,Kind)']:\n        if abs(r) + abs(c) == 1:\n            found[(r, c)] = k\n    out = []\n    for d in ((-1, 0), (1, 0), (0, 1), (0, -1)):\n        k = found.get(d, 'cell')\n        out.append(1 if k in ('wall', 'rock') or (k == 'tree' and not axe) else 0)\n    return tuple(out)\n"
+   },
+   {
+    "name": "agent_col",
+    "code": "def agent_col(v):\n    \"\"\"The agent's column (0-7).\"\"\"\n    a = v['at(agent,Location)']\n    return int(a[0][0].split('_')[2]) if a else None\n"
+   },
+   {
+    "name": "diag_occ4",
+    "code": "def diag_occ4(v):\n    \"\"\"North-east, north-west, south-east, south-west neighbour: 'wall', 'empty' or 'obj' (any object).\"\"\"\n    found = {}\n    for r, c, k in v['grid(DR,DC,Kind)']:\n        if abs(r) == 1 and abs(c) == 1:\n            found[(r, c)] = 'wall' if k == 'wall' else 'obj'\n    return tuple(found.get(d, 'empty') for d in ((-1, 1), (-1, -1), (1, 1), (1, -1)))\n"
+   }
+  ],
+  "inputs": [
+   "agent-at(P)",
+   "agent-at(Sensed)",
+   "agent-at(axe_1)",
+   "at(P,Location)",
+   "at(agent,Location)",
+   "at(axe_1,Location)",
+   "direction(axe_1,Dir)",
+   "holding(axe_1)",
+   "neighbor(Dir,Sensed)",
+   "at(Sticks,Location)",
+   "direction(Sticks,Dir)",
+   "direction(Wheat,Dir)",
+   "holding(Sticks)",
+   "neighbor(Dir,Bread)",
+   "grid(DR,DC,Kind)"
+  ]
+ },
+ "go_to": {
+  "keep": [
+   "agent-at(Sensed)",
+   "holding(P)",
+   "holding(axe_1)",
+   "holding(hammer_1)",
+   "neighbor(Dir,Sensed)",
+   "at(agent,Location)"
+  ],
+  "new": [
+   {
+    "name": "clip_offset",
+    "code": "def clip_offset(v):\n    'Row and column offset from the agent to P, each clipped to the range -7 to 7 (the whole grid).'\n    if not v['at(P,Location)'] or not v['at(agent,Location)']:\n        return None\n    a = v['at(agent,Location)'][0][0].split('_')\n    t = v['at(P,Location)'][0][0].split('_')\n    dr = max(-7, min(7, int(t[1]) - int(a[1])))\n    dc = max(-7, min(7, int(t[2]) - int(a[2])))\n    return (dr, dc)"
+   },
+   {
+    "name": "adj_kinds2",
+    "code": "def adj_kinds2(v):\n    \"\"\"Kinds of the four orthogonal neighbours (north, south, east, west): tree, rock, wall, sticks, P, axe, hammer, or walk (an empty cell or a walkable object: wheat, bread, chopped tree, built sticks).\"\"\"\n    found = {}\n    for r, c, k in v['grid(DR,DC,Kind)']:\n        if abs(r) + abs(c) == 1:\n            found[(r, c)] = k\n    keepk = ('tree', 'rock', 'wall', 'sticks', 'P', 'axe', 'hammer')\n    return tuple(found.get(d, 'walk') if found.get(d) in keepk else 'walk' for d in ((-1, 0), (1, 0), (0, 1), (0, -1)))\n"
+   }
+  ],
+  "inputs": [
+   "agent-at(Sensed)",
+   "at(P,Location)",
+   "at(agent,Location)",
+   "at(axe_1,Location)",
+   "at(hammer_1,Location)",
+   "holding(P)",
+   "holding(axe_1)",
+   "holding(hammer_1)",
+   "neighbor(Dir,Sensed)",
+   "at(Bread,Location)",
+   "at(Rock,Location)",
+   "at(Wheat,Location)",
+   "direction(Tree,Dir)",
+   "direction(Wheat,Dir)",
+   "grid(DR,DC,Kind)"
+  ]
+ }
+}
