@@ -56,6 +56,7 @@ class Col:
     kind: str  # "state" or "action"
     fn: Any
     other: bool = False  # a state column about other objects (multiple groundings)
+    static: bool = False  # never changes within an episode
 
 
 @dataclass
@@ -84,6 +85,33 @@ def state_columns(nodes: NodeSet) -> list[Col]:
         if node.pattern is None or node.static:
             continue
         cols.append(Col(node.name, "state", node_column(node, types_of), other=node.kind == "other"))
+    return cols
+
+
+def static_columns(
+    nodes: NodeSet, location_cols: Sequence[Col], location_type: str = "location"
+) -> list[Col]:
+    """Static candidate columns: each static node as a whole (e.g. the whole wall layout),
+    and each static node read at a location column's value: ``wall(at(taxi,Location),Dir)``
+    = the D with wall(L0, D) where at(taxi, L0)."""
+    cols: list[Col] = []
+    for node in nodes.now:
+        if node.pattern is None or not node.static:
+            continue
+        cols.append(Col(node.name, "state", node_column(node, lambda s: s.types())))
+        pred, slots = node.pattern.pred, node.pattern.args
+        for i, var in enumerate(slots):
+            if dict(node.var_types).get(var) != location_type:
+                continue
+            for c in location_cols:
+                def f(s, b, pred=pred, i=i, c=c):  # noqa: ANN001, ANN202
+                    vals = {v[0] if isinstance(v, tuple) else v for v in c.fn(s, b)}
+                    return tuple(sorted(
+                        tuple(x for j, x in enumerate(a.args) if j != i)
+                        for a in s.atoms_with(pred) if a.args[i] in vals))
+                name = pred + "(" + ",".join(
+                    c.name if j == i else x for j, x in enumerate(slots)) + ")"
+                cols.append(Col(name, "state", f, static=True))
     return cols
 
 
@@ -181,11 +209,24 @@ def keys(rows: Rows, names: Sequence[str]) -> list[tuple]:
     return list(zip(*cols)) if cols else [()] * len(rows)
 
 
-def targets(rows: Rows, phi: Sequence[str]) -> list[tuple]:
+def available(rows: Rows, psi: Sequence[str]) -> list[frozenset]:
+    """Per row: the abstract actions psi(Â(s)) available in the row's state."""
+    bs = keys(rows, psi)
+    by_state: dict[tuple, set] = defaultdict(set)
+    sk = [(rows.states[k], tuple(sorted(rows.bindings[k].items()))) for k in range(len(rows))]
+    for k in range(len(rows)):
+        by_state[sk[k]].add(bs[k])
+    frozen = {key: frozenset(v) for key, v in by_state.items()}
+    return [frozen[sk[k]] for k in range(len(rows))]
+
+
+def targets(rows: Rows, phi: Sequence[str], psi: Sequence[str] = ()) -> list[tuple]:
+    """r_o, outcome, phi(s') and, when psi is given, the abstract actions available in s."""
     nxt = [rows.next_values[n] for n in phi]
+    avail = available(rows, psi) if psi else [None] * len(rows)
     return [
         (round(rows.reward[k], 6), rows.outcome[k],
-         tuple(col[k] for col in nxt) if rows.outcome[k] == CONTINUES else None)
+         tuple(col[k] for col in nxt) if rows.outcome[k] == CONTINUES else None, avail[k])
         for k in range(len(rows))
     ]
 
@@ -197,7 +238,7 @@ def conflicts(rows: Rows, phi: Sequence[str], psi: Sequence[str],
     Targets are r_o, the outcome and the next values of ``target_phi`` (default ``phi``).
     """
     by_key: dict[tuple, dict[tuple, list[int]]] = defaultdict(lambda: defaultdict(list))
-    tg = targets(rows, phi if target_phi is None else target_phi)
+    tg = targets(rows, phi if target_phi is None else target_phi, psi)
     for k, key in enumerate(keys(rows, [*phi, *psi])):
         by_key[key][tg[k]].append(k)
     return [sum(g.values(), []) for g in by_key.values() if len(g) > 1]
@@ -244,7 +285,7 @@ def refine(
         if not groups:
             break
         candidates = [c.name for c in cols if c.name not in phi and c.name not in psi]
-        tg = targets(rows, phi)
+        tg = targets(rows, phi, psi)
         # singleton differences between two rows of a group with different targets
         single: dict[str, int] = defaultdict(int)
         example: dict[str, tuple[int, int]] = {}

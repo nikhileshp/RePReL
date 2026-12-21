@@ -50,9 +50,16 @@ def run(layout: str, passengers: int, out_root: Path, log=print) -> dict:
     with open(d / "model.pkl", "rb") as f:
         saved = pickle.load(f)
     model, qs = saved["model"], saved["q"]
-    dom = TaxiDomain(num_passengers=passengers, layout=layout)
-    env = RDDLEnv(adapter_for(dom), INSTANCE_DIR / f"{layout}_{passengers}p.rddl")
-    relations = static_relations(env)
+    layouts = getattr(model, "layouts", [layout])
+    if len(layouts) > 1:
+        from .taxi_exact import four_wall_layouts
+        four_wall_layouts(len(layouts) - 1)
+    dom = TaxiDomain(num_passengers=passengers, layout=layouts[0])
+    relations: dict[str, set] = {}
+    for name in layouts:  # static relations of every layout (union)
+        env = RDDLEnv(adapter_for(dom), INSTANCE_DIR / f"{name}_{passengers}p.rddl")
+        for r, triples in static_relations(env).items():
+            relations.setdefault(r, set()).update(triples)
     nodes = build_node_sets(dom, TAXI_OPERATORS, states=model.states[:200])
     starts = pddl_starts(dom, make_taxi_planner())
     sig = TaxiDomain.predicates
@@ -64,7 +71,7 @@ def run(layout: str, passengers: int, out_root: Path, log=print) -> dict:
         loc_cols = [c for c in scols if c.name in LOCATION_COLS]
         acols = ab.action_columns(["move", "pickup", "drop"], {"move": 1, "pickup": 1, "drop": 1},
                                   loc_cols, relations)
-        cols = scols + acols
+        cols = scols + ab.static_columns(ns, loc_cols) + acols
         groundings = []
         cache: dict[str, tuple[list[bool], list[bool]]] = {}
         for key, oq in qs.items():

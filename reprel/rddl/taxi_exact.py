@@ -101,6 +101,51 @@ def build(layout: str, passengers: int, log_every: int = 5000) -> ExactModel:
     return model
 
 
+def four_wall_layouts(k: int = 6, walls: int = 2, seed: int = 0) -> list[str]:
+    """Register ``k`` 4 x 4 layouts with ``walls`` wall cells each (corners = depots, free
+    cells connected) as ``four_w0`` ... in ``taxi_layouts.LAYOUTS``; return their names."""
+    from reprel.domains.taxi_layouts import LAYOUTS, parse_layout
+
+    rng = np.random.default_rng(seed)
+    corners = {(0, 0), (0, 3), (3, 0), (3, 3)}
+    inner = [(r, c) for r in range(4) for c in range(4) if (r, c) not in corners]
+    names: list[str] = []
+    seen: set[frozenset] = set()
+    while len(names) < k:
+        pick = frozenset(inner[int(i)] for i in rng.choice(len(inner), walls, replace=False))
+        free = {(r, c) for r in range(4) for c in range(4)} - pick
+        todo, reach = [(0, 0)], {(0, 0)}
+        while todo:
+            r, c = todo.pop()
+            for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                n = (r + dr, c + dc)
+                if n in free and n not in reach:
+                    reach.add(n)
+                    todo.append(n)
+        if reach != free or pick in seen:
+            continue
+        seen.add(pick)
+        label = {(0, 0): "R", (0, 3): "G", (3, 0): "Y", (3, 3): "B"}
+        rows = ["w" * 6] + [
+            "w" + "".join("w" if (r, c) in pick else label.get((r, c), " ") for c in range(4))
+            + "w" for r in range(4)] + ["w" * 6]
+        name = f"four_w{len(names)}"
+        LAYOUTS[name] = parse_layout("\n".join(rows) + "\n")
+        names.append(name)
+    return names
+
+
+def merge(models: list[ExactModel], name: str) -> ExactModel:
+    """One model over several layouts (state indices offset; no transitions between them)."""
+    out = ExactModel(name, models[0].passengers, [], {})
+    for m in models:
+        off = len(out.states)
+        out.states += m.states
+        out.moves += [[(a, j + off, r, d) for a, j, r, d in mv] for mv in m.moves]
+    out.index = {s: i for i, s in enumerate(out.states)}
+    return out
+
+
 def operator_instances(model: ExactModel) -> list[OperatorInstance]:
     ps = [passenger_name(i) for i in range(1, model.passengers + 1)]
     return [spec.instantiate((p,)) for spec in TAXI_OPERATORS for p in ps]
@@ -156,10 +201,24 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--layout", default="five")
     ap.add_argument("--passengers", type=int, default=2)
     ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--wall-layouts", type=int, default=0,
+                    help="instead of --layout: four_open + this many random 4x4 wall layouts")
     a = ap.parse_args(argv)
+    if a.wall_layouts:
+        layouts = ["four_open", *four_wall_layouts(a.wall_layouts)]
+        a.layout = "four_walls"
     out = Path(a.out) / f"{a.layout}_{a.passengers}p"
     out.mkdir(parents=True, exist_ok=True)
-    model = build(a.layout, a.passengers)
+    if a.wall_layouts:
+        for name in layouts:
+            print(name + "\n" + "\n".join(
+                "".join("#" if (r, c) not in __import__("reprel.domains.taxi_layouts",
+                        fromlist=["LAYOUTS"]).LAYOUTS[name].free_cells else "."
+                        for c in range(4)) for r in range(4)), flush=True)
+        model = merge([build(n, a.passengers, log_every=0) for n in layouts], a.layout)
+        model.layouts = layouts  # type: ignore[attr-defined]
+    else:
+        model = build(a.layout, a.passengers)
     n_moves = sum(len(m) for m in model.moves)
     summary = {"layout": a.layout, "passengers": a.passengers, "states": len(model.states),
                "transitions": n_moves, "operators": {}}
