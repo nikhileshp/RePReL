@@ -8,7 +8,7 @@ For each abstraction (phi, psi), operator and test set:
   - scratch: every Q(x, b) starts at that same constant (the mean training value).
 Then epsilon-greedy Q-learning on the test map (exact transitions of the operator, actions kept
 after pruning, the HTN wrapper's terminal reward), episodes from a uniform start state of a
-uniform grounding. After each checkpoint the greedy policy is scored on every test state:
+uniform grounding. After each checkpoint (environment steps on the test map) the greedy policy is scored on every test state:
 optimal share = states whose chosen abstract action has all its ground actions optimal (exact
 Q*), as in taxi_generalize.transfer. Ties in Q break by sorted abstract action.
 
@@ -29,7 +29,8 @@ from . import taxi_exact as tx
 from .taxi_generalize import TEST_SETS, candidates, keys_of, test_rows
 from .taxi_propose import load_rows
 
-CHECKPOINTS = (0, 10, 25, 50, 100, 250, 500, 1000)
+# environment steps on the test map (Nick, Dec 21: x-axis = training steps, not episodes)
+CHECKPOINTS = (0, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000)
 ALPHA, EPSILON, MAX_STEPS = 0.1, 0.1, 50
 TOL = 1e-6
 
@@ -82,7 +83,32 @@ class TestMDP:
             ok += all(best - q[a] <= TOL for a, *_ in self.acts[s][self.greedy(Q, s)])
         return ok / len(self.states)
 
-    def episode(self, Q: dict, gamma: float = tx.GAMMA) -> None:
+    def success(self, Q: dict) -> float:
+        """Share of test states from which the greedy policy completes the operator (reaches
+        beta_o: a terminal step with the wrapper's positive terminal reward) within MAX_STEPS.
+        Within a chosen abstract action the first ground action (sorted) is taken."""
+        nxt = {}
+        for s in self.states:
+            a, s2, r, term = sorted(self.acts[s][self.greedy(Q, s)])[0]
+            nxt[s] = (s2, r, term)
+        ok = 0
+        for s in self.states:
+            cur = s
+            for _ in range(MAX_STEPS):
+                s2, r, term = nxt[cur]
+                if term or s2 not in nxt:
+                    ok += term and r > 0
+                    break
+                cur = s2
+        return ok / len(self.states)
+
+    def steps(self, Q: dict, gamma: float = tx.GAMMA):  # noqa: ANN201
+        """Endless Q-learning; yields after every environment step. Episodes start at a uniform
+        state and end on termination or after MAX_STEPS steps."""
+        while True:
+            yield from self._episode(Q, gamma)
+
+    def _episode(self, Q: dict, gamma: float):  # noqa: ANN202
         s = random.choice(self.states)
         for _ in range(MAX_STEPS):
             x = self.x[s]
@@ -94,20 +120,26 @@ class TestMDP:
                 target += gamma * max(Q.get((x2, b2), self.default) for b2 in self.acts[s2])
             q = Q.get((x, b), self.default)
             Q[(x, b)] = q + ALPHA * (target - q)
+            yield
             if term or s2 not in self.x:
                 return
             s = s2
 
 
-def run(cand: dict, init: dict, mdp: TestMDP, seed: int) -> list[float]:
+def run(cand: dict, init: dict, mdp: TestMDP, seed: int,
+        succ: list | None = None) -> list[float]:
+    """Optimal-action share at each checkpoint; appends the success rate to ``succ``."""
     set_seed(seed)
     Q = dict(init)
     curve, done = [], 0
+    learner = mdp.steps(Q)
     for c in CHECKPOINTS:
         while done < c:
-            mdp.episode(Q)
+            next(learner)
             done += 1
         curve.append(mdp.optimal_share(Q))
+        if succ is not None:
+            succ.append(mdp.success(Q))
     return curve
 
 
@@ -116,7 +148,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--sets", nargs="+", default=["walls_new_2p", "five_2p"], choices=list(TEST_SETS))
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--extra", default=None, help="JSON {op: {name: cand}} of more abstractions")
-    ap.add_argument("--out", default=str(tx.OUT / "fewshot"))
+    ap.add_argument("--out", default=str(tx.OUT / "fewshot_steps"))
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -124,7 +156,7 @@ def main(argv: list[str] | None = None) -> int:
     for op in ("pickup", "drop"):
         rows, data = load_rows(op)
         cands = {**candidates(op), **extra.get(op, {})}
-        report: dict = {"checkpoints": list(CHECKPOINTS), "alpha": ALPHA, "epsilon": EPSILON,
+        report: dict = {"checkpoints": list(CHECKPOINTS), "x": "environment steps", "alpha": ALPHA, "epsilon": EPSILON,
                         "max_steps": MAX_STEPS, "seeds": a.seeds, "runs": {}}
         for s in a.sets:
             trows, tdata = test_rows(op, s)
@@ -134,10 +166,14 @@ def main(argv: list[str] | None = None) -> int:
                 mdp.default = float(np.mean(list(init.values())))
                 res = {}
                 for mode, q0 in (("transfer", init), ("scratch", {})):
-                    curves = [run(cand, q0, mdp, sd) for sd in a.seeds]
+                    succs = [[] for _ in a.seeds]
+                    curves = [run(cand, q0, mdp, sd, sc) for sd, sc in zip(a.seeds, succs)]
                     res[mode] = {"mean": np.mean(curves, axis=0).round(4).tolist(),
-                                 "per_seed": curves}
-                    print(op, s, name, mode, res[mode]["mean"], flush=True)
+                                 "per_seed": curves,
+                                 "success_mean": np.mean(succs, axis=0).round(4).tolist(),
+                                 "success_per_seed": succs}
+                    print(op, s, name, mode, "opt", res[mode]["mean"], "succ",
+                          res[mode]["success_mean"], flush=True)
                 report["runs"].setdefault(s, {})[name] = res
         (out / f"fewshot_{op}.json").write_text(json.dumps(report, indent=1))
     return 0

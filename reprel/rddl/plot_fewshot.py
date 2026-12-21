@@ -1,34 +1,119 @@
-import json, sys
-import matplotlib; matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-root = sys.argv[1]
-COLORS = {"Haiku": "#2a78d6", "D-FOCI": "#eb6834", "PDDL init DBN + refinement": "#1baf7a",
-          "No abstraction": "#8a8983", "PDDL init DBN no refinement": "#eda100"}
-def color(name):
-    if "pruned" in name: return "#e87ba4"
-    for k, c in COLORS.items():
-        if name.startswith(k): return c
-    return "#444"
-def label(name):
-    if "pruned" in name: return "Haiku selected − straight_clear (ablation)"
-    return name.split(" (r")[0]
-fig, axes = plt.subplots(2, 2, figsize=(12, 8), sharey=True)
-titles = {"walls_new_2p": "new 4x4 walls", "five_2p": "5x5"}
-for r, op in enumerate(("pickup", "drop")):
-    d = json.load(open(f"{root}/fewshot_{op}.json")); x = [c if c else 0.5 for c in d["checkpoints"]]
-    for c, (s, runs) in enumerate(d["runs"].items()):
-        ax = axes[r][c]
+"""Zero-shot / few-shot curves: success vs environment steps on the test maps.
+
+Reads results/rddl_taxi/fewshot_steps/fewshot_<op>.json (tabular rows), results/rddl_taxi/grl/
+grl_<op>_s<seed>.json (GRL) and, when present, results/rddl_taxi/d2l_k{9,5}/<op>/
+fewshot_steps.json (D2L tables). Solid = transfer (start from training), dashed = scratch.
+
+    uv run python -m reprel.rddl.plot_fewshot --out results/rddl_taxi/fewshot_steps/success_curves.png
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+
+from .taxi_exact import OUT  # noqa: E402
+
+COLORS = {"Ours": "#2a78d6", "D-FOCI": "#eb6834", "PDDL init DBN + refinement": "#1baf7a",
+          "PDDL init DBN, no refinement": "#eda100", "No abstraction": "#8a8983",
+          "GRL": "#7b3fbf", "D2L k=9": "#a0522d", "D2L k=5": "#c9a227",
+          "Ours − straight_clear": "#e87ba4"}
+TITLES = {"walls_new_2p": "new 4x4 walls", "five_2p": "5x5"}
+
+
+def label(name: str) -> str:
+    if name.startswith("Haiku drop pruned"):
+        return "Ours − straight_clear (ablation)"
+    if name.startswith("Haiku"):
+        return "Ours"
+    if name == "PDDL init DBN no refinement":
+        return "PDDL init DBN, no refinement"
+    return name
+
+
+def series(op: str) -> tuple[list[int], dict]:
+    """{set: {label: {mode: success curve}}} from every source present."""
+    d = json.loads((OUT / "fewshot_steps" / f"fewshot_{op}.json").read_text())
+    x = d["checkpoints"]
+    out: dict = {}
+    for s, runs in d["runs"].items():
         for name, res in runs.items():
-            col = color(name)
-            ax.plot(x, res["transfer"]["mean"], color=col, lw=2, marker="o", ms=4, label=label(name) + " — transfer")
-            if res["scratch"]["mean"] != res["transfer"]["mean"]:
-                ax.plot(x, res["scratch"]["mean"], color=col, lw=1.5, ls="--", label=label(name) + " — scratch")
-        ax.set_xscale("log"); ax.set_xticks(x); ax.set_xticklabels(["0\n(zero-shot)"] + [str(v) for v in d["checkpoints"][1:]])
-        ax.set_ylim(0, 1.02); ax.grid(alpha=.25); ax.set_title(f"{op}(P) — {titles.get(s, s)}")
-        ax.set_xlabel("Q-learning episodes on the test map"); 
-        if c == 0: ax.set_ylabel("optimal-action share (test states)")
-h, l = axes[1][0].get_legend_handles_labels()
-fig.legend(h, l, loc="lower center", ncol=3, fontsize=8, frameon=False)
-fig.suptitle("Zero-shot (episode 0) and few-shot transfer: solid = start from training values, dashed = from scratch (3 seeds)", fontsize=10)
-fig.tight_layout(rect=(0, 0.1, 1, 0.96)); fig.savefig(f"{root}/fewshot_curves.png", dpi=150)
-print("ok")
+            out.setdefault(s, {})[label(name)] = {m: res[m]["success_mean"] for m in res}
+    grl = [json.loads(f.read_text()) for f in sorted((OUT / "grl").glob(f"grl_{op}_s*.json"))]
+    for s in out:
+        runs = [g["runs"][s] for g in grl if s in g.get("runs", {})]
+        if runs and all(len(r.get(m, {}).get("success", [])) == len(x)
+                        for r in runs for m in ("transfer", "scratch")):
+            out[s][f"GRL ({len(runs)} seeds)"] = {
+                m: np.mean([r[m]["success"] for r in runs], axis=0).tolist()
+                for m in ("transfer", "scratch")}
+    for k in (9, 5):
+        f = OUT / f"d2l_k{k}" / op / "fewshot_steps.json"
+        if not f.exists():
+            continue
+        dd = json.loads(f.read_text())
+        if dd.get("checkpoints") != x:
+            continue
+        for s, runs in dd["runs"].items():
+            for name, res in runs.items():
+                if "success_mean" not in res.get("transfer", {}):
+                    continue
+                tag = f"D2L k={k} ({'greedy subset' if 'greedy' in name else 'all features'})"
+                out.setdefault(s, {})[tag] = {m: res[m]["success_mean"] for m in res}
+    return x, out
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--out", default=str(OUT / "fewshot_steps" / "success_curves.png"))
+    a = ap.parse_args(argv)
+    fig, axes = plt.subplots(2, 2, figsize=(12, 8.5), sharey=True)
+    for r, op in enumerate(("pickup", "drop")):
+        x, data = series(op)
+        xs = [v if v else x[1] / 3 for v in x]
+        for c, s in enumerate(("walls_new_2p", "five_2p")):
+            ax = axes[r][c]
+            for name, modes in data.get(s, {}).items():
+                col = next((COLORS[k] for k in sorted(COLORS, key=len, reverse=True)
+                            if name.startswith(k)), "#444")
+                if "greedy subset" in name:
+                    col = "#d2691e" if "k=9" in name else "#e0b84a"
+                ax.plot(xs, modes["transfer"], color=col, lw=2, marker="o", ms=3.5,
+                        label=f"{name} — transfer")
+                if modes.get("scratch") != modes["transfer"]:
+                    ax.plot(xs, modes["scratch"], color=col, lw=1.3, ls="--",
+                            label=f"{name} — scratch")
+            ax.set_xscale("log")
+            ax.set_xticks(xs)
+            ax.set_xticklabels(["0\n(zero-shot)"] + [f"{v // 1000}k" if v >= 1000 else str(v)
+                                                     for v in x[1:]], fontsize=8)
+            ax.set_ylim(0, 1.02)
+            ax.grid(alpha=.25)
+            ax.set_title(f"{op}(P) — {TITLES[s]}")
+            ax.set_xlabel("environment steps on the test map")
+            if c == 0:
+                ax.set_ylabel("success")
+    handles: dict = {}
+    for ax in axes.flat:
+        for h, lab in zip(*ax.get_legend_handles_labels()):
+            handles.setdefault(lab, h)
+    fig.legend(handles.values(), handles.keys(), loc="lower center", ncol=3, fontsize=8,
+               frameon=False)
+    fig.suptitle("Zero-shot (0 steps) and few-shot: solid = start from training, dashed = from "
+                 "scratch; mean of 3 seeds", fontsize=10)
+    fig.tight_layout(rect=(0, 0.15, 1, 0.96))
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(a.out, dpi=150)
+    print(a.out)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
