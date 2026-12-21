@@ -36,7 +36,7 @@ from reprel.core.atoms import Atom
 from reprel.domains.taxi import TaxiDomain
 
 from .taxi_exact import OUT, four_wall_layouts, operator_instances, register_test_layouts
-from .taxi_propose import ACTIONS_KEPT, action_view, compile_fn, view
+from .taxi_propose import ACTIONS_KEPT, action_view, code_view, compile_fn, view
 
 TRAIN = "four_walls_2p"
 TESTS = ["five_2p", "six_open_2p", "six_walls_2p"]
@@ -158,11 +158,11 @@ def from_candidate(name: str, cand: dict) -> Method:
     psis = [compile_fn(f["code"]) for f in cand.get("psi", [])]
 
     def phi(d, i, p):  # noqa: ANN001, ANN202
-        v = d.view(i)
+        v = code_view(d.view(i))
         return tuple(f(v, p) for f in phis)
 
     def psi(d, i, p, a, j):  # noqa: ANN001, ANN202
-        v, av = d.view(i), action_view(a)
+        v, av = code_view(d.view(i)), action_view(a)
         return (av["name"],) + tuple(g(v, p, av) for g in psis)
     vars_ = ", ".join(f["name"] for f in cand.get("phi", [])) + "; name + " + ", ".join(
         f["name"] for f in cand.get("psi", []))

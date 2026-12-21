@@ -41,6 +41,7 @@ from .taxi_exact import OUT, TERMINAL_REWARD
 from .taxi_exact import four_wall_layouts as _register
 
 DEV_MAX = 0.05
+WINDOW = 2  # maps come from M_2: blocks of wall cells (8-connected) have at most 2 cells
 SET = "four_walls_2p"
 ACTIONS_KEPT = {  # after pruning never-optimal abstract actions (stages.json, prune+refine)
     "pickup": lambda a, p: a.pred == "move" or (a.pred == "pickup" and a.args[0] == p),
@@ -55,7 +56,8 @@ SAFE_BUILTINS = {n: __builtins__[n] if isinstance(__builtins__, dict) else getat
 VIEW = """s = {
   "size": (rows, cols),                      # grid size
   "taxi": (r, c),                            # taxi's cell
-  "free": set of (r, c),                     # cells the taxi can be on (others are walls)
+  "window": {(dr, dc): bool},                # egocentric 5x5 patch, |dr|, |dc| <= WINDOW:
+                                             # True = free cell at taxi + (dr, dc)
   "passengers": {p: {"at": (r, c) or None,   # None while in the taxi
                      "dest": (r, c),
                      "in_taxi": bool,
@@ -110,7 +112,15 @@ def view(state: State) -> dict:
             ps[a.args[0]]["at"] = cell(a.args[1])
     for a in state.atoms_with("dest"):
         ps[a.args[0]]["dest"] = cell(a.args[1])
-    return {"size": (h, w), "taxi": taxi, "free": set(locs), "passengers": ps}
+    free = set(locs)
+    window = {(dr, dc): (taxi[0] + dr, taxi[1] + dc) in free
+              for dr in range(-WINDOW, WINDOW + 1) for dc in range(-WINDOW, WINDOW + 1)}
+    return {"size": (h, w), "taxi": taxi, "free": free, "window": window, "passengers": ps}
+
+
+def code_view(v: dict) -> dict:
+    """What proposer code sees: the view without the global free-cell set."""
+    return {k: x for k, x in v.items() if k != "free"}
 
 
 def action_view(action: str) -> dict:
@@ -161,9 +171,10 @@ def score(op: str, cand: dict, rows: list[tuple], data: dict) -> dict:
     try:
         for i, p, a, _ in rows:
             v = views.setdefault(i, view(model.states[i]))
-            x_of.append(tuple(f(v, p) for _, f in phis))
+            cv = code_view(v)
+            x_of.append(tuple(f(cv, p) for _, f in phis))
             av = action_view(a)
-            b_of.append((av["name"],) + tuple(g(v, p, av) for _, g in psis))
+            b_of.append((av["name"],) + tuple(g(cv, p, av) for _, g in psis))
             hash(x_of[-1]), hash(b_of[-1])
     except Exception as e:  # noqa: BLE001
         return {"error": f"runtime: {type(e).__name__}: {e}"}
@@ -253,9 +264,10 @@ def prompt_text(op: str, run: Path, rnd: int, k: int) -> str:
         "(never optimal).",
         "",
         "Training data: 4 maps of 4x4 with 0 or 2 wall cells, 2 passengers. Test: larger "
-        "maps, other walls, more passengers. So features must NOT name cells, passengers or "
-        "maps, and must have a fixed number of values whatever the map size or the number of "
-        "passengers.",
+        "maps, other walls, more passengers, all from the same map class: every block of "
+        f"wall cells (8-connected) has at most {WINDOW} cells. So features must NOT name cells, "
+        "passengers or maps, and must have a fixed number of values whatever the map size or "
+        "the number of passengers.",
         f"Current abstraction (exact but map-specific): state = {base['phi']}, "
         f"{base['abstract_states']} abstract states; action = name + direction of the move.",
         "",
@@ -265,7 +277,9 @@ def prompt_text(op: str, run: Path, rnd: int, k: int) -> str:
         "Write state features f(s, P) and action features g(s, P, a). The abstract state is the "
         "tuple of state features; the abstract action is (a['name'],) + the tuple of action "
         "features. Rules: no search or path planning (no BFS, no shortest paths, no loops "
-        "over cells to find routes); only the given builtins (abs, min, max, len, sum, "
+        "over cells to find routes). Walls are visible only through s['window'], the "
+        f"egocentric patch of radius {WINDOW} around the taxi; only "
+        "the given builtins (abs, min, max, len, sum, "
         "sorted, set, tuple, range, any, all, ...); no imports; small hashable return values.",
         "Goal: in every abstract state some abstract action must be optimal for all states "
         "in it (checked against exact Q*), with as few abstract states as possible.",
