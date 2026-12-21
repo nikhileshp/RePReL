@@ -108,6 +108,7 @@ def run(layout: str, passengers: int, out_root: Path, log=print) -> dict:
                 "conflicting_rows": ab.n_conflicting(rows, phi, psi),
                 **{k: v for k, v in asdict(ev).items()}, "pi_star": ev.pi_star,
                 "steps": [asdict(s) for s in steps] if steps else [],
+                "a_star": ab.evaluate_astar(rows, qs, phi, psi, op_key),
             }
             log(f"  [{stage}] phi={list(phi)} psi={list(psi)}: {ev.abstract_states} abstract "
                 f"states, {ev.abstract_actions} abstract actions, conflicts "
@@ -133,6 +134,7 @@ def run(layout: str, passengers: int, out_root: Path, log=print) -> dict:
             "pruned": [dict(zip(psi1, b)) | {"rows": n} for b, n in pruned.items()],
             "phi": phi2, "psi": psi2, "conflicting_rows": ab.n_conflicting(sub, phi2, psi2),
             **asdict(ev), "pi_star": ev.pi_star, "steps": [asdict(x) for x in steps2],
+            "a_star": ab.evaluate_astar(sub, qs, phi2, psi2, op_key),
         }
         log(f"  [prune+refine] phi={phi2} psi={psi2}: {ev.abstract_states} abstract states, "
             f"{ev.abstract_actions} abstract actions, conflicts "
@@ -149,6 +151,7 @@ def run(layout: str, passengers: int, out_root: Path, log=print) -> dict:
                                                                  by_instance=True),
             **asdict(ev), "pi_star": ev.pi_star,
             "steps": [asdict(x) for x in steps3 + steps3b],
+            "a_star": ab.evaluate_astar(sub, qs, phi3, psi3, op_key),
         }
         log(f"  [prune+refine/instance] phi={phi3} psi={psi3}: {ev.abstract_states} abstract "
             f"states, unsafe {ev.unsafe_abstract_states} ({ev.unsafe_ground_states} ground)")

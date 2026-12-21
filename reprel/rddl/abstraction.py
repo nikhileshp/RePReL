@@ -39,6 +39,8 @@ from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+import numpy as np
+
 from reprel.abstraction.nodes import NodeSet
 from reprel.core.atoms import Atom
 from reprel.core.state import State
@@ -417,6 +419,68 @@ def evaluate(
                       unsafe_ground, max_loss, examples)
 
 
+def evaluate_astar(
+    rows: Rows, qs: Mapping[str, Any], phi: Sequence[str], psi: Sequence[str],
+    op_key: Callable[[dict[str, str]], str], tol: float = 1e-6,
+) -> dict:
+    """a*-irrelevance (Li, Walsh and Littman 2006) of (phi, psi) against exact Q*.
+
+    An abstract state x passes if some abstract action b is available in every member state,
+    every ground action under b is optimal there, AND Q*(s, b) is the same for every member
+    (so V* is equal across the merged states). Reports the abstract states that fail, the ones
+    that are only pi*-safe, and the largest spread of Q*(., b) (or of V*) within one abstract
+    state.
+    """
+    xs = keys(rows, phi)
+    bs = keys(rows, psi)
+    members: dict[tuple, set[tuple[str, int]]] = defaultdict(set)
+    acts: dict[tuple, dict[tuple, list[tuple[str, int, str]]]] = defaultdict(lambda: defaultdict(list))
+    for k in range(len(rows)):
+        g = op_key(rows.bindings[k])
+        members[xs[k]].add((g, rows.states[k]))
+        acts[xs[k]][bs[k]].append((g, rows.states[k], rows.actions[k]))
+    n_astar, n_pi_only, n_unsafe, ground_fail = 0, 0, 0, 0
+    max_spread, mean_spread, examples = 0.0, [], []
+    for x, by_b in acts.items():
+        best = None  # (spread of Q*(., b)) over safe b
+        for b, triples in by_b.items():
+            if {(g, s) for g, s, _ in triples} != members[x]:
+                continue
+            qb: dict[tuple[str, int], float] = {}
+            ok = True
+            for g, s, a in triples:
+                q = qs[g].q[s]
+                if max(q.values()) - q[a] > tol:
+                    ok = False
+                    break
+                qb[(g, s)] = max(qb.get((g, s), -np.inf), q[a])
+            if not ok:
+                continue
+            spread = max(qb.values()) - min(qb.values())
+            best = spread if best is None else min(best, spread)
+        if best is None:
+            n_unsafe += 1
+            ground_fail += len(members[x])
+            continue
+        mean_spread.append(best)
+        max_spread = max(max_spread, best)
+        if best <= tol:
+            n_astar += 1
+        else:
+            n_pi_only += 1
+            ground_fail += len(members[x])
+            if len(examples) < 5:
+                examples.append({"phi": dict(zip(phi, x)), "members": len(members[x]),
+                                 "q_spread": best})
+    return {"abstract_states": len(members), "a_star_states": n_astar,
+            "pi_star_only_states": n_pi_only, "unsafe_states": n_unsafe,
+            "ground_states_failing_a_star": ground_fail,
+            "ground_states": sum(len(m) for m in members.values()),
+            "max_q_spread": max_spread,
+            "mean_q_spread": float(np.mean(mean_spread)) if mean_spread else 0.0,
+            "a_star": n_pi_only == 0 and n_unsafe == 0, "examples": examples}
+
+
 # ------------------------------------------------------------------ action pruning
 def never_optimal(
     rows: Rows, qs: Mapping[str, Any], psi: Sequence[str],
@@ -452,33 +516,42 @@ def restrict(rows: Rows, keep: Sequence[int]) -> Rows:
 def pi_refine(
     rows: Rows, qs: Mapping[str, Any], cols: Sequence[Col], phi: Sequence[str],
     psi: Sequence[str], op_key: Callable[[dict[str, str]], str], max_steps: int = 10,
-    log: Callable[[str], None] = print,
+    log: Callable[[str], None] = print, criterion: str = "a_star",
 ) -> tuple[list[str], list[Step]]:
-    """Across instances: add state columns until every abstract state has an abstract action
-    optimal in all its member states (each judged by its own instance's exact Q*). Each step
-    adds the column leaving the fewest unsafe ground states (ties: fewest abstract states, i.e.
-    the coarsest, then fewest values)."""
+    """Across instances: add state columns until every abstract state passes the test, each
+    member judged by its own instance's exact Q*. criterion "a_star" (default, Nick Dec 21):
+    a shared optimal abstract action with equal Q* across members (evaluate_astar);
+    "pi_star": a shared optimal abstract action only. Each step adds the column leaving the
+    fewest failing ground states (ties: fewest abstract states, i.e. the coarsest, then fewest
+    values)."""
     phi = list(phi)
     steps: list[Step] = []
     n_vals = {c.name: len(set(rows.values[c.name])) for c in cols if c.kind == "state"}
-    ev = evaluate(rows, qs, phi, psi, op_key)
+
+    def fails(ph: Sequence[str]) -> tuple[int, int]:
+        if criterion == "a_star":
+            e = evaluate_astar(rows, qs, ph, psi, op_key)
+            return e["ground_states_failing_a_star"], e["abstract_states"]
+        e = evaluate(rows, qs, ph, psi, op_key)
+        return e.unsafe_ground_states, e.abstract_states
+
+    cur = fails(phi)
     for _ in range(max_steps):
-        if ev.pi_star:
+        if cur[0] == 0:
             break
         best = None
         for c in cols:
             if c.kind != "state" or c.name in phi:
                 continue
-            e = evaluate(rows, qs, phi + [c.name], psi, op_key)
-            sc = (e.unsafe_ground_states, e.abstract_states, n_vals[c.name])
+            f = fails(phi + [c.name])
+            sc = (f[0], f[1], n_vals[c.name])
             if best is None or sc < best[0]:
-                best = (sc, c.name, e)
-        if best is None or best[0][0] >= ev.unsafe_ground_states:
-            log(f"  pi-stop: nothing reduces {ev.unsafe_ground_states} unsafe ground states")
+                best = (sc, c.name, f)
+        if best is None or best[0][0] >= cur[0]:
+            log(f"  {criterion}-stop: nothing reduces {cur[0]} failing ground states")
             break
-        _, name, ev = best
+        _, name, cur = best
         phi.append(name)
-        steps.append(Step("add", name, "pi*: fewest unsafe ground states",
-                          ev.unsafe_ground_states))
-        log(f"  pi-add {name}: unsafe ground states {ev.unsafe_ground_states}")
+        steps.append(Step("add", name, f"{criterion}: fewest failing ground states", cur[0]))
+        log(f"  {criterion}-add {name}: failing ground states {cur[0]}")
     return phi, steps

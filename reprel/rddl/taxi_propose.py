@@ -41,6 +41,7 @@ from .taxi_exact import OUT, TERMINAL_REWARD
 from .taxi_exact import four_wall_layouts as _register
 
 DEV_MAX = 0.05
+EPS_A_STAR = 0.4  # Generate passes if every abstract state is 0.4-a*-irrelevant (Dec 21: 0.2 picks a 153-state candidate that transfers worse)
 WINDOW = 2  # maps come from M_2: blocks of wall cells (8-connected) have at most 2 cells
 SET = "four_walls_2p"
 ACTIONS_KEPT = {  # after pruning never-optimal abstract actions (stages.json, prune+refine)
@@ -159,8 +160,11 @@ def load_rows(op: str) -> tuple[list[tuple], dict]:
     return rows, {"model": model, "q": qs}
 
 
-def score(op: str, cand: dict, rows: list[tuple], data: dict) -> dict:
+def score(op: str, cand: dict, rows: list[tuple], data: dict, full_view: bool = False) -> dict:
+    """full_view (or cand["view"] == "full"): code also sees the global free-cell set, as in the
+    candidates written before the radius-2 window view."""
     model, qs = data["model"], data["q"]
+    cview = (lambda v: v) if full_view or cand.get("view") == "full" else code_view
     try:
         phis = [(f["name"], compile_fn(f["code"])) for f in cand.get("phi", [])]
         psis = [(f["name"], compile_fn(f["code"])) for f in cand.get("psi", [])]
@@ -171,7 +175,7 @@ def score(op: str, cand: dict, rows: list[tuple], data: dict) -> dict:
     try:
         for i, p, a, _ in rows:
             v = views.setdefault(i, view(model.states[i]))
-            cv = code_view(v)
+            cv = cview(v)
             x_of.append(tuple(f(cv, p) for _, f in phis))
             av = action_view(a)
             b_of.append((av["name"],) + tuple(g(cv, p, av) for _, g in psis))
@@ -198,6 +202,25 @@ def score(op: str, cand: dict, rows: list[tuple], data: dict) -> dict:
             if len(examples) < 3:
                 examples.append(_example(op, x, phis, members[x], acts[x], rows, b_of, qs,
                                          views))
+    # epsilon-a*-irrelevance (Nick, Dec 21): per abstract state, the best abstract action b
+    # available in every member, scored by max(loss of b, spread of Q*(., b) over members);
+    # Q*(s, b) = best ground action under b in s. eps_a_star = max over abstract states.
+    eps_x = []
+    for x, by_b in acts.items():
+        best = None
+        for b, ks in by_b.items():
+            if {(rows[k][3], rows[k][0]) for k in ks} != members[x]:
+                continue
+            qb: dict[tuple, float] = {}
+            loss = 0.0
+            for k in ks:
+                q = qs[rows[k][3]].q[rows[k][0]]
+                m = (rows[k][3], rows[k][0])
+                qb[m] = max(qb.get(m, -float("inf")), q[rows[k][2]])
+                loss = max(loss, max(q.values()) - q[rows[k][2]])
+            e = max(loss, max(qb.values()) - min(qb.values()))
+            best = e if best is None else min(best, e)
+        eps_x.append(best if best is not None else float("inf"))
     # mean Q* deviation (Dec 14 rule): per state, max over actions of |Q*(s,a) - mean of (x,b)|
     group_q: dict[tuple, list[float]] = defaultdict(list)
     for k, (i, _p, a, key) in enumerate(rows):
@@ -212,6 +235,8 @@ def score(op: str, cand: dict, rows: list[tuple], data: dict) -> dict:
         "unsafe": unsafe, "unsafe_share": unsafe / max(len(members), 1),
         "max_loss": max(losses) if losses else 0.0,
         "mean_dev": statistics.fmean(per_state.values()), "examples": examples,
+        "eps_a_star": max(eps_x), "mean_eps_a_star": statistics.fmean(eps_x),
+        "a_star_states": sum(e <= 1e-6 for e in eps_x),
     }
 
 
@@ -326,6 +351,10 @@ def rank_key(h: dict) -> tuple:
     r = h["result"]
     if "error" in r:
         return (3, 0, 0, 0)
+    if "eps_a_star" in r:  # Nick, Dec 21: Generate is tested by epsilon-a*-irrelevance
+        test = r["eps_a_star"] <= EPS_A_STAR
+        return (0 if test else 2, r["abstract_states"] if test else r["eps_a_star"],
+                r["abstract_actions"], r["eps_a_star"])
     test = r["unsafe"] == 0
     return (0 if test and r["mean_dev"] <= DEV_MAX else 1 if test else 2,
             r["abstract_states"] if test else r["unsafe_share"], r["abstract_actions"],
@@ -339,6 +368,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dir", required=True)
     ap.add_argument("--round", type=int, default=1)
     ap.add_argument("--k", type=int, default=4)
+    ap.add_argument("--full-view", action="store_true",
+                    help="score old candidates that read the global free-cell set")
     a = ap.parse_args(argv)
     run = Path(a.dir)
     rd = run / f"r{a.round}"
@@ -349,7 +380,7 @@ def main(argv: list[str] | None = None) -> int:
     elif a.cmd == "eval":
         rows, data = load_rows(a.op)
         cands = json.loads((rd / f"answer_{a.op}.json").read_text())["candidates"]
-        res = [score(a.op, c, rows, data) for c in cands]
+        res = [score(a.op, c, rows, data, a.full_view) for c in cands]
         (rd / f"scores_{a.op}.json").write_text(json.dumps(res, indent=1, default=list))
         for i, r in enumerate(res):
             print(i, {k: v for k, v in r.items() if k != "examples"})
