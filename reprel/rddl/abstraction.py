@@ -295,6 +295,16 @@ def refine(
                 phi, psi = ph, ps
                 steps.append(Step("remove", n, "not needed", n_conflicting(rows, phi, psi)))
                 log(f"  remove {n}")
+    # final pass: remove every column the targets do not need (e.g. one fixed by pre_o)
+    for n in sorted([*phi, *psi], key=lambda n: -n_vals[n]):
+        if n == "name":
+            continue
+        ph = [x for x in phi if x != n]
+        ps = [x for x in psi if x != n]
+        if n_conflicting(rows, ph, ps, target_phi=phi) <= n_conflicting(rows, phi, psi):
+            phi, psi = ph, ps
+            steps.append(Step("remove", n, "not needed", n_conflicting(rows, phi, psi)))
+            log(f"  remove {n}")
     return phi, psi, steps
 
 
@@ -349,3 +359,34 @@ def evaluate(
     n_b = len({b for by_b in acts.values() for b in by_b})
     return Evaluation(len(members), n_b, sum(len(m) for m in members.values()), unsafe,
                       unsafe_ground, max_loss, examples)
+
+
+# ------------------------------------------------------------------ action pruning
+def never_optimal(
+    rows: Rows, qs: Mapping[str, Any], psi: Sequence[str],
+    op_key: Callable[[dict[str, str]], str], tol: float = 1e-6,
+) -> dict[tuple, int]:
+    """Abstract actions (psi values) none of whose ground actions is optimal in any row.
+
+    Returns each such abstract action with the number of rows it covers. Removing them from
+    the action set loses no optimal action, so pi* is unchanged.
+    """
+    bs = keys(rows, psi)
+    seen: dict[tuple, int] = defaultdict(int)
+    optimal: set[tuple] = set()
+    for k in range(len(rows)):
+        seen[bs[k]] += 1
+        q = qs[op_key(rows.bindings[k])].q[rows.states[k]]
+        if q[rows.actions[k]] >= max(q.values()) - tol:
+            optimal.add(bs[k])
+    return {b: n for b, n in seen.items() if b not in optimal}
+
+
+def restrict(rows: Rows, keep: Sequence[int]) -> Rows:
+    """The rows with the given indices (same columns)."""
+    pick = lambda xs: [xs[k] for k in keep]  # noqa: E731
+    out = Rows(rows.op, pick(rows.states), pick(rows.bindings), pick(rows.actions),
+               pick(rows.reward), pick(rows.outcome), pick(rows.next_states))
+    out.values = {n: pick(v) for n, v in rows.values.items()}
+    out.next_values = {n: pick(v) for n, v in rows.next_values.items()}
+    return out

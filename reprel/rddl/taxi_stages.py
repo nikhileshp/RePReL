@@ -111,6 +111,23 @@ def run(layout: str, passengers: int, out_root: Path, log=print) -> dict:
         other = {c.name for c in scols if c.other}
         phi1b = [c for c in phi1 if c not in other]
         record("refine+drop", phi1b, psi1)
+        # Action pruning: remove abstract actions that are never optimal (exact Q*), then
+        # refine again on the rows that are left, starting from the PDDL phi^0 and psi^1.
+        pruned = ab.never_optimal(rows, qs, psi1, op_key)
+        bs = ab.keys(rows, psi1)
+        kept = [k for k in range(len(rows)) if bs[k] not in pruned]
+        log(f"  prune: never optimal {[dict(zip(psi1, b)) for b in pruned]}")
+        sub = ab.restrict(rows, kept)
+        phi2, psi2, steps2 = ab.refine(sub, cols, phi0, psi1, model=model, log=log)
+        ev = ab.evaluate(sub, qs, phi2, psi2, op_key)
+        stages["prune+refine"] = {
+            "pruned": [dict(zip(psi1, b)) | {"rows": n} for b, n in pruned.items()],
+            "phi": phi2, "psi": psi2, "conflicting_rows": ab.n_conflicting(sub, phi2, psi2),
+            **asdict(ev), "pi_star": ev.pi_star, "steps": [asdict(x) for x in steps2],
+        }
+        log(f"  [prune+refine] phi={phi2} psi={psi2}: {ev.abstract_states} abstract states, "
+            f"{ev.abstract_actions} abstract actions, conflicts "
+            f"{stages['prune+refine']['conflicting_rows']}, unsafe {ev.unsafe_abstract_states}")
         report["operators"][spec.name] = {"rows": len(rows), "groundings": len(groundings),
                                           "stages": stages}
     (d / "stages.json").write_text(json.dumps(report, indent=1, default=str))
