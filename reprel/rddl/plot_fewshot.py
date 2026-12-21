@@ -24,6 +24,7 @@ from .taxi_exact import OUT  # noqa: E402
 COLORS = {"Ours": "#2a78d6", "D-FOCI": "#eb6834", "PDDL init DBN + refinement": "#1baf7a",
           "PDDL init DBN, no refinement": "#eda100", "No abstraction": "#8a8983",
           "GRL": "#7b3fbf", "D2L k=9": "#a0522d", "D2L k=5": "#c9a227",
+          "D2L Max-SAT": "#000000",
           "Ours − straight_clear": "#e87ba4"}
 TITLES = {"walls_new_2p": "new 4x4 walls", "five_2p": "5x5"}
 
@@ -65,8 +66,19 @@ def series(op: str) -> tuple[list[int], dict]:
             for name, res in runs.items():
                 if "success_mean" not in res.get("transfer", {}):
                     continue
+                if k == 5 and "greedy" in name:  # empty subset (0 features): one abstract state
+                    continue
                 tag = f"D2L k={k} ({'greedy subset' if 'greedy' in name else 'all features'})"
                 out.setdefault(s, {})[tag] = {m: res[m]["success_mean"] for m in res}
+    f = OUT / "d2l_maxsat" / op / "fewshot_steps.json"
+    if f.exists():
+        dd = json.loads(f.read_text())
+        if dd.get("checkpoints") == x:
+            for s, runs in dd["runs"].items():
+                for name, res in runs.items():
+                    if "phi=num" in name:  # feature values (the qualitative one is in the JSON)
+                        out.setdefault(s, {})["D2L Max-SAT (Dist + empty, ψ = feature changes)"] = {
+                            m: res[m]["success_mean"] for m in res}
     return x, out
 
 

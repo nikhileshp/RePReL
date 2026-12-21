@@ -30,7 +30,7 @@ from .taxi_generalize import TEST_SETS, candidates, keys_of, test_rows
 from .taxi_propose import load_rows
 
 # environment steps on the test map (Nick, Dec 21: x-axis = training steps, not episodes)
-CHECKPOINTS = (0, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000)
+CHECKPOINTS = tuple(range(0, 50_001, 1_000))  # regular intervals (Nick, Dec 21)
 ALPHA, EPSILON, MAX_STEPS = 0.1, 0.1, 50
 TOL = 1e-6
 
