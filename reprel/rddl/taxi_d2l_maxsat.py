@@ -56,6 +56,29 @@ RES = OUT / "d2l_maxsat"
 INF = td.INF
 TOL = 1e-6
 SEED = 0
+# Nick, Dec 21: no distance features for any method. --no-dist drops every Dist[...] feature
+# from the pool before selection; --sel names the evaluated-values files (default "sel").
+OPTS = {"no_dist": False, "no_bfs": False, "sel": "sel",
+        # anytime cap (Dec 21): stop lazy refinement once this unix time has passed and keep the
+        # last round's optimum (optimal for the pairs added so far, not for the whole sample)
+        "deadline": None, "progress": None, "variants": None}
+
+
+def is_bfs(name: str) -> bool:
+    """Dist[C1;R;C2] whose relation R walks the grid (contains adj): a BFS through the map.
+    Nick, Dec 21: remove these (shortest paths); Dist over in / at / dest are relational hop
+    counts and stay."""
+    return name.startswith("Dist[") and "adj" in name[len("Dist["):].split(";")[1]
+
+
+def pool_matrix(pool_dir: Path) -> tuple[list[str], list[int], np.ndarray]:
+    """read_raw, without the Dist[...] features when OPTS["no_dist"]."""
+    names, comp, mat = read_raw(pool_dir)
+    if not (OPTS["no_dist"] or OPTS["no_bfs"]):
+        return names, comp, mat
+    keep = [k for k, n in enumerate(names)
+            if not (n.startswith("Dist[") if OPTS["no_dist"] else is_bfs(n))]
+    return [names[k] for k in keep], [comp[k] for k in keep], mat[:, keep]
 
 
 # ------------------------------------------------------------------ pool sample
@@ -226,7 +249,7 @@ def solve(op: str, variant: str, pool_dir: Path, log=print) -> dict:  # noqa: AN
     from pysat.examples.rc2 import RC2
     from pysat.formula import WCNF
 
-    names, comp, mat = read_raw(pool_dir)
+    names, comp, mat = pool_matrix(pool_dir)
     table = td.state_table(pool_dir, mat)
     rows, data = tp.load_rows(op)
     tr = transitions(op, pool_dir, rows, data, table, only_roots=True)
@@ -260,10 +283,17 @@ def solve(op: str, variant: str, pool_dir: Path, log=print) -> dict:  # noqa: AN
     n_pairs = n_goal = 0
     t0 = time.time()
     rounds = 0
+    stopped = None
     while True:
         new = conflicts(codes, pcode, good, chosen)
         gnew = goal_conflicts(gnz, unz, chosen)
         if not new and not gnew:
+            break
+        if OPTS["deadline"] and rounds and time.time() > OPTS["deadline"]:
+            stopped = {"unseparated_transition_classes": len(new),
+                       "unseparated_goal_pairs": len(gnew)}
+            log(f"  deadline: stop after round {rounds}; {len(new)} transition classes and "
+                f"{len(gnew)} goal pairs of the sample still unseparated")
             break
         rounds += 1
         for a, b in new:
@@ -279,8 +309,14 @@ def solve(op: str, variant: str, pool_dir: Path, log=print) -> dict:  # noqa: AN
         log(f"  round {rounds}: +{len(new)} transition pairs, +{len(gnew)} goal pairs "
             f"(total {n_pairs}, {n_goal}) -> {len(chosen)} features, cost {cost} "
             f"({time.time() - t0:.0f}s)")
+        if OPTS["progress"]:
+            Path(OPTS["progress"]).write_text(json.dumps(
+                {"op": op, "variant": variant, "round": rounds, "cost": int(cost),
+                 "selected": [{"feature": names[c], "complexity": comp[c]}
+                              for c in sorted(chosen)]}, indent=1))
     chosen.sort()
-    stats.update({"status": "OPTIMUM", "rounds": rounds, "transition_pair_clauses": n_pairs,
+    stats.update({"status": "OPTIMUM" if stopped is None else "STOPPED_AT_DEADLINE",
+                  **({"stopped": stopped} if stopped else {}), "rounds": rounds, "transition_pair_clauses": n_pairs,
                   "goal_pair_clauses": n_goal, "cost": int(sum(comp[c] for c in chosen)),
                   "solve_seconds": round(time.time() - t0, 1),
                   "selected": [{"feature": names[c], "complexity": comp[c]} for c in chosen]})
@@ -298,25 +334,27 @@ VARIANTS = ("chg", "dir", "dir_num")
 
 def run_select(op: str, pool_dir: Path, out: Path) -> dict:
     out.mkdir(parents=True, exist_ok=True)
-    names, comp, _mat = read_raw(pool_dir)
+    names, comp, _mat = pool_matrix(pool_dir)
     lines = (pool_dir / "run.log").read_text() if (pool_dir / "run.log").exists() else ""
     res = {"op": op, "pool_dir": str(pool_dir), "pool_features": len(names),
+           "no_dist": OPTS["no_dist"], "no_bfs": OPTS["no_bfs"],
            "pool_max_complexity": max(comp),
            "pool_features_by_complexity": {str(c): comp.count(c) for c in sorted(set(comp))},
            "featuregen_log_tail": [x for x in lines.splitlines()
                                    if "iteration" in x or "FEATURES" in x or "Timeout" in x],
            "solver": "python-sat RC2 (pysat.examples.rc2), weighted partial Max-SAT",
            "variants": {}}
-    for v in VARIANTS:
+    for v in OPTS["variants"] or VARIANTS:
         st = solve(op, v, pool_dir)
         res["variants"][v] = st
-        if st["status"] == "OPTIMUM":
+        if st["status"] in ("OPTIMUM", "STOPPED_AT_DEADLINE"):
             complete = "Timeout" not in lines and "#concepts-in-layer=0" in lines
             st["certificate_k40"] = (
                 f"pool complete up to complexity {max(comp)} (featuregen fixpoint, no timeout) "
                 f"and optimum cost {st['cost']} <= {max(comp)}: any selection using a feature of "
                 f"complexity > {max(comp)} costs more, so this is also the optimum of the k = 40 "
-                f"pool" if complete and st["cost"] <= max(comp) else "NOT certified")
+                f"pool" if complete and st["cost"] <= max(comp) and st["status"] == "OPTIMUM"
+                else "NOT certified")
             (out / f"selected_{v}.txt").write_text(
                 "".join(f"{x['feature']}\t{x['complexity']}\n" for x in st["selected"]))
         print(op, v, json.dumps({k: x for k, x in st.items() if k != "examples"}, default=str),
@@ -328,7 +366,7 @@ def run_select(op: str, pool_dir: Path, out: Path) -> dict:
 # ------------------------------------------------------------------ selected features
 def load_values(d: Path, variant: str) -> np.ndarray:
     """eval_features.py output for the selected features; -1 (infinite distance) back to INF."""
-    vals = np.load(d / f"sel_{variant}.npy")
+    vals = np.load(d / f"{OPTS['sel']}_{variant}.npy")
     vals[vals == -1] = INF
     return vals
 
@@ -460,7 +498,7 @@ def _setup(op: str, root: Path, v: str, sets: list[str]) -> tuple:
     tests = {}
     for s in sets:
         td_ = root / f"test_{s}" / op
-        sel_file = (td_ / f"sel_{v}.txt").read_text().strip()
+        sel_file = (td_ / f"{OPTS['sel']}_{v}.txt").read_text().strip()
         if Path(sel_file).name != f"selected_{v}.txt":
             raise ValueError(f"{td_} values not computed from selected_{v}.txt")
         trows, tdata = tg.test_rows(op, s)
@@ -605,7 +643,18 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--roots", type=int, default=100)
     ap.add_argument("--pool", default="pool", help="featuregen workspace under DIR/op")
     ap.add_argument("--sets", default="walls_new_2p,five_2p")
+    ap.add_argument("--no-dist", action="store_true", help="drop Dist[...] features (Nick, Dec 21)")
+    ap.add_argument("--no-bfs", action="store_true",
+                    help="drop Dist[...] features over adj (shortest paths; Nick, Dec 21)")
+    ap.add_argument("--deadline", type=float, default=None, help="unix time to stop refining")
+    ap.add_argument("--variants", default=None, help="comma list (default chg,dir,dir_num)")
+    ap.add_argument("--sel", default="sel", help="name of the evaluated selected-feature values")
     a = ap.parse_args(argv)
+    OPTS["no_dist"], OPTS["no_bfs"], OPTS["sel"] = a.no_dist, a.no_bfs, a.sel
+    OPTS["deadline"], OPTS["variants"] = a.deadline, (a.variants.split(",") if a.variants else None)
+    if a.cmd == "select":
+        OPTS["progress"] = str(Path(a.out) / a.op / "progress.json")
+        (Path(a.out) / a.op).mkdir(parents=True, exist_ok=True)
     root, out = Path(a.dir), Path(a.out) / a.op
     sets = a.sets.split(",")
     if a.cmd == "pool":

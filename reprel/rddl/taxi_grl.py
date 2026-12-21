@@ -90,10 +90,12 @@ class Encoder:
     """GRL's input vector of every (state, action) of an operator MDP (TestMDP keys)."""
 
     def __init__(self, d: Path, values: np.ndarray, data: dict, n_feat: int,
-                 scale: np.ndarray) -> None:
-        self.table = d2.state_table(d, values)
+                 scale: np.ndarray, keep: list[int]) -> None:
+        """values: states x features.io columns; keep: the positions in use (state values and
+        parameter memberships)."""
+        self.table = d2.state_table(d, values[:, keep])
         self.grl = d2.GRLParams(d, data, n_feat)
-        self.model, self.n_feat, self.scale = data["model"], n_feat, scale
+        self.model, self.n_feat, self.scale, self.keep = data["model"], n_feat, scale, keep
 
     def encode(self, mdp: tf.TestMDP) -> tuple[list[tuple], np.ndarray]:
         keys, vecs = [], []
@@ -102,7 +104,7 @@ class Encoder:
             v = tp.view(self.model.states[i])
             P = key[key.index("(") + 1:-1]
             oi, r = self.grl.index[(d2.view_key(v), P)]
-            mem = np.unpackbits(self.grl.packed[r], axis=1, count=self.n_feat)
+            mem = np.unpackbits(self.grl.packed[r], axis=1, count=self.n_feat)[:, self.keep]
             st = self.table[s] / self.scale
             for b, ground in mdp.acts[s].items():
                 a = tp.action_view(ground[0][0])
@@ -169,9 +171,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--sets", nargs="+", default=["walls_new_2p", "five_2p"])
     ap.add_argument("--dir", default=str(d2.GHN_TAXI / "rddl4x4_k9"))
-    ap.add_argument("--out", default=str(tx.OUT / "grl"))
+    ap.add_argument("--out", default=None, help="default results/rddl_taxi/grl(_nobfs)")
+    ap.add_argument("--no-bfs", action="store_true",
+                    help="drop the Dist features over adj (BFS through the map)")
     a = ap.parse_args(argv)
-    out = Path(a.out)
+    d2.NO_BFS["on"] = a.no_bfs
+    out = Path(a.out or tx.OUT / ("grl_nobfs" if a.no_bfs else "grl"))
     out.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(a.seed)
     tf.set_seed(a.seed)
@@ -179,11 +184,13 @@ def main(argv: list[str] | None = None) -> int:
     d = root / a.op
     names, _comp, mat = d2.read_matrix(d)
     gcols = d2.grl_features(d, names)
+    keep = d2.kept_positions(names, gcols)
+    print(a.op, f"features.io {len(gcols)}, in use {len(keep)} (no_bfs={a.no_bfs})", flush=True)
     vals = mat[:, gcols].astype(np.float64)
-    scale = np.maximum(vals.max(0), 1.0)
+    scale = np.maximum(vals[:, keep].max(0), 1.0)
     rows, data = tp.load_rows(a.op)
     mdp = tf.TestMDP(CAND, rows, data)
-    keys, X = Encoder(d, vals, data, len(gcols), scale).encode(mdp)
+    keys, X = Encoder(d, vals, data, len(gcols), scale, keep).encode(mdp)
     net = MLP(X.shape[1], rng)
     init = tf.train_values(CAND, rows, data)
     mdp.default = float(np.mean(list(init.values())))
@@ -193,7 +200,8 @@ def main(argv: list[str] | None = None) -> int:
           lambda c: train_curve.append((c, mdp.optimal_share(Q), mdp.success(Q))))
     print(a.op, "train", train_curve, flush=True)
     trained = {k: [w.copy() for w in getattr(net, k)] for k in ("W", "b")}
-    report = {"op": a.op, "seed": a.seed, "input_size": int(X.shape[1]),
+    report = {"op": a.op, "seed": a.seed, "input_size": int(X.shape[1]), "no_bfs": a.no_bfs,
+              "features": len(keep), "features_io": len(gcols),
               "train_steps": TRAIN_STEPS, "train_curve": train_curve,
               "checkpoints": list(tf.CHECKPOINTS), "runs": {}}
     for s in a.sets:
@@ -202,7 +210,7 @@ def main(argv: list[str] | None = None) -> int:
         tmdp.default = mdp.default
         td = root / f"test_{s}" / a.op
         tkeys, tX = Encoder(td, np.load(td / "grl_values.npy").astype(np.float64), tdata,
-                            len(gcols), scale).encode(tmdp)
+                            len(gcols), scale, keep).encode(tmdp)
         for mode in ("transfer", "scratch"):
             tnet = MLP(tX.shape[1], np.random.default_rng(a.seed + 1000))
             if mode == "transfer":

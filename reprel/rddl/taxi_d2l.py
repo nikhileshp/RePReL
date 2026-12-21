@@ -209,6 +209,21 @@ def grl_features(d: Path, names: list[str]) -> list[int]:
     return [col[k] for k in kept]
 
 
+NO_BFS = {"on": False}  # Nick, Dec 21: "Remove bfs related features and re run" (--no-bfs)
+
+
+def kept_positions(names: list[str], gcols: list[int]) -> list[int]:
+    """Positions (features.io order) of the features in use: all of them, or with NO_BFS every
+    one except the Dist[C1;R;C2] whose relation walks the grid (taxi_d2l_maxsat.is_bfs).
+    Training and test value matrices keep the full features.io columns; callers select these
+    positions, so training and test columns stay aligned."""
+    if not NO_BFS["on"]:
+        return list(range(len(gcols)))
+    from .taxi_d2l_maxsat import is_bfs
+
+    return [k for k, c in enumerate(gcols) if not is_bfs(names[c])]
+
+
 def state_table(d: Path, mat: np.ndarray) -> dict[tuple[str, int], np.ndarray]:
     """(operator grounding, model state index) -> row of D2L values."""
     inst = json.loads((d / "instances.json").read_text())["instances"]
@@ -424,14 +439,17 @@ def run_score(op: str, root: Path, out: Path, psis: tuple[str, ...] = PSIS) -> N
     names, comp, mat = read_matrix(d)
     gcols = grl_features(d, names)
     pos_of = {c: k for k, c in enumerate(gcols)}
+    n_io = len(gcols)
+    gcols = [gcols[k] for k in kept_positions(names, gcols)]
+    print(f"features.io {n_io}, in use {len(gcols)} (no_bfs={NO_BFS['on']})", flush=True)
     table = state_table(d, mat)
     rows, data = tp.load_rows(op)
     missing = {(key, i) for i, _p, _a, key in rows} - set(table)
     if missing:
         raise ValueError(f"{len(missing)} exact states without D2L values")
-    grl = GRLParams(d, data, len(gcols))
+    grl = GRLParams(d, data, n_io)
     res: dict = {"op": op, "set": tp.SET, "d2l_features_generated": len(names),
-                 "grl_features": len(gcols), "ten_by_ten_k9_features": ten_by_ten_size(),
+                 "grl_features": len(gcols), "features_io": n_io, "no_bfs": NO_BFS["on"], "ten_by_ten_k9_features": ten_by_ten_size(),
                  "exact_states": len({(k, i) for i, _p, _a, k in rows}), "rows": len(rows),
                  "psi": {"dir": "name + move offset (taxi_baselines MOVE_DIR)",
                          "grl": "name + per-parameter concept membership (GRL)",
@@ -514,7 +532,7 @@ def run_generalize(op: str, root: Path, out: Path, sets: list[str]) -> dict:
     look = Lookup()
     look.add(state_table(d, mat[:, gcols]), data, GRLParams(d, data, len(gcols)))
     sc = json.loads((out / "scores.json").read_text())
-    reps = {all_label(root): list(range(len(gcols)))}
+    reps = {all_label(root): kept_positions(names, gcols)}
     for psi, sub in sc["greedy_subsets"].items():
         reps[f"greedy_{psi}"] = [fnames.index(n) for n in sub]
     path = out / "generalize.json"
@@ -576,12 +594,12 @@ def run_fewshot(op: str, root: Path, out: Path, sets: list[str], seeds: list[int
     look = Lookup()
     look.add(state_table(d, mat[:, gcols]), data, GRLParams(d, data, len(gcols)))
     sc = json.loads((out / "scores.json").read_text())
-    reps = {all_label(root): list(range(len(gcols))),
+    reps = {all_label(root): kept_positions(names, gcols),
             f"greedy_{psi}": [fnames.index(n) for n in sc["greedy_subsets"][psi]]}
     report: dict = {"checkpoints": list(tf.CHECKPOINTS), "unit": "environment steps",
                     "alpha": tf.ALPHA,
                     "epsilon": tf.EPSILON, "max_steps": tf.MAX_STEPS, "seeds": seeds,
-                    "psi": psi, "runs": {}}
+                    "psi": psi, "no_bfs": NO_BFS["on"], "runs": {}}
     path = out / "fewshot_steps.json"  # fewshot.json = the earlier run in episodes
     for s in sets:
         td = root / f"test_{s}" / op
@@ -621,7 +639,13 @@ def main(argv: list[str] | None = None) -> int:
                     help="export: a taxi_generalize test set; generalize: comma list")
     ap.add_argument("--coords", action="store_true",
                     help="variant 2: grid coordinates as PDDL atoms (default dirs get _coords)")
+    ap.add_argument("--no-bfs", action="store_true",
+                    help="drop the Dist features over adj (BFS through the map); default out "
+                         "gets _nobfs")
     a = ap.parse_args(argv)
+    if a.no_bfs:
+        NO_BFS["on"] = True
+        a.out = a.out.rstrip("/") + "_nobfs" if a.out == str(OUT / "d2l_k9") else a.out
     if a.coords:
         COORDS["on"] = True
         a.dir = a.dir.rstrip("/") + "_coords" if a.dir == str(GHN_TAXI / "rddl4x4_k9") else a.dir
