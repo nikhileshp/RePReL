@@ -165,14 +165,16 @@ class OperatorQ:
         return {a for a, x in self.q[s].items() if x >= best - tol}
 
 
-def q_star(model: ExactModel, op: OperatorInstance, gamma: float = GAMMA,
-           terminal_reward: float = TERMINAL_REWARD, tol: float = 1e-10) -> OperatorQ:
+def operator_transitions(
+    model: ExactModel, op: OperatorInstance, terminal_reward: float = TERMINAL_REWARD
+) -> tuple[list[int], dict[int, list[tuple[str, int, float, bool]]]]:
+    """The operator's states (pre_o, not beta_o) and its transitions (a, j, reward, terminal),
+    with the HTN wrapper's terminal reward (+ on beta_o, - on leaving pre_o)."""
     sig = TaxiDomain.predicates
     beta = [op.is_terminated(s, signature=sig) for s in model.states]
     pre = [op.precondition_holds(s, signature=sig) for s in model.states]
     dom_states = [i for i in range(len(model.states)) if pre[i] and not beta[i]]
     live = set(dom_states)
-    V = {i: 0.0 for i in dom_states}
     trans = {}
     for i in dom_states:
         rows = []
@@ -183,6 +185,13 @@ def q_star(model: ExactModel, op: OperatorInstance, gamma: float = GAMMA,
             terminal = beta[j] or not pre[j] or done or j not in live
             rows.append((a, j, rew, terminal))
         trans[i] = rows
+    return dom_states, trans
+
+
+def q_star(model: ExactModel, op: OperatorInstance, gamma: float = GAMMA,
+           terminal_reward: float = TERMINAL_REWARD, tol: float = 1e-10) -> OperatorQ:
+    dom_states, trans = operator_transitions(model, op, terminal_reward)
+    V = {i: 0.0 for i in dom_states}
     for _ in range(100_000):
         delta = 0.0
         for i in dom_states:
