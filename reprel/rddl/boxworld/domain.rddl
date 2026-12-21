@@ -1,0 +1,102 @@
+////////////////////////////////////////////////////////////////////
+// Relational Box World, ported from reprel/domains/boxworld.py.
+//
+// A chain of boxes [content | lock] leads to the gem: the free key opens lock 1, whose box
+// holds key 2, ... and the last box holds the gem. The agent moves to an adjacent cell with
+// move(?c). Moving onto a free key collects it (an owned key is replaced and lost); moving onto
+// a lock whose colour matches the owned key opens it (the key is used up and the box content
+// becomes a free key on its cell); moving onto a locked key or a lock that does not match is
+// a bump (no move).
+//
+// Rule changes from the Python environment (deliberate, as in RDDL Taxi):
+//  * Moves off the grid are inapplicable (action-preconditions); the Python env bumped.
+//  * No positive rewards in the env (Nick, Dec 21): the Python env gave +1 for a key, an
+//    unlock and the gem; here the HTN/subtask wrapper gives operator rewards. The env reward
+//    is the step cost and the bump cost only.
+//  * Object names carry no colour (k1, k2, ..., gem; colours c1, c2, ...); colour is only
+//    visible through KCOL/LCOL. Box contents (INSIDE) and colours are non-fluents.
+////////////////////////////////////////////////////////////////////
+// pyRDDLGym note: an aggregation (sum_, exists_) extends to the end of the enclosing
+// expression, so every aggregation that is followed by more terms is bracketed.
+domain boxworld {
+
+  requirements = { reward-deterministic, intermediate-nodes, constrained-state };
+
+  types {
+    key    : object;   // keys and the gem
+    lock   : object;
+    loc    : object;
+    dir    : object;
+    colour : object;
+  };
+
+  pvariables {
+    // ---- layout and box structure (non-fluents)
+    NBR(loc, dir, loc)   : { non-fluent, bool, default = false };  // moving ?d from ?l reaches ?c
+    ROW(loc)             : { non-fluent, int,  default = 0 };
+    COL(loc)             : { non-fluent, int,  default = 0 };
+    INSIDE(lock, key)    : { non-fluent, bool, default = false };  // the box of ?l holds ?k
+    KCOL(key, colour)    : { non-fluent, bool, default = false };
+    LCOL(lock, colour)   : { non-fluent, bool, default = false };
+    GEM(key)             : { non-fluent, bool, default = false };
+
+    STEP-REWARD          : { non-fluent, real, default = -0.1 };
+    BUMP-REWARD          : { non-fluent, real, default = -0.2 };
+
+    // ---- state
+    agent-at(loc)        : { state-fluent, bool, default = false };
+    kat(key, loc)        : { state-fluent, bool, default = false };
+    lat(lock, loc)       : { state-fluent, bool, default = false };
+    locked(key)          : { state-fluent, bool, default = false };
+    own(key)             : { state-fluent, bool, default = false };
+    open(lock)           : { state-fluent, bool, default = false };
+
+    // ---- intermediate
+    match(lock)          : { interm-fluent, bool };  // the owned key opens ?l
+    blocked(loc)         : { interm-fluent, bool };  // moving onto ?c is a bump
+    moved                : { interm-fluent, bool };
+    pick(key)            : { interm-fluent, bool };  // ?k is collected this step
+    unlock-l(lock)       : { interm-fluent, bool };  // ?l is opened this step
+
+    // ---- actions
+    move(loc)            : { action-fluent, bool, default = false };
+  };
+
+  cpfs {
+    match(?l) = exists_{?k : key, ?o : colour}[own(?k) ^ KCOL(?k, ?o) ^ LCOL(?l, ?o)];
+
+    blocked(?c) = (exists_{?k : key}[kat(?k, ?c) ^ locked(?k)])
+                  | (exists_{?l : lock}[lat(?l, ?c) ^ ~match(?l)]);
+
+    moved = exists_{?c : loc}[move(?c) ^ ~blocked(?c)];
+
+    pick(?k) = ~locked(?k) ^ (exists_{?c : loc}[move(?c) ^ kat(?k, ?c)]);
+
+    unlock-l(?l) = match(?l) ^ (exists_{?c : loc}[move(?c) ^ lat(?l, ?c)]);
+
+    agent-at'(?c) = if (moved) then move(?c) else agent-at(?c);
+
+    kat'(?k, ?c) = kat(?k, ?c) ^ ~pick(?k);
+
+    lat'(?l, ?c) = lat(?l, ?c) ^ ~unlock-l(?l);
+
+    open'(?l) = open(?l) | unlock-l(?l);
+
+    locked'(?k) = locked(?k) ^ ~(exists_{?l : lock}[unlock-l(?l) ^ INSIDE(?l, ?k)]);
+
+    // a collected key replaces the owned one; an unlock uses the owned key up
+    own'(?k) = pick(?k)
+               | (own(?k) ^ ~(exists_{?j : key}[pick(?j)]) ^ ~(exists_{?m : lock}[unlock-l(?m)]));
+  };
+
+  reward = STEP-REWARD + (if (~moved) then BUMP-REWARD else 0.0);
+
+  action-preconditions {
+    forall_{?c : loc}[move(?c) => exists_{?l : loc, ?d : dir}[agent-at(?l) ^ NBR(?l, ?d, ?c)]];
+    (sum_{?c : loc}[move(?c)]) == 1;
+  };
+
+  termination {
+    exists_{?k : key}[GEM(?k) ^ own(?k)];
+  };
+}
