@@ -4,6 +4,11 @@ bw_eval.test instead draws one move per state once (seed 0) and keeps it for the
 ``success_random_equal_q`` also randomises over the abstract actions that bw_eval.train scores
 as equally good (same availability, Q* loss and mean Q* within EQ).
 
+``best_available`` is Taxi's policy rule (taxi_zeroshot_ties) and the one the tables use since
+Dec 21: the abstract action with the highest mean training Q* among those that exist in the
+current state. The policies of bw_eval.train fix one action per abstract state and fail where it
+does not exist; their numbers are the fields outside ``best_available``.
+
     uv run python -m reprel.rddl.bw_zeroshot_ties
 """
 
@@ -67,6 +72,32 @@ def evaluate(m: be.Method, table: dict, equal: dict, data: be.Data, op: str) -> 
     return res
 
 
+def best_available(m: be.Method, q: dict, data: be.Data, op: str) -> dict:
+    """q: bw_eval.q_init of the training set."""
+    acts: dict[tuple, dict[tuple, list]] = defaultdict(lambda: defaultdict(list))
+    x_of: dict[tuple, tuple] = {}
+    for key, x, i, a, j in be.rows_of(data, op):
+        if (key, i) not in x_of:
+            x_of[(key, i)] = m.phi(data, i, x)
+        acts[(key, i)][m.psi(data, i, x, a, j)].append((a, j))
+    choice, equal = {}, {}
+    for s, by_b in acts.items():
+        seen = [b for b in sorted(by_b) if (x_of[s], b) in q]
+        if not seen:
+            continue
+        best = max(q[(x_of[s], b)] for b in seen)
+
+        def moves(bs: list) -> list:
+            return [((s[0], j), bool(data.beta[s[0]][j]) or (s[0], j) not in acts,
+                     bool(data.beta[s[0]][j])) for b in bs for _a, j in sorted(by_b[b])]
+
+        choice[s] = moves([next(b for b in seen if q[(x_of[s], b)] == best)])
+        equal[s] = moves([b for b in seen if q[(x_of[s], b)] >= best - EQ])
+    res = tie_success(choice, list(acts), be.MAX_STEPS)
+    res["success_random_equal_q"] = expected(equal, list(acts), be.MAX_STEPS)
+    return res
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", default=str(be.OUT / "zeroshot_ties.json"))
@@ -79,12 +110,15 @@ def main(argv: list[str] | None = None) -> int:
             m = ours(op, select(op)) if name == "ours" else be.builtin(name, op)
             table, _st = be.train(m, train, op)
             equal = equal_actions(m, table, train, op)
+            q = be.q_init(m, train, op)
             for s, data in tests.items():
                 r = evaluate(m, table, equal, data, op)
                 r["success_one_draw_per_state"] = be.test(m, table, data, op)["success"]
+                r["best_available"] = best_available(m, q, data, op)
                 res.setdefault(op, {}).setdefault(s, {})[name] = r
                 print(op, s, name, {k: round(v, 4) for k, v in r.items()
-                                    if isinstance(v, float)}, flush=True)
+                                    if isinstance(v, float)}, "best available",
+                      round(r["best_available"]["success_random"], 4), flush=True)
     Path(a.out).write_text(json.dumps(res, indent=1))
     return 0
 

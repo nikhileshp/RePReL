@@ -1,5 +1,6 @@
-"""Failure analysis of strict zero-shot Box World (failure_core): Ours and D-FOCI, whose
-policies (bw_eval.train) have no tied moves.
+"""Failure analysis of strict zero-shot Box World (failure_core) under the policy rule of the
+tables (best available abstract action): Ours = the 0-unsafe pick, D-FOCI, and the candidate
+picked by success on a held-out training map (bw_rule2). None of them has tied moves.
 
     uv run python -m reprel.rddl.bw_failures   # -> results/rddl_boxworld/failure_analysis.{json,md}
 """
@@ -11,11 +12,13 @@ from collections import defaultdict
 
 from . import bw_eval as be
 from . import bw_propose as bp
-from .bw_eval_ours import ours, select
-from .failure_core import Domain, Side, analyse, markdown
+from .bw_eval_ours import candidates, ours, select
+from .bw_rule2 import RULE2
+from .failure_core import Domain, Side, analyse, best_available, markdown
 
 NOTES = ["Shares of all start states. Categories and causes are defined in reprel/rddl/"
-         "failure_core.py. Rollouts end after 100 steps. Policies: bw_eval.train (least Q* loss)."]
+         "failure_core.py. Rollouts end after 100 steps. Policy: the abstract action "
+         "with the highest mean training Q* among those that exist in the state."]
 SIDES = ("up", "down", "left", "right")
 
 
@@ -69,7 +72,9 @@ def render(v: dict) -> str:
     return "\n".join("".join(g.get((r, c), ".") for c in range(w)) for r in range(h))
 
 
-def parts(op: str, method: str):  # noqa: ANN201
+def parts(op: str, method: str, names: list[str]):  # noqa: ANN201
+    if method.startswith("Held-out"):
+        return lambda x: dict(zip(names, x))
     if method == "D-FOCI":
         return lambda x: {"neighbour contents": x[0], "direction": x[1], "done": x[2]}
     if op == "pick_key":
@@ -100,13 +105,17 @@ def main() -> int:
     tests = {n: be.load(n) for n in be.TESTS}
     res: dict = {}
     for op in be.OPS:
-        for label in ("Ours", "D-FOCI"):
-            m = ours(op, select(op)) if label == "Ours" else be.builtin("dfoci", op)
-            table, _st = be.train(m, train, op)
+        r2, k2 = RULE2[op][0]
+        held = next(h for h in candidates(op) if (h["round"], h["index"]) == (r2, k2))
+        for label, pick in (("Ours", select(op)), (f"Held-out pick r{r2}c{k2}", held),
+                            ("D-FOCI", None)):
+            m = ours(op, pick) if pick else be.builtin("dfoci", op)
+            names = [f["name"] for f in pick["cand"]["phi"]] if pick else []
+            policy = best_available(be.q_init(m, train, op))
             tr = side(m, train, op)
-            dom = Domain(parts(op, label), difference, distance, render, be.MAX_STEPS)
+            dom = Domain(parts(op, label, names), difference, distance, render, be.MAX_STEPS)
             for s, data in tests.items():
-                r = analyse(tr, side(m, data, op), table, dom)
+                r = analyse(tr, side(m, data, op), policy, dom)
                 res.setdefault(op, {}).setdefault(s, {})[label] = r
                 print(op, s, label, {k: v for k, v in r.items() if k != "examples"}, flush=True)
     (be.OUT / "failure_analysis.json").write_text(json.dumps(res, indent=1))

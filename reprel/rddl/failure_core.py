@@ -66,15 +66,24 @@ def _walk(s: Any, step: Callable[[Any], tuple | None], n: int) -> tuple[str, lis
     return "limit", path
 
 
-def analyse(train: Side, test: Side, table: dict, dom: Domain, examples: int = 3) -> dict:
+def best_available(q: dict) -> Callable[[Side, Any], tuple | None]:
+    """The policy rule of the tables: the abstract action with the highest mean training Q*
+    among those that exist in s; a pair never seen in training is skipped."""
+    def policy(side: Side, s: Any) -> tuple | None:
+        seen = [b for b in sorted(side.acts[s]) if (side.x[s], b) in q]
+        return max(seen, key=lambda b: q[(side.x[s], b)], default=None)
+    return policy
+
+
+def analyse(train: Side, test: Side, policy: Callable[[Side, Any], tuple | None], dom: Domain,
+            examples: int = 3) -> dict:
     members: dict[tuple, list] = defaultdict(list)
     for s, x in train.x.items():
         members[x].append(s)
     good = {x: set.intersection(*(train.optimal(s) for s in ss)) for x, ss in members.items()}
 
     def step(s: Any) -> tuple | None:
-        b = table.get(test.x[s])
-        return test.acts[s].get(b)
+        return test.acts[s].get(policy(test, s))
 
     def best(s: Any) -> tuple:
         return min(test.acts[s].values(), key=lambda m: m[3])
@@ -132,7 +141,7 @@ def analyse(train: Side, test: Side, table: dict, dom: Domain, examples: int = 3
             t = min(members[x], key=lambda t: dom.distance(test.view(s), train.view(t)))
             detail.append({"x": str(x), "parts": {k: str(v) for k, v in dom.parts(x).items()},
                            "failing_starts": c, "training_members": len(members[x]),
-                           "chosen": str(table[x]), "optimal_in_test": sorted(map(str, test.optimal(s))),
+                           "chosen": str(policy(test, s)), "optimal_in_test": sorted(map(str, test.optimal(s))),
                            "difference": diff, "test_state": str(s), "training_state": str(t),
                            "test_map": dom.render(test.view(s)),
                            "training_map": dom.render(train.view(t))})
