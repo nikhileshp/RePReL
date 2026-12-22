@@ -376,9 +376,9 @@ def zero_shot(train: Data, test: Data, x_tr: np.ndarray, b_tr: np.ndarray, x_te:
               b_te: np.ndarray, seeds: int = 5) -> dict[str, np.ndarray]:
     """Rollouts from every test state: ``success`` reaches beta within MAX_STEPS, ``twice`` within
     twice the fewest possible steps, ``optimal`` in the fewest possible steps, ``unseen`` stops in
-    an abstract state (or with abstract actions) not seen in training. The rule of the Taxi and Box World evaluations: take the
-    available abstract action with the best mean training Q*, ties between ground actions at
-    random. Random actions alone often reach beta within MAX_STEPS (see ``planning_practice``), so
+    an abstract state (or with abstract actions) not seen in training. The rule of the
+    Taxi and Box World evaluations: take the available abstract action with the best mean training
+    Q*, ties between ground actions at random. Random actions alone often reach beta within MAX_STEPS (see ``planning_practice``), so
     read ``success`` next to ``twice``. Codes must be shared between train and test (``codes``)."""
     nb = int(max(b_tr.max(), b_te.max())) + 1
     k, inv = np.unique(x_tr[train.row_m] * nb + b_tr, return_inverse=True)
