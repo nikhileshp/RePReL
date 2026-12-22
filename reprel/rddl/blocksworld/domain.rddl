@@ -1,0 +1,66 @@
+////////////////////////////////////////////////////////////////////
+// Blocksworld (4 PDDL actions, one arm) in RDDL.
+//
+// The dynamics are those of the usual PDDL domain (as in GRAPL's blocksworld.domain.pddl):
+// an action is applicable exactly when its PDDL precondition holds. One action per step.
+//  * No terminal rewards in the env (as in RDDL Taxi and Box World): the reward is the step
+//    cost only; the HTN/subtask wrapper gives operator rewards.
+//  * GOAL-ON is the task goal. With EPISODE-ENDS = false (the exact models) the episode
+//    never ends, so an operator's Q* does not depend on the task goal.
+////////////////////////////////////////////////////////////////////
+domain blocksworld {
+
+  requirements = { reward-deterministic, constrained-state };
+
+  types {
+    block : object;
+  };
+
+  pvariables {
+    GOAL-ON(block, block) : { non-fluent, bool, default = false };
+    EPISODE-ENDS          : { non-fluent, bool, default = false };
+    STEP-REWARD           : { non-fluent, real, default = -0.1 };
+
+    on(block, block)      : { state-fluent, bool, default = false };  // ?x sits on ?y
+    on-table(block)       : { state-fluent, bool, default = false };
+    clear(block)          : { state-fluent, bool, default = false };
+    holding(block)        : { state-fluent, bool, default = false };
+
+    pickup(block)         : { action-fluent, bool, default = false };  // from the table
+    putdown(block)        : { action-fluent, bool, default = false };  // on the table
+    stack(block, block)   : { action-fluent, bool, default = false };  // ?x onto ?y
+    unstack(block, block) : { action-fluent, bool, default = false };  // ?x off ?y
+  };
+
+  cpfs {
+    on'(?x, ?y) = stack(?x, ?y) | (on(?x, ?y) ^ ~unstack(?x, ?y));
+
+    on-table'(?x) = putdown(?x) | (on-table(?x) ^ ~pickup(?x));
+
+    holding'(?x) = pickup(?x) | (exists_{?y : block}[unstack(?x, ?y)])
+                   | (holding(?x) ^ ~putdown(?x) ^ ~(exists_{?z : block}[stack(?x, ?z)]));
+
+    clear'(?x) = putdown(?x) | (exists_{?y : block}[stack(?x, ?y)])
+                 | (exists_{?z : block}[unstack(?z, ?x)])
+                 | (clear(?x) ^ ~pickup(?x) ^ ~(exists_{?u : block}[unstack(?x, ?u)])
+                    ^ ~(exists_{?v : block}[stack(?v, ?x)]));
+  };
+
+  reward = STEP-REWARD;
+
+  action-preconditions {
+    forall_{?x : block}[pickup(?x) =>
+        (clear(?x) ^ on-table(?x) ^ ~(exists_{?h : block}[holding(?h)]))];
+    forall_{?x : block}[putdown(?x) => holding(?x)];
+    forall_{?x : block, ?y : block}[stack(?x, ?y) => (holding(?x) ^ clear(?y))];
+    forall_{?x : block, ?y : block}[unstack(?x, ?y) =>
+        (on(?x, ?y) ^ clear(?x) ^ ~(exists_{?h : block}[holding(?h)]))];
+    ((sum_{?x : block}[pickup(?x)]) + (sum_{?x : block}[putdown(?x)])
+     + (sum_{?x : block, ?y : block}[stack(?x, ?y)])
+     + (sum_{?x : block, ?y : block}[unstack(?x, ?y)])) == 1;
+  };
+
+  termination {
+    EPISODE-ENDS ^ (forall_{?x : block, ?y : block}[GOAL-ON(?x, ?y) => on(?x, ?y)]);
+  };
+}
