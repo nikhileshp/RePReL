@@ -330,6 +330,13 @@ def _tx_info(tr: dict, rows: list, k: int) -> dict:
 
 
 VARIANTS = ("chg", "dir", "dir_num")
+# statuses whose selection is evaluated: the optimum, or the last completed round of an anytime
+# run (deadline, or a run ended early, e.g. no-BFS Dec 21: reboot after round 6, progress.json)
+USABLE = ("OPTIMUM", "STOPPED_AT_DEADLINE", "STOPPED_EARLY")
+
+
+def _usable(sel: dict, v: str) -> bool:
+    return sel["variants"].get(v, {}).get("status") in USABLE
 
 
 def run_select(op: str, pool_dir: Path, out: Path) -> dict:
@@ -453,8 +460,8 @@ def run_score(op: str, root: Path, out: Path) -> dict:
                  "psi": {"chg": "signs of change of the selected features (D2L effects)",
                          "dir": "action name + move offset"}, "variants": {}}
     for v in VARIANTS:
-        if sel["variants"][v]["status"] != "OPTIMUM":
-            res["variants"][v] = {"status": sel["variants"][v]["status"]}
+        if not _usable(sel, v):
+            res["variants"][v] = {"status": sel["variants"].get(v, {}).get("status")}
             continue
         vals = load_values(root / op, v)
         table = td.state_table(root / op, vals)
@@ -511,7 +518,7 @@ def run_generalize(op: str, root: Path, out: Path, sets: list[str]) -> dict:
     sel = json.loads((out / "selection.json").read_text())
     report: dict = {}
     for v in VARIANTS:
-        if sel["variants"][v]["status"] != "OPTIMUM":
+        if not _usable(sel, v):
             continue
         rows, data, look, tests = _setup(op, root, v, sets)
         for phi in PHIS:
@@ -523,6 +530,7 @@ def run_generalize(op: str, root: Path, out: Path, sets: list[str]) -> dict:
                     t = tg.transfer(cand, pi, trows, tdata)
                     sc = tp.score(op, cand, trows, tdata)
                     from . import taxi_fewshot as tf
+                    from .taxi_zeroshot_success import strict_success
 
                     mdp = tf.TestMDP(cand, trows, tdata)
                     init = tf.train_values(cand, rows, data)
@@ -532,6 +540,9 @@ def run_generalize(op: str, root: Path, out: Path, sets: list[str]) -> dict:
                               "test_abstract_states": sc.get("abstract_states"),
                               "test_unsafe": sc.get("unsafe"),
                               "zero_shot_success": mdp.success(init),
+                              # strict (taxi_zeroshot_success): unseen abstract state fails
+                              **dict(zip(("strict_zero_shot_success", "strict_coverage"),
+                                         strict_success(tf.TestMDP(cand, trows, tdata), init))),
                               "zero_shot_optimal_share_fewshot_def": mdp.optimal_share(init)})
                     report.setdefault(f"maxsat_{v}/{phi}/{psi}", {})[s] = t
                     print(op, s, f"maxsat_{v}/{phi}/{psi}",
@@ -551,7 +562,7 @@ def run_fewshot(op: str, root: Path, out: Path, sets: list[str], seeds: list[int
                     "seeds": seeds, "runs": {}}
     path = out / "fewshot_steps.json"
     for v in VARIANTS:
-        if sel["variants"][v]["status"] != "OPTIMUM":
+        if not _usable(sel, v):
             continue
         rows, data, look, tests = _setup(op, root, v, sets)
         nf = len(sel["variants"][v]["selected"])
