@@ -12,6 +12,10 @@ Same loop as ``taxi_propose`` / ``bw_propose``; the domains are described by the
 every candidate and must never be fed back to the proposer. The proposer must not see
 ``planning_features.py`` or its results: that list is the no-LLM comparison.
 
+``prompt --disguise`` in round 1 starts a run in which the domain, objects, predicates, actions and
+operator have neutral names (control for recalling a known puzzle); the rules, training data, scores
+and feedback are the same. It is recorded in the run directory, so later commands take no flag.
+
 A feature is {"name", "code": "def f(s, P):"} (state) or {"name", "code": "def g(s, P, a):"}
 (action); ``P`` maps the operator's parameters to objects.
 """
@@ -20,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -68,6 +73,61 @@ a = {"name": "drive" | "dock" | "undock", "args": [c]}
          "destination"}),
 }
 
+# Neutral names: whole words of the original vocabulary -> new words. Objects keep their number.
+DISGUISE = {
+    "blocksworld": {
+        "below": "link", "table": "base", "clear": "open", "holding": "port", "on": "linked",
+        "on-table": "at-base", "pickup": "take", "putdown": "release", "stack": "attach",
+        "unstack": "detach", "put_on": "link_to", "b": "u"},
+    "hanoi": {
+        "rod": "site", "rods": "sites", "size": "rank", "on-rod": "at", "move": "shift",
+        "move_disk": "relocate", "D": "T", "R": "Q", "R0": "Q0", "d": "t", "r": "q"},
+}
+DISGUISED_RULES = {
+    "blocksworld": (
+        "A system of units: each unit is linked either to the base or to another unit (at most one "
+        "unit is linked directly to each unit), and one port with room for one unit. A unit is "
+        "open when no unit is linked to it and it is not in the port. Actions: take(x) moves an "
+        "open unit from the base into the port (port empty); release(x) links the unit in the port "
+        "to the base; attach(x, y) links the unit in the port to an open unit y; detach(x, y) "
+        "moves an open unit x linked to y into the port (port empty).",
+        """s = {"link": {unit: unit or "base" or None},   # what it is linked to; None in the port
+     "open": [units], "port": unit or None}
+a = {"name": "take" | "release" | "attach" | "detach", "args": [x] or [x, y]}""",
+        "4 and 5 units", "6 and 7 units",
+        {"clear": "make unit X open", "put_on": "get unit X linked directly to unit Y"}),
+    "hanoi": (
+        "A system of tokens with different ranks at three sites. The action shift(t, q) moves "
+        "token t from its site to another site q; it is allowed only when no token of lower rank "
+        "is at t's site or at q.",
+        """s = {"site": {token: site}, "rank": {token: int}, "sites": [sites]}   # rank 1 = lowest
+a = {"name": "shift", "args": [t, q]}""",
+        "3, 4 and 5 tokens (every arrangement)", "6, 7 and 8 tokens",
+        {"move_disk": "get token T to site Q (the other tokens may end up anywhere)"}),
+}
+
+
+def is_disguised(run: Path) -> bool:
+    return (run / "disguised").exists()
+
+
+def rename(dom: str, x):  # noqa: ANN001, ANN201
+    """``x`` (string, or dicts and lists of them) in the neutral vocabulary."""
+    if isinstance(x, dict):
+        return {rename(dom, k): rename(dom, v) for k, v in x.items()}
+    if isinstance(x, list | tuple):
+        return [rename(dom, v) for v in x]
+    if not isinstance(x, str):
+        return x
+    words = DISGUISE[dom]
+
+    def word(m: re.Match) -> str:
+        w = m.group()
+        obj = re.fullmatch(r"([a-z])(\d+)", w)
+        return words.get(w) or (words[obj[1]] + obj[2] if obj and obj[1] in words else w)
+
+    return re.sub(r"[\w-]+", word, x)
+
 
 def view(dom: str, s: State) -> dict:
     if dom == "blocksworld":
@@ -87,20 +147,22 @@ def view(dom: str, s: State) -> dict:
             "dest": {a.args[0]: a.args[1] for a in sorted(s.atoms_with("dest"), key=str)}}
 
 
-def values(data: pf.Data, cand: dict) -> tuple[list, list, list[dict]]:
+def values(data: pf.Data, cand: dict, hide: bool = False) -> tuple[list, list, list[dict]]:
     """phi per member, (name, *psi) per row, and the views."""
     phis = [compile_fn(f["code"]) for f in cand.get("phi", [])]
     psis = [compile_fn(f["code"]) for f in cand.get("psi", [])]
+    dom = data.dom.name
+    name = (lambda x: rename(dom, x)) if hide else (lambda x: x)
     cache: dict[tuple[str, int], dict] = {}
     views, binds = [], []
     for op, inst, i in data.members:
         if (inst, i) not in cache:
-            cache[inst, i] = view(data.dom.name, reachable(data.dom, inst)[i])
+            cache[inst, i] = name(view(dom, reachable(data.dom, inst)[i]))
         views.append(cache[inst, i])
-        binds.append(dict(zip(op.spec.roles, op.args, strict=True)))
+        binds.append(name(dict(zip(op.spec.roles, op.args, strict=True))))
     acts = {a: Atom.parse(a) for a in set(data.actions)}
     x = [tuple(f(v, b) for f in phis) for v, b in zip(views, binds, strict=True)]
-    av = {a: {"name": t.pred, "args": list(t.args)} for a, t in acts.items()}
+    av = {a: name({"name": t.pred, "args": list(t.args)}) for a, t in acts.items()}
     b = [(av[a]["name"], *(g(views[m], binds[m], av[a]) for g in psis))
          for m, a in zip(data.row_m, data.actions, strict=True)]
     return x, b, views
@@ -111,9 +173,9 @@ def _code(*groups: list) -> list[np.ndarray]:
     return [np.array([ids.setdefault(repr(v), len(ids)) for v in g]) for g in groups]
 
 
-def score(data: pf.Data, cand: dict) -> dict:
+def score(data: pf.Data, cand: dict, hide: bool = False) -> dict:
     try:
-        x, b, views = values(data, cand)
+        x, b, views = values(data, cand, hide)
     except Exception as e:  # noqa: BLE001 - proposer code
         return {"error": f"{type(e).__name__}: {e}"}
     (xi,), (bi,) = _code(x), _code(b)
@@ -124,9 +186,13 @@ def score(data: pf.Data, cand: dict) -> dict:
     dev = np.abs(data.row_q - (np.bincount(inv, weights=data.row_q) / np.bincount(inv))[inv])
     per = np.zeros(data.n)
     np.maximum.at(per, data.row_m, dev)
+    examples = _examples(data, cand, x, xi, bi, p, views) if unsafe else []
+    if hide:  # views and feature values are renamed already; bindings and actions are not
+        for st in (st for ex in examples for st in ex["states"]):
+            st |= {k: rename(data.dom.name, st[k]) for k in ("P", "optimal", "not optimal")}
     return {"abstract_states": n_x, "unsafe": unsafe, "uncovered_share": uncovered / data.n,
             "mean_dev": float(per.mean()), "abstract_actions": int(bi.max()) + 1,
-            "examples": _examples(data, cand, x, xi, bi, p, views) if unsafe else []}
+            "examples": examples}
 
 
 def _examples(data, cand, x, xi, bi, p, views, k: int = 3) -> list[dict]:  # noqa: ANN001
@@ -170,22 +236,26 @@ def history(run: Path, op: str) -> list[dict]:
 
 
 def prompt_text(dom: str, op: str, run: Path, k: int) -> str:
-    text, shape, train, test, goals = RULES[dom]
+    hide = is_disguised(run)
+    text, shape, train, test, goals = (DISGUISED_RULES if hide else RULES)[dom]
+    name = (lambda x: rename(dom, x)) if hide else (lambda x: x)
     spec = next(o for o in DOMS[dom].operators if o.name == op)
-    args = ", ".join(spec.roles)
+    roles = name(list(spec.roles))
+    pre, beta = (name(" and ".join(map(str, c)) if c is spec.termination else
+                      ", ".join(map(str, c))) for c in (spec.preconditions, spec.termination))
     lines = [
-        f"You design a compact abstraction for one subtask, {op}({args}): {goals[op]}.",
+        f"You design a compact abstraction for one subtask, {name(op)}({', '.join(roles)}): "
+        f"{goals[op]}.",
         text,
-        f"The subtask ends when {' and '.join(map(str, spec.termination))}; it fails if its "
-        f"precondition ({', '.join(map(str, spec.preconditions))}) stops holding before that. "
-        f"Reward -0.1 per step, +{TERMINAL_REWARD:g} when it ends, -{TERMINAL_REWARD:g} when it "
-        "fails; discount 0.99.",
+        f"The subtask ends when {beta}; it fails if its precondition ({pre}) stops "
+        f"holding before that. Reward -0.1 per step, +{TERMINAL_REWARD:g} when it ends, "
+        f"-{TERMINAL_REWARD:g} when it fails; discount 0.99.",
         "",
         f"Training data: {train}. Test: {test}. So features must NOT name objects, except through "
         "P, and must have a fixed number of values whatever the number of objects.",
         "",
         "State and action given to your code (P is a dict from the subtask's parameters "
-        f"{list(spec.roles)} to objects):",
+        f"{roles} to objects):",
         shape,
         "",
         "Write state features f(s, P) and action features g(s, P, a). The abstract state is the "
@@ -224,6 +294,7 @@ def prompt_text(dom: str, op: str, run: Path, k: int) -> str:
 
 def report(dom: str, op: str, run: Path) -> list[dict]:
     d = DOMS[dom]
+    hide = is_disguised(run)
     train = pf.load(dom, op, d.sets["train"])
     tests = {n: pf.load(dom, op, i, pe.FIRST.get(dom, lambda op: True))
              for n, i in d.sets.items() if n not in ("train", "blocks7", "disks8")}
@@ -234,10 +305,10 @@ def report(dom: str, op: str, run: Path) -> list[dict]:
             continue
         row = {"candidate": f"r{h['round']}c{h['index']}",
                **{k: r[k] for k in ("abstract_states", "unsafe", "mean_dev")}, "test": {}}
-        x, b, _ = values(train, h["cand"])
+        x, b, _ = values(train, h["cand"], hide)
         for n, data in tests.items():
             try:
-                xt, bt, _ = values(data, h["cand"])
+                xt, bt, _ = values(data, h["cand"], hide)
             except Exception as e:  # noqa: BLE001 - proposer code
                 row["test"][n] = {"error": f"{type(e).__name__}: {e}"}
                 continue
@@ -254,10 +325,18 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dir", required=True)
     ap.add_argument("--round", type=int, default=1)
     ap.add_argument("--k", type=int, default=4)
+    ap.add_argument("--disguise", action="store_true", help="prompt, round 1 only: neutral names")
     a = ap.parse_args(argv)
     run = Path(a.dir)
     rd = run / f"r{a.round}"
     if a.cmd == "prompt":
+        if a.disguise and not is_disguised(run):
+            if a.dom not in DISGUISE:
+                ap.error(f"no neutral names for {a.dom}")
+            if any(run.glob("r*/answer_*.json")):
+                ap.error(f"{run} already has answers with the original names")
+            run.mkdir(parents=True, exist_ok=True)
+            (run / "disguised").touch()
         rd.mkdir(parents=True, exist_ok=True)
         f = rd / f"prompt_{a.op}.txt"
         f.write_text(prompt_text(a.dom, a.op, run, a.k))
@@ -265,7 +344,7 @@ def main(argv: list[str] | None = None) -> int:
     elif a.cmd == "eval":
         data = pf.load(a.dom, a.op, DOMS[a.dom].sets["train"])
         cands = json.loads((rd / f"answer_{a.op}.json").read_text())["candidates"]
-        res = [score(data, c) for c in cands]
+        res = [score(data, c, is_disguised(run)) for c in cands]
         (rd / f"scores_{a.op}.json").write_text(json.dumps(res, indent=1))
         for i, r in enumerate(res):
             print(i, {k: v for k, v in r.items() if k != "examples"})
