@@ -184,7 +184,7 @@ def run(rows: Rows, ids: np.ndarray, pi: np.ndarray, max_steps: int = 200) -> di
             break
     return {"seen": float(seen.mean()),
             "optimal_if_seen": float(right[seen].mean()) if seen.any() else 0.0,
-            "success": float(reach.mean()),
+            "reached": reach, "success": float(reach.mean()),
             "fail_unseen": float((~reach & hit_unseen).mean()),
             "fail_wrong": float((~reach & ~hit_unseen).mean())}
 
@@ -192,7 +192,9 @@ def run(rows: Rows, ids: np.ndarray, pi: np.ndarray, max_steps: int = 200) -> di
 def evaluate(tr: Rows, te: Rows, xtr: np.ndarray, xte: np.ndarray) -> dict:
     a, b, n = encode(xtr, xte)
     pi, unsafe = fit(a, tr.opt, n)
-    return {"abstract_states": n, "unsafe_train": int(unsafe.sum()), **run(te, b, pi)}
+    res = run(te, b, pi)
+    del res["reached"]
+    return {"abstract_states": n, "unsafe_train": int(unsafe.sum()), **res}
 
 
 # ------------------------------------------------------------------ experiments
@@ -259,14 +261,19 @@ PRIMS = {  # the same vocabulary the LLM's candidates use, as separate switches
 }
 
 
-def search() -> list[dict]:
-    """Every subset of PRIMS, judged as the LLM's candidates are (0 unsafe on the 4 training
-    maps), then tested zero-shot."""
+def taxi_sets() -> tuple[Rows, dict[str, Rows]]:
+    """The 4 training maps and the held-out maps of the stored Taxi results."""
     def rows(names: list[str]) -> Rows:
         ms = [layout(n) for n in names]
         return Rows([m for m, _ in ms], [g for _, g in ms])
-    tr = rows(["four_open", "four_w0", "four_w1", "four_w2"])
-    tests = {t: rows(t.split("+")) for t in ("four_w3+four_w4", "five", "six_open", "six_walls")}
+    return rows(["four_open", "four_w0", "four_w1", "four_w2"]), {
+        t: rows(t.split("+")) for t in ("four_w3+four_w4", "five", "six_open", "six_walls")}
+
+
+def search() -> list[dict]:
+    """Every subset of PRIMS, judged as the LLM's candidates are (0 unsafe on the 4 training
+    maps), then tested zero-shot."""
+    tr, tests = taxi_sets()
 
     def x(names: tuple, s: Rows) -> np.ndarray:
         cols = [c for n in names for c in PRIMS[n](s)]
