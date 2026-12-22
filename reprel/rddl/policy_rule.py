@@ -5,7 +5,7 @@ over the training members of x, among the actions available in the current state
 never available in training is not used; an unseen x, or no usable action, fails. Ties between
 actions are broken at random (mean over 5 seeds).
 
-    python -m reprel.rddl.policy_rule [blocks WALL_BLOCK_SIZE | search PART_OF_4]
+    python -m reprel.rddl.policy_rule [--routes | blocks WALL_BLOCK_SIZE | search PART_OF_4]
 """
 
 from __future__ import annotations
@@ -23,6 +23,12 @@ from .loop_summary import LOCAL, ROOT
 from .selection import ids_of, run_code
 
 SEEDS = 5
+# --routes: allow a fixed check that an L-shaped route from the taxi's own cell is clear, as in
+# Box World's pick_key. Read by hand, these candidates repeat the check after every possible move,
+# which works out the best move, so they stay out.
+ROUTES = False
+PER_MOVE = {("0", "r3c2"), ("0", "r3c3"), ("4", "r2c0"), ("4", "r2c1"), ("4", "r2c2"),
+            ("4", "r2c3")}
 NEW = "four_w3+four_w4+four_w5"  # the three new 4x4 maps of the RDDL evaluation
 TESTS = ("train", NEW, "five", "six_open", "six_walls")
 GAMMA, STEP, WIN, ILLEGAL = 0.99, -0.1, 11.0, -1.0
@@ -120,7 +126,9 @@ def search(part: int, parts: int) -> list[dict]:
 
 
 def main() -> int:
-    if len(sys.argv) > 1:
+    global ROUTES
+    ROUTES = "--routes" in sys.argv
+    if len(sys.argv) > 2:
         cmd, arg = sys.argv[1:3]
         res = blocks(int(arg)) if cmd == "blocks" else search(int(arg), 4)
         Path(f"results/selection/policy_rule_{cmd}_{arg}.json").write_text(json.dumps(res))
@@ -141,7 +149,10 @@ def main() -> int:
         for run, cs in runs.items():
             best = None
             for m in cs:
-                if m["reach"] > LOCAL:
+                # nested neighbour look-ahead is search; with coordinates, a longer reach is a
+                # fixed route check, kept or left out by ROUTES
+                if m["reach"] > LOCAL and not (ROUTES and c == "on"
+                                               and (run, m["id"]) not in PER_MOVE):
                     continue
                 f = ROOT / c / run / ("loop" if m["round"] == 1 else arm) / f"r{m['round']}"
                 code = next(x for x in json.loads((f / "scores.json").read_text())
@@ -168,7 +179,8 @@ def main() -> int:
         out["ladder"].append({"features": name, **r})
         print(name, r["abstract_states"], r["unsafe"], round(r["held_out"], 2),
               {t: [round(x, 2) for x in v.values()] for t, v in r["zero_shot"].items()})
-    Path("results/selection/policy_rule.json").write_text(json.dumps(out, indent=1))
+    name = "policy_rule_routes.json" if ROUTES else "policy_rule.json"
+    Path("results/selection", name).write_text(json.dumps(out, indent=1))
     return 0
 
 
