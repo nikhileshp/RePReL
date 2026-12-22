@@ -1,8 +1,8 @@
-Zero-shot: share of all states of the larger instance; practice: 5 seeds. Every cell is reached within twice the fewest steps (reached within the step limit). Haiku: mean of 5 proposer runs; GRL: mean of 5 networks. D2L: weighted MaxSAT; "no solution" = proven to have none.
+Zero-shot: share of all states of the larger instance. Few-shot: after 10k or 50k steps there, started from the training values (warm) or not (cold), 5 seeds. Every cell is reached within twice the fewest steps (reached within the step limit). Haiku: mean of 5 proposer runs; GRL: mean of 5 networks. D2L: weighted MaxSAT; "no solution" = proven to have none.
 
 ## clear (blocksworld)
 
-| Set | Abstraction | States (unsafe) | Zero-shot | Warm 0 | Warm 10k | Warm 50k | Cold 10k | Cold 50k |
+| Set | Abstraction | States (unsafe) | Zero-shot | Few-shot warm 0 | Warm 10k | Warm 50k | Few-shot cold 10k | Cold 50k |
 |---|---|---|---|---|---|---|---|---|
 | blocks6 | D2L k=9 | 1 (1) | 1.00 (1.00) | 1.00 (1.00) | 0.71 (0.71) | 0.86 (0.86) | 0.85 (0.85) | 0.85 (0.85) |
 | blocks6 | D2L k=5 | 1 (1) | 1.00 (1.00) | 1.00 (1.00) | 0.71 (0.71) | 0.86 (0.86) | 0.85 (0.85) | 0.85 (0.85) |
@@ -21,7 +21,7 @@ Zero-shot: share of all states of the larger instance; practice: 5 seeds. Every 
 
 ## put_on (blocksworld)
 
-| Set | Abstraction | States (unsafe) | Zero-shot | Warm 0 | Warm 10k | Warm 50k | Cold 10k | Cold 50k |
+| Set | Abstraction | States (unsafe) | Zero-shot | Few-shot warm 0 | Warm 10k | Warm 50k | Few-shot cold 10k | Cold 50k |
 |---|---|---|---|---|---|---|---|---|
 | blocks6 | D2L k=9 | 6 (4) | 0.85 (0.85) | 0.85 (0.85) | 1.00 (1.00) | 0.99 (0.99) | 1.00 (1.00) | 1.00 (1.00) |
 | blocks6 | D2L k=5 | no solution | | | | | | |
@@ -41,7 +41,7 @@ Zero-shot: share of all states of the larger instance; practice: 5 seeds. Every 
 
 ## move_disk (hanoi)
 
-| Set | Abstraction | States (unsafe) | Zero-shot | Warm 0 | Warm 10k | Warm 50k | Cold 10k | Cold 50k |
+| Set | Abstraction | States (unsafe) | Zero-shot | Few-shot warm 0 | Warm 10k | Warm 50k | Few-shot cold 10k | Cold 50k |
 |---|---|---|---|---|---|---|---|---|
 | disks6 | D2L k=9 | no solution | | | | | | |
 | disks6 | D2L k=5 | no solution | | | | | | |
@@ -76,7 +76,7 @@ Zero-shot: share of all states of the larger instance; practice: 5 seeds. Every 
 
 ## deliver (logistics)
 
-| Set | Abstraction | States (unsafe) | Zero-shot | Warm 0 | Warm 10k | Warm 50k | Cold 10k | Cold 50k |
+| Set | Abstraction | States (unsafe) | Zero-shot | Few-shot warm 0 | Warm 10k | Warm 50k | Few-shot cold 10k | Cold 50k |
 |---|---|---|---|---|---|---|---|---|
 | c4b3 | D2L k=9 | 5 (0) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) |
 | c4b3 | D2L k=5 | no solution | | | | | | |
@@ -109,7 +109,7 @@ Zero-shot: share of all states of the larger instance; practice: 5 seeds. Every 
 
 ## load (logistics)
 
-| Set | Abstraction | States (unsafe) | Zero-shot | Warm 0 | Warm 10k | Warm 50k | Cold 10k | Cold 50k |
+| Set | Abstraction | States (unsafe) | Zero-shot | Few-shot warm 0 | Warm 10k | Warm 50k | Few-shot cold 10k | Cold 50k |
 |---|---|---|---|---|---|---|---|---|
 | c4b3 | D2L k=9 | 1 (1) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) |
 | c4b3 | D2L k=5 | no solution | | | | | | |
