@@ -1,4 +1,5 @@
-"""Box World zero-shot / few-shot success curves: Ours (eval_ours) and the bw_eval baselines.
+"""Box World zero-shot / few-shot success curves: Ours (eval_ours), the bw_eval baselines and GRL
+(bw_grl, no BFS features: 3 seeds, success over all start states, 50-step rollouts).
 
     uv run python -m reprel.rddl.plot_bw_eval
 """
@@ -38,6 +39,12 @@ def main() -> int:
                         label=f"{LABEL[m]} — transfer")
                 ax.plot(x, np.mean(fs["cold"], 0), color=COLOR[m], lw=1.2, ls="--",
                         label=f"{LABEL[m]} — scratch")
+            grl = [json.loads(f.read_text()) for f in sorted((OUT / "grl").glob(f"grl_{op}_s*.json"))]
+            keep = [grl[0]["checkpoints"].index(v) for v in x]
+            for mode, tag, style in (("transfer", "transfer", {"lw": 2, "marker": "o", "ms": 3}),
+                                     ("scratch", "scratch", {"lw": 1.2, "ls": "--"})):
+                y = np.mean([g["runs"][t][mode]["success"] for g in grl], 0)[keep]
+                ax.plot(x, y, color="#7b3fbf", label=f"GRL ({len(grl)} seeds) — {tag}", **style)
             ax.set_title(f"{op} — {TITLE[t]}")
             ax.set_ylim(0, 1.02)
             ax.set_xticks(x)
@@ -47,9 +54,9 @@ def main() -> int:
             if c == 0:
                 ax.set_ylabel("success")
     h, lab = axes[0][0].get_legend_handles_labels()
-    fig.legend(h, lab, loc="lower center", ncol=5, fontsize=8, frameon=False)
+    fig.legend(h, lab, loc="lower center", ncol=6, fontsize=8, frameon=False)
     fig.suptitle(f"Box World: zero-shot (0 steps) and few-shot success; solid = start from "
-                 f"training (warm), dashed = scratch; mean of {base['seeds']} seeds", fontsize=10)
+                 f"training (warm), dashed = scratch; mean of {base['seeds']} seeds (GRL: 3)", fontsize=10)
     fig.tight_layout(rect=(0, 0.08, 1, 0.96))
     out = OUT / "eval_ours" / "success_curves.png"
     fig.savefig(out, dpi=150)
