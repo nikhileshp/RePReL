@@ -106,3 +106,50 @@ def test_rule_list_solves_clear_on_more_blocks():
                  len(train.row_m), len(test.row_m))
     r = pf.zero_shot(train, test, x[0], b[0], x[1], b[1])
     assert np.all(r["success"] == 1) and np.all(r["optimal"] == 1)
+
+
+_F = """def f(s, P):
+    up = {v: k for k, v in s["below"].items()}
+    n, x = 0, P["X"]
+    while x in up:
+        n, x = n + 1, up[x]
+    return (min(n, 2), s["holding"] is not None, P["Y"] in s["clear"])"""
+_H = """def f(s, P):
+    small = [d for d in s["rod"] if s["size"][d] < s["size"][P["D"]]]
+    return (sum(s["rod"][d] == P["R"] for d in small), len(small) % 2)"""
+_SWAPS = {
+    "put_on": [("below", "link"), ("holding", "port"), ("clear", "open")],
+    "move_disk": [("rod", "site"), ("size", "rank"), ('P["D"]', 'P["T"]'), ('P["R"]', 'P["Q"]')],
+}
+
+
+@pytest.mark.parametrize(("dom", "op", "code", "inst"), [
+    ("blocksworld", "put_on", _F, "blocks_4"), ("hanoi", "move_disk", _H, "disks_4")])
+def test_disguised_run_is_the_same_problem(dom, op, code, inst, tmp_path):
+    import json
+    import re
+
+    from reprel.rddl import planning_features as pf
+    from reprel.rddl import planning_propose as pp
+
+    data = pf.load(dom, op, [inst])
+    hidden = code
+    for a, b in _SWAPS[op]:
+        hidden = hidden.replace(a, b)
+    cand = {"phi": [{"name": "x", "code": code}], "psi": []}
+    cand_h = {"phi": [{"name": "x", "code": hidden}], "psi": []}
+    named, masked = pp.score(data, cand), pp.score(data, cand_h, True)
+    assert "error" not in named and named["unsafe"]
+    assert {k: v for k, v in named.items() if k != "examples"} == \
+        {k: v for k, v in masked.items() if k != "examples"}
+    assert pp.rename(dom, [e["states"] for e in named["examples"]]) == \
+        [e["states"] for e in masked["examples"]]
+
+    (tmp_path / "disguised").touch()
+    (tmp_path / "r1").mkdir()
+    (tmp_path / "r1" / f"answer_{op}.json").write_text(json.dumps({"candidates": [cand_h]}))
+    (tmp_path / "r1" / f"scores_{op}.json").write_text(json.dumps([masked]))
+    text = pp.prompt_text(dom, op, tmp_path, 4).replace("stops holding before", "")
+    assert "Failures of the best" in text
+    assert not re.search(r"block|table|hold|held|clear|stack|pick|put_?(on|down)|\bbelow|\barm\b"
+                         r"|hanoi|tower|disk|\brod|smaller|\btop\b|\bmove\(|\b[bd]\d", text, re.I)
