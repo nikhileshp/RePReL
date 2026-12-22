@@ -260,7 +260,9 @@ def table() -> str:
              "50k steps there, started from the training values (warm) or not (cold), 5 seeds. "
              "Every cell is reached within twice the fewest steps (reached within the step limit). "
              "Haiku: mean of 5 proposer runs; GRL: mean of 5 networks. "
-             "D2L: weighted MaxSAT; \"no solution\" = proven to have none.", ""]
+             "D2L: weighted MaxSAT; "
+             "approximate = no exact solution exists, and the given share of training transitions, "
+             "which no feature separates, is left out; no solution = that is all of them.", ""]
     for f in sorted(OUT.glob("*.json")):
         d = json.loads(f.read_text())
         lines += [f"## {d['operator']} ({d['domain']})", "",
@@ -282,6 +284,12 @@ def table() -> str:
         for n, r in d2l.items():
             if r.get("maxsat", {}).get("status") == "UNSAT":
                 merged.update({(t, n): [] for t in d["methods"]["random"]})
+        names = dict(LABELS)
+        for n, r in d2l.items():
+            if "features" in r and not r.get("maxsat", {}).get("exact", True):
+                share = r["maxsat"]["share_of_rows"]
+                names[n] += (f" (approximate, {100 * share:.1f}% left out)" if share else
+                             " (approximate, some goal states look like others)")
         order = list(LABELS)
         for (t, label), rs in sorted(merged.items(), key=lambda kv: (
                 kv[0][0], order.index(kv[0][1]) if kv[0][1] in order else 99, kv[0][1])):
@@ -295,7 +303,7 @@ def table() -> str:
             for mode, k in (("warm", 0), ("warm", 10), ("warm", 50), ("cold", 10), ("cold", 50)):
                 c = [c[k] for r in rs for c in r.get(mode, {}).values()]
                 cells.append(f"{np.mean(c, 0)[1]:.2f} ({np.mean(c, 0)[0]:.2f})" if c else "")
-            lines.append(f"| {t} | {LABELS.get(label, label)} | {size} | "
+            lines.append(f"| {t} | {names.get(label, label)} | {size} | "
                          + " | ".join(cells) + " |")
         lines.append("")
     return "\n".join(lines)

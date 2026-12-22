@@ -305,10 +305,15 @@ def maxsat(data: pf.Data, v: Values, cost: list[int], seconds: float, log=print)
     live = np.unique(v.nz, axis=0).astype(bool)
     both = {tuple(g) for g in goal} & {tuple(s) for s in live}
     stats = {"pool": n, "transitions": len(key), "transition_classes": len(u)}
-    if (has_good & has_bad).any() or both:
-        return {**stats, "status": "UNSAT", "goal_pairs": len(both),
-                "classes_with_optimal_and_not": int((has_good & has_bad).sum()),
-                "share_of_rows": float(((has_good & has_bad)[inv]).mean())}
+    mixed = has_good & has_bad
+    if mixed.any() or both:  # no exact solution: leave out what no feature separates
+        stats |= {"exact": False, "goal_pairs": len(both), "left_out_classes": int(mixed.sum()),
+                  "left_out_rows": int(mixed[inv].sum()),
+                  "share_of_rows": float(mixed[inv].mean())}
+    if mixed.all():
+        return {**stats, "status": "UNSAT"}
+    u, has_good = u[~mixed], has_good[~mixed]
+    goal = np.array([g for g in goal if tuple(g) not in both], bool).reshape(-1, n)
     code, name, good = code[u // (data.row_name.max() + 1)], u % (data.row_name.max() + 1), has_good
     states = np.concatenate([goal, live])
     is_goal = np.arange(len(states)) < len(goal)
@@ -352,6 +357,31 @@ def evaluate(train: pf.Data, v: Values, tests: dict[str, pf.Data], feats: list) 
             pf.codes([train.row_name, *b], [data.row_name, *bt], len(train.row_m),
                      len(data.row_m)))
     return out
+
+
+def add_maxsat(dom_name: str, op_name: str, ks: tuple[int, ...] = (5, 9),
+               seconds: float = 1500) -> None:
+    """MaxSAT again where no exact solution exists, without the inseparable transitions."""
+    path = OUT / f"{dom_name}_{op_name}.json"
+    out = json.loads(path.read_text())
+    train, tests = load(dom_name, op_name)
+    for k in ks:
+        name = f"d2l_maxsat_k{k}"
+        if "features" in out["methods"][name] and "exact" not in out["methods"][name]["maxsat"]:
+            continue
+        feats = generate(train, k)
+        v = Values(train, feats)
+        keep = distinct(np.concatenate([v.nz, v.chg, (v.dst != 0).astype(np.int8)]))
+        feats = [feats[f] for f in keep]
+        v.src, v.dst, v.nz, v.chg = (a[:, keep] for a in (v.src, v.dst, v.nz, v.chg))
+        sat = maxsat(train, v, [f.compute_complexity() for f in feats], seconds)
+        r = {"k": k, "pool": len(feats)}
+        if "selected" in sat:
+            sub = [feats[c] for c in sat.pop("selected")]
+            r |= evaluate(train, Values(train, sub), tests, sub)
+        out["methods"][name] = {**r, "maxsat": sat}
+        print("RES", op_name, k, json.dumps(out["methods"][name]), flush=True)
+    path.write_text(json.dumps(out, indent=1))
 
 
 def load(dom_name: str, op_name: str) -> tuple[pf.Data, dict[str, pf.Data]]:
@@ -400,5 +430,7 @@ def run(dom_name: str, op_name: str, ks: tuple[int, ...] = (5, 9), seconds: floa
 if __name__ == "__main__":
     if sys.argv[3:] == ["static"]:
         add_static(*sys.argv[1:3])
+    elif sys.argv[3:] == ["maxsat"]:
+        add_maxsat(*sys.argv[1:3])
     else:
         run(*sys.argv[1:3])

@@ -1,4 +1,4 @@
-Zero-shot: share of all states of the larger instance. Few-shot: after 10k or 50k steps there, started from the training values (warm) or not (cold), 5 seeds. Every cell is reached within twice the fewest steps (reached within the step limit). Haiku: mean of 5 proposer runs; GRL: mean of 5 networks. D2L: weighted MaxSAT; "no solution" = proven to have none.
+Zero-shot: share of all states of the larger instance. Few-shot: after 10k or 50k steps there, started from the training values (warm) or not (cold), 5 seeds. Every cell is reached within twice the fewest steps (reached within the step limit). Haiku: mean of 5 proposer runs; GRL: mean of 5 networks. D2L: weighted MaxSAT; approximate = no exact solution exists, and the given share of training transitions, which no feature separates, is left out; no solution = that is all of them.
 
 ## clear (blocksworld)
 
@@ -24,7 +24,7 @@ Zero-shot: share of all states of the larger instance. Few-shot: after 10k or 50
 | Set | Abstraction | States (unsafe) | Zero-shot | Few-shot warm 0 | Warm 10k | Warm 50k | Few-shot cold 10k | Cold 50k |
 |---|---|---|---|---|---|---|---|---|
 | blocks6 | D2L k=9 | 6 (4) | 0.85 (0.85) | 0.85 (0.85) | 1.00 (1.00) | 0.99 (0.99) | 1.00 (1.00) | 1.00 (1.00) |
-| blocks6 | D2L k=5 | no solution | | | | | | |
+| blocks6 | D2L k=5 (approximate, some goal states look like others) | 22 (8) | 0.95 (0.95) | 0.91 (0.91) | 0.94 (0.94) | 0.99 (0.99) | 0.98 (0.98) | 0.90 (0.90) |
 | blocks6 | D2L k=9 (greedy) | 15 (0) | 0.99 (0.99) | 0.98 (0.98) | 0.87 (0.88) | 0.93 (0.93) | 0.99 (0.99) | 0.93 (0.94) |
 | blocks6 | D2L k=5 (greedy) | 22 (3) | 1.00 (1.00) | 0.96 (0.96) | 0.94 (0.94) | 0.94 (0.94) | 1.00 (1.00) | 0.94 (0.94) |
 | blocks6 | D2L features k=9, no next state | 17 (0) | 1.00 (1.00) | 1.00 (1.00) | 0.98 (0.98) | 1.00 (1.00) | 0.97 (0.97) | 0.92 (0.93) |
@@ -43,8 +43,8 @@ Zero-shot: share of all states of the larger instance. Few-shot: after 10k or 50
 
 | Set | Abstraction | States (unsafe) | Zero-shot | Few-shot warm 0 | Warm 10k | Warm 50k | Few-shot cold 10k | Cold 50k |
 |---|---|---|---|---|---|---|---|---|
-| disks6 | D2L k=9 | no solution | | | | | | |
-| disks6 | D2L k=5 | no solution | | | | | | |
+| disks6 | D2L k=9 (approximate, 0.7% left out) | 106 (90) | 0.28 (0.30) | 0.29 (0.33) | 0.31 (0.34) | 0.37 (0.40) | 0.26 (0.46) | 0.36 (0.39) |
+| disks6 | D2L k=5 (approximate, 79.7% left out) | 2 (2) | 0.26 (0.27) | 0.26 (0.27) | 0.26 (0.31) | 0.30 (0.37) | 0.25 (0.29) | 0.28 (0.33) |
 | disks6 | D2L k=9 (greedy) | 208 (55) | 0.44 (0.44) | 0.45 (0.61) | 0.46 (0.49) | 0.49 (0.50) | 0.34 (0.43) | 0.43 (0.44) |
 | disks6 | D2L k=5 (greedy) | 2 (2) | 0.21 (0.21) | 0.20 (0.20) | 0.25 (0.37) | 0.24 (0.38) | 0.22 (0.30) | 0.22 (0.32) |
 | disks6 | D2L features k=9, no next state | 156 (43) | 0.41 (0.41) | 0.42 (0.45) | 0.42 (0.44) | 0.41 (0.42) | 0.28 (0.35) | 0.35 (0.36) |
@@ -58,8 +58,8 @@ Zero-shot: share of all states of the larger instance. Few-shot: after 10k or 50
 | disks6 | random |  | 0.18 (0.73) |  |  |  |  |  |
 | disks6 | refined | 50 (47) | 0.00 (0.00) | 0.17 (0.72) | 0.20 (0.28) | 0.23 (0.28) | 0.20 (0.28) | 0.23 (0.28) |
 | disks6 | rules | 88 (36) | 0.50 (0.50) | 0.50 (0.53) | 0.44 (0.44) | 0.37 (0.37) | 0.31 (0.33) | 0.33 (0.34) |
-| disks7 | D2L k=9 | no solution | | | | | | |
-| disks7 | D2L k=5 | no solution | | | | | | |
+| disks7 | D2L k=9 (approximate, 0.7% left out) | 106 (90) | 0.19 (0.20) | 0.22 (0.29) | 0.24 (0.27) | 0.28 (0.29) | 0.21 (0.37) | 0.27 (0.32) |
+| disks7 | D2L k=5 (approximate, 79.7% left out) | 2 (2) | 0.21 (0.22) | 0.21 (0.22) | 0.22 (0.30) | 0.22 (0.28) | 0.22 (0.28) | 0.24 (0.31) |
 | disks7 | D2L k=9 (greedy) | 208 (55) | 0.32 (0.32) | 0.35 (0.55) | 0.37 (0.40) | 0.39 (0.40) | 0.26 (0.39) | 0.34 (0.36) |
 | disks7 | D2L k=5 (greedy) | 2 (2) | 0.18 (0.18) | 0.17 (0.17) | 0.18 (0.23) | 0.17 (0.22) | 0.19 (0.27) | 0.19 (0.28) |
 | disks7 | D2L features k=9, no next state | 156 (43) | 0.31 (0.31) | 0.32 (0.39) | 0.32 (0.33) | 0.32 (0.32) | 0.24 (0.32) | 0.28 (0.29) |
@@ -112,7 +112,7 @@ Zero-shot: share of all states of the larger instance. Few-shot: after 10k or 50
 | Set | Abstraction | States (unsafe) | Zero-shot | Few-shot warm 0 | Warm 10k | Warm 50k | Few-shot cold 10k | Cold 50k |
 |---|---|---|---|---|---|---|---|---|
 | c4b3 | D2L k=9 | 1 (1) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) |
-| c4b3 | D2L k=5 | no solution | | | | | | |
+| c4b3 | D2L k=5 (approximate, 35.1% left out) | 1 (1) | 0.71 (0.95) | 0.70 (0.95) | 0.21 (0.28) | 0.38 (0.54) | 0.22 (0.31) | 0.33 (0.49) |
 | c4b3 | D2L k=9 (greedy) | 8 (0) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) |
 | c4b3 | D2L k=5 (greedy) | 4 (3) | 0.19 (0.26) | 0.20 (0.27) | 0.19 (0.24) | 0.18 (0.21) | 0.14 (0.18) | 0.17 (0.20) |
 | c4b3 | D2L features k=9, no next state | 6 (0) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) |
@@ -126,7 +126,7 @@ Zero-shot: share of all states of the larger instance. Few-shot: after 10k or 50
 | c4b3 | refined | 36 (3) | 0.50 (0.50) | 0.69 (0.88) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) |
 | c4b3 | rules | 8 (0) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) |
 | c6b4 | D2L k=9 | 1 (1) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) |
-| c6b4 | D2L k=5 | no solution | | | | | | |
+| c6b4 | D2L k=5 (approximate, 35.1% left out) | 1 (1) | 0.63 (0.82) | 0.63 (0.82) | 0.18 (0.25) | 0.30 (0.34) | 0.14 (0.18) | 0.17 (0.20) |
 | c6b4 | D2L k=9 (greedy) | 8 (0) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) |
 | c6b4 | D2L k=5 (greedy) | 4 (3) | 0.12 (0.16) | 0.12 (0.16) | 0.11 (0.14) | 0.13 (0.15) | 0.10 (0.13) | 0.11 (0.14) |
 | c6b4 | D2L features k=9, no next state | 6 (0) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) |
