@@ -248,10 +248,18 @@ def run(dom_name: str, op_name: str, jobs: int, only_new: bool = False) -> None:
     path.write_text(json.dumps(res))
 
 
+# D2L in the table: weighted MaxSAT is the main row, greedy selection the secondary one
+LABELS = {"d2l_maxsat_k9": "D2L k=9", "d2l_maxsat_k5": "D2L k=5",
+          "d2l_greedy_k9": "D2L k=9 (greedy)", "d2l_greedy_k5": "D2L k=5 (greedy)",
+          "dl_static_k9": "D2L features k=9, no next state",
+          "dl_static_k5": "D2L features k=5, no next state"}
+
+
 def table() -> str:
     lines = ["Zero-shot: share of all states of the larger instance; practice: 5 seeds. Every "
              "cell is reached within twice the fewest steps (reached within the step limit). "
-             "Haiku: mean of 5 proposer runs; GRL: mean of 5 networks.", ""]
+             "Haiku: mean of 5 proposer runs; GRL: mean of 5 networks. "
+             "D2L: weighted MaxSAT; \"no solution\" = proven to have none.", ""]
     for f in sorted(OUT.glob("*.json")):
         d = json.loads(f.read_text())
         lines += [f"## {d['operator']} ({d['domain']})", "",
@@ -268,7 +276,16 @@ def table() -> str:
                 for t in d["methods"]["random"]:
                     merged.setdefault((t, "grl"), []).append(
                         {**r[t], "warm": {0: r[t]["warm"]}, "cold": {0: r[t]["cold"]}})
-        for (t, label), rs in sorted(merged.items()):
+        d2l = json.loads((OUT.parent / "d2l" / f.name).read_text())["methods"]
+        for n, r in d2l.items():
+            if r.get("maxsat", {}).get("status") == "UNSAT":
+                merged.update({(t, n): [] for t in d["methods"]["random"]})
+        order = list(LABELS)
+        for (t, label), rs in sorted(merged.items(), key=lambda kv: (
+                kv[0][0], order.index(kv[0][1]) if kv[0][1] in order else 99, kv[0][1])):
+            if not rs:
+                lines.append(f"| {t} | {LABELS[label]} | no solution |" + " |" * 6)
+                continue
             size = "" if label in ("grl", "random") else ", ".join(
                 f"{r['abstract_states']} ({r['unsafe']})" for r in rs)
             zero = [np.mean([r["zero_shot"][k] for r in rs]) for k in KEYS]
@@ -276,7 +293,7 @@ def table() -> str:
             for mode, k in (("warm", 0), ("warm", 10), ("warm", 50), ("cold", 10), ("cold", 50)):
                 c = [c[k] for r in rs for c in r.get(mode, {}).values()]
                 cells.append(f"{np.mean(c, 0)[1]:.2f} ({np.mean(c, 0)[0]:.2f})" if c else "")
-            lines.append(f"| {t} | {label} | {size} | " + " | ".join(cells) + " |")
+            lines.append(f"| {t} | {LABELS.get(label, label)} | {size} | " + " | ".join(cells) + " |")
         lines.append("")
     return "\n".join(lines)
 
