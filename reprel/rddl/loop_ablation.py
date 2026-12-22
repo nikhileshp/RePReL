@@ -60,8 +60,8 @@ def views(name: str, coords: bool) -> tuple[locality.Rows, list[tuple[dict, str]
             cells = sorted(v["free"])
             ids = list(range(10, 10 + len(cells)))
             random.Random(len(rel)).shuffle(ids)  # the names carry no position
-            nm = {c: f"c{i}" for c, i in zip(cells, ids)}
-            rel[v["free"]] = nm, {nm[c]: {m: nm[q] for m, (a, b) in zip(MOVES, DIRS)
+            nm = {c: f"c{i}" for c, i in zip(cells, ids, strict=False)}
+            rel[v["free"]] = nm, {nm[c]: {m: nm[q] for m, (a, b) in zip(MOVES, DIRS, strict=False)
                                           if (q := (c[0] + a, c[1] + b)) in nm} for c in cells}
         nm, nbr = rel[v["free"]]
         out.append(({"taxi": nm[v["taxi"]], "nbr": nbr,
@@ -126,7 +126,7 @@ def examples(rows: locality.Rows, vs: list, col: list, k: int = 3) -> list[dict]
         out.append({"abstract state": repr(x), "states": [
             {**{a: (sorted(b) if isinstance(b, (set, frozenset)) else b)
                 for a, b in vs[i][0].items()},
-             "optimal": [a for a, o in zip(acts, rows.opt[i]) if o]} for i in pair]})
+             "optimal": [a for a, o in zip(acts, rows.opt[i], strict=False) if o]} for i in pair]})
         if len(out) == k:
             break
     return out

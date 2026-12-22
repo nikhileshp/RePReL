@@ -26,7 +26,7 @@ def main() -> None:
     sizes = sorted({k[2] for k in d})
     seeds = {len(v) for v in d.values()}
     fig, axes = plt.subplots(1, 3, figsize=(11, 3.6), sharey=True)
-    for ax, t in zip(axes, sorted({k[0] for k in d})):
+    for ax, t in zip(axes, sorted({k[0] for k in d}), strict=False):
         for r, (color, mark) in STYLE.items():
             ys = np.array([d[t, r, w] for w in sizes])
             ax.errorbar(range(len(sizes)), ys.mean(1), ys.std(1), color=color, marker=mark,

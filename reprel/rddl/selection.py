@@ -69,8 +69,8 @@ def logged(logs: Path, op: str) -> list[tuple[str, dict]]:
 def taxi_views(rows: locality.Rows, maps: list, goals: list) -> list[dict]:
     """The proposer's state view for every row, in the order ``Rows`` builds them."""
     out = []
-    for free, gs in zip(maps, goals):
-        cells = [tuple(map(int, x)) for x in zip(*np.nonzero(free))]
+    for free, gs in zip(maps, goals, strict=False):
+        cells = [tuple(map(int, x)) for x in zip(*np.nonzero(free), strict=False)]
         fs = frozenset(cells)
         for g in gs:
             for t in cells:
@@ -121,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:
             return s.x(ns)
 
         def views(t, s):  # noqa: ANN001, ANN202
-            return [(code_view(view(st)), i[1]) for st, i in zip(s.states, s.info)]
+            return [(code_view(view(st)), i[1]) for st, i in zip(s.states, s.info, strict=False)]
     enum, seen = [], set()
     for k in range(1, len(feats) + 1):
         for ns in itertools.combinations(feats, k):

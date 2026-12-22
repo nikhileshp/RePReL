@@ -34,7 +34,7 @@ OUT = Path("results/rddl_taxi/locality")
 
 # ------------------------------------------------------------------ maps
 def connected(free: np.ndarray) -> bool:
-    cells = list(zip(*np.nonzero(free)))
+    cells = list(zip(*np.nonzero(free), strict=False))
     todo, seen = [cells[0]], {cells[0]}
     while todo:
         r, c = todo.pop()
@@ -83,7 +83,7 @@ class Rows:
         off = 0
         for m, free in enumerate(maps):
             n, k = free.shape
-            cells = [tuple(map(int, x)) for x in zip(*np.nonzero(free))]
+            cells = [tuple(map(int, x)) for x in zip(*np.nonzero(free), strict=False)]
             idx = {c: i for i, c in enumerate(cells)}
             pad = np.zeros((n + 2 * R, k + 2 * R), bool)
             pad[R:R + n, R:R + k] = free
