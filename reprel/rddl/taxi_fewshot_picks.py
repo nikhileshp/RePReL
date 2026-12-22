@@ -19,6 +19,7 @@ from .taxi_generalize import test_rows
 
 PICKS = {"pickup": {"Ours r2c0 (119 states, 0 unsafe)": (2, 0),
                     "r1c3 (21 states, 10 unsafe), held-out pick": (1, 3),
+                    "r1c2 (25 states, 14 unsafe), held-out pick, shared rule": (1, 2),
                     "r1c0 (9 states, 8 unsafe)": (1, 0)},
          "drop": {"Ours r1c2 (144 states, 0 unsafe)": (1, 2),
                   "r4c2 (117 states, 0 unsafe)": (4, 2),
