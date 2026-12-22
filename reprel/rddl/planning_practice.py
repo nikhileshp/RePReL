@@ -251,7 +251,7 @@ def run(dom_name: str, op_name: str, jobs: int, only_new: bool = False) -> None:
 def table() -> str:
     lines = ["Zero-shot: share of all states of the larger instance; practice: 5 seeds. Every "
              "cell is reached within twice the fewest steps (reached within the step limit). "
-             "Haiku: mean of 5 proposer runs.", ""]
+             "Haiku: mean of 5 proposer runs; GRL: mean of 5 networks.", ""]
     for f in sorted(OUT.glob("*.json")):
         d = json.loads(f.read_text())
         lines += [f"## {d['operator']} ({d['domain']})", "",
@@ -262,8 +262,15 @@ def table() -> str:
             label = n.rsplit("_", 1)[0] if n.startswith("haiku") else n
             for t, r in sets.items():
                 merged.setdefault((t, label), []).append(r)
+        g = OUT.parent / "grl" / f.name
+        if g.exists():  # one network per seed: scores are (success, twice, optimal)
+            for r in json.loads(g.read_text())["seeds"].values():
+                for t in d["methods"]["random"]:
+                    merged.setdefault((t, "grl"), []).append(
+                        {**r[t], "warm": {0: r[t]["warm"]}, "cold": {0: r[t]["cold"]}})
         for (t, label), rs in sorted(merged.items()):
-            size = ", ".join(f"{r['abstract_states']} ({r['unsafe']})" for r in rs)
+            size = "" if label in ("grl", "random") else ", ".join(
+                f"{r['abstract_states']} ({r['unsafe']})" for r in rs)
             zero = [np.mean([r["zero_shot"][k] for r in rs]) for k in KEYS]
             cells = [f"{zero[1]:.2f} ({zero[0]:.2f})"]
             for mode, k in (("warm", 0), ("warm", 10), ("warm", 50), ("cold", 10), ("cold", 50)):
