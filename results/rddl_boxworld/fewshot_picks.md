@@ -7,16 +7,22 @@ the end of the run ("-" = never).
 
 | op | test set | abstraction | start | 0k | 1k | 2k | 5k | 10k | 25k | 50k | mean over 0-10k | settles >= 0.99 | seeds at 1.00 at the end |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| pick_key | new6 | Ours r14c2 (449 states, 0 unsafe) | warm | 0.762 | 0.919 | 0.930 | 0.964 | 0.980 | 0.999 | 0.999 | 0.940 | 15k | 3/5 |
-| pick_key | new6 | Ours r14c2 (449 states, 0 unsafe) | cold | 0.125 | 0.237 | 0.365 | 0.767 | 0.957 | 0.990 | 1.000 | 0.654 | 49k | 5/5 |
+| pick_key | new6 | Ours r10c3 (286 states, 11 unsafe) | warm | 0.920 | 0.971 | 0.966 | 0.987 | 0.987 | 0.989 | 0.992 | 0.977 | 50k | 1/5 |
+| pick_key | new6 | Ours r10c3 (286 states, 11 unsafe) | cold | 0.125 | 0.246 | 0.393 | 0.643 | 0.943 | 0.992 | 0.992 | 0.617 | 44k | 0/5 |
+| pick_key | new6 | r14c2 (449 states, 0 unsafe), excluded: solves the problem | warm | 0.762 | 0.919 | 0.930 | 0.964 | 0.980 | 0.999 | 0.999 | 0.940 | 15k | 3/5 |
+| pick_key | new6 | r14c2 (449 states, 0 unsafe), excluded: solves the problem | cold | 0.125 | 0.237 | 0.365 | 0.767 | 0.957 | 0.990 | 1.000 | 0.654 | 49k | 5/5 |
 | pick_key | new6 | r10c0 (24 states, 12 unsafe), held-out pick | warm | 0.977 | 0.980 | 0.979 | 0.989 | 0.986 | 0.992 | 0.991 | 0.984 | 39k | 0/5 |
 | pick_key | new6 | r10c0 (24 states, 12 unsafe), held-out pick | cold | 0.125 | 0.383 | 0.586 | 0.970 | 0.985 | 0.989 | 0.989 | 0.798 | - | 0/5 |
-| pick_key | eight | Ours r14c2 (449 states, 0 unsafe) | warm | 0.881 | 0.883 | 0.895 | 0.838 | 0.889 | 0.947 | 0.971 | 0.865 | - | 0/5 |
-| pick_key | eight | Ours r14c2 (449 states, 0 unsafe) | cold | 0.111 | 0.185 | 0.234 | 0.351 | 0.461 | 0.890 | 0.980 | 0.310 | - | 0/5 |
+| pick_key | eight | Ours r10c3 (286 states, 11 unsafe) | warm | 0.960 | 0.982 | 0.974 | 0.939 | 0.955 | 0.978 | 0.991 | 0.966 | 50k | 0/5 |
+| pick_key | eight | Ours r10c3 (286 states, 11 unsafe) | cold | 0.111 | 0.090 | 0.152 | 0.284 | 0.471 | 0.921 | 0.996 | 0.261 | 42k | 0/5 |
+| pick_key | eight | r14c2 (449 states, 0 unsafe), excluded: solves the problem | warm | 0.881 | 0.883 | 0.895 | 0.838 | 0.889 | 0.947 | 0.971 | 0.865 | - | 0/5 |
+| pick_key | eight | r14c2 (449 states, 0 unsafe), excluded: solves the problem | cold | 0.111 | 0.185 | 0.234 | 0.351 | 0.461 | 0.890 | 0.980 | 0.310 | - | 0/5 |
 | pick_key | eight | r10c0 (24 states, 12 unsafe), held-out pick | warm | 0.984 | 0.935 | 0.888 | 0.883 | 0.944 | 0.980 | 0.998 | 0.912 | 50k | 2/5 |
 | pick_key | eight | r10c0 (24 states, 12 unsafe), held-out pick | cold | 0.111 | 0.181 | 0.279 | 0.638 | 0.994 | 0.998 | 0.977 | 0.606 | - | 1/5 |
-| pick_key | three | Ours r14c2 (449 states, 0 unsafe) | warm | 0.760 | 0.830 | 0.808 | 0.837 | 0.904 | 0.936 | 0.964 | 0.843 | - | 0/5 |
-| pick_key | three | Ours r14c2 (449 states, 0 unsafe) | cold | 0.088 | 0.163 | 0.193 | 0.287 | 0.419 | 0.900 | 0.993 | 0.280 | 50k | 1/5 |
+| pick_key | three | Ours r10c3 (286 states, 11 unsafe) | warm | 0.928 | 0.945 | 0.944 | 0.961 | 0.971 | 0.986 | 0.991 | 0.956 | 50k | 0/5 |
+| pick_key | three | Ours r10c3 (286 states, 11 unsafe) | cold | 0.088 | 0.120 | 0.167 | 0.340 | 0.561 | 0.971 | 0.998 | 0.329 | 39k | 2/5 |
+| pick_key | three | r14c2 (449 states, 0 unsafe), excluded: solves the problem | warm | 0.760 | 0.830 | 0.808 | 0.837 | 0.904 | 0.936 | 0.964 | 0.843 | - | 0/5 |
+| pick_key | three | r14c2 (449 states, 0 unsafe), excluded: solves the problem | cold | 0.088 | 0.163 | 0.193 | 0.287 | 0.419 | 0.900 | 0.993 | 0.280 | 50k | 1/5 |
 | pick_key | three | r10c0 (24 states, 12 unsafe), held-out pick | warm | 0.954 | 0.940 | 0.959 | 0.983 | 0.979 | 0.994 | 0.997 | 0.970 | 41k | 4/5 |
 | pick_key | three | r10c0 (24 states, 12 unsafe), held-out pick | cold | 0.088 | 0.177 | 0.235 | 0.629 | 0.974 | 1.000 | 0.998 | 0.579 | 50k | 4/5 |
 | unlock | new6 | Ours r2c0 (153 states, 0 unsafe) | warm | 0.758 | 0.926 | 0.926 | 0.986 | 0.997 | 1.000 | 1.000 | 0.952 | 10k | 5/5 |

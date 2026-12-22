@@ -12,7 +12,7 @@ import multiprocessing as mp
 from collections import defaultdict
 
 from . import bw_eval as be
-from .bw_eval_ours import candidates, ours, select
+from .bw_eval_ours import candidates, ours, select, solves
 from .bw_zeroshot_ties import best_available
 from .candidate_report import report, unsafe_moves
 
@@ -36,6 +36,7 @@ def one(job: tuple) -> dict:
         if be._loss(train, key, i, a) <= be.TOL:
             optimal[(key, i)].add(be._move(train.view(i), a))
     return {"op": op, "round": h["round"], "index": h["index"], "selected": selected,
+            "excluded": solves(h["cand"]),
             **{f: sc[f] for f in ("abstract_states", "abstract_actions", "unsafe", "mean_dev")},
             "unsafe_dir": unsafe_moves(xs, optimal),
             "train_success": best_available(m, q, train, op)["success_random"],

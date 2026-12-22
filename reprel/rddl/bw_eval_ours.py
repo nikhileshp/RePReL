@@ -5,7 +5,13 @@ Selection (Nick, Dec 21): unlock = the Dec 14 rule (0 unsafe, mean Q* dev <= 0.0
 states); pick_key = no candidate passes the deviation bound, so "safe first, then fewest
 states" (0 unsafe, fewest abstract states; deviation reported, not a filter).
 
-    uv run python -m reprel.rddl.bw_eval_ours --seeds 5
+Nick, Dec 22: "features should not solve problem". SOLVES are the features that repeat the
+L-shaped route check from each neighbouring cell; candidates with one are excluded, which removes
+the 449-state r14c2 that was pick_key's Ours until then (EXCLUDED_OURS; results in eval_ours). No
+allowed pick_key candidate has 0 unsafe, so the usual ranking (taxi_propose.rank_key) decides:
+the smallest share of unsafe abstract states.
+
+    uv run python -m reprel.rddl.bw_eval_ours --seeds 5     # -> eval_ours_rule
 """
 
 from __future__ import annotations
@@ -22,6 +28,8 @@ from . import bw_propose as bp
 from . import taxi_propose as tp
 
 PROPOSER = be.OUT / "proposer"
+SOLVES = {"nbr_lclear", "nbr_lx", "nbr_lx2", "nbr_lx2_cap1"}
+EXCLUDED_OURS = (14, 2)
 
 
 def candidates(op: str) -> list[dict]:
@@ -34,9 +42,21 @@ def candidates(op: str) -> list[dict]:
     return out
 
 
+def solves(cand: dict) -> bool:
+    return any(f["name"] in SOLVES for f in cand.get("phi", []))
+
+
+def excluded_ours() -> dict:
+    return next(h for h in candidates("pick_key") if (h["round"], h["index"]) == EXCLUDED_OURS)
+
+
 def select(op: str) -> dict:
-    """unlock: Dec 14 rule; pick_key: 0 unsafe, then fewest abstract states (Nick, Dec 21)."""
-    ok = [h for h in candidates(op) if "error" not in h["result"] and h["result"]["unsafe"] == 0]
+    """unlock: Dec 14 rule; pick_key: 0 unsafe, then fewest abstract states (Nick, Dec 21), else
+    the smallest unsafe share. Candidates that solve the problem are excluded (Dec 22)."""
+    allowed = [h for h in candidates(op) if not solves(h["cand"])]
+    ok = [h for h in allowed if "error" not in h["result"] and h["result"]["unsafe"] == 0]
+    if op == "pick_key" and not ok:
+        return min(allowed, key=tp.rank_key)
     if op == "unlock":
         ok = [h for h in ok if h["result"]["mean_dev"] <= tp.DEV_MAX]
     if not ok:
@@ -74,7 +94,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--tests", default=",".join(be.TESTS))
     ap.add_argument("--seeds", type=int, default=5)
-    ap.add_argument("--out", default=str(be.OUT / "eval_ours"))
+    ap.add_argument("--out", default=str(be.OUT / "eval_ours_rule"))
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)

@@ -17,7 +17,9 @@ from . import bw_eval as be
 from .bw_eval_ours import candidates, ours
 from .fewshot_report import report
 
-PICKS = {"pick_key": {"Ours r14c2 (449 states, 0 unsafe)": (14, 2),
+OLD = "r14c2 (449 states, 0 unsafe), excluded: solves the problem"
+PICKS = {"pick_key": {"Ours r10c3 (286 states, 11 unsafe)": (10, 3),
+                      OLD: (14, 2),
                       "r10c0 (24 states, 12 unsafe), held-out pick": (10, 0)},
          "unlock": {"Ours r2c0 (153 states, 0 unsafe)": (2, 0),
                     "r3c0 (97 states, 0 unsafe)": (3, 0),
@@ -58,7 +60,7 @@ def main(argv: list[str] | None = None) -> int:
     saved = json.loads((be.OUT / "eval_ours" / "results.json").read_text())["methods"]["ours"]
     for op, sets in curves.items():
         for s, runs in sets.items():
-            for mode, per_seed in next(iter(runs.values())).items():
+            for mode, per_seed in runs.get(OLD, next(iter(runs.values()))).items():
                 same = np.allclose([c[:SHORT] for c in per_seed], saved[op]["fewshot"][s][mode])
                 print("reproduces eval_ours to 10k:", op, s, mode, same, flush=True)
     report(curves, STEPS, be.OUT, "Box World few-shot of the picked candidates",

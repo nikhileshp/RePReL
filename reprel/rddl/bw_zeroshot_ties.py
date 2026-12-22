@@ -22,10 +22,10 @@ from pathlib import Path
 import numpy as np
 
 from . import bw_eval as be
-from .bw_eval_ours import ours, select
+from .bw_eval_ours import excluded_ours, ours, select
 from .zeroshot_ties import expected, tie_success
 
-METHODS = ("ours", "dfoci", "pddl", "refined", "none")
+METHODS = ("ours", "ours_excluded_449", "dfoci", "pddl", "refined", "none")
 EQ = 1e-9
 
 
@@ -107,7 +107,10 @@ def main(argv: list[str] | None = None) -> int:
     res: dict = {}
     for op in be.OPS:
         for name in METHODS:
-            m = ours(op, select(op)) if name == "ours" else be.builtin(name, op)
+            if name == "ours_excluded_449" and op != "pick_key":
+                continue
+            m = (ours(op, select(op)) if name == "ours" else ours(op, excluded_ours())
+                 if name == "ours_excluded_449" else be.builtin(name, op))
             table, _st = be.train(m, train, op)
             equal = equal_actions(m, table, train, op)
             q = be.q_init(m, train, op)

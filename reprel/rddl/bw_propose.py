@@ -34,6 +34,10 @@ from .bw_exact import OUT
 from .taxi_exact import TERMINAL_REWARD
 
 SET = "train"
+# Nick, Dec 22: "features should not solve problem"
+RULE = ("Features must not compute the optimal move or plan: no search, no repeating a route check "
+        "from neighbouring cells, no loops that simulate moves. One fixed check from the agent's "
+        "own cell is allowed.")
 WINDOW = 2
 _COORDS: dict[str, tuple[int, int]] = {}
 _NF = re.compile(r"\b(ROW|COL)\((\w+)\)\s*=\s*(-?\d+)")
@@ -180,7 +184,8 @@ def baseline(op: str) -> dict:
     return st["prune+refine"]
 
 
-def prompt_text(op: str, run: Path, rnd: int, k: int, code_feedback: bool = False) -> str:
+def prompt_text(op: str, run: Path, rnd: int, k: int, code_feedback: bool = False,
+                rule: bool = False) -> str:
     spec = next(s for s in BOXWORLD_OPERATORS if s.name == op)
     base = baseline(op)
     goal = ("collect key K (or the gem when K is the gem)" if op == "pick_key"
@@ -214,7 +219,7 @@ def prompt_text(op: str, run: Path, rnd: int, k: int, code_feedback: bool = Fals
         "features. Rules: no search or path planning (no BFS, no shortest paths, no distance "
         "maps, no loops over cells to find routes); only the given builtins (abs, min, max, "
         "len, sum, sorted, set, tuple, range, any, all, ...); no imports; small hashable "
-        "return values.",
+        "return values." + (f" {RULE}" if rule else ""),
         "Goal: in every abstract state some abstract action must be optimal for all states in "
         "it (checked against exact Q*), with as few abstract states as possible.",
         "",
@@ -261,13 +266,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--k", type=int, default=4)
     ap.add_argument("--code-feedback", action="store_true",
                     help="also show the code of the 3 best candidates (rounds 6+, Dec 21)")
+    ap.add_argument("--rule", action="store_true", help="state RULE in the prompt (Dec 22)")
     a = ap.parse_args(argv)
     run = Path(a.dir)
     rd = run / f"r{a.round}"
     rd.mkdir(parents=True, exist_ok=True)
     if a.cmd == "prompt":
         (rd / f"prompt_{a.op}.txt").write_text(prompt_text(a.op, run, a.round, a.k,
-                                                           a.code_feedback))
+                                                           a.code_feedback, a.rule))
         print(rd / f"prompt_{a.op}.txt")
     elif a.cmd == "eval":
         rows, data = load_rows(a.op)

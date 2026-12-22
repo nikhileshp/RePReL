@@ -4,13 +4,13 @@ Shares of all start states. Categories and causes are defined in reprel/rddl/fai
 
 | op | test set | method | success | unseen, moves optimal before | wrong move, then unseen | wrong moves only | success if unseen fixed | success if wrong moves fixed |
 |---|---|---|---|---|---|---|---|---|
-| pick_key | new6 | Ours | 0.758 | 0.223 | 0.008 | 0.012 | 0.961 | 0.777 |
+| pick_key | new6 | Ours | 0.977 | 0.006 | 0.000 | 0.017 | 0.983 | 0.994 |
 | pick_key | new6 | Held-out pick r10c0 | 0.980 | 0.000 | 0.000 | 0.020 | 0.980 | 1.000 |
 | pick_key | new6 | D-FOCI | 0.662 | 0.323 | 0.015 | 0.000 | 0.984 | 0.662 |
-| pick_key | eight | Ours | 0.795 | 0.177 | 0.001 | 0.027 | 0.973 | 0.819 |
+| pick_key | eight | Ours | 0.988 | 0.001 | 0.000 | 0.011 | 0.989 | 0.999 |
 | pick_key | eight | Held-out pick r10c0 | 0.980 | 0.000 | 0.000 | 0.020 | 0.980 | 1.000 |
 | pick_key | eight | D-FOCI | 0.663 | 0.283 | 0.008 | 0.045 | 0.955 | 0.683 |
-| pick_key | three | Ours | 0.662 | 0.335 | 0.001 | 0.003 | 0.997 | 0.661 |
+| pick_key | three | Ours | 0.971 | 0.006 | 0.000 | 0.023 | 0.977 | 0.991 |
 | pick_key | three | Held-out pick r10c0 | 0.966 | 0.000 | 0.000 | 0.034 | 0.966 | 1.000 |
 | pick_key | three | D-FOCI | 0.589 | 0.354 | 0.010 | 0.047 | 0.951 | 0.595 |
 | unlock | new6 | Ours | 0.606 | 0.394 | 0.000 | 0.000 | 1.000 | 0.606 |
@@ -25,10 +25,10 @@ Shares of all start states. Categories and causes are defined in reprel/rddl/fai
 
 ## pick_key, new6, Ours
 
-- unseen novelty: new combination of seen values 0.231
-- unseen differs from nearest training in: down 0.055; up 0.052; right 0.047; direction 0.041; left 0.035
-- wrong cause: choice 0.019
-- wrong ground difference: choice: same offset, objects or edges differ next to the agent 0.010; choice: offset to the target not among the training members 0.008; choice: same offset, objects or edges differ two cells from the agent 0.002
+- unseen novelty: new combination of seen values 0.006
+- unseen differs from nearest training in:  0.006
+- wrong cause: unsafe 0.017
+- wrong ground difference: unsafe: offset to the target not among the training members 0.010; unsafe: same offset, objects or edges differ two cells from the agent 0.007
 
 ## pick_key, new6, Held-out pick r10c0
 
@@ -84,10 +84,10 @@ training:
 
 ## pick_key, eight, Ours
 
-- unseen novelty: new combination of seen values 0.178
-- unseen differs from nearest training in: direction 0.063; left 0.056; up 0.045; right 0.009; down 0.004
-- wrong cause: choice 0.028
-- wrong ground difference: choice: same offset, objects or edges differ outside the 5x5 window 0.019; choice: offset to the target not among the training members 0.007; choice: same offset, objects or edges differ next to the agent 0.001; choice: same offset, objects or edges differ two cells from the agent 0.000
+- unseen novelty: new combination of seen values 0.001
+- unseen differs from nearest training in:  0.001
+- wrong cause: unsafe 0.010; choice 0.001
+- wrong ground difference: unsafe: same offset, objects or edges differ outside the 5x5 window 0.004; unsafe: same offset, objects or edges differ two cells from the agent 0.003; unsafe: same offset, objects or edges differ next to the agent 0.002; choice: same offset, objects or edges differ next to the agent 0.001
 
 ## pick_key, eight, Held-out pick r10c0
 
@@ -169,10 +169,10 @@ training:
 
 ## pick_key, three, Ours
 
-- unseen novelty: new combination of seen values 0.313; new value: up 0.023
-- unseen differs from nearest training in: direction 0.088; up 0.088; left 0.066; right 0.059; down 0.035
-- wrong cause: choice 0.003
-- wrong ground difference: choice: same offset, objects or edges differ next to the agent 0.002; choice: offset to the target not among the training members 0.001; choice: same offset, objects or edges differ two cells from the agent 0.001
+- unseen novelty: new combination of seen values 0.006
+- unseen differs from nearest training in:  0.006
+- wrong cause: unsafe 0.016; choice 0.007
+- wrong ground difference: unsafe: same offset, objects or edges differ two cells from the agent 0.016; choice: offset to the target not among the training members 0.005; choice: same offset, objects or edges differ next to the agent 0.002; choice: same offset, objects or edges differ two cells from the agent 0.001
 
 ## pick_key, three, Held-out pick r10c0
 
