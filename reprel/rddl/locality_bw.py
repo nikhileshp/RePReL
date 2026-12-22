@@ -171,15 +171,18 @@ FEATURES = {
         l_clear(v, x, (v["agent"][0] + a, v["agent"][1] + b)) for a, b in DIRS),
 }
 WHOLE_MAP = {"l_clear_here", "l_clear_next"}
+# The route check repeated after every move works out the best move, so the paper leaves it out.
+PER_MOVE = {"l_clear_next"}
 
 
-def search(op: str, models: Path) -> list[dict]:
+def search(op: str, models: Path, allowed_only: bool = False) -> list[dict]:
+    names_all = [f for f in FEATURES if not (allowed_only and f in PER_MOVE)]
     tr = Rows(models, "train", op)
     tests = {t: Rows(models, t, op) for t in TESTS if t in SETS}
     found: dict[bytes, dict] = {}
     n_subsets = 0
-    for k in range(1, len(FEATURES) + 1):
-        for names in itertools.combinations(FEATURES, k):
+    for k in range(1, len(names_all) + 1):
+        for names in itertools.combinations(names_all, k):
             n_subsets += 1
             a, _, n = encode(tr.x(names), tr.x(names)[:0])
             _, first = np.unique(a, return_index=True)
@@ -210,11 +213,13 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--op", choices=["pick_key", "unlock"], required=True)
     ap.add_argument("--models", type=Path, default=Path("results/rddl_boxworld"))
+    ap.add_argument("--allowed-only", action="store_true", help="leave out PER_MOVE features")
     a = ap.parse_args(argv)
-    res = search(a.op, a.models)
+    res = search(a.op, a.models, a.allowed_only)
     out = TAXI_OUT.parent / "rddl_boxworld" / "locality"
     out.mkdir(parents=True, exist_ok=True)
-    (out / f"search_{a.op}.json").write_text(json.dumps(res, indent=1, default=list))
+    name = f"search_{a.op}{'_allowed' if a.allowed_only else ''}.json"
+    (out / name).write_text(json.dumps(res, indent=1, default=list))
     for o in res[:8]:
         print(o)
     return 0
