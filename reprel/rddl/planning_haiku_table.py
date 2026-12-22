@@ -1,13 +1,16 @@
-"""Table of the 5 Haiku runs per operator (results/rddl_planning/haiku), with the Hanoi flags.
+"""Per-run tables of the Haiku proposer runs (results/rddl_planning/haiku): named runs run0-4 and,
+for put_on and move_disk, the control runs with neutral names (control/c0-4, control/c5-9).
 
-Selected = the proposer loop's own order (planning_propose.history): 0 unsafe with the fewest
-abstract states, else the smallest share of training states in unsafe abstract states.
+Nick, Dec 22: "features should not solve problem". EXCLUDED lists the candidates whose code works
+out the solution step by step, decided by reading the code: they walk the smaller disks from large
+to small and switch the target rod after each misplaced disk (the recursion of the standard Hanoi
+solution), two levels or more. Files are kept; selection skips them. Allowed: following a relation
+(blocks above X), counts, and ONE_STEP, a single fixed step (where the largest misplaced smaller
+disk is, and whether the disks below it in size are off its way). GROWS: the abstract state is not
+of fixed size, it gets more values with more disks.
 
-Hanoi flags (kept, not dropped), read off the feature code:
-  solver    walks the smaller disks from large to small and switches the target rod after each
-            misplaced disk: the recursion of the standard solution
-  +disk     and psi also marks the disk that recursion would move next
-  layout    lists the rod of each smaller disk (no recursion; grows with the disks)
+Selection per run, among the allowed candidates (planning_propose.history): 0 unsafe with the
+fewest abstract states, else the smallest share of training states in unsafe abstract states.
 
     python -m reprel.rddl.planning_haiku_table
 """
@@ -15,7 +18,6 @@ Hanoi flags (kept, not dropped), read off the feature code:
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 
 import numpy as np
@@ -25,69 +27,96 @@ from .planning_propose import history
 OUT = Path("results/rddl_planning")
 OPS = {"put_on": "blocksworld", "move_disk": "hanoi", "clear": "blocksworld", "load": "logistics",
        "deliver": "logistics"}
-SWITCH = re.compile(r"^\s*(target|T|goal|tgt|cur_target|want|t)\s*=\s*(?!P\[)", re.M)
+WALK = "walks the smaller disks, switching the target rod after each misplaced one"
+NEXT = WALK + "; the action feature marks the disk that walk would move"
+EXCLUDED = {  # move_disk only; (run, candidate) -> reason
+    **{("run2", c): WALK for c in ("r2c0", "r2c1", "r2c2")},
+    **{("run2", c): NEXT for c in ("r3c0", "r3c1", "r3c2", "r3c3")},
+    **{("run3", c): WALK for c in ("r2c0", "r2c1", "r2c2", "r3c0", "r3c1", "r3c2")}}
+ONE_STEP = {("run2", "r2c3"), ("run3", "r2c3"), ("run3", "r3c3"),
+            *((("c6", f"r3c{k}")) for k in range(4)), *((("c7", f"r3c{k}")) for k in (0, 2))}
+GROWS = {("run0", "r1c0"), *(("run1", c) for c in ("r2c0", "r2c1", "r3c0", "r3c1", "r3c2")),
+         ("c9", "r1c3")}
+KEYS = ("success", "optimal", "unseen")
 
 
-def recursion(code: str) -> bool:
-    """A loop that reassigns its target rod while it walks the disks."""
-    loops = re.findall(r"^( *)(?:while|for)\b.*\n((?:\1 +.*\n?|\s*\n)+)", code + "\n", re.M)
-    return any(SWITCH.search(body) and "!=" in body and "size" in code for _i, body in loops)
+def runs(op: str) -> dict[str, list[Path]]:
+    base = OUT / "haiku"
+    out = {"named": [base / f"run{n}" for n in range(5)]}
+    if op in ("put_on", "move_disk"):
+        first = 0 if op == "put_on" else 5
+        out["disguised"] = [base / "control" / f"c{n}" for n in range(first, first + 5)]
+    return out
 
 
-def flag(cand: dict) -> str:
-    phi = any(recursion(f["code"]) for f in cand.get("phi", []))
-    psi = any(recursion(f["code"]) for f in cand.get("psi", []))
-    if phi or psi:
-        return "solver+disk" if psi else "solver"
-    names = " ".join(f["name"] for f in cand.get("phi", []))
-    return "layout" if re.search(r"roles\d|layout|positions|vector", names) else ""
+def name(h: dict) -> str:
+    return f"r{h['round']}c{h['index']}"
+
+
+def pick(run: Path, op: str, banned: set) -> dict:
+    rep = {r["candidate"]: r for r in json.loads((run / f"report_{op}.json").read_text())}
+    hist = [h for h in history(run, op) if "error" not in h["result"]]
+    allowed = [h for h in hist if op != "move_disk" or (run.name, name(h)) not in banned]
+    h = allowed[0]
+    key = (run.name, name(h))
+    flags = [] if op != "move_disk" else [
+        t for t, s in (("not fixed-size", GROWS), ("one-step check", ONE_STEP)) if key in s]
+    return {"run": run.name, "selected": name(h), "states": h["result"]["abstract_states"],
+            "unsafe": h["result"]["unsafe"], "excluded": len(hist) - len(allowed),
+            "safe_allowed": sum(x["result"]["unsafe"] == 0 for x in allowed),
+            "allowed": len(allowed), "flags": flags,
+            "test": {t: {k: v[k] for k in KEYS} for t, v in rep[name(h)]["test"].items()}}
 
 
 def main() -> int:
-    lines, res = ["# Haiku runs: 5 per operator, 3 rounds x 4 candidates", "",
-                  *__doc__.strip().split("\n\n")[1].split("\n"), ""], {}
+    fmt = lambda v: f"{v[0]:.2f} / {v[1]:.2f} ({v[2]:.2f})"  # noqa: E731
+    lines = ["# Haiku runs: 5 per operator and condition, 3 rounds x 4 candidates", "",
+             *__doc__.strip().split("\n\n    python")[0].split("\n")[3:], ""]
+    res: dict = {}
     for op, dom in OPS.items():
         rules = json.loads((OUT / f"{dom}_{op}.json").read_text())["methods"]["rules"]
-        rows, flags = [], {}
-        for n in range(5):
-            run = OUT / "haiku" / f"run{n}"
-            h = history(run, op)
-            rep = {r["candidate"]: r for r in json.loads((run / f"report_{op}.json").read_text())}
-            s, r = h[0], h[0]["result"]
-            name = f"r{s['round']}c{s['index']}"
-            rows.append({"run": n, "selected": name, "states": r["abstract_states"],
-                         "unsafe": r["unsafe"], "safe_candidates": sum(
-                             x["result"].get("unsafe") == 0 for x in h),
-                         "test": {t: {k: v[k] for k in ("success", "optimal", "unseen")}
-                                  for t, v in rep[name]["test"].items()}})
+        for cond, dirs in runs(op).items():
+            versions = {"": set(EXCLUDED)}
             if op == "move_disk":
-                rows[-1]["flag"] = flag(s["cand"])
-                for x in h:
-                    flags[f"run{n} r{x['round']}c{x['index']}"] = (
-                        flag(x["cand"]), x["result"].get("abstract_states"), x["result"].get("unsafe"))
-        sets = list(rows[0]["test"])
-        mean = {t: [float(np.mean([r["test"][t][k] for r in rows])) for k in
-                    ("success", "optimal", "unseen")] for t in sets}
-        res[op] = {"rows": rows, "mean": mean, "flags": flags,
-                   "rules": {"states": rules["abstract_states"], "unsafe": rules["unsafe"],
-                             "test": {t: [rules["test"][t][k] for k in ("success", "optimal", "unseen")]
-                                      for t in sets}}}
-        fmt = lambda v: f"{v[0]:.2f} / {v[1]:.2f} ({v[2]:.2f})"  # noqa: E731
-        lines += [f"## {op} ({dom}): {sum(r['unsafe'] == 0 for r in rows)}/5 runs reach 0 unsafe", "",
-                  "| run | selected | states | unsafe | safe candidates | "
-                  + " | ".join(f"{t} success / optimal length (unseen)" for t in sets) + " | flag |",
-                  "|---" * (6 + len(sets)) + "|"]
-        for r in rows:
-            lines.append(f"| {r['run']} | {r['selected']} | {r['states']} | {r['unsafe']} | "
-                         f"{r['safe_candidates']}/12 | " + " | ".join(
-                             fmt([r["test"][t][k] for k in ("success", "optimal", "unseen")])
-                             for t in sets) + f" | {r.get('flag', '')} |")
-        lines += ["| mean | | | | | " + " | ".join(fmt(mean[t]) for t in sets) + " | |",
-                  f"| no LLM (rules) | | {rules['abstract_states']} | {rules['unsafe']} | | "
-                  + " | ".join(fmt(res[op]["rules"]["test"][t]) for t in sets) + " | |", ""]
-        if flags:
-            lines += ["Flagged candidates (states, unsafe): " + "; ".join(
-                f"{k} {v[0]} ({v[1]}, {v[2]})" for k, v in flags.items() if v[0]), ""]
+                versions |= {" before the exclusion": set()} if cond == "named" else {}
+                versions |= {
+                             " with one-step checks excluded too": set(EXCLUDED) | ONE_STEP}
+            for tag, banned in versions.items():
+                rows = [pick(d, op, banned) for d in dirs]
+                sets = list(rows[0]["test"])
+                mean = {t: [float(np.mean([r["test"][t][k] for r in rows])) for k in KEYS]
+                        for t in sets}
+                res[f"{op}/{cond}{tag}"] = {"rows": rows, "mean": mean}
+                lines += [f"## {op} ({dom}), {cond}{tag}: "
+                          f"{sum(r['unsafe'] == 0 for r in rows)}/5 runs with 0 unsafe", "",
+                          "| run | selected | states | unsafe | safe / allowed / excluded | "
+                          + " | ".join(f"{t} success / optimal length (unseen)" for t in sets)
+                          + " | flags |", "|---" * (6 + len(sets)) + "|"]
+                for r in rows:
+                    lines.append(f"| {r['run']} | {r['selected']} | {r['states']} | {r['unsafe']} | "
+                                 f"{r['safe_allowed']} / {r['allowed']} / {r['excluded']} | "
+                                 + " | ".join(fmt([r["test"][t][k] for k in KEYS]) for t in sets)
+                                 + f" | {', '.join(r['flags'])} |")
+                lines.append("| mean | | | | | " + " | ".join(fmt(mean[t]) for t in sets) + " | |")
+                lines += [f"| no LLM (rules) | | {rules['abstract_states']} | {rules['unsafe']} | | "
+                          + " | ".join(fmt([rules["test"][t][k] for k in KEYS]) for t in sets)
+                          + " | |", ""]
+    lines += ["## Excluded candidates (move_disk)", "",
+              "| run | candidate | states (unsafe) | disks6 / disks7 success | feature | why |",
+              "|---|---|---|---|---|---|"]
+    for (run, c), why in EXCLUDED.items():
+        d = OUT / "haiku" / run
+        h = next(h for h in history(d, "move_disk") if name(h) == c)
+        r = next(r for r in json.loads((d / "report_move_disk.json").read_text())
+                 if r["candidate"] == c)
+        t = r["test"]
+        lines.append(f"| {run} | {c} | {r['abstract_states']} ({r['unsafe']}) | "
+                     f"{t['disks6']['success']:.2f} / {t['disks7']['success']:.2f} | "
+                     f"{', '.join(f['name'] for f in h['cand']['phi'])} | {why} |")
+    lines += ["", "Fed back: in run2 and run3 the excluded round-2 candidates were in the round-3 prompt "
+              "(feature names, sizes and unsafe counts, never their code; in run3 also the failure "
+              "examples of chain3), so round 3 may have been influenced. No other run had an "
+              "excluded candidate.", ""]
     (OUT / "haiku" / "table.json").write_text(json.dumps(res, indent=1))
     (OUT / "haiku" / "table.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))

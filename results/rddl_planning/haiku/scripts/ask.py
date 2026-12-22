@@ -14,7 +14,8 @@ from pathlib import Path
 
 REPO = Path("/home/nick/Projects/reprel-planning")
 PY = "/home/nick/Projects/reprel-rddl/.venv/bin/python"
-EMPTY = Path(__file__).parent / "empty"
+EMPTY = Path(os.environ.get("ASK_CWD", Path(__file__).parent / "empty"))
+DISGUISE = os.environ.get("ASK_DISGUISE") == "1"
 ENV = {**os.environ, "PYTHONHASHSEED": "0", "OMP_NUM_THREADS": "2", "OPENBLAS_NUM_THREADS": "2",
        "MKL_NUM_THREADS": "2"}
 BANNED = {"open", "exec", "eval", "compile", "getattr", "setattr", "globals", "locals", "vars",
@@ -22,8 +23,9 @@ BANNED = {"open", "exec", "eval", "compile", "getattr", "setattr", "globals", "l
 
 
 def tool(cmd: str, dom: str, op: str, run: Path, r: int, timeout: int = 1200) -> None:
+    extra = ["--disguise"] if DISGUISE and cmd == "prompt" and r == 1 else []
     subprocess.run([PY, "-m", "reprel.rddl.planning_propose", cmd, "--dom", dom, "--op", op, "--dir",
-                    str(run), "--round", str(r)], cwd=REPO, env=ENV, check=True, timeout=timeout)
+                    str(run), "--round", str(r), *extra], cwd=REPO, env=ENV, check=True, timeout=timeout)
 
 
 def screen(code: str) -> None:

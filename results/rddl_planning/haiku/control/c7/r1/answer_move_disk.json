@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "blocker_counts",
+     "code": "def f(s, P):\n    T = P['T']\n    Q = P['Q']\n    site = s['site']\n    rank = s['rank']\n    rT = rank[T]\n    src = site[T]\n    def low(x):\n        return sum(1 for u in site if site[u] == x and rank[u] < rT)\n    rest = [x for x in s['sites'] if x != src and x != Q]\n    lo_third = min(2, low(rest[0])) if rest else 0\n    return (int(src == Q), min(2, low(src)), min(2, low(Q)), lo_third)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_role",
+     "code": "def g(s, P, a):\n    T = P['T']\n    Q = P['Q']\n    t, q = a['args']\n    site = s['site']\n    rank = s['rank']\n    return (int(t == T), int(q == Q), int(rank[t] < rank[T]), int(site[t] == site[T]))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "legality_and_parking",
+     "code": "def f(s, P):\n    T = P['T']\n    Q = P['Q']\n    site = s['site']\n    rank = s['rank']\n    rT = rank[T]\n    src = site[T]\n    def low(x):\n        return sum(1 for u in site if site[u] == x and rank[u] < rT)\n    rest = [x for x in s['sites'] if x != src and x != Q]\n    third = rest[0] if rest else None\n    def park_ok(u, x):\n        return (not any(site[v] == site[u] and rank[v] < rank[u] for v in site)) and (not any(site[v] == x and rank[v] < rank[u] for v in site))\n    parkable = sum(1 for u in site if site[u] == Q and rank[u] < rT and third is not None and park_ok(u, third))\n    legal = int(low(src) == 0 and low(Q) == 0)\n    return (int(src == Q), legal, min(2, parkable), min(2, low(src)))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_role_dest",
+     "code": "def g(s, P, a):\n    T = P['T']\n    Q = P['Q']\n    t, q = a['args']\n    site = s['site']\n    rank = s['rank']\n    return (int(t == T), int(q == Q), int(rank[t] < rank[T]), int(site[t] == Q), int(site[t] == site[T]))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "blocked_flags",
+     "code": "def f(s, P):\n    T = P['T']\n    Q = P['Q']\n    site = s['site']\n    rank = s['rank']\n    rT = rank[T]\n    src = site[T]\n    def low(x):\n        return sum(1 for u in site if site[u] == x and rank[u] < rT)\n    rest = [x for x in s['sites'] if x != src and x != Q]\n    lo_third = low(rest[0]) if rest else 0\n    return (int(src == Q), int(low(src) > 0), int(low(Q) > 0), int(lo_third > 0))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_T_to_Q",
+     "code": "def g(s, P, a):\n    T = P['T']\n    t, q = a['args']\n    return (int(t == T), int(q == P['Q']))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "blockers_and_global_min",
+     "code": "def f(s, P):\n    T = P['T']\n    Q = P['Q']\n    site = s['site']\n    rank = s['rank']\n    rT = rank[T]\n    src = site[T]\n    def low(x):\n        return sum(1 for u in site if site[u] == x and rank[u] < rT)\n    rest = [x for x in s['sites'] if x != src and x != Q]\n    lo_third = min(2, low(rest[0])) if rest else 0\n    no_lower = int(not any(rank[u] < rT for u in rank))\n    return (int(src == Q), min(2, low(src)), min(2, low(Q)), lo_third, no_lower)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_with_min_rank",
+     "code": "def g(s, P, a):\n    T = P['T']\n    Q = P['Q']\n    t, q = a['args']\n    rank = s['rank']\n    lowest = min(rank.values())\n    return (int(t == T), int(q == Q), int(rank[t] == lowest), int(rank[t] < rank[T]))"
+    }
+   ]
+  }
+ ]
+}
