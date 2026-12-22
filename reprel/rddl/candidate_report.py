@@ -48,6 +48,7 @@ def mean_success(r: dict) -> float:
 
 
 def rules(rows: list[dict]) -> dict:
+    rows = [r for r in rows if not r.get("excluded")]
     """The candidate each selection rule picks. Only the last one looks at the test maps."""
     safe = [r for r in rows if r["unsafe"] == 0]
     out = {"selected (Ours)": next(r for r in rows if r["selected"])}
@@ -72,7 +73,8 @@ def report(rows: list[dict], out: Path, title: str) -> None:
     lines = [f"# {title}", "", *__doc__.strip().split("\n\n")[1].split("\n"), ""]
     stats: dict = {}
     for op in ops:
-        rs = [r for r in rows if r["op"] == op]
+        everyone = [r for r in rows if r["op"] == op]
+        rs = [r for r in everyone if not r.get("excluded")]
         stats[op] = {"candidates": len(rs), "spearman_with_mean_success": {}, "rules": {}}
         ys = [mean_success(r) for r in rs]
         for p in PREDICTORS:
@@ -80,7 +82,9 @@ def report(rows: list[dict], out: Path, title: str) -> None:
                   float(np.mean([v["coverage"] for v in r["sets"].values()])) if p == "coverage"
                   else r[p] for r in rs]
             stats[op]["spearman_with_mean_success"][p] = spearman(xs, ys)
-        lines += [f"## {op} ({len(rs)} candidates)", "", "Spearman correlation with the mean "
+        lines += [f"## {op} ({len(rs)} candidates"
+                  + (f"; {len(everyone) - len(rs)} more excluded, their features solve the problem"
+                     if len(everyone) > len(rs) else "") + ")", "", "Spearman correlation with the mean "
                   "success over the test sets: " + "; ".join(
                       f"{k} {v:+.2f}" for k, v in stats[op]["spearman_with_mean_success"].items()
                       if v is not None), "",
@@ -94,8 +98,8 @@ def report(rows: list[dict], out: Path, title: str) -> None:
         lines += ["", "| candidate | states | actions | unsafe (by direction) | mean Q* dev | train success | "
                   + " | ".join(f"{s} success (coverage)" for s in sets) + " |",
                   "|---" * (6 + len(sets)) + "|"]
-        for r in sorted(rs, key=lambda r: r["abstract_states"]):
-            lines.append(f"| r{r['round']}c{r['index']}{' **Ours**' if r['selected'] else ''} | "
+        for r in sorted(everyone, key=lambda r: r["abstract_states"]):
+            lines.append(f"| r{r['round']}c{r['index']}{' **Ours**' if r['selected'] else ' (excluded)' if r.get('excluded') else ''} | "
                          f"{r['abstract_states']} | {r['abstract_actions']} | {r['unsafe']} ({r['unsafe_dir']}) | "
                          f"{r['mean_dev']:.3f} | {r['train_success']:.3f} | " + " | ".join(
                              f"{v['success']:.3f} ({v['coverage']:.2f})" for v in r["sets"].values())
@@ -115,9 +119,13 @@ def report(rows: list[dict], out: Path, title: str) -> None:
                 rs = [r for r in rows if r["op"] == op]
                 for safe, face, lab in ((True, COLORS[0], "no unsafe state (by direction)"),
                                         (False, "none", "some unsafe states")):
-                    pts = [r for r in rs if (r["unsafe_dir"] == 0) == safe]
+                    pts = [r for r in rs if (r["unsafe_dir"] == 0) == safe and not r.get("excluded")]
                     ax.scatter([get(r) for r in pts], [r["sets"][s]["success"] for r in pts],
                                s=34, facecolors=face, edgecolors=COLORS[0], label=lab)
+                out_ = [r for r in rs if r.get("excluded")]
+                if out_:
+                    ax.scatter([get(r) for r in out_], [r["sets"][s]["success"] for r in out_], s=26,
+                               marker="x", color="#8a8983", lw=1, label="excluded (solves the problem)")
                 o = next(r for r in rs if r["selected"])
                 ax.scatter([get(o)], [o["sets"][s]["success"]], s=170, marker="*", color=COLORS[1],
                            zorder=3, label="Ours (selected)")
@@ -134,7 +142,7 @@ def report(rows: list[dict], out: Path, title: str) -> None:
                 if j == 0:
                     ax.set_ylabel("success")
         h, lab = axes[0][0].get_legend_handles_labels()
-        fig.legend(h, lab, loc="lower center", ncol=3, fontsize=9, frameon=False)
+        fig.legend(h, lab, loc="lower center", ncol=4, fontsize=9, frameon=False)
         fig.suptitle(f"{title}\nrandom among tied moves, mean of 5 seeds; one point per candidate",
                      fontsize=10)
         fig.tight_layout(rect=(0, 0.05, 1, 0.97))
