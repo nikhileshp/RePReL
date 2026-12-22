@@ -82,6 +82,11 @@ DISGUISE = {
     "hanoi": {
         "rod": "site", "rods": "sites", "size": "rank", "on-rod": "at", "move": "shift",
         "move_disk": "relocate", "D": "T", "R": "Q", "R0": "Q0", "d": "t", "r": "q"},
+    "logistics": {
+        "truck": "marker", "docked": "fixed", "loaded": "linked", "box": "token", "dest": "target",
+        "in": "linked", "drive": "shift", "dock": "fix", "undock": "free", "load": "attach",
+        "unload": "detach", "deliver": "place", "B": "T", "C": "N", "C0": "N0", "b": "t",
+        "c": "n"},
 }
 DISGUISED_RULES = {
     "blocksworld": (
@@ -104,6 +109,19 @@ a = {"name": "take" | "release" | "attach" | "detach", "args": [x] or [x, y]}"""
 a = {"name": "shift", "args": [t, q]}""",
         "3, 4 and 5 tokens (every arrangement)", "6, 7 and 8 tokens",
         {"move_disk": "get token T to site Q (the other tokens may end up anywhere)"}),
+    "logistics": (
+        "A system of tokens on nodes and one marker that links at most one token; every node is "
+        "reachable from every other in one shift. Actions: shift(n) (only when not fixed); fix(n) "
+        "and free(n) at the marker's node; attach(t) and detach(t) (only when fixed, at the "
+        "marker's node).",
+        """s = {"marker": node, "fixed": bool, "linked": token or None,
+     "token": {token: node or None},          # None while linked to the marker
+     "target": {token: node}}
+a = {"name": "shift" | "fix" | "free", "args": [n]}
+  | {"name": "attach" | "detach", "args": [t]}""",
+        "3 nodes, 2 tokens (every target assignment)", "4 nodes with 3 tokens, 6 with 4",
+        {"load": "get token T linked to the marker", "deliver": "detach the linked token T at its "
+         "target"}),
 }
 
 

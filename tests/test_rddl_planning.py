@@ -117,14 +117,18 @@ _F = """def f(s, P):
 _H = """def f(s, P):
     small = [d for d in s["rod"] if s["size"][d] < s["size"][P["D"]]]
     return (sum(s["rod"][d] == P["R"] for d in small), len(small) % 2)"""
+_L = """def f(s, P):
+    return (s["truck"] == s["dest"][P["B"]], s["loaded"] == P["B"])"""
 _SWAPS = {
+    "deliver": [("truck", "marker"), ("loaded", "linked"), ("dest", "target"), ('"B"', '"T"')],
     "put_on": [("below", "link"), ("holding", "port"), ("clear", "open")],
     "move_disk": [("rod", "site"), ("size", "rank"), ('P["D"]', 'P["T"]'), ('P["R"]', 'P["Q"]')],
 }
 
 
 @pytest.mark.parametrize(("dom", "op", "code", "inst"), [
-    ("blocksworld", "put_on", _F, "blocks_4"), ("hanoi", "move_disk", _H, "disks_4")])
+    ("blocksworld", "put_on", _F, "blocks_4"), ("hanoi", "move_disk", _H, "disks_4"),
+    ("logistics", "deliver", _L, "c3_b2")])
 def test_disguised_run_is_the_same_problem(dom, op, code, inst, tmp_path):
     import json
     import re
@@ -152,4 +156,5 @@ def test_disguised_run_is_the_same_problem(dom, op, code, inst, tmp_path):
     text = pp.prompt_text(dom, op, tmp_path, 4).replace("stops holding before", "")
     assert "Failures of the best" in text
     assert not re.search(r"block|table|hold|held|clear|stack|pick|put_?(on|down)|\bbelow|\barm\b"
-                         r"|hanoi|tower|disk|\brod|smaller|\btop\b|\bmove\(|\b[bd]\d", text, re.I)
+                         r"|truck|\bbox|cit(y|ies)|driv|dock|\bload|unload|deliver|logistic"
+                         r"|hanoi|tower|disk|\brod|smaller|\btop\b|\bmove\(|\b[bcd]\d", text, re.I)
