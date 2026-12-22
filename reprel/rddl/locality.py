@@ -300,9 +300,26 @@ def search() -> list[dict]:
              "safe": sum(not o["unsafe"] for o in out)}, *out]
 
 
+def ladder() -> list[dict]:
+    """Coarse to fine on the real maps: does a failing run end in an unseen state or a wrong
+    move?"""
+    tr, tests = taxi_sets()
+
+    def prims(*names: str):  # noqa: ANN202
+        return lambda s: np.stack([np.asarray(c).astype(np.int16)
+                                   for n in names for c in PRIMS[n](s)], 1)
+    sets = {"offset signs": prims("sign_dr", "sign_dc"),
+            "offset signs, next cell toward P free": prims("sign_dr", "sign_dc", "free_toward"),
+            "offset capped at 2, 4 neighbours": lambda s: phi(s, 2, 1),
+            "offset capped at 2, 8 neighbours": lambda s: phi(s, 2, 1.5),
+            "offset capped at 2, 5x5 patch": lambda s: phi(s, 2, 2)}
+    return [{"features": n, "test": t, **evaluate(tr, te, f(tr), f(te))}
+            for n, f in sets.items() for t, te in {"train": tr, **tests}.items()]
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("cmd", choices=["check", "blocks", "search"])
+    ap.add_argument("cmd", choices=["check", "blocks", "search", "ladder"])
     ap.add_argument("--n", type=int, default=8)
     ap.add_argument("--walls", type=int, default=12)
     ap.add_argument("--sizes", default="1,2,3,4,6,12")
@@ -313,7 +330,7 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     t0 = time.time()
     ints = lambda s: [int(x) for x in s.split(",")]  # noqa: E731
-    res = {"check": check, "search": search,
+    res = {"check": check, "search": search, "ladder": ladder,
            "blocks": lambda: blocks(a.n, a.walls, ints(a.sizes), ints(a.train), a.test,
                                     a.seeds)}[a.cmd]()
     OUT.mkdir(parents=True, exist_ok=True)
