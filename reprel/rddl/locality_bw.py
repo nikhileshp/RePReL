@@ -37,7 +37,7 @@ class Rows:
         for lo, hi, lay in model.bounds:
             sizes.update(dict.fromkeys(range(lo, hi), LAYOUTS[lay][1]))
         ops = {str(o): o for o in operator_instances(model)}
-        self.info, opt, nxt, done, index = [], [], [], [], {}
+        self.info, opt, nxt, done, qv, index = [], [], [], [], [], {}
         lay_of = [m for m, (lo, hi, _) in enumerate(model.bounds) for _ in range(lo, hi)]
         self.states, self.map = [], []
         for key, oq in qs.items():
@@ -49,18 +49,20 @@ class Rows:
                 v = state_view(model.states[i], sizes[i])
                 q = oq.q[i]
                 best = max(q.values()) - 1e-6
-                o, n, d = [False] * 5, [None] * 4, [False] * 4
+                o, n, d, w = [False] * 5, [None] * 4, [False] * 4, [np.nan] * 4
                 for a, j, _r, _d in model.moves[i]:
                     r, c = _target(a)
                     k = DIRS.index((r - v["agent"][0], c - v["agent"][1]))
-                    o[k], n[k], d[k] = q[a] >= best, (key, j), beta[j]
+                    o[k], n[k], d[k], w[k] = q[a] >= best, (key, j), beta[j], q[a]
                 index[key, i] = len(self.info)
                 self.info.append((v, x, op))
                 self.states.append(model.states[i]), self.map.append(lay_of[i])
-                opt.append(o), nxt.append(n), done.append(d)
+                opt.append(o), nxt.append(n), done.append(d), qv.append(w)
         self.opt, self.map = np.array(opt), np.array(self.map)
         self.nxt = np.array([[index.get(t, -1) if t else -1 for t in n] for n in nxt])
         self.done = np.array(done)
+        self.q = np.array(qv)
+        self.avail = np.array([[t is not None for t in n] for n in nxt])
         self.cache: dict[str, np.ndarray] = {}
 
     def x(self, names: tuple[str, ...]) -> np.ndarray:
