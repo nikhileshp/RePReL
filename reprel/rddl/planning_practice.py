@@ -257,16 +257,16 @@ LABELS = {"d2l_maxsat_k9": "D2L k=9", "d2l_maxsat_k5": "D2L k=5",
 
 def table() -> str:
     lines = ["Zero-shot: share of all states of the larger instance. Few-shot: after 10k or "
-             "50k steps there, started from the training values (warm) or not (cold), 5 seeds. Every "
-             "cell is reached within twice the fewest steps (reached within the step limit). "
+             "50k steps there, started from the training values (warm) or not (cold), 5 seeds. "
+             "Every cell is reached within twice the fewest steps (reached within the step limit). "
              "Haiku: mean of 5 proposer runs; GRL: mean of 5 networks. "
              "D2L: weighted MaxSAT; \"no solution\" = proven to have none.", ""]
     for f in sorted(OUT.glob("*.json")):
         d = json.loads(f.read_text())
         lines += [f"## {d['operator']} ({d['domain']})", "",
                   "| Set | Abstraction | States (unsafe) | Zero-shot | Few-shot warm 0 "
-                  "| Warm 10k "
-                  "| Warm 50k | Few-shot cold 10k | Cold 50k |", "|---|---|---|---|---|---|---|---|---|"]
+                  "| Warm 10k | Warm 50k | Few-shot cold 10k | Cold 50k |",
+                  "|---|---|---|---|---|---|---|---|---|"]
         merged: dict[tuple[str, str], list[dict]] = {}
         for n, sets in d["methods"].items():
             label = n.rsplit("_", 1)[0] if n.startswith("haiku") else n
