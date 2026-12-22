@@ -374,28 +374,35 @@ def optimal_steps(d: Data) -> np.ndarray:
 
 def zero_shot(train: Data, test: Data, x_tr: np.ndarray, b_tr: np.ndarray, x_te: np.ndarray,
               b_te: np.ndarray, seeds: int = 5) -> dict[str, np.ndarray]:
-    """Rollouts from every test state: ``success`` reaches beta within MAX_STEPS, ``optimal`` does
-    so in the fewest possible steps, ``unseen`` stops in an abstract state (or with abstract
-    actions) not seen in training. The rule of the Taxi and Box World evaluations: take the
-    available abstract action with the best mean training Q*, break ties between ground actions at
-    random. Codes must be shared between train and test (see ``codes``)."""
+    """Rollouts from every test state: ``success`` reaches beta within MAX_STEPS, ``twice`` within
+    twice the fewest possible steps, ``optimal`` in the fewest possible steps, ``unseen`` stops in
+    an abstract state (or with abstract actions) not seen in training. The rule of the Taxi and Box World evaluations: take the
+    available abstract action with the best mean training Q*, ties between ground actions at
+    random. Random actions alone often reach beta within MAX_STEPS (see ``planning_practice``), so
+    read ``success`` next to ``twice``. Codes must be shared between train and test (``codes``)."""
     nb = int(max(b_tr.max(), b_te.max())) + 1
     k, inv = np.unique(x_tr[train.row_m] * nb + b_tr, return_inverse=True)
     mean = np.bincount(inv, weights=train.row_q) / np.bincount(inv)
     kt = x_te[test.row_m] * nb + b_te
     pos = np.minimum(np.searchsorted(k, kt), len(k) - 1)
     val = np.round(np.where(k[pos] == kt, mean[pos], -np.inf), 9)
+    return rollouts(test, val, seeds)
+
+
+def rollouts(test: Data, val: np.ndarray, seeds: int = 5, starts: np.ndarray | None = None
+             ) -> dict[str, np.ndarray]:
+    """Greedy policy of the row values ``val`` (-inf: not usable) from ``starts`` (every state)."""
     top = np.full(test.n, -np.inf)
     np.maximum.at(top, test.row_m, val)
     use = np.flatnonzero((val == top[test.row_m]) & np.isfinite(val))
     first = np.searchsorted(test.row_m[use], np.arange(test.n))  # rows are sorted by member
     count = np.bincount(test.row_m[use], minlength=test.n)
     fewest = optimal_steps(test)
-    out = {k: np.zeros((seeds, test.n), bool) for k in ("success", "optimal", "unseen")}
+    init = np.arange(test.n) if starts is None else starts
+    out = {k: np.zeros((seeds, len(init)), bool) for k in ("success", "twice", "optimal", "unseen")}
     for seed in range(seeds):
         rng = np.random.default_rng(seed)
-        start = np.arange(test.n)
-        cur = start.copy()
+        start, cur = np.arange(len(init)), init.copy()
         for t in range(1, MAX_STEPS[test.dom.name] + 1):
             stuck = count[cur] == 0
             out["unseen"][seed, start[stuck]] = True
@@ -406,7 +413,8 @@ def zero_shot(train: Data, test: Data, x_tr: np.ndarray, b_tr: np.ndarray, x_te:
             nxt = test.row_next[r]
             won = start[nxt == -1]
             out["success"][seed, won] = True
-            out["optimal"][seed, won] = fewest[won] == t
+            out["twice"][seed, won] = t <= 2 * fewest[init[won]]
+            out["optimal"][seed, won] = fewest[init[won]] == t
             start, cur = start[nxt >= 0], nxt[nxt >= 0]
     return {k: v.mean(0) for k, v in out.items()}
 

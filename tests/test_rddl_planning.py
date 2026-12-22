@@ -158,3 +158,42 @@ def test_disguised_run_is_the_same_problem(dom, op, code, inst, tmp_path):
     assert not re.search(r"block|table|hold|held|clear|stack|pick|put_?(on|down)|\bbelow|\barm\b"
                          r"|truck|\bbox|cit(y|ies)|driv|dock|\bload|unload|deliver|logistic"
                          r"|hanoi|tower|disk|\brod|smaller|\btop\b|\bmove\(|\b[bcd]\d", text, re.I)
+
+
+def test_rollouts_fewest_steps_and_random_baseline():
+    """Exact Q* reaches every goal in the fewest steps; equal values (random moves) do not, and
+    ``optimal`` <= ``twice`` <= ``success``."""
+    import numpy as np
+
+    from reprel.rddl import planning_features as pf
+
+    data = pf.load("blocksworld", "put_on", ["blocks_4"])
+    best = pf.rollouts(data, data.row_q)
+    assert all(best[k].mean() == 1 for k in ("success", "twice", "optimal"))
+    rand = pf.rollouts(data, np.zeros(len(data.row_m)))
+    assert rand["optimal"].mean() < rand["twice"].mean() < rand["success"].mean()
+
+
+def test_grl_network_fits_a_simple_target():
+    import numpy as np
+
+    from reprel.rddl.planning_grl import MLP
+
+    rng = np.random.default_rng(0)
+    x = rng.integers(0, 2, (512, 4)).astype(np.float32)
+    y = x[:, 0] - x[:, 1] * x[:, 2]
+    net = MLP(4, rng)
+    before = np.mean((net.predict(x) - y) ** 2)
+    for _ in range(3):
+        net.fit(x, y, rng)
+    assert np.mean((net.predict(x) - y) ** 2) < 0.05 < before
+
+
+def test_d2l_finds_a_safe_abstraction_of_clear():
+    pytest.importorskip("dlplan")
+    from reprel.rddl import planning_d2l as d2
+
+    train, _ = d2.load("blocksworld", "clear")
+    values = d2.Values(train, d2.generate(train, 5))
+    cols = d2.greedy(train, values, log=lambda *_: None)
+    assert d2._score(train, values, cols)[2] == 0

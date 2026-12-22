@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -36,7 +37,8 @@ from .taxi_exact import TERMINAL_REWARD
 OUT = Path("results/rddl_planning")
 # groundings used on the held-out instances: Blocksworld is symmetric in the block names
 FIRST = {"blocksworld": lambda op: op.args in (("b1",), ("b1", "b2"))}
-FAST = {"blocks6", "disks6", "c4b3"}  # sets on which the name- and count-based methods are run
+FAST = {"blocks6", "disks6", "disks7", "c4b3", "c6b4"}  # sets for the name- and
+# count-based methods
 
 
 def columns(dom, op_name: str, insts: list[str]):  # noqa: ANN001, ANN201
@@ -151,7 +153,10 @@ def evaluate(train: pf.Data, test: pf.Data, x: tuple, b: tuple) -> dict:
             "abstract_states": bad[1], "unsafe": bad[2]}
 
 
-def run(dom_name: str, op_name: str) -> dict:
+def run(dom_name: str, op_name: str,
+        on_codes: Callable[[str, str, tuple, tuple], None] | None = None) -> dict:
+    """All methods of one operator. ``on_codes(method, test set, x, b)`` receives the shared
+    (train, test) codes of the abstract states and actions."""
     t0 = time.time()
     dom = DOMS[dom_name]
     insts = dom.sets["train"]
@@ -188,6 +193,8 @@ def run(dom_name: str, op_name: str) -> dict:
             x = pf.codes([first(v, train) for v in cd(rows, phi)],
                          [first(v, data) for v in cd(te, phi)], train.n, data.n)
             b = pf.codes(cd(rows, psi), cd(te, psi), len(rows), len(te))
+            if on_codes:
+                on_codes(name, t, x, b)
             res["test"][t] = evaluate(train, data, x, b)
             bad = pf.failing(pf.ids([x[0]], train.n),
                              pf.pairs(train, pf.ids([b[0]], len(train.row_m))))

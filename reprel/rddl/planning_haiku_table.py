@@ -53,10 +53,15 @@ def name(h: dict) -> str:
     return f"r{h['round']}c{h['index']}"
 
 
+def allowed_first(run: Path, op: str, banned: set) -> tuple[list[dict], list[dict]]:
+    """The run's candidates, and the allowed ones, best first (the first is selected)."""
+    hist = [h for h in history(run, op) if "error" not in h["result"]]
+    return hist, [h for h in hist if op != "move_disk" or (run.name, name(h)) not in banned]
+
+
 def pick(run: Path, op: str, banned: set) -> dict:
     rep = {r["candidate"]: r for r in json.loads((run / f"report_{op}.json").read_text())}
-    hist = [h for h in history(run, op) if "error" not in h["result"]]
-    allowed = [h for h in hist if op != "move_disk" or (run.name, name(h)) not in banned]
+    hist, allowed = allowed_first(run, op, banned)
     h = allowed[0]
     key = (run.name, name(h))
     flags = [] if op != "move_disk" else [
