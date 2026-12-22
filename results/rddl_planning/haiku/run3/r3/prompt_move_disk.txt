@@ -1,0 +1,29 @@
+You design a compact abstraction for one subtask, move_disk(D, R): get disk D onto rod R (the other disks may end up anywhere).
+Tower of Hanoi: disks of different sizes on three rods. The action move(d, r) moves the top disk d of a rod to another rod r, never onto a smaller disk.
+The subtask ends when on-rod(D,R); it fails if its precondition (on-rod(D,R0), not on-rod(D,R)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: 3, 4 and 5 disks (every arrangement). Test: 6, 7 and 8 disks. So features must NOT name objects, except through P, and must have a fixed number of values whatever the number of objects.
+
+State and action given to your code (P is a dict from the subtask's parameters ['D', 'R'] to objects):
+s = {"rod": {disk: rod}, "size": {disk: int}, "rods": [rods]}   # size 1 = smallest
+a = {"name": "move", "args": [d, r]}
+
+Write state features f(s, P) and action features g(s, P, a). The abstract state is the tuple of state features; the abstract action is (a['name'],) + the tuple of action features. Rules: features describe the state or the action; no search or planning (do not simulate moves, and do not compute which action is best); only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports; small hashable return values.
+Goal: in every abstract state some abstract action must be optimal for all states in it (checked against exact Q*), with as few abstract states as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"phi": [{"name": ..., "code": "def f(s, P):\n    ..."}], "psi": [{"name": ..., "code": "def g(s, P, a):\n    ..."}]}.
+
+Earlier candidates, best first (unsafe = abstract states with no action optimal for all members):
+- r2c1: state ['chain_full'], action ['src_role', 'dest_role', 'moved_kind']: 31 states, unsafe 0, mean dev 0.238
+- r2c0: state ['chain3'], action ['src_role', 'dest_role', 'moved_kind']: 23 states, unsafe 8, mean dev 0.241
+- r2c2: state ['chain2'], action ['src_role', 'dest_role', 'moved_kind']: 11 states, unsafe 4, mean dev 0.279
+- r2c3: state ['chain1'], action ['src_role', 'dest_role', 'moved_kind']: 5 states, unsafe 2, mean dev 0.37
+- r1c3: state ['small_on_src', 'small_on_tgt', 'small_on_aux'], action ['dest_role', 'moved_role', 'src_role']: 32 states, unsafe 24, mean dev 0.23
+- r1c2: state ['small_on_src', 'small_on_tgt', 'is_smallest'], action ['dest_role', 'moved_role']: 14 states, unsafe 12, mean dev 0.365
+- r1c1: state ['small_on_src', 'small_on_tgt', 'small_on_aux'], action ['dest_role', 'moved_role']: 23 states, unsafe 18, mean dev 0.285
+- r1c0: state ['src_clear', 'tgt_clear'], action ['dest_role', 'moved_role']: 4 states, unsafe 3, mean dev 0.484
+
+Failures of the best unsafe candidate (states merged by its state features; no abstract action has only optimal ground actions in all):
+{"phi": {"chain3": [["src", false], ["src", false], ["src", false]]}, "states": [{"P": {"D": "d5", "R": "r1"}, "s": {"rod": {"d1": "r2", "d2": "r2", "d3": "r2", "d4": "r2", "d5": "r2"}, "size": {"d1": 1, "d2": 2, "d3": 3, "d4": 4, "d5": 5}, "rods": ["r1", "r2", "r3"]}, "optimal": ["move(d1,r1)"], "not optimal": ["move(d1,r3)"]}, {"P": {"D": "d5", "R": "r1"}, "s": {"rod": {"d1": "r3", "d2": "r2", "d3": "r2", "d4": "r2", "d5": "r2"}, "size": {"d1": 1, "d2": 2, "d3": 3, "d4": 4, "d5": 5}, "rods": ["r1", "r2", "r3"]}, "optimal": ["move(d1,r1)"], "not optimal": ["move(d1,r2)", "move(d2,r1)"]}]}
+{"phi": {"chain3": [["src", false], ["src", false], ["tgt", false]]}, "states": [{"P": {"D": "d5", "R": "r1"}, "s": {"rod": {"d1": "r1", "d2": "r1", "d3": "r2", "d4": "r2", "d5": "r2"}, "size": {"d1": 1, "d2": 2, "d3": 3, "d4": 4, "d5": 5}, "rods": ["r1", "r2", "r3"]}, "optimal": ["move(d1,r2)"], "not optimal": ["move(d1,r3)", "move(d3,r3)"]}, {"P": {"D": "d5", "R": "r1"}, "s": {"rod": {"d1": "r3", "d2": "r1", "d3": "r2", "d4": "r2", "d5": "r2"}, "size": {"d1": 1, "d2": 2, "d3": 3, "d4": 4, "d5": 5}, "rods": ["r1", "r2", "r3"]}, "optimal": ["move(d1,r2)"], "not optimal": ["move(d1,r1)", "move(d2,r2)"]}]}
+{"phi": {"chain3": [["src", false], ["aux", false], ["aux", false]]}, "states": [{"P": {"D": "d5", "R": "r1"}, "s": {"rod": {"d1": "r2", "d2": "r3", "d3": "r3", "d4": "r2", "d5": "r2"}, "size": {"d1": 1, "d2": 2, "d3": 3, "d4": 4, "d5": 5}, "rods": ["r1", "r2", "r3"]}, "optimal": ["move(d1,r1)"], "not optimal": ["move(d1,r3)", "move(d2,r1)"]}, {"P": {"D": "d5", "R": "r1"}, "s": {"rod": {"d1": "r3", "d2": "r3", "d3": "r3", "d4": "r2", "d5": "r2"}, "size": {"d1": 1, "d2": 2, "d3": 3, "d4": 4, "d5": 5}, "rods": ["r1", "r2", "r3"]}, "optimal": ["move(d1,r1)"], "not optimal": ["move(d1,r2)", "move(d4,r1)"]}]}
