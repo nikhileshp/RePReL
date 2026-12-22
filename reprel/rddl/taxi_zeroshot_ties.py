@@ -26,6 +26,7 @@ from .taxi_generalize import candidates, test_rows
 from .zeroshot_ties import expected, tie_success
 
 SETS = ("walls_new_2p", "five_2p", "four_open_3p")
+SIX = ("six_open_2p", "six_walls_2p")  # candidates and tables only (no D2L features there)
 EQ = 1e-9
 
 
@@ -55,7 +56,7 @@ def tables(op: str):  # noqa: ANN201
     extra = json.loads((OUT / "fewshot_extra.json").read_text()).get(op, {})
     cands = {**candidates(op), **extra}
     q = {n: tf.train_values(c, rows, data) for n, c in cands.items()}
-    for s in SETS:
+    for s in SETS + SIX:
         trows, tdata = test_rows(op, s)
         for n, c in cands.items():
             yield s, n, evaluate(tf.TestMDP(c, trows, tdata), q[n])

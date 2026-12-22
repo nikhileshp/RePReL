@@ -10,14 +10,15 @@ import json
 
 from . import taxi_fewshot as tf
 from . import taxi_propose as tp
-from .failure_core import Domain, Side, analyse, markdown
+from .failure_core import Domain, Side, analyse, best_available, markdown
 from .taxi_exact import OUT
 from .taxi_generalize import candidates, test_rows
-from .taxi_zeroshot_ties import SETS
+from .taxi_zeroshot_ties import SETS, SIX
 
 DIRS = ((-1, 0), (1, 0), (0, -1), (0, 1))
 NOTES = ["Shares of all start states. Categories and causes are defined in reprel/rddl/"
-         "failure_core.py. Rollouts end after 50 steps. Policies: highest mean training Q*."]
+         "failure_core.py. Rollouts end after 50 steps. Policy: the abstract "
+         "action with the highest mean training Q* among those that exist in the state."]
 
 
 def _view(model, key: str, i: int, cache: dict) -> dict:  # noqa: ANN001
@@ -110,13 +111,9 @@ def main() -> int:
         for n, c in cands.items():
             label = ("Ours, pruned" if "pruned" in n else "Ours" if n.startswith("Haiku") else n)
             train, q = side(c, rows, data), tf.train_values(c, rows, data)
-            table: dict = {}
-            for x, b in sorted(q, key=lambda k: k[1]):  # the first of equal values, as taxi_zeroshot_ties
-                if x not in table or q[(x, b)] > q[(x, table[x])]:
-                    table[x] = b
             dom = Domain(parts(op, n), difference, distance, render, tf.MAX_STEPS)
-            for s in SETS:
-                r = analyse(train, side(c, *test_rows(op, s)), table, dom)
+            for s in SETS + SIX:
+                r = analyse(train, side(c, *test_rows(op, s)), best_available(q), dom)
                 res.setdefault(op, {}).setdefault(s, {})[label] = r
                 print(op, s, label, {k: v for k, v in r.items() if k != "examples"}, flush=True)
     (OUT / "failure_analysis.json").write_text(json.dumps(res, indent=1))

@@ -37,6 +37,8 @@ TEST_SETS = {
     "walls_new_2p": (lambda: tx.four_wall_layouts(6)[3:], 2),
     "five_2p": (lambda: ["five"], 2),
     "four_open_3p": (lambda: ["four_open"], 3),
+    "six_open_2p": (lambda: tx.register_test_layouts()[:1], 2),
+    "six_walls_2p": (lambda: tx.register_test_layouts()[1:], 2),
 }
 TOL = 1e-6
 

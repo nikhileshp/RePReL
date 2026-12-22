@@ -135,6 +135,37 @@ def four_wall_layouts(k: int = 6, walls: int = 2, seed: int = 0) -> list[str]:
     return names
 
 
+SIX_OPEN = """\
+wwwwwwww
+wR    Gw
+w      w
+w      w
+w      w
+w      w
+wY    Bw
+wwwwwwww
+"""
+SIX_WALLS = """\
+wwwwwwww
+wR    Gw
+w  w   w
+w  w w w
+w    w w
+w w    w
+wY w  Bw
+wwwwwwww
+"""
+
+
+def register_test_layouts() -> list[str]:
+    """Held-out maps for generalization: 6 x 6 open and 6 x 6 with walls."""
+    from reprel.domains.taxi_layouts import LAYOUTS, parse_layout
+
+    LAYOUTS["six_open"] = parse_layout(SIX_OPEN)
+    LAYOUTS["six_walls"] = parse_layout(SIX_WALLS)
+    return ["six_open", "six_walls"]
+
+
 def merge(models: list[ExactModel], name: str) -> ExactModel:
     """One model over several layouts (state indices offset; no transitions between them)."""
     out = ExactModel(name, models[0].passengers, [], {})
