@@ -27,7 +27,7 @@ from reprel.core.state import State
 from reprel.planning.htn_gtpyhop import GTPyhopPlanner
 from reprel.planning.operators import OperatorSpec
 
-from .bridge import RDDL_DIR, Adapter, AtomMap, RDDLEnv, write_instance
+from .bridge import Adapter, AtomMap, RDDLEnv, write_instance
 
 STEP_REWARD = -0.1
 TRUCK = "truck"
@@ -53,11 +53,10 @@ class Dom:
     static_predicates: frozenset[str]
     operators: tuple[OperatorSpec, ...]
     successors: Callable[[State], list[tuple[str, State]]]
-    starts: Callable[[str], list[State]]  # instance name -> states every other one is reachable from
+    starts: Callable[[str], list[State]]  # instance -> states that reach all others
     write: Callable[..., Path]  # (state, path, name, goal, ends)
     sets: dict[str, list[str]]  # set name -> instance names
     planner: Callable[[], GTPyhopPlanner]
-    domain_text: str  # what the proposer is told about the domain
 
     def env(self, state: State, path: str | Path, goal: Iterable[Atom] = (),
             ends: bool = False) -> RDDLEnv:
@@ -146,7 +145,6 @@ BLOCKSWORLD = Dom(
     lambda: GTPyhopPlanner((CLEAR, PUT_ON), {"achieve": [_bw_achieve]},
                            root_task=lambda goal: [("achieve", goal)], signature=BW_PREDS,
                            name="blocksworld_rddl"),
-    "",
 )
 
 
@@ -212,7 +210,6 @@ HANOI = Dom(
     lambda: GTPyhopPlanner((MOVE_DISK,), {"achieve": [_hanoi_achieve]},
                            root_task=lambda goal: [("achieve", goal)], signature=HANOI_PREDS,
                            name="hanoi_rddl"),
-    "",
 )
 
 
@@ -270,7 +267,8 @@ def log_write(s: State, path: str | Path, name: str = "inst", goal: Iterable[Ato
         path, "logistics", name,
         {"box": sorted(s.objects_of_type("box")), "city": sorted(s.objects_of_type("city"))},
         [f"STEP-REWARD = {STEP_REWARD}", *(["EPISODE-ENDS = true"] if ends else []),
-         *(f"DESTINATION({a.args[0]}, {a.args[1]})" for a in sorted(s.atoms_with("dest"), key=str))],
+         *(f"DESTINATION({a.args[0]}, {a.args[1]})"
+           for a in sorted(s.atoms_with("dest"), key=str))],
         init, horizon=200)
 
 
@@ -307,7 +305,6 @@ LOGISTICS = Dom(
     lambda: GTPyhopPlanner((LOAD, DELIVER), {"achieve": [_log_achieve]},
                            root_task=lambda goal: [("achieve", goal)], signature=LOG_PREDS,
                            name="logistics_rddl"),
-    "",
 )
 
 DOMS = {d.name: d for d in (BLOCKSWORLD, HANOI, LOGISTICS)}

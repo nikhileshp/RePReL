@@ -86,3 +86,23 @@ def test_plan_with_optimal_policies_reaches_goal(tmp_path, name, inst):
                 a = max(q[s], key=q[s].get)
                 s, _r, done, _ = env.step(a)
         assert done and all(s.holds(a) for a in atoms)
+
+
+def test_rule_list_solves_clear_on_more_blocks():
+    import numpy as np
+
+    from reprel.rddl import planning_features as pf
+
+    train = pf.load("blocksworld", "clear", ["blocks_4"])
+    phi, psi = pf.feature_list(train)
+    f, g, (uncovered, _, unsafe) = pf.search(train, phi, psi, log=lambda s: None)
+    assert uncovered == unsafe == 0
+    test = pf.load("blocksworld", "clear", ["blocks_5"], lambda op: op.args == ("b1",))
+    sets = pf.Concepts(test).all()
+    x = pf.codes([phi[n] for n in f], [pf.state_feature(test, n, sets) for n in f],
+                 train.n, test.n)
+    b = pf.codes([train.row_name, *(psi[n] for n in g)],
+                 [test.row_name, *(pf.action_feature(test, n, sets) for n in g)],
+                 len(train.row_m), len(test.row_m))
+    r = pf.zero_shot(train, test, x[0], b[0], x[1], b[1])
+    assert np.all(r["success"] == 1) and np.all(r["optimal"] == 1)

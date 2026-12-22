@@ -57,7 +57,8 @@ def columns(dom, op_name: str, insts: list[str]):  # noqa: ANN001, ANN201
                 next((r for r, o in b.items() if o == a.args[i]), "other")
 
         def obj(s, b, a, i=i):  # noqa: ANN001, ANN202
-            return None if len(a.args) <= i else a.args[i]
+            return None if len(a.args) <= i else \
+                next((r for r, o in b.items() if o == a.args[i]), a.args[i])
 
         cols += [ab.Col(f"role({i})", "action", role), ab.Col(f"object({i})", "action", obj)]
         for n in objs:
@@ -106,6 +107,34 @@ def ab_rows(dom, op_name: str, insts: list[str], cols, keep=lambda op: True):  #
     return ab.build_rows(op_name, groups, model, outcome, reward, clean), qs
 
 
+def refine(rows, cols, phi, psi, log):  # noqa: ANN001, ANN201
+    """``ab.refine``, then state columns until the states of an abstract state offer the same
+    abstract actions, repeated until neither changes. ``ab.refine`` compares rows with the same
+    abstract action, so it cannot separate states that share none (e.g. truck docked or not)."""
+    state_cols = [c.name for c in cols if c.kind == "state"]
+
+    def mixed(ph: list[str], ps: list[str]) -> int:
+        seen: dict = {}
+        for x, a in zip(ab.keys(rows, ph), ab.available(rows, ps), strict=True):
+            seen.setdefault(x, {}).setdefault(a, 0)
+            seen[x][a] += 1
+        return sum(sum(v.values()) - max(v.values()) for v in seen.values())
+
+    for _ in range(4):
+        phi, psi, steps = ab.refine(rows, cols, phi, psi, log=log, max_steps=12)
+        changed = False
+        while (now := mixed(phi, psi)) > 0:
+            best = min((mixed([*phi, n], psi), len(set(rows.values[n])), n)
+                       for n in state_cols if n not in phi)
+            if best[0] >= now:
+                break
+            phi, changed = [*phi, best[2]], True
+            log(f"  add {best[2]} (available actions differ); rows left {best[0]}")
+        if not changed or ab.n_conflicting(rows, phi, psi) == 0:
+            break
+    return phi, psi, steps
+
+
 def _strip(c: ab.Col):  # noqa: ANN202
     """The column without the bookkeeping key ``_inst`` of the binding."""
     def drop(b):  # noqa: ANN001, ANN202
@@ -118,9 +147,7 @@ def _strip(c: ab.Col):  # noqa: ANN202
 def evaluate(train: pf.Data, test: pf.Data, x: tuple, b: tuple) -> dict:
     r = pf.zero_shot(train, test, x[0], b[0], x[1], b[1])
     bad = pf.failing(pf.ids([x[1]], test.n), pf.pairs(test, pf.ids([b[1]], len(test.row_m))))
-    return {"states": test.n, "success": float(r["success"].mean()),
-            "unseen": float(r["unseen"].mean()),
-            "wrong": float((1 - r["success"] - r["unseen"]).mean()),
+    return {"states": test.n, **{k: round(float(v.mean()), 4) for k, v in r.items()},
             "abstract_states": bad[1], "unsafe": bad[2]}
 
 
@@ -135,7 +162,9 @@ def run(dom_name: str, op_name: str) -> dict:
                  "train_states": train.n, "methods": {}}
 
     cols, phi0, psi0 = columns(dom, op_name, insts)
-    rows, qs = ab_rows(dom, op_name, insts, cols)
+    # Blocksworld: every grounding is the same up to block names, so one per instance is enough
+    full, train = train, pf.load(dom_name, op_name, insts, keep) if dom_name in FIRST else train
+    rows, qs = ab_rows(dom, op_name, insts, cols, keep)
     m_id = {}
     for k in range(len(rows)):
         m_id.setdefault((rows.bindings[k]["_inst"], *rows.bindings[k].values(), rows.states[k]),
@@ -169,19 +198,20 @@ def run(dom_name: str, op_name: str) -> dict:
 
     add("initial", phi0, psi0, {"conflicts": ab.n_conflicting(rows, phi0, psi0)})
     quiet = lambda s: print("   ", s.strip(), flush=True)  # noqa: E731
-    phi1, psi1, _ = ab.refine(rows, cols, phi0, psi0, log=quiet)
+    phi1, psi1, _ = refine(rows, cols, phi0, psi0, log=quiet)
     key = {}
-    for k, b in enumerate(rows.bindings):
+    for b in rows.bindings:
         key.setdefault(tuple(b.values()), f"{b['_inst']}:{op_name}("
                        + ",".join(v for r, v in b.items() if r != "_inst") + ")")
     op_key = lambda b: key[tuple(b.values())]  # noqa: E731
     pruned = ab.never_optimal(rows, qs, psi1, op_key)
     bs = ab.keys(rows, psi1)
     sub = ab.restrict(rows, [k for k in range(len(rows)) if bs[k] not in pruned])
-    phi2, psi2, _ = ab.refine(sub, cols, phi0, psi1, log=quiet)
+    phi2, psi2, _ = refine(sub, cols, phi0, psi1, log=quiet)
     add("refined", phi2, psi2, {"conflicts": ab.n_conflicting(sub, phi2, psi2),
                                 "pruned": [str(b) for b in pruned]})
 
+    train = full
     f_all, g_all = pf.feature_list(train)
     f, g, cur = pf.search(train, f_all, g_all, log=quiet)
     res = {"phi": f, "psi": ["name", *g], "features_offered": [len(f_all), len(g_all)],
@@ -207,14 +237,16 @@ def run(dom_name: str, op_name: str) -> dict:
 
 
 def table() -> str:
-    lines = ["| Operator | Abstraction | Abstract states | Unsafe | Held-out: success (unseen / wrong) |",
+    lines = ["| Operator | Abstraction | Abstract states | Unsafe "
+             "| Held-out: success / optimal length (unseen) |",
              "|---|---|---|---|---|"]
     for f in sorted(OUT.glob("*.json")):
         d = json.loads(f.read_text())
         for m, r in d["methods"].items():
-            t = "; ".join(f"{n} {v['success']:.2f} ({v['unseen']:.2f} / {v['wrong']:.2f})"
+            t = "; ".join(f"{n} {v['success']:.2f} / {v['optimal']:.2f} ({v['unseen']:.2f})"
                           for n, v in r["test"].items())
-            lines.append(f"| {d['operator']} | {m} | {r['abstract_states']} | {r['unsafe']} | {t} |")
+            lines.append(f"| {d['operator']} | {m} | {r['abstract_states']} | {r['unsafe']} "
+                         f"| {t} |")
     return "\n".join(lines) + "\n"
 
 

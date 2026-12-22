@@ -266,7 +266,7 @@ def ids(cols: Sequence[np.ndarray], n: int) -> np.ndarray:
 
 
 def pairs(data: Data, b: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Per (member, available abstract action): member, action id, all its ground actions optimal."""
+    """Per (member, available abstract action): member, id, all its ground actions optimal."""
     nb = int(b.max()) + 1
     u, inv = np.unique(data.row_m * nb + b, return_inverse=True)
     bad = np.bincount(inv, weights=~data.row_opt)
@@ -356,12 +356,29 @@ def search(data: Data, phi: dict[str, np.ndarray], psi: dict[str, np.ndarray],
 
 
 # ------------------------------------------------------------------ zero-shot on larger instances
+MAX_STEPS = {"blocksworld": 100, "logistics": 100, "hanoi": 400}  # longest optimal: 14, 5, 128
+
+
+def optimal_steps(d: Data) -> np.ndarray:
+    """Fewest steps to beta from every member (the domains are deterministic)."""
+    n = np.full(d.n, np.inf)
+    while True:
+        nxt = np.where(d.row_next >= 0, n[np.maximum(d.row_next, 0)], np.inf)
+        nxt[d.row_next == -1] = 0
+        new = np.full(d.n, np.inf)
+        np.minimum.at(new, d.row_m, nxt + 1)
+        if (new == n).all():
+            return n
+        n = new
+
+
 def zero_shot(train: Data, test: Data, x_tr: np.ndarray, b_tr: np.ndarray, x_te: np.ndarray,
-              b_te: np.ndarray, seeds: int = 5, steps: int | None = None) -> dict[str, np.ndarray]:
-    """Share of test states whose rollout reaches beta. The rule of the Taxi and Box World
-    evaluations: take the available abstract action with the best mean training Q*, break ties
-    between ground actions at random, fail in an abstract state never seen in training.
-    Codes must be shared between train and test (see ``codes``)."""
+              b_te: np.ndarray, seeds: int = 5) -> dict[str, np.ndarray]:
+    """Rollouts from every test state: ``success`` reaches beta within MAX_STEPS, ``optimal`` does
+    so in the fewest possible steps, ``unseen`` stops in an abstract state (or with abstract
+    actions) not seen in training. The rule of the Taxi and Box World evaluations: take the
+    available abstract action with the best mean training Q*, break ties between ground actions at
+    random. Codes must be shared between train and test (see ``codes``)."""
     nb = int(max(b_tr.max(), b_te.max())) + 1
     k, inv = np.unique(x_tr[train.row_m] * nb + b_tr, return_inverse=True)
     mean = np.bincount(inv, weights=train.row_q) / np.bincount(inv)
@@ -373,24 +390,25 @@ def zero_shot(train: Data, test: Data, x_tr: np.ndarray, b_tr: np.ndarray, x_te:
     use = np.flatnonzero((val == top[test.row_m]) & np.isfinite(val))
     first = np.searchsorted(test.row_m[use], np.arange(test.n))  # rows are sorted by member
     count = np.bincount(test.row_m[use], minlength=test.n)
-    seen = np.isin(x_te, np.unique(x_tr))
-    ok, unseen = np.zeros((seeds, test.n), bool), np.zeros((seeds, test.n), bool)
-    steps = steps or 50 * 2 ** 4
+    fewest = optimal_steps(test)
+    out = {k: np.zeros((seeds, test.n), bool) for k in ("success", "optimal", "unseen")}
     for seed in range(seeds):
         rng = np.random.default_rng(seed)
         start = np.arange(test.n)
         cur = start.copy()
-        for _ in range(steps):
+        for t in range(1, MAX_STEPS[test.dom.name] + 1):
             stuck = count[cur] == 0
-            unseen[seed, start[stuck & ~seen[cur]]] = True
+            out["unseen"][seed, start[stuck]] = True
             start, cur = start[~stuck], cur[~stuck]
             if not len(cur):
                 break
             r = use[first[cur] + (rng.random(len(cur)) * count[cur]).astype(int)]
             nxt = test.row_next[r]
-            ok[seed, start[nxt == -1]] = True
+            won = start[nxt == -1]
+            out["success"][seed, won] = True
+            out["optimal"][seed, won] = fewest[won] == t
             start, cur = start[nxt >= 0], nxt[nxt >= 0]
-    return {"success": ok.mean(0), "unseen": unseen.mean(0)}
+    return {k: v.mean(0) for k, v in out.items()}
 
 
 def codes(train_cols: Sequence[np.ndarray], test_cols: Sequence[np.ndarray], n: int, m: int

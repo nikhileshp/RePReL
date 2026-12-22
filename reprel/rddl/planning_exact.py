@@ -11,7 +11,7 @@ tR = 11, gamma = 0.99, over the states where pre_o holds and beta_o does not.
 from __future__ import annotations
 
 import itertools
-from functools import lru_cache
+from functools import cache
 
 import numpy as np
 
@@ -22,7 +22,7 @@ from .planning_domains import DOMS, STEP_REWARD, Dom
 from .taxi_exact import GAMMA, TERMINAL_REWARD
 
 
-@lru_cache(maxsize=None)
+@cache
 def _graph(name: str, inst: str) -> tuple[list[State], list[list[tuple[str, int]]]]:
     dom = DOMS[name]
     states = list(dom.starts(inst))
@@ -56,7 +56,7 @@ def groundings(dom: Dom, op_name: str, inst: str) -> list[OperatorInstance]:
     return [spec.instantiate(x) for x in itertools.product(*names) if len(set(x)) == len(x)]
 
 
-@lru_cache(maxsize=None)
+@cache
 def solve(name: str, inst: str, op: OperatorInstance) -> tuple[np.ndarray, np.ndarray, list]:
     """(live state indices, beta per state, Q rows): Q rows[k] is [(action, next state, Q*)] of
     live state k."""
