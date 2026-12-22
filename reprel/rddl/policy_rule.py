@@ -51,10 +51,20 @@ def q_star(rows: locality.Rows) -> np.ndarray:
     return q
 
 
+def fewest(rows: locality.Rows) -> np.ndarray:
+    """Fewest steps to complete pickup(P), the pickup included."""
+    d = np.where(rows.opt[:, ACT], 1, 0)
+    while (d == 0).any():
+        i = np.nonzero(d == 0)[0]
+        n = d[rows.nxt[i, rows.opt[i].argmax(1)]]
+        d[i[n > 0]] = n[n > 0] + 1
+    return d
+
+
 def score(q: np.ndarray, te: locality.Rows, xtr: np.ndarray, xte: np.ndarray,
           part: np.ndarray | None = None) -> dict:
     """Share of the states of ``te`` (or of ``part``) that succeed, fail in an unseen x, fail by a
-    wrong action."""
+    wrong action. ``twice``: succeed within twice the fewest steps."""
     a, b, n = encode(xtr, xte)
     tot, cnt = np.zeros((n, 5)), np.zeros((n, 5))
     np.add.at(tot, a, np.nan_to_num(q))
@@ -65,23 +75,26 @@ def score(q: np.ndarray, te: locality.Rows, xtr: np.ndarray, xte: np.ndarray,
     val = np.round(val, 9)
     best = (val == val.max(1, keepdims=True)) & np.isfinite(val)
     part = np.ones(len(te), bool) if part is None else part
-    out = []
+    out, short = [], 2 * fewest(te)
     for seed in range(SEEDS):
         rng = np.random.default_rng(seed)
-        ok, unseen = np.zeros(len(te), bool), np.zeros(len(te), bool)
+        ok, unseen, quick = (np.zeros(len(te), bool) for _ in range(3))
         start = np.nonzero(part)[0]  # runs still going, and where each one is now
         cur = start
-        for _ in range(200):
+        for t in range(1, 201):
             if not len(cur):
                 break
             unseen[start[b[cur] < 0]] = True
             use = best[cur]
             act = np.where(use.any(1), (use * rng.random((len(cur), 5))).argmax(1), -1)
-            ok[start[(act == ACT) & te.opt[cur, ACT]]] = True
+            fin = start[(act == ACT) & te.opt[cur, ACT]]
+            ok[fin] = True
+            quick[fin[t <= short[fin]]] = True
             go = (act >= 0) & (act < 4)
             start, cur = start[go], te.nxt[cur[go], act[go]]
-        out.append([ok[part].mean(), unseen[part].mean(), (~ok & ~unseen)[part].mean()])
-    return dict(zip(("success", "unseen", "wrong"), np.mean(out, 0).tolist(), strict=True))
+        out.append([ok[part].mean(), unseen[part].mean(), (~ok & ~unseen)[part].mean(),
+                    quick[part].mean()])
+    return dict(zip(("success", "unseen", "wrong", "twice"), np.mean(out, 0).tolist(), strict=True))
 
 
 def judge(data: dict, q: np.ndarray, xs: dict) -> dict:
@@ -162,8 +175,11 @@ def main() -> int:
                 if best is None or key < best[0]:
                     best = key, s
             picks.append(best[1])
-        out["loop"][cond] = {"picks": picks, "mean": {
-            t: float(np.mean([p["zero_shot"][t]["success"] for p in picks])) for t in TESTS}}
+        out["loop"][cond] = {"picks": picks, **{name: {
+            t: float(np.mean([p["zero_shot"][t][m] for p in picks])) for t in TESTS}
+            for name, m in (("mean", "success"), ("mean_twice", "twice"))}}
+        print("within twice the fewest steps",
+              {t: round(v, 2) for t, v in out["loop"][cond]["mean_twice"].items()})
         print(cond, {t: round(v, 2) for t, v in out["loop"][cond]["mean"].items()},
               [p["abstract_states"] for p in picks])
     def prims(*names: str):  # noqa: ANN202
