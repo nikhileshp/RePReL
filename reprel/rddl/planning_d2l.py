@@ -278,10 +278,6 @@ def greedy(data: pf.Data, v: Values, max_steps: int = 40, log=print) -> list[int
         x = np.unique(x * 2 + v.nz[:, best[1]], return_inverse=True)[1]
         b = np.unique(b * 3 + v.chg[:, best[1]], return_inverse=True)[1]
         log(f"    + feature {best[1]}: uncovered {cur[0]}, states {cur[1]}, unsafe {cur[2]}")
-    for c in list(reversed(chosen)):
-        rest = [y for y in chosen if y != c]
-        if _score(data, v, rest)[0] <= cur[0]:
-            chosen = rest
     return chosen
 
 
