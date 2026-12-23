@@ -11,7 +11,7 @@ log "runs done: $(ls results/forge/runs/tr3_*/summary.md 2>/dev/null | wc -l) su
 git add results/forge/runs/tr3_* logs/tab15_* logs/tab16_* \
  && git commit -q -m "Box World transfer to 3 boxes: FORGE variants and Expert-written, 5 seeds
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && log "committed $(git rev-parse --short HEAD)" || { log "commit failed"; exit 1; }
+" && log "committed $(git rev-parse --short HEAD)" || { log "commit failed"; exit 1; }
 git stash -q -- logs/chain6.log logs/tab15_16_chain.log 2>/dev/null
 git pull -q --no-rebase --no-edit origin FORGE && git push -q origin HEAD:FORGE && R="pushed $(git rev-parse --short HEAD)" || R="push failed"
 git stash pop -q 2>/dev/null; log "$R"

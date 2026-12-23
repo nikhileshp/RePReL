@@ -29,7 +29,7 @@ def curves(pattern: str, key: str) -> list[list[dict]]:
 
 def main(out: str = "/mnt/project-files/paper/figures") -> None:
     o = Path(out)
-    d4, d5 = "results/largo/dqn4", "results/largo/dqn5"
+    d4, d5 = "results/archive/largo/dqn4", "results/archive/largo/dqn5"
     fig, axes = plt.subplots(1, 2, figsize=(8, 3.2), dpi=200, sharey=True)
     panel(axes[0], [(lab, curves(f"{d5}/taxi_{n}_*/curves.json", "points"), c, "-")
                     for n, lab, c in NAMES], 500_000, "Taxi (3 passengers)")

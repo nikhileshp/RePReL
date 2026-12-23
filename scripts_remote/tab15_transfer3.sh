@@ -5,9 +5,9 @@
 #   dev = 1615 (card_free) + 635.
 # Usage (repo root): JOBS=4 bash scripts_remote/tab15_transfer3.sh
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-O=results/forge/runs; E=${TMPDIR:-/tmp}/empty_kept.json; echo '{}' > $E
-T=results/forge/proposer/batch/tradeoff
-declare -A F=([strict]=$T/pk1124_ul1084.json [bfB]=results/forge/proposer/boxworld_bfB/final_spec.json [dev]=$T/pk1615.json)
+O=results/archive/forge_dec14/runs; E=${TMPDIR:-/tmp}/empty_kept.json; echo '{}' > $E
+T=results/archive/forge_dec14/proposer/batch/tradeoff
+declare -A F=([strict]=$T/pk1124_ul1084.json [bfB]=results/archive/forge_dec14/proposer/boxworld_bfB/final_spec.json [dev]=$T/pk1615.json)
 for s in ${SEEDS:-0 1}; do for v in strict bfB dev; do
   echo "tr3_warm_${v}_s$s --domain boxworld --boxes 2 --steps 3000000 --target 3 --target-steps 3000000 --seeds $s --kept $E --features ${F[$v]} --conditions largo_fixed"
   echo "tr3_scratch_${v}_s$s --domain boxworld --boxes 3 --steps 3000000 --seeds $s --kept $E --features ${F[$v]} --conditions largo_fixed"

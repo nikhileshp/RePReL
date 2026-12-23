@@ -11,7 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-R = Path("results/forge/runs")
+R = Path("results/archive/forge_dec14/runs")
 LINES = [("New Test: pick_key 1124 + unlock 1084", "tab3m_forgestrict", "#1b7f3b", "-"),
          ("Earlier Test: pick_key 1867 + unlock 635", "tab3m_forgebfB", "#d95f02", "--"),
          ("card_free: pick_key 1615 + unlock 635", "tab3m_forgedev", "#7570b3", ":"),
@@ -36,6 +36,6 @@ ax.set_ylabel(f"success rate (running mean of {W} evals)")
 ax.set_title("Box World, tabular, 2 boxes: FORGE variants\nmean ± SD over 5 seeds", fontsize=10)
 ax.grid(alpha=0.3)
 ax.legend(fontsize=8, loc="lower right")
-out = Path("results/forge/paper/figures/bw_forge_variants.png")
+out = Path("results/archive/forge_dec14/paper/figures/bw_forge_variants.png")
 fig.savefig(out, dpi=200)
 print(out)

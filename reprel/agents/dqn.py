@@ -15,7 +15,7 @@ from __future__ import annotations
 import os
 import re
 import zlib
-from collections.abc import Hashable, Iterable
+from collections.abc import Hashable, Iterable, Mapping, Sequence
 from typing import Any
 
 import numpy as np
@@ -199,6 +199,83 @@ def _encode_relative(key: Hashable, x: np.ndarray, index: Any, agent: str) -> No
     x[index(f"v|{key}")] = 1.0
 
 
+AGENT_COLUMN = "at(agent,Location)"
+MAX_PER_COLUMN = 4  # a name-free column (at(Sticks,Location)) gives its 4 nearest cells
+
+
+def encode_columns(
+    key: tuple, dim: int, vocab: dict[str, int] | None, names: Sequence[str],
+) -> np.ndarray:
+    """Relative encoding of a tuple key whose column names are known (``--dqn-columns``).
+
+    ``key`` is ``(operator, value_1, ..., value_n)`` and ``names`` the n column names. The
+    tuple branch of ``_encode_relative`` cannot tell which column is the agent's cell, so
+    every location there is an absolute one-hot token (``"3|('l_2_4',)"``). Here the
+    ``at(agent,Location)`` column gives the agent's cell; it is encoded as two continuous
+    inputs (``agent|cx``, ``agent|cy``), as in the atom-set branch. Every other binding
+    that holds a location ``l_x_y`` gets a slot with a presence input and two continuous
+    inputs ``(x - x_agent, y - y_agent) / COORD_SCALE``. The slot is the column, the
+    binding without its location (e.g. a direction), and the binding's rank by distance
+    from the agent; at most ``MAX_PER_COLUMN`` per column, plus a one-hot count token.
+    Values with no location are encoded as in ``_encode_relative``. If the key has no
+    agent column, nothing can be made relative and the key is encoded as before."""
+    x = np.zeros(dim, dtype=np.float32)
+
+    def index(tok: str) -> int:
+        if vocab is None:
+            return zlib.crc32(tok.encode()) % dim
+        if tok not in vocab and len(vocab) < dim:
+            vocab[tok] = len(vocab)
+        return vocab.get(tok, zlib.crc32(tok.encode()) % dim)
+
+    cols = list(names)
+    if AGENT_COLUMN not in cols or len(key) != len(cols) + 1:
+        _encode_relative(key, x, index, "agent")
+        return x
+    a_col = cols.index(AGENT_COLUMN) + 1
+    ax = ay = None
+    for binding in key[a_col]:
+        m = _LOC.match(str(binding[0] if isinstance(binding, tuple) else binding))
+        if m:
+            ax, ay = int(m.group(1)), int(m.group(2))
+    if ax is None:
+        _encode_relative(key, x, index, "agent")
+        return x
+    x[index("agent|cx")] = (ax + 1) / COORD_SCALE
+    x[index("agent|cy")] = (ay + 1) / COORD_SCALE
+    x[index(f"0|{key[0]}")] = 1.0
+    for c in range(1, len(key)):
+        if c == a_col:
+            continue
+        col = key[c]
+        located = []  # (rest, dx, dy) for each binding that holds a location
+        if isinstance(col, tuple):
+            for binding in col:
+                parts = binding if isinstance(binding, tuple) else (binding,)
+                hit = next(((j, _LOC.match(str(v))) for j, v in enumerate(parts)
+                            if _LOC.match(str(v))), None)
+                if hit is not None:
+                    j, m = hit
+                    located.append((parts[:j] + parts[j + 1:],
+                                    int(m.group(1)) - ax, int(m.group(2)) - ay))
+        if not located:
+            # same tokens as the tuple branch of _encode_relative gives column c
+            _encode_relative((col,), x, lambda t, c=c: index(f"{c}|{t[2:]}"), "agent")
+            continue
+        x[index(f"{c}|n{min(len(located), MAX_PER_COLUMN + 1)}")] = 1.0
+        ranks: dict[tuple, int] = {}
+        for rest, dx, dy in sorted(located, key=lambda r: (abs(r[1]) + abs(r[2]), r[1], r[2])):
+            k = ranks.get(rest, 0)
+            ranks[rest] = k + 1
+            if k >= MAX_PER_COLUMN:
+                continue
+            slot = f"{c}|{rest}|{k}"
+            x[index(slot + "|on")] = 1.0
+            x[index(slot + "|dx")] = dx / COORD_SCALE
+            x[index(slot + "|dy")] = dy / COORD_SCALE
+    return x
+
+
 class DQNAgent(Agent):
     def __init__(
         self,
@@ -217,10 +294,14 @@ class DQNAgent(Agent):
         vocab: bool = False,
         relative: bool = False,
         drop_predicates: frozenset[str] = frozenset(),
+        columns: Mapping[str, Sequence[str]] | None = None,
     ) -> None:
         self.n_actions, self.gamma, self.dim = n_actions, gamma, dim
         self.coords = coords
         self.relative = relative
+        # operator -> column names of its tuple key (``--dqn-columns``): tuple keys are then
+        # encoded by ``encode_columns``. None (default) keeps the encoder as it was.
+        self.columns = dict(columns) if columns is not None else None
         self.vocab: dict[str, int] | None = {} if vocab else None
         self.drop = frozenset(drop_predicates)
         self.lr, self.batch, self.warmup, self.target_every = lr, batch, warmup, target_every
@@ -244,7 +325,12 @@ class DQNAgent(Agent):
     def _x(self, key: Hashable) -> np.ndarray:
         x = self._cache.get(key)
         if x is None:
-            x = encode(key, self.dim, self.coords, self.vocab, self.drop, self.relative)
+            names = (self.columns.get(key[0]) if self.columns is not None
+                     and isinstance(key, tuple) and key else None)
+            if names is not None:
+                x = encode_columns(key, self.dim, self.vocab, names)
+            else:
+                x = encode(key, self.dim, self.coords, self.vocab, self.drop, self.relative)
             if len(self._cache) < CACHE_MAX:
                 self._cache[key] = x
         return x

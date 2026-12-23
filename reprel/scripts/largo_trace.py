@@ -2,7 +2,7 @@
 
 Usage (repo root):
     uv run python -m reprel.scripts.largo_trace --domain taxi --operator pickup --plain \
-        --out results/largo/trace/taxi_pickup_plain.md
+        --out results/archive/largo/trace/taxi_pickup_plain.md
 """
 
 from __future__ import annotations

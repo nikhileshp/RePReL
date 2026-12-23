@@ -1,0 +1,132 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "holding_any",
+     "code": "def f(s, P):\n    return s['holding'] is not None"
+    },
+    {
+     "name": "ahead_is_key",
+     "code": "def f(s, P):\n    return s['ahead'] == P['X']"
+    },
+    {
+     "name": "fwd_capped",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['at'].get(X) is None:\n        return 0\n    tx, ty = s['at'][X]\n    ax, ay = s['agent']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    fwd = (tx - ax) * fx + (ty - ay) * fy\n    return max(-3, min(3, fwd))"
+    },
+    {
+     "name": "side_capped",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['at'].get(X) is None:\n        return 0\n    tx, ty = s['at'][X]\n    ax, ay = s['agent']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    side = -(tx - ax) * fy + (ty - ay) * fx\n    return max(-3, min(3, side))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    X = P['X']\n    n = a['name']\n    if s['at'].get(X) is None:\n        return (0,)\n    tx, ty = s['at'][X]\n    ax, ay = s['agent']\n    f = s['facing']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[f]\n    dx, dy = tx - ax, ty - ay\n    fwd = dx * fx + dy * fy\n    if n == 'forward':\n        return (int(s['ahead'] == 'empty' and fwd > 0),)\n    if n == 'left' or n == 'right':\n        turn = {'left': {'east': 'north', 'north': 'west', 'west': 'south', 'south': 'east'}, 'right': {'east': 'south', 'south': 'west', 'west': 'north', 'north': 'east'}}[n]\n        nx, ny = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[turn[f]]\n        return (int(dx * nx + dy * ny > fwd),)\n    if n == 'pickup':\n        return (int(s['ahead'] == X),)\n    return (0,)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_any",
+     "code": "def f(s, P):\n    return s['holding'] is not None"
+    },
+    {
+     "name": "ahead_is_key",
+     "code": "def f(s, P):\n    return s['ahead'] == P['X']"
+    },
+    {
+     "name": "fwd_capped",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['at'].get(X) is None:\n        return 0\n    tx, ty = s['at'][X]\n    ax, ay = s['agent']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    fwd = (tx - ax) * fx + (ty - ay) * fy\n    return max(-3, min(3, fwd))"
+    },
+    {
+     "name": "side_capped",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['at'].get(X) is None:\n        return 0\n    tx, ty = s['at'][X]\n    ax, ay = s['agent']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    side = -(tx - ax) * fy + (ty - ay) * fx\n    return max(-3, min(3, side))"
+    },
+    {
+     "name": "fwd_clear",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['at'].get(X) is None:\n        return True\n    tx, ty = s['at'][X]\n    ax, ay = s['agent']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    fwd = (tx - ax) * fx + (ty - ay) * fy\n    return True if fwd <= 0 else s['window'].get((fx, fy), False)"
+    },
+    {
+     "name": "side_clear",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['at'].get(X) is None:\n        return True\n    tx, ty = s['at'][X]\n    ax, ay = s['agent']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    side = -(tx - ax) * fy + (ty - ay) * fx\n    if side == 0:\n        return True\n    sg = 1 if side > 0 else -1\n    return s['window'].get((-fy * sg, fx * sg), False)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    X = P['X']\n    n = a['name']\n    if s['at'].get(X) is None:\n        return (0,)\n    tx, ty = s['at'][X]\n    ax, ay = s['agent']\n    f = s['facing']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[f]\n    dx, dy = tx - ax, ty - ay\n    fwd = dx * fx + dy * fy\n    if n == 'forward':\n        return (int(s['ahead'] == 'empty' and fwd > 0),)\n    if n == 'left' or n == 'right':\n        turn = {'left': {'east': 'north', 'north': 'west', 'west': 'south', 'south': 'east'}, 'right': {'east': 'south', 'south': 'west', 'west': 'north', 'north': 'east'}}[n]\n        nx, ny = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[turn[f]]\n        return (int(dx * nx + dy * ny > fwd),)\n    if n == 'pickup':\n        return (int(s['ahead'] == X),)\n    return (0,)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_any",
+     "code": "def f(s, P):\n    return s['holding'] is not None"
+    },
+    {
+     "name": "ahead_is_key",
+     "code": "def f(s, P):\n    return s['ahead'] == P['X']"
+    },
+    {
+     "name": "dx_capped",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['at'].get(X) is None:\n        return 0\n    return max(-3, min(3, s['at'][X][0] - s['agent'][0]))"
+    },
+    {
+     "name": "dy_capped",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['at'].get(X) is None:\n        return 0\n    return max(-3, min(3, s['at'][X][1] - s['agent'][1]))"
+    },
+    {
+     "name": "win_sx",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['at'].get(X) is None:\n        return True\n    dx = s['at'][X][0] - s['agent'][0]\n    sx = (dx > 0) - (dx < 0)\n    return True if sx == 0 else s['window'].get((sx, 0), False)"
+    },
+    {
+     "name": "win_sy",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['at'].get(X) is None:\n        return True\n    dy = s['at'][X][1] - s['agent'][1]\n    sy = (dy > 0) - (dy < 0)\n    return True if sy == 0 else s['window'].get((0, sy), False)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    X = P['X']\n    n = a['name']\n    if s['at'].get(X) is None:\n        return (0,)\n    tx, ty = s['at'][X]\n    ax, ay = s['agent']\n    f = s['facing']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[f]\n    dx, dy = tx - ax, ty - ay\n    fwd = dx * fx + dy * fy\n    if n == 'forward':\n        return (int(s['ahead'] == 'empty' and fwd > 0),)\n    if n == 'left' or n == 'right':\n        turn = {'left': {'east': 'north', 'north': 'west', 'west': 'south', 'south': 'east'}, 'right': {'east': 'south', 'south': 'west', 'west': 'north', 'north': 'east'}}[n]\n        nx, ny = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[turn[f]]\n        return (int(dx * nx + dy * ny > fwd),)\n    if n == 'pickup':\n        return (int(s['ahead'] == X),)\n    return (0,)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_any",
+     "code": "def f(s, P):\n    return s['holding'] is not None"
+    },
+    {
+     "name": "ahead_is_key",
+     "code": "def f(s, P):\n    return s['ahead'] == P['X']"
+    },
+    {
+     "name": "fwd_cap2",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['at'].get(X) is None:\n        return 0\n    tx, ty = s['at'][X]\n    ax, ay = s['agent']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    fwd = (tx - ax) * fx + (ty - ay) * fy\n    return max(-2, min(2, fwd))"
+    },
+    {
+     "name": "side_cap2",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['at'].get(X) is None:\n        return 0\n    tx, ty = s['at'][X]\n    ax, ay = s['agent']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    side = -(tx - ax) * fy + (ty - ay) * fx\n    return max(-2, min(2, side))"
+    },
+    {
+     "name": "fwd_clear",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['at'].get(X) is None:\n        return True\n    tx, ty = s['at'][X]\n    ax, ay = s['agent']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    fwd = (tx - ax) * fx + (ty - ay) * fy\n    return True if fwd <= 0 else s['window'].get((fx, fy), False)"
+    },
+    {
+     "name": "side_clear",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['at'].get(X) is None:\n        return True\n    tx, ty = s['at'][X]\n    ax, ay = s['agent']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    side = -(tx - ax) * fy + (ty - ay) * fx\n    if side == 0:\n        return True\n    sg = 1 if side > 0 else -1\n    return s['window'].get((-fy * sg, fx * sg), False)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    X = P['X']\n    n = a['name']\n    if s['at'].get(X) is None:\n        return (0,)\n    tx, ty = s['at'][X]\n    ax, ay = s['agent']\n    f = s['facing']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[f]\n    dx, dy = tx - ax, ty - ay\n    fwd = dx * fx + dy * fy\n    if n == 'forward':\n        return (int(s['ahead'] == 'empty' and fwd > 0),)\n    if n == 'left' or n == 'right':\n        turn = {'left': {'east': 'north', 'north': 'west', 'west': 'south', 'south': 'east'}, 'right': {'east': 'south', 'south': 'west', 'west': 'north', 'north': 'east'}}[n]\n        nx, ny = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[turn[f]]\n        return (int(dx * nx + dy * ny > fwd),)\n    if n == 'pickup':\n        return (int(s['ahead'] == X),)\n    return (0,)"
+    }
+   ]
+  }
+ ]
+}

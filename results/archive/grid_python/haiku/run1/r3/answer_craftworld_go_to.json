@@ -1,0 +1,212 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "clamp_dr",
+     "code": "def f(s, P):\n    tr = s['object'][P['P']]['at'][0]\n    return max(-2, min(2, tr - s['agent'][0]))"
+    },
+    {
+     "name": "clamp_dc",
+     "code": "def f(s, P):\n    tc = s['object'][P['P']]['at'][1]\n    return max(-2, min(2, tc - s['agent'][1]))"
+    },
+    {
+     "name": "holds_hammer",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and s['object'][h]['kind'] == 'hammer'"
+    },
+    {
+     "name": "route_a_blk",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = s['object'][P['P']]['at']\n    n = 0\n    for o in s['object'].values():\n        if o['kind'] != 'tree' or o['used'] or o['at'] is None:\n            continue\n        r, c = o['at']\n        if c == ac and min(ar, tr) <= r <= max(ar, tr):\n            n += 1\n        elif r == tr and min(ac, tc) <= c <= max(ac, tc):\n            n += 1\n    return min(n, 1)"
+    },
+    {
+     "name": "route_b_blk",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = s['object'][P['P']]['at']\n    n = 0\n    for o in s['object'].values():\n        if o['kind'] != 'tree' or o['used'] or o['at'] is None:\n            continue\n        r, c = o['at']\n        if r == ar and min(ac, tc) <= c <= max(ac, tc):\n            n += 1\n        elif c == tc and min(ar, tr) <= r <= max(ar, tr):\n            n += 1\n    return min(n, 1)"
+    },
+    {
+     "name": "win_n",
+     "code": "def f(s, P):\n    return s['window'].get((-1, 0), False)"
+    },
+    {
+     "name": "win_s",
+     "code": "def f(s, P):\n    return s['window'].get((1, 0), False)"
+    },
+    {
+     "name": "win_w",
+     "code": "def f(s, P):\n    return s['window'].get((0, -1), False)"
+    },
+    {
+     "name": "win_e",
+     "code": "def f(s, P):\n    return s['window'].get((0, 1), False)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "enters_target",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('north', 'south', 'west', 'east'):\n        return False\n    return tuple(a['to']) == tuple(s['object'][P['P']]['at'])"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('north', 'south', 'west', 'east'):\n        return False\n    ar, ac = s['agent']\n    tr, tc = s['object'][P['P']]['at']\n    nr, nc = a['to']\n    return abs(tr - nr) + abs(tc - nc) < abs(tr - ar) + abs(tc - ac)"
+    },
+    {
+     "name": "enterable",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('north', 'south', 'west', 'east'):\n        return False\n    ar, ac = s['agent']\n    nr, nc = a['to']\n    return s['window'].get((nr - ar, nc - ac), False)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "clamp_dr",
+     "code": "def f(s, P):\n    tr = s['object'][P['P']]['at'][0]\n    return max(-2, min(2, tr - s['agent'][0]))"
+    },
+    {
+     "name": "clamp_dc",
+     "code": "def f(s, P):\n    tc = s['object'][P['P']]['at'][1]\n    return max(-2, min(2, tc - s['agent'][1]))"
+    },
+    {
+     "name": "holds_hammer",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and s['object'][h]['kind'] == 'hammer'"
+    },
+    {
+     "name": "route_a_blk",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = s['object'][P['P']]['at']\n    n = 0\n    for o in s['object'].values():\n        if o['kind'] != 'tree' or o['used'] or o['at'] is None:\n            continue\n        r, c = o['at']\n        if c == ac and min(ar, tr) <= r <= max(ar, tr):\n            n += 1\n        elif r == tr and min(ac, tc) <= c <= max(ac, tc):\n            n += 1\n    return min(n, 1)"
+    },
+    {
+     "name": "route_b_blk",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = s['object'][P['P']]['at']\n    n = 0\n    for o in s['object'].values():\n        if o['kind'] != 'tree' or o['used'] or o['at'] is None:\n            continue\n        r, c = o['at']\n        if r == ar and min(ac, tc) <= c <= max(ac, tc):\n            n += 1\n        elif c == tc and min(ar, tr) <= r <= max(ar, tr):\n            n += 1\n    return min(n, 1)"
+    },
+    {
+     "name": "win_toward_r",
+     "code": "def f(s, P):\n    tr = s['object'][P['P']]['at'][0]\n    d = tr - s['agent'][0]\n    if d == 0:\n        return False\n    return s['window'].get((1 if d > 0 else -1, 0), False)"
+    },
+    {
+     "name": "win_toward_c",
+     "code": "def f(s, P):\n    tc = s['object'][P['P']]['at'][1]\n    d = tc - s['agent'][1]\n    if d == 0:\n        return False\n    return s['window'].get((0, 1 if d > 0 else -1), False)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "enters_target",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('north', 'south', 'west', 'east'):\n        return False\n    return tuple(a['to']) == tuple(s['object'][P['P']]['at'])"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('north', 'south', 'west', 'east'):\n        return False\n    ar, ac = s['agent']\n    tr, tc = s['object'][P['P']]['at']\n    nr, nc = a['to']\n    return abs(tr - nr) + abs(tc - nc) < abs(tr - ar) + abs(tc - ac)"
+    },
+    {
+     "name": "enterable",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('north', 'south', 'west', 'east'):\n        return False\n    ar, ac = s['agent']\n    nr, nc = a['to']\n    return s['window'].get((nr - ar, nc - ac), False)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sgn_dr",
+     "code": "def f(s, P):\n    tr = s['object'][P['P']]['at'][0]\n    d = tr - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "sgn_dc",
+     "code": "def f(s, P):\n    tc = s['object'][P['P']]['at'][1]\n    d = tc - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "holds_hammer",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and s['object'][h]['kind'] == 'hammer'"
+    },
+    {
+     "name": "route_a_blk",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = s['object'][P['P']]['at']\n    n = 0\n    for o in s['object'].values():\n        if o['kind'] != 'tree' or o['used'] or o['at'] is None:\n            continue\n        r, c = o['at']\n        if c == ac and min(ar, tr) <= r <= max(ar, tr):\n            n += 1\n        elif r == tr and min(ac, tc) <= c <= max(ac, tc):\n            n += 1\n    return min(n, 1)"
+    },
+    {
+     "name": "route_b_blk",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = s['object'][P['P']]['at']\n    n = 0\n    for o in s['object'].values():\n        if o['kind'] != 'tree' or o['used'] or o['at'] is None:\n            continue\n        r, c = o['at']\n        if r == ar and min(ac, tc) <= c <= max(ac, tc):\n            n += 1\n        elif c == tc and min(ar, tr) <= r <= max(ar, tr):\n            n += 1\n    return min(n, 1)"
+    },
+    {
+     "name": "win_n",
+     "code": "def f(s, P):\n    return s['window'].get((-1, 0), False)"
+    },
+    {
+     "name": "win_s",
+     "code": "def f(s, P):\n    return s['window'].get((1, 0), False)"
+    },
+    {
+     "name": "win_w",
+     "code": "def f(s, P):\n    return s['window'].get((0, -1), False)"
+    },
+    {
+     "name": "win_e",
+     "code": "def f(s, P):\n    return s['window'].get((0, 1), False)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "enters_target",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('north', 'south', 'west', 'east'):\n        return False\n    return tuple(a['to']) == tuple(s['object'][P['P']]['at'])"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('north', 'south', 'west', 'east'):\n        return False\n    ar, ac = s['agent']\n    tr, tc = s['object'][P['P']]['at']\n    nr, nc = a['to']\n    return abs(tr - nr) + abs(tc - nc) < abs(tr - ar) + abs(tc - ac)"
+    },
+    {
+     "name": "enterable",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('north', 'south', 'west', 'east'):\n        return False\n    ar, ac = s['agent']\n    nr, nc = a['to']\n    return s['window'].get((nr - ar, nc - ac), False)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "clamp_dr",
+     "code": "def f(s, P):\n    tr = s['object'][P['P']]['at'][0]\n    return max(-2, min(2, tr - s['agent'][0]))"
+    },
+    {
+     "name": "clamp_dc",
+     "code": "def f(s, P):\n    tc = s['object'][P['P']]['at'][1]\n    return max(-2, min(2, tc - s['agent'][1]))"
+    },
+    {
+     "name": "holds_hammer",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and s['object'][h]['kind'] == 'hammer'"
+    },
+    {
+     "name": "route_a_cnt2",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = s['object'][P['P']]['at']\n    n = 0\n    for o in s['object'].values():\n        if o['kind'] != 'tree' or o['used'] or o['at'] is None:\n            continue\n        r, c = o['at']\n        if c == ac and min(ar, tr) <= r <= max(ar, tr):\n            n += 1\n        elif r == tr and min(ac, tc) <= c <= max(ac, tc):\n            n += 1\n    return min(n, 2)"
+    },
+    {
+     "name": "route_b_cnt2",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = s['object'][P['P']]['at']\n    n = 0\n    for o in s['object'].values():\n        if o['kind'] != 'tree' or o['used'] or o['at'] is None:\n            continue\n        r, c = o['at']\n        if r == ar and min(ac, tc) <= c <= max(ac, tc):\n            n += 1\n        elif c == tc and min(ar, tr) <= r <= max(ar, tr):\n            n += 1\n    return min(n, 2)"
+    },
+    {
+     "name": "win_n",
+     "code": "def f(s, P):\n    return s['window'].get((-1, 0), False)"
+    },
+    {
+     "name": "win_s",
+     "code": "def f(s, P):\n    return s['window'].get((1, 0), False)"
+    },
+    {
+     "name": "win_w",
+     "code": "def f(s, P):\n    return s['window'].get((0, -1), False)"
+    },
+    {
+     "name": "win_e",
+     "code": "def f(s, P):\n    return s['window'].get((0, 1), False)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "enters_target",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('north', 'south', 'west', 'east'):\n        return False\n    return tuple(a['to']) == tuple(s['object'][P['P']]['at'])"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('north', 'south', 'west', 'east'):\n        return False\n    ar, ac = s['agent']\n    tr, tc = s['object'][P['P']]['at']\n    nr, nc = a['to']\n    return abs(tr - nr) + abs(tc - nc) < abs(tr - ar) + abs(tc - ac)"
+    },
+    {
+     "name": "enterable",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('north', 'south', 'west', 'east'):\n        return False\n    ar, ac = s['agent']\n    nr, nc = a['to']\n    return s['window'].get((nr - ar, nc - ac), False)"
+    }
+   ]
+  }
+ ]
+}

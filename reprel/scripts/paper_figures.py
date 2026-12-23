@@ -1,4 +1,4 @@
-"""Paper figures and tables for the Experiments questions (Q1-Q5), from results/largo/.
+"""Paper figures and tables for the Experiments questions (Q1-Q5), from results/archive/largo/.
 
 Figures follow RePReL's format: success rate against environment steps, one panel per
 domain, mean over seeds with +-1 SD shaded, one legend row above the panels.
@@ -21,8 +21,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
-L = "results/largo/learn"
-S = "results/largo/shift"
+L = "results/archive/largo/learn"
+S = "results/archive/largo/shift"
 GREEN, RED, YELLOW, PURPLE, BLUE = "#1b9e3a", "#d62728", "#e0a800", "#7b3fbf", "#1f6bc2"
 plt.rcParams.update({"font.size": 10, "axes.titlesize": 11, "axes.labelsize": 10,
                      "legend.fontsize": 9, "font.family": "serif"})  # fmt: skip
@@ -216,7 +216,7 @@ def tables(out: Path, t1: dict, t2: dict, t4: dict) -> None:
     rows = []
     for op, f in (("pick\\_key", "pick_key"), ("unlock", "unlock")):
         for boxes, suffix in (("2", ""), ("3", "_3boxes")):
-            d = json.loads(Path(f"results/largo/exact_astar/{f}{suffix}.json").read_text())
+            d = json.loads(Path(f"results/archive/largo/exact_astar/{f}{suffix}.json").read_text())
             a = d["abstractions"]
             for lab, key in (("TRIM (ours)", "fixed-size (ours)"), ("D-FOCI", "hand D-FOCI")):
                 x = a[key]
@@ -252,7 +252,7 @@ def tables(out: Path, t1: dict, t2: dict, t4: dict) -> None:
 
     rows = []
     for dom, f in (("Taxi", "taxi"), ("Office World", "office"), ("Box World", "boxworld")):
-        recs = json.loads(Path(f"results/largo/rows/{f}/rows.json").read_text())
+        recs = json.loads(Path(f"results/archive/largo/rows/{f}/rows.json").read_text())
         groups: dict[tuple[str, str], list[dict]] = {}
         for r in recs:
             groups.setdefault((r["operator"], r["start"]), []).append(r)
@@ -280,7 +280,7 @@ def tex_table(caption: str, label: str, cols: str, head: str, rows: list[str]) -
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--out", default="results/largo/paper")
+    parser.add_argument("--out", default="results/archive/largo/paper")
     args = parser.parse_args(argv)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)

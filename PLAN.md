@@ -37,8 +37,8 @@ reprel/seeding.py, reprel/config.py
   `dynabs/{generate,answer,endpoint,claude,pddl_start}.py`, the prompt rendering and
   transcript/replay revisers from `verification/{feedback,reviser}.py`, and
   `abstraction/{dbn,nodes}.py`. `starts.py` turns their DBNs into parents and priors pi.
-- The generated starting DBNs and transcripts: `results/dynabs/exp1/llm/*/{starts,transcripts}`
-  and `results/dynabs/exp1/starts/`, so old LLM starts can be replayed without new calls.
+- The generated starting DBNs and transcripts: `results/archive/dynabs/exp1/llm/*/{starts,transcripts}`
+  and `results/archive/dynabs/exp1/starts/`, so old LLM starts can be replayed without new calls.
 - All 94 test files. A new, small suite replaces them (below).
 
 ## What is new: `reprel/largo/`

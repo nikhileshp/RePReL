@@ -1,0 +1,18 @@
+You design a compact abstraction for one subtask, pick(P): hold the hammer P.
+CraftWorld: a square grid with rocks, trees, a hammer, an axe, sticks, wheat and bread. A cell is (row, col); north = (-1, 0), south = (1, 0), west = (0, -1), east = (0, 1). pickup takes the hammer, the axe or the sticks on the agent's cell (empty hand); drop puts the held object down on an otherwise empty cell. A tree blocks unless the agent holds the axe (then moving onto it chops it and it no longer blocks); a rock blocks unless it holds the hammer (then moving onto it removes it). Moving onto sticks with the hammer builds a house there.
+The subtask ends when holding(P); it fails if its precondition (at(P,C), not holding(P)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: boards from 4x4 to 6x6 with 6 to 12 objects. Test: boards of 8x8 (15 to 21 objects) and 10x10 (22 to 32 objects). So features must NOT name cells or objects, except through P, and must have a fixed number of values whatever the size of the map or the number of objects.
+
+State and action given to your code (P is a dict from the subtask's parameters ['P'] to objects):
+s = {"agent": (r, c), "holding": object or None,
+     "object": {o: {"kind": "hammer" | "axe" | "rock" | "tree" | "sticks" | "wheat" | "bread",
+                   "at": (r, c) or None, "used": bool}},   # used: chopped tree, built sticks
+     "window": {(d1, d2): bool},  # 5x5 patch: True = agent + (d1, d2) can be entered}
+a = {"name": "north" | "south" | "west" | "east", "to": (r, c)}
+  | {"name": "pickup" | "drop", "to": None}
+
+Write state features f(s, P) and action features g(s, P, a). The abstract state is the tuple of state features; the abstract action is (a['name'],) + the tuple of action features. Rules: Features must not compute the optimal move or a plan: no search, no path planning (no BFS, no shortest paths, no loops over cells to find routes), and do not work out the solution step by step. Features describe the state or the action. Coordinate differences are allowed, also capped ones. Only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports; small hashable return values.
+Goal: in every abstract state some abstract action must be optimal for all states in it (checked against exact Q*), with as few abstract states as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"phi": [{"name": ..., "code": "def f(s, P):\n    ..."}], "psi": [{"name": ..., "code": "def g(s, P, a):\n    ..."}]}.

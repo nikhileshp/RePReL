@@ -1,0 +1,74 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "dir_to_key",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    kr, kc = s['keys'][P]['at']\n    dr, dc = kr - r, kc - c\n    return (int(dr > 0) - int(dr < 0), int(dc > 0) - int(dc < 0))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_at_key",
+     "code": "def g(s, P, a):\n    r, c = s['agent']\n    tr, tc = a['to']\n    kr, kc = s['keys'][P]['at']\n    return (int(tr > r) - int(tr < r), int(tc > c) - int(tc < c), (tr, tc) == (kr, kc))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dir_and_neighbour_class",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    kr, kc = s['keys'][P]['at']\n    dr, dc = kr - r, kc - c\n    w = s['window']\n    cl = lambda t: 0 if t in ('off', 'locked_key', 'lock_other') else (2 if t == 'lock_match' else 1)\n    nb = tuple(cl(w.get(d, 'off')) for d in ((-1, 0), (1, 0), (0, -1), (0, 1)))\n    return (int(dr > 0) - int(dr < 0), int(dc > 0) - int(dc < 0), nb)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_target_class",
+     "code": "def g(s, P, a):\n    r, c = s['agent']\n    tr, tc = a['to']\n    kr, kc = s['keys'][P]['at']\n    w = s['window']\n    cl = lambda t: 0 if t in ('off', 'locked_key', 'lock_other') else (2 if t == 'lock_match' else 1)\n    return (int(tr > r) - int(tr < r), int(tc > c) - int(tc < c), (tr, tc) == (kr, kc), cl(w.get((tr - r, tc - c), 'off')))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dir_neighbour_ahead_class",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    kr, kc = s['keys'][P]['at']\n    dr, dc = kr - r, kc - c\n    w = s['window']\n    cl = lambda t: 0 if t in ('off', 'locked_key', 'lock_other') else (2 if t == 'lock_match' else 1)\n    sr = int(dr > 0) - int(dr < 0)\n    sc = int(dc > 0) - int(dc < 0)\n    nb = tuple(cl(w.get(d, 'off')) for d in ((-1, 0), (1, 0), (0, -1), (0, 1)))\n    ar = cl(w.get((2 * sr, 0), 'off')) if abs(dr) >= 2 else 3\n    ac = cl(w.get((0, 2 * sc), 'off')) if abs(dc) >= 2 else 3\n    return (sr, sc, nb, ar, ac)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_target_class",
+     "code": "def g(s, P, a):\n    r, c = s['agent']\n    tr, tc = a['to']\n    kr, kc = s['keys'][P]['at']\n    w = s['window']\n    cl = lambda t: 0 if t in ('off', 'locked_key', 'lock_other') else (2 if t == 'lock_match' else 1)\n    return (int(tr > r) - int(tr < r), int(tc > c) - int(tc < c), (tr, tc) == (kr, kc), cl(w.get((tr - r, tc - c), 'off')))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dir_neighbour_ahead_dist",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    kr, kc = s['keys'][P]['at']\n    dr, dc = kr - r, kc - c\n    w = s['window']\n    cl = lambda t: 0 if t in ('off', 'locked_key', 'lock_other') else (2 if t == 'lock_match' else 1)\n    sr = int(dr > 0) - int(dr < 0)\n    sc = int(dc > 0) - int(dc < 0)\n    nb = tuple(cl(w.get(d, 'off')) for d in ((-1, 0), (1, 0), (0, -1), (0, 1)))\n    ar = cl(w.get((2 * sr, 0), 'off')) if abs(dr) >= 2 else 3\n    ac = cl(w.get((0, 2 * sc), 'off')) if abs(dc) >= 2 else 3\n    return (sr, sc, nb, ar, ac, min(abs(dr) + abs(dc), 4))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_target_class",
+     "code": "def g(s, P, a):\n    r, c = s['agent']\n    tr, tc = a['to']\n    kr, kc = s['keys'][P]['at']\n    w = s['window']\n    cl = lambda t: 0 if t in ('off', 'locked_key', 'lock_other') else (2 if t == 'lock_match' else 1)\n    return (int(tr > r) - int(tr < r), int(tc > c) - int(tc < c), (tr, tc) == (kr, kc), cl(w.get((tr - r, tc - c), 'off')))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dir_only_cheap",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    kr, kc = s['keys'][P]['at']\n    dr, dc = kr - r, kc - c\n    return (int(dr > 0) - int(dr < 0), int(dc > 0) - int(dc < 0), min(abs(dr) + abs(dc), 2))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_at_key",
+     "code": "def g(s, P, a):\n    r, c = s['agent']\n    tr, tc = a['to']\n    kr, kc = s['keys'][P]['at']\n    return (int(tr > r) - int(tr < r), int(tc > c) - int(tc < c), (tr, tc) == (kr, kc))"
+    }
+   ]
+  }
+ ]
+}

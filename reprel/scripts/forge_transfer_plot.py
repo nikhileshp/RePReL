@@ -12,7 +12,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-R = Path("results/forge/runs")
+R = Path("results/archive/forge_dec14/runs")
 BASE = {"dfoci": "dfoci", "keep": "keep", "ground": "ground", "none": "none"}
 PANELS = [("Taxi: 3 \u2192 4 passengers", "tx4", {"forge": "forge", **BASE}, 1),
           ("Box World: 2 \u2192 3 boxes", "tr3", {"forge": "dev", **BASE}, 5)]
@@ -58,7 +58,7 @@ h, l = axes[0].get_legend_handles_labels()
 fig.legend(h, l, fontsize=8, loc="outside right center")
 sub = f"{seeds.pop()} seeds" if len(seeds) == 1 else "seeds: see text"
 fig.suptitle(f"Transfer, tabular Q-learning, mean ± SD over {sub}", fontsize=10)
-out = Path("results/forge/paper/figures/transfer")
+out = Path("results/archive/forge_dec14/paper/figures/transfer")
 fig.savefig(f"{out}.png", dpi=200)
 fig.savefig(f"{out}.pdf")
 print(out)

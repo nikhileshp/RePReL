@@ -1,0 +1,68 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    B = P['B']\n    if s['box'][B] is None:\n        return 'done'\n    at = s['box'][B] == s['truck']\n    if s['docked']:\n        if s['loaded'] is not None:\n            return 'unload'\n        return 'load' if at else 'undock'\n    return 'dock' if at else 'drive'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_box_action",
+     "code": "def g(s, P, a):\n    B = P['B']\n    if a['name'] == 'drive':\n        return a['args'][0] == s['box'][B]\n    if a['name'] in ('load', 'unload'):\n        return a['args'][0] == B\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase_carry",
+     "code": "def f(s, P):\n    B = P['B']\n    if s['box'][B] is None:\n        return 'done'\n    at = s['box'][B] == s['truck']\n    carry = s['loaded'] is not None\n    if s['docked']:\n        if carry:\n            return 'unload'\n        return 'load' if at else 'undock'\n    if carry:\n        return 'dock' if at else 'drive_carry'\n    return 'dock' if at else 'drive'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_box_action",
+     "code": "def g(s, P, a):\n    B = P['B']\n    if a['name'] == 'drive':\n        return a['args'][0] == s['box'][B]\n    if a['name'] in ('load', 'unload'):\n        return a['args'][0] == B\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "docked",
+     "code": "def f(s, P):\n    return bool(s['docked'])"
+    },
+    {
+     "name": "at_box",
+     "code": "def f(s, P):\n    b = s['box'][P['B']]\n    return b is not None and b == s['truck']"
+    },
+    {
+     "name": "carry_other",
+     "code": "def f(s, P):\n    return s['loaded'] is not None and s['loaded'] != P['B']"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_box_action",
+     "code": "def g(s, P, a):\n    B = P['B']\n    if a['name'] == 'drive':\n        return a['args'][0] == s['box'][B]\n    if a['name'] in ('load', 'unload'):\n        return a['args'][0] == B\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase_split_unload",
+     "code": "def f(s, P):\n    B = P['B']\n    if s['box'][B] is None:\n        return 'done'\n    at = s['box'][B] == s['truck']\n    if s['docked'] and s['loaded'] is not None:\n        return 'unload_at' if at else 'unload_away'\n    if s['docked']:\n        return 'load' if at else 'undock'\n    return 'dock' if at else 'drive'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_box_action",
+     "code": "def g(s, P, a):\n    B = P['B']\n    if a['name'] == 'drive':\n        return a['args'][0] == s['box'][B]\n    if a['name'] in ('load', 'unload'):\n        return a['args'][0] == B\n    return False"
+    }
+   ]
+  }
+ ]
+}

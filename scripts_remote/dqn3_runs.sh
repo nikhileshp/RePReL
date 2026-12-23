@@ -5,12 +5,12 @@
 #   Part B: Box World transfer: 500k on 2 boxes then 300k on 3 ("warm") vs 300k on 3 ("scratch").
 # Jobs run seed by seed. Defaults: SEEDS="0 1 2 3 4", JOBS=24, DIM=2048 (input width: at 512 the 150
 # static wall tokens of D-FOCI/none in Taxi fill ~90 bins and erase 2-3 of the 6 informative ones).
-# Output results/largo/dqn3.
+# Output results/archive/largo/dqn3.
 # Usage (repo root, Linux server): nohup bash scripts_remote/dqn3_runs.sh > logs/dqn_driver2.log 2>&1 &
 export TMPDIR=${TMPDIR_RUNS:-$HOME/tmp}; mkdir -p $TMPDIR  # / and /tmp are nearly full
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
-O=${OUT:-results/largo/dqn3}; B=results/largo/baselines; E=$TMPDIR/empty_kept.json
-FB=results/largo/dqn_features/boxworld.json; FT=results/largo/substitute/taxi/state.json
+O=${OUT:-results/archive/largo/dqn3}; B=results/archive/largo/baselines; E=$TMPDIR/empty_kept.json
+FB=results/archive/largo/dqn_features/boxworld.json; FT=results/archive/largo/substitute/taxi/state.json
 STEPS=${STEPS:-500000}; TSTEPS=${TSTEPS:-300000}
 mkdir -p logs $O; echo '{}' > $E
 abstractions() {  # $1 = domain, rest = common args

@@ -16,7 +16,7 @@ JSON, and ``kept.json`` (model-irrelevant kept set and final vector per run).
 
 Usage:
     uv run python -m reprel.scripts.largo_run --domain taxi --passengers 3 --rows 15000 \
-        --seeds 0,1,2,3,4 --out results/largo/taxi
+        --seeds 0,1,2,3,4 --out results/archive/largo/taxi
 """
 
 from __future__ import annotations
@@ -266,7 +266,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--bound-first", action="store_true",
                         help="add step tries columns without multiple groundings first "
                              "(Box World only; off by default)")
-    parser.add_argument("--out", default="results/largo/run")
+    parser.add_argument("--out", default="results/archive/largo/run")
     args = parser.parse_args(argv)
     global COVER_SCORE
     COVER_SCORE = args.cover_score

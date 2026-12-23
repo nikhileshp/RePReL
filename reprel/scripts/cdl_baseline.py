@@ -22,7 +22,7 @@ same held-out rows.
 
 Usage (needs torch: ``uv run --with torch python -m reprel.scripts.cdl_baseline ...``):
     uv run --with torch python -m reprel.scripts.cdl_baseline --cdl third_party/CDL \
-        --domain taxi --passengers 3 --rows 1000,3000,10000 --out results/largo/cdl/taxi
+        --domain taxi --passengers 3 --rows 1000,3000,10000 --out results/archive/largo/cdl/taxi
 """
 
 from __future__ import annotations
@@ -225,7 +225,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--grad-steps", type=int, default=30000)
     parser.add_argument("--cmi-threshold", type=float, default=0.02)
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--out", default="results/largo/cdl/run")
+    parser.add_argument("--out", default="results/archive/largo/cdl/run")
     args = parser.parse_args(argv)
     cdl = load_cdl(args.cdl)
     problem = make_problem(args.domain, passengers=args.passengers)

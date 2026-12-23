@@ -74,4 +74,18 @@ wYwwB w
 wwwwwww
 """
 
-LAYOUTS: dict[str, Grid] = {"eight": parse_layout(EIGHT), "five": parse_layout(FIVE)}
+# Open 4 x 4 grid, depots in the corners: the second small grid of the RDDL Taxi instances.
+FOUR_OPEN = """\
+wwwwww
+wR  Gw
+w    w
+w    w
+wY  Bw
+wwwwww
+"""
+
+LAYOUTS: dict[str, Grid] = {
+    "eight": parse_layout(EIGHT),
+    "five": parse_layout(FIVE),
+    "four_open": parse_layout(FOUR_OPEN),
+}

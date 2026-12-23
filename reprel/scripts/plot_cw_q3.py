@@ -1,4 +1,4 @@
-"""Plot CraftWorld Q3 DQN curves from results/forge/craftworld/dqn_q3/*/progress.jsonl
+"""Plot CraftWorld Q3 DQN curves from results/archive/forge_dec14/craftworld/dqn_q3/*/progress.jsonl
 (mean over the seeds available per condition, shaded min-max)."""
 import glob
 import warnings
@@ -12,7 +12,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
-D = "results/forge/craftworld/dqn_q3"
+D = "results/archive/forge_dec14/craftworld/dqn_q3"
 NAMES = {"forge": "FORGE", "expert": "Expert-written", "none": "No abstraction",
          "refinedrop": "Refine+Drop", "refine50k": "Refine only"}
 out = sys.argv[1] if len(sys.argv) > 1 else f"{D}/q3_craftworld.png"

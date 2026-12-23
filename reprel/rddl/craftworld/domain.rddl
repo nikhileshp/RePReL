@@ -1,0 +1,93 @@
+////////////////////////////////////////////////////////////////////
+// Relational CraftWorld, ported from reprel/domains/craftworld.py.
+//
+// Actions name what they act on: move(?c) to an adjacent cell, pickup(?x) of the hammer, axe or
+// sticks on the agent's cell, drop(?x) of the held thing. Exactly one action per step.
+//
+// Moving onto a tree with the axe chops it (it stays, passable), onto a rock with the hammer
+// breaks it (it is gone), onto sticks with the hammer builds a house, onto wheat with the axe
+// bakes bread. A held thing moves with the agent.
+//
+// Changes from the Python environment:
+//  * An action that would change nothing is inapplicable: a move off the grid, onto a tree
+//    without the axe or onto a rock without the hammer; a pickup or drop that takes no effect.
+//    The Python environment allowed them (-0.3 for a move, -0.1 otherwise).
+//  * No terminal reward (+1 for the house there); operator rewards come from the HTN wrapper.
+//  * No sensor atoms (neighbor, direction, agent-at): they follow from the positions.
+////////////////////////////////////////////////////////////////////
+domain craftworld {
+
+  requirements = { reward-deterministic, intermediate-nodes, constrained-state };
+
+  types {
+    thing : object;
+    loc   : object;
+    dir   : object;
+  };
+
+  pvariables {
+    NBR(loc, dir, loc) : { non-fluent, bool, default = false };  // ?c is next to ?l towards ?d
+    HAMMER(thing)      : { non-fluent, bool, default = false };
+    AXE(thing)         : { non-fluent, bool, default = false };
+    STICKS(thing)      : { non-fluent, bool, default = false };
+    WHEAT(thing)       : { non-fluent, bool, default = false };
+    ROCK(thing)        : { non-fluent, bool, default = false };
+    TREE(thing)        : { non-fluent, bool, default = false };
+    EPISODE-ENDS       : { non-fluent, bool, default = false };  // stop at the first house
+    STEP-REWARD        : { non-fluent, real, default = -0.1 };
+
+    agent-at(loc)      : { state-fluent, bool, default = false };
+    at(thing, loc)     : { state-fluent, bool, default = false };
+    holding(thing)     : { state-fluent, bool, default = false };
+    chopped(thing)     : { state-fluent, bool, default = false };
+    built(thing)       : { state-fluent, bool, default = false };
+    baked(thing)       : { state-fluent, bool, default = false };
+
+    has-hammer         : { interm-fluent, bool };
+    has-axe            : { interm-fluent, bool };
+    moved              : { interm-fluent, bool };
+    entered(thing)     : { interm-fluent, bool };  // the agent moves onto ?x's cell
+
+    move(loc)          : { action-fluent, bool, default = false };
+    pickup(thing)      : { action-fluent, bool, default = false };
+    drop(thing)        : { action-fluent, bool, default = false };
+  };
+
+  cpfs {
+    has-hammer = exists_{?x : thing}[holding(?x) ^ HAMMER(?x)];
+    has-axe = exists_{?x : thing}[holding(?x) ^ AXE(?x)];
+    moved = exists_{?c : loc}[move(?c)];
+    entered(?x) = exists_{?c : loc}[move(?c) ^ at(?x, ?c)];
+
+    agent-at'(?c) = if (moved) then move(?c) else agent-at(?c);
+    at'(?x, ?c) =
+        if (moved ^ holding(?x)) then move(?c)
+        else if (ROCK(?x) ^ entered(?x)) then false
+        else at(?x, ?c);
+    holding'(?x) = pickup(?x) | (holding(?x) ^ ~drop(?x));
+    chopped'(?x) = chopped(?x) | (TREE(?x) ^ entered(?x));
+    built'(?x) = built(?x) | (STICKS(?x) ^ has-hammer ^ entered(?x));
+    baked'(?x) = baked(?x) | (WHEAT(?x) ^ has-axe ^ entered(?x));
+  };
+
+  reward = STEP-REWARD;
+
+  action-preconditions {
+    forall_{?c : loc}[move(?c) => exists_{?l : loc, ?d : dir}[agent-at(?l) ^ NBR(?l, ?d, ?c)]];
+    forall_{?c : loc, ?x : thing}[(move(?c) ^ at(?x, ?c) ^ TREE(?x) ^ ~chopped(?x))
+                                  => exists_{?y : thing}[holding(?y) ^ AXE(?y)]];
+    forall_{?c : loc, ?x : thing}[(move(?c) ^ at(?x, ?c) ^ ROCK(?x))
+                                  => exists_{?y : thing}[holding(?y) ^ HAMMER(?y)]];
+    forall_{?x : thing}[pickup(?x) => ((HAMMER(?x) | AXE(?x) | STICKS(?x)) ^ ~built(?x)
+        ^ (exists_{?l : loc}[agent-at(?l) ^ at(?x, ?l)])
+        ^ (forall_{?y : thing}[~holding(?y)]))];
+    forall_{?x : thing}[drop(?x) => (holding(?x)
+        ^ (forall_{?y : thing, ?l : loc}[~(agent-at(?l) ^ at(?y, ?l) ^ ~holding(?y))]))];
+    ((sum_{?c : loc}[move(?c)]) + (sum_{?x : thing}[pickup(?x)])
+     + (sum_{?y : thing}[drop(?y)])) == 1;
+  };
+
+  termination {
+    EPISODE-ENDS ^ (exists_{?x : thing}[built(?x)]);
+  };
+}

@@ -1,0 +1,26 @@
+You design a compact abstraction for one subtask, put_on(X, Y): get block X directly onto block Y.
+Blocksworld: blocks stand on the table or on another block (at most one block directly on each block), and one arm holds at most one block. A block is clear when nothing is on it and it is not held. Actions: pickup(x) takes a clear block from the table (arm empty); putdown(x) puts the held block on the table; stack(x, y) puts the held block on a clear block y; unstack(x, y) takes a clear block x off y (arm empty).
+The subtask ends when on(X,Y); it fails if its precondition (not on(X,Y)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: 4 and 5 blocks. Test: 6 and 7 blocks. So features must NOT name objects, except through P, and must have a fixed number of values whatever the number of objects.
+
+State and action given to your code (P is a dict from the subtask's parameters ['X', 'Y'] to objects):
+s = {"below": {block: block or "table" or None},   # what it stands on; None while held
+     "clear": [blocks], "holding": block or None}
+a = {"name": "pickup" | "putdown" | "stack" | "unstack", "args": [x] or [x, y]}
+
+Write state features f(s, P) and action features g(s, P, a). The abstract state is the tuple of state features; the abstract action is (a['name'],) + the tuple of action features. Rules: features describe the state or the action; no search or planning (do not simulate moves, and do not compute which action is best); only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports; small hashable return values.
+Goal: in every abstract state some abstract action must be optimal for all states in it (checked against exact Q*), with as few abstract states as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"phi": [{"name": ..., "code": "def f(s, P):\n    ..."}], "psi": [{"name": ..., "code": "def g(s, P, a):\n    ..."}]}.
+
+Earlier candidates, best first (unsafe = abstract states with no action optimal for all members):
+- r1c1: state ['hold_X', 'hold_other', 'Y_held', 'X_clear', 'Y_clear', 'X_on_Y', 'X_on_table', 'Y_on_table', 'X_covered'], action ['arg0_cat', 'arg1_cat']: 40 states, unsafe 12, mean dev 0.186
+- r1c2: state ['hold_X', 'hold_other', 'Y_held', 'X_clear', 'Y_clear', 'X_on_Y', 'X_on_table', 'Y_on_table', 'n_above_X', 'n_above_Y'], action ['arg0_cat', 'arg1_cat', 'arg0_below']: 40 states, unsafe 12, mean dev 0.186
+- r1c3: state ['hold_X', 'hold_other', 'Y_held', 'X_clear', 'Y_clear', 'X_on_Y', 'X_under', 'Y_on_table', 'n_above_X', 'n_above_Y'], action ['arg0_cat', 'arg1_cat', 'arg0_below']: 40 states, unsafe 12, mean dev 0.186
+- r1c0: state ['hold_X', 'hold_other', 'X_clear', 'Y_clear', 'X_on_Y'], action ['arg0_cat', 'arg1_cat']: 10 states, unsafe 6, mean dev 0.211
+
+Failures of the best unsafe candidate (states merged by its state features; no abstract action has only optimal ground actions in all):
+{"phi": {"hold_X": 0, "hold_other": 0, "Y_held": 0, "X_clear": 0, "Y_clear": 1, "X_on_Y": 0, "X_on_table": 1, "Y_on_table": 0, "X_covered": 1}, "states": [{"P": {"X": "b1", "Y": "b2"}, "s": {"below": {"b1": "table", "b2": "b1", "b3": "table", "b4": "table"}, "clear": ["b2", "b3", "b4"], "holding": null}, "optimal": ["unstack(b2,b1)"], "not optimal": ["pickup(b3)", "pickup(b4)"]}, {"P": {"X": "b1", "Y": "b2"}, "s": {"below": {"b1": "table", "b2": "b3", "b3": "table", "b4": "b1"}, "clear": ["b2", "b4"], "holding": null}, "optimal": ["unstack(b4,b1)"], "not optimal": ["unstack(b2,b3)"]}]}
+{"phi": {"hold_X": 0, "hold_other": 0, "Y_held": 0, "X_clear": 0, "Y_clear": 1, "X_on_Y": 0, "X_on_table": 0, "Y_on_table": 0, "X_covered": 1}, "states": [{"P": {"X": "b1", "Y": "b2"}, "s": {"below": {"b1": "b3", "b2": "b1", "b3": "table", "b4": "table"}, "clear": ["b2", "b4"], "holding": null}, "optimal": ["unstack(b2,b1)"], "not optimal": ["pickup(b4)"]}, {"P": {"X": "b1", "Y": "b2"}, "s": {"below": {"b1": "b3", "b2": "b4", "b3": "table", "b4": "b1"}, "clear": ["b2"], "holding": null}, "optimal": ["unstack(b2,b4)"], "not optimal": []}]}
+{"phi": {"hold_X": 0, "hold_other": 0, "Y_held": 0, "X_clear": 0, "Y_clear": 0, "X_on_Y": 0, "X_on_table": 1, "Y_on_table": 0, "X_covered": 1}, "states": [{"P": {"X": "b1", "Y": "b2"}, "s": {"below": {"b1": "table", "b2": "b1", "b3": "b2", "b4": "table"}, "clear": ["b3", "b4"], "holding": null}, "optimal": ["unstack(b3,b2)"], "not optimal": ["pickup(b4)"]}, {"P": {"X": "b1", "Y": "b2"}, "s": {"below": {"b1": "table", "b2": "b1", "b3": "b2", "b4": "b3"}, "clear": ["b4"], "holding": null}, "optimal": ["unstack(b4,b3)"], "not optimal": []}]}

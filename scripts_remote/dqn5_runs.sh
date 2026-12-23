@@ -8,8 +8,8 @@
 # Usage (repo root): JOBS=25 nohup bash scripts_remote/dqn5_runs.sh > logs/dqn_driver4.log 2>&1 &
 export TMPDIR=${TMPDIR_RUNS:-$HOME/tmp}; mkdir -p $TMPDIR
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
-O=${OUT:-results/largo/dqn5}; B=results/largo/baselines; E=$TMPDIR/empty_kept.json
-FT=results/largo/substitute/taxi/state.json; STEPS=${STEPS:-500000}
+O=${OUT:-results/archive/largo/dqn5}; B=results/archive/largo/baselines; E=$TMPDIR/empty_kept.json
+FT=results/archive/largo/substitute/taxi/state.json; STEPS=${STEPS:-500000}
 mkdir -p logs $O; echo '{}' > $E
 list() {
   for s in ${SEEDS:-0 1 2 3 4}; do

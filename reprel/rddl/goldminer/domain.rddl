@@ -1,0 +1,89 @@
+////////////////////////////////////////////////////////////////////
+// Gold Miner, written after the PDDL domain by Alan Fern (International Planning Competition 2008,
+// learning track; github.com/AI-Planning/pddl-generators, goldminer/domain.pddl, MIT License).
+//
+// A grid whose first column is clear and holds a laser and a supply of bombs; every other cell is
+// soft or hard rock. The gold lies in the last column, inside soft rock. The laser removes any rock
+// next to the robot, and destroys gold; a bomb removes only soft rock, leaves gold, and is used up.
+//
+// Actions name what they act on: move(?c), fire(?c) and detonate(?c) an adjacent cell, pickup(?x)
+// the laser, a bomb or the gold on the robot's cell, putdown(?x) the laser. One action per step.
+//
+// Changes from the PDDL domain:
+//  * The laser, the bomb supply and the gold are objects; at(?x, ?l) and holding(?x) replace
+//    laser-at, holds-laser, and so on. A held bomb leaves the supply where it is.
+//  * clear(?l) (no rock) and arm-empty (nothing held) follow from the other fluents: left out.
+//  * fire is inapplicable where it would change nothing (no rock and no gold in the cell).
+//  * No reward for the gold; operator rewards come from the HTN wrapper.
+////////////////////////////////////////////////////////////////////
+domain goldminer {
+
+  requirements = { reward-deterministic, intermediate-nodes, constrained-state };
+
+  types {
+    thing : object;
+    loc   : object;
+    dir   : object;
+  };
+
+  pvariables {
+    NBR(loc, dir, loc) : { non-fluent, bool, default = false };  // ?c is next to ?l towards ?d
+    LASER(thing)       : { non-fluent, bool, default = false };
+    BOMB(thing)        : { non-fluent, bool, default = false };
+    GOLD(thing)        : { non-fluent, bool, default = false };
+    EPISODE-ENDS       : { non-fluent, bool, default = false };  // stop when the gold is held
+    STEP-REWARD        : { non-fluent, real, default = -0.1 };
+
+    agent-at(loc)      : { state-fluent, bool, default = false };
+    at(thing, loc)     : { state-fluent, bool, default = false };
+    holding(thing)     : { state-fluent, bool, default = false };
+    soft-rock(loc)     : { state-fluent, bool, default = false };
+    hard-rock(loc)     : { state-fluent, bool, default = false };
+
+    moved              : { interm-fluent, bool };
+    blasted            : { interm-fluent, bool };
+
+    move(loc)          : { action-fluent, bool, default = false };
+    fire(loc)          : { action-fluent, bool, default = false };
+    detonate(loc)      : { action-fluent, bool, default = false };
+    pickup(thing)      : { action-fluent, bool, default = false };
+    putdown(thing)     : { action-fluent, bool, default = false };
+  };
+
+  cpfs {
+    moved = exists_{?c : loc}[move(?c)];
+    blasted = exists_{?c : loc}[detonate(?c)];
+
+    agent-at'(?c) = if (moved) then move(?c) else agent-at(?c);
+    at'(?x, ?c) =
+        if (putdown(?x)) then agent-at(?c)
+        else if (pickup(?x) ^ ~BOMB(?x)) then false
+        else if (GOLD(?x) ^ fire(?c)) then false
+        else at(?x, ?c);
+    holding'(?x) = pickup(?x) | (holding(?x) ^ ~putdown(?x) ^ ~(BOMB(?x) ^ blasted));
+    soft-rock'(?c) = soft-rock(?c) ^ ~fire(?c) ^ ~detonate(?c);
+    hard-rock'(?c) = hard-rock(?c) ^ ~fire(?c);
+  };
+
+  reward = STEP-REWARD;
+
+  action-preconditions {
+    forall_{?c : loc}[(move(?c) | fire(?c) | detonate(?c))
+                      => exists_{?l : loc, ?d : dir}[agent-at(?l) ^ NBR(?l, ?d, ?c)]];
+    forall_{?c : loc}[move(?c) => (~soft-rock(?c) ^ ~hard-rock(?c))];
+    forall_{?c : loc}[fire(?c) => (soft-rock(?c) | hard-rock(?c)
+        | (exists_{?x : thing}[GOLD(?x) ^ at(?x, ?c)]))];
+    forall_{?c : loc}[fire(?c) => (exists_{?x : thing}[holding(?x) ^ LASER(?x)])];
+    forall_{?c : loc}[detonate(?c) => (soft-rock(?c)
+        ^ (exists_{?x : thing}[holding(?x) ^ BOMB(?x)]))];
+    forall_{?x : thing}[pickup(?x) => ((exists_{?l : loc}[agent-at(?l) ^ at(?x, ?l)])
+        ^ (forall_{?y : thing}[~holding(?y)]))];
+    forall_{?x : thing}[putdown(?x) => (holding(?x) ^ LASER(?x))];
+    ((sum_{?c : loc}[move(?c)]) + (sum_{?c : loc}[fire(?c)]) + (sum_{?c : loc}[detonate(?c)])
+     + (sum_{?x : thing}[pickup(?x)]) + (sum_{?x : thing}[putdown(?x)])) == 1;
+  };
+
+  termination {
+    EPISODE-ENDS ^ (exists_{?x : thing}[GOLD(?x) ^ holding(?x)]);
+  };
+}

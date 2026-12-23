@@ -1,0 +1,110 @@
+////////////////////////////////////////////////////////////////////
+// Dungeon World with one agent, ported from reprel/domains/dungeon.py (MaRePReL's dungeon).
+//
+// Actions name what they act on: move(?c) turns the agent towards the adjacent cell ?c and
+// enters it if it is free; attack(?e), pickup(?k) and unlock(?o) act on the enemy, key or door
+// in the cell the agent faces; defend blocks every strike of the step. Exactly one per step.
+//
+// An attack takes 1 hp off the enemy and agitates it. An enemy that was agitated before the step
+// strikes at the end of the step if it is next to the agent, then calms down. A dead enemy
+// leaves its key in its cell. unlock puts every held key in the door, as in MaRePReL.
+//
+// Changes from the Python environment:
+//  * An action that would change nothing is inapplicable: attack, pickup and unlock need their
+//    target in the faced cell (unlock also a held key).
+//  * move names a floor or door cell, so the agent cannot turn to face a wall or a pillar.
+//  * No terminal rewards (+50 for the door, -30 for death there); operator rewards come from the
+//    HTN wrapper. At 0 hp the episode ends.
+////////////////////////////////////////////////////////////////////
+domain dungeon {
+
+  requirements = { reward-deterministic, intermediate-nodes, constrained-state };
+
+  types {
+    enemy : object;
+    key   : object;
+    door  : object;
+    kind  : object;
+    loc   : object;
+    dir   : object;
+  };
+
+  pvariables {
+    NBR(loc, dir, loc) : { non-fluent, bool, default = false };  // floor and door cells only
+    WALL(loc, dir)     : { non-fluent, bool, default = false };  // no floor cell towards ?d
+    DOOR-AT(door, loc) : { non-fluent, bool, default = false };
+    KEY-OF(key, enemy) : { non-fluent, bool, default = false };
+    KIND(enemy, kind)  : { non-fluent, bool, default = false };
+    DAMAGE(enemy)      : { non-fluent, int, default = 0 };
+    EPISODE-ENDS       : { non-fluent, bool, default = false };  // stop when every key is in
+    STEP-REWARD        : { non-fluent, real, default = -0.1 };
+
+    agent-at(loc)      : { state-fluent, bool, default = false };
+    facing(dir)        : { state-fluent, bool, default = false };
+    agent-hp           : { state-fluent, int, default = 0 };
+    enemy-at(enemy, loc) : { state-fluent, bool, default = false };
+    enemy-hp(enemy)    : { state-fluent, int, default = 0 };
+    agitated(enemy)    : { state-fluent, bool, default = false };
+    dead(enemy)        : { state-fluent, bool, default = false };
+    key-at(key, loc)   : { state-fluent, bool, default = false };
+    holding(key)       : { state-fluent, bool, default = false };
+    in-door(key)       : { state-fluent, bool, default = false };
+
+    moved              : { interm-fluent, bool };  // the agent changes cell
+    here-next(loc)     : { interm-fluent, bool };  // its cell after the action
+    killed(enemy)      : { interm-fluent, bool };
+    strikes(enemy)     : { interm-fluent, bool };
+
+    move(loc)          : { action-fluent, bool, default = false };
+    attack(enemy)      : { action-fluent, bool, default = false };
+    pickup(key)        : { action-fluent, bool, default = false };
+    unlock(door)       : { action-fluent, bool, default = false };
+    defend             : { action-fluent, bool, default = false };
+  };
+
+  cpfs {
+    moved = exists_{?c : loc}[move(?c) ^ (forall_{?e : enemy}[~enemy-at(?e, ?c)])
+                              ^ (forall_{?k : key}[~key-at(?k, ?c)])
+                              ^ (forall_{?o : door}[~DOOR-AT(?o, ?c)])];
+    here-next(?c) = if (moved) then move(?c) else agent-at(?c);
+    killed(?e) = attack(?e) ^ (enemy-hp(?e) <= 1);
+    strikes(?e) = agitated(?e) ^ ~killed(?e) ^ ~defend
+                  ^ (exists_{?c : loc, ?d : dir, ?l : loc}[here-next(?c) ^ NBR(?c, ?d, ?l)
+                                                           ^ enemy-at(?e, ?l)]);
+
+    agent-at'(?c) = here-next(?c);
+    facing'(?d) =
+        if (exists_{?c : loc}[move(?c)])
+        then (exists_{?l : loc, ?c : loc}[agent-at(?l) ^ move(?c) ^ NBR(?l, ?d, ?c)])
+        else facing(?d);
+    agent-hp' = max[0, agent-hp - (sum_{?e : enemy}[strikes(?e) * DAMAGE(?e)])];
+    enemy-at'(?e, ?c) = enemy-at(?e, ?c) ^ ~killed(?e);
+    enemy-hp'(?e) = if (attack(?e)) then (enemy-hp(?e) - 1) else enemy-hp(?e);
+    agitated'(?e) = attack(?e) ^ ~killed(?e) ^ ~agitated(?e);
+    dead'(?e) = dead(?e) | killed(?e);
+    key-at'(?k, ?c) = (key-at(?k, ?c) ^ ~pickup(?k))
+                      | (exists_{?e : enemy}[KEY-OF(?k, ?e) ^ killed(?e) ^ enemy-at(?e, ?c)]);
+    holding'(?k) = pickup(?k) | (holding(?k) ^ ~(exists_{?o : door}[unlock(?o)]));
+    in-door'(?k) = in-door(?k) | (holding(?k) ^ (exists_{?o : door}[unlock(?o)]));
+  };
+
+  reward = STEP-REWARD;
+
+  action-preconditions {
+    forall_{?c : loc}[move(?c) => exists_{?l : loc, ?d : dir}[agent-at(?l) ^ NBR(?l, ?d, ?c)]];
+    forall_{?e : enemy}[attack(?e) => exists_{?l : loc, ?d : dir, ?c : loc}[
+        agent-at(?l) ^ facing(?d) ^ NBR(?l, ?d, ?c) ^ enemy-at(?e, ?c)]];
+    forall_{?k : key}[pickup(?k) => exists_{?l : loc, ?d : dir, ?c : loc}[
+        agent-at(?l) ^ facing(?d) ^ NBR(?l, ?d, ?c) ^ key-at(?k, ?c)]];
+    forall_{?o : door}[unlock(?o) => ((exists_{?k : key}[holding(?k)])
+        ^ (exists_{?l : loc, ?d : dir, ?c : loc}[
+             agent-at(?l) ^ facing(?d) ^ NBR(?l, ?d, ?c) ^ DOOR-AT(?o, ?c)]))];
+    ((sum_{?c : loc}[move(?c)]) + (sum_{?e : enemy}[attack(?e)]) + (sum_{?k : key}[pickup(?k)])
+     + (sum_{?o : door}[unlock(?o)]) + defend) == 1;
+  };
+
+  termination {
+    agent-hp <= 0;
+    EPISODE-ENDS ^ (forall_{?k : key}[in-door(?k)]);
+  };
+}

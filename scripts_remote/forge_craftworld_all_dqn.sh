@@ -6,10 +6,10 @@
 # Usage (repo root): nohup setsid bash scripts_remote/forge_craftworld_all_dqn.sh > logs/cw_all_dqn.log 2>&1 &
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 export DQN_CACHE=20000  # cap the encoded-input cache: 200k cached inputs reached 7.7 GB in one run
-O=results/forge/craftworld/dqn_q3; mkdir -p $O logs; E=$O/empty_kept.json; echo '{}' > $E
-K=results/forge/craftworld/refine50k/s0/kept.json
-RD=results/forge/craftworld/refine50k/s0/refine_drop_spec.json
-FS=results/forge/craftworld/forge_spec.json
+O=results/archive/forge_dec14/craftworld/dqn_q3; mkdir -p $O logs; E=$O/empty_kept.json; echo '{}' > $E
+K=results/archive/forge_dec14/craftworld/refine50k/s0/kept.json
+RD=results/archive/forge_dec14/craftworld/refine50k/s0/refine_drop_spec.json
+FS=results/archive/forge_dec14/craftworld/forge_spec.json
 ST=${STEPS:-2000000}
 CK=${CKPT_DIR:-$HOME/cw_q3_ckpt}  # 2.4 GB per run, outside the repo
 W=reprel/scripts/with_progress.py
@@ -23,7 +23,7 @@ job() {  # name seed
   case $n in
     forge|refinedrop)
       F=$FS; [ $n = refinedrop ] && F=$RD
-      DQN_POSITIONAL=1 EGO=1 EPS_END=0.1 PROGRESS_FILE=$d/progress.jsonl uv run python $W results/forge/craftworld/grid_run_spec.py \
+      DQN_POSITIONAL=1 EGO=1 EPS_END=0.1 PROGRESS_FILE=$d/progress.jsonl uv run python $W results/archive/forge_dec14/craftworld/grid_run_spec.py \
         --domain craftworld --steps $ST --learner dqn --dqn-dim 2378 --seeds $s --kept $E --features $F \
         --conditions largo_fixed --dqn-relative --dqn-vocab --dqn-drop-static --out $d ;;
     none|expert|refine50k)

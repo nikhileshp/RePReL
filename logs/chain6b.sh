@@ -8,5 +8,5 @@ echo done > logs/dqn6_driver.log
 log "dqn6: $(ls results/largo/dqn6/*/summary.md | wc -l)/20 summaries, runs3: $(ls results/largo/runs3/craftworld_full/s*/kept.json | wc -l)/5 kept"
 git add results/largo/dqn6 results/largo/runs3 && git commit -q -m "Results: CraftWorld DQN (relative encoder) and TRIM refined from D-FOCI (runs3)
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && log "committed $(git rev-parse --short HEAD)" || { log "commit failed"; exit 1; }
+" && log "committed $(git rev-parse --short HEAD)" || { log "commit failed"; exit 1; }
 git pull -q --rebase origin largo-cmi && git push -q origin HEAD:largo-cmi && log "pushed $(git rev-parse --short HEAD)" || log "push failed"

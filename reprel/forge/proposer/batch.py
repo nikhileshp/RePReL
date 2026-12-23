@@ -11,6 +11,26 @@ deviation <= DEV_MAX (average over reachable states of max_a |Q*(s,a) - mean Q* 
 abstract state|); then fewer abstract states; then smaller max Q* gap (epsilon, reported as
 the worst-case guarantee). The baseline to beat is Refine+Drop when it passes the Test.
 
+CraftWorld Test, branch forge-heldout-value-test (Nick, Dec 20): FORGE's CraftWorld pick passed
+the Test above yet lost the optimal action on 800 states from other episodes (holding the axe
+vs empty-handed), and 13 of its merged groups kept a common optimal action with V* about 0.2
+(two steps) apart. So for the cw_* tasks:
+  1. held-out sample: the exact-Q* audit also runs on a second sample (other episodes,
+     HELDOUT_SEED, its own cache); passing needs no lost optimal action on it too. Its
+     examples are fed back like the others; report final numbers on a third seed.
+  2. value check: a merged group with a common optimal action whose V* spread exceeds
+     VALUE_TOL fails (approximate a*-irrelevance), on both samples; its examples are fed back.
+  3. "fewer abstract states" is counted on the held-out sample. No hard cap: on 800 held-out
+     pick states every abstraction but nearest_state has 0.92-0.97 keys per state (Expert
+     0.92), and go_to abstractions near 1.0 train fine, so a key/state cap would not separate
+     good from bad abstractions.
+Compute both Q* caches once before round 1 (evaluation runs candidates in parallel):
+  uv run python reprel/forge/craftworld_audit.py --operator pick --cache \
+      results/archive/forge_dec14/craftworld/audit/qstar_pick.pkl --spec "R+D=results/archive/forge_dec14/craftworld/refine50k/s0/refine_drop_spec.json" --out /tmp/a
+  uv run python reprel/forge/craftworld_audit.py --operator pick --seed 1 --cache \
+      results/archive/forge_dec14/craftworld/audit/qstar_pick_heldout.pkl --spec "R+D=results/archive/forge_dec14/craftworld/refine50k/s0/refine_drop_spec.json" --out /tmp/a
+  (and the same for go_to)
+
   python reprel/forge/proposer/batch.py prompt --task bw_pick_key --dir RUN --round 1
   (proposer writes RUN/r1/answer.json = {"candidates": [{"keep": [...], "new": [...]}, ...]})
   python reprel/forge/proposer/batch.py eval   --task bw_pick_key --dir RUN --round 1
@@ -28,7 +48,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).parent
-RES = Path("results/forge/proposer")
+RES = Path("results/archive/forge_dec14/proposer")
 
 TASKS = {
     "bw_pick_key": dict(
@@ -54,14 +74,14 @@ TASKS = {
         exempt=["neighbor(Dir,Sensed)", "agent-at(Sensed)", "direction(P,Dir)",
                 "direction(axe_1,Dir)"],
         baseline=None, grouped=False,
-        qstar="results/forge/craftworld/audit/qstar_pick.pkl"),
+        qstar="results/archive/forge_dec14/craftworld/audit/qstar_pick.pkl"),
     "cw_go_to": dict(
         domain="craftworld", op="go_to", n=0, state=RES / "craftworld/state_go_to.json",
         prompt=RES / "craftworld/r1/prompt_go_to.txt",
         exempt=["neighbor(Dir,Sensed)", "agent-at(Sensed)", "direction(P,Dir)",
                 "direction(axe_1,Dir)", "direction(hammer_1,Dir)"],
         baseline=None, grouped=False,
-        qstar="results/forge/craftworld/audit/qstar_go_to.pkl"),
+        qstar="results/archive/forge_dec14/craftworld/audit/qstar_go_to.pkl"),
     # Nick, Dec 14 15:16Z: CraftWorld again with the DQN's agent-centred grid readable
     # (propose.craftworld_grid_column), on top of the Refine+Drop and dropped atoms.
     "cw_pick_grid": dict(
@@ -70,14 +90,14 @@ TASKS = {
         exempt=["neighbor(Dir,Sensed)", "agent-at(Sensed)", "direction(P,Dir)",
                 "direction(axe_1,Dir)"],
         baseline=None, grouped=False, no_search=True,
-        qstar="results/forge/craftworld/audit/qstar_pick.pkl"),
+        qstar="results/archive/forge_dec14/craftworld/audit/qstar_pick.pkl"),
     "cw_go_to_grid": dict(
         domain="craftworld", op="go_to", n=0, state=RES / "craftworld/state_go_to_grid.json",
         prompt=RES / "craftworld/grid_r1/prompt_go_to.txt",
         exempt=["neighbor(Dir,Sensed)", "agent-at(Sensed)", "direction(P,Dir)",
                 "direction(axe_1,Dir)", "direction(hammer_1,Dir)"],
         baseline=None, grouped=False, no_search=True,
-        qstar="results/forge/craftworld/audit/qstar_go_to.pkl"),
+        qstar="results/archive/forge_dec14/craftworld/audit/qstar_go_to.pkl"),
     # Nick, Dec 14 16:23Z: repair rounds. Start from the best candidates so far (lost optimal
     # action <= 5%, top 3), explain their variables and failures, ask for repairs only
     # (prompt built by repair_prompt.py; same inputs and Test as the grid tasks).
@@ -87,14 +107,14 @@ TASKS = {
         exempt=["neighbor(Dir,Sensed)", "agent-at(Sensed)", "direction(P,Dir)",
                 "direction(axe_1,Dir)"],
         baseline=None, grouped=False, no_search=True,
-        qstar="results/forge/craftworld/audit/qstar_pick.pkl"),
+        qstar="results/archive/forge_dec14/craftworld/audit/qstar_pick.pkl"),
     "cw_go_to_repair": dict(
         domain="craftworld", op="go_to", n=0, state=RES / "craftworld/state_go_to_grid.json",
         prompt=RES / "craftworld/grid_r1/prompt_go_to.txt",
         exempt=["neighbor(Dir,Sensed)", "agent-at(Sensed)", "direction(P,Dir)",
                 "direction(axe_1,Dir)", "direction(hammer_1,Dir)"],
         baseline=None, grouped=False, no_search=True,
-        qstar="results/forge/craftworld/audit/qstar_go_to.pkl"),
+        qstar="results/archive/forge_dec14/craftworld/audit/qstar_go_to.pkl"),
 }
 # Nick, Dec 14: no planner inside proposed predicates. With the whole grid readable, Haiku
 # started writing breadth-first searches (route length, first move of a shortest route); the
@@ -105,6 +125,15 @@ BATCH = 4
 # trade-off runs every candidate at or below it learned well (0.71-0.80) and every one above it
 # (deviation >= 0.055) learned worse, so the threshold sits in that gap.
 DEV_MAX = 0.02
+# Step cost is -0.1, so V* of states one step apart differ by about 0.1 and two steps by 0.2:
+# 0.15 lets merged states differ by one step. On 800 held-out pick states (seed 12) 0.05 and
+# 0.15 flag the same groups (FORGE 13, Refine+Drop 11, Expert 0); 0.25 flags none of them.
+VALUE_TOL = 0.15
+HELDOUT_SEED = 1
+for _t, _c in TASKS.items():
+    if _c["domain"] == "craftworld":
+        _c.update(value_tol=VALUE_TOL, heldout_seed=HELDOUT_SEED,
+                  qstar_heldout=_c["qstar"].replace(".pkl", "_heldout.pkl"))
 
 
 def py(cfg: dict, script: str, args: list[str]) -> list[str]:
@@ -151,12 +180,23 @@ def evaluate(cfg: dict, d: Path, cand: dict) -> dict:
         log = (d / "check.log").read_text()
         res["errors"] = [ln.strip() for ln in log.splitlines() if "Error" in ln][:3] or [log[-400:]]
     if cfg.get("qstar"):
+        vt = ["--value-tol", str(cfg["value_tol"])] if cfg.get("value_tol") else []
         with open(d / "audit.log", "w") as f:
             subprocess.run(["uv", "run", "python", str(HERE.parent / "craftworld_audit.py"),
                             "--operator", op, "--spec", f"proposal={d / 'spec.json'}",
                             "--feedback", "proposal", "--feedback-out", str(d / "audit.json"),
-                            "--cache", cfg["qstar"], "--out", str(d / "audit_md")],
+                            "--cache", cfg["qstar"], "--out", str(d / "audit_md"), *vt],
                            stdout=f, stderr=subprocess.STDOUT)
+        if cfg.get("qstar_heldout"):  # same audit on states from other episodes
+            with open(d / "audit_heldout.log", "w") as f:
+                subprocess.run(["uv", "run", "python", str(HERE.parent / "craftworld_audit.py"),
+                                "--operator", op, "--spec", f"proposal={d / 'spec.json'}",
+                                "--seed", str(cfg["heldout_seed"]),
+                                "--feedback", "proposal",
+                                "--feedback-out", str(d / "audit_heldout.json"),
+                                "--cache", cfg["qstar_heldout"],
+                                "--out", str(d / "audit_heldout_md"), *vt],
+                               stdout=f, stderr=subprocess.STDOUT)
     else:
         run("audit_feedback.py", ["--domain", cfg["domain"], "--operator", op, "--spec",
                                   str(d / "spec.json"), "--passengers", str(cfg["n"]), "--out",
@@ -180,6 +220,7 @@ def evaluate(cfg: dict, d: Path, cand: dict) -> dict:
         res["passes"] = False
         return res
     res.update(states=au["abstract states"], lost=au["share"], eps=au.get("max Q* gap"),
+               vgap=au.get("abstract states with a value gap"),
                dev=au.get("mean Q* deviation"),
                held_back=st.get("held back added", []),
                errors=res.get("errors", []) + list(au.get("code errors", {})) +
@@ -190,8 +231,19 @@ def evaluate(cfg: dict, d: Path, cand: dict) -> dict:
             res["lost_plus"] = ap["share"]
         except (OSError, json.JSONDecodeError, KeyError):
             res["lost_plus"] = None
+    if cfg.get("qstar_heldout"):
+        try:
+            ah = json.loads((d / "audit_heldout.json").read_text())
+            res.update(lost_heldout=ah["share"], states_heldout=ah["abstract states"],
+                       keys_per_state_heldout=ah.get("keys per state"),
+                       vgap_heldout=ah.get("abstract states with a value gap"))
+        except (OSError, json.JSONDecodeError, KeyError):
+            res.update(lost_heldout=None, states_heldout=None, vgap_heldout=None)
     res["passes"] = (not res["errors"] and res["lost"] == 0 and not res["held_back"]
-                     and (not cfg.get("n_plus") or res.get("lost_plus") == 0))
+                     and (not cfg.get("n_plus") or res.get("lost_plus") == 0)
+                     and (not cfg.get("qstar_heldout") or res.get("lost_heldout") == 0)
+                     and (not cfg.get("value_tol") or
+                          (res.get("vgap") == 0 and res.get("vgap_heldout") == 0)))
     return res
 
 
@@ -202,18 +254,23 @@ def history(run: Path) -> list[dict]:
     return out
 
 
+def size(r: dict) -> int:
+    """Abstract states used for "fewer abstract states": on the held-out sample if audited."""
+    return r.get("states_heldout") or r.get("states", 10**9)
+
+
 def rank_key(r: dict) -> tuple:
     return (not r.get("passes"), r.get("lost", 1.0) if r.get("lost") is not None else 1.0,
             len(r.get("held_back", [])) if "held_back" in r else 99,
-            r.get("states", 10**9), r.get("eps") or 0.0)
+            size(r), r.get("eps") or 0.0)
 
 
 def best(cfg: dict, hist: list[dict]):  # noqa: ANN201
     passing = sorted((r for r in hist if r.get("passes") and r.get("dev") is not None
-                      and r["dev"] <= DEV_MAX), key=lambda r: (r["states"], r["eps"]))
+                      and r["dev"] <= DEV_MAX), key=lambda r: (size(r), r["eps"]))
     b = cfg["baseline"]
     if passing and (b is None or b[3] > DEV_MAX or
-                    (passing[0]["states"], passing[0]["eps"]) < (b[1], b[2])):
+                    (size(passing[0]), passing[0]["eps"]) < (b[1], b[2])):
         return passing[0]
     return None
 
@@ -235,8 +292,18 @@ def cmd_prompt(a) -> int:  # noqa: ANN001
              "iteration, on the training size and on one more object).",
              f"Among passing proposals whose average Q* deviation within abstract states is at "
              f"most {DEV_MAX}, the one with the FEWEST abstract states wins."]
+    if cfg.get("qstar_heldout"):
+        lines[-2:-1] = [lines[-2].replace(
+            "(checked exactly by value iteration, on the training size and on one more object).",
+            "(exact Q* at sampled states), checked on two samples: the main one and a "
+            "second one from other episodes.")]
+        lines.insert(-1, f"(c) merged states that share an optimal action also have nearly "
+                         f"the same optimal value: V* may differ by at most {cfg['value_tol']} "
+                         f"(one step costs 0.1), on both samples. States that differ in V* by "
+                         f"more must get different values of your variables.")
+        lines[-1] = lines[-1] + (" Abstract states are counted on the second sample.")
     if top is not None:
-        lines.append(f"Best passing so far: {top['states']} abstract states (average Q* "
+        lines.append(f"Best passing so far: {size(top)} abstract states (average Q* "
                      f"deviation {top['dev']}). Find a passing proposal with fewer abstract states "
                      f"and average deviation at most {DEV_MAX}.")
     elif b is not None:
@@ -251,8 +318,13 @@ def cmd_prompt(a) -> int:  # noqa: ANN001
             lines.append(f"{i}. round {r['round']} #{r['idx']}: keep {r['keep']}, new "
                          f"{r['new']} -> " + (
                              "passes, " if r.get("passes") else "fails, ") + (
-                             f"{r['states']} abstract states, lost optimal action in "
-                             f"{r['lost']:.1%} of states, Q* gap {r['eps']}, counterexamples "
+                             f"{size(r)} abstract states, lost optimal action in "
+                             f"{r['lost']:.1%} of states" + (
+                                 f" ({r['lost_heldout']:.1%} on the second sample)"
+                                 if r.get("lost_heldout") is not None else "") + (
+                                 f", {r.get('vgap')} + {r.get('vgap_heldout')} abstract states "
+                                 f"with a V* gap" if cfg.get("value_tol") else "") +
+                             f", Q* gap {r['eps']}, counterexamples "
                              f"need {r['held_back'] or 'nothing'}" if "states" in r else
                              f"errors: {r.get('errors')}"))
         last = max(r["round"] for r in hist)
@@ -281,6 +353,17 @@ def cmd_prompt(a) -> int:  # noqa: ANN001
                                          "needs", "needed atom values")}, default=str))
             for e in au.get("examples", [])[:2]:
                 lines.append("  lost optimal action: " + json.dumps(e, default=str))
+            try:
+                ah = json.loads((d / "audit_heldout.json").read_text())
+            except (OSError, json.JSONDecodeError):
+                ah = {}
+            for e in ah.get("examples", [])[:2]:
+                lines.append("  lost optimal action (second sample): " +
+                             json.dumps(e, default=str))
+            for src, tag in ((au, ""), (ah, " (second sample)")):
+                for e in src.get("value gap examples", [])[:2]:
+                    lines.append(f"  same optimal action but V* gap above "
+                                 f"{cfg.get('value_tol')}{tag}: " + json.dumps(e, default=str))
             try:
                 ap = json.loads((d / "audit_plus.json").read_text())
             except (OSError, json.JSONDecodeError):

@@ -14,7 +14,7 @@ Abstractions: D-FOCI (always); TRIM fixed-size (``--features``), TRIM model-irre
 
 Usage:
     uv run python -m reprel.scripts.largo_audit --domain taxi --operator pickup \
-        --features results/largo/substitute/taxi/state.json --out results/largo/audit
+        --features results/archive/largo/substitute/taxi/state.json --out results/archive/largo/audit
 """
 
 from __future__ import annotations
@@ -49,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--kept-dfoci", default="")
     parser.add_argument("--plain", default="")
     parser.add_argument("--ground", default="")
-    parser.add_argument("--out", default="results/largo/audit")
+    parser.add_argument("--out", default="results/archive/largo/audit")
     args = parser.parse_args(argv)
 
     if args.domain == "boxworld":

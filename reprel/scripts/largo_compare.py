@@ -9,8 +9,8 @@ Per operator and start, over seeds: how often the stop test passed, recall of th
 the extra nodes (with how many seeds kept each), and the a*-drop where coverage >= 90%.
 
 Usage:
-    uv run python -m reprel.scripts.largo_compare --runs results/largo/runs \
-        --out results/largo/runs/table1.md
+    uv run python -m reprel.scripts.largo_compare --runs results/archive/largo/runs \
+        --out results/archive/largo/runs/table1.md
 """
 
 from __future__ import annotations
@@ -53,8 +53,8 @@ def _short(name: str) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--runs", default="results/largo/runs")
-    parser.add_argument("--out", default="results/largo/runs/table1.md")
+    parser.add_argument("--runs", default="results/archive/largo/runs")
+    parser.add_argument("--out", default="results/archive/largo/runs/table1.md")
     args = parser.parse_args(argv)
     lines = [
         "# Learned kept sets vs hand-written D-FOCI\n",

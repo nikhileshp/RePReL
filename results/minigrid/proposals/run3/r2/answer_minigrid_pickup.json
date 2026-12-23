@@ -1,0 +1,172 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "key_ahead",
+     "code": "def f(s, P):\n    return s['ahead'] == P['X']"
+    },
+    {
+     "name": "holding_other",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and h != P['X']"
+    },
+    {
+     "name": "key_fwd",
+     "code": "def f(s, P):\n    p = s['at'][P['X']]\n    if p is None:\n        return 0\n    ax, ay = s['agent']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dot = (p[0] - ax) * fx + (p[1] - ay) * fy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "key_side",
+     "code": "def f(s, P):\n    p = s['at'][P['X']]\n    if p is None:\n        return 0\n    ax, ay = s['agent']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    lx, ly = fy, -fx\n    dot = (p[0] - ax) * lx + (p[1] - ay) * ly\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "ahead_blocked",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return True\n    if a == 'door':\n        return not s['open']\n    if a == 'empty' or a == 'goal' or a == P['X']:\n        return False\n    return True"
+    },
+    {
+     "name": "side_free",
+     "code": "def f(s, P):\n    p = s['at'][P['X']]\n    if p is None:\n        return False\n    ax, ay = s['agent']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    lx, ly = fy, -fx\n    dot = (p[0] - ax) * lx + (p[1] - ay) * ly\n    if dot == 0:\n        return False\n    sg = 1 if dot > 0 else -1\n    k = (lx * sg, ly * sg)\n    w = s['window']\n    return bool((k in w and w[k]) or (str(k) in w and w[str(k)]))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_rel",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    p = s['at'][P['X']]\n    if p is None:\n        return 0\n    ax, ay = s['agent']\n    nx, ny = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    dot = (p[0] - ax) * nx + (p[1] - ay) * ny\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "turn_faces_free",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return False\n    k = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    w = s['window']\n    return bool((k in w and w[k]) or (str(k) in w and w[str(k)]))"
+    },
+    {
+     "name": "move_gain",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    p = s['at'][P['X']]\n    if p is None:\n        return 0\n    ax, ay = s['agent']\n    cx, cy = a['to']\n    diff = (abs(p[0] - ax) + abs(p[1] - ay)) - (abs(p[0] - cx) + abs(p[1] - cy))\n    return (diff > 0) - (diff < 0)"
+    },
+    {
+     "name": "pickup_target",
+     "code": "def g(s, P, a):\n    return a['name'] == 'pickup' and a['object'] == P['X']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "key_ahead",
+     "code": "def f(s, P):\n    return s['ahead'] == P['X']"
+    },
+    {
+     "name": "holding_other",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and h != P['X']"
+    },
+    {
+     "name": "key_fwd",
+     "code": "def f(s, P):\n    p = s['at'][P['X']]\n    if p is None:\n        return 0\n    ax, ay = s['agent']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dot = (p[0] - ax) * fx + (p[1] - ay) * fy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "key_side",
+     "code": "def f(s, P):\n    p = s['at'][P['X']]\n    if p is None:\n        return 0\n    ax, ay = s['agent']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    lx, ly = fy, -fx\n    dot = (p[0] - ax) * lx + (p[1] - ay) * ly\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "ahead_blocked",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return True\n    if a == 'door':\n        return not s['open']\n    if a == 'empty' or a == 'goal' or a == P['X']:\n        return False\n    return True"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_rel",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    p = s['at'][P['X']]\n    if p is None:\n        return 0\n    ax, ay = s['agent']\n    nx, ny = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    dot = (p[0] - ax) * nx + (p[1] - ay) * ny\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "turn_faces_free",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return False\n    k = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    w = s['window']\n    return bool((k in w and w[k]) or (str(k) in w and w[str(k)]))"
+    },
+    {
+     "name": "move_gain",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    p = s['at'][P['X']]\n    if p is None:\n        return 0\n    ax, ay = s['agent']\n    cx, cy = a['to']\n    diff = (abs(p[0] - ax) + abs(p[1] - ay)) - (abs(p[0] - cx) + abs(p[1] - cy))\n    return (diff > 0) - (diff < 0)"
+    },
+    {
+     "name": "pickup_target",
+     "code": "def g(s, P, a):\n    return a['name'] == 'pickup' and a['object'] == P['X']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "key_ahead",
+     "code": "def f(s, P):\n    return s['ahead'] == P['X']"
+    },
+    {
+     "name": "holding_other",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and h != P['X']"
+    },
+    {
+     "name": "key_fwd",
+     "code": "def f(s, P):\n    p = s['at'][P['X']]\n    if p is None:\n        return 0\n    ax, ay = s['agent']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dot = (p[0] - ax) * fx + (p[1] - ay) * fy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "key_side",
+     "code": "def f(s, P):\n    p = s['at'][P['X']]\n    if p is None:\n        return 0\n    ax, ay = s['agent']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    lx, ly = fy, -fx\n    dot = (p[0] - ax) * lx + (p[1] - ay) * ly\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "ahead_blocked",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return True\n    if a == 'door':\n        return not s['open']\n    if a == 'empty' or a == 'goal' or a == P['X']:\n        return False\n    return True"
+    },
+    {
+     "name": "side_free",
+     "code": "def f(s, P):\n    p = s['at'][P['X']]\n    if p is None:\n        return False\n    ax, ay = s['agent']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    lx, ly = fy, -fx\n    dot = (p[0] - ax) * lx + (p[1] - ay) * ly\n    if dot == 0:\n        return False\n    sg = 1 if dot > 0 else -1\n    k = (lx * sg, ly * sg)\n    w = s['window']\n    return bool((k in w and w[k]) or (str(k) in w and w[str(k)]))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_rel",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    p = s['at'][P['X']]\n    if p is None:\n        return 0\n    ax, ay = s['agent']\n    nx, ny = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    dot = (p[0] - ax) * nx + (p[1] - ay) * ny\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "move_gain",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    p = s['at'][P['X']]\n    if p is None:\n        return 0\n    ax, ay = s['agent']\n    cx, cy = a['to']\n    diff = (abs(p[0] - ax) + abs(p[1] - ay)) - (abs(p[0] - cx) + abs(p[1] - cy))\n    return (diff > 0) - (diff < 0)"
+    },
+    {
+     "name": "pickup_target",
+     "code": "def g(s, P, a):\n    return a['name'] == 'pickup' and a['object'] == P['X']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "key_ahead",
+     "code": "def f(s, P):\n    return s['ahead'] == P['X']"
+    },
+    {
+     "name": "holding_other",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and h != P['X']"
+    },
+    {
+     "name": "key_fwd",
+     "code": "def f(s, P):\n    p = s['at'][P['X']]\n    if p is None:\n        return 0\n    ax, ay = s['agent']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dot = (p[0] - ax) * fx + (p[1] - ay) * fy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "key_side",
+     "code": "def f(s, P):\n    p = s['at'][P['X']]\n    if p is None:\n        return 0\n    ax, ay = s['agent']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    lx, ly = fy, -fx\n    dot = (p[0] - ax) * lx + (p[1] - ay) * ly\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "ahead_blocked",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return True\n    if a == 'door':\n        return not s['open']\n    if a == 'empty' or a == 'goal' or a == P['X']:\n        return False\n    return True"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_rel",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    p = s['at'][P['X']]\n    if p is None:\n        return 0\n    ax, ay = s['agent']\n    nx, ny = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    dot = (p[0] - ax) * nx + (p[1] - ay) * ny\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "move_gain",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    p = s['at'][P['X']]\n    if p is None:\n        return 0\n    ax, ay = s['agent']\n    cx, cy = a['to']\n    diff = (abs(p[0] - ax) + abs(p[1] - ay)) - (abs(p[0] - cx) + abs(p[1] - cy))\n    return (diff > 0) - (diff < 0)"
+    },
+    {
+     "name": "pickup_target",
+     "code": "def g(s, P, a):\n    return a['name'] == 'pickup' and a['object'] == P['X']"
+    }
+   ]
+  }
+ ]
+}

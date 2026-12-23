@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "side_facing_window_key",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at']['door']\n    gx, gy = s['at'][P['G']]\n    side = (ax > dx) - (ax < dx)\n    tx, ty = (gx, gy) if side >= 0 else (dx, dy)\n    ex, ey = tx - ax, ty - ay\n    R = set()\n    if ex > 0:\n        R.add(0)\n    if ey > 0:\n        R.add(1)\n    if ex < 0:\n        R.add(2)\n    if ey < 0:\n        R.add(3)\n    fi = ['east', 'south', 'west', 'north'].index(s['facing'])\n    fwd_red = fi in R\n    right_red = (fi + 1) % 4 in R\n    left_red = (fi + 3) % 4 in R\n    back_red = (fi + 2) % 4 in R\n    ahead = s['ahead']\n    fwd_pass = ahead == 'empty' or ahead == P['G'] or (ahead == 'door' and s['open'])\n    hold = 0 if s['holding'] is None else (1 if s['color'][s['holding']] == s['color']['door'] else 2)\n    key_win = any(k not in (P['G'], 'door') and p is not None and abs(p[0] - ax) <= 2 and abs(p[1] - ay) <= 2 for k, p in s['at'].items())\n    w = s['window']\n    e4 = (w.get((1, 0), False), w.get((0, 1), False), w.get((-1, 0), False), w.get((0, -1), False))\n    return (side, fwd_red, right_red, left_red, back_red, fwd_pass, hold, key_win, s['open'], e4)\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "good_progress",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    dx, dy = s['at']['door']\n    gx, gy = s['at'][P['G']]\n    side = (ax > dx) - (ax < dx)\n    tx, ty = (gx, gy) if side >= 0 else (dx, dy)\n    ex, ey = tx - ax, ty - ay\n    R = set()\n    if ex > 0:\n        R.add(0)\n    if ey > 0:\n        R.add(1)\n    if ex < 0:\n        R.add(2)\n    if ey < 0:\n        R.add(3)\n    fi = ['east', 'south', 'west', 'north'].index(s['facing'])\n    fwd_red = fi in R\n    right_red = (fi + 1) % 4 in R\n    left_red = (fi + 3) % 4 in R\n    back_red = (fi + 2) % 4 in R\n    ahead = s['ahead']\n    fwd_pass = ahead == 'empty' or ahead == P['G'] or (ahead == 'door' and s['open'])\n    n = a['name']\n    good = False\n    if n == 'forward':\n        good = fwd_pass and fwd_red\n    elif n == 'right':\n        good = (not fwd_red) and (right_red or (back_red and not left_red))\n    elif n == 'left':\n        good = (not fwd_red) and (left_red or (back_red and not right_red))\n    elif n == 'pickup':\n        good = s['holding'] is None and ahead not in ('empty', 'wall', 'door', P['G'])\n    elif n == 'drop':\n        good = s['holding'] is not None and ahead == 'empty' and s['color'][s['holding']] != s['color']['door']\n    elif n == 'toggle':\n        good = ahead == 'door' and not s['open'] and s['holding'] is not None and s['color'][s['holding']] == s['color']['door']\n    return (1 if good else 0,)\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "side_facing_window_key_nowin",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at']['door']\n    gx, gy = s['at'][P['G']]\n    side = (ax > dx) - (ax < dx)\n    tx, ty = (gx, gy) if side >= 0 else (dx, dy)\n    ex, ey = tx - ax, ty - ay\n    R = set()\n    if ex > 0:\n        R.add(0)\n    if ey > 0:\n        R.add(1)\n    if ex < 0:\n        R.add(2)\n    if ey < 0:\n        R.add(3)\n    fi = ['east', 'south', 'west', 'north'].index(s['facing'])\n    fwd_red = fi in R\n    right_red = (fi + 1) % 4 in R\n    left_red = (fi + 3) % 4 in R\n    back_red = (fi + 2) % 4 in R\n    ahead = s['ahead']\n    fwd_pass = ahead == 'empty' or ahead == P['G'] or (ahead == 'door' and s['open'])\n    hold = 0 if s['holding'] is None else (1 if s['color'][s['holding']] == s['color']['door'] else 2)\n    key_win = any(k not in (P['G'], 'door') and p is not None and abs(p[0] - ax) <= 2 and abs(p[1] - ay) <= 2 for k, p in s['at'].items())\n    return (side, fwd_red, right_red, left_red, back_red, fwd_pass, hold, key_win, s['open'])\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "good_progress",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    dx, dy = s['at']['door']\n    gx, gy = s['at'][P['G']]\n    side = (ax > dx) - (ax < dx)\n    tx, ty = (gx, gy) if side >= 0 else (dx, dy)\n    ex, ey = tx - ax, ty - ay\n    R = set()\n    if ex > 0:\n        R.add(0)\n    if ey > 0:\n        R.add(1)\n    if ex < 0:\n        R.add(2)\n    if ey < 0:\n        R.add(3)\n    fi = ['east', 'south', 'west', 'north'].index(s['facing'])\n    fwd_red = fi in R\n    right_red = (fi + 1) % 4 in R\n    left_red = (fi + 3) % 4 in R\n    back_red = (fi + 2) % 4 in R\n    ahead = s['ahead']\n    fwd_pass = ahead == 'empty' or ahead == P['G'] or (ahead == 'door' and s['open'])\n    n = a['name']\n    good = False\n    if n == 'forward':\n        good = fwd_pass and fwd_red\n    elif n == 'right':\n        good = (not fwd_red) and (right_red or (back_red and not left_red))\n    elif n == 'left':\n        good = (not fwd_red) and (left_red or (back_red and not right_red))\n    elif n == 'pickup':\n        good = s['holding'] is None and ahead not in ('empty', 'wall', 'door', P['G'])\n    elif n == 'drop':\n        good = s['holding'] is not None and ahead == 'empty' and s['color'][s['holding']] != s['color']['door']\n    elif n == 'toggle':\n        good = ahead == 'door' and not s['open'] and s['holding'] is not None and s['color'][s['holding']] == s['color']['door']\n    return (1 if good else 0,)\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "side_facing_hold",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at']['door']\n    gx, gy = s['at'][P['G']]\n    side = (ax > dx) - (ax < dx)\n    tx, ty = (gx, gy) if side >= 0 else (dx, dy)\n    ex, ey = tx - ax, ty - ay\n    R = set()\n    if ex > 0:\n        R.add(0)\n    if ey > 0:\n        R.add(1)\n    if ex < 0:\n        R.add(2)\n    if ey < 0:\n        R.add(3)\n    fi = ['east', 'south', 'west', 'north'].index(s['facing'])\n    fwd_red = fi in R\n    right_red = (fi + 1) % 4 in R\n    left_red = (fi + 3) % 4 in R\n    back_red = (fi + 2) % 4 in R\n    ahead = s['ahead']\n    fwd_pass = ahead == 'empty' or ahead == P['G'] or (ahead == 'door' and s['open'])\n    hold = 0 if s['holding'] is None else (1 if s['color'][s['holding']] == s['color']['door'] else 2)\n    return (side, fwd_red, right_red, left_red, back_red, fwd_pass, hold)\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "good_progress",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    dx, dy = s['at']['door']\n    gx, gy = s['at'][P['G']]\n    side = (ax > dx) - (ax < dx)\n    tx, ty = (gx, gy) if side >= 0 else (dx, dy)\n    ex, ey = tx - ax, ty - ay\n    R = set()\n    if ex > 0:\n        R.add(0)\n    if ey > 0:\n        R.add(1)\n    if ex < 0:\n        R.add(2)\n    if ey < 0:\n        R.add(3)\n    fi = ['east', 'south', 'west', 'north'].index(s['facing'])\n    fwd_red = fi in R\n    right_red = (fi + 1) % 4 in R\n    left_red = (fi + 3) % 4 in R\n    back_red = (fi + 2) % 4 in R\n    ahead = s['ahead']\n    fwd_pass = ahead == 'empty' or ahead == P['G'] or (ahead == 'door' and s['open'])\n    n = a['name']\n    good = False\n    if n == 'forward':\n        good = fwd_pass and fwd_red\n    elif n == 'right':\n        good = (not fwd_red) and (right_red or (back_red and not left_red))\n    elif n == 'left':\n        good = (not fwd_red) and (left_red or (back_red and not right_red))\n    elif n == 'pickup':\n        good = s['holding'] is None and ahead not in ('empty', 'wall', 'door', P['G'])\n    elif n == 'drop':\n        good = s['holding'] is not None and ahead == 'empty' and s['color'][s['holding']] != s['color']['door']\n    elif n == 'toggle':\n        good = ahead == 'door' and not s['open'] and s['holding'] is not None and s['color'][s['holding']] == s['color']['door']\n    return (1 if good else 0,)\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "side_facing_fwdpass_hold",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at']['door']\n    gx, gy = s['at'][P['G']]\n    side = (ax > dx) - (ax < dx)\n    tx, ty = (gx, gy) if side >= 0 else (dx, dy)\n    ex, ey = tx - ax, ty - ay\n    R = set()\n    if ex > 0:\n        R.add(0)\n    if ey > 0:\n        R.add(1)\n    if ex < 0:\n        R.add(2)\n    if ey < 0:\n        R.add(3)\n    fi = ['east', 'south', 'west', 'north'].index(s['facing'])\n    fwd_red = fi in R\n    right_red = (fi + 1) % 4 in R\n    left_red = (fi + 3) % 4 in R\n    ahead = s['ahead']\n    fwd_pass = ahead == 'empty' or ahead == P['G'] or (ahead == 'door' and s['open'])\n    hold = 0 if s['holding'] is None else (1 if s['color'][s['holding']] == s['color']['door'] else 2)\n    return (side, fwd_red, right_red, left_red, fwd_pass, hold)\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "good_progress",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    dx, dy = s['at']['door']\n    gx, gy = s['at'][P['G']]\n    side = (ax > dx) - (ax < dx)\n    tx, ty = (gx, gy) if side >= 0 else (dx, dy)\n    ex, ey = tx - ax, ty - ay\n    R = set()\n    if ex > 0:\n        R.add(0)\n    if ey > 0:\n        R.add(1)\n    if ex < 0:\n        R.add(2)\n    if ey < 0:\n        R.add(3)\n    fi = ['east', 'south', 'west', 'north'].index(s['facing'])\n    fwd_red = fi in R\n    right_red = (fi + 1) % 4 in R\n    left_red = (fi + 3) % 4 in R\n    back_red = (fi + 2) % 4 in R\n    ahead = s['ahead']\n    fwd_pass = ahead == 'empty' or ahead == P['G'] or (ahead == 'door' and s['open'])\n    n = a['name']\n    good = False\n    if n == 'forward':\n        good = fwd_pass and fwd_red\n    elif n == 'right':\n        good = (not fwd_red) and (right_red or (back_red and not left_red))\n    elif n == 'left':\n        good = (not fwd_red) and (left_red or (back_red and not right_red))\n    elif n == 'pickup':\n        good = s['holding'] is None and ahead not in ('empty', 'wall', 'door', P['G'])\n    elif n == 'drop':\n        good = s['holding'] is not None and ahead == 'empty' and s['color'][s['holding']] != s['color']['door']\n    elif n == 'toggle':\n        good = ahead == 'door' and not s['open'] and s['holding'] is not None and s['color'][s['holding']] == s['color']['door']\n    return (1 if good else 0,)\n"
+    }
+   ]
+  }
+ ]
+}

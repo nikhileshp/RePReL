@@ -29,14 +29,23 @@ we report the share of sampled states whose merged group has no common optimal a
 epsilon = max over groups and actions of the Q* spread (Abel, Hershkowitz & Littman 2016),
 both over the sample (epsilon is therefore a lower bound on the epsilon over all states).
 
+Value check (--value-tol T > 0): a merged group that keeps a common optimal action a* still
+fails when its states' V* differ by more than T (approximate a*-irrelevance; Li, Walsh &
+Littman 2006 need equal Q*(s, a*) for Q-learning to stay optimal). The step cost is -0.1, so
+T = 0.15 allows merged states one step apart and rejects two. Such groups are counted in the
+table and, with --feedback, written as proposer feedback next to the lost-action examples.
+
+Held-out sample: run with another --seed and its own --cache (e.g. --seed 1 --cache
+qstar_<op>_heldout.pkl) for states the proposer's feedback sample does not contain.
+
 Abstractions: --expert (Expert-written, reprel/dfoci/<domain>.yaml), --kept KEPT.json
 (largo_run kept set: Refine only), --spec SPEC.json (fixed-size spec, any number, as
 name=path), --ground KEPT.json (largo_ground kept columns).
 
 Usage (repo root):
   uv run python reprel/forge/craftworld_audit.py --operator pick --samples 1500 \
-      --kept results/forge/craftworld/refine50k/s0/kept.json \
-      --spec "Refine+Drop=results/forge/craftworld/refine_drop_spec.json" --out OUT_DIR
+      --kept results/archive/forge_dec14/craftworld/refine50k/s0/kept.json \
+      --spec "Refine+Drop=results/archive/forge_dec14/craftworld/refine_drop_spec.json" --out OUT_DIR
 """
 
 from __future__ import annotations
@@ -70,6 +79,9 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901, PLR0915
     p.add_argument("--examples", type=int, default=3)
     p.add_argument("--cache", default="", help="pickle of the sampled states and their Q*: "
                    "read if it exists, else written")
+    p.add_argument("--value-tol", type=float, default=0.0,
+                   help="also flag merged groups with a common optimal action whose V* differ "
+                        "by more than this (0 = off)")
     p.add_argument("--feedback", default="", help="NAME of a --spec abstraction: also write "
                    "its proposer feedback (audit_feedback.py format) to --feedback-out")
     p.add_argument("--feedback-out", default="")
@@ -220,8 +232,9 @@ def report_all(a, problem, spec, actions, gamma, states, Q, V, sample, unresolve
              f"{len(states)} sampled in-scope states with exact Q* ({unresolved} unresolved), "
              f"seed {a.seed}, gamma {gamma}.\n",
              "| abstraction | abstract states (in sample) | states losing the optimal action "
-             "| max value lost | states whose group differs in Q* | epsilon | mean Q* deviation |",
-             "|---|---|---|---|---|---|---|"]
+             "| max value lost | states whose group differs in Q* | epsilon | mean Q* deviation "
+             f"| groups with a V* gap > {a.value_tol} (common optimal action) |",
+             "|---|---|---|---|---|---|---|---|"]
     for name, phi in abstractions.items():
         groups = defaultdict(list)
         for i, (s, b) in enumerate(states):
@@ -229,6 +242,7 @@ def report_all(a, problem, spec, actions, gamma, states, Q, V, sample, unresolve
             groups[phi.abstract(s, op)].append(i)
         bad = qd = 0
         eps = max_loss = dev = 0.0
+        vgap = value_gaps(groups, Q, V, tol, a.value_tol)
         examples = []
         for members in groups.values():
             m = np.array(members)
@@ -257,9 +271,13 @@ def report_all(a, problem, spec, actions, gamma, states, Q, V, sample, unresolve
                                         "bad_share": bad / n, "max_loss": max_loss,
                                         "q_differ_share": qd / n, "epsilon": eps,
                                         "mean_q_dev": dev / n,
+                                        "value_gap_groups": len(vgap),
+                                        "value_gap_states": sum(len(m) for m, _, _ in vgap),
+                                        "keys_per_state": len(groups) / n,
                                         "examples": examples}
         lines.append(f"| {name} | {len(groups)} | {bad} ({bad / n:.1%}) | {max_loss:.3f} | "
-                     f"{qd / n:.1%} | {eps:.3f} | {dev / n:.4f} |")
+                     f"{qd / n:.1%} | {eps:.3f} | {dev / n:.4f} | "
+                     f"{len(vgap) if a.value_tol > 0 else '-'} |")
         print(lines[-1], flush=True)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -267,6 +285,26 @@ def report_all(a, problem, spec, actions, gamma, states, Q, V, sample, unresolve
     (out / f"{tag}.json").write_text(json.dumps(report, indent=1, default=str))
     (out / f"{tag}.md").write_text("\n".join(lines) + "\n")
     return 0
+
+
+def value_gaps(groups, Q, V, tol, value_tol):  # noqa: ANN001, ANN201, N803
+    """Merged groups that keep a common optimal action but whose V* spread exceeds value_tol:
+    [(members, shared action index, spread)], largest spread first. Empty when value_tol <= 0."""
+    if value_tol <= 0:
+        return []
+    out = []
+    for members in groups.values():
+        if len(members) < 2:
+            continue
+        m = np.array(members)
+        loss = (V[m][:, None] - Q[m]).max(0)
+        k = int(loss.argmin())
+        if loss[k] > tol:
+            continue  # loses the optimal action: reported as such, not as a value gap
+        spread = float(np.ptp(V[m]))
+        if spread > value_tol:
+            out.append((m, k, spread))
+    return sorted(out, key=lambda t: -t[2])
 
 
 def write_feedback(a, spec, actions, phi, groups, states, Q, V, tol):  # noqa: ANN001, ANN201, N803
@@ -316,6 +354,18 @@ def write_feedback(a, spec, actions, phi, groups, states, Q, V, tol):  # noqa: A
                 "state A": describe(other), "state B": describe(worst),
                 "action your state chooses": actions[k],
                 "value lost in state B": round(float(V[worst] - Q[worst, k]), 3)})
+    vgap = value_gaps(groups, Q, V, tol, a.value_tol)
+    vexamples = []
+    for m, k, spread in vgap[:5]:
+        hi, lo = int(m[int(np.argmax(V[m]))]), int(m[int(np.argmin(V[m]))])
+        s, b = states[lo]
+        vexamples.append({
+            "task": f"{a.operator}({', '.join(b[r] for r, _ in spec.params)})",
+            "your variables (same in both states)": values(s, b),
+            "state A": describe(hi) | {"V*": round(float(V[hi]), 3)},
+            "state B": describe(lo) | {"V*": round(float(V[lo]), 3)},
+            "common optimal action": actions[k],
+            "value gap": round(spread, 3)})
     eps = max((float(np.ptp(Q[np.array(m)], axis=0).max()) for m in groups.values()
                if len(m) > 1), default=0.0)
     dev = sum(float(np.abs(Q[np.array(m)] - Q[np.array(m)].mean(0)).max(1).sum())
@@ -325,7 +375,12 @@ def write_feedback(a, spec, actions, phi, groups, states, Q, V, tol):  # noqa: A
            "mean Q* deviation": round(dev, 5),
            "abstract states losing the optimal action": bad, "ground states in them": bad_states,
            "share": round(bad_states / max(len(states), 1), 4),
-           "code errors": dict(errors), "examples": examples}
+           "keys per state": round(len(groups) / max(len(states), 1), 4),
+           "value tolerance": a.value_tol,
+           "abstract states with a value gap": len(vgap),
+           "ground states in value-gap groups": sum(len(m) for m, _, _ in vgap),
+           "code errors": dict(errors), "examples": examples,
+           "value gap examples": vexamples}
     Path(a.feedback_out).write_text(json.dumps(out, indent=1, default=str))
 
 

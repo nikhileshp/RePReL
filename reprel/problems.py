@@ -9,7 +9,7 @@ loop (``reprel.largo``). The values are those of the earlier experiments (old
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from reprel.agents.schedules import ConstantSchedule, EpsilonSchedule, LinearSchedule
@@ -18,7 +18,8 @@ from reprel.execution.executor import ExecutorConfig
 from reprel.planning.planner import Planner
 
 DOMAINS = (
-    "taxi", "office", "boxworld", "craftworld", "minigrid", "dungeon", "switches", "grabber",
+    "taxi", "office", "boxworld", "craftworld", "minigrid", "dungeon", "blocksworld", "miconic",
+    "switches", "grabber",
 )  # fmt: skip
 DBN_DIR = Path("reprel/llm_start/generate/dbn")
 PROMPT_DIR = Path("reprel/llm_start/generate/prompts/exp1")
@@ -87,6 +88,24 @@ class GridSetup:
     box_goal_length: int = 2
     box_fixed_colours: bool = True
     box_random_side: bool = False
+
+
+@dataclass(frozen=True)
+class BlocksSetup:
+    """Blocksworld values (the learner's are Taxi's): 4 blocks, one tower of all of them."""
+
+    blocks: int = 4
+    goal: str = "on_all"
+    max_steps: int = 300
+
+
+@dataclass(frozen=True)
+class MiconicSetup:
+    """Miconic values (the learner's are Taxi's): GRAPL level l2, 4 floors and 3 passengers."""
+
+    floors: int = 4
+    passengers: int = 3
+    max_steps: int = 100
 
 
 TERMINAL_REWARD = TaxiSetup().terminal_reward
@@ -204,6 +223,31 @@ def dungeon_problem(s: DungeonSetup | None = None) -> Problem:
     )
 
 
+def blocksworld_problem(s: BlocksSetup | None = None) -> Problem:
+    """Blocksworld from GRAPL (4 blocks, ``on_all`` goal by default)."""
+    from reprel.domains.blocksworld import BlocksworldDomain
+    from reprel.domains.blocksworld_planning import make_blocksworld_planner
+
+    s = s or BlocksSetup()
+    domain = BlocksworldDomain(blocks=s.blocks, goal=s.goal, max_steps=s.max_steps)
+    return Problem(
+        "blocksworld", domain, make_blocksworld_planner(terminal_reward=TERMINAL_REWARD),
+        _intrinsic(),
+    )
+
+
+def miconic_problem(s: MiconicSetup | None = None) -> Problem:
+    """Miconic from GRAPL with Taxi-style actions (4 floors, 3 passengers by default)."""
+    from reprel.domains.miconic import MiconicDomain
+    from reprel.domains.miconic_planning import make_miconic_planner
+
+    s = s or MiconicSetup()
+    domain = MiconicDomain(floors=s.floors, passengers=s.passengers, max_steps=s.max_steps)
+    return Problem(
+        "miconic", domain, make_miconic_planner(terminal_reward=TERMINAL_REWARD), _intrinsic()
+    )
+
+
 def toy_problem(name: str) -> Problem:
     """Switches or Grabber, with step cost -1 and constant exploration 0.3."""
     from reprel.domains.toy import Grabber, GrabberPlanner, Switches, SwitchesPlanner
@@ -224,19 +268,24 @@ def toy_problem(name: str) -> Problem:
 
 VARIANTS = {
     "office": ("random_office",), "boxworld": ("random_side",),
-    "craftworld": ("one_each", "make_bread"),
+    "craftworld": ("one_each", "make_bread"), "blocksworld": ("on_a_b",),
     "minigrid": ("unlock_pickup", "key_corridor", "door_key"), "dungeon": ("large",),
 }  # fmt: skip
 
 
 def make_problem(
     domain: str, passengers: int = 1, slip_prob: float = 0.0, fickle_prob: float = 0.0,
-    variant: str = "", distractors: int = 0,
+    variant: str = "", blocks: int = BlocksSetup().blocks, floors: int = MiconicSetup().floors,
+    max_steps: int = 0, distractors: int = 0,
 ) -> Problem:
-    """The problem of one domain; the keyword values matter for Taxi only. ``variant``:
-    ``random_office`` (Office: the office moves every episode) or ``random_side`` (Box World:
-    a box's content sits left or right of its lock at random), and for MiniGrid the task
-    (``unlock_pickup`` or ``key_corridor``); ``distractors``: MiniGrid's extra objects."""
+    """The problem of one domain; ``passengers`` matters for Taxi and Miconic only, ``slip_prob``
+    and ``fickle_prob`` for Taxi only, ``blocks`` for Blocksworld only and ``floors`` for
+    Miconic only; ``max_steps`` (Miconic only) overrides the episode limit when positive.
+    ``variant``: ``random_office`` (Office: the office moves every episode),
+    ``random_side`` (Box World: a box's content sits left or right of its lock at random) or
+    ``on_a_b`` (Blocksworld: one ``on(a, b)`` goal instead of a tower of every block), and for MiniGrid
+    the task (``unlock_pickup``, ``key_corridor`` or ``door_key``); ``distractors``: MiniGrid's
+    extra objects."""
     if variant and variant not in VARIANTS.get(domain, ()):
         raise ValueError(f"unknown variant {variant!r} for {domain}")
     if domain != "taxi" and (slip_prob or fickle_prob):
@@ -255,6 +304,13 @@ def make_problem(
         return dungeon_problem(DungeonSetup(layout=variant or "small"))
     if domain == "minigrid":
         return minigrid_problem(variant or "unlock_pickup", num_distractors=distractors)
+    if domain == "blocksworld":
+        return blocksworld_problem(
+            BlocksSetup(blocks=blocks, goal="on_a_b" if variant == "on_a_b" else "on_all")
+        )
+    if domain == "miconic":
+        setup = MiconicSetup(floors=floors, passengers=passengers)
+        return miconic_problem(replace(setup, max_steps=max_steps) if max_steps > 0 else setup)
     if domain in ("switches", "grabber"):
         return toy_problem(domain)
     raise ValueError(f"unknown domain {domain!r}; known: {DOMAINS}")

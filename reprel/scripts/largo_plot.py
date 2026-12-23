@@ -2,8 +2,8 @@
 seeds with the min-max range shaded, one line per condition (legend + end labels).
 
 Usage:
-    uv run python -m reprel.scripts.largo_plot results/largo/learn/taxi/curves.json \
-        --title "Taxi, 3 passengers" --out results/largo/learn/taxi/curves.png
+    uv run python -m reprel.scripts.largo_plot results/archive/largo/learn/taxi/curves.json \
+        --title "Taxi, 3 passengers" --out results/archive/largo/learn/taxi/curves.png
 """
 
 from __future__ import annotations

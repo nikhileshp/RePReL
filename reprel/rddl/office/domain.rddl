@@ -1,0 +1,66 @@
+////////////////////////////////////////////////////////////////////
+// Relational Office World, ported from reprel/domains/office.py (map and rules of the
+// reward-machine papers).
+//
+// One action: move(?c) to an adjacent cell with no wall in between. Entering an item's cell
+// takes the item (it also stays there: coffee is on two cells); entering the office delivers
+// the held mail and coffee. Exactly one action per step.
+//
+// Changes from the Python environment:
+//  * A move into a wall is inapplicable (the Python environment allowed it: no change, -11).
+//  * The office is a property of a cell, not also an item that the agent holds.
+//  * No terminal reward; operator rewards come from the HTN wrapper. PLANT-REWARD (-10 per
+//    plant entered there) is 0 by default: no operator of the comparison depends on plants.
+////////////////////////////////////////////////////////////////////
+domain office {
+
+  requirements = { reward-deterministic, intermediate-nodes, constrained-state };
+
+  types {
+    item : object;
+    loc  : object;
+    dir  : object;
+  };
+
+  pvariables {
+    NBR(loc, dir, loc) : { non-fluent, bool, default = false };  // no wall from ?l to ?c
+    WALL(loc, dir)     : { non-fluent, bool, default = false };
+    AT(item, loc)      : { non-fluent, bool, default = false };
+    OFFICE(loc)        : { non-fluent, bool, default = false };
+    PLANT(loc)         : { non-fluent, bool, default = false };
+    DELIVERABLE(item)  : { non-fluent, bool, default = false };
+    GOAL-WITH(item)      : { non-fluent, bool, default = false };
+    GOAL-DELIVERED(item) : { non-fluent, bool, default = false };
+    EPISODE-ENDS       : { non-fluent, bool, default = false };  // stop when the goal holds
+    STEP-REWARD        : { non-fluent, real, default = -0.1 };
+    PLANT-REWARD       : { non-fluent, real, default = 0.0 };
+
+    agent-at(loc)      : { state-fluent, bool, default = false };
+    with(item)         : { state-fluent, bool, default = false };
+    delivered(item)    : { state-fluent, bool, default = false };
+
+    in-office          : { interm-fluent, bool };  // the agent enters the office
+
+    move(loc)          : { action-fluent, bool, default = false };
+  };
+
+  cpfs {
+    in-office = exists_{?c : loc}[move(?c) ^ OFFICE(?c)];
+    agent-at'(?c) = move(?c);
+    with'(?x) = (with(?x) ^ ~(in-office ^ DELIVERABLE(?x)))
+                | (exists_{?c : loc}[move(?c) ^ AT(?x, ?c)]);
+    delivered'(?x) = delivered(?x) | (in-office ^ DELIVERABLE(?x) ^ with(?x));
+  };
+
+  reward = STEP-REWARD + (sum_{?c : loc}[move(?c) ^ PLANT(?c)]) * PLANT-REWARD;
+
+  action-preconditions {
+    forall_{?c : loc}[move(?c) => exists_{?l : loc, ?d : dir}[agent-at(?l) ^ NBR(?l, ?d, ?c)]];
+    (sum_{?c : loc}[move(?c)]) == 1;
+  };
+
+  termination {
+    EPISODE-ENDS ^ (forall_{?x : item}[(GOAL-WITH(?x) => with(?x))
+                                       ^ (GOAL-DELIVERED(?x) => delivered(?x))]);
+  };
+}

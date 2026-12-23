@@ -13,7 +13,7 @@ variable or edge and contains no D-FOCI, answer-key or PDDL content.
       it cannot tell the step that completes the operator from any other step; ... A variable
       that does not change while the operator runs can still be a parent, ...
 
-Why: the prompt audit (`results/dynabs/prompt_audit/stage1.md`) found that the earlier
+Why: the prompt audit (`results/archive/dynabs/prompt_audit/stage1.md`) found that the earlier
 prompts never define `terminated` or say that reward and terminated, having only Now
 parents, need the Now variables that decide completion or failure. Without the
 requirement line the LLM gave the action alone; with it, the operator's own effect.

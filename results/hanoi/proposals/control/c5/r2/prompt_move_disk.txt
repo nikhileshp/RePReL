@@ -1,0 +1,25 @@
+You design a compact abstraction for one subtask, relocate(T, Q): get token T to site Q (the other tokens may end up anywhere).
+A system of tokens with different ranks at three sites. The action shift(t, q) moves token t from its site to another site q; it is allowed only when no token of lower rank is at t's site or at q.
+The subtask ends when at(T,Q); it fails if its precondition (at(T,Q0), not at(T,Q)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: 3, 4 and 5 tokens (every arrangement). Test: 6, 7 and 8 tokens. So features must NOT name objects, except through P, and must have a fixed number of values whatever the number of objects.
+
+State and action given to your code (P is a dict from the subtask's parameters ['T', 'Q'] to objects):
+s = {"site": {token: site}, "rank": {token: int}, "sites": [sites]}   # rank 1 = lowest
+a = {"name": "shift", "args": [t, q]}
+
+Write state features f(s, P) and action features g(s, P, a). The abstract state is the tuple of state features; the abstract action is (a['name'],) + the tuple of action features. Rules: features describe the state or the action; no search or planning (do not simulate moves, and do not compute which action is best); only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports; small hashable return values.
+Goal: in every abstract state some abstract action must be optimal for all states in it (checked against exact Q*), with as few abstract states as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"phi": [{"name": ..., "code": "def f(s, P):\n    ..."}], "psi": [{"name": ..., "code": "def g(s, P, a):\n    ..."}]}.
+
+Earlier candidates, best first (unsafe = abstract states with no action optimal for all members):
+- r1c3: state ['legal_direct', 'blockers_at_T_site', 'blockers_at_Q', 'T_site_blocker_movable', 'Q_blocker_movable'], action ['moves_T', 'dest_is_Q', 'token_below_T_rank', 'src_is_T_site', 'dest_is_T_site']: 15 states, unsafe 14, mean dev 0.321
+- r1c1: state ['legal_direct', 'blockers_at_T_site', 'blockers_at_Q'], action ['moves_T', 'dest_is_Q', 'token_below_T_rank', 'src_is_T_site']: 9 states, unsafe 8, mean dev 0.384
+- r1c2: state ['legal_direct', 'T_site_blocker_movable', 'Q_blocker_movable'], action ['moves_T', 'dest_is_Q', 'token_below_T_rank', 'src_is_T_site']: 4 states, unsafe 3, mean dev 0.541
+- r1c0: state ['legal_direct'], action ['moves_T', 'dest_is_Q']: 2 states, unsafe 1, mean dev 0.576
+
+Failures of the best unsafe candidate (states merged by its state features; no abstract action has only optimal ground actions in all):
+{"phi": {"legal_direct": 0, "blockers_at_T_site": 0, "blockers_at_Q": 1, "T_site_blocker_movable": 0, "Q_blocker_movable": 1}, "states": [{"P": {"T": "t2", "Q": "q1"}, "s": {"site": {"t1": "q1", "t2": "q3", "t3": "q1"}, "rank": {"t1": 1, "t2": 2, "t3": 3}, "sites": ["q1", "q2", "q3"]}, "optimal": ["shift(t1,q2)"], "not optimal": ["shift(t1,q3)", "shift(t2,q2)"]}, {"P": {"T": "t3", "Q": "q1"}, "s": {"site": {"t1": "q3", "t2": "q1", "t3": "q2"}, "rank": {"t1": 1, "t2": 2, "t3": 3}, "sites": ["q1", "q2", "q3"]}, "optimal": ["shift(t1,q2)"], "not optimal": ["shift(t1,q1)", "shift(t2,q2)"]}]}
+{"phi": {"legal_direct": 0, "blockers_at_T_site": 1, "blockers_at_Q": 0, "T_site_blocker_movable": 1, "Q_blocker_movable": 0}, "states": [{"P": {"T": "t2", "Q": "q1"}, "s": {"site": {"t1": "q3", "t2": "q3", "t3": "q1"}, "rank": {"t1": 1, "t2": 2, "t3": 3}, "sites": ["q1", "q2", "q3"]}, "optimal": ["shift(t1,q2)"], "not optimal": ["shift(t1,q1)", "shift(t3,q2)"]}, {"P": {"T": "t3", "Q": "q1"}, "s": {"site": {"t1": "q3", "t2": "q2", "t3": "q2"}, "rank": {"t1": 1, "t2": 2, "t3": 3}, "sites": ["q1", "q2", "q3"]}, "optimal": ["shift(t1,q1)"], "not optimal": ["shift(t1,q2)", "shift(t2,q1)"]}]}
+{"phi": {"legal_direct": 0, "blockers_at_T_site": 2, "blockers_at_Q": 0, "T_site_blocker_movable": 1, "Q_blocker_movable": 0}, "states": [{"P": {"T": "t3", "Q": "q1"}, "s": {"site": {"t1": "q2", "t2": "q2", "t3": "q2"}, "rank": {"t1": 1, "t2": 2, "t3": 3}, "sites": ["q1", "q2", "q3"]}, "optimal": ["shift(t1,q1)"], "not optimal": ["shift(t1,q3)"]}, {"P": {"T": "t4", "Q": "q1"}, "s": {"site": {"t1": "q3", "t2": "q2", "t3": "q3", "t4": "q3"}, "rank": {"t1": 1, "t2": 2, "t3": 3, "t4": 4}, "sites": ["q1", "q2", "q3"]}, "optimal": ["shift(t2,q1)"], "not optimal": ["shift(t1,q1)", "shift(t1,q2)"]}]}

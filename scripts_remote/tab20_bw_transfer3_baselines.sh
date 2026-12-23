@@ -4,12 +4,12 @@
 # (features name the 2-box objects). Tabular, 5 seeds.
 # Usage (repo root): JOBS=25 bash scripts_remote/tab20_bw_transfer3_baselines.sh
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-O=results/forge/runs; E=${TMPDIR:-/tmp}/empty_kept.json; echo '{}' > $E
-G=results/largo/baselines/ground_boxworld/features_pddl.json
+O=results/archive/forge_dec14/runs; E=${TMPDIR:-/tmp}/empty_kept.json; echo '{}' > $E
+G=results/archive/largo/baselines/ground_boxworld/features_pddl.json
 W="--domain boxworld --boxes 2 --steps 3000000 --target 3 --target-steps 3000000"
 S="--domain boxworld --boxes 3 --steps 3000000"
 for s in ${SEEDS:-0 1 2 3 4}; do
-  K=results/largo/runs2/boxworld_s$s/kept.json
+  K=results/archive/largo/runs2/boxworld_s$s/kept.json
   echo "tr3_warm_none_s$s $W --seeds $s --kept $E --conditions reprel_none"
   echo "tr3_scratch_none_s$s $S --seeds $s --kept $E --conditions reprel_none"
   echo "tr3_warm_keep_s$s $W --seeds $s --kept $K --pick pddl --conditions largo"

@@ -1,0 +1,36 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "tiers3_dirs_far_taxi_degree",
+     "code": "def f(s, P):\n    at = s[\"passengers\"][P][\"at\"]\n    t = s[\"taxi\"]\n    nbr = s[\"nbr\"]\n    if t == at:\n        return (\"on\", ())\n    moves = sorted(nbr.get(t, {}).items())\n    for d, c in moves:\n        if c == at:\n            return (\"adj\", d)\n    b1 = set(nbr.get(at, {}).values())\n    b2 = b1 | {y for x in b1 for y in nbr.get(x, {}).values()}\n    b3 = b2 | {y for x in b2 for y in nbr.get(x, {}).values()}\n    if t in b2:\n        return (\"two\", tuple(d for d, c in moves if c in b1))\n    if t in b3:\n        return (\"three\", tuple(d for d, c in moves if c in b2))\n    return (\"far\", len(moves))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "tiers2_dirs_far_degrees",
+     "code": "def f(s, P):\n    at = s[\"passengers\"][P][\"at\"]\n    t = s[\"taxi\"]\n    nbr = s[\"nbr\"]\n    if t == at:\n        return (\"on\", ())\n    moves = sorted(nbr.get(t, {}).items())\n    for d, c in moves:\n        if c == at:\n            return (\"adj\", d)\n    b1 = set(nbr.get(at, {}).values())\n    b2 = b1 | {y for x in b1 for y in nbr.get(x, {}).values()}\n    if t in b2:\n        return (\"two\", tuple(d for d, c in moves if c in b1))\n    return (\"far\", len(moves), min(len(nbr.get(at, {})), 4))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "per_dir_level_vector_depth3",
+     "code": "def f(s, P):\n    at = s[\"passengers\"][P][\"at\"]\n    t = s[\"taxi\"]\n    nbr = s[\"nbr\"]\n    if t == at:\n        return (\"on\", ())\n    moves = sorted(nbr.get(t, {}).items())\n    for d, c in moves:\n        if c == at:\n            return (\"adj\", d)\n    b1 = set(nbr.get(at, {}).values())\n    b2 = b1 | {y for x in b1 for y in nbr.get(x, {}).values()}\n    b3 = b2 | {y for x in b2 for y in nbr.get(x, {}).values()}\n    lv = tuple(1 if c in b1 else 2 if c in b2 else 3 if c in b3 else 0 for d, c in moves)\n    return (\"lv\", lv, 2 if t in b2 else (3 if t in b3 else 4))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "on_or_adj_only",
+     "code": "def f(s, P):\n    at = s[\"passengers\"][P][\"at\"]\n    t = s[\"taxi\"]\n    if t == at:\n        return (\"on\", ())\n    return (\"off\", tuple(sorted(d for d, c in s[\"nbr\"].get(t, {}).items() if c == at)))"
+    }
+   ]
+  }
+ ]
+}

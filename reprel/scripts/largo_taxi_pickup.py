@@ -13,7 +13,7 @@ line of ``summary.md``:
   scope columns only (the same as single once other objects are columns).
 
 Usage:
-    uv run python -m reprel.scripts.largo_taxi_pickup --rows 15000 --out results/largo/taxi_pickup
+    uv run python -m reprel.scripts.largo_taxi_pickup --rows 15000 --out results/archive/largo/taxi_pickup
 """
 
 from __future__ import annotations
@@ -96,7 +96,7 @@ def refine(table: PooledTable, graph: LiftedGraph, method: str, rounds: int = 6)
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--rows", type=int, default=15_000)
-    parser.add_argument("--out", default="results/largo/taxi_pickup")
+    parser.add_argument("--out", default="results/archive/largo/taxi_pickup")
     parser.add_argument("--methods", default=",".join(METHODS))
     parser.add_argument("--features", default="raw,others_joins")
     parser.add_argument("--starts", default="empty,pddl")
