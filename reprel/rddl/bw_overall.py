@@ -92,8 +92,8 @@ class Run:
         return res
 
 
-def fewshot(run: Run, warm: bool, seed: int) -> list[float]:
-    """bw_eval.fewshot on whole-task episodes; one Q-table per operator."""
+def fewshot(run: Run, warm: bool, seed: int, learned: dict | None = None) -> list[float]:
+    """bw_eval.fewshot on whole-task episodes; one Q-table per operator, put in ``learned``."""
     rng = np.random.default_rng(seed)
     n = min(be.EVAL_STATES, len(run.starts))
     tests = [run.starts[k] for k in rng.choice(len(run.starts), n, replace=False)]
@@ -120,6 +120,8 @@ def fewshot(run: Run, warm: bool, seed: int) -> list[float]:
                     break
                 i = j
         curve.append(success(run, Q, tests))
+    if learned is not None:
+        learned.update(Q)
     return curve
 
 

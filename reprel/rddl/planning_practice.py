@@ -115,7 +115,7 @@ class Methods:
         train = self.train
         self.learned = sq.saved(dom_name, op_name, train)
         self.starts = {t: ps.starts(d) for t, d in self.tests.items()}
-        cands = {"expert": (expert(op_name), False)}
+        cands = self.cands = {"expert": (expert(op_name), False)}
         self.runs: dict[str, str] = {}
         result = f"{dom_name}_{op_name}.json"
         picks = json.loads(place(dom_name, LEARNED_Q, f"check_{result}").read_text())
@@ -193,7 +193,10 @@ def sample(starts: np.ndarray, seed: int = 0) -> np.ndarray:
     return np.random.default_rng(seed).choice(starts, SAMPLE)
 
 
-def curve(job: tuple[str, str, str, int]) -> tuple[tuple, list[list[float]]]:
+def curve(job: tuple[str, str, str, int], learned: dict | None = None
+          ) -> tuple[tuple, list[list[float]]]:
+    """``learned``: gets the value of every row, before and after learning, and the rows whose
+    pair was seen in training."""
     name, t, mode, seed = job
     train, data = M.learned, M.tests[t]
     (x_tr, x_te), (b_tr, b_te) = M.codes[name, t]
@@ -240,6 +243,8 @@ def curve(job: tuple[str, str, str, int]) -> tuple[tuple, list[list[float]]]:
         s, left = (j, left) if j >= 0 and left else (rng.choice(begin), limit)
         if step % EVERY == 0:
             out.append(success())
+    if learned is not None:
+        learned.update(before=q[key], after=np.array(Q)[key], seen=seen[key])
     return job, out
 
 

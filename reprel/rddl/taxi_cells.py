@@ -110,6 +110,7 @@ def build(op: str, method: str, s: str) -> tuple[tf.TestMDP, dict]:
     ids: dict = {}
     init = {(ids.setdefault(x, len(ids)), b): v for (x, b), v in init.items()}
     mdp.x = {k: ids.setdefault(x, len(ids)) for k, x in mdp.x.items()}
+    mdp.names = {n: x for x, n in ids.items()}  # the abstract state of an id
     mdp.acts = {k: dict(v) for k, v in mdp.acts.items()}
     return mdp, init
 
