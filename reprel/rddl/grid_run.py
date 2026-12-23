@@ -312,7 +312,8 @@ def evaluate(name: str, op: str, jobs: int, few_shot: bool = True) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
     if few_shot:
         todo = [(n, t, w, sd) for n in new for t in tests for w in (True, False) for sd in SEEDS]
-        with mp.get_context("fork").Pool(jobs) as pool:
+        # a fresh process per curve: the test states it meets are freed with it
+        with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
             for (n, t, w, sd), c in pool.imap_unordered(_job, todo):
                 res["methods"][n]["test"][t].setdefault("warm" if w else "cold", {})[sd] = c
         for n in new:
@@ -435,7 +436,7 @@ def run_grl(name: str, op: str, jobs: int) -> None:
     path = OUT / "grl" / f"{name}_{op}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     out: dict = {"k": 9, "inputs": len(names) + len(train.actions), "seeds": {}}
-    with mp.get_context("fork").Pool(jobs) as pool:
+    with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
         for seed, r in pool.imap_unordered(_grl_seed, SEEDS):
             out["seeds"][seed] = r
             path.write_text(json.dumps(out, indent=1))

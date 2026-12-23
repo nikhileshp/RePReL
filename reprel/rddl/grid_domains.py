@@ -367,6 +367,7 @@ class Env:
         self.members: list[tuple[int, State]] = []
         self._index: dict[tuple[int, State], int] = {}
         self._rows: list[list[tuple[str, int, State]] | None] = []
+        self._ends: dict[State, State] = {}  # one copy of every state in which the operator ended
         self.starts = [self._add(i, s) for i, inst in enumerate(instances) for s in inst.starts]
 
     def _add(self, i: int, s: State) -> int:
@@ -399,7 +400,8 @@ class Env:
             r = []
             for a in self.instances[i].domain.actions:
                 t, end = self.step(i, s, a)
-                r.append((a, self._add(i, t) if end is None else end, t))
+                j = self._add(i, t) if end is None else end
+                r.append((a, j, self.members[j][1] if j >= 0 else self._ends.setdefault(t, t)))
             self._rows[m] = r
         return r
 

@@ -362,15 +362,19 @@ def pool(dl: DL, train: Train, k: int, log=print) -> Pool:  # noqa: ANN001
     here = src[train.row_m]
     seen: set[int] = set()
     keep, cols, nz, chg = [], [], [], []
-    for f in feats:
-        v = np.array([int(f.evaluate(s, dl.cache)) for s in states], np.int16)
+    vals = np.empty((len(states), len(feats)), np.int16, order="F")
+    for lo in range(0, len(states), 1000):  # a new cache per block: a full one takes gigabytes
+        cache = dl.dc.DenotationsCaches()
+        for r in range(lo, min(lo + 1000, len(states))):
+            vals[r] = [int(f.evaluate(states[r], cache)) for f in feats]
+    for f, v in zip(feats, vals.T, strict=True):
         z = (v[src] != 0).astype(np.int8)
         c = (np.sign(v[dst] - v[here]) + 1).astype(np.int8)
         h = int((z * w1[: len(z)]).sum() + (c * w2).sum() + ((v[dst] != 0) * w3).sum())
         if h in seen or (z.min() == z.max() and c.min() == c.max()):
             continue
         seen.add(h)
-        for a, x in zip((keep, cols, nz, chg), (f, v, z, c), strict=True):
+        for a, x in zip((keep, cols, nz, chg), (f, v.copy(), z, c), strict=True):
             a.append(x)
     log(f"  k={k}: {len(keep)} distinct features, {time.time() - t0:.0f}s")
     return Pool(keep, np.stack(nz, 1), np.stack(chg, 1), _Dst(np.stack(cols, 1), dst))
