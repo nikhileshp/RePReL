@@ -289,14 +289,22 @@ def _conflicts(key: np.ndarray, good: np.ndarray) -> list[tuple[int, int]]:
     return list(zip(np.flatnonzero(good)[ig[a]], np.flatnonzero(~good)[ib[b]], strict=True))
 
 
+def unique_rows(a: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """``np.unique(a, axis=0, return_inverse=True)``, through a hash of each row."""
+    w = np.random.default_rng(1).integers(1, 2**60, a.shape[1], dtype=np.int64)
+    h = np.concatenate([a[i:i + 4096].astype(np.int64) @ w for i in range(0, len(a), 4096)])
+    _, first, inv = np.unique(h, return_index=True, return_inverse=True)
+    u, back = np.unique(a[first], axis=0, return_inverse=True)
+    return u, back.reshape(-1)[inv]
+
+
 def maxsat(data: pf.Data, v: Values, cost: list[int], seconds: float, log=print) -> dict:  # noqa: ANN001
     from pysat.examples.rc2 import RC2
     from pysat.formula import WCNF
 
     n = len(cost)
     # a transition's code per feature: zero / non-zero before it and the sign of its change
-    tr = np.unique(3 * v.nz[data.row_m] + v.chg, axis=0, return_inverse=True)
-    code, cls = tr[0], tr[1].reshape(-1)
+    code, cls = unique_rows(3 * v.nz[data.row_m] + v.chg)
     # rows that agree on every feature and the name are one transition
     key = cls * (data.row_name.max() + 1) + data.row_name
     u, inv = np.unique(key, return_inverse=True)

@@ -1,0 +1,57 @@
+"""The grid domains' exact models: Q*, the A* step counts used to score rollouts, the proposer."""
+
+import numpy as np
+import pytest
+
+from reprel.rddl import grid_domains as gd
+from reprel.rddl import grid_methods as gm
+from reprel.rddl import grid_propose as gp
+from reprel.rddl.taxi_exact import GAMMA, TERMINAL_REWARD
+
+SMALL = {"minigrid": "6x6", "dungeon": "small_010", "office": "3i_s0", "craftworld": "4x4_0"}
+
+
+def small_env(name: str, op: str) -> gd.Env:
+    g = gd.grid(name)
+    return gd.Env(g, op, [i for i in g.instances(op, "train") if i.key.startswith(SMALL[name])][:1])
+
+
+@pytest.mark.parametrize(("name", "op"), gd.OPS)
+def test_value_agrees_with_fewest_steps(name: str, op: str) -> None:
+    """V* of a state n steps from the end is -0.1 (1 + ... + gamma^(n-1)) + 11 gamma^(n-1), and A*
+    (with its lower bound) finds the same n."""
+    if name == "minigrid":
+        pytest.importorskip("minigrid")
+    env = small_env(name, op)
+    train = gm.Train(env)
+    v = np.full(train.n, -np.inf)
+    np.maximum.at(v, train.row_m, train.row_q)
+    n = np.arange(1, 200)
+    value = gd.STEP_REWARD * (1 - GAMMA**n) / (1 - GAMMA) + TERMINAL_REWARD * GAMMA ** (n - 1)
+    for m in np.random.default_rng(0).choice(train.n, min(12, train.n), replace=False):
+        steps = gd.fewest_steps(env, int(m))
+        if steps is None:
+            assert v[m] < 0
+        else:
+            assert v[m] == pytest.approx(value[steps - 1])
+
+
+def test_test_instances_are_new_layouts() -> None:
+    for name in ("dungeon", "office", "craftworld"):
+        g = gd.grid(name)
+        for op in g.operators:
+            seen = {s for i in g.instances(op, "train") for s in i.starts}
+            for t in g.tests:
+                assert not seen & {s for i in g.instances(op, t) for s in i.starts}
+
+
+def test_candidate_score_matches_ground_abstraction() -> None:
+    """Features that identify the state are safe; a constant one merges everything."""
+    train = gm.Train(small_env("office", "deliver"))
+    exact = {"phi": [{"name": "all", "code": "def f(s, P):\n    return (s['agent'], s['office'], "
+                                             "tuple(s['with']))"}], "psi": []}
+    r = gp.score(train, exact)
+    assert r["unsafe"] == 0
+    r = gp.score(train, {"phi": [{"name": "one", "code": "def f(s, P):\n    return 1"}], "psi": []})
+    assert (r["abstract_states"], r["unsafe"]) == (1, 1)
+    assert len(r["examples"]) == 1
