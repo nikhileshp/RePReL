@@ -167,6 +167,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dqn-relative", action="store_true",
                         help="agent cell absolute; other located atoms as fixed dictionary "
                         "slots with continuous offsets from the agent")
+    parser.add_argument("--dqn-columns", action="store_true",
+                        help="with --dqn-relative and --conditions largo_fixed: tuple keys "
+                        "use their column names, so located columns are encoded relative "
+                        "to at(agent,Location) (dqn.encode_columns)")
     parser.add_argument("--dqn-drop-static", action="store_true",
                         help="drop atoms of static predicates (walls) from the input")
     parser.add_argument("--out", default="results/largo/learn")
@@ -198,17 +202,28 @@ def main(argv: list[str] | None = None) -> int:
                 args.domain, args.boxes if args.domain == "boxworld" else args.passengers,
                 args.variant,
             )
+            abstraction = abstraction_for(condition, problem, kept, features)
             if args.learner == "dqn":
-                from reprel.agents.dqn import DQNAgent
+                from reprel.agents.dqn import AGENT_COLUMN, DQNAgent
 
+                columns = None
+                if args.dqn_columns:
+                    assert args.dqn_relative, "--dqn-columns needs --dqn-relative"
+                    columns = {op: [c.name for c in cols]
+                               for op, cols in getattr(abstraction, "columns", {}).items()}
+                    for op, names in columns.items():
+                        if AGENT_COLUMN not in names:
+                            print(f"[dqn-columns] {condition}/{op}: no {AGENT_COLUMN} "
+                                  "column; its locations stay absolute", flush=True)
                 pool = AgentPool(
-                    lambda p=problem, s=seed: DQNAgent(
+                    lambda p=problem, s=seed, cols=columns: DQNAgent(
                         p.domain.n_actions, p.gamma, dim=args.dqn_dim,
                         hidden=args.dqn_hidden, lr=args.dqn_lr, seed=s, coords=args.dqn_coords,
                         vocab=args.dqn_vocab, relative=args.dqn_relative,
                         drop_predicates=(
                             p.domain.static_predicates if args.dqn_drop_static else frozenset()
                         ),
+                        columns=cols,
                     )
                 )
             else:
@@ -218,7 +233,7 @@ def main(argv: list[str] | None = None) -> int:
             runner = RePReLExecutor(
                 problem.domain,
                 problem.planner,
-                abstraction_for(condition, problem, kept, features),
+                abstraction,
                 pool,
                 problem.executor,
             )
