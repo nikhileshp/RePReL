@@ -56,6 +56,7 @@ Share of 200 starts from which the operator finishes within twice the fewest ste
 |---|---|---|---|---|---|---|
 | 3 extra keys | D2L k=9 (approximate, 0.0% left out) | 7,392 (2738) | 0.00 | 1.00 | 0.00 | 0.00 |
 | 3 extra keys | D2L k=5 (approximate, 34.7% left out) | 56 (49) | 0.00 | 0.00 | 0.00 | 0.00 |
+| 3 extra keys | GRL (5 seeds) | | 0.00 | | 0.08 | |
 | 3 extra keys | Fixed rule list (no LLM) | 583 (45) | 0.00 | 1.00 | 0.00 | 0.00 |
 | 3 extra keys | Refine only | 22,964 (0) | 0.00 | 1.00 | 0.00 | 0.00 |
 | 3 extra keys | Initialize only | 3 (3) | 0.00 | 0.00 | 0.00 | 0.00 |
@@ -65,6 +66,7 @@ Share of 200 starts from which the operator finishes within twice the fewest ste
 | 3 extra keys | D2L k=5 (greedy) | 12 (12) | 0.00 | 0.00 | 0.00 | 0.00 |
 | 16x16 | D2L k=9 (approximate, 0.0% left out) | 7,392 (2738) | 0.00 | 0.72 | 0.00 | 0.00 |
 | 16x16 | D2L k=5 (approximate, 34.7% left out) | 56 (49) | 0.00 | 0.00 | 0.00 | 0.00 |
+| 16x16 | GRL (5 seeds) | | 0.00 | | 0.00 | |
 | 16x16 | Fixed rule list (no LLM) | 583 (45) | 0.34 | 0.66 | 0.00 | 0.00 |
 | 16x16 | Refine only | 22,964 (0) | 0.00 | 1.00 | 0.00 | 0.00 |
 | 16x16 | Initialize only | 3 (3) | 0.00 | 1.00 | 0.00 | 0.00 |
@@ -77,15 +79,23 @@ Share of 200 starts from which the operator finishes within twice the fewest ste
 
 | Test maps | Abstraction | States (unsafe) | Zero-shot | Unseen | Few-shot warm | Few-shot cold |
 |---|---|---|---|---|---|---|
+| large room | D2L k=9 | 7,586 (2585) | 0.01 | 0.84 | 0.02 | 0.00 |
 | large room | D2L k=5 (approximate, 0.7% left out) | 8,139 (4816) | 0.00 | 1.00 | 0.01 | 0.01 |
 | large room | Fixed rule list (no LLM) | 498 (27) | 0.01 | 0.75 | 0.01 | 0.01 |
+| large room | Refine only | 15,122 (0) | 0.00 | 1.00 | 0.00 | 0.00 |
+| large room | Initialize only | 11 (11) | 0.00 | 0.74 | 0.00 | 0.00 |
 | large room | No abstraction | 17,154 (0) | 0.00 | 1.00 | 0.00 | 0.00 |
 | large room | Random actions |  | 0.00 | 0.00 |  |  |
+| large room | D2L k=9 (greedy) | 217 (55) | 0.00 | 0.54 | 0.06 | 0.13 |
 | large room | D2L k=5 (greedy) | 604 (403) | 0.03 | 0.24 | 0.06 | 0.05 |
+| 3 enemies | D2L k=9 | 7,586 (2585) | 0.01 | 0.71 | 0.01 | 0.01 |
 | 3 enemies | D2L k=5 (approximate, 0.7% left out) | 8,139 (4816) | 0.00 | 1.00 | 0.00 | 0.00 |
 | 3 enemies | Fixed rule list (no LLM) | 498 (27) | 0.00 | 0.88 | 0.00 | 0.01 |
+| 3 enemies | Refine only | 15,122 (0) | 0.00 | 1.00 | 0.00 | 0.00 |
+| 3 enemies | Initialize only | 11 (11) | 0.00 | 0.89 | 0.00 | 0.00 |
 | 3 enemies | No abstraction | 17,154 (0) | 0.00 | 1.00 | 0.00 | 0.00 |
 | 3 enemies | Random actions |  | 0.00 | 0.00 |  |  |
+| 3 enemies | D2L k=9 (greedy) | 217 (55) | 0.00 | 0.76 | 0.05 | 0.05 |
 | 3 enemies | D2L k=5 (greedy) | 604 (403) | 0.05 | 0.54 | 0.04 | 0.01 |
 
 ## dungeon: get_key_in_door (6,099 training states)
@@ -119,6 +129,7 @@ Share of 200 starts from which the operator finishes within twice the fewest ste
 |---|---|---|---|---|---|---|
 | new places | D2L k=9 (approximate, 3.9% left out) | 933 (435) | 0.01 | 0.60 | 0.14 | 0.13 |
 | new places | D2L k=5 (approximate, 47.0% left out) | 229 (84) | 0.03 | 0.47 | 0.11 | 0.10 |
+| new places | GRL (5 seeds) | | 0.04 | | 0.14 | |
 | new places | Fixed rule list (no LLM) | 510 (68) | 0.04 | 0.61 | 0.08 | 0.06 |
 | new places | Refine only | 1,280 (0) | 0.14 | 0.85 | 0.29 | 0.14 |
 | new places | Initialize only | 1,280 (0) | 0.14 | 0.85 | 0.29 | 0.14 |
@@ -129,6 +140,7 @@ Share of 200 starts from which the operator finishes within twice the fewest ste
 | new places | D2L k=5 (greedy) | 30 (12) | 0.10 | 0.00 | 0.02 | 0.03 |
 | 6 items | D2L k=9 (approximate, 3.9% left out) | 933 (435) | 0.00 | 0.66 | 0.07 | 0.08 |
 | 6 items | D2L k=5 (approximate, 47.0% left out) | 229 (84) | 0.04 | 0.04 | 0.05 | 0.09 |
+| 6 items | GRL (5 seeds) | | 0.04 | | 0.11 | |
 | 6 items | Fixed rule list (no LLM) | 510 (68) | 0.01 | 0.76 | 0.03 | 0.03 |
 | 6 items | Refine only | 1,280 (0) | 0.01 | 0.99 | 0.10 | 0.10 |
 | 6 items | Initialize only | 1,280 (0) | 0.01 | 0.99 | 0.10 | 0.10 |
@@ -164,6 +176,31 @@ Share of 200 starts from which the operator finishes within twice the fewest ste
 | 6 items | Random actions |  | 0.02 | 0.00 |  |  |
 | 6 items | D2L k=9 (greedy) | 85 (12) | 0.07 | 0.01 | 0.06 | 0.07 |
 | 6 items | D2L k=5 (greedy) | 100 (22) | 0.03 | 0.00 | 0.02 | 0.03 |
+
+## craftworld: pick (26,343 training states)
+
+| Test maps | Abstraction | States (unsafe) | Zero-shot | Unseen | Few-shot warm | Few-shot cold |
+|---|---|---|---|---|---|---|
+| 8x8 | D2L k=9 | 4,108 (766) | 0.00 | 0.98 | 0.39 | 0.41 |
+| 8x8 | D2L k=5 | 4,108 (766) | 0.00 | 0.98 | 0.39 | 0.41 |
+| 8x8 | Fixed rule list (no LLM) | 1,886 (22) | 0.00 | 1.00 | 0.29 | 0.33 |
+| 8x8 | Refine only | 17,105 (0) | 0.00 | 1.00 | 0.34 | 0.34 |
+| 8x8 | Initialize only | 1 (1) | 0.00 | 0.00 | 0.01 | 0.01 |
+| 8x8 | Expert-written | 859 (15) | 0.00 | 1.00 | 0.71 | 0.71 |
+| 8x8 | No abstraction | 26,343 (0) | 0.00 | 1.00 | 0.37 | 0.37 |
+| 8x8 | Random actions |  | 0.01 | 0.00 |  |  |
+| 8x8 | D2L k=9 (greedy) | 295 (86) | 0.00 | 0.45 | 0.37 | 0.32 |
+| 8x8 | D2L k=5 (greedy) | 166 (51) | 0.00 | 0.22 | 0.02 | 0.13 |
+| 10x10 | D2L k=9 | 4,108 (766) | 0.00 | 0.96 | 0.29 | 0.29 |
+| 10x10 | D2L k=5 | 4,108 (766) | 0.00 | 0.96 | 0.29 | 0.29 |
+| 10x10 | Fixed rule list (no LLM) | 1,886 (22) | 0.00 | 1.00 | 0.12 | 0.12 |
+| 10x10 | Refine only | 17,105 (0) | 0.00 | 1.00 | 0.28 | 0.28 |
+| 10x10 | Initialize only | 1 (1) | 0.00 | 0.00 | 0.00 | 0.00 |
+| 10x10 | Expert-written | 859 (15) | 0.00 | 1.00 | 0.38 | 0.38 |
+| 10x10 | No abstraction | 26,343 (0) | 0.00 | 1.00 | 0.28 | 0.28 |
+| 10x10 | Random actions |  | 0.01 | 0.00 |  |  |
+| 10x10 | D2L k=9 (greedy) | 295 (86) | 0.01 | 0.39 | 0.03 | 0.04 |
+| 10x10 | D2L k=5 (greedy) | 166 (51) | 0.00 | 0.33 | 0.04 | 0.05 |
 
 ## craftworld: go_to (5,665 training states)
 
