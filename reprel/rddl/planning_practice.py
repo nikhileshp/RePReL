@@ -22,8 +22,8 @@ fewest steps from that state. The third and fourth numbers of a curve are the sa
 2,000 uniformly sampled states, most of which the learner never starts from.
 Training values are the Q* learned from sampled transitions (``planning_sampled``, run it first), in
 the states kept there; the unsafe counts are over the same states. Each proposer run's candidate is
-the one picked on them (``planning_sampled check``). Refinement's, the rule list's and D2L's features
-were chosen with the exact Q* and are not chosen again here.
+the one picked on them (``planning_sampled check``). The features of refinement,
+the rule list and D2L were chosen with the exact Q* and are not chosen again here.
 "random" takes uniformly random actions: it reaches beta often when the step limit is long (Hanoi).
 """
 
