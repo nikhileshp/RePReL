@@ -1,0 +1,29 @@
+EDGES
+Now at(taxi,Location) -> Next at(taxi,Location)
+Now action -> Next at(taxi,Location)
+Now wall(Location,Dir) -> Next at(taxi,Location)
+Now at(taxi,Location) -> Next at(P,Location)
+Now at(P,Location) -> Next at(P,Location)
+Now action -> Next at(P,Location)
+Now at(taxi,Location) -> Next in(P,taxi)
+Now at(P,Location) -> Next in(P,taxi)
+Now action -> Next in(P,taxi)
+Now at(taxi,Location) -> Next reward
+Now at(P,Location) -> Next reward
+Now action -> Next reward
+
+RATIONALES
+Now at(taxi,Location) -> Next at(taxi,Location): with no wall, the taxi's current cell is the base for its next cell, so changing it changes the next cell.
+Now action -> Next at(taxi,Location): north/south/west/east move the taxi, so the action selects the next cell.
+Now wall(Location,Dir) -> Next at(taxi,Location): a wall blocks a move, so the taxi stays put instead of moving, and changing the wall changes the next taxi cell (the wall is a static parent with no Next node).
+Now at(taxi,Location) -> Next at(P,Location): a pickup succeeds only when the taxi is on P's cell, which removes P from that cell in the next state.
+Now at(P,Location) -> Next at(P,Location): while P waits and the operator runs, P stays on its cell, so its current cell carries over to the next state.
+Now action -> Next at(P,Location): a pickup action on a successful pickup removes P from its cell.
+Now at(taxi,Location) -> Next in(P,taxi): the taxi must be on P's cell for P to board, so the taxi's location decides whether P becomes in the taxi.
+Now at(P,Location) -> Next in(P,taxi): P must be on the taxi's cell to board, so P's location decides whether P becomes in the taxi.
+Now action -> Next in(P,taxi): only the pickup action can make P board the taxi.
+Now at(taxi,Location) -> Next reward: the pickup bonus or penalty is paid only when the taxi's location makes the pickup complete or fail.
+Now at(P,Location) -> Next reward: P's location determines whether the pickup completes (bonus) or not.
+Now action -> Next reward: the step cost is always paid, and the pickup action determines whether the operator's bonus or penalty applies.
+
+Omitted on purpose: in(P,taxi) Now, delivered(P) Now, dest(P,Location) Now, and terminated Next. Operator-facing states have P waiting and no one in the taxi, so changing in(P,taxi) or delivered(P) cannot change any Next node in a state the operator can face. dest(P,·) only matters for dropoff, which the operator never reaches. Terminated stays false because P is undelivered throughout the operator.

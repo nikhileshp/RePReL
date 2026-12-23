@@ -1,0 +1,38 @@
+{
+ "pick": {
+  "keep": [
+   "agent-at(Sensed)",
+   "direction(P,Dir)",
+   "direction(axe_1,Dir)"
+  ],
+  "new": [
+   {
+    "name": "p_dist",
+    "code": "def p_dist(v):\n    '''Chebyshev distance from the agent to P, capped at 3 (None if unknown).'''\n    a = v['at(agent,Location)']\n    p = v['at(P,Location)']\n    if not a or not p:\n        return None\n    ar, ac = [int(x) for x in a[0][0].split('_')[1:]]\n    pr, pc = [int(x) for x in p[0][0].split('_')[1:]]\n    return min(max(abs(pr - ar), abs(pc - ac)), 3)",
+    "reason": "Distance to P is missing from the kept variables and decides when the walk is over; capping at 3 keeps it coarse."
+   },
+   {
+    "name": "toward_blocked",
+    "code": "def toward_blocked(v):\n    '''Number of blocked orthogonal steps toward P (0 to 2); 0 if P is on the agent cell.'''\n    d = v['direction(P,Dir)']\n    if not d:\n        return 0\n    d = d[0][0]\n    nb = dict(v['neighbor(Dir,Sensed)'])\n    steps = [s for s in (d[0] if d[0] in 'ns' else None, d[-1] if d[-1] in 'ew' else None) if s]\n    return sum(1 for s in steps if nb.get(s) != 'cell')",
+    "reason": "Summarises whether the orthogonal steps toward P are open, replacing the full 8-direction neighbour map."
+   }
+  ]
+ },
+ "keep": [
+  "agent-at(Sensed)",
+  "direction(P,Dir)",
+  "direction(axe_1,Dir)"
+ ],
+ "new": [
+  {
+   "name": "p_dist",
+   "code": "def p_dist(v):\n    '''Chebyshev distance from the agent to P, capped at 3 (None if unknown).'''\n    a = v['at(agent,Location)']\n    p = v['at(P,Location)']\n    if not a or not p:\n        return None\n    ar, ac = [int(x) for x in a[0][0].split('_')[1:]]\n    pr, pc = [int(x) for x in p[0][0].split('_')[1:]]\n    return min(max(abs(pr - ar), abs(pc - ac)), 3)",
+   "reason": "Distance to P is missing from the kept variables and decides when the walk is over; capping at 3 keeps it coarse."
+  },
+  {
+   "name": "toward_blocked",
+   "code": "def toward_blocked(v):\n    '''Number of blocked orthogonal steps toward P (0 to 2); 0 if P is on the agent cell.'''\n    d = v['direction(P,Dir)']\n    if not d:\n        return 0\n    d = d[0][0]\n    nb = dict(v['neighbor(Dir,Sensed)'])\n    steps = [s for s in (d[0] if d[0] in 'ns' else None, d[-1] if d[-1] in 'ew' else None) if s]\n    return sum(1 for s in steps if nb.get(s) != 'cell')",
+   "reason": "Summarises whether the orthogonal steps toward P are open, replacing the full 8-direction neighbour map."
+  }
+ ]
+}

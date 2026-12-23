@@ -1,0 +1,69 @@
+## Setup
+You are a knowledge engineer who builds dynamic Bayesian networks (DBNs) for planning and reinforcement learning (RL) domains. A planner breaks each task into operators, and a separate RL policy learns to carry out each operator. Your task is to say, for ONE operator, which state variables directly influence which others from one time step to the next. Treat the domain rules below as the complete and only truth about this domain; if they contradict what you know, follow the given rules. Reason step by step, and justify each edge in the rationales.
+
+## Domain
+Office. An agent moves on a grid of 12 by 9 cells; walls between some cells and the edge of the grid block moves. Some cells hold an item: a, b, c and d (one cell each), mail (one cell), coffee (two cells) and the office (one cell). Six other cells hold a plant. Items and plants never move. The task is to deliver the mail and a coffee to the office. The episode ends when both have been delivered, or after 300 steps.
+
+Actions: up, down, left, right.
+- up/down/left/right: the agent moves one cell in that direction, unless a wall or the edge of the grid blocks it, in which case it stays where it is.
+- When the agent enters a cell that holds an item, the agent is with that item from then on: it carries the mail or a coffee, or it has visited a, b, c, d or the office.
+- When the agent enters the office's cell while carrying the mail or a coffee, each item it carries is delivered and no longer carried.
+
+Rewards: every step costs 0.1. The environment gives no other reward; each operator adds its own bonus or penalty, given with the operator.
+
+## Predicates
+Each predicate below describes one variable, whose value can change from step to step unless stated otherwise.
+- at(agent, Location): the agent's cell is Location
+- at(X, Location): item X is on cell Location (never changes)
+- with(X): the agent is with item X: it carries X (mail, coffee) or has visited X (a, b, c, d, office) (true/false)
+- delivered(X): item X has been delivered to the office (true/false)
+- office(Location): the office is on cell Location (never changes)
+- plant(Location): a plant is on cell Location (never changes)
+- wall(Location, Dir): a wall or the edge of the grid blocks the move from cell Location in direction Dir (never changes)
+
+## Operator
+deliver(X)
+- Starts when: the agent carries item X.
+- Completes when: X has been delivered.
+- Fails when: it cannot fail before it completes.
+- Reward while it runs: the reward of each step as given above, plus a fixed bonus on the step that completes the operator.
+- Requirement: in your answer, the reward and the termination of this operator must each have at least one parent that is a state variable (the action alone is not enough).
+X is the item this operator is for.
+Dir stands for any dir.
+Location stands for any location.
+
+## Nodes
+Now = the state before an action is taken. Next = the state right after it.
+Now:
+  at(agent,Location)
+  at(X,Location)
+  with(X)
+  delivered(X)
+  action
+Never changes (may be a parent, has no Next node):
+  office(Location)
+  plant(Location)
+  wall(Location,Dir)
+Next:
+  at(agent,Location)
+  at(X,Location)
+  with(X)
+  delivered(X)
+  reward
+  terminated
+
+## Task
+List the direct influences for operator deliver(X) with the constraints below:
+
+A Now node X directly influences a Next node Y if changing X alone, holding everything else fixed, can change Y in at least one state the operator can face.
+
+1. Every edge must go from a Now node to a Next node. No other edges are allowed.
+2. Include only direct influences, not indirect ones.
+
+Output exactly two sections and nothing else. Put all your reasoning in the rationales.
+
+EDGES
+One edge per line, as Now <node> -> Next <node>, using the node names exactly as listed above.
+
+RATIONALES
+One line per edge, in the same order, as <edge>: <one-sentence reason>.

@@ -1,0 +1,38 @@
+I'm working out which edges should run from the Now nodes to the Next nodes for the pickup(P) operator. The wall fact never changes and may serve as a parent, though it affects the next at(taxi) through blocked moves, so I'm weighing whether to add a wall-to-Next at(taxi) edge.
+
+I'm checking whether the wall fact should feed the next at(taxi) value, since a blocked move leaves the taxi where it is. I'll keep that edge, wall(L,Dir) to Next at(taxi,L). Next I'm going through the action edges one by one, starting with at(taxi) and then at(P), where pickup removes the passenger from the cell.
+
+I'm settling the action edges for pickup: it clears the passenger's cell, so it feeds at(P) and in(P,taxi), and dropoff feeds delivered(P). I'm now checking whether the reward and terminated nodes take edges from the action too, since completion or failure depends on whether P gets in.
+
+I'm now checking whether terminated depends on the delivered(P) edge, since the episode ends only once every passenger is delivered and I have no node for the others. Changing delivered(P) on its own may matter only if P is the last one, so that edge is uncertain.
+
+I'm weighing whether the action can change terminated directly, since a dropoff of the last passenger would end the episode even with the other nodes held fixed. Whether the reward depends on the taxi's position alone is still open, because a failed pickup of another passenger would need nodes I haven't listed.
+
+I'm checking whether reward and terminated also take edges from the action and the Now nodes, since completing a pickup or ending the episode depends on where the taxi and passenger are. The reward looks like it depends on at(taxi), at(P), and whether the pickup completes, while the in(P,taxi) edge is still unclear.
+
+I'm now weighing whether delivered(P) should feed the reward too, since pickup can only take effect while P is not yet delivered, so that edge looks likely to matter.
+
+I'm settling the last link: the taxi's current position decides whether a pickup actually succeeds, which then changes both in(P) and at(P) in the next state, so at(taxi) feeds those too.
+
+I'm checking whether dest(P,L) feeds delivered(P) next, since a dropoff only succeeds at the destination, so that edge stays. The reward doesn't depend on dest for a pickup operator, so I'll skip it, and dest reaches terminated only indirectly through delivered(P).
+
+I'm checking whether terminated should count the action as a direct influence: a dropoff that delivers P could end the episode, so changing the action alone can flip terminated, though that effect runs through delivered(P).
+
+I'm settling the edges into the terminated and reward nodes, and I'm keeping the listed edges from the current state to the next taxi position as the clear ones: the move, the wall blocking it, and the action feeding at(taxi).
+
+I'm now listing the edges from the action into the taxi and passenger nodes, and from the taxi's position into the passenger, delivery, and reward nodes, since each of those depends on whether the pickup or dropoff actually succeeds. I'm leaving the terminated node's direct edges undecided for now.
+
+I'm settling which edges leave the Now nodes for terminated and reward. Terminated only takes an edge from delivered(P), while the action and the taxi's position reach reward, along with at(P) and in(P). For at(P), the self-loop is the open question, since the passenger keeps its cell unless a pickup clears it.
+
+I'm checking the edges leaving the Now at(P) node: moving the passenger changes whether pickup can put P in the taxi, so at(P) feeds the next in(P), and it feeds the next at(P) itself. The reward also depends on P sitting on the taxi's cell, so at(P) feeds the reward too. I'm still deciding whether in(P) carries over to itself under the pickup action.
+
+I'm checking which Now nodes feed the delivered(P) edge next: the dest(P,L) node matters there, since a dropoff only counts at the destination. I'm also weighing whether a passenger already in the taxi, in(P), changes whether delivery can happen, because a dropoff needs P inside the cab.
+
+I'm checking the remaining edges from delivered(P): it feeds in(P) and at(P) in the next state, since a pickup can't happen once P is delivered, and it persists to itself and feeds the reward and terminated nodes.
+
+I'm settling the self-loop on at(taxi): its next value only changes from the current cell when a pickup or move happens, so changing the current taxi location would shift the next one. I'm also noting that wall facts feed the next taxi position, but nothing else in the passenger or delivery nodes depends on the walls.
+
+I'm listing the remaining edges from the action and the delivered and terminated nodes, with the dest node feeding delivered(P) and the delivered flag feeding terminated.
+
+I'm settling the last few edges out of the delivered(P) and dest nodes, and I'm leaving the action's direct edge into terminated out, since its effect runs through delivered(P).
+

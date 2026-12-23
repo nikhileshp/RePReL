@@ -7,22 +7,28 @@ safe, task-specific state abstractions.
 
 Status: under construction. See `plan/` for the design specification and milestone plans.
 
-## Layout
+Running experiments, where results and logs go, and where every figure is: [EXPERIMENTS.md](EXPERIMENTS.md).
+
+## Layout (branch `largo-cmi`)
 
 ```
 reprel/
   core/         atoms, immutable relational State, Domain interface + registry
-  domains/      Taxi (multi-passenger, relational) + its HTN model; Office and Box World to follow
+  domains/      Taxi (+ Fickle), Office, Box World, toy Switches/Grabber, and their HTN models
   planning/     OperatorSpec / OperatorInstance, Planner interface, GTPyhop HTN wrapper
-  abstraction/  Abstraction interface + registry: `none` (full state) and `dfoci` (D-FOCI induced)
-  dfoci/        hand-written D-FOCI statements per domain (YAML), e.g. taxi.yaml
-  agents/       tabular Q-learning, random agent, epsilon schedules, per-operator AgentPool
-  execution/    RePReLExecutor (plan -> subtasks -> replan), FlatExecutor baseline,
-                ExplorationCollector, evaluate(), train()
-  logging/      transition logs (Parquet/JSONL, full ground states) and metrics CSV + run metadata
-  seeding.py    seed_everything(seed) -> numpy Generator
-tests/
-plan/           design spec and milestone plans
+  abstraction/  Abstraction interface: none, dfoci, kept nodes; node sets and two-slice DBNs
+  dfoci/        hand-written D-FOCI statements per domain (YAML)
+  agents/       tabular Q-learning, epsilon schedules, per-operator AgentPool
+  execution/    RePReLExecutor, FlatExecutor, option baselines, train()
+  logging/      transition logs, metrics CSV, run log
+  problems.py   each domain set up for learning (simulator, planner, learner values)
+  llm_start/    starting DBNs from an LLM or from PDDL (prompts in reprel/llm_start/generate/prompts)
+  rddl/         the RDDL domains and every method compared on them (current experiments)
+  largo/        relational CMI refinement (new; see PLAN.md)
+  legacy/       the old refinement, frozen, for the equivalence check only
+reprel/llm_start/generate/       LLM prompts and hand DBNs
+results/        one folder per domain, see results/README.md
+results/archive/dynabs/exp1/   generated LLM starting DBNs and their transcripts (replayable)
 ```
 
 ## Setup
@@ -32,6 +38,41 @@ uv sync --extra dev
 uv run pytest
 uv run ruff check . && uv run mypy reprel tests
 ```
+
+## Play a domain by hand
+
+```bash
+uv sync --extra dev --extra minigrid
+uv run python -m reprel.scripts.play minigrid                  # UnlockPickup, in a window
+uv run python -m reprel.scripts.play minigrid --task key_corridor --distractors 4 --seed 3
+uv run python -m reprel.scripts.play minigrid --task door_key --size 16 --distractors 3
+uv run python -m reprel.scripts.play dungeon                   # window; --text for terminal
+uv run python -m reprel.scripts.play dungeon --dragons 2 --skeletons 1 --wraiths 1 --layout large
+uv run python -m reprel.scripts.play boxworld                  # other domains: terminal
+```
+
+MiniGrid opens a window with MiniGrid's graphics on the left and, on the right, the HTN
+plan, the ground atoms (just added in green, removed in red) and the static atoms. Keys:
+arrows turn and move, Tab pick up, Shift drop, Space toggle, Backspace restart, N new
+episode, Esc quit. `--text` plays MiniGrid in the terminal instead. MiniGrid is used fully
+observed: atoms come from the whole grid, not
+the 7x7 egocentric view (see `reprel/domains/minigrid_domain.py`).
+
+In a window instead of the terminal (pygame; Dungeon is drawn with MaRePReL's sprites, other
+domains show their text map; atoms and plan on the right, Z undoes a step):
+
+```bash
+uv sync --extra dev --extra gui
+uv run python -m reprel.scripts.play_window dungeon
+uv run python -m reprel.scripts.play_window dungeon --dragons 2 --wraiths 1 --layout large
+```
+
+Dungeon (single-agent port of MaRePReL's Dungeon, `reprel/domains/dungeon.py`): kill every
+enemy, pick up the key it drops and put all keys in the door. Keys: `w`/`a`/`s`/`d` move (or
+turn, when blocked), `f` attack, `g` defend, `e` pick up, `u` unlock (all act on the faced
+cell). A line of keys plays in order, e.g. `fgfgf`. An enemy you hit strikes back on the next
+step if you are next to it, unless you defend in that step. Map: `^v<>` agent, `d s w` enemies
+(capital = about to strike), `k` key, `O` pillar, `D` door.
 
 ## Quick look
 

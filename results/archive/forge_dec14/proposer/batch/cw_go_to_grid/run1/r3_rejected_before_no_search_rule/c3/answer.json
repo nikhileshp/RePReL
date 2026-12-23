@@ -1,0 +1,36 @@
+{
+ "go_to": {
+  "keep": [
+   "holding(P)",
+   "agent-at(Sensed)"
+  ],
+  "new": [
+   {
+    "name": "goal_zone",
+    "code": "def goal_zone(v):\n    # ('here',) on P; ('adj', name) if P is an orthogonal neighbour (name is the compass direction); otherwise ('far', sign of row offset, sign of col offset)\n    p = v['at(P,Location)']\n    a = v['at(agent,Location)']\n    if not p or not a:\n        return None\n    _, pr, pc = p[0][0].split('_')\n    _, ar, ac = a[0][0].split('_')\n    dr = int(pr) - int(ar)\n    dc = int(pc) - int(ac)\n    if dr == 0 and dc == 0:\n        return ('here',)\n    if abs(dr) + abs(dc) == 1:\n        return ('adj', {(-1, 0): 'n', (1, 0): 's', (0, -1): 'w', (0, 1): 'e'}[(dr, dc)])\n    return ('far', (dr > 0) - (dr < 0), (dc > 0) - (dc < 0))\n",
+    "reason": "Whether P is one step away, with the direction when it is, and only the coarse sign of the offset when it is far."
+   },
+   {
+    "name": "pick_up",
+    "code": "def pick_up(v):\n    # 'axe' or 'hammer' if that tool lies unheld on the agent's own cell (pickup would take it), else 'none'\n    a = v['at(agent,Location)']\n    if not a:\n        return None\n    on_cell = set(k for r, c, k in v['grid(DR,DC,Kind)'] if r == 0 and c == 0)\n    if 'axe' in on_cell:\n        return 'axe'\n    if 'hammer' in on_cell:\n        return 'hammer'\n    return 'none'\n",
+    "reason": "Whether a pickup is available on the agent's cell, since the agent needs a tool it does not yet hold."
+   }
+  ]
+ },
+ "keep": [
+  "holding(P)",
+  "agent-at(Sensed)"
+ ],
+ "new": [
+  {
+   "name": "goal_zone",
+   "code": "def goal_zone(v):\n    # ('here',) on P; ('adj', name) if P is an orthogonal neighbour (name is the compass direction); otherwise ('far', sign of row offset, sign of col offset)\n    p = v['at(P,Location)']\n    a = v['at(agent,Location)']\n    if not p or not a:\n        return None\n    _, pr, pc = p[0][0].split('_')\n    _, ar, ac = a[0][0].split('_')\n    dr = int(pr) - int(ar)\n    dc = int(pc) - int(ac)\n    if dr == 0 and dc == 0:\n        return ('here',)\n    if abs(dr) + abs(dc) == 1:\n        return ('adj', {(-1, 0): 'n', (1, 0): 's', (0, -1): 'w', (0, 1): 'e'}[(dr, dc)])\n    return ('far', (dr > 0) - (dr < 0), (dc > 0) - (dc < 0))\n",
+   "reason": "Whether P is one step away, with the direction when it is, and only the coarse sign of the offset when it is far."
+  },
+  {
+   "name": "pick_up",
+   "code": "def pick_up(v):\n    # 'axe' or 'hammer' if that tool lies unheld on the agent's own cell (pickup would take it), else 'none'\n    a = v['at(agent,Location)']\n    if not a:\n        return None\n    on_cell = set(k for r, c, k in v['grid(DR,DC,Kind)'] if r == 0 and c == 0)\n    if 'axe' in on_cell:\n        return 'axe'\n    if 'hammer' in on_cell:\n        return 'hammer'\n    return 'none'\n",
+   "reason": "Whether a pickup is available on the agent's cell, since the agent needs a tool it does not yet hold."
+  }
+ ]
+}

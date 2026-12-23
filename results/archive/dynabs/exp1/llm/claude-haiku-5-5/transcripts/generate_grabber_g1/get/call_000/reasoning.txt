@@ -1,0 +1,28 @@
+I'm mapping out which edges run from the Now nodes to the Next nodes for the get(X) operator. The node lists are the same on both sides except that the Next side adds reward and terminated. I'm also wondering whether the operator's state should include the other item too.
+
+I'm checking the hand-position edges now: moving the hand changes its own next position, and a grab at the hand's spot can change where X ends up, so there are direct edges there. Hand position also links to whether X is held or stored, through grab and release at the bin.
+
+I'm checking whether stored(X) can ever become true in a state the operator faces. Since X starts on a position and only gets held at the end, stored(X) never turns on during the operator's run, so it stays false and gets no edges.
+
+I'm tracing whether the item at the hand's spot can ever end up stored during this operator's run, and whether the failure case (hand holding a different item) opens any path to stored(X). I'm checking whether a grab at a shared position could take the wrong item, which would decide if X's storage state can change at all.
+
+I'm ruling out any edge into stored(X), since X is never stored while the operator runs. Terminated also gets no edges, because it depends on the other item being stored and nothing among these nodes changes it during the operator. Now I'm turning to whether reward has any edges from the Now nodes.
+
+I'm checking whether reward has edges from the Now nodes: it's the per-step -1 plus a bonus on completion or a penalty on failure. Completion depends on whether X sits at the hand's position with nothing held, so the hand position and X's position both feed into reward, while held(X) only shows up in states the operator has already left.
+
+I'm checking whether held(X) at the Now side can influence anything in states the operator actually runs in. Since the operator starts with X lying on a position and the hand empty, held(X) is false throughout its running states, so I'm treating it as having no edges.
+
+I'm checking the edges out of the action node: it can change the hand's next position and whether X gets grabbed, and a grab that completes the task also changes the reward, so action feeds into reward but not into terminated, stored, or the other item's position. Next I'm looking at whether X's current position can carry over into its next position unless a grab takes it.
+
+I'm checking whether X's current position at(X,Pos) feeds into its next position: if I change it now, the next value changes too, so that's a direct edge. I'm also seeing that X sitting on the hand's position can lead to it being held next, through a grab.
+
+I'm checking the edges out of the at(X,Pos) and at(hand,Pos) nodes: X's current position feeds the reward through the completion bonus, and the hand's position matters too, since a grab there can pick up the wrong item and trigger the failure penalty. Neither of them has an edge into the hand's next position or into stored(X).
+
+I'm checking whether the marker position at(m1,Pos) on the Now side has any edge into its Next value. Since that marker never moves, its next value always matches the current one, so I'm leaning toward excluding it, though I'll note the ambiguity.
+
+I'm checking the remaining persistence edges: the hand's position carries over to its next value, and X's position does too. I'm treating held(X) and stored(X) as having no persistence edges, since neither is true in any state the operator actually runs in. Action also feeds the next position of X through a grab.
+
+I'm now writing out the list of edges: the hand's position and the action feed the hand's next position, X's next position, and reward, while X's position feeds its own next value, held(X), and reward.
+
+Now I'm confirming the last edges: the hand's position and the action each feed the hand's next position, and the hand's position also feeds X's next position, held(X), and reward. I'm not adding any edges into stored(X) or terminated.
+

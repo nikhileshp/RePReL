@@ -1,0 +1,41 @@
+EDGES
+Now at(hand,Pos) -> Next at(hand,Pos)
+Now at(hand,Pos) -> Next held(X)
+Now at(hand,Pos) -> Next stored(X)
+Now at(hand,Pos) -> Next at(X,Pos)
+Now at(hand,Pos) -> Next reward
+Now at(hand,Pos) -> Next terminated
+Now at(X,Pos) -> Next held(X)
+Now at(X,Pos) -> Next at(X,Pos)
+Now held(X) -> Next held(X)
+Now held(X) -> Next stored(X)
+Now held(X) -> Next at(X,Pos)
+Now stored(X) -> Next stored(X)
+Now stored(X) -> Next terminated
+Now action -> Next at(hand,Pos)
+Now action -> Next held(X)
+Now action -> Next at(X,Pos)
+Now action -> Next stored(X)
+Now action -> Next reward
+Now action -> Next terminated
+
+RATIONALES
+Now at(hand,Pos) -> Next at(hand,Pos): the hand’s current position together with the chosen action determines its position after the step.  
+Now at(hand,Pos) -> Next held(X): if the hand is at the bin while holding X and the action is release, the hand’s position decides whether the item is released (held becomes false).  
+Now at(hand,Pos) -> Next stored(X): under the same release condition, being at the bin makes the held item become stored; otherwise it stays un‑stored.  
+Now at(hand,Pos) -> Next at(X,Pos): when the action is grab, the hand’s position determines whether it is on the same spot as X and thus whether X is removed from the line.  
+Now at(hand,Pos) -> Next reward: a completion bonus is awarded only if the hand’s position (at the bin) allows release to store X, changing the total reward for that step.  
+Now at(hand,Pos) -> Next terminated: the operator terminates exactly when X becomes stored, which can happen only if the hand is at the bin during a release action.  
+Now at(X,Pos) -> Next held(X): if the action is grab, moving X’s location away from the hand’s position prevents the grab, so X remains unheld; placing X at the hand’s position makes it become held.  
+Now at(X,Pos) -> Next at(X,Pos): a successful grab (action) removes X from the line, so changing X’s current position can make the predicate disappear after the step.  
+Now held(X) -> Next held(X): a release action turns a held item into not held; if the item is not held, release has no effect, so the held flag directly depends on its prior value.  
+Now held(X) -> Next stored(X): releasing a held item at the bin stores it, so whether X was held determines if the stored flag becomes true.  
+Now held(X) -> Next at(X,Pos): when X is held the predicate at(X,Pos) has no value; if X is not held, its position may persist, so the held flag directly controls the existence of at(X,Pos).  
+Now stored(X) -> Next stored(X): once stored, the flag remains true regardless of other variables, so the current stored value directly determines its next value.  
+Now stored(X) -> Next terminated: the operator ends precisely when stored(X) is true, making the termination flag directly dependent on the stored flag.  
+Now action -> Next at(hand,Pos): left/right actions move the hand, directly setting its next position.  
+Now action -> Next held(X): grab can set held true and release can set held false, so the chosen action directly changes the held flag.  
+Now action -> Next at(X,Pos): a grab action removes X from the line, directly affecting its position predicate.  
+Now action -> Next stored(X): a release action at the bin stores the held item, directly setting the stored flag.  
+Now action -> Next reward: each step costs 1, and only the action that completes the operator (release storing X) adds the bonus, so reward depends directly on the action taken.  
+Now action -> Next terminated: the operator terminates exactly when the action causes X to become stored, so termination is directly tied to the action.

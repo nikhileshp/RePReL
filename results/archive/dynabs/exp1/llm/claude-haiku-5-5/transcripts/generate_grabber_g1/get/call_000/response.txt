@@ -1,0 +1,31 @@
+EDGES
+Now at(hand,Pos) -> Next at(hand,Pos)
+Now at(hand,Pos) -> Next at(X,Pos)
+Now at(hand,Pos) -> Next held(X)
+Now at(hand,Pos) -> Next reward
+Now at(X,Pos) -> Next at(X,Pos)
+Now at(X,Pos) -> Next held(X)
+Now at(X,Pos) -> Next reward
+Now action -> Next at(hand,Pos)
+Now action -> Next at(X,Pos)
+Now action -> Next held(X)
+Now action -> Next reward
+
+RATIONALES
+Now at(hand,Pos) -> Next at(hand,Pos): left/right changes the hand's position, so the next hand position depends on the current one.
+Now at(hand,Pos) -> Next at(X,Pos): if the hand is at X's position and the action is grab, X becomes held and no longer lies on a position, so the hand's current position changes the next value of at(X,Pos).
+Now at(hand,Pos) -> Next held(X): grab sets held(X) true only when the hand is at X's position, so the hand's current position directly changes whether X is held next.
+Now at(hand,Pos) -> Next reward: the completion bonus (or the failure penalty, when grab takes the other item at the hand's position) is paid only when the hand is at the relevant position.
+Now at(X,Pos) -> Next at(X,Pos): X keeps its position across steps unless it is grabbed, so the current position carries over directly.
+Now at(X,Pos) -> Next held(X): if X lies at the hand's position and the action is grab, X becomes held, so changing X's current position alone changes whether held(X) becomes true.
+Now at(X,Pos) -> Next reward: whether the grab completes the operator (bonus) depends on X lying at the hand's position.
+Now action -> Next at(hand,Pos): the action left or right moves the hand, so the action directly sets the next hand position.
+Now action -> Next at(X,Pos): grab removes X from its position when the hand is at X's position, so the action directly determines whether X keeps its position.
+Now action -> Next held(X): grab is the only action that can make held(X) true during this operator, so the action directly determines it.
+Now action -> Next reward: grab on completion pays the bonus, and other actions do not, so the action directly changes the reward.
+
+Omitted on purpose:
+- at(m1,Pos) has no edges because the marker never changes, so no Now-to-Next influence exists.
+- held(X) and stored(X) have no Now-side edges because they are never true in a state where get(X) is running (the operator starts with X on a position and stops once X is held or fails). stored(X) is also never reached during the operator, so nothing feeds into it.
+- terminated has no edges because the episode cannot end while X is still on a position, and no other Now node can change it.
+- Next at(m1,Pos) has no incoming edges for the same reason as the marker's self-loop.

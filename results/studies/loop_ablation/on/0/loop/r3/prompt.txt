@@ -1,0 +1,36 @@
+You design a compact state abstraction for one subtask of a grid Taxi domain: pickup(P), drive to passenger P and pick P up.
+Actions: move north, south, west or east to an adjacent free cell, and pickup(P), which works only on P's cell. Reward per step -0.1, +11 when P is in the taxi; discount 0.99.
+Training data: 4 maps of 4x4 with 0 or 2 wall cells. Test: new maps, larger maps and other walls. So features must NOT name cells, passengers or maps, and must have a fixed number of values whatever the map size.
+
+State given to your code:
+s = {
+  "size": (rows, cols),
+  "taxi": (r, c),              # the taxi's cell
+  "free": set of (r, c),       # cells the taxi can be on (others are walls)
+  "passengers": {P: {"at": (r, c)}},
+}
+
+Write state features f(s, P). The abstract state is the tuple of the features' values. Rules: no search or path planning (no BFS, no shortest paths, no loops over cells to find routes); only the builtins abs, min, max, len, sum, sorted, set, frozenset, tuple, list, dict, range, any, all, int, bool, str, zip, enumerate, round; no imports; small hashable return values.
+Goal: in every abstract state some action must be optimal for all states in it (checked against exact Q*), with as few abstract states as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"phi": [{"name": ..., "code": "def f(s, P):\n    ..."}]}.
+
+Earlier candidates, best first (unsafe = abstract states with no action optimal for all members):
+- r2c0: 46 states, unsafe 3
+- r2c3: 46 states, unsafe 3
+- r2c1: 40 states, unsafe 3
+- r2c2: 40 states, unsafe 3
+- r1c3: 50 states, unsafe 6
+- r1c2: 21 states, unsafe 10
+- r1c1: 25 states, unsafe 17
+- r1c0: 9 states, unsafe 8
+
+Code of the best 3:
+- r2c0: [{"name": "on", "code": "def f(s, P):\n    return int(tuple(s['taxi']) == tuple(s['passengers'][P]['at']))"}, {"name": "sr", "code": "def f(s, P):\n    return max(-1, min(1, s['passengers'][P]['at'][0] - s['taxi'][0]))"}, {"name": "sc", "code": "def f(s, P):\n    return max(-1, min(1, s['passengers'][P]['at'][1] - s['taxi'][1]))"}, {"name": "blk_v", "code": "def f(s, P):\n    t = s['taxi']\n    d = max(-1, min(1, s['passengers'][P]['at'][0] - t[0]))\n    return int(d != 0 and (t[0] + d, t[1]) not in s['free'])"}, {"name": "blk_h", "code": "def f(s, P):\n    t = s['taxi']\n    d = max(-1, min(1, s['passengers'][P]['at'][1] - t[1]))\n    return int(d != 0 and (t[0], t[1] + d) not in s['free'])"}, {"name": "appv", "code": "def f(s, P):\n    t = s['taxi']\n    a = s['passengers'][P]['at']\n    if t[0] == a[0]:\n        return 2\n    return int((a[0] + (1 if t[0] > a[0] else -1), a[1]) in s['free'])"}, {"name": "apph", "code": "def f(s, P):\n    t = s['taxi']\n    a = s['passengers'][P]['at']\n    if t[1] == a[1]:\n        return 2\n    return int((a[0], a[1] + (1 if t[1] > a[1] else -1)) in s['free'])"}, {"name": "perp_h", "code": "def f(s, P):\n    t = s['taxi']\n    d = max(-1, min(1, s['passengers'][P]['at'][1] - t[1]))\n    if d == 0 or (t[0], t[1] + d) in s['free']:\n        return 4\n    return int((t[0] + 1, t[1]) in s['free']) + 2 * int((t[0] - 1, t[1]) in s['free'])"}, {"name": "perp_v", "code": "def f(s, P):\n    t = s['taxi']\n    d = max(-1, min(1, s['passengers'][P]['at'][0] - t[0]))\n    if d == 0 or (t[0] + d, t[1]) in s['free']:\n        return 4\n    return int((t[0], t[1] + 1) in s['free']) + 2 * int((t[0], t[1] - 1) in s['free'])"}]
+- r2c3: [{"name": "on", "code": "def f(s, P):\n    return int(tuple(s['taxi']) == tuple(s['passengers'][P]['at']))"}, {"name": "sr", "code": "def f(s, P):\n    return max(-1, min(1, s['passengers'][P]['at'][0] - s['taxi'][0]))"}, {"name": "sc", "code": "def f(s, P):\n    return max(-1, min(1, s['passengers'][P]['at'][1] - s['taxi'][1]))"}, {"name": "app", "code": "def f(s, P):\n    t = s['taxi']\n    a = s['passengers'][P]['at']\n    fr = s['free']\n    v = 2 if t[0] == a[0] else int((a[0] + (1 if t[0] > a[0] else -1), a[1]) in fr)\n    h = 2 if t[1] == a[1] else int((a[0], a[1] + (1 if t[1] > a[1] else -1)) in fr)\n    return v + 3 * h"}, {"name": "perp_h", "code": "def f(s, P):\n    t = s['taxi']\n    d = max(-1, min(1, s['passengers'][P]['at'][1] - t[1]))\n    if d == 0 or (t[0], t[1] + d) in s['free']:\n        return 4\n    return int((t[0] + 1, t[1]) in s['free']) + 2 * int((t[0] - 1, t[1]) in s['free'])"}, {"name": "perp_v", "code": "def f(s, P):\n    t = s['taxi']\n    d = max(-1, min(1, s['passengers'][P]['at'][0] - t[0]))\n    if d == 0 or (t[0] + d, t[1]) in s['free']:\n        return 4\n    return int((t[0], t[1] + 1) in s['free']) + 2 * int((t[0], t[1] - 1) in s['free'])"}]
+- r2c1: [{"name": "on", "code": "def f(s, P):\n    return int(tuple(s['taxi']) == tuple(s['passengers'][P]['at']))"}, {"name": "sr", "code": "def f(s, P):\n    return max(-1, min(1, s['passengers'][P]['at'][0] - s['taxi'][0]))"}, {"name": "sc", "code": "def f(s, P):\n    return max(-1, min(1, s['passengers'][P]['at'][1] - s['taxi'][1]))"}, {"name": "blk_v", "code": "def f(s, P):\n    t = s['taxi']\n    d = max(-1, min(1, s['passengers'][P]['at'][0] - t[0]))\n    return int(d != 0 and (t[0] + d, t[1]) not in s['free'])"}, {"name": "blk_h", "code": "def f(s, P):\n    t = s['taxi']\n    d = max(-1, min(1, s['passengers'][P]['at'][1] - t[1]))\n    return int(d != 0 and (t[0], t[1] + d) not in s['free'])"}, {"name": "appv", "code": "def f(s, P):\n    t = s['taxi']\n    a = s['passengers'][P]['at']\n    if t[0] == a[0]:\n        return 2\n    return int((a[0] + (1 if t[0] > a[0] else -1), a[1]) in s['free'])"}, {"name": "apph", "code": "def f(s, P):\n    t = s['taxi']\n    a = s['passengers'][P]['at']\n    if t[1] == a[1]:\n        return 2\n    return int((a[0], a[1] + (1 if t[1] > a[1] else -1)) in s['free'])"}]
+
+Counterexamples for r2c0 (two states it merges, with their optimal actions):
+{"abstract state": "(0, -1, 1, 0, 0, 1, 1, 4, 4)", "states": [{"size": [4, 4], "taxi": [3, 2], "free": [[0, 0], [0, 1], [0, 2], [0, 3], [1, 0], [1, 1], [1, 2], [1, 3], [2, 0], [2, 2], [3, 0], [3, 1], [3, 2], [3, 3]], "passengers": {"P": {"at": [0, 3]}}, "optimal": ["north"]}, {"size": [4, 4], "taxi": [1, 0], "free": [[0, 0], [0, 2], [0, 3], [1, 0], [1, 1], [1, 2], [1, 3], [2, 0], [2, 1], [2, 2], [2, 3], [3, 0], [3, 1], [3, 3]], "passengers": {"P": {"at": [0, 3]}}, "optimal": ["east"]}]}
+{"abstract state": "(0, 1, -1, 0, 0, 1, 1, 4, 4)", "states": [{"size": [4, 4], "taxi": [0, 2], "free": [[0, 0], [0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 0], [2, 1], [2, 2], [2, 3], [3, 0], [3, 1], [3, 2], [3, 3]], "passengers": {"P": {"at": [3, 0]}}, "optimal": ["south"]}, {"size": [4, 4], "taxi": [2, 3], "free": [[0, 0], [0, 2], [0, 3], [1, 0], [1, 1], [1, 2], [1, 3], [2, 0], [2, 1], [2, 2], [2, 3], [3, 0], [3, 1], [3, 3]], "passengers": {"P": {"at": [3, 0]}}, "optimal": ["west"]}]}
+{"abstract state": "(0, 1, -1, 1, 0, 1, 1, 4, 3)", "states": [{"size": [4, 4], "taxi": [1, 1], "free": [[0, 0], [0, 1], [0, 2], [0, 3], [1, 0], [1, 1], [1, 2], [1, 3], [2, 0], [2, 2], [3, 0], [3, 1], [3, 2], [3, 3]], "passengers": {"P": {"at": [3, 0]}}, "optimal": ["west"]}, {"size": [4, 4], "taxi": [0, 1], "free": [[0, 0], [0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 0], [2, 1], [2, 2], [2, 3], [3, 0], [3, 1], [3, 2], [3, 3]], "passengers": {"P": {"at": [3, 0]}}, "optimal": ["east"]}]}

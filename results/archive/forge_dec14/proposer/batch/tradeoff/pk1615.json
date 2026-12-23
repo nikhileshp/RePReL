@@ -1,0 +1,45 @@
+{
+ "pick_key": {
+  "keep": [
+   "at(K,Location)",
+   "at(agent,Location)",
+   "neighbor(Dir,K)"
+  ],
+  "new": [
+   {
+    "name": "card_free",
+    "code": "def card_free(v):\n    # Which of the four cardinal neighbors is a free cell (True) or not (False)\n    s = dict(v['neighbor(Dir,Sensed)'])\n    return tuple(s.get(d, 'obj') == 'cell' for d in ('n', 'e', 's', 'w'))"
+   }
+  ],
+  "inputs": [
+   "at(K,Location)",
+   "at(agent,Location)",
+   "neighbor(Dir,K)",
+   "neighbor(Dir,Sensed)",
+   "at(Lock,Location)"
+  ]
+ },
+ "unlock": {
+  "keep": [
+   "neighbor(Dir,L)",
+   "neighbor(Dir,Sensed)"
+  ],
+  "new": [
+   {
+    "name": "lock_offset",
+    "code": "def lock_offset(v):\n    '''Row and column offset from agent to lock, each clipped to [-5, 5] (121 values).'''\n    a = v['at(agent,Location)']\n    l = v['at(L,Location)']\n    if not a or not l:\n        return None\n    ar, ac = [int(x) for x in a[0][0].split('_')[1:]]\n    lr, lc = [int(x) for x in l[0][0].split('_')[1:]]\n    clip = lambda x: max(-5, min(5, x))\n    return (clip(lr - ar), clip(lc - ac))"
+   },
+   {
+    "name": "key_in_box",
+    "code": "def key_in_box(v):\n    '''1 if some key lies in the rectangle spanned by agent and lock (a possible obstacle), else 0.'''\n    a = v['at(agent,Location)']\n    l = v['at(L,Location)']\n    if not a or not l:\n        return None\n    ar, ac = [int(x) for x in a[0][0].split('_')[1:]]\n    lr, lc = [int(x) for x in l[0][0].split('_')[1:]]\n    r0, r1 = min(ar, lr), max(ar, lr)\n    c0, c1 = min(ac, lc), max(ac, lc)\n    for _, loc in v['at(Key,Location)']:\n        kr, kc = [int(x) for x in loc.split('_')[1:]]\n        if r0 <= kr <= r1 and c0 <= kc <= c1:\n            return 1\n    return 0"
+   }
+  ],
+  "inputs": [
+   "at(L,Location)",
+   "at(agent,Location)",
+   "neighbor(Dir,L)",
+   "neighbor(Dir,Sensed)",
+   "at(Key,Location)"
+  ]
+ }
+}

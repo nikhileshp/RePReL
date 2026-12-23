@@ -1,0 +1,38 @@
+I'm working out the edges for the drop(P) operator. I need to check which fluents stay the same and which change, and I'm noting that dest(P,L) should stay fixed unless the domain says otherwise.
+
+I'm checking whether dest(P,L) can influence the Next nodes. Since it never changes, its effect on dest Next is nil, but it does feed into delivered Next, since a dropoff only succeeds when the taxi is at the destination. The reward depends on that completion too, so I'm weighing whether it reaches reward and terminated through the Now variables.
+
+I'm weighing which Now variables could drive the reward and terminated Next nodes. Action clearly matters for reward, since a dropoff at the right place earns the bonus, and I'm still unsure whether terminated should track episode end or operator completion, so I'll decide which Now nodes to link to it.
+
+I'm checking which Now variables feed the Next state of the taxi's position. The taxi's location next step depends on its current location and the action, since moving changes it while pickup or dropoff does not, and walls can block a move. For the passenger's location, once the passenger is in the taxi there is no position, so I'm looking at what determines it after a dropoff, which is the destination.
+
+I'm checking which Now variables drive the Next value of the passenger's location. Once the passenger is in the taxi there's no position, so a dropoff places them at the taxi's cell, which means at(taxi) Now, action, in(P,taxi) Now, and dest Now all feed at(P) Next, since the dropoff only succeeds at the destination. I'm still weighing whether delivered Now changes anything there.
+
+I'm settling that changing delivered on its own would produce an inconsistent state, so I'll leave delivered out of the at(P) edges and focus on states that are actually possible. Now I'm turning to what decides in(P,taxi) next: pickup can't change it while the passenger is already in the taxi, and dropoff is what sets it to false.
+
+I'm settling which Now variables feed in(P,taxi) Next. Pickup can set it to true when the passenger is still at a cell with the taxi, so at(P) Now and at(taxi) Now both matter, and dropoff clears it only when the taxi is at the destination, which makes dest Now relevant too.
+
+I'm now checking which Now variables feed the delivered Next node: its own current value carries over, and whether the passenger is still in the taxi and at the destination decides if the dropoff succeeds.
+
+I'm checking whether dest Now affects delivered Next, which it does through the dropoff condition, along with the taxi's position, the passenger's in-taxi flag, and the action. For dest Next itself, since the destination never changes, I'm concluding there's no edge from dest Now to dest Next.
+
+I'm settling that dest never changes, so its Next value just tracks its Now value and there's no edge from dest Now to dest Next. I'm also treating walls as fixed, but they still block taxi moves, so wall(L,Dir) Now feeds into at(taxi) Next. For reward Next, I'm starting with the action, since a dropoff earns the bonus, and I'm checking whether delivered Now matters too.
+
+I'm settling on which Now variables feed the reward and terminated Next nodes: the completion of the dropoff depends on delivered, the passenger's in-taxi flag, the taxi's position, the destination and the action. For terminated, I'm treating it as tied to whether the passenger has been delivered, so it follows the delivered state.
+
+I'm now settling which Now variables feed terminated Next: since terminated follows the delivered Next state, action, the taxi's position, the passenger's in-taxi flag, and the destination all matter, and I'm checking whether changing dest or the taxi's location alone could flip it.
+
+I'm considering whether delivered Now should feed into terminated Next as well: if delivered is already true, terminated would follow from it, so I'm treating that as a direct dependency.
+
+I'm checking which Now variables feed the reward and terminated Next nodes. The dropoff bonus depends on the action, whether the passenger is already delivered, the passenger's in-taxi flag, the taxi's position, and the destination. Next I'm going to test whether the passenger's current position also affects the reward, since pickup is probably irrelevant once the passenger is in the taxi.
+
+I'm settling that once the passenger is in the taxi, pickup can't change anything, so at(P) Now has no effect on in(P) Next. Dropoff does place the passenger at the taxi's cell, so in(P) Now feeds at(P) Next, and I'm treating at(P) Now as undefined in the states this operator faces.
+
+I'm checking whether delivered Now feeds into at(P) Next, and I'm going to say no, since once the passenger is delivered, the at(P) value is just the location they were dropped at.
+
+Now I'm listing the final edges for the drop(P) operator, starting with the taxi's position, the action and the walls feeding its next location, then moving on to the passenger's location and in-taxi flag.
+
+I'm now going through the rest of the drop(P) edges, namely which Now variables feed the reward and terminated nodes. The dropoff bonus and completion depend on the action, delivered, the passenger's in-taxi flag, the taxi's position, and the destination. I'm also checking whether a dropoff at the destination is what flips the in-taxi flag to false, so the destination's influence on in(P) Next seems real.
+
+I'm settling the remaining edges: the destination still matters, since a dropoff there clears the in-taxi flag, and the taxi's position counts because it has to be at the destination. Since the operator only runs while the passenger is in the taxi, pickup never applies. The reward bonus depends on in(P) too, so I'm keeping that edge.
+

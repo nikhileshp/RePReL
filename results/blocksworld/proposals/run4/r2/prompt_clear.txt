@@ -1,0 +1,24 @@
+You design a compact abstraction for one subtask, clear(X): make block X clear.
+Blocksworld: blocks stand on the table or on another block (at most one block directly on each block), and one arm holds at most one block. A block is clear when nothing is on it and it is not held. Actions: pickup(x) takes a clear block from the table (arm empty); putdown(x) puts the held block on the table; stack(x, y) puts the held block on a clear block y; unstack(x, y) takes a clear block x off y (arm empty).
+The subtask ends when clear(X); it fails if its precondition (on(Q,X)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: 4 and 5 blocks. Test: 6 and 7 blocks. So features must NOT name objects, except through P, and must have a fixed number of values whatever the number of objects.
+
+State and action given to your code (P is a dict from the subtask's parameters ['X'] to objects):
+s = {"below": {block: block or "table" or None},   # what it stands on; None while held
+     "clear": [blocks], "holding": block or None}
+a = {"name": "pickup" | "putdown" | "stack" | "unstack", "args": [x] or [x, y]}
+
+Write state features f(s, P) and action features g(s, P, a). The abstract state is the tuple of state features; the abstract action is (a['name'],) + the tuple of action features. Rules: features describe the state or the action; no search or planning (do not simulate moves, and do not compute which action is best); only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports; small hashable return values.
+Goal: in every abstract state some abstract action must be optimal for all states in it (checked against exact Q*), with as few abstract states as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"phi": [{"name": ..., "code": "def f(s, P):\n    ..."}], "psi": [{"name": ..., "code": "def g(s, P, a):\n    ..."}]}.
+
+Earlier candidates, best first (unsafe = abstract states with no action optimal for all members):
+- r1c0: state ['x_clear', 'x_held', 'arm_busy', 'top_state'], action ['arg_is_X', 'dest_is_X', 'arg_is_top_of_X', 'arg_clear']: 4 states, unsafe 1, mean dev 0.185
+- r1c1: state ['tower_height_above_X_capped', 'x_clear', 'x_held', 'arm_busy'], action ['arg_is_X', 'dest_is_X', 'arg_is_top_of_X']: 4 states, unsafe 1, mean dev 0.185
+- r1c2: state ['top_state', 'x_held', 'x_on_table'], action ['arg_is_X', 'dest_is_X', 'arg_is_top_of_X']: 4 states, unsafe 4, mean dev 0.171
+- r1c3: state ['x_clear', 'top_state'], action ['arg_is_X', 'dest_is_X']: 2 states, unsafe 2, mean dev 0.185
+
+Failures of the best unsafe candidate (states merged by its state features; no abstract action has only optimal ground actions in all):
+{"phi": {"x_clear": false, "x_held": false, "arm_busy": false, "top_state": 2}, "states": [{"P": {"X": "b1"}, "s": {"below": {"b1": "table", "b2": "b1", "b3": "b2", "b4": "table"}, "clear": ["b3", "b4"], "holding": null}, "optimal": ["unstack(b3,b2)"], "not optimal": ["pickup(b4)"]}, {"P": {"X": "b1"}, "s": {"below": {"b1": "table", "b2": "b1", "b3": "b2", "b4": "b5", "b5": "table"}, "clear": ["b3", "b4"], "holding": null}, "optimal": ["unstack(b3,b2)"], "not optimal": ["unstack(b4,b5)"]}]}

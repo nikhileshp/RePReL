@@ -1,0 +1,148 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "sign_dx",
+     "code": "def f(s, P):\n    x, y = s['agent']\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    return max(-1, min(1, tx - x))"
+    },
+    {
+     "name": "sign_dy",
+     "code": "def f(s, P):\n    x, y = s['agent']\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    return max(-1, min(1, ty - y))"
+    },
+    {
+     "name": "wall_toward_x",
+     "code": "def f(s, P):\n    x, y = s['agent']\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    sx = max(-1, min(1, tx - x))\n    B = s['blocked']\n    own = B.get((0, 0), B.get('(0, 0)', []))\n    return 1 if sx != 0 and ('right' if sx > 0 else 'left') in own else 0"
+    },
+    {
+     "name": "wall_toward_y",
+     "code": "def f(s, P):\n    x, y = s['agent']\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    sy = max(-1, min(1, ty - y))\n    B = s['blocked']\n    own = B.get((0, 0), B.get('(0, 0)', []))\n    return 1 if sy != 0 and ('up' if sy > 0 else 'down') in own else 0"
+    },
+    {
+     "name": "near",
+     "code": "def f(s, P):\n    x, y = s['agent']\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    return min(2, abs(tx - x) + abs(ty - y))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    x, y = s['agent']\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    nx, ny = a['to']\n    d0 = abs(tx - x) + abs(ty - y)\n    d1 = abs(tx - nx) + abs(ty - ny)\n    return max(-1, min(1, d0 - d1))"
+    },
+    {
+     "name": "hits_item",
+     "code": "def g(s, P, a):\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    return 1 if tuple(a['to']) == (tx, ty) else 0"
+    },
+    {
+     "name": "dest_walls",
+     "code": "def g(s, P, a):\n    x, y = s['agent']\n    nx, ny = a['to']\n    B = s['blocked']\n    off = (nx - x, ny - y)\n    return min(2, len(B.get(off, B.get(str(off), []))))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_dx",
+     "code": "def f(s, P):\n    x, y = s['agent']\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    return max(-1, min(1, tx - x))"
+    },
+    {
+     "name": "sign_dy",
+     "code": "def f(s, P):\n    x, y = s['agent']\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    return max(-1, min(1, ty - y))"
+    },
+    {
+     "name": "wall_toward_x",
+     "code": "def f(s, P):\n    x, y = s['agent']\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    sx = max(-1, min(1, tx - x))\n    B = s['blocked']\n    own = B.get((0, 0), B.get('(0, 0)', []))\n    return 1 if sx != 0 and ('right' if sx > 0 else 'left') in own else 0"
+    },
+    {
+     "name": "wall_toward_y",
+     "code": "def f(s, P):\n    x, y = s['agent']\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    sy = max(-1, min(1, ty - y))\n    B = s['blocked']\n    own = B.get((0, 0), B.get('(0, 0)', []))\n    return 1 if sy != 0 and ('up' if sy > 0 else 'down') in own else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    x, y = s['agent']\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    nx, ny = a['to']\n    d0 = abs(tx - x) + abs(ty - y)\n    d1 = abs(tx - nx) + abs(ty - ny)\n    return max(-1, min(1, d0 - d1))"
+    },
+    {
+     "name": "hits_item",
+     "code": "def g(s, P, a):\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    return 1 if tuple(a['to']) == (tx, ty) else 0"
+    },
+    {
+     "name": "dest_open",
+     "code": "def g(s, P, a):\n    x, y = s['agent']\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    nx, ny = a['to']\n    B = s['blocked']\n    off = (nx - x, ny - y)\n    dest = B.get(off, B.get(str(off), []))\n    sx = max(-1, min(1, tx - nx))\n    sy = max(-1, min(1, ty - ny))\n    ok = (sx > 0 and 'right' not in dest) or (sx < 0 and 'left' not in dest) or (sy > 0 and 'up' not in dest) or (sy < 0 and 'down' not in dest)\n    return 1 if ok else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_dx",
+     "code": "def f(s, P):\n    x, y = s['agent']\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    return max(-1, min(1, tx - x))"
+    },
+    {
+     "name": "sign_dy",
+     "code": "def f(s, P):\n    x, y = s['agent']\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    return max(-1, min(1, ty - y))"
+    },
+    {
+     "name": "wall_toward_x",
+     "code": "def f(s, P):\n    x, y = s['agent']\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    sx = max(-1, min(1, tx - x))\n    B = s['blocked']\n    own = B.get((0, 0), B.get('(0, 0)', []))\n    return 1 if sx != 0 and ('right' if sx > 0 else 'left') in own else 0"
+    },
+    {
+     "name": "wall_toward_y",
+     "code": "def f(s, P):\n    x, y = s['agent']\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    sy = max(-1, min(1, ty - y))\n    B = s['blocked']\n    own = B.get((0, 0), B.get('(0, 0)', []))\n    return 1 if sy != 0 and ('up' if sy > 0 else 'down') in own else 0"
+    },
+    {
+     "name": "local_walls",
+     "code": "def f(s, P):\n    B = s['blocked']\n    n = 0\n    for dx in (-1, 0, 1):\n        for dy in (-1, 0, 1):\n            n += len(B.get((dx, dy), B.get(str((dx, dy)), [])))\n    return min(2, n)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    x, y = s['agent']\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    nx, ny = a['to']\n    d0 = abs(tx - x) + abs(ty - y)\n    d1 = abs(tx - nx) + abs(ty - ny)\n    return max(-1, min(1, d0 - d1))"
+    },
+    {
+     "name": "hits_item",
+     "code": "def g(s, P, a):\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    return 1 if tuple(a['to']) == (tx, ty) else 0"
+    },
+    {
+     "name": "dest_walls",
+     "code": "def g(s, P, a):\n    x, y = s['agent']\n    nx, ny = a['to']\n    B = s['blocked']\n    off = (nx - x, ny - y)\n    return min(2, len(B.get(off, B.get(str(off), []))))"
+    },
+    {
+     "name": "dest_open",
+     "code": "def g(s, P, a):\n    x, y = s['agent']\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    nx, ny = a['to']\n    B = s['blocked']\n    off = (nx - x, ny - y)\n    dest = B.get(off, B.get(str(off), []))\n    sx = max(-1, min(1, tx - nx))\n    sy = max(-1, min(1, ty - ny))\n    ok = (sx > 0 and 'right' not in dest) or (sx < 0 and 'left' not in dest) or (sy > 0 and 'up' not in dest) or (sy < 0 and 'down' not in dest)\n    return 1 if ok else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_dx",
+     "code": "def f(s, P):\n    x, y = s['agent']\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    return max(-1, min(1, tx - x))"
+    },
+    {
+     "name": "sign_dy",
+     "code": "def f(s, P):\n    x, y = s['agent']\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    return max(-1, min(1, ty - y))"
+    },
+    {
+     "name": "near",
+     "code": "def f(s, P):\n    x, y = s['agent']\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    return min(2, abs(tx - x) + abs(ty - y))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    x, y = s['agent']\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    nx, ny = a['to']\n    d0 = abs(tx - x) + abs(ty - y)\n    d1 = abs(tx - nx) + abs(ty - ny)\n    return max(-1, min(1, d0 - d1))"
+    },
+    {
+     "name": "hits_item",
+     "code": "def g(s, P, a):\n    k = P['X']\n    tx, ty = (s['office'] if k in s['with'] else s['item'][k][0])\n    return 1 if tuple(a['to']) == (tx, ty) else 0"
+    },
+    {
+     "name": "dest_walls",
+     "code": "def g(s, P, a):\n    x, y = s['agent']\n    nx, ny = a['to']\n    B = s['blocked']\n    off = (nx - x, ny - y)\n    return min(2, len(B.get(off, B.get(str(off), []))))"
+    }
+   ]
+  }
+ ]
+}

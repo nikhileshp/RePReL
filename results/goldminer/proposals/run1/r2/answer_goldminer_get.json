@@ -1,0 +1,148 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    x = P['X']\n    h = s['holding']\n    if h is None:\n        return 0\n    if h == x:\n        return 1\n    return 2 if s['object'][h]['kind'] == 'laser' else 3"
+    },
+    {
+     "name": "x_kind",
+     "code": "def f(s, P):\n    return 0 if s['object'][P['X']]['kind'] == 'laser' else 1"
+    },
+    {
+     "name": "x_dist",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 4\n    ag = s['agent']\n    return min(abs(at[0] - ag[0]) + abs(at[1] - ag[1]), 3)"
+    },
+    {
+     "name": "row_rock",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 4\n    ag = s['agent']\n    sr = (at[0] > ag[0]) - (at[0] < ag[0])\n    if sr == 0:\n        return 4\n    rr = s['rock'].get((sr, 0), s['rock'].get(str((sr, 0)), 'outside'))\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[rr]"
+    },
+    {
+     "name": "col_rock",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 4\n    ag = s['agent']\n    sc = (at[1] > ag[1]) - (at[1] < ag[1])\n    if sc == 0:\n        return 4\n    rc = s['rock'].get((0, sc), s['rock'].get(str((0, sc)), 'outside'))\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[rc]"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 9\n    ag = s['agent']\n    return (a['to'][0] - ag[0] + 1) * 3 + (a['to'][1] - ag[1] + 1)"
+    },
+    {
+     "name": "dist_change",
+     "code": "def g(s, P, a):\n    at = s['object'][P['X']]['at']\n    if a['name'] != 'move' or at is None:\n        return 1\n    ag = s['agent']\n    t = a['to']\n    old = abs(at[0] - ag[0]) + abs(at[1] - ag[1])\n    new = abs(at[0] - t[0]) + abs(at[1] - t[1])\n    return (new > old) - (new < old) + 1"
+    },
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'putdown'):\n        return 4\n    o = a['object']\n    return (0 if s['object'][o]['kind'] == 'laser' else 1) + (2 if o == P['X'] else 0)"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 4\n    ag = s['agent']\n    t = a['to']\n    d = (t[0] - ag[0], t[1] - ag[1])\n    rr = s['rock'].get(d, s['rock'].get(str(d), 'outside'))\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[rr]"
+    },
+    {
+     "name": "destroys_gold",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire':\n        return 0\n    t = tuple(a['to'])\n    for o in s['object'].values():\n        if o['kind'] == 'gold' and o['at'] is not None and tuple(o['at']) == t:\n            return 1\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    x = P['X']\n    h = s['holding']\n    if h is None:\n        return 0\n    if h == x:\n        return 1\n    return 2 if s['object'][h]['kind'] == 'laser' else 3"
+    },
+    {
+     "name": "x_kind",
+     "code": "def f(s, P):\n    return 0 if s['object'][P['X']]['kind'] == 'laser' else 1"
+    },
+    {
+     "name": "x_dist",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 3\n    ag = s['agent']\n    return min(abs(at[0] - ag[0]) + abs(at[1] - ag[1]), 2)"
+    },
+    {
+     "name": "blocked_toward",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    ag = s['agent']\n    sr = (at[0] > ag[0]) - (at[0] < ag[0])\n    sc = (at[1] > ag[1]) - (at[1] < ag[1])\n    for d in ((sr, 0), (0, sc)):\n        if d != (0, 0) and s['rock'].get(d, s['rock'].get(str(d), 'outside')) in ('soft', 'hard'):\n            return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] in ('fire', 'detonate'):\n        return 2\n    if a['name'] in ('pickup', 'putdown'):\n        return 3\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 1\n    ag = s['agent']\n    t = a['to']\n    old = abs(at[0] - ag[0]) + abs(at[1] - ag[1])\n    new = abs(at[0] - t[0]) + abs(at[1] - t[1])\n    return 0 if new < old else 1"
+    },
+    {
+     "name": "destroys_gold",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire':\n        return 0\n    t = tuple(a['to'])\n    for o in s['object'].values():\n        if o['kind'] == 'gold' and o['at'] is not None and tuple(o['at']) == t:\n            return 1\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    x = P['X']\n    h = s['holding']\n    if h is None:\n        return 0\n    if h == x:\n        return 1\n    return 2 if s['object'][h]['kind'] == 'laser' else 3"
+    },
+    {
+     "name": "x_kind",
+     "code": "def f(s, P):\n    return 0 if s['object'][P['X']]['kind'] == 'laser' else 1"
+    },
+    {
+     "name": "x_dist",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 4\n    ag = s['agent']\n    return min(abs(at[0] - ag[0]) + abs(at[1] - ag[1]), 3)"
+    },
+    {
+     "name": "laser_here",
+     "code": "def f(s, P):\n    ag = tuple(s['agent'])\n    for o in s['object'].values():\n        if o['kind'] == 'laser' and o['at'] is not None and tuple(o['at']) == ag:\n            return 1\n    return 0"
+    },
+    {
+     "name": "neighbor_rock",
+     "code": "def f(s, P):\n    n = 0\n    for d in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        if s['rock'].get(d, s['rock'].get(str(d), 'outside')) in ('soft', 'hard'):\n            n += 1\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 9\n    ag = s['agent']\n    return (a['to'][0] - ag[0] + 1) * 3 + (a['to'][1] - ag[1] + 1)"
+    },
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'putdown'):\n        return 4\n    o = a['object']\n    return (0 if s['object'][o]['kind'] == 'laser' else 1) + (2 if o == P['X'] else 0)"
+    },
+    {
+     "name": "destroys_gold",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire':\n        return 0\n    t = tuple(a['to'])\n    for o in s['object'].values():\n        if o['kind'] == 'gold' and o['at'] is not None and tuple(o['at']) == t:\n            return 1\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    x = P['X']\n    h = s['holding']\n    if h is None:\n        return 0\n    if h == x:\n        return 1\n    return 2 if s['object'][h]['kind'] == 'laser' else 3"
+    },
+    {
+     "name": "x_kind",
+     "code": "def f(s, P):\n    return 0 if s['object'][P['X']]['kind'] == 'laser' else 1"
+    },
+    {
+     "name": "at_here",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    return 1 if tuple(at) == tuple(s['agent']) else 0"
+    },
+    {
+     "name": "blocked_toward",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    ag = s['agent']\n    sr = (at[0] > ag[0]) - (at[0] < ag[0])\n    sc = (at[1] > ag[1]) - (at[1] < ag[1])\n    for d in ((sr, 0), (0, sc)):\n        if d != (0, 0) and s['rock'].get(d, s['rock'].get(str(d), 'outside')) in ('soft', 'hard'):\n            return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] in ('fire', 'detonate'):\n        return 2\n    if a['name'] in ('pickup', 'putdown'):\n        return 3\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 1\n    ag = s['agent']\n    t = a['to']\n    old = abs(at[0] - ag[0]) + abs(at[1] - ag[1])\n    new = abs(at[0] - t[0]) + abs(at[1] - t[1])\n    return 0 if new < old else 1"
+    },
+    {
+     "name": "destroys_gold",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire':\n        return 0\n    t = tuple(a['to'])\n    for o in s['object'].values():\n        if o['kind'] == 'gold' and o['at'] is not None and tuple(o['at']) == t:\n            return 1\n    return 0"
+    }
+   ]
+  }
+ ]
+}

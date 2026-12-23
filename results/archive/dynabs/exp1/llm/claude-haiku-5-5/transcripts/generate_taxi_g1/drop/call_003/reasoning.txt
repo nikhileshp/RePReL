@@ -1,0 +1,36 @@
+I'm working out which edges to draw for the drop(P) operator, starting with the taxi's position. The first candidate is that the taxi's location Now connects to its location Next, since a move changes it.
+
+Next I'm checking whether the taxi's location now affects the passenger's location next, which only happens through dropoff. Since P is already in the taxi during drop(P), pickup does nothing for P, so the link runs only through delivery at the destination.
+
+I'm checking whether the passenger's own location now can influence anything next, and it can't: while the operator runs, P is in the taxi, so at(P,L) has no value and wouldn't drive any change. The taxi's location does matter for at(P,L) next, since dropoff only delivers P when the taxi is at the destination. Moving on to in(P,taxi) now.
+
+I'm ruling out an edge from the taxi's location to the operator's own state change, since taxi movement doesn't depend on whether the passenger is in the taxi. Next I'm checking whether the passenger being in the taxi now could change where the passenger ends up next, which would happen only if the drop is skipped.
+
+I'm weighing whether a change to the passenger being in the taxi could alter where the passenger ends up next, since dropoff is the step that sets that, and that's the link I'm testing now.
+
+I'm checking whether a change to the passenger being in the taxi now could alter the reward, since completing the delivery is what sets the bonus, and I'm weighing that link as the drop finishes.
+
+I'm weighing whether the delivered flag right now feeds into the reward on this step, since the completion bonus only pays out on the step where delivery first becomes true.
+
+I'm checking whether the taxi's location now affects the reward on this step, since the completion bonus depends on dropoff happening at the destination. The delivered flag now and the passenger being in the taxi now both bear on whether this step counts as the one that completes the delivery.
+
+Now I'm settling on which Now-to-Next links count for the edge list, and I'm treating the reward and terminated nodes as candidates too, since the completing step may depend on the taxi's location, the passenger's flags, or the delivered status.
+
+I'm checking whether the taxi's location now feeds into the delivery flag and the completion bonus, since a drop at the destination is what triggers both. I'm also weighing whether the passenger flag could matter for the terminated signal, though that depends on whether P is the last passenger to be delivered.
+
+I'm checking whether the delivered flag for P now feeds into whether the terminated signal fires on the next step, since that only happens if P is the last passenger to be delivered. I'm also weighing whether changing the taxi's location alone could flip terminated, which would depend on the same delivery completing at the destination.
+
+I'm now deciding which edges to keep: a Now variable counts when it directly sets the Next value of a node in the operator's own state, rather than reaching reward or terminated only through a chain of other changes.
+
+I'm settling the remaining edges into the operator's state: the taxi's location and the passenger's in-taxi flag each feed the passenger's location and the delivered flag, and the destination of the passenger also determines whether the drop delivers, so it feeds the same two nodes plus the reward. The delivered flag carries over from one step to the next once it is true.
+
+Now I'm adding the edges for the action and the wall state: the action feeds the taxi's position, the passenger's flags, the reward and the termination signal, and a wall next to the taxi decides whether its next position changes.
+
+I'm settling on terminated as depending on delivered(P), and treating the action and reward links as the rest of the edges to finish mapping out.
+
+I'm now weighing whether the delivered flag right now drives the reward on this step, since the completion bonus only fires when delivered flips from false to true. That would make the reward depend on delivered(P) in the current state, not just the next one.
+
+I'm settling on a final list of 15 edges, keeping only the direct links: the taxi's position, the in-taxi flag, and the destination each feed into the passenger's location and the delivered flag, the delivered flag carries forward and feeds the reward and terminated signal, and the action feeds the taxi's position, the flags, and the delivered status.
+
+I'm settling the last edges: action feeds the reward, and a wall next to the taxi decides its next position. I'm leaving out at(taxi) and dest reaching the reward directly, since those only matter through delivered.
+

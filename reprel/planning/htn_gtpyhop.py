@@ -60,6 +60,7 @@ class GTPyhopPlanner(Planner):
         signature: Signature | None = None,
         name: str = "reprel",
     ) -> None:
+        self.operator_specs = tuple(operators)
         self._specs = {op.name: op for op in operators}
         self._root_task = root_task
         self._signature = signature

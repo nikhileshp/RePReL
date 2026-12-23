@@ -1,0 +1,204 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "dist_e",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return 3\n    return min(abs(at[0] - ar) + abs(at[1] - ac), 3)"
+    },
+    {
+     "name": "facing_e",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return False\n    dr, dc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return (ar + dr, ac + dc) == (at[0], at[1])"
+    },
+    {
+     "name": "agitated_e",
+     "code": "def f(s, P):\n    return bool(s['enemy'][P['E']]['agitated'])"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    for o in s['enemy'].values():\n        if o['dead'] or o['at'] is None:\n            continue\n        if o['agitated'] and abs(o['at'][0] - ar) + abs(o['at'][1] - ac) == 1:\n            return True\n    return False"
+    },
+    {
+     "name": "kill_now",
+     "code": "def f(s, P):\n    E = P['E']\n    ar, ac = s['agent']\n    dr, dc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    cell = (ar + dr, ac + dc)\n    for name, o in s['enemy'].items():\n        if o['dead'] or o['at'] is None or o['hp'] != 1:\n            continue\n        if (o['at'][0], o['at'][1]) == cell and (name == E or o['agitated']):\n            return True\n    return False"
+    },
+    {
+     "name": "closer_free",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return False\n    d = abs(at[0] - ar) + abs(at[1] - ac)\n    if d < 2:\n        return False\n    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        if s['window'].get((dr, dc), False) and abs(at[0] - ar - dr) + abs(at[1] - ac - dc) < d:\n            return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "to_e",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    at = s['enemy'][P['E']]['at']\n    return int(at is not None and tuple(a['to']) == tuple(at))"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return 0\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    d = abs(at[0] - ar) + abs(at[1] - ac)\n    return int(abs(at[0] - tr) + abs(at[1] - tc) < d)"
+    },
+    {
+     "name": "enters",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return int(s['window'].get((tr - ar, tc - ac), False))"
+    },
+    {
+     "name": "hit_e",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'attack' and a['object'] == P['E'])"
+    },
+    {
+     "name": "hit_hp1",
+     "code": "def g(s, P, a):\n    if a['name'] != 'attack' or a['object'] not in s['enemy']:\n        return 0\n    return int(s['enemy'][a['object']]['hp'] == 1)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dist_e",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return 3\n    return min(abs(at[0] - ar) + abs(at[1] - ac), 3)"
+    },
+    {
+     "name": "facing_e",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return False\n    dr, dc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return (ar + dr, ac + dc) == (at[0], at[1])"
+    },
+    {
+     "name": "agitated_e",
+     "code": "def f(s, P):\n    return bool(s['enemy'][P['E']]['agitated'])"
+    },
+    {
+     "name": "threat_other",
+     "code": "def f(s, P):\n    E = P['E']\n    ar, ac = s['agent']\n    for name, o in s['enemy'].items():\n        if name == E or o['dead'] or o['at'] is None:\n            continue\n        if o['agitated'] and abs(o['at'][0] - ar) + abs(o['at'][1] - ac) == 1:\n            return True\n    return False"
+    },
+    {
+     "name": "kill_now",
+     "code": "def f(s, P):\n    E = P['E']\n    ar, ac = s['agent']\n    dr, dc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    cell = (ar + dr, ac + dc)\n    for name, o in s['enemy'].items():\n        if o['dead'] or o['at'] is None or o['hp'] != 1:\n            continue\n        if (o['at'][0], o['at'][1]) == cell and (name == E or o['agitated']):\n            return True\n    return False"
+    },
+    {
+     "name": "closer_free",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return False\n    d = abs(at[0] - ar) + abs(at[1] - ac)\n    if d < 2:\n        return False\n    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        if s['window'].get((dr, dc), False) and abs(at[0] - ar - dr) + abs(at[1] - ac - dc) < d:\n            return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "to_e",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    at = s['enemy'][P['E']]['at']\n    return int(at is not None and tuple(a['to']) == tuple(at))"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return 0\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    d = abs(at[0] - ar) + abs(at[1] - ac)\n    return int(abs(at[0] - tr) + abs(at[1] - tc) < d)"
+    },
+    {
+     "name": "enters",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return int(s['window'].get((tr - ar, tc - ac), False))"
+    },
+    {
+     "name": "hit_e",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'attack' and a['object'] == P['E'])"
+    },
+    {
+     "name": "hit_hp1",
+     "code": "def g(s, P, a):\n    if a['name'] != 'attack' or a['object'] not in s['enemy']:\n        return 0\n    return int(s['enemy'][a['object']]['hp'] == 1)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dist_e2",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return 2\n    return min(abs(at[0] - ar) + abs(at[1] - ac), 2)"
+    },
+    {
+     "name": "facing_e",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return False\n    dr, dc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return (ar + dr, ac + dc) == (at[0], at[1])"
+    },
+    {
+     "name": "agitated_e",
+     "code": "def f(s, P):\n    return bool(s['enemy'][P['E']]['agitated'])"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    for o in s['enemy'].values():\n        if o['dead'] or o['at'] is None:\n            continue\n        if o['agitated'] and abs(o['at'][0] - ar) + abs(o['at'][1] - ac) == 1:\n            return True\n    return False"
+    },
+    {
+     "name": "kill_now",
+     "code": "def f(s, P):\n    E = P['E']\n    ar, ac = s['agent']\n    dr, dc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    cell = (ar + dr, ac + dc)\n    for name, o in s['enemy'].items():\n        if o['dead'] or o['at'] is None or o['hp'] != 1:\n            continue\n        if (o['at'][0], o['at'][1]) == cell and (name == E or o['agitated']):\n            return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "to_e",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    at = s['enemy'][P['E']]['at']\n    return int(at is not None and tuple(a['to']) == tuple(at))"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return 0\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    d = abs(at[0] - ar) + abs(at[1] - ac)\n    return int(abs(at[0] - tr) + abs(at[1] - tc) < d)"
+    },
+    {
+     "name": "enters",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return int(s['window'].get((tr - ar, tc - ac), False))"
+    },
+    {
+     "name": "hit_e",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'attack' and a['object'] == P['E'])"
+    },
+    {
+     "name": "hit_hp1",
+     "code": "def g(s, P, a):\n    if a['name'] != 'attack' or a['object'] not in s['enemy']:\n        return 0\n    return int(s['enemy'][a['object']]['hp'] == 1)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dist_e",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return 3\n    return min(abs(at[0] - ar) + abs(at[1] - ac), 3)"
+    },
+    {
+     "name": "facing_e",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return False\n    dr, dc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return (ar + dr, ac + dc) == (at[0], at[1])"
+    },
+    {
+     "name": "agitated_e",
+     "code": "def f(s, P):\n    return bool(s['enemy'][P['E']]['agitated'])"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    for o in s['enemy'].values():\n        if o['dead'] or o['at'] is None:\n            continue\n        if o['agitated'] and abs(o['at'][0] - ar) + abs(o['at'][1] - ac) == 1:\n            return True\n    return False"
+    },
+    {
+     "name": "kill_now",
+     "code": "def f(s, P):\n    E = P['E']\n    ar, ac = s['agent']\n    dr, dc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    cell = (ar + dr, ac + dc)\n    for name, o in s['enemy'].items():\n        if o['dead'] or o['at'] is None or o['hp'] != 1:\n            continue\n        if (o['at'][0], o['at'][1]) == cell and (name == E or o['agitated']):\n            return True\n    return False"
+    },
+    {
+     "name": "free_closer",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return False\n    d = abs(at[0] - ar) + abs(at[1] - ac)\n    if d < 2:\n        return False\n    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        if s['window'].get((dr, dc), False) and abs(at[0] - ar - dr) + abs(at[1] - ac - dc) < d:\n            return True\n    return False"
+    },
+    {
+     "name": "free_not_closer",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return False\n    d = abs(at[0] - ar) + abs(at[1] - ac)\n    if d < 2:\n        return False\n    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        if s['window'].get((dr, dc), False) and abs(at[0] - ar - dr) + abs(at[1] - ac - dc) >= d:\n            return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "to_e",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    at = s['enemy'][P['E']]['at']\n    return int(at is not None and tuple(a['to']) == tuple(at))"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return 0\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    d = abs(at[0] - ar) + abs(at[1] - ac)\n    return int(abs(at[0] - tr) + abs(at[1] - tc) < d)"
+    },
+    {
+     "name": "enters",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return int(s['window'].get((tr - ar, tc - ac), False))"
+    },
+    {
+     "name": "hit_e",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'attack' and a['object'] == P['E'])"
+    },
+    {
+     "name": "hit_hp1",
+     "code": "def g(s, P, a):\n    if a['name'] != 'attack' or a['object'] not in s['enemy']:\n        return 0\n    return int(s['enemy'][a['object']]['hp'] == 1)"
+    }
+   ]
+  }
+ ]
+}

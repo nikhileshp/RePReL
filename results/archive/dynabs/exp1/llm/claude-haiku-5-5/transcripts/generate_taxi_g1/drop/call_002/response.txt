@@ -1,0 +1,55 @@
+EDGES
+Now at(taxi,Location) -> Next at(taxi,Location)
+Now action -> Next at(taxi,Location)
+Now wall(Location,Dir) -> Next at(taxi,Location)
+Now at(taxi,Location) -> Next at(P,Location)
+Now in(P,taxi) -> Next at(P,Location)
+Now action -> Next at(P,Location)
+Now dest(P,Location) -> Next at(P,Location)
+Now in(P,taxi) -> Next in(P,taxi)
+Now action -> Next in(P,taxi)
+Now at(taxi,Location) -> Next in(P,taxi)
+Now dest(P,Location) -> Next in(P,taxi)
+Now delivered(P) -> Next delivered(P)
+Now in(P,taxi) -> Next delivered(P)
+Now at(taxi,Location) -> Next delivered(P)
+Now dest(P,Location) -> Next delivered(P)
+Now action -> Next delivered(P)
+Now action -> Next reward
+Now delivered(P) -> Next reward
+Now in(P,taxi) -> Next reward
+Now at(taxi,Location) -> Next reward
+Now dest(P,Location) -> Next reward
+Now action -> Next terminated
+Now at(taxi,Location) -> Next terminated
+Now in(P,taxi) -> Next terminated
+Now dest(P,Location) -> Next terminated
+Now delivered(P) -> Next terminated
+
+RATIONALES
+Now at(taxi,Location) -> Next at(taxi,Location): the taxi's cell persists from one step to the next unless a move action changes it.
+Now action -> Next at(taxi,Location): a compass action moves the taxi to a different cell, while pickup and dropoff leave the taxi's cell unchanged.
+Now wall(Location,Dir) -> Next at(taxi,Location): a wall blocks the move in that direction, so whether the taxi moves depends on the wall.
+Now at(taxi,Location) -> Next at(P,Location): a successful dropoff places the delivered passenger on the taxi's current cell, so the taxi's location determines P's Next location.
+Now in(P,taxi) -> Next at(P,Location): P's location becomes defined (the taxi's cell) only when P leaves the taxi by dropoff, so the in-taxi flag controls it.
+Now action -> Next at(P,Location): dropoff is the action that sets P's location to the taxi's cell, so changing the action can change it.
+Now dest(P,Location) -> Next at(P,Location): dropoff succeeds only when the taxi is on P's destination, so changing the destination changes whether P is placed at the taxi's cell.
+Now in(P,taxi) -> Next in(P,taxi): P stays in the taxi unless it is dropped off, so the flag persists.
+Now action -> Next in(P,taxi): a dropoff action at the destination removes P from the taxi.
+Now at(taxi,Location) -> Next in(P,taxi): a dropoff succeeds only when the taxi is at P's destination, so the taxi's cell determines whether P exits.
+Now dest(P,Location) -> Next in(P,taxi): the destination determines where a dropoff succeeds, so it determines whether P exits the taxi.
+Now delivered(P) -> Next delivered(P): once delivered, P stays delivered, so the flag persists.
+Now in(P,taxi) -> Next delivered(P): delivery happens through dropoff, which requires P to be in the taxi.
+Now at(taxi,Location) -> Next delivered(P): delivery requires the taxi to be on P's destination.
+Now dest(P,Location) -> Next delivered(P): the destination is the cell where delivery can occur, so changing it changes whether delivery happens.
+Now action -> Next delivered(P): only the dropoff action can deliver P.
+Now action -> Next reward: the completion bonus is paid only on the step where a dropoff action delivers P.
+Now delivered(P) -> Next reward: if P is already delivered, the operator has already completed, so no completion bonus is paid.
+Now in(P,taxi) -> Next reward: the completion bonus requires P to be in the taxi when the dropoff occurs.
+Now at(taxi,Location) -> Next reward: the completion bonus requires the taxi to be at P's destination.
+Now dest(P,Location) -> Next reward: the destination determines whether the dropoff qualifies for the completion bonus.
+Now action -> Next terminated: terminated becomes true only when a dropoff action completes the operator (and so delivers P).
+Now at(taxi,Location) -> Next terminated: termination requires the taxi to be on P's destination at the dropoff.
+Now in(P,taxi) -> Next terminated: termination requires P to be in the taxi when the dropoff occurs.
+Now dest(P,Location) -> Next terminated: the destination determines whether the dropoff that ends the operator can happen.
+Now delivered(P) -> Next terminated: once P is delivered the operator is complete, so termination holds in the state after delivery.

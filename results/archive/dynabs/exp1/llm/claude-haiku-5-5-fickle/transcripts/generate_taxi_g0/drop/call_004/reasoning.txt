@@ -1,0 +1,46 @@
+I need edges running from each Now node to the Next nodes, and reward and terminated should be counted as Next nodes too. Last time I wrote them without the "Next" prefix, so this time I'll label them "Next reward" and "Next terminated." Next I'll work out the edges for the drop operator, which starts when the passenger is in the taxi.
+
+I'm now working out the drop operator's completion condition: the passenger is in the taxi, the action is dropoff, and the taxi is at the passenger's destination. Since I can't find any stated failure conditions for drop, I'm checking whether a failure could happen at all, and it looks like it can't, since the passenger can only be delivered at their destination. So the reward depends on in(P,taxi), at(taxi), dest(P), and the action.
+
+I'm weighing whether delivered(P) belongs among the parents of reward and terminated. While the passenger is in the taxi, delivered(P) is false, so the drop operator can't be affected by it, and I'm leaving it out.
+
+I'm checking whether the wall can change the next taxi position, since walls block movement even though they never change themselves. I'm also confirming that the reward and terminated edges only depend on in(P,taxi), at(taxi), dest(P), and the action, with no wall edges there.
+
+I'm checking the Next-state edges now: the taxi's position next step depends on walls blocking it, so walls get an edge there, while the passenger's position only changes on a dropoff, when it becomes the destination.
+
+I'm working out what the Next state at(P,Location) depends on: it gets set to the taxi's location when the drop completes, so it depends on the taxi's position, the passenger's destination, and whether the action is dropoff. I'm also checking whether changing the destination alone could affect it, and it can only matter when the taxi is already at the new destination, so I'm adding an edge from Now dest(P,Location) to Next at(P,Location).
+
+I'm checking whether the passenger's location in the taxi, the destination, and the action should feed into the Next at(P,Location) node, since a dropoff at the destination sets it. I'm also considering whether a pickup on the taxi cell changes in(P) and removes at(P), so the Now action node might be a parent of that Next node too.
+
+Next I'm listing what the Next in(P,taxi) node depends on: its own current value, the action (dropoff or pickup), the taxi's position, the passenger's position, the destination, and whether the passenger has been delivered.
+
+I'm checking whether delivered(P) should feed into Next in(P,taxi) and Next at(P,Location): a pickup only happens if P hasn't been delivered, so it matters there. The open question is whether the operator ever faces a state where P isn't in the taxi, since that decides whether the delivered edge to Next at(P) is needed.
+
+I'm now checking which operator states the rule "in at least one state the operator can face" covers. Since the operator runs while the passenger is in the taxi, pickup does nothing during it, so most of those influences drop out, and I'm trying to decide whether a change to in(P) alone counts as a state the operator faces.
+
+I'm now settling which operator states count: the passenger in the taxi and not yet delivered. Within that set, the taxi's next position depends only on its current position and the action, and the next passenger position depends on the taxi's position and the destination.
+
+I'm settling which parents Next at(P,Location) has: the taxi's location, the destination, whether the passenger is in the taxi, and the action, since each can change its value. Next in(P) starts with its own current value, which changes when a dropoff succeeds.
+
+I'm checking the Next dest(P) edges: its value only changes when the taxi leaves the pickup cell with the passenger aboard and the destination isn't fixed, so it depends on its own current value, whether it's fixed, and the taxi's position. The pickup cell isn't stored in any variable, so the taxi's current position is the only thing I can use there.
+
+I'm checking whether moving the taxi off the pickup cell can change the destination, so I'm adding edges from the current taxi position, the action, the passenger being in the taxi, and whether the destination is fixed to the next destination value.
+
+I'm settling the dest-fixed(P) parents: it stays the same once set, so it depends on its own current value, on whether the passenger is in the taxi, on the action, and on the taxi's position, since leaving the pickup cell is what flips it.
+
+I'm checking whether a wall could block the taxi's move and so keep it from leaving the pickup cell, which would affect the dest-fixed flag. I'm considering whether the wall should count as a parent of Next at(taxi) and Next dest-fixed(P), and I'm still deciding whether to include it for Next dest(P) as well.
+
+I'm deciding that the wall should count as a parent for the dest-fixed flag and the destination too, since a blocked move keeps the taxi from leaving the pickup cell. Next, delivered(P) gets its parents: the passenger in the taxi, the action, the taxi's position, and the destination, because a dropoff is what sets it.
+
+I'm now deciding whether delivered(P) should feed into Next delivered: if it's already true, it stays true, so the edge from Now delivered is a simple persistence link I'll keep.
+
+I'm now counting the parents for each Next node: the taxi's next position comes from its current cell, the action and the wall, while the passenger's next position and in-taxi status depend on the taxi, the destination, the action and whether they've been delivered.
+
+Next I'm setting the parents for the remaining nodes: the taxi's wall and move feed the destination and dest-fixed flags, and the delivered flag depends on whether the passenger is in the taxi and where the destination sits.
+
+I'm tallying the edge counts per Next node and noting that the wall edges go to the at(taxi), dest, and dest-fixed nodes, and I'm sorting the rationales in the same order as the Next nodes.
+
+I'm laying out the remaining edges now: each Next node gets its parents, starting with the taxi's position, which depends on its current cell, the action, and the wall, and I'll keep the groups in the same order as before.
+
+I'm listing the Next reward and Next terminated edges: each takes the passenger's in-taxi status, the taxi's position, the destination, and the action as parents, and the terminated edges match those.
+

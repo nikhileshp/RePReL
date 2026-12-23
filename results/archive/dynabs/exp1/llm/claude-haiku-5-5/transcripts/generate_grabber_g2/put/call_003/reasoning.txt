@@ -1,0 +1,20 @@
+I'm now listing the node types for the put(X) operator: the hand's position, the positions of the manipulated object and of X, whether X is held or stored, plus the action node. Next I'm adding the reward and terminated nodes and moving on to the edges.
+
+I'm now checking which edges from the hand's position can change the next state. Moving the hand changes its own position, and the release at the bin can change whether X is held or stored. X itself can't return to a position during the operator, since it stays held until it's stored.
+
+I'm checking the remaining edges from the hand's position and from the held and stored states. Changing whether X is held only happens through the release at the bin, so the held-to-held and held-to-stored edges both hold when the hand is at the bin.
+
+I'm checking whether the held-state edge to the position can change anything, and it can't, since release at a non-bin spot leaves X held. Then I'm looking at stored(X) as a source: it's false throughout the operator's running states, so changing it while X is held would be inconsistent, and I'm still weighing whether that rules out the edge.
+
+I'm checking the stored-state edges next, and since stored(X) can't be true while the operator is still running, I'm leaving that one out. The action node then gets its edges: left/right moves the hand, release can flip held(X) or stored(X) at the bin, and grab does nothing while X is held. I'm still sorting out whether the action-to-reward edge holds, since reward depends on completion.
+
+I'm checking whether the action-to-reward edge holds: with the hand at the bin, a release completes the operator and earns the bonus, so changing the action changes the reward. I'm also weighing the held-to-reward edge, where the case of X lying at the hand's position without being held isn't a state this operator can reach.
+
+I'm checking whether the reward edges from the current state hold: at the bin, a release with X held completes the operator and earns the bonus, so changing the hand's position, whether X is held, or the action can each change the reward. A stored(X) value that is already true means the operator has finished, so I'm leaving that edge out.
+
+I'm checking whether the terminated node can change: it depends on whether every item is stored, so the release at the bin, which completes X, can flip it from false to true. Changing the action or the hand's position alone can decide that release, so both edges hold, while held(X) right now only matters through that same release.
+
+I'm settling on which edges to include for reward and terminated: the bonus comes on completing the operator, and the episode ends once every item is stored, so the action and the hand's position can each flip those outcomes. I'm starting with the edges from the hand's position.
+
+I'm now working through the remaining edges in the list: from the hand's position to itself, to held and stored, and to reward and terminated, then the same from the held state and from the action. I'm leaving out the stored-to-stored edge since stored(X) stays false while the operator is running.
+

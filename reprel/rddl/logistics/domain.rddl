@@ -1,0 +1,68 @@
+////////////////////////////////////////////////////////////////////
+// Logistics with one truck, adapted from rddlrepository 2.2, rddlsim/Logistics.
+//
+// Changes from the public domain (deliberate):
+//  * One truck (so truckAt(t, c) is truck-at(c)), and loading, unloading, driving and docking
+//    always work: the public domain with PROB_LOAD = PROB_UNLOAD = 1 and one truck. The crowd
+//    levels only matter with several trucks and are dropped.
+//  * box-at(?b, ?c) is false while the box is in the truck; the public boxInCity followed the
+//    truck.
+//  * Exactly one action per step; every action must be applicable (action-preconditions).
+//  * The reward is the step cost only (as in RDDL Taxi); the public domain gave +1 per
+//    delivered box per step.
+//  * With EPISODE-ENDS = false (the exact models) the episode never ends.
+////////////////////////////////////////////////////////////////////
+domain logistics {
+
+  requirements = { reward-deterministic, constrained-state };
+
+  types {
+    box  : object;
+    city : object;
+  };
+
+  pvariables {
+    DESTINATION(box, city) : { non-fluent, bool, default = false };
+    CAPACITY               : { non-fluent, int,  default = 1 };
+    EPISODE-ENDS           : { non-fluent, bool, default = false };
+    STEP-REWARD            : { non-fluent, real, default = -0.1 };
+
+    truck-at(city)         : { state-fluent, bool, default = false };
+    docked                 : { state-fluent, bool, default = false };
+    box-at(box, city)      : { state-fluent, bool, default = false };
+    in-truck(box)          : { state-fluent, bool, default = false };
+
+    drive(city)            : { action-fluent, bool, default = false };
+    dock(city)             : { action-fluent, bool, default = false };
+    undock(city)           : { action-fluent, bool, default = false };
+    load(box)              : { action-fluent, bool, default = false };
+    unload(box)            : { action-fluent, bool, default = false };
+  };
+
+  cpfs {
+    truck-at'(?c) = drive(?c) | (truck-at(?c) ^ ~(exists_{?k : city}[drive(?k)]));
+
+    docked' = (exists_{?c : city}[dock(?c)]) | (docked ^ ~(exists_{?k : city}[undock(?k)]));
+
+    box-at'(?b, ?c) = (unload(?b) ^ truck-at(?c)) | (box-at(?b, ?c) ^ ~load(?b));
+
+    in-truck'(?b) = load(?b) | (in-truck(?b) ^ ~unload(?b));
+  };
+
+  reward = STEP-REWARD;
+
+  action-preconditions {
+    forall_{?c : city}[drive(?c) => (~docked ^ ~truck-at(?c))];
+    forall_{?c : city}[dock(?c) => (~docked ^ truck-at(?c))];
+    forall_{?c : city}[undock(?c) => (docked ^ truck-at(?c))];
+    forall_{?b : box}[load(?b) => (docked ^ (exists_{?c : city}[truck-at(?c) ^ box-at(?b, ?c)]))];
+    ((sum_{?b : box}[in-truck(?b)]) + (sum_{?b : box}[load(?b)])) <= CAPACITY;
+    forall_{?b : box}[unload(?b) => (docked ^ in-truck(?b))];
+    ((sum_{?c : city}[drive(?c)]) + (sum_{?c : city}[dock(?c)]) + (sum_{?c : city}[undock(?c)])
+     + (sum_{?b : box}[load(?b)]) + (sum_{?b : box}[unload(?b)])) == 1;
+  };
+
+  termination {
+    EPISODE-ENDS ^ (forall_{?b : box, ?c : city}[DESTINATION(?b, ?c) => box-at(?b, ?c)]);
+  };
+}

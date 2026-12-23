@@ -1,0 +1,16 @@
+I'm mapping out the edges for the turn_on(S) operator, running from the current-state nodes to the next-state nodes. I'm now checking whether on(S) can change in the next state by itself, holding the other variables fixed.
+
+I'm checking the locked(S) edges now. Locked never changes by itself, so there's no edge to Next locked(S). But locked does shape next on(S) when the action is flip_S and the switch is off, so that edge exists. And since completion depends on next on(S), locked can also move the reward, which I'm weighing as a possible edge to Next reward.
+
+I'm checking whether locked(S) feeds into the reward, since the completion bonus depends on whether S actually flips on, and that depends on the lock. I'm also confirming that on(S) affects the reward too, because the bonus only applies when the switch goes from off to on. The action flip_S links to both the next on(S) and the reward, but for the terminated edge I'm still working out how other switches come into play.
+
+I'm now checking whether the current action can change the terminated flag, since flipping a switch on could complete the set if the others are already on. I'm also looking at whether on(S) alone can make terminated true. For dusty(S), I'm working out whether it affects anything besides its own next value through the dust action.
+
+I'm checking whether dusty(S) can change its own next value, which it can since the dust action toggles it regardless of the action taken. I'm also confirming that dusty(S) doesn't reach on, reward, or terminated, while locked(S) does reach terminated indirectly through next on(S).
+
+I'm now asking whether locked(S) can reach terminated. Its effect runs through next on(S): changing locked flips whether the switch ends up on, and that can change whether every switch is on. So the path exists, though it goes through a Next node rather than a direct Now-to-Next dependency.
+
+I'm settling the remaining edges: locked(S) reaches the next terminated flag through next on(S), just as it reaches the reward, so that edge goes in too. Action and on(S) also feed next terminated, while dusty(S) only loops back to its own next value and touches nothing else.
+
+I'm settling the last few edges: action feeds the next terminated flag too, since flipping S could complete the set. The rationales go in one sentence each, ordered by the Now nodes.
+

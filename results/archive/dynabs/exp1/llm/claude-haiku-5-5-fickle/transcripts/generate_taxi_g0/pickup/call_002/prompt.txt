@@ -1,0 +1,76 @@
+## Setup
+You are a knowledge engineer who builds dynamic Bayesian networks (DBNs) for planning and reinforcement learning (RL) domains. A planner breaks each task into operators, and a separate RL policy learns to carry out each operator. Your task is to say, for ONE operator, which state variables directly influence which others from one time step to the next. Treat the domain rules below as the complete and only truth about this domain; if they contradict what you know, follow the given rules. Reason step by step, and justify each edge in the rationales.
+
+## Domain
+Fickle Taxi. A taxi moves on a grid of cells; walls block some moves. Four cells are depots. Each passenger starts waiting at a depot and has a destination depot. Passengers start at different depots. The taxi can carry one passenger at a time. The episode ends when every passenger has been delivered.
+
+Moves are unreliable, and a passenger may change their mind once.
+- A passenger's destination can change only on the first step that takes the taxi off the passenger's pickup cell while the passenger is in the taxi. On that step, with probability 0.3, the destination becomes one of the three depots other than the current destination, each equally likely; with probability 0.7 it stays. Either way, from that step on the destination never changes again.
+
+Actions: north, south, west, east, pickup, dropoff.
+- north/south/west/east: with probability 0.8 the taxi moves one cell in that direction; with probability 0.1 each, it moves one cell in one of the two directions at right angles to it instead (north or south: west or east; west or east: north or south). If a wall blocks the move it actually makes, it stays where it is.
+- pickup: if no one is in the taxi and a passenger who has not been delivered is on the taxi's cell, that passenger gets in and is no longer on any cell (the lowest-numbered one, should there be several). Otherwise nothing changes.
+- dropoff: if a passenger is in the taxi and the taxi is on that passenger's destination, the passenger gets out there and is delivered. Otherwise nothing changes.
+
+Rewards: every step costs 0.1. The environment gives no other reward; each operator adds its own bonus or penalty, given with the operator.
+
+## Predicates
+Each predicate below describes one variable, whose value can change from step to step unless stated otherwise.
+- at(taxi, Location): the taxi's cell is Location
+- at(X, Location): passenger X is on cell Location, waiting there or delivered there (no value while X is in the taxi)
+- in(X, taxi): passenger X is in the taxi (true/false)
+- dest(X, Location): passenger X's destination is cell Location (it can change once, as the rules say)
+- dest-fixed(X): passenger X's destination can no longer change, because the taxi has left X's pickup cell with X in it (true/false)
+- delivered(X): passenger X has been delivered (true/false)
+- wall(Location, Dir): a wall blocks the move from cell Location in direction Dir (never changes)
+
+## Operator
+pickup(P)
+- Starts when: passenger P is waiting on some cell, has not been delivered, and no one is in the taxi.
+- Completes when: P is in the taxi.
+- Fails when: a passenger other than P gets into the taxi. The operator then stops at once.
+- Reward while it runs: the reward of each step as given above, plus a fixed bonus on the step that completes the operator, or the same amount as a penalty on the step that fails it.
+- Termination: the Next node terminated is true when this step ends the operator, that is when the step completes it (see "Completes when") or makes it fail (see "Fails when"); on every other step terminated is false. The operator's bonus or penalty in the Next node reward is paid on exactly those steps.
+- Parents of reward and terminated: like every Next node, reward and terminated can only have Now nodes as parents. Whether a step completes the operator or makes it fail is decided by the state before the step and the action taken. So the parents of reward and terminated must be the Now variables, and the action, that decide whether taking this action in this state completes the operator or makes it fail.
+- The operator's own effect is false for the whole time the operator runs, so on its own it cannot tell the step that completes the operator from any other step; it is not a useful parent of reward or terminated. A variable that does not change while the operator runs can still be a parent, when together with variables that do change it decides whether the step completes or fails.
+P is the passenger this operator is for.
+Dir stands for any dir.
+Location stands for any location.
+
+## Nodes
+Now = the state before an action is taken. Next = the state right after it.
+Now:
+  at(taxi,Location)
+  at(P,Location)
+  in(P,taxi)
+  dest(P,Location)
+  delivered(P)
+  dest-fixed(P)
+  action
+Never changes (may be a parent, has no Next node):
+  wall(Location,Dir)
+Next:
+  at(taxi,Location)
+  at(P,Location)
+  in(P,taxi)
+  dest(P,Location)
+  delivered(P)
+  dest-fixed(P)
+  reward
+  terminated
+
+## Task
+List the direct influences for operator pickup(P) with the constraints below:
+
+A Now node X directly influences a Next node Y if changing X alone, holding everything else fixed, can change Y in at least one state the operator can face.
+
+1. Every edge must go from a Now node to a Next node. No other edges are allowed.
+2. Include only direct influences, not indirect ones.
+
+Output exactly two sections and nothing else. Put all your reasoning in the rationales.
+
+EDGES
+One edge per line, as Now <node> -> Next <node>, using the node names exactly as listed above.
+
+RATIONALES
+One line per edge, in the same order, as <edge>: <one-sentence reason>.

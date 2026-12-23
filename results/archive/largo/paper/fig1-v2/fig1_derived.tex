@@ -1,0 +1,109 @@
+\documentclass[border=2pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,backgrounds,decorations.pathreplacing}
+\usepackage{mathptmx}
+\usepackage{amssymb}
+\definecolor{dkink}{HTML}{1F2A44}\definecolor{dkblue}{HTML}{2F5DA9}
+\definecolor{dkmuted}{HTML}{5D6B82}\definecolor{dkpanel}{HTML}{F3F5F8}
+\definecolor{dkline}{HTML}{C9D1DD}\definecolor{dkamber}{HTML}{F6C177}
+\definecolor{dkred}{HTML}{B0302A}\definecolor{dkgreen}{HTML}{2E7D4F}
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize, >={Stealth[length=4pt]},
+  node/.style={draw, rounded corners=1.5pt, inner sep=1.4pt, font=\tiny\ttfamily, fill=white},
+  tnode/.style={draw, circle, inner sep=0.5pt, minimum size=4.6mm, font=\scriptsize},
+  lab/.style={font=\small\bfseries, anchor=west},
+  ttl/.style={font=\scriptsize, anchor=west, text=dkink},
+  cell/.style={draw=dkink, minimum height=4.2mm, inner sep=1pt, font=\tiny, anchor=west},
+  stp/.style={->, very thick, dkmuted},
+]
+% ---------------- grid macro: 5x5 cells of 3mm -----------------
+\newcommand{\cxy}[2]{({#1*3mm+1.5mm},{#2*3mm+1.5mm})}
+\newcommand{\grid}[3]{% xshift, caption, Q position
+ \begin{scope}[xshift=#1, yshift=-27mm]
+   \fill[dkpanel] (0,0) rectangle (15mm,15mm);
+   \foreach \i in {1,...,4}{\draw[dkline] ({\i*3mm},0) -- ({\i*3mm},15mm); \draw[dkline] (0,{\i*3mm}) -- (15mm,{\i*3mm});}
+   \draw[dkink, semithick] (0,0) rectangle (15mm,15mm);
+   \node[fill=dkamber, draw=dkink, rounded corners=0.3mm, minimum width=2.5mm, minimum height=2.1mm,
+         inner sep=0, font=\tiny\bfseries, text=dkink] at \cxy{2}{3} {T};
+   \fill[dkblue] \cxy{0}{0} circle (1.0mm);
+   \node[font=\tiny\bfseries, text=white, scale=0.8] at \cxy{0}{0} {P};
+   \path #3 node[circle, draw=dkink, fill=white, inner sep=0, minimum size=1.9mm, font=\tiny, scale=0.8, text=dkink] {Q};
+   \node[font=\tiny, text=dkink, align=center] at (7.5mm,-3.2mm) {#2};
+ \end{scope}}
+
+% ======================= (a) witness ===========================
+\node[lab] at (0,0) {(a)};
+\node[ttl] at (4.5mm,0) {Counterexample to the abstract state};
+\grid{1mm}{$s_1$: \texttt{pickup(P)}\\goes on}{\cxy{4}{1}}
+\grid{23mm}{$s_2$: \texttt{pickup(P)}\\ends, Q got in}{([xshift=0.8mm,yshift=-0.7mm]{2*3mm+1.5mm},{3*3mm+1.5mm})}
+\node[font=\small\bfseries, text=dkred] at (19.5mm,-19.5mm) {$\neq$};
+
+% ======================= (b) refine ============================
+\begin{scope}[xshift=46mm]
+\node[lab] at (0,0) {(b)};
+\node[ttl] at (4.5mm,0) {Refine the lifted DBN};
+\node[font=\tiny\itshape, text=dkmuted] at (7mm,-3.6mm) {step $t$};
+\node[font=\tiny\itshape, text=dkmuted] at (30mm,-3.6mm) {step $t{+}1$};
+\node[node] (tx) at (7mm,-7mm)  {at(taxi,L1)};
+\node[node] (wl) at (7mm,-11.5mm) {wall(L1,Dir)};
+\node[tnode, minimum size=3.6mm, font=\tiny] (a) at (7mm,-16mm) {$a$};
+\node[node] (p)  at (7mm,-20.5mm) {at(P,L2)};
+\node[node] (ip) at (7mm,-25mm) {in(P,taxi)};
+\node[node, draw=dkred, text=dkred] (q)  at (7mm,-29.5mm) {at(Q,L3)};
+\node[node] (tx2) at (30mm,-7mm) {at(taxi,L1)$'$};
+\node[node] (ip2) at (30mm,-13mm) {in(P,taxi)$'$};
+\node[tnode, minimum size=4mm] (r) at (26mm,-21mm) {$R_o$};
+\node[tnode, minimum size=4mm] (b) at (35mm,-25mm) {$\beta_o$};
+\begin{scope}[gray!70!black, ->]
+\foreach \x in {tx,wl,a}{\draw (\x.east) -- (tx2.west);}
+\foreach \x in {tx,a}{\draw (\x.east) -- (r.west);}
+\foreach \x in {tx,p,ip}{\draw (\x.east) -- (ip2.west);}
+\draw (ip2) -- (b);
+\end{scope}
+\draw[->, gray!45, densely dashed] (wl.east) -- node[pos=0.55, text=dkred, font=\scriptsize\bfseries, inner sep=0]{$\times$} (r.west);
+\draw[->, gray!45, densely dashed] (ip2) -- node[pos=0.5, text=dkred, font=\scriptsize\bfseries, inner sep=0]{$\times$} (r);
+\draw[->, very thick, dkred] (q.east) -- (r.south west);
+\draw[->, very thick, dkred] (q.east) to[out=0,in=220] (b.south west);
+\end{scope}
+
+% ======================= (c) grows =============================
+\begin{scope}[xshift=90mm]
+\node[lab] at (0,0) {(c)};
+\node[ttl] at (4.5mm,0) {The refined state grows};
+\newcommand{\st}[3]{% y, label, extra cells
+ \node[font=\tiny, text=dkmuted, anchor=east] at (5.5mm,#1) {#2};
+ \node[cell, fill=dkamber!40] (c1) at (6mm,#1) {$(2,3)$};
+ \node[cell, fill=dkblue!15, anchor=west] (c2) at (c1.east) {$(0,0)$};
+ #3}
+\node[font=\tiny, text=dkmuted] at (8.6mm,-4.3mm) {taxi};
+\node[font=\tiny, text=dkmuted] at (14.2mm,-4.3mm) {P};
+\node[font=\tiny, text=dkred] at (25mm,-4.3mm) {other passengers};
+\st{-8mm}{$n{=}2$}{\node[cell, fill=dkred!12, anchor=west] at (c2.east) {$(2,3)$};}
+\st{-15mm}{$n{=}3$}{\node[cell, fill=dkred!12, anchor=west] (c3) at (c2.east) {$(2,3)$};
+                   \node[cell, fill=dkred!12, anchor=west] at (c3.east) {$(4,1)$};}
+\st{-22mm}{$n{=}4$}{\node[cell, fill=dkred!12, anchor=west] (c3) at (c2.east) {$(2,3)$};
+                   \node[cell, fill=dkred!12, anchor=west] (c4) at (c3.east) {$(4,1)$};
+                   \node[cell, fill=dkred!12, anchor=west] at (c4.east) {$(1,2)$};}
+\end{scope}
+
+% ======================= (d) relax =============================
+\begin{scope}[xshift=135mm]
+\node[lab] at (0,0) {(d)};
+\node[ttl] at (4.5mm,0) {Fixing the size of the abstract state};
+\node[font=\tiny, text=dkmuted] at (8.6mm,-4.3mm) {taxi};
+\node[font=\tiny, text=dkmuted] at (14.2mm,-4.3mm) {P};
+\node[font=\tiny, text=dkgreen, align=center] at (22.5mm,-4.3mm) {other on taxi?};
+\foreach \y/\n/\v in {-8mm/2/1,-15mm/3/1,-22mm/4/1}{
+ \node[font=\tiny, text=dkmuted, anchor=east] at (5.5mm,\y) {$n{=}\n$};
+ \node[cell, fill=dkamber!40] (d1) at (6mm,\y) {$(2,3)$};
+ \node[cell, fill=dkblue!15, anchor=west] (d2) at (d1.east) {$(0,0)$};
+ \node[cell, fill=dkgreen!15, anchor=west, minimum width=10mm] at (d2.east) {\v\ (yes)};}
+\end{scope}
+
+% ---------------- step arrows between panels ----------------
+\draw[stp] (40.5mm,-17mm) -- node[above, font=\tiny, text=dkink]{refine} (46.5mm,-17mm);
+\draw[stp] (83mm,-17mm) -- node[above, font=\tiny, text=dkink]{unroll} (88.5mm,-17mm);
+\draw[stp] (128.5mm,-17mm) -- node[above, font=\tiny, text=dkink]{replace} (134.5mm,-17mm);
+\end{tikzpicture}
+\end{document}

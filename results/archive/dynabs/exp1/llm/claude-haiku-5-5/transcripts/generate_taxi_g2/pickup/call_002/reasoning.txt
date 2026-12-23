@@ -1,0 +1,54 @@
+I'm working out which edges run from the Now nodes to the Next nodes for the pickup(P) operator. The Now nodes are the taxi and passenger locations, whether the passenger is in the taxi, the destination, delivered status, and action, and the wall is a Now node too since it never changes and has no Next node. It still matters for the taxi's Next location, because it blocks movement.
+
+I'm still weighing the wall: it could block the taxi's move, so I'm leaning toward including wall(Location,Dir) as a parent of Next at(taxi,Location), even though the Dir value is ambiguous. For the taxi's Next position I also see action as a parent, since a move action like north shifts the taxi, so action gets an edge to Next at(taxi,Location). Next I'll turn to the passenger's Next location, which changes when pickup happens with the passenger on the taxi cell.
+
+I'm checking whether the taxi's current location affects the passenger's Next location, since a pickup only succeeds when the taxi is on the passenger's cell. I'll include both at(taxi) and action as parents of Next at(P), because the pickup action is what removes the passenger from the cell.
+
+I'm checking whether the passenger's Next location depends on the passenger being in the taxi, since a dropoff would set it to the destination. Being in the taxi means no location for the passenger, so changing that status would change what the Next location is, and I'll include in(P,taxi) as a parent of Next at(P).
+
+I'm weighing whether dest(P,Loc) should be a parent of Next at(P,Loc). The dropoff would set the passenger's location to the destination, so a changed destination could change where P ends up. But the pickup operator itself doesn't depend on the destination, so I'm still deciding whether that link is direct.
+
+I'm now settling the dest question: the operator completes once the passenger is in the taxi, so within pickup the destination never gets used to set the passenger's location. That makes dest(P,Loc) -> Next at(P,Loc) look like a non-edge for this operator.
+
+I'm still asking whether delivered(P) matters for the pickup operator. Once P is in the taxi the operator is finished, so dropoff never runs inside it, and delivered stays false throughout. That leaves no path for delivered to feed into Next at(P) or Next delivered here.
+
+I'm checking whether delivered(P) and the destination can influence the passenger's Next location within this operator, and they look like non-edges since delivery never happens while the operator is running. Delivered stays false throughout, and the remaining question is whether a passenger already in the taxi, where the operator finishes, could lead to a dropoff.
+
+I'm ruling out the dest and delivered edges, since the operator stops before any dropoff could run and delivered never changes while it's active. Within the states it actually faces, P is never in the taxi, so in(P,taxi) is always false there and gives no edge either. The question left is whether the in(P,taxi) Now node feeds Next at(P).
+
+I'm settling that in(P,taxi) only matters if it changes Next at(P) within a state the operator actually faces, and the operator never faces a state where someone is already in the taxi, so I'm treating the dest and delivered edges as absent for the same reason.
+
+I'm now checking whether a delivered(P) value of true would change the outcome of the pickup. If the passenger counts as already delivered, the pickup would not go through, so delivered(P) would affect Next at(P) and Next in(P,taxi). I don't think it touches Next delivered(P), since that stays unchanged.
+
+I'm now checking whether the reward Next node depends on the pickup succeeding, which would tie it to the action, the taxi's location, and the passenger's location. Whether another passenger boards is outside these variables, so I'm leaving that part open.
+
+I'm now looking at whether the reward and terminated Next nodes change with delivered(P) or the other Now variables. Bonus on completion depends on the pickup action, the taxi and passenger locations, and whether P is already in the taxi or delivered. Terminated depends on every passenger being delivered, which I can't see from these variables alone.
+
+I'm checking whether the action affects the terminated node. A dropoff is the only action that could deliver the passenger, and within this operator no one is in the taxi, so the action doesn't lead to termination. The pickup action can't end the episode either, so I'm leaving action out as a parent of terminated.
+
+I'm checking whether the action changes the reward, since a pickup only earns the bonus when it succeeds and a move action wouldn't, so action gets an edge to reward. The taxi's location and the passenger's location also decide whether pickup succeeds, so both link to reward too. Now I'm asking whether being in the taxi would change the reward within this operator.
+
+I'm checking whether the wall affects the reward. It changes which moves succeed, so it feeds the taxi's location, but I don't see a direct path from it to the reward, so I'm leaving that edge out for now.
+
+I'm checking whether the delivered status changes the passenger's Next location and in-taxi status within the pickup, since a delivered passenger would block the pickup.
+
+I'm checking the remaining Next edges: Next in(P) picks up influence from the taxi's location, the passenger's location, the action, and the delivered status, but not the destination, since dropoff never runs while nobody is in the taxi. Next at(taxi) follows the action, the wall, and its own current location. Next at(P) is what I'm turning to now.
+
+I'm now checking whether the passenger's own location, when they're already in the taxi and their location has no value, changes the Next location for the passenger, so I'm treating the in-taxi status as a direct influence on it.
+
+I'm checking which edges reach the Next delivered node: its only clear parent is the current delivered status, and in(P) matters only if a dropoff at the destination could happen in a state the operator faces, which looks unlikely before completion.
+
+I'm now weighing whether in(P) affects the delivered Next node, which would only happen if a dropoff at the taxi's location could run while the passenger is in the taxi. The taxi's position could sit on the destination in some state the operator faces, so I'm considering whether that link is real or just a stretch.
+
+I'm settling the Next delivered edges: the delivered status itself carries over, and the action matters only for a dropoff. Whether the passenger is in the taxi and whether the taxi sits on the destination could also decide a delivery, but I'm still deciding if those links are strong enough to keep.
+
+I'm checking whether the delivered node depends on the in-taxi status: if the passenger is in the taxi and the taxi sits on the destination, a dropoff would deliver them, so in(P) and the action could matter there, while the destination and the taxi's location alone don't.
+
+I'm settling the remaining Next edges: Next delivered only needs the current delivered status and whether the passenger is in the taxi, since action alone can't change it while nobody is in the taxi. Next reward depends on the action, the taxi and passenger locations, the in-taxi status, and delivered status, and Next terminated depends only on delivered. I'm also keeping action as a parent of Next at(taxi), since a different move changes where the taxi ends up.
+
+I'm finishing the edge list now, checking the Next at(P) and Next in(P) parents against the taxi and passenger locations, then writing out the numbered edges from the wall and taxi nodes through to the in-taxi status.
+
+I'm now going through the last set of edges into the Next reward and Next terminated nodes, which depend on the delivered status, the in-taxi status, the passenger and taxi locations, and the action, with terminated depending only on delivered.
+
+I'm settling the last edges: Next at(P) and Next in(P) each get their own parents, and Next delivered and the reward and terminated nodes are set by delivered status and in-taxi status, with the list of numbered edges to write out next.
+

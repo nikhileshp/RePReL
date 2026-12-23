@@ -1,0 +1,42 @@
+I'm working out which edges run from the Now nodes to the Next nodes for the drop(P) operator, which starts once P is in the taxi and finishes when P is delivered. I'm also checking how the wall node fits in, since it never changes and may not have a Next node at all.
+
+I'm checking whether the wall should get its own edge to the Next at(taxi) node, since a wall that blocks a move from a cell would change where the taxi can end up if it were removed, even though the wall itself never changes.
+
+I'm settling on the wall as a parent of the taxi's next location, since removing it would change where the taxi can move even though the wall itself never changes. I'm also linking the taxi's current position and the action to whether P stays in the taxi, because a dropoff at the destination is what sets that flag to false.
+
+I'm checking the remaining edges: the taxi's current position feeds into its own next position and into whether P gets dropped off, and P's current location feeds into its own next location while it's outside the taxi.
+
+I'm checking whether at(P) matters at all here: P stays in the taxi for the whole drop, so its location is undefined and changing it can't affect anything. The at(P) node therefore gets no edges, and at(taxi) doesn't feed into it either, since P isn't on the map while riding.
+
+I'm checking whether delivered(P) matters here: the dropoff rule doesn't depend on it, and pickup can't happen while P is already in the taxi, so changing it seems to leave the next state of delivered(P) and everything else unchanged.
+
+I'm settling that delivered(P) feeds into its own next value: once it's true it stays true, so flipping it from false to true would change the next value whenever the action isn't a dropoff. I'm now asking whether the reward and terminated nodes belong among these edges, since they're listed as Next nodes but my node set hasn't covered them yet.
+
+I'm checking whether the reward node belongs among these edges, since completing the drop gives a bonus on the step that delivers P. Changing the action could change the reward, because a dropoff at the destination completes the operator, while the taxi's location, the destination, and the delivered flag would only matter through whether that completion happens.
+
+I'm weighing whether reward and terminated belong among these edges: the reward for completing the drop depends on the action and on whether delivery actually happens, so it likely depends on the taxi's location, the destination, and the delivered flag, while terminated hinges on every passenger being delivered, not just P.
+
+I'm checking whether the reward depends on the current delivered flag and the taxi's position, since the completion bonus only applies once, on the step that finishes the drop.
+
+I'm now checking whether the delivered flag for P feeds into its own next value, which it does since it stays true once set. I'm holding off on the reward and terminated nodes for now, since whether delivered now influences them depends on how the bonus and the all-passengers condition are handled.
+
+I'm checking whether the delivered flag and the taxi's position could push the terminated condition directly, since that depends on whether every passenger ends up delivered. Any change to the taxi's location only matters through a dropoff, which would set P's delivered status, so I'm treating it as an indirect effect for now.
+
+I'm now weighing whether terminated has any direct Now parents at all: it's a function of the Next state, since it only fires when every passenger ends up delivered, so the current-step variables would reach it only through the Next delivered flag.
+
+I'm deciding to include edges from the action, the taxi's position, P's in-taxi flag, and the destination into the reward node, since those determine whether the drop completes on this step. For terminated, I'm leaning toward no direct edges from the current variables, since its value follows from the next state.
+
+I'm deciding to treat the terminated node the same way as reward, with edges from action, the taxi's position, P's in-taxi flag, the destination, and P's delivered flag, since changing any of them alone could flip whether the last passenger is delivered.
+
+I'm now asking whether the in(P) flag feeds into the reward, since flipping it to false would stop the dropoff from ever completing the drop and would change the bonus.
+
+I'm now listing the first few edges for the taxi's position and the wall, and checking which action and in(P) flags feed into the next state.
+
+I'm listing the remaining edges into the next delivered flag, from the action, the taxi's position, P's in-taxi flag, and the destination. The reward and terminated nodes get edges from the action, the taxi's position, the in-taxi flag, and the destination, since each of those can change whether the drop completes on this step.
+
+I'm checking which edges belong to the terminated node and the reward node, since the Next at(taxi), in(P), and delivered(P) flags all depend on the action, the taxi's position, the in-taxi flag, and the destination. I'll list the edges into each Next node in turn, starting with the in(P) flag.
+
+I'm now listing the remaining edges into the next state of at(taxi), in(P), delivered(P), reward, and terminated, mostly from the action, the taxi's position, the in-taxi flag, and the destination.
+
+I'm checking the remaining edges into the terminated node, from the action, the taxi's position, P's in-taxi flag, the destination, and P's delivered flag, since a dropoff changes the delivered value that decides whether terminated fires.
+

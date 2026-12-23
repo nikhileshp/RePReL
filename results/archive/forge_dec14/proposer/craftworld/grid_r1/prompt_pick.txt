@@ -1,0 +1,67 @@
+You are given one subtask of a reinforcement-learning agent and the variables of its
+current abstract state. These variables keep the optimal action in every state, but some
+may be finer than needed, or may take more values when the number of objects grows.
+
+Subtask: pick(P)
+Agent actions: north, south, west, east, pickup, drop (north = row - 1, south = row + 1, west = col - 1, east = col + 1; moving off the grid leaves the agent in place; moving onto a tree is blocked unless the agent holds the axe (the tree is then chopped and can be walked over); moving onto a rock is blocked unless the agent holds the hammer (the rock is then removed); walking onto sticks while holding the hammer builds a house there (ends the episode); walking onto wheat while holding the axe bakes it; pickup takes the hammer, the axe or sticks on the agent's cell if the agent holds nothing (one held object at a time, carried along); drop puts the held object down if nothing else is on the cell)
+
+Value types (the constants that appear inside variable values):
+- Sensed: 'wall' (outside the grid) or 'cell' (an empty cell)
+- Location: a grid cell, written 'l_<row>_<col>' with integer row and column, both counted from 0 at the top-left corner (row grows downwards, column grows to the right); the grid is 8 x 8 and the objects are placed at random in every episode
+- Dir: one of the 8 compass directions 'n','ne','e','se','s','sw','w','nw'; 'n' is one row up (row - 1), 'e' one column right (col + 1), 'ne' is row - 1 and col + 1, and so on
+- Bread: a bread object, named 'bread_<i>'; the number varies between episodes
+- Sticks: a sticks object, named 'sticks_<i>'; the number varies between episodes
+- DR: row offset from the agent, -7..7
+- DC: column offset from the agent, -7..7
+- Kind: the kind of thing in a cell (see the grid variable)
+
+Current variables. Your code receives them as a Python dict `v`. Each variable is an
+atom pattern; its value is a tuple with one entry per true atom matching the pattern,
+each entry a tuple of the values the pattern's free variables take in that atom
+(an empty tuple when no such atom is true).
+- v["agent-at(Sensed)"]: 'cell' if nothing else is on the agent's cell
+    entries: (Sensed); example values: (('cell',),); ()
+- v["at(P,Location)"]: the cell of the object P this subtask is about
+    entries: (Location); example values: (('l_3_7',),); (('l_6_2',),); (('l_2_6',),)
+- v["at(agent,Location)"]: the agent's cell
+    entries: (Location); example values: (('l_0_5',),); (('l_0_6',),); (('l_1_5',),)
+- v["at(axe_1,Location)"]: the axe's cell
+    entries: (Location); example values: (('l_7_5',),); (('l_0_3',),); (('l_1_6',),)
+- v["direction(P,Dir)"]: the compass direction from the agent to P (one of 8, or none on the same cell)
+    entries: (Dir); example values: (('se',),); (('s',),); (('e',),)
+- v["direction(axe_1,Dir)"]: the compass direction from the agent to the axe
+    entries: (Dir); example values: (('s',),); (('sw',),); (('se',),)
+- v["neighbor(Dir,Sensed)"]: for each of the 8 directions, whether the adjacent cell is a wall or an empty cell (a missing direction means the adjacent cell holds an object)
+    entries: (Dir, Sensed); example values: (('e', 'cell'), ('n', 'wall'), ('ne', 'wall'), ('nw', 'wall'), ('s', 'cell'), ('se', 'cell'), ('sw', 'cell')); (('e', 'cell'), ('n', 'wall'), ('ne', 'wall'), ('nw', 'wall'), ('s', 'cell'), ('se', 'cell'), ('sw', 'cell'), ('w', 'cell')); (('e', 'cell'), ('n', 'cell'), ('ne', 'cell'), ('s', 'cell'), ('se', 'cell'), ('w', 'cell'))
+- v["at(Bread,Location)"]: the cell of each bread object: (name, cell)
+    entries: (Bread, Location); example values: (('bread_1', 'l_4_7'), ('bread_2', 'l_7_3')); (('bread_1', 'l_2_3'),); (('bread_1', 'l_1_1'), ('bread_2', 'l_4_2'), ('bread_3', 'l_6_0'), ('bread_4', 'l_5_3'))
+- v["at(Sticks,Location)"]: the cell of each sticks object: (name, cell)
+    entries: (Sticks, Location); example values: (('sticks_1', 'l_4_3'), ('sticks_2', 'l_7_6'), ('sticks_3', 'l_0_4')); (('sticks_1', 'l_4_3'), ('sticks_2', 'l_7_6'), ('sticks_3', 'l_1_4')); (('sticks_1', 'l_4_3'), ('sticks_2', 'l_7_6'), ('sticks_3', 'l_1_5'))
+- v["direction(Sticks,Dir)"]: the compass direction from the agent to each sticks object
+    entries: (Sticks, Dir); example values: (('sticks_1', 'sw'), ('sticks_2', 'se'), ('sticks_3', 'w')); (('sticks_1', 'sw'), ('sticks_2', 's'), ('sticks_3', 'w')); (('sticks_1', 'sw'), ('sticks_2', 'se'), ('sticks_3', 'nw'))
+- v["holding(Sticks)"]: the sticks the agent holds, if any
+    entries: (Sticks); example values: (); (('sticks_3',),); (('sticks_2',),)
+- v["grid(DR,DC,Kind)"]: the agent-centred grid: one entry (row offset, column offset, kind) for each non-empty cell within 7 rows and columns of the agent (this covers the whole board), offsets = object row/column minus agent row/column; kind is 'P' for this subtask's object, otherwise the object's type ('rock', 'tree', 'chopped_tree', 'sticks', 'built_sticks', 'wheat', 'baked_wheat', 'bread', 'axe', 'hammer'), or 'wall' for an adjacent cell outside the grid; the held object is not listed; (0, 0, kind) entries are objects on the agent's own cell
+    entries: (DR, DC, Kind); example values: ((-1, -1, 'wall'), (-1, 0, 'wall'), (-1, 1, 'wall'), (0, -1, 'sticks'), (1, -5, 'rock'), (2, -5, 'rock'), (2, -2, 'wheat'), (2, -1, 'rock'), (3, -2, 'rock'), (3, 0, 'wheat'), (3, 1, 'wheat'), (3, 2, 'P'), (4, -2, 'sticks'), (4, 2, 'bread'), (5, -2, 'wheat'), (5, 0, 'tree'), (5, 2, 'rock'), (6, -3, 'wheat'), (6, 1, 'wheat'), (7, -3, 'tree'), (7, -2, 'bread'), (7, 0, 'axe'), (7, 1, 'sticks')); ((-1, -1, 'wall'), (-1, 0, 'wall'), (-1, 1, 'wall'), (0, -2, 'sticks'), (1, -6, 'rock'), (2, -6, 'rock'), (2, -3, 'wheat'), (2, -2, 'rock'), (3, -3, 'rock'), (3, -1, 'wheat'), (3, 0, 'wheat'), (3, 1, 'P'), (4, -3, 'sticks'), (4, 1, 'bread'), (5, -3, 'wheat'), (5, -1, 'tree'), (5, 1, 'rock'), (6, -4, 'wheat'), (6, 0, 'wheat'), (7, -4, 'tree'), (7, -3, 'bread'), (7, -1, 'axe'), (7, 0, 'sticks')); ((-1, -1, 'sticks'), (0, -5, 'rock'), (1, -5, 'rock'), (1, -2, 'wheat'), (1, -1, 'rock'), (2, -2, 'rock'), (2, 0, 'wheat'), (2, 1, 'wheat'), (2, 2, 'P'), (3, -2, 'sticks'), (3, 2, 'bread'), (4, -2, 'wheat'), (4, 0, 'tree'), (4, 2, 'rock'), (5, -3, 'wheat'), (5, 1, 'wheat'), (6, -3, 'tree'), (6, -2, 'bread'), (6, 0, 'axe'), (6, 1, 'sticks'))
+
+The current abstract state is: agent-at(Sensed), at(P,Location), at(agent,Location), at(axe_1,Location), direction(P,Dir), direction(axe_1,Dir), neighbor(Dir,Sensed). You may keep any of these.
+The other variables above (at(Bread,Location), at(Sticks,Location), direction(Sticks,Dir), holding(Sticks), grid(DR,DC,Kind)) are readable inputs only: your code may use them, but you must not keep them as they are (they take more values as objects are added, or, for the grid, far too many values).
+
+Your code may only read and combine the values in `v` (lookups, comparisons, arithmetic, a fixed number of cells). It must not search or plan: no loops that expand cells or paths (no breadth-first search, shortest-path or route length), because a variable must be an observation of the state, not the output of a planner. Such proposals are rejected.
+
+Task: write up to 3 new variables, each as a Python function
+
+    def <name>(v: dict) -> Hashable:
+        """<one-line meaning>"""
+        ...
+
+using only the entries of `v` above and Python builtins (no imports). Together with the
+current variables you choose to keep, the new variables must
+  1. keep the information needed to choose the best action,
+  2. take a number of values that does not grow with the number of objects,
+  3. be coarser than the current variables (fewer distinct values).
+Return values should be ints, strings, None, or tuples of these.
+
+Reply with one JSON object and nothing else:
+{"keep": [<names of current variables to keep>],
+ "new": [{"name": "<name>", "code": "<the function source>", "reason": "<one line>"}]}

@@ -1,0 +1,116 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if h == P['X'] else 2"
+    },
+    {
+     "name": "x_kind",
+     "code": "def f(s, P):\n    k = s['object'][P['X']]['kind']\n    return 0 if k == 'laser' else (1 if k == 'bomb' else 2)"
+    },
+    {
+     "name": "x_pos",
+     "code": "def f(s, P):\n    X = P['X']\n    o = s['object'][X]\n    if s['holding'] == X:\n        return 0\n    ar, ac = tuple(s['agent'])\n    xr, xc = tuple(o['at'])\n    if (xr, xc) == (ar, ac):\n        return 1\n    return 2 if abs(xr - ar) + abs(xc - ac) == 1 else 3"
+    },
+    {
+     "name": "toward_rock",
+     "code": "def f(s, P):\n    X = P['X']\n    o = s['object'][X]\n    if s['holding'] == X or o['at'] is None:\n        return (0, 0)\n    ar, ac = tuple(s['agent'])\n    xr, xc = tuple(o['at'])\n    tr = (xr > ar) - (xr < ar)\n    tc = (xc > ac) - (xc < ac)\n    soft = 0\n    hard = 0\n    for d in ((tr, 0), (0, tc)):\n        if d != (0, 0):\n            if s['rock'][d] == 'soft':\n                soft += 1\n            elif s['rock'][d] == 'hard':\n                hard += 1\n    return (soft, hard)"
+    },
+    {
+     "name": "nb_rock",
+     "code": "def f(s, P):\n    nb = [(0, 1), (0, -1), (1, 0), (-1, 0)]\n    soft = min(2, sum(1 for d in nb if s['rock'][d] == 'soft'))\n    hard = min(2, sum(1 for d in nb if s['rock'][d] == 'hard'))\n    return (soft, hard)"
+    },
+    {
+     "name": "patch_hard",
+     "code": "def f(s, P):\n    return min(2, sum(1 for v in s['rock'].values() if v == 'hard'))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_features",
+     "code": "def g(s, P, a):\n    X = P['X']\n    n = a['name']\n    ar, ac = tuple(s['agent'])\n    if n in ('pickup', 'putdown'):\n        o = a['object']\n        k = s['object'][o]['kind']\n        ok = 0 if k == 'laser' else (1 if k == 'bomb' else 2)\n        return ((0, 0), 0, ok, 1 if o == X else 0, 4, 0)\n    to = tuple(a['to'])\n    d = (to[0] - ar, to[1] - ac)\n    code = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][d]]\n    prog = 0\n    xo = s['object'][X]\n    if n == 'move' and xo['at'] is not None and s['holding'] != X:\n        xr, xc = tuple(xo['at'])\n        before = abs(xr - ar) + abs(xc - ac)\n        after = abs(xr - to[0]) + abs(xc - to[1])\n        prog = (before > after) - (before < after)\n    gold = 0\n    if n == 'fire':\n        for o in s['object'].values():\n            if o['kind'] == 'gold' and o['at'] is not None and tuple(o['at']) == to:\n                gold = 1\n    return (d, prog, 3, 0, code, gold)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if h == P['X'] else 2"
+    },
+    {
+     "name": "x_kind",
+     "code": "def f(s, P):\n    k = s['object'][P['X']]['kind']\n    return 0 if k == 'laser' else (1 if k == 'bomb' else 2)"
+    },
+    {
+     "name": "x_pos",
+     "code": "def f(s, P):\n    X = P['X']\n    o = s['object'][X]\n    if s['holding'] == X:\n        return 0\n    ar, ac = tuple(s['agent'])\n    xr, xc = tuple(o['at'])\n    if (xr, xc) == (ar, ac):\n        return 1\n    return 2 if abs(xr - ar) + abs(xc - ac) == 1 else 3"
+    },
+    {
+     "name": "toward_any",
+     "code": "def f(s, P):\n    X = P['X']\n    o = s['object'][X]\n    if s['holding'] == X or o['at'] is None:\n        return 0\n    ar, ac = tuple(s['agent'])\n    xr, xc = tuple(o['at'])\n    tr = (xr > ar) - (xr < ar)\n    tc = (xc > ac) - (xc < ac)\n    for d in ((tr, 0), (0, tc)):\n        if d != (0, 0) and s['rock'][d] in ('soft', 'hard'):\n            return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_features",
+     "code": "def g(s, P, a):\n    X = P['X']\n    n = a['name']\n    ar, ac = tuple(s['agent'])\n    if n in ('pickup', 'putdown'):\n        k = s['object'][a['object']]['kind']\n        ok = 0 if k == 'laser' else (1 if k == 'bomb' else 2)\n        return (0, ok, 4, 0)\n    to = tuple(a['to'])\n    d = (to[0] - ar, to[1] - ac)\n    code = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][d]]\n    prog = 0\n    xo = s['object'][X]\n    if n == 'move' and xo['at'] is not None and s['holding'] != X:\n        xr, xc = tuple(xo['at'])\n        before = abs(xr - ar) + abs(xc - ac)\n        after = abs(xr - to[0]) + abs(xc - to[1])\n        prog = (before > after) - (before < after)\n    gold = 0\n    if n == 'fire':\n        for o in s['object'].values():\n            if o['kind'] == 'gold' and o['at'] is not None and tuple(o['at']) == to:\n                gold = 1\n    return (prog, 3, code, gold)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if h == P['X'] else 2"
+    },
+    {
+     "name": "x_kind",
+     "code": "def f(s, P):\n    k = s['object'][P['X']]['kind']\n    return 0 if k == 'laser' else (1 if k == 'bomb' else 2)"
+    },
+    {
+     "name": "x_pos",
+     "code": "def f(s, P):\n    X = P['X']\n    o = s['object'][X]\n    if s['holding'] == X:\n        return 0\n    ar, ac = tuple(s['agent'])\n    xr, xc = tuple(o['at'])\n    if (xr, xc) == (ar, ac):\n        return 1\n    return 2 if abs(xr - ar) + abs(xc - ac) == 1 else 3"
+    },
+    {
+     "name": "laser_pos",
+     "code": "def f(s, P):\n    ar, ac = tuple(s['agent'])\n    for name, o in s['object'].items():\n        if o['kind'] == 'laser':\n            if s['holding'] == name:\n                return 0\n            r, c = tuple(o['at'])\n            if (r, c) == (ar, ac):\n                return 1\n            return 2 if abs(r - ar) + abs(c - ac) == 1 else 3\n    return 4"
+    },
+    {
+     "name": "blocked",
+     "code": "def f(s, P):\n    X = P['X']\n    o = s['object'][X]\n    if s['holding'] == X or o['at'] is None:\n        return 0\n    ar, ac = tuple(s['agent'])\n    xr, xc = tuple(o['at'])\n    tr = (xr > ar) - (xr < ar)\n    tc = (xc > ac) - (xc < ac)\n    for d in ((tr, 0), (0, tc)):\n        if d != (0, 0) and s['rock'][d] in ('soft', 'hard'):\n            return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_features",
+     "code": "def g(s, P, a):\n    X = P['X']\n    n = a['name']\n    ar, ac = tuple(s['agent'])\n    if n in ('pickup', 'putdown'):\n        k = s['object'][a['object']]['kind']\n        ok = 0 if k == 'laser' else (1 if k == 'bomb' else 2)\n        return ((0, 0), 0, ok, 4, 0)\n    to = tuple(a['to'])\n    d = (to[0] - ar, to[1] - ac)\n    code = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][d]]\n    prog = 0\n    xo = s['object'][X]\n    if n == 'move' and xo['at'] is not None and s['holding'] != X:\n        xr, xc = tuple(xo['at'])\n        before = abs(xr - ar) + abs(xc - ac)\n        after = abs(xr - to[0]) + abs(xc - to[1])\n        prog = (before > after) - (before < after)\n    gold = 0\n    if n == 'fire':\n        for o in s['object'].values():\n            if o['kind'] == 'gold' and o['at'] is not None and tuple(o['at']) == to:\n                gold = 1\n    return (d, prog, 3, code, gold)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if h == P['X'] else 2"
+    },
+    {
+     "name": "x_kind",
+     "code": "def f(s, P):\n    k = s['object'][P['X']]['kind']\n    return 0 if k == 'laser' else (1 if k == 'bomb' else 2)"
+    },
+    {
+     "name": "x_pos",
+     "code": "def f(s, P):\n    X = P['X']\n    o = s['object'][X]\n    if s['holding'] == X:\n        return 0\n    ar, ac = tuple(s['agent'])\n    xr, xc = tuple(o['at'])\n    if (xr, xc) == (ar, ac):\n        return 1\n    return 2 if abs(xr - ar) + abs(xc - ac) == 1 else 3"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_features",
+     "code": "def g(s, P, a):\n    X = P['X']\n    n = a['name']\n    ar, ac = tuple(s['agent'])\n    if n in ('pickup', 'putdown'):\n        k = s['object'][a['object']]['kind']\n        ok = 0 if k == 'laser' else (1 if k == 'bomb' else 2)\n        return (0, ok, 4, 0)\n    to = tuple(a['to'])\n    d = (to[0] - ar, to[1] - ac)\n    code = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][d]]\n    prog = 0\n    xo = s['object'][X]\n    if n == 'move' and xo['at'] is not None and s['holding'] != X:\n        xr, xc = tuple(xo['at'])\n        before = abs(xr - ar) + abs(xc - ac)\n        after = abs(xr - to[0]) + abs(xc - to[1])\n        prog = (before > after) - (before < after)\n    gold = 0\n    if n == 'fire':\n        for o in s['object'].values():\n            if o['kind'] == 'gold' and o['at'] is not None and tuple(o['at']) == to:\n                gold = 1\n    return (prog, 3, code, gold)"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+I'm working out the edges for the drop(P) operator. For each of its next-state variables, I'm checking which current-state variables they depend on, starting with how at(taxi) carries over from at.
+
+I'm checking the remaining next-state variables for the drop(P) edges. at(P) next keeps its current value unless the passenger is picked up or delivered, so at(P) now feeds directly into at(P) next. The same goes for in(P,taxi), which goes false on dropoff.
+
+I'm checking the persistence edges for dest(P), delivered(P), and dest-fixed(P), each of which carries its current value into its next-state version. Changing any of those current values would shift the corresponding next-state value, so I'm including those edges.
+
+I'm checking whether dest(P) next depends on dest-fixed now. The destination only changes on the first step that takes the taxi off the pickup cell with the passenger aboard, so I'm working out whether dest-fixed already being true blocks that change.
+
+I'm checking whether dest-fixed now feeds into dest next: changing it from false to true would block the destination change, and with it false the change is possible while the taxi is off the pickup cell with the passenger aboard, so I'm including that edge. Next I'm asking whether at(taxi) now also feeds into dest next, since the taxi leaving the pickup cell is what triggers the change.
+
+I'm weighing whether at(taxi) now feeds into dest next, since only the taxi's position relative to the pickup cell would trigger the change. The pickup cell isn't one of the nodes, though, so a change to at(taxi) alone could still matter in states where the taxi is off that cell.
+
+I'm now asking whether at(taxi) now feeds into dest next. The taxi's position only matters for the destination change when it sits on the pickup cell, and that cell isn't one of the nodes, but changing at(taxi) still shifts the chance of the change in states the operator can reach, so I'm including that edge. The same reasoning applies to action, since whether the taxi moves off the pickup cell depends on it.
+
+I'm checking whether at(taxi) now feeds into dest-fixed next: the taxi leaving the pickup cell is what sets that variable to true, so the move action matters too. Whether P is in the taxi now also matters, since dest-fixed only changes when the passenger is aboard. I'm still working out whether at(P) now links to dest-fixed next, and whether at(taxi) now affects at(P) next.
+
+I'm checking whether at(P) next depends on at(taxi) once the passenger is inside the taxi: pickup can't apply to P then, so at(P) only changes on dropoff, where it takes the taxi's current cell.
+
+I'm now checking whether at(taxi) and in(P) now feed into at(P) next: if the dropoff succeeds, the passenger's location becomes the taxi's cell, so both matter. I'm also weighing whether dest(P) now affects at(P) next, since dropoff only succeeds when the taxi is on the destination.
+
+I'm working out which next-state variables for delivered, in(P), and at(P) depend on the current state. The passenger's location after a dropoff becomes the taxi's cell, so at(taxi) and in(P) now both feed into at(P) next. The dropoff only succeeds when the taxi is on the destination, which makes dest(P) now a driver of at(P) next too. For delivered(P) next, the candidates are in(P), at(taxi), dest(P), action, and delivered(P) itself. Finally, in(P) next depends on at(taxi) and dest(P) now, since the passenger exits only when the taxi reaches the destination.
+
+I'm now checking the last edges for the taxi's position: whether action feeds into in(P) next, and whether at(taxi) and action feed into at(taxi) next. Taxi movement depends only on its own location and the action, so I'm leaving dest and in out of that. The wall is the open question, since it never changes but could still be a parent of at(taxi) next, and changing it alone would shift where the taxi ends up, so I'm including that edge.
+
+I'm now looking at the wall edges: the wall parameters never change, but they still decide whether the taxi's position moves, so I'll include wall(Location,Dir) feeding into at(taxi) next for the relevant cells. I'm also checking dest(P) next: it only changes when the passenger is in the taxi and off the pickup cell, so in(P) now and at(taxi) now both matter, along with the action.
+
+I'm checking whether terminated(P) next follows from the drop completing, which happens when the taxi is on the destination with the passenger aboard and the action is dropoff. Whether a failed drop also sets terminated isn't covered by the spec, so I'm leaving that open for now.
+
+I'm now looking at the reward for completing the drop: it should follow the same conditions as termination, so the passenger being aboard, the taxi on the destination, and the dropoff action all feed into it.
+
+I'm now checking the reward and termination conditions for completing the drop. Both depend on the passenger being in the taxi, the taxi sitting on the destination, and the dropoff action, and dest-fixed and at(P) don't feed in.
+
+I'm now listing the edges for the remaining next-state variables: at(taxi) depends on its own position, the action, and the wall layout; at(P) depends on the taxi's position, the passenger being aboard, the destination, and the action; and in(P) depends on the taxi's position and the action.
+
+I'm now listing the remaining edges for dest(P), dest-fixed(P), and delivered(P) next: the taxi's position, the action, and the passenger's in-taxi status all feed into them.
+
+I'm finishing the edge list for the drop(P) operator: the reward and terminated flags both depend on the passenger being in the taxi, the taxi sitting on the destination, and the dropoff action. I'm also keeping the wall layout as a parent of the taxi's next position, since it changes where the taxi can move even though it never changes itself.
+
+I'm now writing out the edge list for the drop(P) operator and checking the wall edges, then matching node names exactly.
+
+I'm checking that the Location and P names match the node list exactly before finishing the write-up.
+

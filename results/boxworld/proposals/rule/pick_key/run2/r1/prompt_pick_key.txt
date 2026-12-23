@@ -1,0 +1,31 @@
+You design a compact abstraction for one subtask of a grid Box World domain: pick_key(K), collect key K (or the gem when K is the gem).
+Box World: a chain of boxes [content | lock] on an open grid. The free key opens lock 1, whose box holds key 2, ... and the last box holds the gem. Moving onto a free key collects it (replacing any owned key); moving onto a lock whose colour matches the owned key opens it; moving onto a locked key or a non-matching lock is a bump (no move). Moves off the grid do not exist.
+Precondition: at(K,C), not locked(K), not own(K). Termination: own(K).
+Reward per step -0.1, bump -0.2 extra; +11 when the subtask terminates, -11 if its precondition is lost; discount 0.99.
+Actions available to the learner: move to one of the up to 4 adjacent cells.
+
+Training data: 4 layouts of 6x6 with 2 boxes. Test: other 6x6 layouts, 8x8 grids and 3 boxes. So features must NOT name cells, objects other than the parameter, colours or layouts, and must have a fixed number of values whatever the grid size or the number of boxes.
+Current abstraction (exact but layout-specific): state = ['at(K,Location)', 'at(agent,Location)', 'at(Lock,Location)'], 4240 abstract states; action = name + direction of the move.
+
+State view given to your code (P is the operator's parameter):
+s = {
+  "size": (rows, cols),                    # grid size
+  "agent": (r, c),                         # agent's cell
+  "owned": colour or None,                 # colour of the key the agent holds
+  "keys":  {k: {"at": (r, c) or None,      # None once collected
+                "locked": bool,            # still inside a closed box
+                "own": bool, "colour": c, "gem": bool}},
+  "locks": {l: {"at": (r, c) or None,      # None once opened
+                "open": bool, "colour": c,
+                "holds": k}},              # the key (or gem) inside this lock's box
+  "window": {(dr, dc): tag},               # egocentric 5x5 patch, |dr|, |dc| <= 2; tag is
+       # "off" (outside the grid), "empty", "key" (free key), "gem", "locked_key",
+       # "lock_match" (lock the owned key opens) or "lock_other"
+}
+a = {"name": "move", "to": (r, c)}         # an adjacent cell (moving onto a locked key or a
+                                           # lock the owned key does not open is a bump)
+
+Write state features f(s, P) and action features g(s, P, a). The abstract state is the tuple of state features; the abstract action is (a['name'],) + the tuple of action features. Rules: no search or path planning (no BFS, no shortest paths, no distance maps, no loops over cells to find routes); only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports; small hashable return values. Features must not compute the optimal move or plan: no search, no repeating a route check from neighbouring cells, no loops that simulate moves. One fixed check from the agent's own cell is allowed.
+Goal: in every abstract state some abstract action must be optimal for all states in it (checked against exact Q*), with as few abstract states as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"phi": [{"name": ..., "code": "def f(s, P):\n    ..."}], "psi": [{"name": ..., "code": "def g(s, P, a):\n    ..."}]}.

@@ -1,0 +1,108 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "quad",
+     "code": "def f(s, P):\n    k = s['keys'][P]['at']\n    if k is None:\n        return (9, 9)\n    ar, ac = s['agent']\n    return ((k[0] > ar) - (k[0] < ar), (k[1] > ac) - (k[1] < ac))"
+    },
+    {
+     "name": "lpath",
+     "code": "def f(s, P):\n    k = s['keys'][P]['at']\n    if k is None:\n        return (9, 9)\n    ar, ac = s['agent']\n    kr, kc = k\n    obs = []\n    for v in s['keys'].values():\n        if v['at'] is not None and v['locked']:\n            obs.append(tuple(v['at']))\n    for v in s['locks'].values():\n        if v['at'] is not None and not v['open'] and v['colour'] != s['owned']:\n            obs.append(tuple(v['at']))\n    vh = True\n    hv = True\n    for orr, oc in obs:\n        if (oc == ac and min(ar, kr) <= orr <= max(ar, kr)) or (orr == kr and min(ac, kc) <= oc <= max(ac, kc)):\n            vh = False\n        if (orr == ar and min(ac, kc) <= oc <= max(ac, kc)) or (oc == kc and min(ar, kr) <= orr <= max(ar, kr)):\n            hv = False\n    return (int(vh), int(hv))"
+    },
+    {
+     "name": "nbr_lx2",
+     "code": "def f(s, P):\n    k = s['keys'][P]['at']\n    if k is None:\n        return (9, 9, 9, 9)\n    ar, ac = s['agent']\n    kr, kc = k\n    W = s['window']\n    blocked = ('off', 'locked_key', 'lock_other')\n    obs = set()\n    for v in s['keys'].values():\n        if v['at'] is not None and v['locked']:\n            obs.add(tuple(v['at']))\n    for v in s['locks'].values():\n        if v['at'] is not None and not v['open'] and v['colour'] != s['owned']:\n            obs.add(tuple(v['at']))\n    obs_list = list(obs)\n    def lclear(sr, sc):\n        vh = True\n        hv = True\n        for orr, oc in obs_list:\n            if (oc == sc and min(sr, kr) <= orr <= max(sr, kr)) or (orr == kr and min(sc, kc) <= oc <= max(sc, kc)):\n                vh = False\n            if (orr == sr and min(sc, kc) <= oc <= max(sc, kc)) or (oc == kc and min(sr, kr) <= orr <= max(sr, kr)):\n                hv = False\n        return vh or hv\n    out = []\n    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        nr, nc = ar + dr, ac + dc\n        if W.get((dr, dc), 'off') in blocked:\n            out.append(0)\n            continue\n        if (nr, nc) == (kr, kc):\n            out.append(7)\n            continue\n        exits = 0\n        for x, y in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n            q = (dr + x, dc + y)\n            if q != (0, 0) and W.get(q, 'off') not in blocked:\n                exits += 1\n        out.append(1 + 2 * min(exits, 2) + int(lclear(nr, nc)))\n    return tuple(out)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return {(-1, 0): 'U', (1, 0): 'D', (0, -1): 'L', (0, 1): 'R'}.get((tr - ar, tc - ac), 'X')"
+    },
+    {
+     "name": "dest_kind",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    k = s['keys'][P]['at']\n    tag = s['window'].get((tr - ar, tc - ac), 'off')\n    if tag in ('off', 'locked_key', 'lock_other'):\n        return 'bump'\n    if k is not None and (tr, tc) == tuple(k):\n        return 'collectK'\n    if tag == 'lock_match':\n        return 'open'\n    if tag in ('key', 'gem'):\n        return 'pickup_other'\n    return 'empty'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "quad",
+     "code": "def f(s, P):\n    k = s['keys'][P]['at']\n    if k is None:\n        return (9, 9)\n    ar, ac = s['agent']\n    return ((k[0] > ar) - (k[0] < ar), (k[1] > ac) - (k[1] < ac))"
+    },
+    {
+     "name": "lpath",
+     "code": "def f(s, P):\n    k = s['keys'][P]['at']\n    if k is None:\n        return (9, 9)\n    ar, ac = s['agent']\n    kr, kc = k\n    obs = []\n    for v in s['keys'].values():\n        if v['at'] is not None and v['locked']:\n            obs.append(tuple(v['at']))\n    for v in s['locks'].values():\n        if v['at'] is not None and not v['open'] and v['colour'] != s['owned']:\n            obs.append(tuple(v['at']))\n    vh = True\n    hv = True\n    for orr, oc in obs:\n        if (oc == ac and min(ar, kr) <= orr <= max(ar, kr)) or (orr == kr and min(ac, kc) <= oc <= max(ac, kc)):\n            vh = False\n        if (orr == ar and min(ac, kc) <= oc <= max(ac, kc)) or (oc == kc and min(ar, kr) <= orr <= max(ar, kr)):\n            hv = False\n    return (int(vh), int(hv))"
+    },
+    {
+     "name": "nbr_lx2_cap1",
+     "code": "def f(s, P):\n    k = s['keys'][P]['at']\n    if k is None:\n        return (9, 9, 9, 9)\n    ar, ac = s['agent']\n    kr, kc = k\n    W = s['window']\n    blocked = ('off', 'locked_key', 'lock_other')\n    obs = set()\n    for v in s['keys'].values():\n        if v['at'] is not None and v['locked']:\n            obs.add(tuple(v['at']))\n    for v in s['locks'].values():\n        if v['at'] is not None and not v['open'] and v['colour'] != s['owned']:\n            obs.add(tuple(v['at']))\n    obs_list = list(obs)\n    def lclear(sr, sc):\n        vh = True\n        hv = True\n        for orr, oc in obs_list:\n            if (oc == sc and min(sr, kr) <= orr <= max(sr, kr)) or (orr == kr and min(sc, kc) <= oc <= max(sc, kc)):\n                vh = False\n            if (orr == sr and min(sc, kc) <= oc <= max(sc, kc)) or (oc == kc and min(sr, kr) <= orr <= max(sr, kr)):\n                hv = False\n        return vh or hv\n    out = []\n    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        nr, nc = ar + dr, ac + dc\n        if W.get((dr, dc), 'off') in blocked:\n            out.append(0)\n            continue\n        if (nr, nc) == (kr, kc):\n            out.append(7)\n            continue\n        exits = 0\n        for x, y in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n            q = (dr + x, dc + y)\n            if q != (0, 0) and W.get(q, 'off') not in blocked:\n                exits += 1\n        out.append(1 + 2 * min(exits, 1) + int(lclear(nr, nc)))\n    return tuple(out)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return {(-1, 0): 'U', (1, 0): 'D', (0, -1): 'L', (0, 1): 'R'}.get((tr - ar, tc - ac), 'X')"
+    },
+    {
+     "name": "dest_kind",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    k = s['keys'][P]['at']\n    tag = s['window'].get((tr - ar, tc - ac), 'off')\n    if tag in ('off', 'locked_key', 'lock_other'):\n        return 'bump'\n    if k is not None and (tr, tc) == tuple(k):\n        return 'collectK'\n    if tag == 'lock_match':\n        return 'open'\n    if tag in ('key', 'gem'):\n        return 'pickup_other'\n    return 'empty'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "quad",
+     "code": "def f(s, P):\n    k = s['keys'][P]['at']\n    if k is None:\n        return (9, 9)\n    ar, ac = s['agent']\n    return ((k[0] > ar) - (k[0] < ar), (k[1] > ac) - (k[1] < ac))"
+    },
+    {
+     "name": "nbr_lx2",
+     "code": "def f(s, P):\n    k = s['keys'][P]['at']\n    if k is None:\n        return (9, 9, 9, 9)\n    ar, ac = s['agent']\n    kr, kc = k\n    W = s['window']\n    blocked = ('off', 'locked_key', 'lock_other')\n    obs = set()\n    for v in s['keys'].values():\n        if v['at'] is not None and v['locked']:\n            obs.add(tuple(v['at']))\n    for v in s['locks'].values():\n        if v['at'] is not None and not v['open'] and v['colour'] != s['owned']:\n            obs.add(tuple(v['at']))\n    obs_list = list(obs)\n    def lclear(sr, sc):\n        vh = True\n        hv = True\n        for orr, oc in obs_list:\n            if (oc == sc and min(sr, kr) <= orr <= max(sr, kr)) or (orr == kr and min(sc, kc) <= oc <= max(sc, kc)):\n                vh = False\n            if (orr == sr and min(sc, kc) <= oc <= max(sc, kc)) or (oc == kc and min(sr, kr) <= orr <= max(sr, kr)):\n                hv = False\n        return vh or hv\n    out = []\n    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        nr, nc = ar + dr, ac + dc\n        if W.get((dr, dc), 'off') in blocked:\n            out.append(0)\n            continue\n        if (nr, nc) == (kr, kc):\n            out.append(7)\n            continue\n        exits = 0\n        for x, y in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n            q = (dr + x, dc + y)\n            if q != (0, 0) and W.get(q, 'off') not in blocked:\n                exits += 1\n        out.append(1 + 2 * min(exits, 2) + int(lclear(nr, nc)))\n    return tuple(out)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return {(-1, 0): 'U', (1, 0): 'D', (0, -1): 'L', (0, 1): 'R'}.get((tr - ar, tc - ac), 'X')"
+    },
+    {
+     "name": "dest_kind",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    k = s['keys'][P]['at']\n    tag = s['window'].get((tr - ar, tc - ac), 'off')\n    if tag in ('off', 'locked_key', 'lock_other'):\n        return 'bump'\n    if k is not None and (tr, tc) == tuple(k):\n        return 'collectK'\n    if tag == 'lock_match':\n        return 'open'\n    if tag in ('key', 'gem'):\n        return 'pickup_other'\n    return 'empty'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "quad",
+     "code": "def f(s, P):\n    k = s['keys'][P]['at']\n    if k is None:\n        return (9, 9)\n    ar, ac = s['agent']\n    return ((k[0] > ar) - (k[0] < ar), (k[1] > ac) - (k[1] < ac))"
+    },
+    {
+     "name": "lpath",
+     "code": "def f(s, P):\n    k = s['keys'][P]['at']\n    if k is None:\n        return (9, 9)\n    ar, ac = s['agent']\n    kr, kc = k\n    obs = []\n    for v in s['keys'].values():\n        if v['at'] is not None and v['locked']:\n            obs.append(tuple(v['at']))\n    for v in s['locks'].values():\n        if v['at'] is not None and not v['open'] and v['colour'] != s['owned']:\n            obs.append(tuple(v['at']))\n    vh = True\n    hv = True\n    for orr, oc in obs:\n        if (oc == ac and min(ar, kr) <= orr <= max(ar, kr)) or (orr == kr and min(ac, kc) <= oc <= max(ac, kc)):\n            vh = False\n        if (orr == ar and min(ac, kc) <= oc <= max(ac, kc)) or (oc == kc and min(ar, kr) <= orr <= max(ar, kr)):\n            hv = False\n    return (int(vh), int(hv))"
+    },
+    {
+     "name": "nbr_lx2",
+     "code": "def f(s, P):\n    k = s['keys'][P]['at']\n    if k is None:\n        return (9, 9, 9, 9)\n    ar, ac = s['agent']\n    kr, kc = k\n    W = s['window']\n    blocked = ('off', 'locked_key', 'lock_other')\n    obs = set()\n    for v in s['keys'].values():\n        if v['at'] is not None and v['locked']:\n            obs.add(tuple(v['at']))\n    for v in s['locks'].values():\n        if v['at'] is not None and not v['open'] and v['colour'] != s['owned']:\n            obs.add(tuple(v['at']))\n    obs_list = list(obs)\n    def lclear(sr, sc):\n        vh = True\n        hv = True\n        for orr, oc in obs_list:\n            if (oc == sc and min(sr, kr) <= orr <= max(sr, kr)) or (orr == kr and min(sc, kc) <= oc <= max(sc, kc)):\n                vh = False\n            if (orr == sr and min(sc, kc) <= oc <= max(sc, kc)) or (oc == kc and min(sr, kr) <= orr <= max(sr, kr)):\n                hv = False\n        return vh or hv\n    out = []\n    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        nr, nc = ar + dr, ac + dc\n        if W.get((dr, dc), 'off') in blocked:\n            out.append(0)\n            continue\n        if (nr, nc) == (kr, kc):\n            out.append(7)\n            continue\n        exits = 0\n        for x, y in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n            q = (dr + x, dc + y)\n            if q != (0, 0) and W.get(q, 'off') not in blocked:\n                exits += 1\n        out.append(1 + 2 * min(exits, 2) + int(lclear(nr, nc)))\n    return tuple(out)"
+    },
+    {
+     "name": "owned_open",
+     "code": "def f(s, P):\n    o = s['owned']\n    if o is None:\n        return 0\n    for v in s['locks'].values():\n        if not v['open'] and v['colour'] == o:\n            return 1\n    return 2"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return {(-1, 0): 'U', (1, 0): 'D', (0, -1): 'L', (0, 1): 'R'}.get((tr - ar, tc - ac), 'X')"
+    },
+    {
+     "name": "dest_kind",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    k = s['keys'][P]['at']\n    tag = s['window'].get((tr - ar, tc - ac), 'off')\n    if tag in ('off', 'locked_key', 'lock_other'):\n        return 'bump'\n    if k is not None and (tr, tc) == tuple(k):\n        return 'collectK'\n    if tag == 'lock_match':\n        return 'open'\n    if tag in ('key', 'gem'):\n        return 'pickup_other'\n    return 'empty'"
+    }
+   ]
+  }
+ ]
+}

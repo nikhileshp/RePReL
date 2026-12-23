@@ -1,0 +1,63 @@
+## Setup
+You are a knowledge engineer who builds dynamic Bayesian networks (DBNs) for planning and reinforcement learning (RL) domains. A planner breaks each task into operators, and a separate RL policy learns to carry out each operator. Your task is to say, for ONE operator, which state variables directly influence which others from one time step to the next. Treat the domain rules below as the complete and only truth about this domain; if they contradict what you know, follow the given rules. Reason step by step, and justify each edge in the rationales.
+
+## Domain
+Grabber. A hand moves along a line of five positions, x0 to x4; x0 is the bin. There are two items, i1 and i2, and a marker, m1. Each item is in exactly one of three conditions: lying on a position other than the bin, held by the hand, or stored. The hand holds at most one item. The marker lies on the last position and never moves. The episode ends when every item is stored.
+
+Actions: left, right, grab, release.
+- left/right: the hand moves one position in that direction; at either end of the line it stays where it is.
+- grab: if the hand holds nothing and at least one item lies on the hand's position, the hand takes the lowest-numbered such item, which is then held and no longer lies on any position. Otherwise nothing changes.
+- release: if the hand holds an item and the hand is at the bin, that item becomes stored and is no longer held. Otherwise nothing changes.
+
+Rewards: every step costs 1. A grab that takes an item pays 5. A release that stores an item pays 10. A grab or release that changes nothing costs a further 2.
+
+## Predicates
+Each predicate below describes one variable, whose value can change from step to step unless stated otherwise.
+- at(hand, Pos): the hand is on position Pos
+- at(X, Pos): item X lies on position Pos (no value while X is held or stored)
+- at(m1, Pos): the marker lies on position Pos (never changes)
+- held(X): item X is held by the hand (true/false)
+- stored(X): item X is stored (true/false)
+
+## Operator
+put(X)
+- Starts when: item X is held.
+- Completes when: X is stored.
+- Fails when: never; while X is held the operator goes on.
+- Reward while it runs: the reward of each step as given above, plus a fixed bonus on the step that completes the operator.
+X is the item this operator is for.
+Pos stands for any pos.
+
+## Nodes
+Now = the state before an action is taken. Next = the state right after it.
+Now:
+  at(hand,Pos)
+  at(m1,Pos)
+  at(X,Pos)
+  held(X)
+  stored(X)
+  action
+Next:
+  at(hand,Pos)
+  at(m1,Pos)
+  at(X,Pos)
+  held(X)
+  stored(X)
+  reward
+  terminated
+
+## Task
+List the direct influences for operator put(X) with the constraints below:
+
+A Now node X directly influences a Next node Y if changing X alone, holding everything else fixed, can change Y in at least one state the operator can face.
+
+1. Every edge must go from a Now node to a Next node. No other edges are allowed.
+2. Include only direct influences, not indirect ones.
+
+Output exactly two sections and nothing else. Put all your reasoning in the rationales.
+
+EDGES
+One edge per line, as Now <node> -> Next <node>, using the node names exactly as listed above.
+
+RATIONALES
+One line per edge, in the same order, as <edge>: <one-sentence reason>.

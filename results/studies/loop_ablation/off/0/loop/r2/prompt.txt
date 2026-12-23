@@ -1,0 +1,29 @@
+You design a compact state abstraction for one subtask of a grid Taxi domain: pickup(P), drive to passenger P and pick P up.
+Actions: move north, south, west or east to an adjacent free cell, and pickup(P), which works only on P's cell. Reward per step -0.1, +11 when P is in the taxi; discount 0.99.
+Training data: 4 maps of 4x4 with 0 or 2 wall cells. Test: new maps, larger maps and other walls. So features must NOT name cells, passengers or maps, and must have a fixed number of values whatever the map size.
+
+State given to your code:
+s = {
+  "taxi": cell,                # the taxi's cell, an opaque name such as "c17"
+  "nbr": {cell: {"north"|"south"|"west"|"east": cell}},   # neighbouring free cells only
+  "passengers": {P: {"at": cell}},
+}
+
+Write state features f(s, P). The abstract state is the tuple of the features' values. Rules: no search or path planning (no BFS, no shortest paths, no loops over cells to find routes); only the builtins abs, min, max, len, sum, sorted, set, frozenset, tuple, list, dict, range, any, all, int, bool, str, zip, enumerate, round; no imports; small hashable return values.
+Goal: in every abstract state some action must be optimal for all states in it (checked against exact Q*), with as few abstract states as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"phi": [{"name": ..., "code": "def f(s, P):\n    ..."}]}.
+
+Earlier candidates, best first (unsafe = abstract states with no action optimal for all members):
+- r1c1: 14 states, unsafe 1
+- r1c3: 24 states, unsafe 2
+- r1c2: 28 states, unsafe 4
+- r1c0: 6 states, unsafe 1
+
+Code of the best 3:
+- r1c1: [{"name": "on_adj_or_two_step", "code": "def f(s, P):\n    at = s[\"passengers\"][P][\"at\"]\n    if s[\"taxi\"] == at:\n        return (\"on\", ())\n    out = []\n    for d, c in sorted(s[\"nbr\"].get(s[\"taxi\"], {}).items()):\n        if c == at:\n            return (\"adj\", d)\n        if any(x == at for x in s[\"nbr\"].get(c, {}).values()):\n            out.append(d)\n    return (\"two\", tuple(out))"}]
+- r1c3: [{"name": "on_adj_or_two_step", "code": "def f(s, P):\n    at = s[\"passengers\"][P][\"at\"]\n    if s[\"taxi\"] == at:\n        return (\"on\", ())\n    out = []\n    for d, c in sorted(s[\"nbr\"].get(s[\"taxi\"], {}).items()):\n        if c == at:\n            return (\"adj\", d)\n        if any(x == at for x in s[\"nbr\"].get(c, {}).values()):\n            out.append(d)\n    return (\"two\", tuple(out))"}, {"name": "passenger_degree", "code": "def f(s, P):\n    return min(len(s[\"nbr\"].get(s[\"passengers\"][P][\"at\"], {})), 4)"}]
+- r1c2: [{"name": "on_adj_or_two_step", "code": "def f(s, P):\n    at = s[\"passengers\"][P][\"at\"]\n    if s[\"taxi\"] == at:\n        return (\"on\", ())\n    out = []\n    for d, c in sorted(s[\"nbr\"].get(s[\"taxi\"], {}).items()):\n        if c == at:\n            return (\"adj\", d)\n        if any(x == at for x in s[\"nbr\"].get(c, {}).values()):\n            out.append(d)\n    return (\"two\", tuple(out))"}, {"name": "taxi_degree", "code": "def f(s, P):\n    return min(len(s[\"nbr\"].get(s[\"taxi\"], {})), 4)"}]
+
+Counterexamples for r1c1 (two states it merges, with their optimal actions):
+{"abstract state": "(('two', ()),)", "states": [{"taxi": "c20", "nbr": {"c20": {"south": "c19", "east": "c24"}, "c24": {"south": "c12", "west": "c20", "east": "c15"}, "c15": {"south": "c13", "west": "c24", "east": "c11"}, "c11": {"south": "c21", "west": "c15"}, "c19": {"north": "c20", "south": "c23", "east": "c12"}, "c12": {"north": "c24", "south": "c17", "west": "c19", "east": "c13"}, "c13": {"north": "c15", "south": "c18", "west": "c12", "east": "c21"}, "c21": {"north": "c11", "south": "c14", "west": "c13"}, "c23": {"north": "c19", "south": "c10", "east": "c17"}, "c17": {"north": "c12", "south": "c16", "west": "c23", "east": "c18"}, "c18": {"north": "c13", "south": "c25", "west": "c17", "east": "c14"}, "c14": {"north": "c21", "south": "c22", "west": "c18"}, "c10": {"north": "c23", "east": "c16"}, "c16": {"north": "c17", "west": "c10", "east": "c25"}, "c25": {"north": "c18", "west": "c16", "east": "c22"}, "c22": {"north": "c14", "west": "c25"}}, "passengers": {"P": {"at": "c22"}}, "optimal": ["south", "east"]}, {"taxi": "c22", "nbr": {"c20": {"south": "c19", "east": "c24"}, "c24": {"south": "c12", "west": "c20", "east": "c15"}, "c15": {"south": "c13", "west": "c24", "east": "c11"}, "c11": {"south": "c21", "west": "c15"}, "c19": {"north": "c20", "south": "c23", "east": "c12"}, "c12": {"north": "c24", "south": "c17", "west": "c19", "east": "c13"}, "c13": {"north": "c15", "south": "c18", "west": "c12", "east": "c21"}, "c21": {"north": "c11", "south": "c14", "west": "c13"}, "c23": {"north": "c19", "south": "c10", "east": "c17"}, "c17": {"north": "c12", "south": "c16", "west": "c23", "east": "c18"}, "c18": {"north": "c13", "south": "c25", "west": "c17", "east": "c14"}, "c14": {"north": "c21", "south": "c22", "west": "c18"}, "c10": {"north": "c23", "east": "c16"}, "c16": {"north": "c17", "west": "c10", "east": "c25"}, "c25": {"north": "c18", "west": "c16", "east": "c22"}, "c22": {"north": "c14", "west": "c25"}}, "passengers": {"P": {"at": "c11"}}, "optimal": ["north"]}]}

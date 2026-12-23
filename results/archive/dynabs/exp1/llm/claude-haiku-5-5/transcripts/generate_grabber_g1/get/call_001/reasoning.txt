@@ -1,0 +1,44 @@
+I'm working out which edges run from the current nodes to the next ones for the get(X) operator. The at(m1,Pos) marker stays fixed, so its edge carries over unchanged.
+
+Next I'm checking the action's edges: left and right moves change the hand's position, so action leads to at(hand,Pos). Grab removes the item from its position and marks it held, so action also reaches at(X,Pos) and held(X), and release at the bin gives stored(X).
+
+I'm checking whether action influences reward and terminated: a bonus on completion or a penalty on failure means changing the action alone could change the reward, and terminated flips once the last item is stored, so both get edges from action. For the hand's position, I'm seeing it feeds the next hand position through moves, and it also decides whether a grab takes the item.
+
+I'm now checking the hand's position against the other nodes. Grabbing when the hand sits on X's position moves X to held, and releasing at the bin with X held stores it, so the hand's position feeds held(X), stored(X), and reward. It also bears on terminated, since whether a release stores the last item depends on where the hand is.
+
+I'm checking whether the marker at(m1,Pos) on the Now side feeds anything in Next, and it doesn't. Items on the grid only matter to the hand through grab, so at(X,Pos) Now has no bearing on the hand's next position. Still, whether X sits on the hand's square decides whether a grab takes it.
+
+I'm checking whether the at(X,Pos) node persists on its own from Now to Next, since X stays put unless a grab moves it. Changing its Now position would shift its Next position too, so that's a direct edge, and I'm including it.
+
+I'm checking whether X sitting on the hand's square could make a grab trigger a failure reward, since a lower-numbered item on that square would get taken instead of X.
+
+I'm checking whether held(X) in the current state feeds anything in the next state, and it doesn't reach the hand's position directly. Still, I'm keeping in mind that whether X is held decides whether a later release stores it.
+
+I'm checking whether the held(X) node now feeds the at(X,Pos) node in the next state. If X is held, its next position has no value, and if it's on the grid, the next position is simply its current one, so changing held alone would make the two inconsistent. I'm leaving that edge open for now.
+
+I'm now checking whether held(X) Now feeds anything in Next: it persists unless a release happens, and a release with X held stores it. Held items never go back to a position, so it doesn't reach at(X,Pos) directly. I'm also weighing whether holding X changes the reward, since a grab that completes or fails depends on whether X is held.
+
+I'm weighing whether held(X) now feeds the reward, since completing the grab hinges on X's state. If X is already held, the completion step has passed, so the bonus depends on whether the grab is what flips it to held.
+
+I'm checking whether a held X could make the failure condition fire: the hand holds at most one item, so if X is held, no other item is, and the failure check only comes into play when X is not held yet the hand is holding something else.
+
+I'm weighing whether held(X) feeding the failure check holds up, since making X held while another item is also held would break the one-item rule. I'm leaving that open for now.
+
+I'm checking whether held(X) in the current state changes the reward. If X is already held, a grab does nothing and no completion bonus is paid, but if X is not held and sits on the hand's square, the grab completes and the bonus applies, so this is a direct influence.
+
+I'm checking whether a stored item could feed a later held state, and it can't, since stored items never go back to being held. Changing stored(X) alone would mean X is on the grid or held again, so that link depends on the rest of the state rather than being a direct one, and I'm leaving it out for now.
+
+I'm checking whether a stored item can ever feed back into the grid or the hand, and it can't, since stored items never return to a position or to being held. I'm also weighing whether a stored X even lies within the states this operator faces, since it only starts once X sits on a position, so stored(X) may have no direct edge into the next state.
+
+I'm now checking whether stored(X) Now affects anything. Once X is stored the operator has already finished, since storing requires the earlier held step, so changing it alone would not change the reward. It could still bear on terminated, because the episode ends once every item is stored.
+
+I'm checking whether stored(X) Now feeds the next state, and it does: a stored item persists, so that edge carries over. It also bears on terminated, since if X is stored and the other item is already stored, the episode ends. The reward doesn't depend on it, because the operator has already finished by the time X is stored.
+
+Now I'm listing the edges from the action to the next state: it reaches the hand's position, the item's position, and whether the item is held.
+
+I'm listing the remaining edges from the current state to the next one. The action and the hand's position each feed the item's position, its held and stored status, the reward, and termination. The item's own position and held status also carry into the next state.
+
+I'm now checking the remaining edges from the current state: held(X) and stored(X) each carry over to the next state, and held(X) also feeds the reward and termination. A release with X already held stores it, and stored(X) by itself can end the episode once every item is stored.
+
+I'm settling on the one-line rationales for each edge now, keeping each to a single line.
+

@@ -1,0 +1,30 @@
+I'm working out which edges belong in the pickup(P) DBN. The wall node never changes and has no Next node, so I'm wondering whether it can have any outgoing edges at all, or whether it could still shape the Next value of at(taxi).
+
+I'm weighing whether the wall node can count as a parent here, since it never changes and has no Next node. It seems to still bear on how at(taxi) moves, so I'm leaning toward giving it an edge into the Next taxi location, and I'm now mapping out the remaining dependencies for at(taxi) and action.
+
+I'm sorting out what the pickup action touches next: the taxi's position, the passenger's location and whether they're in the taxi, delivery, and the reward and termination signals. The reward looks like it hinges on whether the pickup succeeds, which depends on the current taxi and passenger positions and whether someone is already in the taxi, so I'm keeping those as its parents.
+
+I'm checking whether terminated might also depend on delivered(P), since it only changes if P is the last passenger to be delivered. But the pickup operator only runs while P is still undelivered, and P can't be delivered until after it's in the taxi, so delivered(P) is false throughout this operator and wouldn't affect the terminated node here.
+
+I'm checking whether delivered(P) can change at all during the pickup operator. Dropoff only happens once P is in the taxi, which is after this operator finishes, so delivered(P) should stay false and the edge from it looks like pure persistence.
+
+I'm weighing whether terminated can change in these operator states at all. Its Next value is driven by the dropoff action ending the episode, but the operator never reaches a state where that matters, so I'm checking whether any edge into terminated survives.
+
+I'm settling on terminated: since P can't be delivered during this operator, it's always false here, so nothing points into it and I'm dropping that edge. Delivered(P) also looks fixed across these states, so I'm leaving it out too. What's left is whether dest(P,L) feeds anything, since dropoff needs it but dropoff isn't reachable in these states.
+
+Now I'm checking whether the outgoing edge from the current taxi position is the only thing still needed, and I'm moving on to the position of the passenger, which should get an edge from its current location to its next location, since it only changes when the pickup succeeds.
+
+I'm checking whether the taxi's position matters for the passenger's next location, since a pickup succeeds only when the taxi is on the passenger's cell. The reverse case looks different: once the passenger is already in the taxi, the pickup can't change their location, so I'm asking whether the in-taxi state can ever be reached within the operator's states at all.
+
+I'm now checking whether the wall flags can feed into the taxi's next position, and whether the action itself should link straight to where the taxi ends up.
+
+I'm checking whether the taxi's position feeds into the passenger's next location, since a pickup can only succeed when the taxi is on the passenger's cell. The passenger's own current location and the action also bear on it. I'm less sure about the in-taxi flag: operator states have it false, so I'm asking whether changing it alone can ever matter in a state the operator actually faces.
+
+I'm settling that the reward should depend on the taxi's position, the passenger's position, and the action, since a pickup succeeds only when those line up. The in-taxi flag adds nothing for this operator, because no state it faces has someone already in the taxi.
+
+I'm dropping the edges into wall, dest, delivered, and terminated, since none of them change in the states this operator faces. For the taxi's next position I'm keeping only its current position, the action, and the wall flags. The remaining work is the passenger's next location and the reward, which both depend on the taxi and passenger positions and the action.
+
+I'm writing out the edge list for the pickup DBN, starting with the taxi's own position and the action feeding its next position, then the wall flags, and moving on to the passenger's location and the in-taxi flag.
+
+I'm now listing the last few edges: the taxi's position and the action feed the reward, the passenger's cell feeds it too, and the wall flags bear on where the taxi can move next.
+

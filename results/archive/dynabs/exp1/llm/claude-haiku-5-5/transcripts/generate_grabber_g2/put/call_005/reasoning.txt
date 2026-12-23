@@ -1,0 +1,34 @@
+I'm working out which edges to draw for put(X) when X starts out held. The Now-to-Next edges are the ones where changing the Now node alone can change the Next node in some state the operator can actually reach, and the operator begins from the point where X is in hand.
+
+I'm checking the hand's position at the bin as a possible influence on whether the release stores X, which would change the reward. I'm also weighing whether terminated could depend on the other item being stored as well.
+
+I'm checking whether releasing X at the bin can also make terminated true when the other item is already stored, which would tie hand position and the release action to the terminated node. I'm also sorting out which action changes which Next nodes, and I'm settling that grab does nothing to X while it's held.
+
+I'm checking whether held(X) at the Now node can flip stored(X) at the Next node, since that depends on whether the release can happen while X is actually in hand. I'm also noting that the at(X,Pos) node has no value while X is held, so it can't feed into anything.
+
+I'm checking whether changing held(X) alone at the Now node can flip stored(X) at the Next node. Setting held to false would leave X in no valid condition, so that doesn't count, but holding X fixed and having the release at the bin is a legitimate state where held(X) does affect stored(X).
+
+I'm now checking the held(X) Now node more closely. Setting it from true to false would make the release action unable to store X, so stored(X) at Next would flip, which counts as a real edge. Holding everything else fixed, held(X) also seems to reach the reward and terminated nodes, while its effect on held(X) at Next is only through the release.
+
+I'm now testing whether changing held(X) alone at Now can move held(X) at Next. Setting it to false leaves nothing to release, so the next value is false either way, and only the other actions would separate the two cases.
+
+I'm weighing whether changing the stored node alone at Now could alter anything in the next state. Since the operator stops once an item is stored, a stored-true state is outside the states it faces, so stored(X) at Now doesn't seem to feed into any Next node that matters.
+
+I'm now asking whether changing stored(X) at the Now node alone can shift stored(X) at the Next node. Since the operator only runs while X is not yet stored, a stored-true value sits outside the states it faces, so the only way to test this is by setting an inconsistent state.
+
+I'm weighing whether the stored node at Now could push its own value forward to Next, and whether the operator's faced states even allow that check. I'm also thinking about the at(m1) node, which never changes, so it has only a self-edge.
+
+I'm now checking whether at(m1) at Now can influence at(m1) at Next. Since its value carries over unchanged, I'm treating that persistence as a direct edge.
+
+I'm now listing the edges for the marker and the item's position: the at(m1) persistence edge, the hand's movement, and the rewards and termination it feeds into. The Now-node at(X,Pos) has no value while X is held, so I'm leaving it out. I'm now checking whether the marker reaches anything beyond its own persistence.
+
+I'm now going through the remaining pairs for put(X) and checking whether stored(X) at Now can move terminated at Next, since that depends on whether X counts as stored while the other item is already in place.
+
+I'm checking whether stored(X) at Now can move terminated at Next, and whether changing it alone shifts the bonus at the completing step, since the stored-true case sits outside what the operator faces.
+
+I'm settling on the action edges now: action to at(hand), held(X), and stored(X) are the ones to keep, since each of those depends on what the operator does.
+
+I'm checking whether the hand's position at the bin changes whether the release stores X, since that would change both held(X) and stored(X) at the Next node. I'm also settling the final edge list: the hand's self-edge, its links to held and stored, reward and terminated, and the marker's persistence.
+
+I'm settling on the final edge list now, with the remaining links for held(X) and stored(X). Holding X, releasing at the bin can flip stored, so held(X) and the release both feed into stored(X), reward, and terminated.
+

@@ -1,0 +1,42 @@
+I'm working out which edges run from the Now nodes to the Next nodes for the pickup(P) operator. The wall predicate is also a Now node even though it never changes, and it feeds into the taxi's position, so I'm connecting it to at(taxi).
+
+I'm now listing the Next nodes and what feeds into each. The taxi's next location depends on its current position, the action, and whether the wall blocks the move. The passenger's next location depends on where they are now and whether they're in the taxi.
+
+I'm checking whether the delivered flag feeds into the next passenger location, since a passenger already delivered should not be picked up. Setting delivered to true would block the pickup, which means it directly shapes the next at(P,L) value.
+
+I'm now checking whether dest(P,L) reaches the next state. It doesn't affect at(P) directly, but a dropoff at the destination would flip delivered(P) and in(P,taxi), so it feeds into those Next nodes.
+
+I'm weighing whether dest(P,L) belongs in the picture: a dropoff at the destination could deliver P and flip delivered(P) and in(P,taxi), but only once P is already in the taxi, which is after the operator's completion point. Whether those post-completion states count is still unresolved, so I'm leaning toward including the dest edges anyway.
+
+I'm settling that dest(P,L) can't touch the Next nodes inside this operator's run: P is never in the taxi before completion, so a dropoff that delivers P can't happen until after the operator has finished.
+
+I'm checking whether delivered(P) can change the next passenger location during the operator's run. Since the operator only starts while P is still waiting and undelivered, a delivered flag set to true would put P outside the states this operator can face, so it doesn't seem to reach the Next nodes here.
+
+I'm now checking what drives Next in(P,taxi): the pickup succeeds only when the taxi's current location matches P's current location and the action is pickup, so those Now nodes feed into it.
+
+I'm now looking at what determines the Next at(P,L) value: the Now at(P,L) itself carries over unless pickup happens, and while P is already in the taxi the location is undefined, so changing in(P,taxi) would only matter if it made at(P) defined again.
+
+I'm weighing whether changing in(P,taxi) on its own, with the taxi at P's cell and action pickup, would shift Next at(P), since the passenger would then have no location. That looks like a real effect, though it means a Now state the operator never really reaches, so I'm still undecided on whether to keep that edge.
+
+I'm checking whether Now in(P,taxi) feeds into Next at(P), since a passenger already in the taxi has no location, so the flag does affect what at(P) becomes. Holding the taxi at P's cell and the action at pickup, the flag decides whether P's location survives or is cleared, which makes the edge look real even though that state is one the operator only reaches at completion.
+
+I'm settling the remaining edges: the taxi's next location comes from its current location, the action, and the wall, while the passenger's next location comes from its own location, the taxi's location, and the action. The next in-taxi flag depends on the taxi's location, the passenger's location, the action, and its own current value, and I'm treating that last one as a self-loop.
+
+I'm now confirming that the taxi's current location, the passenger's location, and the action all feed into whether the passenger's own state changes. The taxi's next position depends on the taxi's current position and the action, and the passenger's next position depends on the action as well, since a successful pickup clears their cell. The action also feeds the next in-taxi flag, and that flag keeps its value once set, so it loops back to itself.
+
+I'm checking whether the reward Next node depends on the Now state, since a successful pickup completes the step and triggers the bonus. That completion depends on the taxi's current location, the passenger's current location, and the action, so those Now nodes feed into reward.
+
+I'm now checking whether the reward Next node depends on the current state, since completing a pickup triggers the bonus and depends on the action, the taxi's location, the passenger's location, and whether the passenger is already in the taxi. Terminated only becomes true once every passenger is delivered, so I'm weighing whether changing the current delivered flag alone could flip it within the states this operator can reach.
+
+I'm checking whether changing the delivered flag alone, with P still undelivered, could flip terminated in a state the operator actually faces. Terminated depends on the other passengers too, which aren't among the nodes I'm tracking, so I'm leaning toward leaving that edge out.
+
+I'm now checking whether changing delivered(P) from false to true in a state the operator actually faces would alter Next at(P) or Next in(P), since a delivered passenger can't be picked up. That would make delivered(P) a real influence on those nodes, and maybe on reward and terminated too. Next I'll consider whether dest(P,L) changes anything, since it doesn't affect pickup at all.
+
+I'm checking the remaining edges from delivered(P): if it is true, the passenger can no longer be picked up, so it would affect the next at(P), in(P), and reward values. Whether it also affects terminated depends on whether P is the last undelivered passenger, which I can't confirm from here. Dest(P,L) doesn't affect pickup or termination, so I'm leaving it out.
+
+I'm checking the dropoff case too, though a dropoff with P still undelivered doesn't deliver P, so action doesn't reach terminated here. Now I'm listing the Now-to-Next edges I've settled on: the taxi's location feeds its own next location, the passenger's next location, the next in-taxi flag, and reward.
+
+I'm listing the remaining edges from the Now nodes to the Next nodes: the wall feeds the taxi's next location, the action feeds several Next nodes, and the taxi's, passenger's, and in-taxi flags carry into reward.
+
+I'm leaving out the edge from in(P,taxi) to the next at(P), since that state is one the operator never really faces. I'm also keeping the taxi's current location as a direct input to the reward, because the completion bonus needs the taxi on P's cell. The wall and destination don't affect pickup or the reward, so I'm dropping them from the list of edges.
+

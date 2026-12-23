@@ -1,0 +1,28 @@
+I'm working out which edges connect to the put(X) operator, which starts once X is held and runs until X is stored. I'm listing the current-state nodes (hand and m1 positions, X's position, held and stored status, the action) and the next-state nodes (the same set plus reward and terminated), and I'm noting that the reward node needs to be considered at the operator level.
+
+I'm checking whether the reward depends on Now stored(X): the bonus fires on the step where X goes from not stored to stored, and inside the operator X is always held and not yet stored, so flipping stored(X) on the Now side would take the state outside the operator's run.
+
+I'm checking whether changing stored(X) on the Now side could alter anything inside the operator, since held and stored can't both be true, so within the operator stored(X) is always false. I'm leaning toward the conservative answer that it doesn't affect the operator's edges, though I'm still weighing the case where the operator is treated as starting from a stored state.
+
+I'm checking the hand's effect on the edges from at(hand). Moving the hand doesn't touch at(X,Pos) in the next state, since X's position isn't defined while it's held. But whether the hand is at the bin decides whether a release flips held(X) and stored(X), and whether it completes the operator for the reward, so I'm counting those as edges.
+
+Terminated is a Next-state node whose only real parents are the Next stored flags for each item, so the question is whether changing Now at(hand) can reach it. It can only do so through the transition into stored(X) Next, and whether terminated actually depends on that depends on the other item too.
+
+I'm now checking whether the terminated flag can change at all from the Now side. It only moves when X's stored status flips on the completing step, which depends on whether X is held, where the hand is, and what action is taken, so terminated looks reachable only through those.
+
+I'm now weighing whether changing the hand's position alone could change the terminated flag, since a release at the bin might complete every item at once. I'm also wondering whether held(X) could matter there, but a held-false, stored-false state looks invalid, so I'm hesitant to include it. I'm leaning toward keeping the terminated edges limited to the hand position.
+
+I'm noting that the Now-side at(m1) only feeds its own Next value, so it doesn't influence anything else. Then I'm considering the action node: it drives the hand's movement, the grab-and-release of X, the completion reward, and terminated, but not X's position, since X is held throughout the operator.
+
+I'm checking whether held(X) on the Now side really feeds its Next value: if X is not held and the hand is over it, a grab would set held true, so that link exists in principle, but inside the operator X is already held, which makes the case murky.
+
+I'm now checking whether the Now-side held(X) influences its Next value, since releasing at the bin would set held to false only if X is actually held. I'm also seeing that stored(X) on the Now side mostly just carries forward into the Next side.
+
+I'm settling on the stored(X) persistence edge: once stored, it stays stored, so that's the only stored-to-stored link I'm keeping, and I'm dropping the reward edge since within the operator the bonus can't fire from a stored state.
+
+I'm settling on the edges from the hand's current position: it feeds the next hand position, and whether a release at the bin sets the next held and stored flags. I'm leaving out the Now-side stored and position nodes for X, since they're fixed during the operator.
+
+I'm now listing the edges that leave the action node: it feeds the hand's next position, the grab-or-release of X, and the completion reward. Whether it also reaches terminated depends on whether a release at the bin can complete the other item too, which I'm still unsure about.
+
+I'm settling on the last few edges to include: terminated depends on the action, the hand position, and held(X), since a release at the bin could complete the other item too. I'm also keeping the held(X) edges to the hand and to the next held value, and noting that the step cost stays constant, so the reward edges come only from the action, the hand, and held(X). Then I'll write the edge list in two sections with a one-line rationale for each edge.
+

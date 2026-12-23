@@ -1,0 +1,53 @@
+////////////////////////////////////////////////////////////////////
+// Tower of Hanoi, adapted from rddlrepository 2.2, arcade/TowerOfHanoi.
+//
+// Changes from the public domain (deliberate):
+//  * SMALLER(?d, ?e) replaces the integer SIZE, and disk-order is dropped: in every state
+//    that respects the rules a rod's disks are sorted by size, so the order adds nothing.
+//  * Illegal moves are inapplicable (action-preconditions); the public domain let them
+//    through as moves that change nothing. Exactly one move per step.
+//  * No terminal rewards in the env (as in RDDL Taxi): the public domain gave 1 at the goal;
+//    here the reward is the step cost only.
+//  * With EPISODE-ENDS = false (the exact models) the episode never ends.
+////////////////////////////////////////////////////////////////////
+domain hanoi {
+
+  requirements = { reward-deterministic, constrained-state };
+
+  types {
+    disk : object;
+    rod  : object;
+  };
+
+  pvariables {
+    SMALLER(disk, disk) : { non-fluent, bool, default = false };  // ?d is smaller than ?e
+    TARGET(rod)         : { non-fluent, bool, default = false };
+    EPISODE-ENDS        : { non-fluent, bool, default = false };
+    STEP-REWARD         : { non-fluent, real, default = -0.1 };
+
+    on-rod(disk, rod)   : { state-fluent, bool, default = false };
+
+    move(disk, rod)     : { action-fluent, bool, default = false };
+  };
+
+  cpfs {
+    on-rod'(?d, ?r) = move(?d, ?r) | (on-rod(?d, ?r) ^ ~(exists_{?q : rod}[move(?d, ?q)]));
+  };
+
+  reward = STEP-REWARD;
+
+  action-preconditions {
+    // ?d is not on ?r already
+    forall_{?d : disk, ?r : rod}[move(?d, ?r) => ~on-rod(?d, ?r)];
+    // no smaller disk on ?r, and none on top of ?d
+    forall_{?d : disk, ?r : rod}[move(?d, ?r) =>
+        ~(exists_{?e : disk}[SMALLER(?e, ?d) ^ on-rod(?e, ?r)])];
+    forall_{?d : disk, ?r : rod}[move(?d, ?r) =>
+        ~(exists_{?e : disk, ?q : rod}[SMALLER(?e, ?d) ^ on-rod(?e, ?q) ^ on-rod(?d, ?q)])];
+    (sum_{?d : disk, ?r : rod}[move(?d, ?r)]) == 1;
+  };
+
+  termination {
+    EPISODE-ENDS ^ (forall_{?d : disk, ?r : rod}[TARGET(?r) => on-rod(?d, ?r)]);
+  };
+}

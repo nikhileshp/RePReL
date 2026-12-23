@@ -1,0 +1,54 @@
+# D-FOCI statements for Office World exactly as Kokel et al. (ICAPS 2021), Table 1 (checked
+# against the PDF, results/new_domains_audit/README.md). Paper notation -> ours:
+# agent-at(L) = at(agent,L); with-agent(X) = with(X). Unlike reprel/dfoci/office.yaml (the
+# new_domains copy), no wall/plant parents are added: Table 1 has none.
+domain: office
+source: hand
+types:
+  X: item
+  L: location
+  L1: location
+  L2: location
+  Dir: dir
+
+# {agent-at(L1), move(Dir)} -> R
+reward_parents:
+  - at(agent,L1)
+  - move(Dir)
+
+statements:
+  # {agent-at(L1), move(Dir)} -> agent-at(L2)'
+  - influences:
+      - at(agent,L1)
+      - move(Dir)
+    target: at(agent,L2)
+
+  # pickup(X): {agent-at(L1), at(X,L), with-agent(X)} -> with-agent(X)'
+  - operator: pickup(X)
+    influences:
+      - at(agent,L1)
+      - at(X,L)
+      - with(X)
+    target: with(X)
+
+  # deliver(X): {agent-at(L1), with-agent(X), office(L), delivered(X)} -> delivered(X)'
+  - operator: deliver(X)
+    influences:
+      - at(agent,L1)
+      - with(X)
+      - office(L)
+      - delivered(X)
+    target: delivered(X)
+
+operators:
+  # pickup(X): with-agent(X) -> Ro ; deliver(X): delivered(X) -> Ro
+  pickup(X):
+    reward_parents:
+      - with(X)
+    termination_parents:
+      - with(X)
+  deliver(X):
+    reward_parents:
+      - delivered(X)
+    termination_parents:
+      - delivered(X)

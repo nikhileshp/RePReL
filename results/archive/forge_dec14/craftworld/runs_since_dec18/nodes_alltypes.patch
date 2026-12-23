@@ -1,0 +1,43 @@
+diff --git a/reprel/abstraction/nodes.py b/reprel/abstraction/nodes.py
+index a7ffbfe3..18093319 100644
+--- a/reprel/abstraction/nodes.py
++++ b/reprel/abstraction/nodes.py
+@@ -342,20 +342,32 @@ def build_node_sets(
+     states: Iterable[State] | None = None,
+     seed: int = 0,
+ ) -> dict[str, NodeSet]:
+-    """Node set of every operator for ``domain``, with broad slots resolved from play.
++    """Node set of every operator for ``domain``, with broad slots expanded to every type.
++
++    A slot typed more broadly than any object type (``object``) is filled with every type
++    the domain declares. Earlier the slot took only the types seen there in 200 states of
++    random play, so a type never seen in the slot (in CraftWorld: the axe and hammer in
++    ``holding`` and ``agent-at``, the axe and trees in ``neighbor``) produced no node.
+ 
+     Args:
+-        domain: Supplies the predicate signature, the static predicates and the objects.
++        domain: Supplies the predicate signature, the declared types, the static predicates
++            and the objects.
+         operators: The planner's lifted operators.
+-        states: States to read the observed slot types from; sampled when omitted.
++        states: States to read the objects from; sampled when omitted.
+         seed: Seed of the private generator used for sampling.
+     """
+     # A private generator: building node sets must not consume the caller's random stream.
+     rng = np.random.default_rng(seed)
+-    # Use the given states, or collect some by random play.
++    # Use the given states, or collect some by random play (only the objects are read).
+     observed = list(states) if states is not None else sample_states(domain, rng)
+-    # Which concrete types occur in each predicate slot (resolves slots typed ``object``).
+-    slot_types = observed_slot_types(observed, domain.predicates)
++    # Every declared type, for every slot whose declared type is not itself a type.
++    declared = tuple(sorted(domain.types))
++    slot_types = {
++        (pred, i): declared
++        for pred, slots in domain.predicates.items()
++        for i, slot in enumerate(slots)
++        if slot not in domain.types
++    }
+     # The objects are the same in every state of one problem instance; read them once.
+     objects = dict(observed[0].types())
+     # One node set per operator, all built from the same signature, objects and slot types.

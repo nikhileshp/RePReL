@@ -1,0 +1,14 @@
+I'm mapping out the edges for turn_on(S): the current on(S) is being checked against the next on(S), with the other variables held fixed. Specifically, I'm asking whether changing on(S) alone is enough to alter the next on(S), given that the action is fixed.
+
+I'm checking whether on(S) now drives the next reward: a flip from off to on triggers the completion bonus, while a flip from on to off does not. So changing the current on(S) does affect the next reward when the action is flip and S is unlocked.
+
+I'm checking whether on(S) now also feeds into terminated, since the episode ends when every switch is on and next on(S) depends on it under noop. Changing locked(S) shifts next on(S) when the action is flip, and I'm weighing whether locked(S) carries over to the next state unchanged.
+
+I'm now checking whether changing locked(S) alone alters the next locked(S). Since lock status never changes in the domain, the next value simply mirrors the current one, so I'm treating that copy relationship as a persistence edge. I also want to check whether locked(S) affects the next reward through whether a flip succeeds.
+
+I'm checking the remaining edges from the current action and dusty(S): dusty(S) feeds only its own next value, and the action affects next on(S), next dusty(S), and next reward through the completion bonus, but not next locked(S).
+
+I'm checking the remaining edges for action: it affects next reward through the completion bonus and next terminated through the change in on(S). Dusty and locked don't feed into terminated or the other nodes I've already ruled out, so I'm wrapping up the edge list with the on(S) edges.
+
+I'm wrapping up the edge list: the on(S) edges are already set, and I'm listing the rest, with locked(S) feeding next on(S), locked, reward, and terminated, dusty(S) feeding only its own next value, and action feeding next on(S), dusty(S), reward, and terminated.
+

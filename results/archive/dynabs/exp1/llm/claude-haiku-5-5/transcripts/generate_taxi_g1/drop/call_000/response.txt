@@ -1,0 +1,45 @@
+EDGES
+Now at(taxi,Location) -> Next at(taxi,Location)
+Now at(taxi,Location) -> Next in(P,taxi)
+Now at(taxi,Location) -> Next at(P,Location)
+Now at(taxi,Location) -> Next delivered(P)
+Now at(taxi,Location) -> Next reward
+Now at(P,Location) -> Next at(P,Location)
+Now in(P,taxi) -> Next in(P,taxi)
+Now in(P,taxi) -> Next delivered(P)
+Now in(P,taxi) -> Next reward
+Now dest(P,Location) -> Next in(P,taxi)
+Now dest(P,Location) -> Next at(P,Location)
+Now dest(P,Location) -> Next delivered(P)
+Now dest(P,Location) -> Next reward
+Now delivered(P) -> Next delivered(P)
+Now delivered(P) -> Next terminated
+Now action -> Next at(taxi,Location)
+Now action -> Next at(P,Location)
+Now action -> Next in(P,taxi)
+Now action -> Next delivered(P)
+Now action -> Next reward
+Now action -> Next terminated
+
+RATIONALES
+Now at(taxi,Location) -> Next at(taxi,Location): the taxi's next cell depends on its current cell, since a move is applied relative to where it stands and walls are checked from that cell.
+Now at(taxi,Location) -> Next in(P,taxi): a dropoff only ends the ride when the taxi is on P's destination, so the taxi's current cell determines whether P leaves the taxi.
+Now at(taxi,Location) -> Next at(P,Location): a successful dropoff places P on the taxi's current cell (which is the destination), so the taxi's cell sets P's next location.
+Now at(taxi,Location) -> Next delivered(P): delivery happens only if the taxi is on P's destination when dropoff is performed.
+Now at(taxi,Location) -> Next reward: the completion bonus is paid only when the taxi is at the destination and the dropoff completes the operator.
+Now at(P,Location) -> Next at(P,Location): a passenger's location persists from one step to the next (for passengers not in the taxi, which is the case for the not-yet-picked-up state the operator might face after a change), so the current value carries over.
+Now in(P,taxi) -> Next in(P,taxi): P stays in the taxi until a dropoff, so the current in-taxi status persists.
+Now in(P,taxi) -> Next delivered(P): dropoff only delivers a passenger who is in the taxi, so this flag gates delivery.
+Now in(P,taxi) -> Next reward: the completion bonus requires P to be in the taxi when the dropoff completes the operator.
+Now dest(P,Location) -> Next in(P,taxi): the dropoff releases P only when the taxi is at P's destination, so the destination determines whether P leaves the taxi.
+Now dest(P,Location) -> Next at(P,Location): after a successful dropoff, P's location equals its destination, so the destination sets the next location.
+Now dest(P,Location) -> Next delivered(P): delivery occurs only at the destination cell, so the destination determines whether delivery happens.
+Now dest(P,Location) -> Next reward: the completion bonus depends on dropoff succeeding at the destination.
+Now delivered(P) -> Next delivered(P): delivery is permanent, so a delivered passenger remains delivered.
+Now delivered(P) -> Next terminated: the episode terminates only when every passenger is delivered, so P's delivered status is one of the inputs.
+Now action -> Next at(taxi,Location): north, south, west, and east change the taxi's cell.
+Now action -> Next at(P,Location): dropoff places P at the taxi's cell (its destination) and so changes P's location.
+Now action -> Next in(P,taxi): dropoff removes P from the taxi.
+Now action -> Next delivered(P): dropoff at the destination delivers P.
+Now action -> Next reward: dropoff can complete the operator and trigger the bonus, while other actions give only the step cost.
+Now action -> Next terminated: a dropoff that delivers the last remaining passenger ends the episode.

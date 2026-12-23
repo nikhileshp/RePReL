@@ -1,0 +1,12 @@
+# LARGO on taxi, 3 passengers, 15000 in-scope rows per operator, planner episodes with random actions
+
+| operator | seed | start | R / β parents | kept (model-irrelevant) | no cex left | (s,a) coverage | a*-drop (only where coverage holds) | rows | s |
+|---|---|---|---|---|---|---|---|---|---|
+| pickup | 3 | empty | at(P,Location), at(taxi,Location), delivered(Q), ∃Location. at(taxi,Location)∧at(Q,Location), ∃Location. dest(P,Location)∧at(Q,Location) | at(P,Location), at(Q,Location), at(taxi,Location), delivered(Q), dest(P,Location), ∃Location. at(taxi,Location)∧at(P,Location), ∃Location. at(taxi,Location)∧at(Q,Location), ∃Location. dest(P,Location)∧at(Q,Location) | yes | 67% | at(P,Location), at(Q,Location), at(taxi,Location), delivered(Q), dest(P,Location) | 15262 | 103 |
+| pickup | 3 | pddl | at(P,Location), at(Q,Location), at(taxi,Location), delivered(Q) | at(P,Location), at(Q,Location), at(taxi,Location), delivered(Q) | yes | 71% | at(P,Location), at(Q,Location), at(taxi,Location), delivered(Q) | 15262 | 60 |
+| drop | 3 | empty | ∃Location. at(taxi,Location)∧dest(P,Location) | at(taxi,Location), dest(P,Location), ∃Location. at(taxi,Location)∧dest(P,Location) | yes | 100% | at(taxi,Location), dest(P,Location) | 21929 | 54 |
+| drop | 3 | pddl | at(taxi,Location), dest(P,Location) | at(taxi,Location), dest(P,Location) | yes | 100% | at(taxi,Location), dest(P,Location) | 21929 | 49 |
+| pickup | 4 | empty | at(P,Location), at(taxi,Location), delivered(Q), ∃Location. at(taxi,Location)∧at(Q,Location), ∃Location. dest(P,Location)∧dest(Q,Location) | at(P,Location), at(Q,Location), at(taxi,Location), delivered(Q), dest(P,Location), dest(Q,Location), ∃Location. at(taxi,Location)∧at(P,Location), ∃Location. at(taxi,Location)∧at(Q,Location), ∃Location. dest(P,Location)∧dest(Q,Location) | yes | 64% | at(P,Location), at(Q,Location), at(taxi,Location), delivered(Q), dest(P,Location), dest(Q,Location) | 15118 | 239 |
+| pickup | 4 | pddl | at(P,Location), at(Q,Location), at(taxi,Location), delivered(Q) | at(P,Location), at(Q,Location), at(taxi,Location), delivered(Q) | no | 75% | at(P,Location), at(Q,Location), at(taxi,Location), delivered(Q) | 15118 | 142 |
+| drop | 4 | empty | ∃Location. at(taxi,Location)∧dest(P,Location) | at(taxi,Location), dest(P,Location), ∃Location. at(taxi,Location)∧dest(P,Location) | yes | 100% | at(taxi,Location), dest(P,Location) | 25077 | 90 |
+| drop | 4 | pddl | at(taxi,Location), dest(P,Location) | at(taxi,Location), dest(P,Location) | yes | 100% | at(taxi,Location), dest(P,Location) | 25077 | 53 |

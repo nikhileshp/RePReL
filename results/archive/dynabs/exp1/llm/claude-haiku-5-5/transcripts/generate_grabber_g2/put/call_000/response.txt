@@ -1,0 +1,31 @@
+EDGES
+Now at(hand,Pos) -> Next at(hand,Pos)
+Now at(hand,Pos) -> Next held(X)
+Now at(hand,Pos) -> Next stored(X)
+Now at(hand,Pos) -> Next reward
+Now at(hand,Pos) -> Next terminated
+Now held(X) -> Next held(X)
+Now held(X) -> Next stored(X)
+Now held(X) -> Next reward
+Now held(X) -> Next terminated
+Now action -> Next at(hand,Pos)
+Now action -> Next held(X)
+Now action -> Next stored(X)
+Now action -> Next reward
+Now action -> Next terminated
+
+RATIONALES
+Now at(hand,Pos) -> Next at(hand,Pos): left and right move the hand one position, so the hand's next position depends on its current position (including at the ends, where it stays).
+Now at(hand,Pos) -> Next held(X): release only clears held(X) when the hand is at the bin, so the hand's current position decides whether X is still held after the step.
+Now at(hand,Pos) -> Next stored(X): release at the bin is the only way X becomes stored, so the hand's current position determines whether stored(X) becomes true.
+Now at(hand,Pos) -> Next reward: the completion bonus is paid only on the step where X becomes stored, which requires the hand to be at the bin when releasing, so the hand's position changes whether the bonus is paid.
+Now at(hand,Pos) -> Next terminated: termination requires every item stored, and X's storing happens only if the hand is at the bin during a release, so the hand's position can change whether the episode ends on this step.
+Now held(X) -> Next held(X): X stays held unless the hand releases it at the bin, so changing held(X) from true to false directly changes the next value of held(X).
+Now held(X) -> Next stored(X): storing happens only to an item that is held and released at the bin, so whether X is held now determines whether it can become stored.
+Now held(X) -> Next reward: the completion bonus requires X to be held before the release that stores it, so flipping held(X) changes whether the bonus is paid.
+Now held(X) -> Next terminated: X can be stored, and so termination can occur, only while X is held and released at the bin, so held(X) changes whether the episode ends.
+Now action -> Next at(hand,Pos): left and right change the hand's position, while grab and release leave it unchanged, so the action chosen determines the next hand position.
+Now action -> Next held(X): only release (at the bin) clears held(X), so choosing release versus another action changes the next value of held(X).
+Now action -> Next stored(X): only release at the bin makes X stored, so the action determines whether stored(X) becomes true.
+Now action -> Next reward: releasing at the bin on the completing step triggers the bonus, while other actions do not, so the action changes the reward.
+Now action -> Next terminated: releasing X at the bin can complete the last store and end the episode, while other actions cannot, so the action can change termination.

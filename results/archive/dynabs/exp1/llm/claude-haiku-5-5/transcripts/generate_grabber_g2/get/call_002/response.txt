@@ -1,0 +1,39 @@
+EDGES
+Now at(hand,Pos) -> Next at(hand,Pos)
+Now action -> Next at(hand,Pos)
+Now at(X,Pos) -> Next at(X,Pos)
+Now at(hand,Pos) -> Next at(X,Pos)
+Now action -> Next at(X,Pos)
+Now at(X,Pos) -> Next held(X)
+Now at(hand,Pos) -> Next held(X)
+Now action -> Next held(X)
+Now held(X) -> Next held(X)
+Now stored(X) -> Next stored(X)
+Now held(X) -> Next stored(X)
+Now action -> Next stored(X)
+Now at(hand,Pos) -> Next stored(X)
+Now at(X,Pos) -> Next reward
+Now at(hand,Pos) -> Next reward
+Now held(X) -> Next reward
+Now action -> Next reward
+Now stored(X) -> Next terminated
+
+RATIONALES
+Now at(hand,Pos) -> Next at(hand,Pos): a left or right move changes the hand's position, and the hand is otherwise unchanged, so the current position persists.
+Now action -> Next at(hand,Pos): the left and right actions change the hand's position, and an end-of-line clamp means the same action can leave it unchanged.
+Now at(X,Pos) -> Next at(X,Pos): an item lying on a position stays there unless it is grabbed, so the current location persists.
+Now at(hand,Pos) -> Next at(X,Pos): a grab at the item's own position removes it from the line, so the hand's location decides whether X still lies on a position.
+Now action -> Next at(X,Pos): only a grab action can remove X from its position, so the action changes whether X still lies on a position.
+Now at(X,Pos) -> Next held(X): a grab with the hand at X's position makes X held, so X's location determines whether the grab can succeed.
+Now at(hand,Pos) -> Next held(X): the grab succeeds only when the hand is on X's position, so changing the hand's location alone can switch X to held.
+Now action -> Next held(X): the grab action is what causes X to become held.
+Now held(X) -> Next held(X): holding persists until a release, so the current held status carries forward.
+Now stored(X) -> Next stored(X): once stored, an item stays stored, so the current stored status persists.
+Now held(X) -> Next stored(X): a release with the hand at the bin turns a held item into a stored one.
+Now action -> Next stored(X): the release action is what stores a held item.
+Now at(hand,Pos) -> Next stored(X): a release only stores the held item when the hand is at the bin, so the hand's location gates the change.
+Now at(X,Pos) -> Next reward: X's location decides whether a grab completes the operator (bonus) or fails it (penalty) on this step.
+Now at(hand,Pos) -> Next reward: the hand being on X's position with a grab is what triggers the completion bonus.
+Now held(X) -> Next reward: whether X is already held decides whether this step can complete the operator with a bonus.
+Now action -> Next reward: a grab can trigger the completion or failure bonus or penalty, while other actions cannot.
+Now stored(X) -> Next terminated: the episode terminates when all items are stored, and X's stored status is one of the conditions checked.

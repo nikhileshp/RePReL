@@ -1,0 +1,108 @@
+\documentclass[border=2pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,backgrounds,decorations.pathreplacing}
+\usepackage{mathptmx}
+\usepackage{amssymb}
+\definecolor{dkink}{HTML}{1F2A44}\definecolor{dkblue}{HTML}{2F5DA9}
+\definecolor{dkmuted}{HTML}{5D6B82}\definecolor{dkpanel}{HTML}{F3F5F8}
+\definecolor{dkline}{HTML}{C9D1DD}\definecolor{dkamber}{HTML}{F6C177}
+\definecolor{dkred}{HTML}{B0302A}\definecolor{dkgreen}{HTML}{2E7D4F}
+\definecolor{dkpurple}{HTML}{7A4FA3}
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize, >={Stealth[length=4pt]},
+  node/.style={draw, rounded corners=1.5pt, inner sep=1.4pt, font=\tiny\ttfamily, fill=white},
+  tnode/.style={draw, circle, inner sep=0.5pt, minimum size=4.6mm, font=\scriptsize},
+  lab/.style={font=\small\bfseries, anchor=west},
+  ttl/.style={font=\scriptsize, anchor=west, text=dkink},
+  cell/.style={draw=dkink, minimum height=4.2mm, inner sep=1pt, font=\tiny, anchor=west},
+  stp/.style={->, very thick, dkmuted},
+]
+% ---------------- grid macro: 5x5 cells of 3mm -----------------
+\newcommand{\cxy}[2]{({#1*3mm+1.5mm},{#2*3mm+1.5mm})}
+\newcommand{\agent}[2]{\fill[dkblue] \cxy{#1}{#2} circle (1.0mm); \node[font=\tiny\bfseries, text=white, scale=0.8] at \cxy{#1}{#2} {A};}
+\newcommand{\key}[2]{\node[fill=dkamber, draw=dkink, minimum size=2.3mm, inner sep=0, font=\tiny\bfseries, scale=0.85, text=dkink] at \cxy{#1}{#2} {K};}
+\newcommand{\lock}[2]{\node[fill=dkpurple!35, draw=dkink, minimum size=2.3mm, inner sep=0, font=\tiny, scale=0.85, text=dkink] at \cxy{#1}{#2} {};}
+\newcommand{\grid}[3]{% xshift, caption, contents
+ \begin{scope}[xshift=#1, yshift=-27mm]
+   \fill[dkpanel] (0,0) rectangle (15mm,15mm);
+   \foreach \i in {1,...,4}{\draw[dkline] ({\i*3mm},0) -- ({\i*3mm},15mm); \draw[dkline] (0,{\i*3mm}) -- (15mm,{\i*3mm});}
+   \draw[dkink, semithick] (0,0) rectangle (15mm,15mm);
+   #3
+   \node[font=\tiny, text=dkink, align=center] at (7.5mm,-3.2mm) {#2};
+ \end{scope}}
+
+% ======================= (a) witness ===========================
+\node[lab] at (0,0) {(a)};
+\node[ttl] at (4.5mm,0) {Counterexample to the abstract state};
+\grid{1mm}{$s_1$: after \texttt{right},\\K is \emph{north}}{\agent{1}{1}\key{2}{3}\lock{3}{3}\draw[->, dkred, thick] \cxy{1}{1} -- ++(2.2mm,0);}
+\grid{23mm}{$s_2$: after \texttt{right},\\K is still \emph{north-east}}{\agent{1}{1}\key{3}{3}\lock{4}{3}\draw[->, dkred, thick] \cxy{1}{1} -- ++(2.2mm,0);}
+\node[font=\small\bfseries, text=dkred] at (19.5mm,-19.5mm) {$\neq$};
+
+% ======================= (b) refine ============================
+\begin{scope}[xshift=47mm]
+\node[lab] at (0,0) {(b)};
+\node[ttl] at (4.5mm,0) {Refine the lifted DBN};
+\node[font=\tiny\itshape, text=dkmuted] at (6mm,-4.5mm) {step $t$};
+\node[font=\tiny\itshape, text=dkmuted] at (27mm,-4.5mm) {step $t{+}1$};
+\node[node] (ag) at (6mm,-8mm)  {at(agent,L1)};
+\node[node] (k)  at (6mm,-13mm) {at(K,L2)};
+\node[node] (ns) at (6mm,-18mm) {neighbor(D,S)};
+\node[node, draw=dkred, text=dkred] (lk) at (6mm,-23mm) {at(Lock,L3)};
+\node[node] (nk2) at (27mm,-9mm)  {neighbor(D,K)$'$};
+\node[node] (ns2) at (27mm,-16mm) {neighbor(D,S)$'$};
+\node[tnode] (b) at (22mm,-24mm) {$\beta_o$};
+\node[tnode] (r) at (32mm,-24mm) {$R_o$};
+\foreach \x in {ag,k,ns}{\draw[->, gray!70!black] (\x.east) -- (nk2.west);}
+\foreach \x in {ag,k}{\draw[->, gray!70!black] (\x.east) -- (ns2.west);}
+\draw[->, very thick, dkred] (lk.east) -- (ns2.west);
+\draw[->, gray!70!black] (nk2.east) to[out=-20,in=70] (r.north);
+\draw[->, gray!70!black] (nk2.east) to[out=-30,in=60] (b.north east);
+\end{scope}
+
+% ======================= (c) grows =============================
+\begin{scope}[xshift=90mm]
+\node[lab] at (0,0) {(c)};
+\node[ttl] at (4.5mm,0) {The refined state grows};
+\newcommand{\st}[3]{%
+ \node[font=\tiny, text=dkmuted, anchor=east] at (5.5mm,#1) {#2};
+ \node[cell, fill=dkblue!15] (c1) at (6mm,#1) {$(1,1)$};
+ \node[cell, fill=dkamber!40, anchor=west] (c2) at (c1.east) {$(3,3)$};
+ \node[cell, fill=gray!12, anchor=west] (c0) at (c2.east) {nbr};
+ #3}
+\node[font=\tiny, text=dkmuted] at (8.6mm,-4.3mm) {agent};
+\node[font=\tiny, text=dkmuted] at (14.2mm,-4.3mm) {K};
+\node[font=\tiny, text=dkmuted] at (18.8mm,-4.3mm) {sensors};
+\node[font=\tiny, text=dkred] at (31mm,-4.3mm) {locks, one per box};
+\st{-8mm}{$n{=}2$}{\node[cell, fill=dkred!12, anchor=west] (c3) at (c0.east) {$(4,3)$};
+                   \node[cell, fill=dkred!12, anchor=west] at (c3.east) {$(1,4)$};}
+\st{-15mm}{$n{=}3$}{\node[cell, fill=dkred!12, anchor=west] (c3) at (c0.east) {$(4,3)$};
+                   \node[cell, fill=dkred!12, anchor=west] (c4) at (c3.east) {$(1,4)$};
+                   \node[cell, fill=dkred!12, anchor=west] at (c4.east) {$(0,2)$};}
+\st{-22mm}{$n{=}4$}{\node[cell, fill=dkred!12, anchor=west] (c3) at (c0.east) {$(4,3)$};
+                   \node[cell, fill=dkred!12, anchor=west] (c4) at (c3.east) {$(1,4)$};
+                   \node[cell, fill=dkred!12, anchor=west] (c5) at (c4.east) {$(0,2)$};
+                   \node[cell, fill=dkred!12, anchor=west] at (c5.east) {$(3,0)$};}
+\end{scope}
+
+% ======================= (d) relax =============================
+\begin{scope}[xshift=135mm]
+\node[lab] at (0,0) {(d)};
+\node[ttl] at (4.5mm,0) {Fixing the size of the abstract state};
+\node[font=\tiny, text=dkmuted] at (8.6mm,-4.3mm) {agent};
+\node[font=\tiny, text=dkmuted] at (14.2mm,-4.3mm) {K};
+\node[font=\tiny, text=dkmuted] at (18.8mm,-4.3mm) {sensors};
+\foreach \y/\n in {-8mm/2,-15mm/3,-22mm/4}{
+ \node[font=\tiny, text=dkmuted, anchor=east] at (5.5mm,\y) {$n{=}\n$};
+ \node[cell, fill=dkblue!15] (d1) at (6mm,\y) {$(1,1)$};
+ \node[cell, fill=dkamber!40, anchor=west] (d2) at (d1.east) {$(3,3)$};
+ \node[cell, fill=gray!12, anchor=west] (d3) at (d2.east) {nbr};
+ \node[cell, draw=dkred, dashed, text=dkred, anchor=west, minimum width=14mm] at ([xshift=1mm]d3.east) {\textcolor{dkred!70}{locks: dropped}};}
+\end{scope}
+
+% ---------------- step arrows between panels ----------------
+\draw[stp] (40.5mm,-17mm) -- node[above, font=\tiny, text=dkink]{refine} (46.5mm,-17mm);
+\draw[stp] (84mm,-17mm) -- node[above, font=\tiny, text=dkink]{unroll} (89.5mm,-17mm);
+\draw[stp] (128.5mm,-17mm) -- node[above, font=\tiny, text=dkink]{drop} (134.5mm,-17mm);
+\end{tikzpicture}
+\end{document}

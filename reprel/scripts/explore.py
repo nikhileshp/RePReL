@@ -13,17 +13,35 @@ from pathlib import Path
 from reprel.config import load_config, parse_overrides
 from reprel.execution import ExplorationCollector
 from reprel.logging import write_run_metadata
+from reprel.logging.runlog import note, run_log, traced
 from reprel.seeding import seed_everything
 
-from .common import build_domain, build_planner
+from .common import build_domain, build_planner, results_folder
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Parse the command line, open the run log and call :func:`run`. Returns the exit code."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True)
     parser.add_argument("--set", nargs="*", default=[])
     parser.add_argument("--out", default=None)
     args = parser.parse_args(argv)
+    # Everything below runs inside a run log: script name first, then each traced function.
+    # The log file is created under ``<out>/logs/``.
+    # Fix the output folder now, so that the log is written beside the results.
+    args.out = args.out or str(results_folder(args.config, args.set, None))
+    with run_log("explore", args.out, argv):
+        # ``run`` does the work; main only parses arguments and owns the log.
+        code = run(args)
+        # Record the outcome in the log, so the log alone tells how the run ended.
+        note(f"exit code {code}")
+        return code
+
+
+# ``@traced`` writes one log line when ``run`` starts and one when it returns or raises.
+@traced
+def run(args: argparse.Namespace) -> int:
+    """The script's work, given parsed arguments. Returns the process exit code."""
     cfg = load_config(args.config, parse_overrides(args.set))
     out = Path(args.out or cfg.output_dir)
     for seed in cfg.seeds:

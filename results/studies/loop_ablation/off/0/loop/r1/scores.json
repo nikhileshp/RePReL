@@ -1,0 +1,1404 @@
+[
+ {
+  "id": "r1c0",
+  "phi": [
+   {
+    "name": "on_passenger",
+    "code": "def f(s, P):\n    return int(s[\"taxi\"] == s[\"passengers\"][P][\"at\"])"
+   },
+   {
+    "name": "adjacent_dir",
+    "code": "def f(s, P):\n    at = s[\"passengers\"][P][\"at\"]\n    for d, c in s[\"nbr\"].get(s[\"taxi\"], {}).items():\n        if c == at:\n            return d\n    return \"none\""
+   }
+  ],
+  "abstract_states": 6,
+  "unsafe": 1,
+  "held_out": 0.3180803571428571,
+  "zero_shot": {
+   "four_w3+four_w4": 0.3125,
+   "five": 0.15789473684210525,
+   "six_open": 0.20833333333333334,
+   "six_walls": 0.18333333333333332
+  },
+  "examples": [
+   {
+    "abstract state": "(0, 'none')",
+    "states": [
+     {
+      "taxi": "c20",
+      "nbr": {
+       "c20": {
+        "south": "c19",
+        "east": "c24"
+       },
+       "c24": {
+        "south": "c12",
+        "west": "c20",
+        "east": "c15"
+       },
+       "c15": {
+        "south": "c13",
+        "west": "c24",
+        "east": "c11"
+       },
+       "c11": {
+        "south": "c21",
+        "west": "c15"
+       },
+       "c19": {
+        "north": "c20",
+        "south": "c23",
+        "east": "c12"
+       },
+       "c12": {
+        "north": "c24",
+        "south": "c17",
+        "west": "c19",
+        "east": "c13"
+       },
+       "c13": {
+        "north": "c15",
+        "south": "c18",
+        "west": "c12",
+        "east": "c21"
+       },
+       "c21": {
+        "north": "c11",
+        "south": "c14",
+        "west": "c13"
+       },
+       "c23": {
+        "north": "c19",
+        "south": "c10",
+        "east": "c17"
+       },
+       "c17": {
+        "north": "c12",
+        "south": "c16",
+        "west": "c23",
+        "east": "c18"
+       },
+       "c18": {
+        "north": "c13",
+        "south": "c25",
+        "west": "c17",
+        "east": "c14"
+       },
+       "c14": {
+        "north": "c21",
+        "south": "c22",
+        "west": "c18"
+       },
+       "c10": {
+        "north": "c23",
+        "east": "c16"
+       },
+       "c16": {
+        "north": "c17",
+        "west": "c10",
+        "east": "c25"
+       },
+       "c25": {
+        "north": "c18",
+        "west": "c16",
+        "east": "c22"
+       },
+       "c22": {
+        "north": "c14",
+        "west": "c25"
+       }
+      },
+      "passengers": {
+       "P": {
+        "at": "c22"
+       }
+      },
+      "optimal": [
+       "south",
+       "east"
+      ]
+     },
+     {
+      "taxi": "c14",
+      "nbr": {
+       "c20": {
+        "south": "c19",
+        "east": "c24"
+       },
+       "c24": {
+        "south": "c12",
+        "west": "c20",
+        "east": "c15"
+       },
+       "c15": {
+        "south": "c13",
+        "west": "c24",
+        "east": "c11"
+       },
+       "c11": {
+        "south": "c21",
+        "west": "c15"
+       },
+       "c19": {
+        "north": "c20",
+        "south": "c23",
+        "east": "c12"
+       },
+       "c12": {
+        "north": "c24",
+        "south": "c17",
+        "west": "c19",
+        "east": "c13"
+       },
+       "c13": {
+        "north": "c15",
+        "south": "c18",
+        "west": "c12",
+        "east": "c21"
+       },
+       "c21": {
+        "north": "c11",
+        "south": "c14",
+        "west": "c13"
+       },
+       "c23": {
+        "north": "c19",
+        "south": "c10",
+        "east": "c17"
+       },
+       "c17": {
+        "north": "c12",
+        "south": "c16",
+        "west": "c23",
+        "east": "c18"
+       },
+       "c18": {
+        "north": "c13",
+        "south": "c25",
+        "west": "c17",
+        "east": "c14"
+       },
+       "c14": {
+        "north": "c21",
+        "south": "c22",
+        "west": "c18"
+       },
+       "c10": {
+        "north": "c23",
+        "east": "c16"
+       },
+       "c16": {
+        "north": "c17",
+        "west": "c10",
+        "east": "c25"
+       },
+       "c25": {
+        "north": "c18",
+        "west": "c16",
+        "east": "c22"
+       },
+       "c22": {
+        "north": "c14",
+        "west": "c25"
+       }
+      },
+      "passengers": {
+       "P": {
+        "at": "c11"
+       }
+      },
+      "optimal": [
+       "north"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "r1c1",
+  "phi": [
+   {
+    "name": "on_adj_or_two_step",
+    "code": "def f(s, P):\n    at = s[\"passengers\"][P][\"at\"]\n    if s[\"taxi\"] == at:\n        return (\"on\", ())\n    out = []\n    for d, c in sorted(s[\"nbr\"].get(s[\"taxi\"], {}).items()):\n        if c == at:\n            return (\"adj\", d)\n        if any(x == at for x in s[\"nbr\"].get(c, {}).values()):\n            out.append(d)\n    return (\"two\", tuple(out))"
+   }
+  ],
+  "abstract_states": 14,
+  "unsafe": 1,
+  "held_out": 0.4799107142857143,
+  "zero_shot": {
+   "four_w3+four_w4": 0.4732142857142857,
+   "five": 0.32894736842105265,
+   "six_open": 0.3333333333333333,
+   "six_walls": 0.23333333333333334
+  },
+  "examples": [
+   {
+    "abstract state": "(('two', ()),)",
+    "states": [
+     {
+      "taxi": "c20",
+      "nbr": {
+       "c20": {
+        "south": "c19",
+        "east": "c24"
+       },
+       "c24": {
+        "south": "c12",
+        "west": "c20",
+        "east": "c15"
+       },
+       "c15": {
+        "south": "c13",
+        "west": "c24",
+        "east": "c11"
+       },
+       "c11": {
+        "south": "c21",
+        "west": "c15"
+       },
+       "c19": {
+        "north": "c20",
+        "south": "c23",
+        "east": "c12"
+       },
+       "c12": {
+        "north": "c24",
+        "south": "c17",
+        "west": "c19",
+        "east": "c13"
+       },
+       "c13": {
+        "north": "c15",
+        "south": "c18",
+        "west": "c12",
+        "east": "c21"
+       },
+       "c21": {
+        "north": "c11",
+        "south": "c14",
+        "west": "c13"
+       },
+       "c23": {
+        "north": "c19",
+        "south": "c10",
+        "east": "c17"
+       },
+       "c17": {
+        "north": "c12",
+        "south": "c16",
+        "west": "c23",
+        "east": "c18"
+       },
+       "c18": {
+        "north": "c13",
+        "south": "c25",
+        "west": "c17",
+        "east": "c14"
+       },
+       "c14": {
+        "north": "c21",
+        "south": "c22",
+        "west": "c18"
+       },
+       "c10": {
+        "north": "c23",
+        "east": "c16"
+       },
+       "c16": {
+        "north": "c17",
+        "west": "c10",
+        "east": "c25"
+       },
+       "c25": {
+        "north": "c18",
+        "west": "c16",
+        "east": "c22"
+       },
+       "c22": {
+        "north": "c14",
+        "west": "c25"
+       }
+      },
+      "passengers": {
+       "P": {
+        "at": "c22"
+       }
+      },
+      "optimal": [
+       "south",
+       "east"
+      ]
+     },
+     {
+      "taxi": "c22",
+      "nbr": {
+       "c20": {
+        "south": "c19",
+        "east": "c24"
+       },
+       "c24": {
+        "south": "c12",
+        "west": "c20",
+        "east": "c15"
+       },
+       "c15": {
+        "south": "c13",
+        "west": "c24",
+        "east": "c11"
+       },
+       "c11": {
+        "south": "c21",
+        "west": "c15"
+       },
+       "c19": {
+        "north": "c20",
+        "south": "c23",
+        "east": "c12"
+       },
+       "c12": {
+        "north": "c24",
+        "south": "c17",
+        "west": "c19",
+        "east": "c13"
+       },
+       "c13": {
+        "north": "c15",
+        "south": "c18",
+        "west": "c12",
+        "east": "c21"
+       },
+       "c21": {
+        "north": "c11",
+        "south": "c14",
+        "west": "c13"
+       },
+       "c23": {
+        "north": "c19",
+        "south": "c10",
+        "east": "c17"
+       },
+       "c17": {
+        "north": "c12",
+        "south": "c16",
+        "west": "c23",
+        "east": "c18"
+       },
+       "c18": {
+        "north": "c13",
+        "south": "c25",
+        "west": "c17",
+        "east": "c14"
+       },
+       "c14": {
+        "north": "c21",
+        "south": "c22",
+        "west": "c18"
+       },
+       "c10": {
+        "north": "c23",
+        "east": "c16"
+       },
+       "c16": {
+        "north": "c17",
+        "west": "c10",
+        "east": "c25"
+       },
+       "c25": {
+        "north": "c18",
+        "west": "c16",
+        "east": "c22"
+       },
+       "c22": {
+        "north": "c14",
+        "west": "c25"
+       }
+      },
+      "passengers": {
+       "P": {
+        "at": "c11"
+       }
+      },
+      "optimal": [
+       "north"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "r1c2",
+  "phi": [
+   {
+    "name": "on_adj_or_two_step",
+    "code": "def f(s, P):\n    at = s[\"passengers\"][P][\"at\"]\n    if s[\"taxi\"] == at:\n        return (\"on\", ())\n    out = []\n    for d, c in sorted(s[\"nbr\"].get(s[\"taxi\"], {}).items()):\n        if c == at:\n            return (\"adj\", d)\n        if any(x == at for x in s[\"nbr\"].get(c, {}).values()):\n            out.append(d)\n    return (\"two\", tuple(out))"
+   },
+   {
+    "name": "taxi_degree",
+    "code": "def f(s, P):\n    return min(len(s[\"nbr\"].get(s[\"taxi\"], {})), 4)"
+   }
+  ],
+  "abstract_states": 28,
+  "unsafe": 4,
+  "held_out": 0.40178571428571425,
+  "zero_shot": {
+   "four_w3+four_w4": 0.5,
+   "five": 0.25,
+   "six_open": 0.2916666666666667,
+   "six_walls": 0.18333333333333332
+  },
+  "examples": [
+   {
+    "abstract state": "(('two', ()), 2)",
+    "states": [
+     {
+      "taxi": "c20",
+      "nbr": {
+       "c20": {
+        "south": "c19",
+        "east": "c24"
+       },
+       "c24": {
+        "south": "c12",
+        "west": "c20",
+        "east": "c15"
+       },
+       "c15": {
+        "south": "c13",
+        "west": "c24",
+        "east": "c11"
+       },
+       "c11": {
+        "south": "c21",
+        "west": "c15"
+       },
+       "c19": {
+        "north": "c20",
+        "south": "c23",
+        "east": "c12"
+       },
+       "c12": {
+        "north": "c24",
+        "south": "c17",
+        "west": "c19",
+        "east": "c13"
+       },
+       "c13": {
+        "north": "c15",
+        "south": "c18",
+        "west": "c12",
+        "east": "c21"
+       },
+       "c21": {
+        "north": "c11",
+        "south": "c14",
+        "west": "c13"
+       },
+       "c23": {
+        "north": "c19",
+        "south": "c10",
+        "east": "c17"
+       },
+       "c17": {
+        "north": "c12",
+        "south": "c16",
+        "west": "c23",
+        "east": "c18"
+       },
+       "c18": {
+        "north": "c13",
+        "south": "c25",
+        "west": "c17",
+        "east": "c14"
+       },
+       "c14": {
+        "north": "c21",
+        "south": "c22",
+        "west": "c18"
+       },
+       "c10": {
+        "north": "c23",
+        "east": "c16"
+       },
+       "c16": {
+        "north": "c17",
+        "west": "c10",
+        "east": "c25"
+       },
+       "c25": {
+        "north": "c18",
+        "west": "c16",
+        "east": "c22"
+       },
+       "c22": {
+        "north": "c14",
+        "west": "c25"
+       }
+      },
+      "passengers": {
+       "P": {
+        "at": "c22"
+       }
+      },
+      "optimal": [
+       "south",
+       "east"
+      ]
+     },
+     {
+      "taxi": "c22",
+      "nbr": {
+       "c20": {
+        "south": "c19",
+        "east": "c24"
+       },
+       "c24": {
+        "south": "c12",
+        "west": "c20",
+        "east": "c15"
+       },
+       "c15": {
+        "south": "c13",
+        "west": "c24",
+        "east": "c11"
+       },
+       "c11": {
+        "south": "c21",
+        "west": "c15"
+       },
+       "c19": {
+        "north": "c20",
+        "south": "c23",
+        "east": "c12"
+       },
+       "c12": {
+        "north": "c24",
+        "south": "c17",
+        "west": "c19",
+        "east": "c13"
+       },
+       "c13": {
+        "north": "c15",
+        "south": "c18",
+        "west": "c12",
+        "east": "c21"
+       },
+       "c21": {
+        "north": "c11",
+        "south": "c14",
+        "west": "c13"
+       },
+       "c23": {
+        "north": "c19",
+        "south": "c10",
+        "east": "c17"
+       },
+       "c17": {
+        "north": "c12",
+        "south": "c16",
+        "west": "c23",
+        "east": "c18"
+       },
+       "c18": {
+        "north": "c13",
+        "south": "c25",
+        "west": "c17",
+        "east": "c14"
+       },
+       "c14": {
+        "north": "c21",
+        "south": "c22",
+        "west": "c18"
+       },
+       "c10": {
+        "north": "c23",
+        "east": "c16"
+       },
+       "c16": {
+        "north": "c17",
+        "west": "c10",
+        "east": "c25"
+       },
+       "c25": {
+        "north": "c18",
+        "west": "c16",
+        "east": "c22"
+       },
+       "c22": {
+        "north": "c14",
+        "west": "c25"
+       }
+      },
+      "passengers": {
+       "P": {
+        "at": "c11"
+       }
+      },
+      "optimal": [
+       "north"
+      ]
+     }
+    ]
+   },
+   {
+    "abstract state": "(('two', ()), 3)",
+    "states": [
+     {
+      "taxi": "c24",
+      "nbr": {
+       "c20": {
+        "south": "c19",
+        "east": "c24"
+       },
+       "c24": {
+        "south": "c12",
+        "west": "c20",
+        "east": "c15"
+       },
+       "c15": {
+        "south": "c13",
+        "west": "c24",
+        "east": "c11"
+       },
+       "c11": {
+        "south": "c21",
+        "west": "c15"
+       },
+       "c19": {
+        "north": "c20",
+        "south": "c23",
+        "east": "c12"
+       },
+       "c12": {
+        "north": "c24",
+        "south": "c17",
+        "west": "c19",
+        "east": "c13"
+       },
+       "c13": {
+        "north": "c15",
+        "south": "c18",
+        "west": "c12",
+        "east": "c21"
+       },
+       "c21": {
+        "north": "c11",
+        "south": "c14",
+        "west": "c13"
+       },
+       "c23": {
+        "north": "c19",
+        "south": "c10",
+        "east": "c17"
+       },
+       "c17": {
+        "north": "c12",
+        "south": "c16",
+        "west": "c23",
+        "east": "c18"
+       },
+       "c18": {
+        "north": "c13",
+        "south": "c25",
+        "west": "c17",
+        "east": "c14"
+       },
+       "c14": {
+        "north": "c21",
+        "south": "c22",
+        "west": "c18"
+       },
+       "c10": {
+        "north": "c23",
+        "east": "c16"
+       },
+       "c16": {
+        "north": "c17",
+        "west": "c10",
+        "east": "c25"
+       },
+       "c25": {
+        "north": "c18",
+        "west": "c16",
+        "east": "c22"
+       },
+       "c22": {
+        "north": "c14",
+        "west": "c25"
+       }
+      },
+      "passengers": {
+       "P": {
+        "at": "c22"
+       }
+      },
+      "optimal": [
+       "south",
+       "east"
+      ]
+     },
+     {
+      "taxi": "c21",
+      "nbr": {
+       "c20": {
+        "south": "c19",
+        "east": "c24"
+       },
+       "c24": {
+        "south": "c12",
+        "west": "c20",
+        "east": "c15"
+       },
+       "c15": {
+        "south": "c13",
+        "west": "c24",
+        "east": "c11"
+       },
+       "c11": {
+        "south": "c21",
+        "west": "c15"
+       },
+       "c19": {
+        "north": "c20",
+        "south": "c23",
+        "east": "c12"
+       },
+       "c12": {
+        "north": "c24",
+        "south": "c17",
+        "west": "c19",
+        "east": "c13"
+       },
+       "c13": {
+        "north": "c15",
+        "south": "c18",
+        "west": "c12",
+        "east": "c21"
+       },
+       "c21": {
+        "north": "c11",
+        "south": "c14",
+        "west": "c13"
+       },
+       "c23": {
+        "north": "c19",
+        "south": "c10",
+        "east": "c17"
+       },
+       "c17": {
+        "north": "c12",
+        "south": "c16",
+        "west": "c23",
+        "east": "c18"
+       },
+       "c18": {
+        "north": "c13",
+        "south": "c25",
+        "west": "c17",
+        "east": "c14"
+       },
+       "c14": {
+        "north": "c21",
+        "south": "c22",
+        "west": "c18"
+       },
+       "c10": {
+        "north": "c23",
+        "east": "c16"
+       },
+       "c16": {
+        "north": "c17",
+        "west": "c10",
+        "east": "c25"
+       },
+       "c25": {
+        "north": "c18",
+        "west": "c16",
+        "east": "c22"
+       },
+       "c22": {
+        "north": "c14",
+        "west": "c25"
+       }
+      },
+      "passengers": {
+       "P": {
+        "at": "c20"
+       }
+      },
+      "optimal": [
+       "north",
+       "west"
+      ]
+     }
+    ]
+   },
+   {
+    "abstract state": "(('two', ()), 4)",
+    "states": [
+     {
+      "taxi": "c12",
+      "nbr": {
+       "c20": {
+        "south": "c19",
+        "east": "c24"
+       },
+       "c24": {
+        "south": "c12",
+        "west": "c20",
+        "east": "c15"
+       },
+       "c15": {
+        "south": "c13",
+        "west": "c24",
+        "east": "c11"
+       },
+       "c11": {
+        "south": "c21",
+        "west": "c15"
+       },
+       "c19": {
+        "north": "c20",
+        "south": "c23",
+        "east": "c12"
+       },
+       "c12": {
+        "north": "c24",
+        "south": "c17",
+        "west": "c19",
+        "east": "c13"
+       },
+       "c13": {
+        "north": "c15",
+        "south": "c18",
+        "west": "c12",
+        "east": "c21"
+       },
+       "c21": {
+        "north": "c11",
+        "south": "c14",
+        "west": "c13"
+       },
+       "c23": {
+        "north": "c19",
+        "south": "c10",
+        "east": "c17"
+       },
+       "c17": {
+        "north": "c12",
+        "south": "c16",
+        "west": "c23",
+        "east": "c18"
+       },
+       "c18": {
+        "north": "c13",
+        "south": "c25",
+        "west": "c17",
+        "east": "c14"
+       },
+       "c14": {
+        "north": "c21",
+        "south": "c22",
+        "west": "c18"
+       },
+       "c10": {
+        "north": "c23",
+        "east": "c16"
+       },
+       "c16": {
+        "north": "c17",
+        "west": "c10",
+        "east": "c25"
+       },
+       "c25": {
+        "north": "c18",
+        "west": "c16",
+        "east": "c22"
+       },
+       "c22": {
+        "north": "c14",
+        "west": "c25"
+       }
+      },
+      "passengers": {
+       "P": {
+        "at": "c22"
+       }
+      },
+      "optimal": [
+       "south",
+       "east"
+      ]
+     },
+     {
+      "taxi": "c13",
+      "nbr": {
+       "c20": {
+        "south": "c19",
+        "east": "c24"
+       },
+       "c24": {
+        "south": "c12",
+        "west": "c20",
+        "east": "c15"
+       },
+       "c15": {
+        "south": "c13",
+        "west": "c24",
+        "east": "c11"
+       },
+       "c11": {
+        "south": "c21",
+        "west": "c15"
+       },
+       "c19": {
+        "north": "c20",
+        "south": "c23",
+        "east": "c12"
+       },
+       "c12": {
+        "north": "c24",
+        "south": "c17",
+        "west": "c19",
+        "east": "c13"
+       },
+       "c13": {
+        "north": "c15",
+        "south": "c18",
+        "west": "c12",
+        "east": "c21"
+       },
+       "c21": {
+        "north": "c11",
+        "south": "c14",
+        "west": "c13"
+       },
+       "c23": {
+        "north": "c19",
+        "south": "c10",
+        "east": "c17"
+       },
+       "c17": {
+        "north": "c12",
+        "south": "c16",
+        "west": "c23",
+        "east": "c18"
+       },
+       "c18": {
+        "north": "c13",
+        "south": "c25",
+        "west": "c17",
+        "east": "c14"
+       },
+       "c14": {
+        "north": "c21",
+        "south": "c22",
+        "west": "c18"
+       },
+       "c10": {
+        "north": "c23",
+        "east": "c16"
+       },
+       "c16": {
+        "north": "c17",
+        "west": "c10",
+        "east": "c25"
+       },
+       "c25": {
+        "north": "c18",
+        "west": "c16",
+        "east": "c22"
+       },
+       "c22": {
+        "north": "c14",
+        "west": "c25"
+       }
+      },
+      "passengers": {
+       "P": {
+        "at": "c20"
+       }
+      },
+      "optimal": [
+       "north",
+       "west"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "r1c3",
+  "phi": [
+   {
+    "name": "on_adj_or_two_step",
+    "code": "def f(s, P):\n    at = s[\"passengers\"][P][\"at\"]\n    if s[\"taxi\"] == at:\n        return (\"on\", ())\n    out = []\n    for d, c in sorted(s[\"nbr\"].get(s[\"taxi\"], {}).items()):\n        if c == at:\n            return (\"adj\", d)\n        if any(x == at for x in s[\"nbr\"].get(c, {}).values()):\n            out.append(d)\n    return (\"two\", tuple(out))"
+   },
+   {
+    "name": "passenger_degree",
+    "code": "def f(s, P):\n    return min(len(s[\"nbr\"].get(s[\"passengers\"][P][\"at\"], {})), 4)"
+   }
+  ],
+  "abstract_states": 24,
+  "unsafe": 2,
+  "held_out": 0.39955357142857145,
+  "zero_shot": {
+   "four_w3+four_w4": 0.4732142857142857,
+   "five": 0.32894736842105265,
+   "six_open": 0.3333333333333333,
+   "six_walls": 0.23333333333333334
+  },
+  "examples": [
+   {
+    "abstract state": "(('two', ()), 2)",
+    "states": [
+     {
+      "taxi": "c20",
+      "nbr": {
+       "c20": {
+        "south": "c19",
+        "east": "c24"
+       },
+       "c24": {
+        "south": "c12",
+        "west": "c20",
+        "east": "c15"
+       },
+       "c15": {
+        "south": "c13",
+        "west": "c24",
+        "east": "c11"
+       },
+       "c11": {
+        "south": "c21",
+        "west": "c15"
+       },
+       "c19": {
+        "north": "c20",
+        "south": "c23",
+        "east": "c12"
+       },
+       "c12": {
+        "north": "c24",
+        "south": "c17",
+        "west": "c19",
+        "east": "c13"
+       },
+       "c13": {
+        "north": "c15",
+        "south": "c18",
+        "west": "c12",
+        "east": "c21"
+       },
+       "c21": {
+        "north": "c11",
+        "south": "c14",
+        "west": "c13"
+       },
+       "c23": {
+        "north": "c19",
+        "south": "c10",
+        "east": "c17"
+       },
+       "c17": {
+        "north": "c12",
+        "south": "c16",
+        "west": "c23",
+        "east": "c18"
+       },
+       "c18": {
+        "north": "c13",
+        "south": "c25",
+        "west": "c17",
+        "east": "c14"
+       },
+       "c14": {
+        "north": "c21",
+        "south": "c22",
+        "west": "c18"
+       },
+       "c10": {
+        "north": "c23",
+        "east": "c16"
+       },
+       "c16": {
+        "north": "c17",
+        "west": "c10",
+        "east": "c25"
+       },
+       "c25": {
+        "north": "c18",
+        "west": "c16",
+        "east": "c22"
+       },
+       "c22": {
+        "north": "c14",
+        "west": "c25"
+       }
+      },
+      "passengers": {
+       "P": {
+        "at": "c22"
+       }
+      },
+      "optimal": [
+       "south",
+       "east"
+      ]
+     },
+     {
+      "taxi": "c22",
+      "nbr": {
+       "c20": {
+        "south": "c19",
+        "east": "c24"
+       },
+       "c24": {
+        "south": "c12",
+        "west": "c20",
+        "east": "c15"
+       },
+       "c15": {
+        "south": "c13",
+        "west": "c24",
+        "east": "c11"
+       },
+       "c11": {
+        "south": "c21",
+        "west": "c15"
+       },
+       "c19": {
+        "north": "c20",
+        "south": "c23",
+        "east": "c12"
+       },
+       "c12": {
+        "north": "c24",
+        "south": "c17",
+        "west": "c19",
+        "east": "c13"
+       },
+       "c13": {
+        "north": "c15",
+        "south": "c18",
+        "west": "c12",
+        "east": "c21"
+       },
+       "c21": {
+        "north": "c11",
+        "south": "c14",
+        "west": "c13"
+       },
+       "c23": {
+        "north": "c19",
+        "south": "c10",
+        "east": "c17"
+       },
+       "c17": {
+        "north": "c12",
+        "south": "c16",
+        "west": "c23",
+        "east": "c18"
+       },
+       "c18": {
+        "north": "c13",
+        "south": "c25",
+        "west": "c17",
+        "east": "c14"
+       },
+       "c14": {
+        "north": "c21",
+        "south": "c22",
+        "west": "c18"
+       },
+       "c10": {
+        "north": "c23",
+        "east": "c16"
+       },
+       "c16": {
+        "north": "c17",
+        "west": "c10",
+        "east": "c25"
+       },
+       "c25": {
+        "north": "c18",
+        "west": "c16",
+        "east": "c22"
+       },
+       "c22": {
+        "north": "c14",
+        "west": "c25"
+       }
+      },
+      "passengers": {
+       "P": {
+        "at": "c11"
+       }
+      },
+      "optimal": [
+       "north"
+      ]
+     }
+    ]
+   },
+   {
+    "abstract state": "(('two', ()), 1)",
+    "states": [
+     {
+      "taxi": "c23",
+      "nbr": {
+       "c23": {
+        "south": "c16",
+        "east": "c20"
+       },
+       "c20": {
+        "south": "c15",
+        "west": "c23",
+        "east": "c10"
+       },
+       "c10": {
+        "south": "c13",
+        "west": "c20",
+        "east": "c22"
+       },
+       "c22": {
+        "south": "c18",
+        "west": "c10"
+       },
+       "c16": {
+        "north": "c23",
+        "south": "c17",
+        "east": "c15"
+       },
+       "c15": {
+        "north": "c20",
+        "west": "c16",
+        "east": "c13"
+       },
+       "c13": {
+        "north": "c10",
+        "south": "c21",
+        "west": "c15",
+        "east": "c18"
+       },
+       "c18": {
+        "north": "c22",
+        "west": "c13"
+       },
+       "c17": {
+        "north": "c16",
+        "south": "c14"
+       },
+       "c21": {
+        "north": "c13",
+        "south": "c19"
+       },
+       "c14": {
+        "north": "c17",
+        "east": "c11"
+       },
+       "c11": {
+        "west": "c14",
+        "east": "c19"
+       },
+       "c19": {
+        "north": "c21",
+        "west": "c11",
+        "east": "c12"
+       },
+       "c12": {
+        "west": "c19"
+       }
+      },
+      "passengers": {
+       "P": {
+        "at": "c12"
+       }
+      },
+      "optimal": [
+       "south",
+       "east"
+      ]
+     },
+     {
+      "taxi": "c18",
+      "nbr": {
+       "c23": {
+        "south": "c16",
+        "east": "c20"
+       },
+       "c20": {
+        "south": "c15",
+        "west": "c23",
+        "east": "c10"
+       },
+       "c10": {
+        "south": "c13",
+        "west": "c20",
+        "east": "c22"
+       },
+       "c22": {
+        "south": "c18",
+        "west": "c10"
+       },
+       "c16": {
+        "north": "c23",
+        "south": "c17",
+        "east": "c15"
+       },
+       "c15": {
+        "north": "c20",
+        "west": "c16",
+        "east": "c13"
+       },
+       "c13": {
+        "north": "c10",
+        "south": "c21",
+        "west": "c15",
+        "east": "c18"
+       },
+       "c18": {
+        "north": "c22",
+        "west": "c13"
+       },
+       "c17": {
+        "north": "c16",
+        "south": "c14"
+       },
+       "c21": {
+        "north": "c13",
+        "south": "c19"
+       },
+       "c14": {
+        "north": "c17",
+        "east": "c11"
+       },
+       "c11": {
+        "west": "c14",
+        "east": "c19"
+       },
+       "c19": {
+        "north": "c21",
+        "west": "c11",
+        "east": "c12"
+       },
+       "c12": {
+        "west": "c19"
+       }
+      },
+      "passengers": {
+       "P": {
+        "at": "c12"
+       }
+      },
+      "optimal": [
+       "west"
+      ]
+     }
+    ]
+   }
+  ]
+ }
+]

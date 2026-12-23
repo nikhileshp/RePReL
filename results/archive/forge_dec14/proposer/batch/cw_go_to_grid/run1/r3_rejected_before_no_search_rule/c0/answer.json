@@ -1,0 +1,36 @@
+{
+ "go_to": {
+  "keep": [
+   "holding(P)",
+   "agent-at(Sensed)"
+  ],
+  "new": [
+   {
+    "name": "tool_held",
+    "code": "def tool_held(v):\n    # 'axe', 'hammer' or 'none': the tool the agent carries (a tool on its cell is held when the grid does not list it there)\n    a = v['at(agent,Location)']\n    if not a:\n        return None\n    loc = a[0][0]\n    on_cell = set(k for r, c, k in v['grid(DR,DC,Kind)'] if r == 0 and c == 0)\n    if v['at(axe_1,Location)'] and v['at(axe_1,Location)'][0][0] == loc and 'axe' not in on_cell:\n        return 'axe'\n    if v['at(hammer_1,Location)'] and v['at(hammer_1,Location)'][0][0] == loc and 'hammer' not in on_cell:\n        return 'hammer'\n    return 'none'\n",
+    "reason": "Which tool the agent carries, since that decides which trees and rocks are passable and whether pickup is available."
+   },
+   {
+    "name": "first_moves",
+    "code": "def first_moves(v):\n    # sorted first moves (subset of n,s,w,e) of a shortest path to P through cells passable with the carried tool; ('here',) on P; ('none',) if unreachable\n    p = v['at(P,Location)']\n    a = v['at(agent,Location)']\n    if not p or not a:\n        return None\n    _, pr, pc = p[0][0].split('_')\n    _, ar, ac = a[0][0].split('_')\n    goal = (int(pr), int(pc))\n    start = (int(ar), int(ac))\n    if goal == start:\n        return ('here',)\n    loc = a[0][0]\n    on_cell = set(k for r, c, k in v['grid(DR,DC,Kind)'] if r == 0 and c == 0)\n    has_axe = bool(v['at(axe_1,Location)']) and v['at(axe_1,Location)'][0][0] == loc and 'axe' not in on_cell\n    has_hammer = bool(v['at(hammer_1,Location)']) and v['at(hammer_1,Location)'][0][0] == loc and 'hammer' not in on_cell\n    kinds = {}\n    for r, c, k in v['grid(DR,DC,Kind)']:\n        kinds[(start[0] + r, start[1] + c)] = k\n    moves = [(-1, 0, 'n'), (1, 0, 's'), (0, -1, 'w'), (0, 1, 'e')]\n    dist = {goal: 0}\n    queue = [goal]\n    i = 0\n    while i < len(queue):\n        cur = queue[i]\n        i += 1\n        for dr, dc, _ in moves:\n            nxt = (cur[0] + dr, cur[1] + dc)\n            if nxt in dist or not (0 <= nxt[0] <= 7 and 0 <= nxt[1] <= 7):\n                continue\n            k = kinds.get(nxt)\n            if k == 'wall' or (k == 'tree' and not has_axe) or (k == 'rock' and not has_hammer):\n                continue\n            dist[nxt] = dist[cur] + 1\n            queue.append(nxt)\n    best = None\n    first = []\n    for dr, dc, name in moves:\n        nxt = (start[0] + dr, start[1] + dc)\n        if nxt in dist:\n            if best is None or dist[nxt] < best:\n                best = dist[nxt]\n                first = [name]\n            elif dist[nxt] == best:\n                first.append(name)\n    if best is None:\n        return ('none',)\n    return tuple(sorted(first))\n",
+    "reason": "The set of first moves that start a shortest tool-passable route to P, which is the core of the optimal choice."
+   }
+  ]
+ },
+ "keep": [
+  "holding(P)",
+  "agent-at(Sensed)"
+ ],
+ "new": [
+  {
+   "name": "tool_held",
+   "code": "def tool_held(v):\n    # 'axe', 'hammer' or 'none': the tool the agent carries (a tool on its cell is held when the grid does not list it there)\n    a = v['at(agent,Location)']\n    if not a:\n        return None\n    loc = a[0][0]\n    on_cell = set(k for r, c, k in v['grid(DR,DC,Kind)'] if r == 0 and c == 0)\n    if v['at(axe_1,Location)'] and v['at(axe_1,Location)'][0][0] == loc and 'axe' not in on_cell:\n        return 'axe'\n    if v['at(hammer_1,Location)'] and v['at(hammer_1,Location)'][0][0] == loc and 'hammer' not in on_cell:\n        return 'hammer'\n    return 'none'\n",
+   "reason": "Which tool the agent carries, since that decides which trees and rocks are passable and whether pickup is available."
+  },
+  {
+   "name": "first_moves",
+   "code": "def first_moves(v):\n    # sorted first moves (subset of n,s,w,e) of a shortest path to P through cells passable with the carried tool; ('here',) on P; ('none',) if unreachable\n    p = v['at(P,Location)']\n    a = v['at(agent,Location)']\n    if not p or not a:\n        return None\n    _, pr, pc = p[0][0].split('_')\n    _, ar, ac = a[0][0].split('_')\n    goal = (int(pr), int(pc))\n    start = (int(ar), int(ac))\n    if goal == start:\n        return ('here',)\n    loc = a[0][0]\n    on_cell = set(k for r, c, k in v['grid(DR,DC,Kind)'] if r == 0 and c == 0)\n    has_axe = bool(v['at(axe_1,Location)']) and v['at(axe_1,Location)'][0][0] == loc and 'axe' not in on_cell\n    has_hammer = bool(v['at(hammer_1,Location)']) and v['at(hammer_1,Location)'][0][0] == loc and 'hammer' not in on_cell\n    kinds = {}\n    for r, c, k in v['grid(DR,DC,Kind)']:\n        kinds[(start[0] + r, start[1] + c)] = k\n    moves = [(-1, 0, 'n'), (1, 0, 's'), (0, -1, 'w'), (0, 1, 'e')]\n    dist = {goal: 0}\n    queue = [goal]\n    i = 0\n    while i < len(queue):\n        cur = queue[i]\n        i += 1\n        for dr, dc, _ in moves:\n            nxt = (cur[0] + dr, cur[1] + dc)\n            if nxt in dist or not (0 <= nxt[0] <= 7 and 0 <= nxt[1] <= 7):\n                continue\n            k = kinds.get(nxt)\n            if k == 'wall' or (k == 'tree' and not has_axe) or (k == 'rock' and not has_hammer):\n                continue\n            dist[nxt] = dist[cur] + 1\n            queue.append(nxt)\n    best = None\n    first = []\n    for dr, dc, name in moves:\n        nxt = (start[0] + dr, start[1] + dc)\n        if nxt in dist:\n            if best is None or dist[nxt] < best:\n                best = dist[nxt]\n                first = [name]\n            elif dist[nxt] == best:\n                first.append(name)\n    if best is None:\n        return ('none',)\n    return tuple(sorted(first))\n",
+   "reason": "The set of first moves that start a shortest tool-passable route to P, which is the core of the optimal choice."
+  }
+ ]
+}

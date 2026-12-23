@@ -1,0 +1,128 @@
+You are given one subtask of a reinforcement-learning agent and the variables of its
+current abstract state. These variables keep the optimal action in every state, but some
+may be finer than needed, or may take more values when the number of objects grows.
+
+Subtask: pick_key(K)
+Agent actions: north, south, west, east (north = row - 1, south = row + 1, west = col - 1, east = col + 1; moving into a wall or an object that cannot be entered leaves the agent in place)
+
+Value types (the constants that appear inside variable values):
+- Location: a grid cell, written 'l_<row>_<col>' with integer row and column, both counted from 0 at the top-left corner (row grows downwards, column grows to the right); the grid is square (6 x 6 by default)
+- Dir: one of the 8 compass directions 'n','ne','e','se','s','sw','w','nw'; 'n' is one row up (row - 1), 'e' one column right (col + 1), 'ne' is row - 1 and col + 1, and so on
+- Sensed: 'wall' (outside the grid) or 'cell' (an empty cell); a direction that is missing from neighbor(Dir,Sensed) means the adjacent cell holds an object (a key or a lock)
+- Lock: (no description given)
+
+Current variables. Your code receives them as a Python dict `v`. Each variable is an
+atom pattern; its value is a tuple with one entry per true atom matching the pattern,
+each entry a tuple of the values the pattern's free variables take in that atom
+(an empty tuple when no such atom is true).
+- v["at(K,Location)"]: the cell of the key K this subtask must collect
+    entries: (Location); example values: (('l_1_0',),); (('l_5_3',),); (('l_4_0',),)
+- v["at(agent,Location)"]: the agent's cell
+    entries: (Location); example values: (('l_1_4',),); (('l_1_3',),); (('l_1_2',),)
+- v["neighbor(Dir,K)"]: the directions (of 8) in which K is in the adjacent cell
+    entries: (Dir); example values: (); (('w',),); (('sw',),)
+- v["neighbor(Dir,Sensed)"]: for each of the 8 directions, what the adjacent cell holds
+    entries: (Dir, Sensed); example values: (('e', 'cell'), ('n', 'cell'), ('ne', 'cell'), ('nw', 'cell'), ('s', 'cell'), ('se', 'cell'), ('sw', 'cell'), ('w', 'cell')); (('e', 'cell'), ('n', 'cell'), ('ne', 'cell'), ('nw', 'cell'), ('s', 'cell'), ('se', 'cell'), ('sw', 'cell')); (('e', 'cell'), ('n', 'cell'), ('ne', 'cell'), ('nw', 'cell'), ('s', 'wall'), ('se', 'wall'), ('sw', 'wall'))
+- v["at(Lock,Location)"]: the cell of each lock on the grid: (lock name, cell)
+    entries: (Lock, Location); example values: (('lock_green', 'l_3_2'), ('lock_red', 'l_5_4')); (('lock_green', 'l_3_2'),); (('lock_green', 'l_0_5'), ('lock_red', 'l_2_3'))
+
+The current abstract state is: at(K,Location), at(agent,Location), neighbor(Dir,K), neighbor(Dir,Sensed). You may keep any of these.
+The other variables above (at(Lock,Location)) are readable inputs only: your code may use them, but you must not keep them as they are (they take more values as objects are added).
+
+Task: write up to 3 new variables, each as a Python function
+
+    def <name>(v: dict) -> Hashable:
+        """<one-line meaning>"""
+        ...
+
+using only the entries of `v` above and Python builtins (no imports). Together with the
+current variables you choose to keep, the new variables must
+  1. keep the information needed to choose the best action,
+  2. take a number of values that does not grow with the number of objects,
+  3. be coarser than the current variables (fewer distinct values).
+Return values should be ints, strings, None, or tuples of these.
+
+--- How proposals are judged ---
+A proposal passes if (a) your variables, together with the ones you keep, predict the reward, termination and their own next values on logged data (no counterexample; this includes your new variables' own next values: a variable whose next value cannot be predicted without the positions of all objects fails), and (b) no abstract state loses the optimal action (checked exactly by value iteration, on the training size and on one more object).
+Among passing proposals whose average Q* deviation within abstract states is at most 0.02, the one with the FEWEST abstract states wins.
+The current state already passes with 1867 abstract states (average Q* deviation 0.0054). Only a passing proposal with fewer abstract states and average deviation at most 0.02 is useful.
+
+--- All candidates so far, best first ---
+1. round 5 #2: keep ['at(K,Location)', 'neighbor(Dir,Sensed)'], new ['agent_key_line'] -> fails, 1464 abstract states, lost optimal action in 0.0% of states, Q* gap 0.815, counterexamples need ['at(agent,Location)']
+2. round 3 #2: keep ['at(K,Location)', 'at(agent,Location)', 'neighbor(Dir,K)'], new ['card_free'] -> fails, 1615 abstract states, lost optimal action in 0.0% of states, Q* gap 0.783, counterexamples need ['at(Q,Location)']
+3. round 2 #0: keep ['neighbor(Dir,K)', 'neighbor(Dir,Sensed)'], new ['key_offset_clip'] -> fails, 513 abstract states, lost optimal action in 0.0% of states, Q* gap 1.187, counterexamples need ['at(K,Location)', 'at(agent,Location)']
+4. round 5 #0: keep ['at(K,Location)', 'neighbor(Dir,Sensed)'], new ['key_manhattan_clip'] -> fails, 1315 abstract states, lost optimal action in 1.6% of states, Q* gap 0.799, counterexamples need ['at(agent,Location)']
+5. round 2 #1: keep ['neighbor(Dir,Sensed)'], new ['key_compass'] -> fails, 451 abstract states, lost optimal action in 3.1% of states, Q* gap 1.187, counterexamples need ['at(agent,Location)', 'at(K,Location)']
+6. round 2 #3: keep ['neighbor(Dir,Sensed)'], new ['key_dir_free'] -> fails, 451 abstract states, lost optimal action in 3.1% of states, Q* gap 1.187, counterexamples need ['at(agent,Location)', 'at(K,Location)', 'at(Q,Location)']
+7. round 2 #2: keep ['neighbor(Dir,K)', 'neighbor(Dir,Sensed)'], new ['key_near'] -> fails, 378 abstract states, lost optimal action in 3.1% of states, Q* gap 1.392, counterexamples need ['at(K,Location)', 'at(agent,Location)']
+8. round 1 #0: keep ['neighbor(Dir,K)', 'neighbor(Dir,Sensed)'], new ['key_sign'] -> fails, 337 abstract states, lost optimal action in 3.1% of states, Q* gap 1.392, counterexamples need ['at(Lock,Location)', 'at(agent,Location)', 'at(K,Location)', 'at(Q,Location)']
+
+--- Details for round 5 ---
+Candidate #0 code:
+def key_manhattan_clip(v):
+    k = v['at(K,Location)']
+    a = v['at(agent,Location)']
+    if not k or not a:
+        return None
+    kr, kc = int(k[0][0].split('_')[1]), int(k[0][0].split('_')[2])
+    ar, ac = int(a[0][0].split('_')[1]), int(a[0][0].split('_')[2])
+    return min(abs(kr - ar) + abs(kc - ac), 4)
+  counterexample (same values of your variables and action, different next value of 'target'; differ only in 'needs'): {"target": "key_manhattan_clip", "action": "west", "proposed values (same in both)": {"at(K,Location)": [["l_4_0"]], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "cell"], ["ne", "cell"], ["nw", "cell"], ["s", "wall"], ["se", "wall"], ["sw", "wall"], ["w", "cell"]], "key_manhattan_clip": 4}, "target next value": [4, 3], "needs": "at(agent,Location)", "needed atom values": [[["l_5_4"]], [["l_5_3"]]]}
+  lost optimal action: {"task": "pick_key(key_red)", "your variables (same in both states)": {"at(K,Location)": [["l_2_2"]], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "cell"], ["ne", "cell"], ["nw", "cell"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], "key_manhattan_clip": 3}, "state A": {"binding": {"K": "key_red"}, "objects": ["agent at l_3_4", "gem at l_5_0", "key_green at l_5_4", "key_red at l_2_2", "lock_green at l_5_1", "lock_red at l_5_5"], "facts": ["locked(gem)", "locked(key_green)"], "optimal actions": ["north", "west"]}, "state B": {"binding": {"K": "key_red"}, "objects": ["agent at l_1_4", "gem at l_5_1", "key_green at l_0_1", "key_red at l_2_2", "lock_green at l_5_2", "lock_red at l_0_2"], "facts": ["locked(gem)", "locked(key_green)"], "optimal actions": ["south", "west"]}, "action your state chooses": "north", "value lost in state B": 0.408}
+  lost optimal action: {"task": "pick_key(key_green)", "your variables (same in both states)": {"at(K,Location)": [["l_3_1"]], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "cell"], ["ne", "cell"], ["nw", "cell"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], "key_manhattan_clip": 2}, "state A": {"binding": {"K": "key_green"}, "objects": ["agent at l_3_3", "gem at l_5_3", "key_green at l_3_1", "lock_green at l_5_4"], "facts": ["locked(gem)", "open(lock_red)"], "optimal actions": ["west"]}, "state B": {"binding": {"K": "key_green"}, "objects": ["agent at l_3_3", "gem at l_5_3", "key_green at l_3_1", "lock_green at l_5_4"], "facts": ["locked(gem)", "open(lock_red)"], "optimal actions": ["west"]}, "action your state chooses": "north", "value lost in state B": 0.412}
+  lost optimal action with 3 objects: {"task": "pick_key(key_blue)", "your variables (same in both states)": {"at(K,Location)": [["l_1_1"]], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "cell"], ["ne", "cell"], ["nw", "cell"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], "key_manhattan_clip": 3}, "state A": {"binding": {"K": "key_blue"}, "objects": ["agent at l_4_1", "gem at l_3_3", "key_blue at l_1_1", "lock_blue at l_3_4"], "facts": ["locked(gem)", "open(lock_green)", "open(lock_red)"], "optimal actions": ["north"]}, "state B": {"binding": {"K": "key_blue"}, "objects": ["agent at l_1_4", "gem at l_3_3", "key_blue at l_1_1", "lock_blue at l_3_4"], "facts": ["locked(gem)", "open(lock_green)", "open(lock_red)"], "optimal actions": ["west"]}, "action your state chooses": "north", "value lost in state B": 0.408}
+  lost optimal action with 3 objects: {"task": "pick_key(key_red)", "your variables (same in both states)": {"at(K,Location)": [["l_3_4"]], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "cell"], ["ne", "cell"], ["nw", "cell"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], "key_manhattan_clip": 2}, "state A": {"binding": {"K": "key_red"}, "objects": ["agent at l_1_4", "gem at l_1_1", "key_blue at l_5_4", "key_green at l_5_1", "key_red at l_3_4", "lock_blue at l_1_2", "lock_green at l_5_5", "lock_red at l_5_2"], "facts": ["locked(gem)", "locked(key_blue)", "locked(key_green)"], "optimal actions": ["south"]}, "state B": {"binding": {"K": "key_red"}, "objects": ["agent at l_1_4", "gem at l_1_1", "key_blue at l_5_4", "key_green at l_5_1", "key_red at l_3_4", "lock_blue at l_1_2", "lock_green at l_5_5", "lock_red at l_5_2"], "facts": ["locked(gem)", "locked(key_blue)", "locked(key_green)"], "optimal actions": ["south"]}, "action your state chooses": "north", "value lost in state B": 0.412}
+Candidate #1 code:
+def key_axis_relation(v):
+    k = v['at(K,Location)']
+    a = v['at(agent,Location)']
+    if not k or not a:
+        return None
+    kr, kc = int(k[0][0].split('_')[1]), int(k[0][0].split('_')[2])
+    ar, ac = int(a[0][0].split('_')[1]), int(a[0][0].split('_')[2])
+    dr, dc = kr - ar, kc - ac
+    return (dr == 0, dc == 0, (dr > 0) - (dr < 0) if dr * dc > 0 else 0)
+  counterexample (same values of your variables and action, different next value of 'target'; differ only in 'needs'): {"target": "neighbor(Dir,K)", "action": "west", "proposed values (same in both)": {"neighbor(Dir,K)": [], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "cell"], ["ne", "cell"], ["nw", "cell"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], "key_axis_relation": [true, false, 0]}, "target next value": [[], [["w"]]], "needs": "at(Lock,Location)", "needed atom values": [[["lock_green", "l_3_2"], ["lock_red", "l_5_4"]], [["lock_green", "l_0_5"], ["lock_red", "l_2_3"]]]}
+  counterexample (same values of your variables and action, different next value of 'target'; differ only in 'needs'): {"target": "neighbor(Dir,K)", "action": "west", "proposed values (same in both)": {"neighbor(Dir,K)": [], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "cell"], ["ne", "cell"], ["nw", "cell"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], "key_axis_relation": [false, false, -1]}, "target next value": [[], [["nw"]]], "needs": "at(K,Location)", "needed atom values": [[["l_2_0"]], [["l_1_0"]]]}
+  lost optimal action: {"task": "pick_key(key_red)", "your variables (same in both states)": {"neighbor(Dir,K)": [], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "cell"], ["ne", "cell"], ["nw", "cell"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], "key_axis_relation": [false, false, 0]}, "state A": {"binding": {"K": "key_green"}, "objects": ["agent at l_2_1", "gem at l_3_4", "key_green at l_0_2", "lock_green at l_3_5"], "facts": ["locked(gem)", "open(lock_red)"], "optimal actions": ["north", "east"]}, "state B": {"binding": {"K": "key_red"}, "objects": ["agent at l_3_1", "gem at l_3_4", "key_green at l_0_2", "key_red at l_5_0", "lock_green at l_3_5", "lock_red at l_0_3"], "facts": ["locked(gem)", "locked(key_green)"], "optimal actions": ["south", "west"]}, "action your state chooses": "north", "value lost in state B": 0.408}
+  lost optimal action: {"task": "pick_key(key_red)", "your variables (same in both states)": {"neighbor(Dir,K)": [], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "cell"], ["ne", "cell"], ["nw", "cell"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], "key_axis_relation": [false, true, 0]}, "state A": {"binding": {"K": "key_green"}, "objects": ["agent at l_3_2", "gem at l_3_4", "key_green at l_0_2", "lock_green at l_3_5"], "facts": ["locked(gem)", "open(lock_red)"], "optimal actions": ["north"]}, "state B": {"binding": {"K": "key_red"}, "objects": ["agent at l_3_4", "gem at l_5_1", "key_green at l_2_0", "key_red at l_5_4", "lock_green at l_5_2", "lock_red at l_2_1"], "facts": ["locked(gem)", "locked(key_green)"], "optimal actions": ["south"]}, "action your state chooses": "north", "value lost in state B": 0.412}
+  lost optimal action with 3 objects: {"task": "pick_key(key_green)", "your variables (same in both states)": {"neighbor(Dir,K)": [], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "cell"], ["ne", "cell"], ["nw", "cell"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], "key_axis_relation": [false, false, 0]}, "state A": {"binding": {"K": "key_red"}, "objects": ["agent at l_4_1", "gem at l_5_3", "key_blue at l_2_0", "key_green at l_1_3", "key_red at l_3_3", "lock_blue at l_5_4", "lock_green at l_2_1", "lock_red at l_1_4"], "facts": ["locked(gem)", "locked(key_blue)", "locked(key_green)"], "optimal actions": ["north", "east"]}, "state B": {"binding": {"K": "key_green"}, "objects": ["agent at l_3_4", "gem at l_3_1", "key_blue at l_1_1", "key_green at l_5_3", "lock_blue at l_3_2", "lock_green at l_1_2"], "facts": ["locked(gem)", "locked(key_blue)", "open(lock_red)"], "optimal actions": ["south", "west"]}, "action your state chooses": "north", "value lost in state B": 0.408}
+  lost optimal action with 3 objects: {"task": "pick_key(key_red)", "your variables (same in both states)": {"neighbor(Dir,K)": [], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "cell"], ["ne", "cell"], ["nw", "cell"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], "key_axis_relation": [true, false, 0]}, "state A": {"binding": {"K": "key_red"}, "objects": ["agent at l_3_1", "gem at l_1_4", "key_blue at l_5_3", "key_green at l_1_1", "key_red at l_3_5", "lock_blue at l_1_5", "lock_green at l_5_4", "lock_red at l_1_2"], "facts": ["locked(gem)", "locked(key_blue)", "locked(key_green)"], "optimal actions": ["east"]}, "state B": {"binding": {"K": "key_red"}, "objects": ["agent at l_1_2", "gem at l_5_3", "key_blue at l_0_4", "key_green at l_3_2", "key_red at l_1_0", "lock_blue at l_5_4", "lock_green at l_0_5", "lock_red at l_3_3"], "facts": ["locked(gem)", "locked(key_blue)", "locked(key_green)"], "optimal actions": ["west"]}, "action your state chooses": "north", "value lost in state B": 0.412}
+Candidate #2 code:
+def agent_key_line(v):
+    k = v['at(K,Location)']
+    a = v['at(agent,Location)']
+    if not k or not a:
+        return None
+    kr, kc = int(k[0][0].split('_')[1]), int(k[0][0].split('_')[2])
+    ar, ac = int(a[0][0].split('_')[1]), int(a[0][0].split('_')[2])
+    return (min(abs(kr - ar), 2), min(abs(kc - ac), 2))
+  counterexample (same values of your variables and action, different next value of 'target'; differ only in 'needs'): {"target": "agent_key_line", "action": "west", "proposed values (same in both)": {"at(K,Location)": [["l_1_0"]], "neighbor(Dir,Sensed)": [["e", "cell"], ["n", "cell"], ["ne", "cell"], ["nw", "cell"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], "agent_key_line": [0, 2]}, "target next value": [[0, 2], [0, 1]], "needs": "at(agent,Location)", "needed atom values": [[["l_1_4"]], [["l_1_2"]]]}
+  lost optimal action with 3 objects: {"task": "pick_key(key_green)", "your variables (same in both states)": {"at(K,Location)": [["l_3_4"]], "neighbor(Dir,Sensed)": [["n", "cell"], ["ne", "cell"], ["nw", "wall"], ["s", "cell"], ["se", "cell"], ["sw", "wall"], ["w", "wall"]], "agent_key_line": [1, 2]}, "state A": {"binding": {"K": "key_green"}, "objects": ["agent at l_4_0", "gem at l_4_1", "key_blue at l_5_4", "key_green at l_3_4", "lock_blue at l_4_2", "lock_green at l_5_5"], "facts": ["locked(gem)", "locked(key_blue)", "open(lock_red)"], "optimal actions": ["north"]}, "state B": {"binding": {"K": "key_green"}, "objects": ["agent at l_4_0", "gem at l_4_1", "key_blue at l_5_4", "key_green at l_3_4", "lock_blue at l_4_2", "lock_green at l_5_5"], "facts": ["locked(gem)", "locked(key_blue)", "open(lock_red)"], "optimal actions": ["north"]}, "action your state chooses": "west", "value lost in state B": 0.201}
+Candidate #3 code:
+def key_greedy_dir(v):
+    k = v['at(K,Location)']
+    a = v['at(agent,Location)']
+    if not k or not a:
+        return None
+    kr, kc = int(k[0][0].split('_')[1]), int(k[0][0].split('_')[2])
+    ar, ac = int(a[0][0].split('_')[1]), int(a[0][0].split('_')[2])
+    s = dict(v['neighbor(Dir,Sensed)'])
+    d0 = abs(kr - ar) + abs(kc - ac)
+    best, best_d = None, d0
+    for d, dr, dc in (('n', -1, 0), ('e', 0, 1), ('s', 1, 0), ('w', 0, -1)):
+        if s.get(d) != 'cell':
+            continue
+        nd = abs(kr - ar - dr) + abs(kc - ac - dc)
+        if nd < best_d:
+            best, best_d = d, nd
+    return best
+  counterexample (same values of your variables and action, different next value of 'target'; differ only in 'needs'): {"target": "neighbor(Dir,K)", "action": "west", "proposed values (same in both)": {"neighbor(Dir,Sensed)": [["e", "cell"], ["n", "cell"], ["ne", "cell"], ["nw", "cell"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], "neighbor(Dir,K)": [], "key_greedy_dir": "w"}, "target next value": [[], [["w"]]], "needs": "at(Lock,Location)", "needed atom values": [[["lock_green", "l_3_2"], ["lock_red", "l_5_4"]], [["lock_green", "l_0_5"], ["lock_red", "l_2_3"]]]}
+  counterexample (same values of your variables and action, different next value of 'target'; differ only in 'needs'): {"target": "neighbor(Dir,K)", "action": "west", "proposed values (same in both)": {"neighbor(Dir,Sensed)": [["e", "cell"], ["n", "cell"], ["ne", "cell"], ["nw", "cell"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], "neighbor(Dir,K)": [], "key_greedy_dir": "n"}, "target next value": [[], [["nw"]]], "needs": "at(K,Location)", "needed atom values": [[["l_2_0"]], [["l_1_0"]]]}
+  lost optimal action: {"task": "pick_key(key_red)", "your variables (same in both states)": {"neighbor(Dir,Sensed)": [["e", "wall"], ["n", "cell"], ["ne", "wall"], ["nw", "cell"], ["s", "cell"], ["se", "wall"], ["sw", "cell"], ["w", "cell"]], "neighbor(Dir,K)": [], "key_greedy_dir": "n"}, "state A": {"binding": {"K": "key_green"}, "objects": ["agent at l_4_5", "gem at l_3_1", "key_green at l_0_1", "lock_green at l_3_2"], "facts": ["locked(gem)", "open(lock_red)"], "optimal actions": ["north", "west"]}, "state B": {"binding": {"K": "key_red"}, "objects": ["agent at l_2_5", "gem at l_4_0", "key_green at l_2_2", "key_red at l_0_5", "lock_green at l_4_1", "lock_red at l_2_3"], "facts": ["locked(gem)", "locked(key_green)"], "optimal actions": ["north"]}, "action your state chooses": "east", "value lost in state B": 0.207}
+  lost optimal action: {"task": "pick_key(key_red)", "your variables (same in both states)": {"neighbor(Dir,Sensed)": [["e", "cell"], ["n", "wall"], ["ne", "wall"], ["nw", "wall"], ["s", "cell"], ["se", "cell"], ["sw", "cell"], ["w", "cell"]], "neighbor(Dir,K)": [], "key_greedy_dir": "e"}, "state A": {"binding": {"K": "key_red"}, "objects": ["agent at l_0_1", "gem at l_2_4", "key_green at l_0_4", "key_red at l_5_5", "lock_green at l_2_5", "lock_red at l_0_5"], "facts": ["locked(gem)", "locked(key_green)"], "optimal actions": ["south", "east"]}, "state B": {"binding": {"K": "key_red"}, "objects": ["agent at l_0_3", "gem at l_4_0", "key_green at l_2_2", "key_red at l_0_5", "lock_green at l_4_1", "lock_red at l_2_3"], "facts": ["locked(gem)", "locked(key_green)"], "optimal actions": ["east"]}, "action your state chooses": "north", "value lost in state B": 0.207}
+  lost optimal action with 3 objects: {"task": "pick_key(key_red)", "your variables (same in both states)": {"neighbor(Dir,Sensed)": [["e", "wall"], ["n", "cell"], ["ne", "wall"], ["nw", "cell"], ["s", "cell"], ["se", "wall"], ["sw", "cell"], ["w", "cell"]], "neighbor(Dir,K)": [], "key_greedy_dir": "n"}, "state A": {"binding": {"K": "key_green"}, "objects": ["agent at l_4_5", "gem at l_4_1", "key_blue at l_2_0", "key_green at l_0_0", "lock_blue at l_4_2", "lock_green at l_2_1"], "facts": ["locked(gem)", "locked(key_blue)", "open(lock_red)"], "optimal actions": ["north", "west"]}, "state B": {"binding": {"K": "key_red"}, "objects": ["agent at l_2_5", "gem at l_0_1", "key_blue at l_5_2", "key_green at l_3_0", "key_red at l_0_5", "lock_blue at l_0_2", "lock_green at l_5_3", "lock_red at l_3_1"], "facts": ["locked(gem)", "locked(key_blue)", "locked(key_green)"], "optimal actions": ["north"]}, "action your state chooses": "east", "value lost in state B": 0.207}
+  lost optimal action with 3 objects: {"task": "pick_key(key_red)", "your variables (same in both states)": {"neighbor(Dir,Sensed)": [["e", "wall"], ["n", "cell"], ["ne", "wall"], ["nw", "cell"], ["s", "cell"], ["se", "wall"], ["sw", "cell"], ["w", "cell"]], "neighbor(Dir,K)": [], "key_greedy_dir": "s"}, "state A": {"binding": {"K": "key_red"}, "objects": ["agent at l_1_5", "gem at l_5_2", "key_blue at l_3_0", "key_green at l_3_4", "key_red at l_5_0", "lock_blue at l_5_3", "lock_green at l_3_1", "lock_red at l_3_5"], "facts": ["locked(gem)", "locked(key_blue)", "locked(key_green)"], "optimal actions": ["south", "west"]}, "state B": {"binding": {"K": "key_red"}, "objects": ["agent at l_1_5", "gem at l_5_4", "key_blue at l_5_1", "key_green at l_2_0", "key_red at l_3_5", "lock_blue at l_5_5", "lock_green at l_5_2", "lock_red at l_2_1"], "facts": ["locked(gem)", "locked(key_blue)", "locked(key_green)"], "optimal actions": ["south"]}, "action your state chooses": "east", "value lost in state B": 0.207}
+
+Give 4 DIFFERENT candidate proposals (different ideas, not small variations), each meeting criteria 1-3. Reply with one JSON object and nothing else:
+{"candidates": [{"keep": [<names of current variables to keep>], "new": [{"name": "<name>", "code": "<the function source>", "reason": "<one line>"}]}, ...]}

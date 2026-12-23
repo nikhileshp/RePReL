@@ -1,0 +1,44 @@
+I'm working out which edges go from the current-state nodes to the next-state nodes for the drop(P) operator, and I've listed the next-state nodes so far: the taxi and passenger positions, in(P,taxi), destination, delivered, dest-fixed, reward, and terminated.
+
+I'm weighing whether wall(Location,Dir) should count as a parent of at(taxi) in the next state, since changing a wall can block a move even though walls never change. I'm leaning toward including it, and I'm now starting on the next-state position of the passenger, at(P).
+
+I'm now checking whether at(P) in the next state depends on the current at(P), in(P,taxi), and the action. If the passenger is in the taxi, at(P) has no value, but dropoff sets it to the taxi's location.
+
+I'm checking whether terminated' should depend on delivery: the operator completes when the taxi is at the destination and the dropoff action is taken with the passenger still in the taxi, so terminated' would take at(taxi), dest(P), in(P), delivered, and action as parents.
+
+I'm weighing whether delivered(P) now should be a parent of terminated', since if it were already true the operator would have finished. I'm leaning toward leaving it out, because the operator only runs while the passenger is still in the taxi and not yet delivered, so delivered is false in every state it faces.
+
+I'm now thinking about the reward, which should depend on the dropoff completing at the destination with the passenger still in the taxi, so at(taxi), dest(P), in(P), and the action would be its parents. For delivered(P), I'm working out that it becomes true on a dropoff with the passenger in the taxi at the destination, so its parents are delivered itself, in(P), at(taxi), dest(P), and the action.
+
+I'm checking whether in(P) next depends on dest(P) and at(taxi) now, since dropoff only clears it at the destination, and I'm settling on those plus the action and in(P) itself as its parents.
+
+I'm settling the parents of at(P)' now: with the passenger in the taxi, at(P) has no value, so the current at(P) doesn't feed into it, and what matters is in(P), at(taxi), the action, and whether dest(P) holds when dropoff happens.
+
+I'm settling the parents of at(P)' as in(P), at(taxi), the action, and dest(P): on a successful dropoff the passenger's position becomes the taxi's location, and otherwise it has no value. The current at(P) doesn't feed into it, since it has no value while the passenger is in the taxi. I'm also treating at(taxi) as a parent of at(P)' because it supplies the drop location.
+
+I'm now working through what the change in dest(P) depends on: the first step that takes the taxi off the pickup cell while the passenger is in the taxi, provided dest-fixed is still false. So dest-fixed, in(P), and at(taxi) look like its parents, though whether at(taxi) matches the pickup cell isn't represented directly.
+
+I'm now checking whether at(taxi) belongs among the parents of dest(P) in the next state, since the taxi's current cell and the move it makes decide whether it leaves the pickup cell, even though that cell isn't a variable here. I'm leaning toward counting at(taxi) and the movement action as parents of that change.
+
+I'm checking whether dest(P) in the next state depends on the taxi leaving the pickup cell: that needs dest-fixed to be false, the passenger still in the taxi, the taxi's current cell, and the action, with the wall blocking a move as a possible factor. The current destination also matters, since the change picks one of the other three cells.
+
+I'm checking whether dest-fixed in the next state also changes on the same step, since it should flip to true once the taxi leaves the pickup cell with the passenger aboard, which would make dest-fixed, in(P), at(taxi), the action, and the wall the parents to check.
+
+I'm checking whether wall(Location,Dir) feeds into dest-fixed', since a blocked move means the taxi never leaves the pickup cell, so I'm leaning toward including it along with in(P), at(taxi), and the action.
+
+I'm checking whether the wall between cells could also matter here, since a blocked move keeps the taxi on the pickup cell and so changes whether dest(P) gets set at all. I'm also weighing whether in(P) and the movement action feed into that change, and whether delivered has any bearing on it, which I'm leaning against.
+
+I'm settling the rest of the edges: reward and terminated both depend on at(taxi), dest(P), in(P), and the action, and at(taxi) with the action and wall feed the next taxi location. The current passenger position still feeds into at(P)' whenever the passenger is in the taxi.
+
+I'm still weighing whether in(P) should feed into at(P)'. If the passenger is out of the taxi, a pickup could set at(P), but the operator only faces states where the passenger is already in the taxi, so I'm leaning toward keeping in(P) as a parent since it decides whether dropoff can deliver.
+
+I'm listing the edges for at(taxi) and at(P) in the next state, which depend on the taxi's current position, the action, and walls.
+
+I'm listing the remaining edges for dest(P) and dest-fixed in the next state, which depend on the current destination, the fixed flag, in(P), at(taxi), the action, and the wall.
+
+I'm listing the remaining edges into the reward, terminated, dest-fixed and at(P) variables, which depend on the taxi and passenger positions, the destination, in(P), the action, and the wall.
+
+I'm listing the edge format now: each line will name a current node and a next node, using the exact node names, with the wall, action, and dest-fixed cases handled the same way.
+
+Writing out the edge list line by line now.
+

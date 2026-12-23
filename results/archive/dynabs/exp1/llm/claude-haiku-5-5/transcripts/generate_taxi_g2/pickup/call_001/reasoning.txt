@@ -1,0 +1,32 @@
+I'm listing which Now nodes can directly feed into Next nodes. The wall relation never changes, so it isn't really a parent here, but I'm weighing whether it still matters: a wall to the north would block that move and leave the taxi where it is.
+
+I'm settling on the wall as a parent after all, since a blocked north move would keep the taxi in place and change at(taxi) in the next state. The action node also looks like a parent of at(P) and in(P,taxi), because a pickup clears the passenger's cell and puts them in the taxi.
+
+Action also feeds the reward, since a pickup or dropoff changes whether the passenger gets in or is delivered. It may affect terminated too, because delivering the last passenger ends the episode. I'm not sure terminated belongs in the edge list, so I'll come back to that.
+
+I'm treating delivered(P) as a parent of terminated, since if P is the last undelivered passenger, its delivery would end the episode. Reward seems to depend on whether P gets in the taxi, so in(P,taxi) looks like a likely parent there too.
+
+I'm checking whether changing at(taxi) alone could alter the reward, since moving onto another passenger's cell would count as a failure.
+
+I'm going through the edges into the next taxi position: the taxi's own current position can carry over when a wall blocks the move, the action decides whether it moves at all, and the wall layout itself feeds into that.
+
+I'm checking which Now variables can directly change the next value of the passenger's position. The passenger's own current position stays the same unless a pickup happens, and the action decides whether a pickup happens. The taxi's position matters too, since a pickup needs the taxi on the passenger's cell, and whether the passenger is already in the taxi changes what the next position can be.
+
+I'm checking which variables can directly change the taxi's next position, and the taxi's current position and the action both qualify. Whether the passenger is in the taxi also determines whether the passenger's own location matters for the next step. For the next in(P,taxi), I'm looking at whether the passenger is already in the taxi, the action, and whether the taxi is on the passenger's cell.
+
+I'm checking whether dest(P,L) belongs in the edge list. It never changes, so its Next value just copies its Now value, and I'm weighing whether that copy counts as a real edge or should be left out.
+
+I'm deciding that dest(P,L) stays out of the edge list, since it never changes and I'd be counting a fixed value as a dependency. I'm also checking whether delivered(P) carries over to its next value, and whether the action could flip it.
+
+I'm checking whether dest(P) can feed into delivered(P), since a dropoff only counts if the taxi is at the destination, so changing dest alone could change the delivery outcome. I'm also considering at(taxi) as a parent of reward, because moving onto another passenger's cell would cause a failure.
+
+I'm checking whether action can make terminated true on its own, since a dropoff of the last undelivered passenger would end the episode, and that depends on the delivered flags the action sets.
+
+I'm going through the edges for the next taxi position, and I'm starting a list of parent-to-child links. The first ones are the taxi's current position feeding its own next position, the action feeding it, and the wall layout feeding it too.
+
+I'm checking the remaining edges into the passenger's position, in-taxi flag, delivered flag, and reward, and I'm listing each parent link as I go.
+
+I'm checking the remaining edges: the passenger's position feeds into the reward when they're on the taxi's cell, and the in-taxi flag feeds into the passenger's position too. Delivered(P) can feed terminated, since delivering the last passenger ends the episode, and the action can feed terminated as well.
+
+I'm writing out the final list of edge rationales now, keeping the required output format.
+

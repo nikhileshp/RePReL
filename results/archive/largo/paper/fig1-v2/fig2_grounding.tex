@@ -1,0 +1,77 @@
+\documentclass[border=2pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,backgrounds}
+\usepackage{mathptmx}
+\usepackage{amssymb}
+\definecolor{dkink}{HTML}{1F2A44}\definecolor{dkblue}{HTML}{2F5DA9}
+\definecolor{dkmuted}{HTML}{5D6B82}\definecolor{dkamber}{HTML}{F6C177}
+\definecolor{dkred}{HTML}{B0302A}\definecolor{dkgreen}{HTML}{2E7D4F}
+\definecolor{dkorange}{HTML}{C0622B}
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize, >={Stealth[length=4pt]},
+  nd/.style={draw=dkink, rounded corners=1.5pt, inner sep=1.6pt, font=\scriptsize\ttfamily, fill=white, minimum width=17mm},
+  gnd/.style={nd, fill=gray!8},
+  der/.style={draw=dkorange, dashed, thick, rounded corners=1.5pt, inner sep=1.6pt, font=\scriptsize, fill=dkamber!25},
+  tn/.style={draw, circle, inner sep=0.5pt, minimum size=5mm, font=\scriptsize},
+  tag/.style={font=\tiny, anchor=west, align=left},
+  lab/.style={font=\small\bfseries, anchor=west},
+  ttl/.style={font=\scriptsize, anchor=west, text=dkink},
+  defn/.style={->, densely dashed, dkorange},
+  lrn/.style={->, dkink},
+]
+% ======================= (a) lifted ===========================
+\node[lab] at (0,0) {(a)};
+\node[ttl] at (4.5mm,0) {Lifted DBN of \texttt{pickup(P)}};
+\node[nd] (tx) at (32mm,-7mm)  {at(taxi,L1)};
+\node[nd] (wl) at (32mm,-12mm) {wall(L1,Dir)};
+\node[nd] (p)  at (32mm,-18mm) {at(P,L2)};
+\node[nd] (ip) at (32mm,-23mm) {in(P,taxi)};
+\node[nd] (q)  at (32mm,-30mm) {at(Q,L3)};
+\node[nd] (dq) at (32mm,-35mm) {delivered(Q)};
+\node[draw=dkmuted, densely dashed, rounded corners, fit=(q)(dq), inner sep=1.6mm] (plate) {};
+\node[tag, text=dkred, anchor=east, align=right] at ([xshift=-1mm]plate.west) {\textbf{multiple}\\ \textbf{instantiations}};
+\node[nd, minimum width=14mm] (tx2) at (70mm,-7mm) {at(taxi,L1)$'$};
+\node[nd, minimum width=14mm] (ip2) at (70mm,-14mm) {in(P,taxi)$'$};
+\node[tn] (r) at (66mm,-22mm) {$R_o$};
+\node[tn] (b) at (76mm,-24mm) {$\beta_o$};
+\begin{scope}[lrn]
+\foreach \x in {tx,wl}{\draw (\x.east) -- (tx2.west);}
+\draw (tx.east) -- (r.west);
+\foreach \x in {tx,p,ip}{\draw (\x.east) -- (ip2.west);}
+\draw (ip2) -- (b);
+\end{scope}
+\draw[lrn, dkred, thick] (plate.east) -- (r.south west); \draw[lrn, dkred, thick] (plate.east) -- (b.south west);
+
+
+
+% ======================= middle: grounding steps ===========================
+\begin{scope}[xshift=82mm]
+\draw[->, very thick, dkmuted] (0,-20mm) -- (26mm,-20mm);
+\node[font=\scriptsize, text=dkink, anchor=south] at (13mm,-19mm) {\texttt{pickup(p1)}, 3 passengers};
+\node[font=\scriptsize, text=dkink, anchor=north] at (13mm,-21mm) {$P\mapsto\texttt{p1}$;\ $Q\in\{\texttt{p2},\texttt{p3}\}$};
+\end{scope}
+
+% ======================= (b) ground ===========================
+\begin{scope}[xshift=113mm]
+\node[lab] at (0,0) {(b)};
+\node[ttl] at (4.5mm,0) {\texttt{pickup(p1)} in $s_2$};
+\newcommand{\gv}[4]{\node[#1] (#2) at (11mm,#3) {#4};}
+\node[nd, minimum width=14mm] (gip) at (40mm,-8mm) {in(p1,taxi)$'$};
+\node[nd] (gtx) at (11mm,-8mm) {$\mathit{loc}(\texttt{taxi})$};
+\node[nd] (gp)  at (11mm,-14mm) {$\mathit{loc}(\texttt{p1})$};
+\node[gnd] (g2) at (11mm,-20mm) {$\mathit{loc}(\texttt{p2})$};
+\node[gnd] (gd2) at (11mm,-25mm) {delivered(p2)};
+\node[gnd] (g3) at (11mm,-30.5mm) {$\mathit{loc}(\texttt{p3})$};
+\node[gnd] (gd3) at (11mm,-35.5mm) {delivered(p3)};
+\foreach \n/\v in {gtx/{(2,3)},gp/{(0,0)},g2/{(2,3)},gd2/false,g3/{(4,1)},gd3/false}{\node[font=\tiny, text=dkmuted, anchor=east] at ([xshift=-0.8mm]\n.west) {\v};}
+\node[draw=dkmuted, densely dashed, rounded corners, fit=(g2)(gd3), inner sep=1.2mm] (gplate) {};
+\node[font=\tiny, text=dkred, anchor=west, align=left] at ([xshift=1mm]gplate.east) {one instantiation\\per other passenger};
+\draw[lrn] (gtx.east) -- (gip.west); \draw[lrn] (gp.east) -- (gip.west); \draw[lrn, dkred, thick] (gplate.north east) -- (gip.south west);
+
+
+% state key
+\node[font=\scriptsize, text=dkink, anchor=north west, draw=dkgreen, rounded corners, fill=dkgreen!5] at (4mm,-41mm) {$\phi_o(s_2) = \langle(2,3),\,(0,0),\,\{(2,3),(4,1)\}\rangle$};
+\end{scope}
+\end{tikzpicture}
+\end{document}

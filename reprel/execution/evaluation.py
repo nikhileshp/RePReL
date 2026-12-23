@@ -8,6 +8,7 @@ from typing import Protocol
 import numpy as np
 
 from reprel.agents.schedules import EpsilonSchedule
+from reprel.logging.runlog import traced
 from reprel.logging.transitions import TransitionLogger
 
 from .results import EpisodeResult, EvalResult, TrainingPoint
@@ -23,6 +24,7 @@ class EpisodeRunner(Protocol):
     ) -> EpisodeResult: ...
 
 
+@traced
 def evaluate(
     runner: EpisodeRunner, rng: np.random.Generator, episodes: int, epsilon: float
 ) -> EvalResult:
@@ -41,6 +43,7 @@ def evaluate(
     )
 
 
+@traced
 def train(
     runner: EpisodeRunner,
     rng: np.random.Generator,

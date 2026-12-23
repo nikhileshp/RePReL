@@ -1,0 +1,148 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if s['object'][h]['kind'] == 'laser' else 2"
+    },
+    {
+     "name": "on_target",
+     "code": "def f(s, P):\n    return 1 if s['holding'] == P['X'] else 0"
+    },
+    {
+     "name": "bomb_sign",
+     "code": "def f(s, P):\n    ag = tuple(s['agent'])\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return (0, 0)\n    at = tuple(at)\n    return ((at[0] > ag[0]) - (at[0] < ag[0]), (at[1] > ag[1]) - (at[1] < ag[1]))"
+    },
+    {
+     "name": "row_rock",
+     "code": "def f(s, P):\n    ag = tuple(s['agent'])\n    at = s['object'][P['X']]['at']\n    if at is None or at[0] == ag[0]:\n        return 'na'\n    return s['rock'][(1 if at[0] > ag[0] else -1, 0)]"
+    },
+    {
+     "name": "col_rock",
+     "code": "def f(s, P):\n    ag = tuple(s['agent'])\n    at = s['object'][P['X']]['at']\n    if at is None or at[1] == ag[1]:\n        return 'na'\n    return s['rock'][(0, 1 if at[1] > ag[1] else -1)]"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ag = tuple(s['agent'])\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    at = tuple(at)\n    to = tuple(a['to'])\n    d_now = abs(at[0] - ag[0]) + abs(at[1] - ag[1])\n    d_new = abs(at[0] - to[0]) + abs(at[1] - to[1])\n    return 2 if d_new < d_now else 1"
+    },
+    {
+     "name": "rock_to",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'none'\n    ag = tuple(s['agent'])\n    to = tuple(a['to'])\n    return s['rock'].get((to[0] - ag[0], to[1] - ag[1]), 'outside')"
+    },
+    {
+     "name": "pick",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'putdown'):\n        return 'none'\n    o = a['object']\n    if o == P['X']:\n        return 'target'\n    return s['object'][o]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if s['object'][h]['kind'] == 'laser' else 2"
+    },
+    {
+     "name": "on_target",
+     "code": "def f(s, P):\n    return 1 if s['holding'] == P['X'] else 0"
+    },
+    {
+     "name": "bomb_sign",
+     "code": "def f(s, P):\n    ag = tuple(s['agent'])\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return (0, 0)\n    at = tuple(at)\n    return ((at[0] > ag[0]) - (at[0] < ag[0]), (at[1] > ag[1]) - (at[1] < ag[1]))"
+    },
+    {
+     "name": "blocked",
+     "code": "def f(s, P):\n    ag = tuple(s['agent'])\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    at = tuple(at)\n    opts = []\n    if at[0] != ag[0]:\n        opts.append(s['rock'][(1 if at[0] > ag[0] else -1, 0)])\n    if at[1] != ag[1]:\n        opts.append(s['rock'][(0, 1 if at[1] > ag[1] else -1)])\n    return 1 if opts and all(v in ('soft', 'hard') for v in opts) else 0"
+    },
+    {
+     "name": "dist",
+     "code": "def f(s, P):\n    ag = tuple(s['agent'])\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    at = tuple(at)\n    return min(abs(at[0] - ag[0]) + abs(at[1] - ag[1]), 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ag = tuple(s['agent'])\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    at = tuple(at)\n    to = tuple(a['to'])\n    d_now = abs(at[0] - ag[0]) + abs(at[1] - ag[1])\n    d_new = abs(at[0] - to[0]) + abs(at[1] - to[1])\n    return 2 if d_new < d_now else 1"
+    },
+    {
+     "name": "rock_to",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'none'\n    ag = tuple(s['agent'])\n    to = tuple(a['to'])\n    return s['rock'].get((to[0] - ag[0], to[1] - ag[1]), 'outside')"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if s['object'][h]['kind'] == 'laser' else 2"
+    },
+    {
+     "name": "on_target",
+     "code": "def f(s, P):\n    return 1 if s['holding'] == P['X'] else 0"
+    },
+    {
+     "name": "dist",
+     "code": "def f(s, P):\n    ag = tuple(s['agent'])\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    at = tuple(at)\n    return min(abs(at[0] - ag[0]) + abs(at[1] - ag[1]), 3)"
+    },
+    {
+     "name": "laser_here",
+     "code": "def f(s, P):\n    ag = tuple(s['agent'])\n    for o in s['object']:\n        ob = s['object'][o]\n        if ob['kind'] == 'laser' and ob['at'] is not None and tuple(ob['at']) == ag:\n            return 1\n    return 0"
+    },
+    {
+     "name": "blocked",
+     "code": "def f(s, P):\n    ag = tuple(s['agent'])\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    at = tuple(at)\n    opts = []\n    if at[0] != ag[0]:\n        opts.append(s['rock'][(1 if at[0] > ag[0] else -1, 0)])\n    if at[1] != ag[1]:\n        opts.append(s['rock'][(0, 1 if at[1] > ag[1] else -1)])\n    return 1 if opts and all(v in ('soft', 'hard') for v in opts) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ag = tuple(s['agent'])\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    at = tuple(at)\n    to = tuple(a['to'])\n    d_now = abs(at[0] - ag[0]) + abs(at[1] - ag[1])\n    d_new = abs(at[0] - to[0]) + abs(at[1] - to[1])\n    return 2 if d_new < d_now else 1"
+    },
+    {
+     "name": "rock_to",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'none'\n    ag = tuple(s['agent'])\n    to = tuple(a['to'])\n    return s['rock'].get((to[0] - ag[0], to[1] - ag[1]), 'outside')"
+    },
+    {
+     "name": "pick",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'putdown'):\n        return 'none'\n    o = a['object']\n    if o == P['X']:\n        return 'target'\n    return s['object'][o]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if s['object'][h]['kind'] == 'laser' else 2"
+    },
+    {
+     "name": "on_target",
+     "code": "def f(s, P):\n    return 1 if s['holding'] == P['X'] else 0"
+    },
+    {
+     "name": "bomb_sign",
+     "code": "def f(s, P):\n    ag = tuple(s['agent'])\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return (0, 0)\n    at = tuple(at)\n    return ((at[0] > ag[0]) - (at[0] < ag[0]), (at[1] > ag[1]) - (at[1] < ag[1]))"
+    },
+    {
+     "name": "nb_rock",
+     "code": "def f(s, P):\n    return sum(1 for k in ((-1, 0), (1, 0), (0, -1), (0, 1)) if s['rock'][k] in ('soft', 'hard'))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ag = tuple(s['agent'])\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    at = tuple(at)\n    to = tuple(a['to'])\n    d_now = abs(at[0] - ag[0]) + abs(at[1] - ag[1])\n    d_new = abs(at[0] - to[0]) + abs(at[1] - to[1])\n    return 2 if d_new < d_now else 1"
+    },
+    {
+     "name": "rock_to",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'none'\n    ag = tuple(s['agent'])\n    to = tuple(a['to'])\n    return s['rock'].get((to[0] - ag[0], to[1] - ag[1]), 'outside')"
+    },
+    {
+     "name": "pick",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'putdown'):\n        return 'none'\n    o = a['object']\n    if o == P['X']:\n        return 'target'\n    return s['object'][o]['kind']"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+{
+ "pick_key": {
+  "keep": [
+   "neighbor(Dir,K)",
+   "neighbor(Dir,Sensed)"
+  ],
+  "new": [
+   {
+    "name": "key_dir",
+    "code": "def key_dir(v):\n    '''Offset from agent to key per axis, each clipped to -2..2.'''\n    k = v['at(K,Location)']\n    a = v['at(agent,Location)']\n    if not k or not a:\n        return None\n    _, kr, kc = k[0][0].split('_')\n    _, ar, ac = a[0][0].split('_')\n    cl = lambda x: max(-2, min(2, x))\n    return (cl(int(kr) - int(ar)), cl(int(kc) - int(ac)))"
+   },
+   {
+    "name": "key_blocked",
+    "code": "def key_blocked(v):\n    '''Cardinal directions toward the key that are blocked by a wall or object.'''\n    k = v['at(K,Location)']\n    a = v['at(agent,Location)']\n    if not k or not a:\n        return None\n    _, kr, kc = k[0][0].split('_')\n    _, ar, ac = a[0][0].split('_')\n    dr = int(kr) - int(ar)\n    dc = int(kc) - int(ac)\n    open_dirs = set(d for d, s in v['neighbor(Dir,Sensed)'] if s == 'cell')\n    wanted = []\n    if dr < 0:\n        wanted.append('n')\n    if dr > 0:\n        wanted.append('s')\n    if dc < 0:\n        wanted.append('w')\n    if dc > 0:\n        wanted.append('e')\n    return tuple(d for d in wanted if d not in open_dirs)"
+   }
+  ],
+  "inputs": [
+   "at(K,Location)",
+   "at(agent,Location)",
+   "neighbor(Dir,K)",
+   "neighbor(Dir,Sensed)"
+  ]
+ },
+ "unlock": {
+  "keep": [
+   "neighbor(Dir,Sensed)",
+   "neighbor(Dir,L)"
+  ],
+  "new": [
+   {
+    "name": "lock_offset",
+    "code": "def lock_offset(v: dict) -> Hashable:\n    \"\"\"Exact row and column offset from the agent to the lock, as (dr, dc); None if either is missing.\"\"\"\n    lk = v[\"at(L,Location)\"]\n    ag = v[\"at(agent,Location)\"]\n    if not lk or not ag:\n        return None\n    lr, lc = (int(x) for x in lk[0][0].split(\"_\")[1:])\n    ar, ac = (int(x) for x in ag[0][0].split(\"_\")[1:])\n    return (lr - ar, lc - ac)"
+   }
+  ],
+  "inputs": [
+   "at(L,Location)",
+   "at(agent,Location)",
+   "neighbor(Dir,L)",
+   "neighbor(Dir,Sensed)"
+  ]
+ }
+}

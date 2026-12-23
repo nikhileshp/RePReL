@@ -1,0 +1,39 @@
+EDGES
+Now at(hand,Pos) -> Next at(hand,Pos)
+Now action -> Next at(hand,Pos)
+Now at(m1,Pos) -> Next at(m1,Pos)
+Now at(hand,Pos) -> Next held(X)
+Now action -> Next held(X)
+Now held(X) -> Next held(X)
+Now at(hand,Pos) -> Next stored(X)
+Now action -> Next stored(X)
+Now held(X) -> Next stored(X)
+Now stored(X) -> Next stored(X)
+Now at(hand,Pos) -> Next terminated
+Now action -> Next terminated
+Now held(X) -> Next terminated
+Now stored(X) -> Next terminated
+Now action -> Next reward
+Now held(X) -> Next reward
+Now at(hand,Pos) -> Next reward
+Now stored(X) -> Next reward
+
+RATIONALES
+Now at(hand,Pos) -> Next at(hand,Pos): the hand’s next position depends on its current position (it moves left/right or stays).
+Now action -> Next at(hand,Pos): the chosen action (left/right) determines how the hand’s position changes.
+Now at(m1,Pos) -> Next at(m1,Pos): the marker never moves, so its next position equals its current one.
+Now at(hand,Pos) -> Next held(X): a release action can only drop the held item when the hand is at the bin position.
+Now action -> Next held(X): the release action clears the held flag, while grab could set it (though grab never occurs while X is already held).
+Now held(X) -> Next held(X): if the hand already holds X, the held flag stays true unless a release occurs.
+Now at(hand,Pos) -> Next stored(X): storing X requires the hand to be at the bin position, so the current hand position influences whether storage can happen.
+Now action -> Next stored(X): only the release action can change an item from held to stored.
+Now held(X) -> Next stored(X): X must be held for the release action to store it.
+Now stored(X) -> Next stored(X): once stored, the item remains stored in the next step.
+Now at(hand,Pos) -> Next terminated: the operator finishes when X is stored, which can only happen at the bin position.
+Now action -> Next terminated: termination occurs on the step where the release action successfully stores X.
+Now held(X) -> Next terminated: X must be held for the release action to complete the operator.
+Now stored(X) -> Next terminated: if X is already stored, the operator is terminated in the next state.
+Now action -> Next reward: each step costs 1 and the bonus is given on the step that completes the operator, both determined by the action taken.
+Now held(X) -> Next reward: the bonus is awarded only when X is held and then released, so the held flag influences the reward.
+Now at(hand,Pos) -> Next reward: the bonus is granted only when the hand is at the bin position at the moment of release, linking position to reward.
+Now stored(X) -> Next reward: the completion bonus is given exactly when X becomes stored, so the stored flag affects the reward.

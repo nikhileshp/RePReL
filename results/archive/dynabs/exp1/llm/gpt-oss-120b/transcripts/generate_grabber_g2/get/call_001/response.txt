@@ -1,0 +1,39 @@
+EDGES
+Now at(hand,Pos) -> Next at(hand,Pos)
+Now action -> Next at(hand,Pos)
+Now at(X,Pos) -> Next at(X,Pos)
+Now at(hand,Pos) -> Next at(X,Pos)
+Now action -> Next at(X,Pos)
+Now held(X) -> Next at(X,Pos)
+Now held(X) -> Next held(X)
+Now at(hand,Pos) -> Next held(X)
+Now at(X,Pos) -> Next held(X)
+Now action -> Next held(X)
+Now action -> Next reward
+Now at(hand,Pos) -> Next reward
+Now at(X,Pos) -> Next reward
+Now held(X) -> Next reward
+Now held(X) -> Next terminated
+Now at(hand,Pos) -> Next terminated
+Now at(X,Pos) -> Next terminated
+Now action -> Next terminated
+
+RATIONALES
+Now at(hand,Pos) -> Next at(hand,Pos): changing the hand’s current position can change whether a left/right action moves it, thus altering the next hand position.  
+Now action -> Next at(hand,Pos): the selected action (left/right) directly determines the hand’s next position.  
+Now at(X,Pos) -> Next at(X,Pos): if X is held after a grab, it no longer lies on a position; otherwise it stays where it was.  
+Now at(hand,Pos) -> Next at(X,Pos): a grab at the hand’s position removes X from the line, so the hand’s location can cause X’s position to disappear.  
+Now action -> Next at(X,Pos): the grab action can delete X’s position entry, while other actions leave it unchanged.  
+Now held(X) -> Next at(X,Pos): when X is already held, it cannot lie on any position, so the held flag determines X’s next positional value.  
+Now held(X) -> Next held(X): the current held status persists unless changed by a grab or release, so flipping it directly changes the next held flag.  
+Now at(hand,Pos) -> Next held(X): a grab at the hand’s position can set held(X) to true, making hand location a direct cause of the next held value.  
+Now at(X,Pos) -> Next held(X): if X lies at the hand’s position, a grab will make held(X) true; otherwise it stays false.  
+Now action -> Next held(X): the grab action can set held(X) true and the release action can set it false, directly affecting the next held flag.  
+Now action -> Next reward: each step incurs a cost and the bonus/penalty on completion or failure depends on which action is taken.  
+Now at(hand,Pos) -> Next reward: whether the hand is at the bin or at X’s location influences if the step finishes the operator, changing the reward bonus/penalty.  
+Now at(X,Pos) -> Next reward: the location of X determines if a grab can succeed on this step, affecting the reward outcome.  
+Now held(X) -> Next reward: moving from not‑held to held (or vice‑versa) triggers the operator’s completion/failure reward.  
+Now held(X) -> Next terminated: the operator ends successfully as soon as X becomes held, so the held flag directly decides termination.  
+Now at(hand,Pos) -> Next terminated: being at X’s position allows a grab that can terminate the operator; elsewhere it cannot.  
+Now at(X,Pos) -> Next terminated: the position of X relative to the hand determines whether a grab can succeed and thus whether the operator terminates.  
+Now action -> Next terminated: a grab can finish the operator, while other actions cannot, making the chosen action a direct cause of termination.

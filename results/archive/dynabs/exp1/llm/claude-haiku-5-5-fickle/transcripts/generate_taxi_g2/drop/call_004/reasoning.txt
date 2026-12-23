@@ -1,0 +1,44 @@
+I'm listing which Now nodes feed into the drop(P) transitions, and weighing whether the wall counts as a parent given it never changes and has no Next node.
+
+I'm weighing whether the wall should count as a parent for the taxi's position, since it does affect movement, but I'm leaning toward leaving it out because the constraint says edges must start from a Now node.
+
+Next I'm checking whether passenger location can change while the passenger is already in the taxi: a pickup does nothing to a passenger who is already aboard, so at(P) stays the same until the dropoff happens.
+
+I'm checking whether the passenger's location Next can be changed by anything else. Once the passenger is in the taxi, their location has no value, so changing it now wouldn't affect it. The only thing that changes it is the dropoff itself.
+
+I'm checking whether the passenger's in-taxi flag can change the passenger's location next step. Since the operator only runs while the passenger is in the taxi, the location stays without a value until the dropoff, so the in-taxi flag still feeds into that location.
+
+I'm checking whether flipping the in-taxi flag changes the passenger's next location: while the passenger is in the taxi, that location has no value, so a dropoff is the only thing that sets it.
+
+I'm checking whether dest(P) matters for at(P) Next: a dropoff only delivers the passenger if the taxi is at their destination, so flipping dest(P) changes whether at(P) becomes the taxi's location.
+
+I'm checking whether the passenger's in-taxi flag changes their next location, since a dropoff delivers them only while they're aboard. Flipping that flag would switch the result between the taxi's cell and no value, so it counts as a parent too, along with the taxi's position and the destination.
+
+I'm working out which parents the in(P,taxi) Next node has: the pickup can't flip it while the passenger is already aboard, so the dropoff is what matters, and that depends on the taxi's position, the destination, and whether the passenger is still in the taxi.
+
+I'm working out what can change the destination next: the destination only shifts when the taxi leaves the pickup cell while the passenger is still aboard. The pickup location isn't one of the current variables, though, so I'm checking whether the fixed-destination flag alone decides whether that change can happen.
+
+I'm asking whether the taxi's current cell could decide when the destination changes, since the pickup cell isn't one of the Now variables. The destination Next seems to depend on its own current value and on whether it is fixed, and maybe on the taxi's position and the action too.
+
+The taxi's position only fixes where the destination can move once the passenger is aboard and the destination isn't yet fixed. Before the taxi first leaves the pickup cell, it hasn't moved, so the change to the destination happens exactly when it steps off.
+
+I'm settling on which parents the dest(P) Next node really needs: its own current value and whether the destination is already fixed. The taxi's position matters too, since a departure from the pickup cell is what triggers the change, but the pickup cell itself isn't one of the current variables.
+
+I'm now settling the parents of the dest(P) Next node: its own current value, whether the destination is already fixed, and whether the passenger is still aboard. The taxi's cell and the action matter too, because leaving the pickup cell is what triggers the change, even though that cell isn't one of the current variables.
+
+I'm settling the parents of the dest-fixed(P) Next node: it stays true once set, and it flips only on the step where the taxi leaves the pickup cell while the passenger is still aboard, so its own current value and the taxi's move are what matter.
+
+I'm working out the parents of the delivered(P) Next node: it stays true once set, and it flips only on a dropoff at the destination, so its own current value, whether the passenger is still aboard, the taxi's position and destination, and the action all matter. Next I'm turning to the reward node, checking which current variables decide whether completion or failure happens on the step.
+
+I'm checking whether the reward and terminated nodes need anything beyond action, in(P), at(taxi), and dest(P). Delivered looks irrelevant there, since a completed dropoff requires the passenger to still be in the taxi, where delivered is false.
+
+I'm deciding that the reward and terminated nodes only need action, the passenger's in-taxi flag, the taxi's position, and the destination, since a completed dropoff depends on those alone. Next I'm turning to the taxi's own position, which only depends on its current cell and the action, and then to the passenger's location, which depends on the taxi's cell, the destination, the action, and the in-taxi flag.
+
+Next I'm checking the remaining parents: the action alone can change at(P) Next through a dropoff, and dest(P) feeds at(P) Next through the delivery condition, while at(P) Now stays out since it has no effect once the passenger is aboard. The action also decides whether the taxi leaves the pickup cell, so it feeds dest Next as well.
+
+I'm checking the in(P) parent for the dest-fixed and dest Next nodes: passenger aboard enables the move-off change, and dest-fixed Now can flip the result if I alter it alone, so both count as direct parents along with the persistent current values.
+
+I'm laying out the full set of direct parents for each Next node in the network, and tallying 32 edges across the eight variables.
+
+I'm about to write the 32 rationales in order, one line each, and keep the output to the two sections.
+
