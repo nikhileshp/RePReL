@@ -1,9 +1,9 @@
 """MiniGrid DoorKey, Dungeon World, Office World and CraftWorld for the abstraction comparison.
 
-The planning domains (``planning_domains``) are RDDL; these four use the repository's own
-simulators (``reprel/domains``): same predicates, same actions, same step rules, nothing
-re-encoded. An instance is (operator, its objects, a layout, the start states). Its state space is
-what the operator can reach from the starts while its precondition holds and it is not finished:
+The RDDL versions (``grid_sim``), stepped with their Python successor functions; the layouts are
+drawn with the original environments. An instance is (operator, its objects, a layout, the start
+states). Its state space is what the operator can reach from the starts while its precondition
+holds and it is not finished:
 
   minigrid    pickup(X), unlock(D), reach(G)       train 6x6 to 8x8     test 16x16, 3 extra keys
   dungeon     attack_enemy(E), get_key_in_door(K)  train small room     test large room, 3 enemies
@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import heapq
 import itertools
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from functools import cache
 
@@ -39,6 +39,7 @@ from reprel.domains.dungeon_planning import DUNGEON_OPERATORS
 from reprel.domains.office_planning import OFFICE_OPERATORS
 from reprel.planning.operators import OperatorInstance, OperatorSpec
 
+from .grid_sim import SENSORS, SIMS, Act, Sim, convert
 from .taxi_exact import GAMMA, TERMINAL_REWARD
 
 STEP_REWARD = -0.1
@@ -51,7 +52,7 @@ class Instance:
     """One operator grounding on one layout."""
 
     key: str
-    domain: object  # the simulator; its ``step`` holds for every state of the layout
+    sim: Sim  # the layout's successor function
     op: OperatorInstance
     starts: tuple[State, ...]
 
@@ -68,6 +69,17 @@ class Grid:
     tests: tuple[str, ...]
     bound: Callable[[str, State, dict], int]  # lower bound on the steps to finish
     max_steps: int
+
+
+def instance(name: str, key: str, op: OperatorInstance, starts: Iterable[State]) -> Instance:
+    """The starts of one layout, given as states of the original environment."""
+    states = tuple(convert(name, s) for s in starts)
+    return Instance(key, SIMS[name](states[0]), op, states)
+
+
+def _facts(predicates: dict[str, tuple[str, ...]]) -> dict[str, tuple[str, ...]]:
+    """The predicates that RDDL keeps: no sensors."""
+    return {p: k for p, k in predicates.items() if p not in SENSORS}
 
 
 def cell(name: str) -> tuple[int, int]:
@@ -95,7 +107,6 @@ def _mg_starts(op: str, s: State) -> tuple[tuple[str, ...], list[State]]:
     """Agent on every free cell left of the door, facing every way, with the key where the plan
     has it (pickup: on the floor; unlock and reach: in hand) and, for reach, the door open."""
     md, _ = _mg()
-    dom = md.MiniGridDomain
     color = {a.args[0]: a.args[1] for a in s.atoms_with("color")}
     key = next(o for o in s.objects_of_type("item") if color[o] == color["door"])
     at = where(s)
@@ -113,8 +124,7 @@ def _mg_starts(op: str, s: State) -> tuple[tuple[str, ...], list[State]]:
         if c in taken or c[0] >= at["door"][0]:
             continue
         for d in md.DIRS:
-            t = base.with_atoms(add=[Atom("at", (AGENT, loc)), Atom("facing", (d,))])
-            out.append(t.with_atoms(add=[dom._front(t)]))
+            out.append(base.with_atoms(add=[Atom("at", (AGENT, loc)), Atom("facing", (d,))]))
     return {"pickup": (key,), "unlock": ("door",), "reach": (md.GOAL,)}[op], out
 
 
@@ -136,8 +146,8 @@ def mg_instances(op: str, set_name: str) -> list[Instance]:
         dom = md.MiniGridDomain(task="door_key", size=size, num_distractors=extra)
         for seed in range(first, first + n):
             args, starts = _mg_starts(op, dom.reset(np.random.default_rng(seed)))
-            out.append(Instance(f"{size}x{size}_k{extra}_s{seed}", dom, spec.instantiate(args),
-                                tuple(starts)))
+            out.append(instance("minigrid", f"{size}x{size}_k{extra}_s{seed}",
+                                spec.instantiate(args), starts))
     return out
 
 
@@ -149,8 +159,8 @@ def mg_bound(op: str, s: State, b: dict) -> int:
 def minigrid() -> Grid:
     md, mp = _mg()
     d = md.MiniGridDomain
-    return Grid("minigrid", d.predicates, d.static_predicates,
-                frozenset({"dir", "shape", "sensed"}), md.DIR_VEC,
+    return Grid("minigrid", _facts(d.predicates), d.static_predicates - {"target"},
+                frozenset({"dir", "shape"}), md.DIR_VEC,
                 {o.name: o for o in mp.DOOR_KEY_OPERATORS if o.name != "drop"},
                 mg_instances, ("3 extra keys", "16x16"), mg_bound, 200)
 
@@ -192,8 +202,8 @@ def du_instances(op: str, set_name: str) -> list[Instance]:
                               c, [x for o, x in at.items() if o in dom.enemies])
                           for f in du.MOVES]
                 arg = e if op == "attack_enemy" else du.key_name(e)
-                out.append(Instance(f"{layout}_{d}{k}{w}_s{seed}_{arg}", dom,
-                                    spec.instantiate((arg,)), tuple(starts)))
+                out.append(instance("dungeon", f"{layout}_{d}{k}{w}_s{seed}_{arg}",
+                                    spec.instantiate((arg,)), starts))
     return out
 
 
@@ -219,7 +229,7 @@ OF_ITEMS = {"train": ("a", "mail", "coffee"), "new places": ("a", "mail", "coffe
 OF_SEEDS = {"train": range(4), "new places": range(100, 104), "6 items": range(200, 204)}
 
 
-def of_layout(items: tuple[str, ...], seed: int) -> tuple[of.OfficeDomain, State]:
+def of_layout(items: tuple[str, ...], seed: int) -> State:
     """The Office map with ``items`` and the office on cells drawn with ``seed`` (coffee on two,
     as in the original; none on a plant), and the agent not placed."""
     dom = of.OfficeDomain(random_items=True, random_office=True)
@@ -229,7 +239,7 @@ def of_layout(items: tuple[str, ...], seed: int) -> tuple[of.OfficeDomain, State
     atoms = {Atom("at", (n, of.loc_name(cells[k]))) for n, k in zip(names, pick, strict=True)}
     atoms.add(Atom("office", (of.loc_name(cells[pick[-1]]),)))
     objects = frozenset(o for o in dom._objects if o.type != "item" or o.name in names)
-    return dom, State(dom._static | atoms, objects)
+    return State(dom._static | atoms, objects)
 
 
 def of_instances(op: str, set_name: str) -> list[Instance]:
@@ -237,22 +247,23 @@ def of_instances(op: str, set_name: str) -> list[Instance]:
     items = OF_ITEMS[set_name]
     out = []
     for seed in OF_SEEDS[set_name]:
-        dom, base = of_layout(items, seed)
+        base = of_layout(items, seed)
         for x in items if op == "pickup" else of.DELIVERABLE:
             mine = {a.args[1] for a in base.atoms_with("at")
                     if a.args[0] == (x if op == "pickup" else "office")}
             extra = [] if op == "pickup" else [Atom("with", (x,))]
             starts = [base.with_atoms(add=[Atom("at", (AGENT, loc)), *extra])
                       for loc in sorted(base.objects_of_type("location")) if loc not in mine]
-            out.append(Instance(f"{len(items)}i_s{seed}_{x}", dom, spec.instantiate((x,)),
-                                tuple(starts)))
+            out.append(instance("office", f"{len(items)}i_s{seed}_{x}", spec.instantiate((x,)),
+                                starts))
     return out
 
 
 def of_bound(op: str, s: State, b: dict) -> int:
-    x = next(iter(b.values())) if op == "pickup" else "office"
     here = where(s)[AGENT]
-    return min(_dist(here, cell(a.args[1])) for a in s.atoms_with("at") if a.args[0] == x)
+    goals = ([a.args[1] for a in s.atoms_with("at") if a.args[0] == b["X"]] if op == "pickup"
+             else [a.args[0] for a in s.atoms_with("office")])
+    return min(_dist(here, cell(c)) for c in goals)
 
 
 OFFICE = Grid(
@@ -287,8 +298,7 @@ def cw_layout(size: int, kinds: str, seed: int) -> tuple[cw.CraftWorldDomain, St
         count[k] = count.get(k, 0) + 1
         names.append(f"{k}_{count[k]}")
     cells = np.random.default_rng(seed).permutation(size * size)[: len(names)]
-    objects = {Obj(AGENT, "agent"), Obj("wall", "sensed"), Obj("cell", "sensed")}
-    objects |= {Obj(d, "dir") for d in cw.SENSOR_DIRS}
+    objects = {Obj(AGENT, "agent")}
     objects |= {Obj(cw.loc_name((r, c)), "location") for r in range(size) for c in range(size)}
     objects |= {Obj(n, cw.kind(n)) for n in names}
     atoms = {Atom("at", (n, cw.loc_name(divmod(int(k), size))))
@@ -328,9 +338,9 @@ def cw_instances(op: str, set_name: str) -> list[Instance]:
             loc = cw.loc_name(c)
             s = base.with_atoms(add=[Atom("at", (AGENT, loc))] + (
                 [Atom("at", (cw.HAMMER, loc))] if op == "go_to" else []))
-            starts.append(s.with_atoms(add=dom._sensors(s, loc, dom.size)))
+            starts.append(s)
         for t in targets if set_name == "train" else targets[:2]:
-            out.append(Instance(f"{key}_{t}", dom, spec.instantiate((t,)), tuple(starts)))
+            out.append(instance("craftworld", f"{key}_{t}", spec.instantiate((t,)), starts))
     return out
 
 
@@ -340,7 +350,7 @@ def cw_bound(op: str, s: State, b: dict) -> int:
 
 
 CRAFTWORLD = Grid(
-    "craftworld", cw.CraftWorldDomain.predicates, frozenset(), frozenset({"dir", "sensed"}),
+    "craftworld", _facts(cw.CraftWorldDomain.predicates), frozenset(), frozenset({"dir"}),
     cw.MOVES, {o.name: o for o in CW_OPS["build_house"]}, cw_instances, ("8x8", "10x10"), cw_bound,
     100)
 
@@ -360,13 +370,13 @@ OPS = [(n, op) for n, ops in (
 # ---------------------------------------------------------------------------- exploration
 class Env:
     """The members (instance, state with the operator unfinished) of some instances, numbered as
-    they are met; ``rows(m)`` steps every action once."""
+    they are met; ``rows(m)`` has the applicable actions of a member and what each leads to."""
 
     def __init__(self, dom: Grid, op: str, instances: list[Instance]) -> None:
         self.dom, self.op, self.instances = dom, op, instances
         self.members: list[tuple[int, State]] = []
         self._index: dict[tuple[int, State], int] = {}
-        self._rows: list[list[tuple[str, int, State]] | None] = []
+        self._rows: list[list[tuple[Act, int, State]] | None] = []
         self._ends: dict[State, State] = {}  # one copy of every state in which the operator ended
         self.starts = [self._add(i, s) for i, inst in enumerate(instances) for s in inst.starts]
 
@@ -381,29 +391,39 @@ class Env:
         op = self.instances[self.members[m][0]].op
         return dict(zip(op.spec.roles, op.args, strict=True))
 
-    def step(self, i: int, s: State, a: str) -> tuple[State, int | None]:
-        """Next state, and SUCCESS, FAILURE or None (the operator goes on)."""
-        inst = self.instances[i]
-        tr = inst.domain.step(s, a, None)
-        t = tr.next_state
-        if inst.op.is_terminated(t, signature=self.dom.predicates):
-            return t, SUCCESS
+    def end(self, i: int, t: State) -> int | None:
+        """SUCCESS or FAILURE if instance ``i``'s operator ends in ``t``."""
+        op = self.instances[i].op
+        if op.is_terminated(t, signature=self.dom.predicates):
+            return SUCCESS
         dead = self.dom.name == "dungeon" and t.holds(Atom("hp", (AGENT, "hp0")))
-        if dead or not inst.op.precondition_holds(t, signature=self.dom.predicates):
-            return t, FAILURE
-        return t, None
+        if dead or not op.precondition_holds(t, signature=self.dom.predicates):
+            return FAILURE
+        return None
 
-    def rows(self, m: int) -> list[tuple[str, int, State]]:
+    def rows(self, m: int) -> list[tuple[Act, int, State]]:
+        """(action, next member or SUCCESS or FAILURE, next state) of every applicable action."""
         r = self._rows[m]
         if r is None:
             i, s = self.members[m]
             r = []
-            for a in self.instances[i].domain.actions:
-                t, end = self.step(i, s, a)
+            for a, t in self.instances[i].sim.successors(s):
+                end = self.end(i, t)
                 j = self._add(i, t) if end is None else end
                 r.append((a, j, self.members[j][1] if j >= 0 else self._ends.setdefault(t, t)))
             self._rows[m] = r
         return r
+
+    def lifted(self, m: int, a: Act) -> tuple[str, str | None, str | None]:
+        """``a`` without names: the action's name, its object as the operator's role or "other",
+        and the direction or side of its cell or direction argument."""
+        if a.way is not None or not a.args:
+            return a.name, None, a.way
+        roles = {x: r for r, x in self.binding(m).items()}
+        return a.name, roles.get(a.args[0], "other"), None
+
+    def lifted_rows(self, m: int) -> list[tuple[str, str | None, str | None]]:
+        return [self.lifted(m, a) for a, _, _ in self.rows(m)]
 
     def explore(self) -> None:
         for m in itertools.count():
@@ -428,24 +448,31 @@ def solve(env: Env) -> np.ndarray:
 
 
 def fewest_steps(env: Env, m: int, cap: int = 60_000) -> int | None:
-    """Exact fewest steps from member ``m`` to the operator's end (A*); None if it cannot be
-    reached, or if ``cap`` states were not enough."""
+    """Exact fewest steps from member ``m`` to the operator's end; None as in ``shortest``."""
+    found = shortest(env, m, cap)
+    return None if found is None else found[0]
+
+
+def shortest(env: Env, m: int, cap: int = 60_000) -> tuple[int, State] | None:
+    """Exact fewest steps from member ``m`` to the operator's end (A*) and a state in which they
+    end it; None if it cannot be reached, or if ``cap`` states were not enough."""
     i, s0 = env.members[m]
-    inst = env.instances[i]
     b = env.binding(m)
     best = {s0: 0}
+    ends: set[State] = set()
     tick = itertools.count()
     queue = [(env.dom.bound(env.op, s0, b), next(tick), 0, s0)]
     while queue and len(best) < cap:
         f, _, g, s = heapq.heappop(queue)
-        if s is None:
-            return g
+        if f == g and s in ends:
+            return g, s
         if g > best[s]:
             continue
-        for a in inst.domain.actions:
-            t, end = env.step(i, s, a)
+        for _, t in env.instances[i].sim.successors(s):
+            end = env.end(i, t)
             if end == SUCCESS:
-                heapq.heappush(queue, (g + 1, -1, g + 1, None))
+                ends.add(t)
+                heapq.heappush(queue, (g + 1, -1 - next(tick), g + 1, t))
             elif end is None and g + 1 < best.get(t, 10**9):
                 best[t] = g + 1
                 heapq.heappush(queue, (g + 1 + env.dom.bound(env.op, t, b), next(tick), g + 1, t))

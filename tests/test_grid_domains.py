@@ -46,10 +46,12 @@ def test_test_instances_are_new_layouts() -> None:
 
 
 def test_candidate_score_matches_ground_abstraction() -> None:
-    """Features that identify the state are safe; a constant one merges everything."""
+    """Features that identify the state and the move are safe; constant ones merge all."""
     train = gm.Train(small_env("office", "deliver"))
     exact = {"phi": [{"name": "all", "code": "def f(s, P):\n    return (s['agent'], s['office'], "
-                                             "tuple(s['with']))"}], "psi": []}
+                                             "tuple(s['with']))"}],
+             "psi": [{"name": "way", "code": "def g(s, P, a):\n    return (a['to'][0] - "
+                                             "s['agent'][0], a['to'][1] - s['agent'][1])"}]}
     r = gp.score(train, exact)
     assert r["unsafe"] == 0
     r = gp.score(train, {"phi": [{"name": "one", "code": "def f(s, P):\n    return 1"}], "psi": []})

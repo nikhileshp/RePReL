@@ -25,6 +25,7 @@ from reprel.core.state import State
 from . import grid_domains as gd
 from . import grid_methods as gm
 from . import planning_features as pf
+from .grid_sim import python_step
 from .taxi_exact import TERMINAL_REWARD
 from .taxi_propose import compile_fn
 
@@ -38,18 +39,19 @@ TEXT = {
         "MiniGrid DoorKey: a wall splits a grid into a left and a right room; the wall has one "
         "locked door, and the goal cell is in the bottom-right corner. A cell is (x, y), x grows "
         "east and y grows SOUTH (east = (1, 0), south = (0, 1), west = (-1, 0), north = (0, -1)). "
-        "The agent faces one direction. Actions: left and right turn it by 90 degrees; forward "
-        "moves one cell ahead if that cell is free, the goal or an open door; pickup takes the "
-        "item on the cell ahead (only with an empty hand); drop puts the held item on the cell "
-        "ahead if it is empty; toggle opens or closes the door ahead, a locked door only while "
-        "holding the key of its color.",
+        "The agent faces one direction. Actions: turn(d) faces d, a quarter turn from the current "
+        "direction; move(c) enters the cell c ahead if it is free, the goal or an open door; "
+        "pickup(k) takes the key k on the cell ahead (only with an empty hand); drop(k) puts the "
+        "held key on the cell ahead if it is empty; toggle(door) opens or closes the door ahead, "
+        "a locked door only while holding the key of its color.",
         f'''s = {{"agent": (x, y), "facing": "east" | "south" | "west" | "north",
      "ahead": "wall" | "empty" | object,       # what is on the cell ahead
      "at": {{object: (x, y) or None}},           # keys, "door", "goal"; None while held
      "color": {{object: str}}, "holding": key or None,
      "open": bool, "locked": bool,             # the door
      {_WINDOW}}}
-a = {{"name": "left" | "right" | "forward" | "pickup" | "drop" | "toggle"}}''',
+a = {{"name": "turn", "to": direction}} | {{"name": "move", "to": (x, y)}}
+  | {{"name": "pickup" | "drop" | "toggle", "object": object}}''',
         "layouts from 6x6 to 8x8, with one or two keys",
         "new layouts: 8x8 with 4 keys, and 16x16",
         {"pickup": "hold key X", "unlock": "open the locked door D (its key is in hand)",
@@ -57,42 +59,45 @@ a = {{"name": "left" | "right" | "forward" | "pickup" | "drop" | "toggle"}}''',
     "dungeon": (
         "Dungeon World: an agent in a walled room with pillars, enemies and a locked door in the "
         "wall. A cell is (row, col); up = (-1, 0), down = (1, 0), left = (0, -1), right = (0, 1). "
-        "Moving turns the agent to that direction and moves it if the cell is free. attack, "
-        "pickup and unlock act on the cell the agent faces. An attack takes 1 hp off the faced "
-        "enemy and agitates it. An enemy that was already agitated at the start of a step strikes "
-        "at the end of that step if it is next to the agent (dragon 2 hp, skeleton 1, wraith 3), "
+        "move(c) turns the agent to the adjacent cell c and enters it if it is free. attack(e), "
+        "pickup(k) and unlock(door) act on the cell the agent faces. An attack takes 1 hp "
+        "off the enemy and agitates it. An enemy that was already agitated at the start of a step "
+        "strikes at the end of that step if it is next to the agent (dragon 2 hp, skeleton 1, wraith 3), "
         "then calms down; defend blocks every strike of that step. At 0 hp the agent dies and the "
         "subtask fails. A dead enemy leaves its key in its cell; the cell stays blocked until the "
-        "key is picked up. unlock, facing the door, puts every held key in it.",
+        "key is picked up. unlock puts every held key in the door.",
         f'''s = {{"agent": (r, c), "facing": "up" | "down" | "left" | "right", "hp": int,
      "enemy": {{e: {{"at": (r, c) or None, "kind": str, "hp": int, "agitated": bool,
                    "dead": bool}}}},
      "key": {{k: {{"at": (r, c) or None, "enemy": e, "held": bool, "in_door": bool}}}},
      "door": (r, c),
      {_WINDOW}}}
-a = {{"name": "up" | "down" | "left" | "right", "to": (r, c)}}   # the cell it moves toward
-  | {{"name": "attack" | "defend" | "pickup" | "unlock", "to": None}}''',
+a = {{"name": "move", "to": (r, c)}}   # an adjacent cell, free or not
+  | {{"name": "attack" | "pickup" | "unlock", "object": object}}
+  | {{"name": "defend", "object": None}}''',
         "a 4x4 room, one or two enemies", "a 9x6 room, two or three enemies",
         {"attack_enemy": "kill enemy E", "get_key_in_door": "put the key K of a dead enemy in the "
          "door"}),
     "office": (
         "Office World: a map of 12 x 9 cells in rooms separated by thin walls between cells. A "
         "cell is (x, y), y grows UP: up = (0, 1), down = (0, -1), left = (-1, 0), right = (1, 0). "
-        "The agent moves one cell; a wall blocks the move. Entering the cell of an item takes it; "
-        "entering the office delivers the held mail and coffee. Coffee can be on two cells.",
+        "move(c) enters the adjacent cell c; no move crosses a wall. Entering the cell "
+        "of an item takes it; entering the office delivers the held mail and coffee. Coffee can be "
+        "on two cells.",
         '''s = {"agent": (x, y), "item": {i: [(x, y), ...]},   # cells where item i is
      "with": [items], "delivered": [items], "office": (x, y),
      "blocked": {(d1, d2): [directions]}}   # 5x5 patch: the blocked directions of cell
                                             # agent + (d1, d2); (0, 0) is the agent's own cell
-a = {"name": "up" | "down" | "left" | "right", "to": (x, y)}''',
+a = {"name": "move", "to": (x, y)}   # an adjacent cell with no wall in between''',
         "4 placements of 3 items and the office on the same map",
         "new placements, with 3 and with 6 items",
         {"pickup": "take item X", "deliver": "bring the held item X to the office"}),
     "craftworld": (
         "CraftWorld: a square grid with rocks, trees, a hammer, an axe, sticks, wheat and bread. A "
         "cell is (row, col); north = (-1, 0), south = (1, 0), west = (0, -1), east = (0, 1). "
-        "pickup takes the hammer, the axe or the sticks on the agent's cell (empty hand); drop "
-        "puts the held object down on an otherwise empty cell. A tree blocks unless the agent "
+        "move(c) enters the adjacent cell c; pickup(o) takes the hammer, the axe or the sticks o "
+        "on the agent's cell (empty hand); drop(o) puts the held object down on an otherwise "
+        "empty cell. A tree blocks unless the agent "
         "holds the axe (then moving onto it chops it and it no longer blocks); a rock blocks "
         "unless it holds the hammer (then moving onto it removes it). Moving onto sticks with "
         "the hammer builds a house there.",
@@ -100,8 +105,7 @@ a = {"name": "up" | "down" | "left" | "right", "to": (x, y)}''',
      "object": {{o: {{"kind": "hammer" | "axe" | "rock" | "tree" | "sticks" | "wheat" | "bread",
                    "at": (r, c) or None, "used": bool}}}},   # used: chopped tree, built sticks
      {_WINDOW}}}
-a = {{"name": "north" | "south" | "west" | "east", "to": (r, c)}}
-  | {{"name": "pickup" | "drop", "to": None}}''',
+a = {{"name": "move", "to": (r, c)}} | {{"name": "pickup" | "drop", "object": object}}''',
         "boards from 4x4 to 6x6 with 6 to 12 objects", "boards of 8x8 (15 to 21 objects) and 10x10 "
         "(22 to 32 objects)",
         {"pick": "hold the hammer P", "go_to": "build a house on the sticks P (hammer in hand)"}),
@@ -123,7 +127,10 @@ def view(dom: gd.Grid, s: State) -> dict:
     if dom.name == "minigrid":
         full = {c for o, c in at.items() if o != "goal" and not (o == "door" and names("open"))}
         full |= {gd.cell(a.args[0]) for a in s.atoms_with("wall")}
-        return {"agent": me, "facing": one("facing"), "ahead": one("front"),
+        (u, v), wall = dom.moves[one("facing")], {gd.cell(a.args[0]) for a in s.atoms_with("wall")}
+        front = (me[0] + u, me[1] + v)
+        ahead = "wall" if front in wall else next((o for o, c in at.items() if c == front), "empty")
+        return {"agent": me, "facing": one("facing"), "ahead": ahead,
                 "at": {o: at.get(o) for o in sorted(
                     [*s.objects_of_type("item"), "door", "goal"])},
                 "color": {a.args[0]: a.args[1] for a in sorted(s.atoms_with("color"), key=str)},
@@ -143,22 +150,22 @@ def view(dom: gd.Grid, s: State) -> dict:
                             "in_door": k in done} for k in s.objects_of_type("key")},
                 "door": at["door"], "window": window(set(at.values()))}
     if dom.name == "office":
-        item: dict = {i: [] for i in s.objects_of_type("item") if i != "office"}
+        item: dict = {i: [] for i in s.objects_of_type("item")}
         for a in sorted(s.atoms_with("at"), key=str):
             if a.args[0] in item:
                 item[a.args[0]].append(gd.cell(a.args[1]))
         walls: dict = {}
         for a in sorted(s.atoms_with("wall"), key=str):
             walls.setdefault(gd.cell(a.args[0]), []).append(a.args[1])
-        return {"agent": me, "item": item, "with": [i for i in names("with") if i != "office"],
-                "delivered": names("delivered"), "office": at["office"],
+        return {"agent": me, "item": item, "with": names("with"),
+                "delivered": names("delivered"), "office": gd.cell(one("office")),
                 "blocked": {d: walls.get((me[0] + d[0], me[1] + d[1]), [])
                             if (me[0] + d[0], me[1] + d[1]) in cells
                             else list(dom.moves) for d in patch}}
     held = one("holding")
     used = {*names("chopped"), *names("built"), *names("baked")}
     kinds = {o.name: o.type for o in s.objects if o.type not in (
-        "agent", "location", "dir", "sensed")}
+        "agent", "location", "dir")}
     tool = kinds.get(held)
     full = {c for o, c in at.items() if (kinds[o] == "rock" and tool != "hammer")
             or (kinds[o] == "tree" and tool != "axe" and o not in used)}
@@ -167,24 +174,34 @@ def view(dom: gd.Grid, s: State) -> dict:
                        for o, k in sorted(kinds.items())}, "window": window(full)}
 
 
-def acts(dom: gd.Grid, s: State, actions: tuple[str, ...]) -> list[dict]:
-    if dom.name == "minigrid":
-        return [{"name": a} for a in actions]
-    r, c = gd.where(s)[gd.AGENT]
-    return [{"name": a, "to": (r + dom.moves[a][0], c + dom.moves[a][1]) if a in dom.moves
-             else None} for a in actions]
+def acts(env: gd.Env, m: int, python_names: bool = False) -> list[dict]:
+    """The applicable actions as dicts (``python_names``: as the original environment had them)."""
+    out = []
+    for a, _, _ in env.rows(m):
+        to = gd.cell(a.args[0]) if a.name == "move" else None
+        if python_names:
+            out.append({"name": python_step(env.dom.name, a),
+                        **({} if env.dom.name == "minigrid" else {"to": to})})
+        elif a.name == "move":
+            out.append({"name": a.name, "to": to})
+        elif a.name == "turn":
+            out.append({"name": a.name, "to": a.args[0]})
+        else:
+            out.append({"name": a.name, "object": a.args[0] if a.args else None})
+    return out
 
 
 def candidate_code(cand: dict) -> gm.CodeFn:
+    """``cand["actions"] == "python"``: proposed for the original environments' action names."""
+    old = cand.get("actions") == "python"
     phis = [compile_fn(f["code"]) for f in cand.get("phi", [])]
     psis = [compile_fn(f["code"]) for f in cand.get("psi", [])]
 
     def code(e: gd.Env, m: int) -> gm.Code:
-        i, s = e.members[m]
-        v, p = view(e.dom, s), e.binding(m)
+        v, p = view(e.dom, e.members[m][1]), e.binding(m)
         x: Hashable = repr(tuple(f(v, p) for f in phis))
         return x, [repr((a["name"], *(g(v, p, a) for g in psis)))
-                   for a in acts(e.dom, s, e.instances[i].domain.actions)]
+                   for a in acts(e, m, old)]
 
     return code
 
@@ -218,7 +235,6 @@ def _examples(train: gm.Train, cand: dict, cs: list, x: np.ndarray, p: tuple, k:
         if g:
             good[m].add(b)
     out = []
-    n = len(train.actions)
     for c in np.argsort(-np.bincount(x), kind="stable"):
         ms = np.flatnonzero(x == c)
         pair = next(((ms[0], m) for m in ms[1:] if not good[ms[0]] & good[m]), None)
@@ -228,12 +244,13 @@ def _examples(train: gm.Train, cand: dict, cs: list, x: np.ndarray, p: tuple, k:
             continue
         states = []
         for m in pair:
-            opt = train.row_opt[m * n:(m + 1) * n]
+            opt = train.row_opt[train.first[m]:train.first[m + 1]]
+            names = [str(a) for a, _, _ in train.env.rows(m)]
             seen = view(train.env.dom, train.env.members[m][1])
             states.append({
                 "P": train.env.binding(m), "s": {name: _json(v) for name, v in seen.items()},
-                "optimal": [a for a, o in zip(train.actions, opt, strict=True) if o],
-                "not optimal": [a for a, o in zip(train.actions, opt, strict=True) if not o]})
+                "optimal": [a for a, o in zip(names, opt, strict=True) if o],
+                "not optimal": [a for a, o in zip(names, opt, strict=True) if not o]})
         out.append({"phi": f"{[f['name'] for f in cand.get('phi', [])]} = {cs[ms[0]][0]}",
                     "states": states})
         if len(out) == k:
@@ -273,7 +290,7 @@ def prompt_text(dom: str, op: str, run: Path, k: int) -> str:
         "through P, and must have a fixed number of values whatever the size of the map or the "
         "number of objects.",
         "",
-        "State and action given to your code (P is a dict from the subtask's parameters "
+        "State and applicable action given to your code (P is a dict from the subtask's parameters "
         f"{roles} to objects):",
         shape,
         "",

@@ -12,7 +12,11 @@ to an abstract action, computed when the member is first met. All are chosen on 
   rules      no-LLM feature list: ``planning_features``' rule on the domain's predicates
   d2l_*      D2L: DLPlan features up to complexity k, chosen by weighted MaxSAT or greedily; a state
              feature is zero / non-zero, an action its name and the sign of each feature's change
-  dl_static  D2L's features chosen like ``rules``: the action is its name only (no next state)
+
+An action's fixed-size description without object names (``Env.lifted``): its name, its object as
+the operator's role or "other", and the direction or side of its cell or direction argument. The
+rules, the published abstractions and GRL use all three; Refine starts from the name and adds what
+its counterexamples need.
 
 The predicates of rules, D2L and GRL: an argument that is the agent or a constant (a direction, a
 shape, "wall") becomes part of the predicate's name, a cell's neighbour in each direction is a
@@ -41,6 +45,7 @@ from .taxi_exact import TERMINAL_REWARD
 
 Code = tuple[Hashable, list[Hashable]]  # abstract state, abstract action per row
 CodeFn = Callable[[Env, int], Code]
+LIFTED = ["name", "object", "way"]  # ``Env.lifted``
 SAMPLE = 1000  # states given to the feature generator (it drops features equal on them)
 
 
@@ -50,9 +55,11 @@ class Train:
     def __init__(self, env: Env) -> None:
         env.explore()
         self.env, self.n = env, len(env.members)
-        self.actions = list(env.instances[0].domain.actions)
-        self.row_m = np.repeat(np.arange(self.n), len(self.actions))
-        self.row_name = np.tile(np.arange(len(self.actions)), self.n)
+        size = [len(env.rows(m)) for m in range(self.n)]
+        self.first = np.concatenate([[0], np.cumsum(size)])  # a member's first row
+        self.row_m = np.repeat(np.arange(self.n), size)
+        self.actions, self.row_name = np.unique(
+            [a.name for m in range(self.n) for a, _, _ in env.rows(m)], return_inverse=True)
         self.row_next = np.array([j for m in range(self.n) for _, j, _ in env.rows(m)])
         self.row_q = solve(env)
         best = np.full(self.n, -np.inf)
@@ -252,14 +259,13 @@ def rule_method(train: Train, log=print) -> tuple[dict, CodeFn]:  # noqa: ANN001
     f, _, cur = pf.search(train, phi, {}, log=log)
     pick = np.array([where_[n][0] for n in f], int)
     top = np.array([where_[n][1] for n in f], int)
-    acts = train.actions
 
     def code(e: Env, m: int) -> Code:
         i, s = e.members[m]
         v = np.minimum(rules.table(e, i, [s], pick)[0], top) if len(pick) else ()
-        return tuple(int(x) for x in v), acts
+        return tuple(int(x) for x in v), e.lifted_rows(m)
 
-    return {"phi": f, "psi": ["name"], "offered": len(phi), "uncovered": cur[0]}, code
+    return {"phi": f, "psi": LIFTED, "offered": len(phi), "uncovered": cur[0]}, code
 
 
 # ------------------------------------------------------------------ description logic features
@@ -381,7 +387,7 @@ def pool(dl: DL, train: Train, k: int, log=print) -> Pool:  # noqa: ANN001
     return Pool(keep, np.stack(nz, 1), np.stack(chg, 1), _Dst(np.stack(cols, 1), dst))
 
 
-def dl_code(dl: DL, names: list[str], actions: list[str], change: bool = True) -> CodeFn:
+def dl_code(dl: DL, names: list[str]) -> CodeFn:
     feats = [dl.factory.parse_boolean(n) if n.startswith("b_") else dl.factory.parse_numerical(n)
              for n in names]
     memo: dict = {}
@@ -397,9 +403,7 @@ def dl_code(dl: DL, names: list[str], actions: list[str], change: bool = True) -
         i, s = e.members[m]
         v = val(e, i, s)
         x = tuple(a != 0 for a in v)
-        if not change:
-            return x, actions
-        return x, [(a, *((n > o) - (n < o) for n, o in zip(val(e, i, t), v, strict=True)))
+        return x, [(a.name, *((n > o) - (n < o) for n, o in zip(val(e, i, t), v, strict=True)))
                    for a, _, t in e.rows(m)]
 
     return code
@@ -429,7 +433,6 @@ def lifted_methods(train: Train, log=print) -> dict[str, tuple[dict, CodeFn]]:  
              for n in ns.static_nodes()]
     cols = [c for c in cols if len({c.fn(s, env.binding(0)) for s in some}) > 1
             or not c.static]
-    cols.append(ab.Col("name", "action", lambda s, b, a: a.pred))
     start = pddl_start(spec, ns, {o.name: o.type for o in objects})
     names = {c.name for c in cols}
     phi0 = sorted({a for a, _ in start.dbn.edges() if a in names})
@@ -437,7 +440,6 @@ def lifted_methods(train: Train, log=print) -> dict[str, tuple[dict, CodeFn]]:  
     # one group per instance; terminal states are appended after the members
     states = [s for _, s in env.members]
     moves, groups, qs, end = [], [], {}, {}
-    n = len(train.actions)
     for m in range(train.n):
         row = []
         for a, j, t in env.rows(m):
@@ -446,12 +448,12 @@ def lifted_methods(train: Train, log=print) -> dict[str, tuple[dict, CodeFn]]:  
                 states.append(t)
                 end[k] = j
                 j = k
-            row.append((a + "()", j, -0.1, False))
+            row.append((str(a), j, -0.1, False))
         moves.append(row)
     for i, inst in enumerate(env.instances):
         ms = [m for m in range(train.n) if env.members[m][0] == i]
-        q = {m: {a + "()": float(train.row_q[m * n + k]) for k, a in enumerate(train.actions)}
-             for m in ms}
+        q = {m: {str(a): float(train.row_q[train.first[m] + k])
+                 for k, (a, _, _) in enumerate(env.rows(m))} for m in ms}
         qs[inst.key] = SimpleNamespace(op=inst.key, states=ms, q=q)
         groups.append((qs[inst.key], {**env.binding(ms[0]), "_inst": inst.key}))
     strip = lambda b: {k: v for k, v in b.items() if k != "_inst"}  # noqa: E731
@@ -464,18 +466,26 @@ def lifted_methods(train: Train, log=print) -> dict[str, tuple[dict, CodeFn]]:  
             (end.get(j) == SUCCESS) - (end.get(j) == FAILURE)),
         clean)
     rows.instance = [b["_inst"] for b in rows.bindings]
+    parts = [env.lifted_rows(m) for m in range(train.n)]
+    which = {m: iter(p) for m, p in enumerate(parts)}  # build_rows keeps a state's action order
+    rows.values |= dict(zip(LIFTED, map(list, zip(*(next(which[m]) for m in rows.states),
+                                                  strict=True)), strict=True))
+    clean += [ab.Col(n, "action", None) for n in LIFTED]
     key = lambda b: b["_inst"]  # noqa: E731
     fn = {c.name: c.fn for c in cols}
 
-    def method(phi: list[str], extra: dict) -> tuple[dict, CodeFn]:
+    def method(phi: list[str], psi: list[str], extra: dict) -> tuple[dict, CodeFn]:
+        parts = [LIFTED.index(n) for n in psi]
+
         def code(e: Env, m: int) -> Code:
             _, s = e.members[m]
             b = e.binding(m)
-            return tuple(fn[c](s, b) for c in phi), train.actions
-        return {"phi": phi, "psi": ["name"], **extra}, code
+            return (tuple(fn[c](s, b) for c in phi),
+                    [tuple(a[k] for k in parts) for a in e.lifted_rows(m)])
+        return {"phi": phi, "psi": psi, **extra}, code
 
-    out = {"initial": method(phi0, {"conflicts": ab.n_conflicting(rows, phi0, ["name"],
-                                                                  by_instance=True)})}
+    out = {"initial": method(phi0, ["name"], {
+        "conflicts": ab.n_conflicting(rows, phi0, ["name"], by_instance=True)})}
     phi1, psi1, _ = ab.refine(rows, clean, phi0, ["name"], max_steps=12, log=log, by_instance=True)
     pruned = ab.never_optimal(rows, qs, psi1, key)
     bs = ab.keys(rows, psi1)
@@ -483,8 +493,8 @@ def lifted_methods(train: Train, log=print) -> dict[str, tuple[dict, CodeFn]]:  
     if pruned:
         phi1, psi1, _ = ab.refine(sub, clean, phi0, psi1, max_steps=12, log=log, by_instance=True)
     phi2, _ = ab.pi_refine(sub, qs, clean, phi1, psi1, key, log=log)
-    out["refined"] = method(phi2, {
-        "within_instance": phi1, "pruned": [str(b[0]) for b in pruned],
+    out["refined"] = method(phi2, psi1, {
+        "within_instance": phi1, "pruned": [str(b) for b in pruned],
         "conflicts": ab.n_conflicting(sub, phi1, psi1, by_instance=True)})
     return out
 
@@ -518,12 +528,12 @@ def expert_method(train: Train) -> tuple[dict, CodeFn] | None:
 
     def code(e: Env, m: int) -> Code:
         b = e.binding(m)
-        return tuple(f(e.members[m][1], b) for f in phi.values()), train.actions
+        return tuple(f(e.members[m][1], b) for f in phi.values()), e.lifted_rows(m)
 
-    return {"phi": list(phi), "psi": ["name"]}, code
+    return {"phi": list(phi), "psi": LIFTED}, code
 
 
-def ground_method(train: Train) -> tuple[dict, CodeFn]:
+def ground_method() -> tuple[dict, CodeFn]:
     return ({"phi": ["ground state"], "psi": ["ground action"]},
             lambda e, m: ((e.instances[e.members[m][0]].op.args, e.members[m][1].atoms),
-                          train.actions))
+                          [str(a) for a, _, _ in e.rows(m)]))

@@ -1,0 +1,98 @@
+////////////////////////////////////////////////////////////////////
+// MiniGrid DoorKey (Farama minigrid) with extra keys, ported from
+// reprel/domains/minigrid_domain.py, fully observed.
+//
+// Actions name what they act on: turn(?d) to face ?d, a quarter turn from the current direction
+// (MiniGrid's left and right); move(?c) onto the cell ahead (forward); pickup(?k) of the key
+// ahead; drop(?k) of the held key on the cell ahead; toggle(?o) of the door ahead.
+// Exactly one action per step.
+//
+// Changes from MiniGrid:
+//  * An action that would change nothing is inapplicable (forward into a wall, pickup with a
+//    full hand, toggle of the locked door without its key, ...). MiniGrid allows them.
+//  * No reward for the goal; operator rewards come from the HTN wrapper.
+//  * No sensor atom for the cell ahead: it follows from the position and the direction.
+////////////////////////////////////////////////////////////////////
+domain minigrid {
+
+  requirements = { reward-deterministic, intermediate-nodes, constrained-state };
+
+  types {
+    item  : object;  // keys
+    door  : object;
+    loc   : object;
+    dir   : object;
+    color : object;
+  };
+
+  pvariables {
+    NBR(loc, dir, loc) : { non-fluent, bool, default = false };  // ?c is next to ?l towards ?d
+    CW(dir, dir)       : { non-fluent, bool, default = false };  // a right turn goes ?d -> ?e
+    WALL(loc)          : { non-fluent, bool, default = false };
+    DOOR-AT(door, loc) : { non-fluent, bool, default = false };
+    GOAL-AT(loc)       : { non-fluent, bool, default = false };
+    KEY(item)          : { non-fluent, bool, default = true };
+    ICOL(item, color)  : { non-fluent, bool, default = false };
+    DCOL(door, color)  : { non-fluent, bool, default = false };
+    EPISODE-ENDS       : { non-fluent, bool, default = false };  // stop on the goal
+    STEP-REWARD        : { non-fluent, real, default = -0.1 };
+
+    agent-at(loc)      : { state-fluent, bool, default = false };
+    facing(dir)        : { state-fluent, bool, default = false };
+    at(item, loc)      : { state-fluent, bool, default = false };
+    carrying(item)     : { state-fluent, bool, default = false };
+    open(door)         : { state-fluent, bool, default = false };
+    locked(door)       : { state-fluent, bool, default = false };
+
+    ahead(loc)         : { interm-fluent, bool };  // the cell in front of the agent
+    moved              : { interm-fluent, bool };
+    turned             : { interm-fluent, bool };
+
+    turn(dir)          : { action-fluent, bool, default = false };
+    move(loc)          : { action-fluent, bool, default = false };
+    pickup(item)       : { action-fluent, bool, default = false };
+    drop(item)         : { action-fluent, bool, default = false };
+    toggle(door)       : { action-fluent, bool, default = false };
+  };
+
+  cpfs {
+    ahead(?c) = exists_{?l : loc, ?d : dir}[agent-at(?l) ^ facing(?d) ^ NBR(?l, ?d, ?c)];
+    moved = exists_{?c : loc}[move(?c)];
+    turned = exists_{?d : dir}[turn(?d)];
+
+    agent-at'(?c) = if (moved) then move(?c) else agent-at(?c);
+    facing'(?d) = if (turned) then turn(?d) else facing(?d);
+    at'(?k, ?c) = if (drop(?k)) then ahead(?c) else (at(?k, ?c) ^ ~pickup(?k));
+    carrying'(?k) = pickup(?k) | (carrying(?k) ^ ~drop(?k));
+    open'(?o) = if (toggle(?o)) then ~open(?o) else open(?o);
+    locked'(?o) = locked(?o) ^ ~toggle(?o);
+  };
+
+  reward = STEP-REWARD;
+
+  action-preconditions {
+    forall_{?d : dir}[turn(?d) => exists_{?f : dir}[facing(?f) ^ (CW(?f, ?d) | CW(?d, ?f))]];
+    forall_{?c : loc}[move(?c) => (~WALL(?c)
+        ^ (exists_{?l : loc, ?d : dir}[agent-at(?l) ^ facing(?d) ^ NBR(?l, ?d, ?c)])
+        ^ (forall_{?k : item}[~at(?k, ?c)])
+        ^ (forall_{?o : door}[DOOR-AT(?o, ?c) => open(?o)]))];
+    forall_{?k : item}[pickup(?k) => ((forall_{?j : item}[~carrying(?j)])
+        ^ (exists_{?l : loc, ?d : dir, ?c : loc}[agent-at(?l) ^ facing(?d) ^ NBR(?l, ?d, ?c)
+                                                 ^ at(?k, ?c)]))];
+    forall_{?k : item}[drop(?k) => (carrying(?k)
+        ^ (exists_{?l : loc, ?d : dir, ?c : loc}[agent-at(?l) ^ facing(?d) ^ NBR(?l, ?d, ?c)
+             ^ ~WALL(?c) ^ ~GOAL-AT(?c) ^ (forall_{?j : item}[~at(?j, ?c)])
+             ^ (forall_{?o : door}[~DOOR-AT(?o, ?c)])]))];
+    forall_{?o : door}[toggle(?o) => (
+        (exists_{?l : loc, ?d : dir, ?c : loc}[agent-at(?l) ^ facing(?d) ^ NBR(?l, ?d, ?c)
+                                               ^ DOOR-AT(?o, ?c)])
+        ^ (~locked(?o) | (exists_{?k : item, ?q : color}[carrying(?k) ^ KEY(?k) ^ ICOL(?k, ?q)
+                                                         ^ DCOL(?o, ?q)])))];
+    ((sum_{?d : dir}[turn(?d)]) + (sum_{?c : loc}[move(?c)]) + (sum_{?k : item}[pickup(?k)])
+     + (sum_{?j : item}[drop(?j)]) + (sum_{?o : door}[toggle(?o)])) == 1;
+  };
+
+  termination {
+    EPISODE-ENDS ^ (exists_{?c : loc}[agent-at(?c) ^ GOAL-AT(?c)]);
+  };
+}

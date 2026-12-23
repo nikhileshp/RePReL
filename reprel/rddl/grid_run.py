@@ -34,7 +34,8 @@ from . import planning_d2l as d2
 from . import planning_grl as grl
 from .taxi_exact import GAMMA, TERMINAL_REWARD
 
-OUT = Path("results/grid")
+OUT = Path("results/rddl_grid")
+OUT_PYTHON = Path("results/grid")  # the same comparison on the original environments
 SEEDS = (0, 1, 2, 3, 4)
 STEPS, EVERY = 50_000, 5_000
 ALPHA, EPSILON = 0.1, 0.1
@@ -228,8 +229,15 @@ def curve(v: Values, env: gd.Env, starts: list[tuple[int, int]], warm: bool, see
 
 # ------------------------------------------------------------------ every method of one operator
 def haiku_runs(name: str, op: str) -> dict[str, dict]:
-    """The selected candidate of every finished proposer run (``grid_propose.history``)."""
+    """The selected candidate of every finished proposer run (``grid_propose.history``). "old_*":
+    the runs that saw the original environments' actions (north, forward, pickup without object);
+    their features are given these names for the RDDL actions."""
     out = {}
+    for d in sorted((OUT_PYTHON / "haiku").glob("run*")):
+        hist = [h for h in gp.history(d, f"{name}_{op}") if "error" not in h["result"]]
+        if hist:
+            hist[0]["cand"]["actions"] = "python"
+            out[f"old_{d.name.removeprefix('run')}"] = hist[0]
     for d in sorted((OUT / "haiku").glob("run*")):
         hist = [h for h in gp.history(d, f"{name}_{op}") if "error" not in h["result"]
                 and (d.name, f"{name}_{op}", f"r{h['round']}c{h['index']}") not in EXCLUDED]
@@ -241,7 +249,7 @@ def haiku_runs(name: str, op: str) -> dict[str, dict]:
 def methods(name: str, op: str, train: gm.Train, skip: set[str], log: Callable):  # noqa: ANN201
     """(method, description, code) of every method not in ``skip``."""
     if "none" not in skip:
-        yield ("none", *gm.ground_method(train))
+        yield ("none", *gm.ground_method())
     if "expert" not in skip and (e := gm.expert_method(train)):
         yield ("expert", *e)
     if not {"initial", "refined"} <= skip:
@@ -261,7 +269,7 @@ def methods(name: str, op: str, train: gm.Train, skip: set[str], log: Callable):
             yield (f"d2l_{kind}_k{k}", {"phi": feats, "psi": ["name", "sign of each change"],
                                         **{x: saved[kind][x] for x in ("maxsat",)
                                            if x in saved[kind]}},
-                   gm.dl_code(dl, feats, train.actions))
+                   gm.dl_code(dl, feats))
     for n, h in haiku_runs(name, op).items():
         if n not in skip:
             yield (n, {"phi": [f["name"] for f in h["cand"].get("phi", [])],
@@ -295,9 +303,9 @@ def evaluate(name: str, op: str, jobs: int, few_shot: bool = True) -> None:
     log(f"{name} {op}: {train.n} training states, starts "
         f"{ {t: (len(s), float(np.mean([n for _, n in s]))) for t, (_, s) in tests.items()} }")
     if "random" not in res["methods"]:
-        every = list(range(len(train.actions)))
         res["methods"]["random"] = {"test": {
-            t: {"zero_shot": share(e, s, lambda _m: every, SEEDS)} for t, (e, s) in tests.items()}}
+            t: {"zero_shot": share(e, s, lambda m, e=e: list(range(len(e.rows(m)))), SEEDS)}
+            for t, (e, s) in tests.items()}}
     JOBS = dict(tests)
     new = []
     for n, info, code in methods(name, op, train, set(res["methods"]), log):
@@ -326,7 +334,7 @@ def evaluate(name: str, op: str, jobs: int, few_shot: bool = True) -> None:
 # ------------------------------------------------------------------ GRL
 class Inputs:
     """GRL's inputs of a member's rows: the k = 9 features' values over their training maximum
-    and the action's name (the grid domains' actions have no arguments)."""
+    and its action's fixed-size description (``Env.lifted``)."""
 
     def __init__(self, train: gm.Train, names: list[str]) -> None:
         self.dl = gm.DL(train)
@@ -334,7 +342,9 @@ class Inputs:
         self.feats = [fac.parse_boolean(n) if n.startswith("b_") else fac.parse_numerical(n)
                       for n in names]
         self.scale = np.ones(len(names), np.float32)
-        self.eye = np.eye(len(train.actions), dtype=np.float32)
+        kinds = sorted({a for m in range(train.n) for a in train.env.lifted_rows(m)}, key=str)
+        self.kind = {a: k for k, a in enumerate(kinds)}
+        self.size = len(self.feats) + len(kinds)
         self._memo: dict[tuple[int, int], np.ndarray] = {}
         raw = np.stack([self.state(train.env, m) for m in range(train.n)])
         self.scale = np.maximum(raw.max(0), 1)
@@ -351,8 +361,14 @@ class Inputs:
         return self._memo[key]
 
     def rows(self, env: gd.Env, m: int) -> np.ndarray:
-        x = self.state(env, m)
-        return np.concatenate([np.repeat(x[None], len(self.eye), 0), self.eye], 1)
+        """[action, input]; an action kind not seen in training has no name input."""
+        x, acts = self.state(env, m), env.lifted_rows(m)
+        out = np.zeros((len(acts), self.size), np.float32)
+        out[:, :len(x)] = x
+        for r, a in enumerate(acts):
+            if a in self.kind:
+                out[r, len(x) + self.kind[a]] = 1
+        return out
 
 
 def grl_learn(inp: Inputs, env: gd.Env, net: grl.MLP, seed: int,
@@ -367,7 +383,7 @@ def grl_learn(inp: Inputs, env: gd.Env, net: grl.MLP, seed: int,
     def q(m: int) -> list[float]:
         if m not in cache:
             cache[m] = net.predict(inp.rows(env, m)).tolist()
-            for r in range(len(inp.eye)):
+            for r in range(len(cache[m])):
                 if (m, r) in table:
                     cache[m][r] = table[m, r]
         return cache[m]
@@ -392,7 +408,7 @@ def grl_learn(inp: Inputs, env: gd.Env, net: grl.MLP, seed: int,
         s, left = (j, left) if j >= 0 and left else (rng.choice(episodes), env.dom.max_steps)
         if step % grl.REFIT == 0:
             keys = list(table)[-grl.REPLAY:]
-            x = np.stack([np.concatenate([inp.state(env, m), inp.eye[k]]) for m, k in keys])
+            x = np.stack([inp.rows(env, m)[k] for m, k in keys])
             net.fit(x, np.array([table[k] for k in keys]), nrng)
             cache.clear()
         if starts and step % EVERY == 0:
@@ -405,7 +421,7 @@ GRL: tuple  # set before the fork: Inputs, Train, 200 training starts, test set 
 
 def _grl_seed(seed: int) -> tuple[int, dict]:
     inp, train, on_train, tests = GRL
-    net = grl.MLP(len(inp.feats) + len(inp.eye), np.random.default_rng(seed))
+    net = grl.MLP(inp.size, np.random.default_rng(seed))
     fit = grl_learn(inp, train.env, net, seed, on_train, list(range(train.n)))
     res: dict = {"train": fit}
     for t, (env, starts) in tests.items():
@@ -437,7 +453,7 @@ def run_grl(name: str, op: str, jobs: int) -> None:
     GRL = (Inputs(train, names), train, on_train, tests)
     path = OUT / "grl" / f"{name}_{op}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
-    out: dict = {"k": 9, "inputs": len(names) + len(train.actions), "seeds": {}}
+    out: dict = {"k": 9, "inputs": GRL[0].size, "seeds": {}}
     with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
         for seed, r in pool.imap_unordered(_grl_seed, SEEDS):
             out["seeds"][seed] = r
