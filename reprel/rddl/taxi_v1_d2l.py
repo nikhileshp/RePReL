@@ -29,7 +29,7 @@ import dlplan.generator as dg
 
 from reprel.domains.taxi import TAXI
 
-from .taxi_propose import cell
+from .taxi_v1_propose import cell
 
 K = 9
 MAX_FEATURES = 40
@@ -110,7 +110,7 @@ def _compress(codes: np.ndarray) -> np.ndarray:
 
 def select(rows: list, data, val: dict, n_feat: int) -> list[int]:  # noqa: ANN001
     """Greedy selection on training rows; val[(i, p)] = raw feature vector."""
-    from .taxi_generalize import _loss
+    from .taxi_v1_generalize import _loss
 
     mem_key = {}
     m_idx, src, dst, name, loss = [], [], [], [], []
@@ -196,7 +196,7 @@ def select_maxsat(rows: list, data, val: dict, n_feat: int, cost: list[int],  # 
     from pysat.examples.rc2 import RC2
     from pysat.formula import WCNF
 
-    from .taxi_generalize import _loss
+    from .taxi_v1_generalize import _loss
 
     src, dst, name, good = [], [], [], []
     for key, p, i, a, j in rows:
@@ -293,7 +293,7 @@ def select_maxsat(rows: list, data, val: dict, n_feat: int, cost: list[int],  # 
 
 def d2l_method(train, tests: list, op: str, out: Path, tc: bool = False,  # noqa: ANN001, ANN201
                k: int = K, maxsat: bool = False):
-    from .taxi_generalize import Method, rows_of
+    from .taxi_v1_generalize import Method, rows_of
 
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()

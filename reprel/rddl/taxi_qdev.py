@@ -19,7 +19,7 @@ import statistics
 from collections import defaultdict
 from pathlib import Path
 
-from .taxi_generalize import OUT, TRAIN, builtin, from_candidate, load, rows_of
+from .taxi_v1_generalize import OUT, TRAIN, builtin, from_candidate, load, rows_of
 
 CANDS = OUT / "haiku_candidates"
 
@@ -83,7 +83,7 @@ def main() -> int:
             print(m.name, op, {k: (round(v, 3) if isinstance(v, float) else v)
                                for k, v in r.items()}, flush=True)
         for name, k in (("d2l", 9), ("d2l_k5", 5)):
-            from .taxi_d2l import d2l_method
+            from .taxi_v1_d2l import d2l_method
             m = d2l_method(tr, [], op, OUT / "generalize" / "d2l", k=k)
             r = qdev(m, tr, op)
             out.setdefault(name, {})[op] = r

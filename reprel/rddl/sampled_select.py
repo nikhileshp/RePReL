@@ -14,7 +14,7 @@ from pathlib import Path
 
 from reprel.core.atoms import Atom
 
-from . import taxi_propose as tp
+from . import taxi_v1_propose as tp
 from .taxi_exact import OUT
 
 

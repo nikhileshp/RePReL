@@ -23,7 +23,7 @@ from .locality import ACT, layout
 from .locality_bw import Rows as BoxRows
 from .policy_rule import q_star
 from .selection import ids_of, taxi_views
-from .taxi_propose import code_view, compile_fn
+from .taxi_v1_propose import code_view, compile_fn
 
 TAXI_TESTS = {"new 4x4": ["four_w3", "four_w4", "four_w5"], "5x5": ["five"],
               "6x6 walls": ["six_walls"]}

@@ -22,7 +22,7 @@ import numpy as np
 
 from . import locality, locality_bw
 from .locality import encode, fit
-from .taxi_propose import compile_fn
+from .taxi_v1_propose import compile_fn
 
 
 def ids_of(col: list, table: dict) -> np.ndarray:
@@ -110,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
         op = "pickup"
     else:
         from .bw_propose import view
-        from .taxi_propose import code_view
+        from .taxi_v1_propose import code_view
 
         op = a.task
         tr = locality_bw.Rows(a.models, "train", op)

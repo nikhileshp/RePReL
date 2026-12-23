@@ -2,15 +2,15 @@
 
 GRL feeds description-logic features (D2L grammar, complexity k = 9) to a Q-network that is
 trained by TD on small problems and applied to larger ones. Here:
-  features  the D2L k=9 pool of taxi_d2l (no distance / transitive closure), columns that are
+  features  the D2L k=9 pool of taxi_v1_d2l (no distance / transitive closure), columns that are
             identical on the training rows removed; value v enters as [v > 0, min(v, 4) / 4]
   Q(s, a)   MLP([g(s), g(s') - g(s), is_op]) with s' the successor under a (deterministic Taxi),
             2 hidden layers of 64, ReLU, Huber loss, Adam, replay, target network
   training  TRAIN_STEPS steps of epsilon-greedy TD on the 4 training maps
   few-shot  the same TD on a held-out map for 0 .. 8k steps, from the trained network
-            (transfer) or a fresh one (scratch); success as in taxi_fewshot.
+            (transfer) or a fresh one (scratch); success as in taxi_v1_fewshot.
 
-    uv run python -m reprel.rddl.taxi_grl --op pickup --seeds 3
+    uv run python -m reprel.rddl.taxi_v1_grl --op pickup --seeds 3
 """
 
 from __future__ import annotations
@@ -22,10 +22,10 @@ from pathlib import Path
 
 import numpy as np
 
-from .taxi_d2l import Encoder, GEN_STATES, generate, valuate
+from .taxi_v1_d2l import Encoder, GEN_STATES, generate, valuate
 from .taxi_exact import GAMMA, OUT, TERMINAL_REWARD
-from .taxi_fewshot import CHECKPOINTS, EVAL_STATES
-from .taxi_generalize import MAX_STEPS, TRAIN, load, rows_of
+from .taxi_v1_fewshot import CHECKPOINTS, EVAL_STATES
+from .taxi_v1_generalize import MAX_STEPS, TRAIN, load, rows_of
 
 TRAIN_STEPS = 50_000
 EPS, LR, BATCH, HIDDEN, TARGET_EVERY, BUFFER = 0.1, 1e-3, 32, 64, 500, 20_000
@@ -207,6 +207,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    from reprel.rddl import taxi_grl as _module
+    from reprel.rddl import taxi_v1_grl as _module
 
     raise SystemExit(_module.main())

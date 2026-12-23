@@ -11,7 +11,7 @@ MAX_STEPS is reported, mean over seeds. Episodes start in a random state of op(P
 in the HTN wrapper (env reward + 11 on beta_o, -11 when pre_o breaks); gamma 0.99,
 alpha 0.1, epsilon 0.1. Evaluation breaks Q ties by action order.
 
-    uv run python -m reprel.rddl.taxi_fewshot --methods dfoci,refined,none \
+    uv run python -m reprel.rddl.taxi_v1_fewshot --methods dfoci,refined,none \
         --candidate haiku=/path/{op}.json --tests five_2p,six_walls_2p
 """
 
@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 
 from .taxi_exact import GAMMA, OUT, TERMINAL_REWARD
-from .taxi_generalize import MAX_STEPS, TRAIN, builtin, from_candidate, load, rows_of
+from .taxi_v1_generalize import MAX_STEPS, TRAIN, builtin, from_candidate, load, rows_of
 
 CHECKPOINTS = [0, 250, 500, 1000, 2000, 4000, 8000]  # environment steps on the test map
 EVAL_STATES = 400
@@ -142,7 +142,7 @@ def main(argv: list[str] | None = None) -> int:
                 cand = json.loads(path.read_text())
                 m = from_candidate(name, cand.get(op, cand.get("cand", cand)))
             elif name in ("d2l", "d2l_tc", "d2l_k5", "d2l_ms", "d2l_k5_ms"):
-                from .taxi_d2l import d2l_method
+                from .taxi_v1_d2l import d2l_method
                 m = d2l_method(tr, list(tests.values()), op, OUT / "generalize" / "d2l",
                                tc=name == "d2l_tc",
                                k=5 if name.startswith("d2l_k5") else 9,
@@ -164,6 +164,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    from reprel.rddl import taxi_fewshot as _module
+    from reprel.rddl import taxi_v1_fewshot as _module
 
     raise SystemExit(_module.main())

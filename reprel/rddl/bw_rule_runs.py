@@ -17,7 +17,7 @@ import numpy as np
 
 from . import bw_eval as be
 from . import bw_fewshot_picks as fp
-from . import taxi_propose as tp
+from . import taxi_v1_propose as tp
 from .bw_eval_ours import ours, select
 from .bw_zeroshot_ties import best_available
 from .fewshot_report import report

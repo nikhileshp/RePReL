@@ -3,7 +3,7 @@
 Same loop and rules as ``taxi_propose`` (Generate): fixed-size features that name no cell,
 layout or map; ROW/COL are the declared grid embedding; the agent sees an egocentric radius-2
 window; no distance features and no search (Nick, Dec 21). Candidates are scored with
-``taxi_propose.score`` on every row of the training set against exact Q*; selection is the
+``taxi_v1_propose.score`` on every row of the training set against exact Q*; selection is the
 Dec 14 rule (0 unsafe, mean Q* deviation <= 0.05, fewest abstract states).
 
     uv run python -m reprel.rddl.bw_propose prompt --op pick_key --dir DIR --round 1
@@ -28,7 +28,7 @@ from reprel.core.state import State
 from reprel.domains.boxworld import AGENT
 from reprel.domains.boxworld_planning import BOXWORLD_OPERATORS
 
-from . import taxi_propose as tp
+from . import taxi_v1_propose as tp
 from .boxworld import INSTANCE_DIR
 from .bw_exact import OUT
 from .taxi_exact import TERMINAL_REWARD

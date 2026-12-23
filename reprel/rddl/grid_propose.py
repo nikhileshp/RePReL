@@ -30,7 +30,7 @@ from . import grid_methods as gm
 from . import planning_features as pf
 from .grid_sim import python_step
 from .taxi_exact import TERMINAL_REWARD
-from .taxi_propose import compile_fn
+from .taxi_v1_propose import compile_fn
 
 WINDOW = 2
 RULE = ("Features must not compute the optimal move or a plan: no search, no path planning (no "

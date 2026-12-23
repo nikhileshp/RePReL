@@ -25,7 +25,7 @@ import numpy as np
 
 from . import bw_eval as be
 from . import bw_propose as bp
-from . import taxi_propose as tp
+from . import taxi_v1_propose as tp
 
 PROPOSER = be.OUT / "proposer"
 SOLVES = {"nbr_lclear", "nbr_lx", "nbr_lx2", "nbr_lx2_cap1"}

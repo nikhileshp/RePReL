@@ -5,12 +5,12 @@ asked for fixed-size features that name no cell, passenger or map, and each cand
 on every row of the instance set against exact Q*.
 
     # 1. prompt for round r (feedback from earlier rounds in DIR)
-    uv run python -m reprel.rddl.taxi_propose prompt --op pickup --dir DIR --round 1
+    uv run python -m reprel.rddl.taxi_v1_propose prompt --op pickup --dir DIR --round 1
     # 2. the proposer writes DIR/r1/answer.json  {"candidates": [{"phi": [...], "psi": [...]}]}
     # 3. score every candidate
-    uv run python -m reprel.rddl.taxi_propose eval --op pickup --dir DIR --round 1
+    uv run python -m reprel.rddl.taxi_v1_propose eval --op pickup --dir DIR --round 1
     # 4. best candidate over all rounds (selection rule below)
-    uv run python -m reprel.rddl.taxi_propose select --op pickup --dir DIR
+    uv run python -m reprel.rddl.taxi_v1_propose select --op pickup --dir DIR
 
 A feature is {"name": str, "code": "def f(s, P):\n ..."} (state) or
 {"name": str, "code": "def g(s, P, a):\n ..."} (action). ``s`` is a plain dict (see VIEW),

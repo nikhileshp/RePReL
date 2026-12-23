@@ -37,7 +37,7 @@ from . import planning_features as pf
 from .planning_domains import DOMS, TRUCK
 from .planning_exact import reachable
 from .taxi_exact import TERMINAL_REWARD
-from .taxi_propose import compile_fn
+from .taxi_v1_propose import compile_fn
 
 RULES = {
     "blocksworld": (

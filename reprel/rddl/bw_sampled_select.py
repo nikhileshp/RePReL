@@ -12,7 +12,7 @@ import pickle
 from pathlib import Path
 
 from . import bw_propose as bp
-from . import taxi_propose as tp
+from . import taxi_v1_propose as tp
 from .bw_eval_ours import candidates, solves
 
 

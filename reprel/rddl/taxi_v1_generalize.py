@@ -15,7 +15,7 @@ Reported per map and operator:
 All methods use the same pruned ground actions (moves and op(P); stages.json prune+refine), so
 the table compares state abstractions and how actions are grouped.
 
-    uv run python -m reprel.rddl.taxi_generalize --methods none,dfoci,refined,d2l \
+    uv run python -m reprel.rddl.taxi_v1_generalize --methods none,dfoci,refined,d2l \
         [--candidate haiku=results/rddl_taxi/proposer/selected.json]
 """
 
@@ -36,7 +36,7 @@ from reprel.core.atoms import Atom
 from reprel.domains.taxi import TaxiDomain
 
 from .taxi_exact import OUT, four_wall_layouts, operator_instances, register_test_layouts
-from .taxi_propose import ACTIONS_KEPT, action_view, code_view, compile_fn, view
+from .taxi_v1_propose import ACTIONS_KEPT, action_view, code_view, compile_fn, view
 
 TRAIN = "four_walls_2p"
 TESTS = ["five_2p", "six_open_2p", "six_walls_2p"]
@@ -153,7 +153,7 @@ def builtin(name: str, op: str) -> Method:
 
 
 def from_candidate(name: str, cand: dict) -> Method:
-    """A proposer candidate {"phi": [{name, code}], "psi": [...]} (taxi_propose format)."""
+    """A proposer candidate {"phi": [{name, code}], "psi": [...]} (taxi_v1_propose format)."""
     phis = [compile_fn(f["code"]) for f in cand.get("phi", [])]
     psis = [compile_fn(f["code"]) for f in cand.get("psi", [])]
     # candidates proposed before the window view (Haiku rounds of Dec 21) read s["free"]
@@ -257,7 +257,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--methods", default="none,dfoci,refined,d2l")
     ap.add_argument("--candidate", action="append", default=[],
                     help="NAME=path to a proposer JSON ({'pickup': cand, 'drop': cand} or a "
-                    "taxi_propose selected_<op>.json with {op} in the path)")
+                    "taxi_v1_propose selected_<op>.json with {op} in the path)")
     ap.add_argument("--tests", default=",".join(TESTS))
     ap.add_argument("--out", default=str(OUT / "generalize"))
     a = ap.parse_args(argv)
@@ -277,7 +277,7 @@ def main(argv: list[str] | None = None) -> int:
         results["methods"][name] = {}
         for op in ("pickup", "drop"):
             if name in ("d2l", "d2l_tc", "d2l_k5", "d2l_ms", "d2l_k5_ms"):
-                from .taxi_d2l import d2l_method
+                from .taxi_v1_d2l import d2l_method
                 m = d2l_method(tr, list(tests.values()), op, out / "d2l", tc=name == "d2l_tc",
                                k=5 if name.startswith("d2l_k5") else 9,
                                maxsat=name.endswith("_ms"))
@@ -320,6 +320,6 @@ def table_md(res: dict) -> str:
 
 
 if __name__ == "__main__":
-    from reprel.rddl import taxi_generalize as _module
+    from reprel.rddl import taxi_v1_generalize as _module
 
     raise SystemExit(_module.main())
