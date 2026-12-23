@@ -397,14 +397,14 @@ def grl_learn(inp: Inputs, env: gd.Env, net: grl.MLP, seed: int,
     return out
 
 
-GRL: tuple  # set before the fork: Inputs, Train, test set -> (Env, starts)
+GRL: tuple  # set before the fork: Inputs, Train, 200 training starts, test set -> (Env, starts)
 
 
 def _grl_seed(seed: int) -> tuple[int, dict]:
-    inp, train, tests = GRL
+    inp, train, on_train, tests = GRL
     net = grl.MLP(len(inp.feats) + len(inp.eye), np.random.default_rng(seed))
-    grl_learn(inp, train.env, net, seed, None, list(range(train.n)))
-    res = {}
+    fit = grl_learn(inp, train.env, net, seed, on_train, list(range(train.n)))
+    res: dict = {"train": fit}
     for t, (env, starts) in tests.items():
         memo: dict[int, list[int]] = {}
 
@@ -429,7 +429,9 @@ def run_grl(name: str, op: str, jobs: int) -> None:
         env = test_env(name, op, t)
         saved = OUT / "starts" / f"{name}_{op}_{t.replace(' ', '_')}.json"
         tests[t] = (env, test_starts(env, saved))
-    GRL = (Inputs(train, names), train, tests)
+    pick = np.random.default_rng(0).permutation(train.n)[:N_STARTS].tolist()
+    on_train = [(m, n) for m in pick if (n := gd.fewest_steps(train.env, m)) is not None]
+    GRL = (Inputs(train, names), train, on_train, tests)
     path = OUT / "grl" / f"{name}_{op}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     out: dict = {"k": 9, "inputs": len(names) + len(train.actions), "seeds": {}}
@@ -439,6 +441,63 @@ def run_grl(name: str, op: str, jobs: int) -> None:
             path.write_text(json.dumps(out, indent=1))
 
 
+# ------------------------------------------------------------------------------------- one table
+LABELS = [("d2l_maxsat_k9", "D2L k=9"), ("d2l_maxsat_k5", "D2L k=5"), ("grl", "GRL"),
+          ("rules", "Fixed rule list (no LLM)"), ("refined", "Refine only"),
+          ("initial", "Initialize only"), ("expert", "Expert-written"), ("none", "No abstraction"),
+          ("random", "Random actions"), ("d2l_greedy_k9", "D2L k=9 (greedy)"),
+          ("d2l_greedy_k5", "D2L k=5 (greedy)")]
+
+
+def table() -> str:
+    """Every finished operator as Markdown, the mean over seeds (Haiku: over runs and seeds)."""
+    def cell(xs: list[float]) -> str:
+        return f"{np.mean(xs):.2f}" if xs else ""
+
+    def last(ms: list[dict], t: str, key: str) -> list[float]:
+        return [c[-1] for m in ms for c in m["test"][t].get(key, {}).values()]
+
+    out = [f"Share of {N_STARTS} starts from which the operator finishes within twice the fewest "
+           f"steps. Zero-shot: no learning on the new map. Few-shot: after {STEPS // 1000}k "
+           "Q-learning steps there, from the training values (warm) or from nothing (cold). "
+           f"{len(SEEDS)} seeds; Haiku: mean of its runs, each with {len(SEEDS)} seeds. "
+           "Unsafe: abstract states whose members share no optimal abstract action."]
+    for name in gd.NAMES:
+        for op in [o for d, o in gd.OPS if d == name]:
+            path = OUT / f"{name}_{op}.json"
+            if not path.exists():
+                continue
+            res = json.loads(path.read_text())
+            ms = res["methods"]
+            grl_path = OUT / "grl" / f"{name}_{op}.json"
+            nets = (list(json.loads(grl_path.read_text())["seeds"].values())
+                    if grl_path.exists() else [])
+            haiku = [m for n, m in ms.items() if n.startswith("haiku_")]
+            out += ["", f"## {name}: {op} ({res['train_states']:,} training states)", "",
+                    "| Test maps | Abstraction | States (unsafe) | Zero-shot | Unseen | "
+                    "Few-shot warm | Few-shot cold |", "|---|---|---|---|---|---|---|"]
+            for t in gd.grid(name).tests:
+                for key, label in [("haiku", f"Ours (Haiku, {len(haiku)} runs)"), *LABELS]:
+                    if key == "grl":
+                        if nets:
+                            out.append(f"| {t} | {label} ({len(nets)} seeds) | | "
+                                       f"{cell([r[t]['zero_shot']['twice'] for r in nets])} | | "
+                                       f"{cell([r[t]['warm'][-1] for r in nets])} | |")
+                        continue
+                    group = haiku if key == "haiku" else [ms[key]] if key in ms else []
+                    if not group:
+                        continue
+                    if "exact" in (sat := group[0].get("maxsat", {})) and not sat["exact"]:
+                        label += f" (approximate, {sat['share_of_rows']:.1%} left out)"
+                    size = ", ".join(f"{m['abstract_states']:,} ({m['unsafe']})" for m in group
+                                     if "abstract_states" in m)
+                    zs = [m["test"][t]["zero_shot"] for m in group]
+                    out.append(f"| {t} | {label} | {size} | {cell([z['twice'] for z in zs])} | "
+                               f"{cell([z['unseen'] for z in zs])} | {cell(last(group, t, 'warm'))}"
+                               f" | {cell(last(group, t, 'cold'))} |")
+    return "\n".join(out) + "\n"
+
+
 def main(argv: list[str]) -> int:
     if argv[0] == "select":
         select(argv[1], argv[2], int(argv[3]))
@@ -446,6 +505,8 @@ def main(argv: list[str]) -> int:
         evaluate(argv[1], argv[2], int(argv[3]) if len(argv) > 3 else 4)
     elif argv[0] == "grl":
         run_grl(argv[1], argv[2], int(argv[3]) if len(argv) > 3 else 4)
+    elif argv[0] == "table":
+        (OUT / "table.md").write_text(table())
     return 0
 
 
