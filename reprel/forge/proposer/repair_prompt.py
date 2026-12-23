@@ -14,6 +14,7 @@ import re
 from pathlib import Path
 
 RES = Path("results/forge/proposer")
+VALUE_TOL = 0.15  # as batch.VALUE_TOL
 BATCH = RES / "batch"
 THRESH, TOP, N_CAND = 0.05, 3, 4
 
@@ -47,7 +48,8 @@ def top(op: str) -> list[dict]:
         ans = json.loads((r["dir"] / "answer.json").read_text())
         latest[key(ans)] = r | {"answer": ans}
     ranked = sorted(latest.values(), key=lambda r: (not r.get("passes"), r["lost"],
-                                                    len(r.get("held_back") or []), r["states"]))
+                                                    len(r.get("held_back") or []),
+                                                    r.get("states_heldout") or r["states"]))
     return [r for r in ranked if r["lost"] <= THRESH][:TOP]
 
 
@@ -111,6 +113,12 @@ def diff(ex: dict) -> list[str]:
     fa, fb = set(a["facts"]), set(b["facts"])
     if fa != fb:
         lines.append(f"    facts only in A: {sorted(fa - fb) or 'none'}; only in B: {sorted(fb - fa) or 'none'}")
+    if "value gap" in ex:  # common optimal action, different optimal value
+        lines.append(f"    optimal actions: A {a['optimal actions']}, B {b['optimal actions']} "
+                     f"(both allow '{ex['common optimal action']}'), but V* is {a['V*']} in A "
+                     f"and {b['V*']} in B: B is about {round(ex['value gap'] / 0.1)} steps "
+                     f"further from finishing")
+        return lines
     lines.append(f"    optimal actions: A {a['optimal actions']}, B {b['optimal actions']}; "
                  f"your state picks '{ex['action your state chooses']}' in both, losing "
                  f"{ex['value lost in state B']} in B")
@@ -120,8 +128,13 @@ def diff(ex: dict) -> list[str]:
 def describe(i: int, r: dict, op: str) -> list[str]:
     ans = r["answer"]
     lines = [f"Candidate {chr(64 + i)} (from {r['label']}): "
-             f"{r['states']} abstract states, loses the optimal action in {r['lost']:.1%} of "
-             f"audited states, max Q* gap {r['eps']}, mean Q* deviation {r.get('dev')}" + (
+             f"{r.get('states_heldout') or r['states']} abstract states, loses the optimal "
+             f"action in {r['lost']:.1%} of audited states" + (
+                 f" and {r['lost_heldout']:.1%} of the second sample"
+                 if r.get("lost_heldout") is not None else "") + (
+                 f", {r['vgap']} + {r.get('vgap_heldout')} abstract states with a V* gap"
+                 if r.get("vgap") is not None else "") +
+             f", max Q* gap {r['eps']}, mean Q* deviation {r.get('dev')}" + (
                  f"; counterexamples left that need {r['held_back']}" if r.get("held_back")
                  else "; no counterexample left"),
              f"  keeps: {ans.get('keep', [])}"]
@@ -132,11 +145,24 @@ def describe(i: int, r: dict, op: str) -> list[str]:
         au = json.loads((r["dir"] / "audit.json").read_text())
     except (OSError, json.JSONDecodeError):
         au = {}
-    exs = au.get("examples", [])[:3]
+    try:
+        ah = json.loads((r["dir"] / "audit_heldout.json").read_text())
+    except (OSError, json.JSONDecodeError):
+        ah = {}
+    exs = (au.get("examples", [])[:3] + ah.get("examples", []))[:4]
     if exs:
         lines.append(f"  Failures: pairs of states that get the SAME values of all of this "
                      f"candidate's variables but need different actions ({len(exs)} shown):")
         for k, ex in enumerate(exs, 1):
+            lines.append(f"   case {k}:")
+            lines += diff(ex)
+    vex = (au.get("value gap examples", [])[:2] + ah.get("value gap examples", []))[:3]
+    if vex:
+        lines.append(f"  Value gaps: pairs of states that get the SAME values of all of this "
+                     f"candidate's variables and share an optimal action, but whose optimal "
+                     f"values differ by more than {au.get('value tolerance')} "
+                     f"({len(vex)} shown):")
+        for k, ex in enumerate(vex, 1):
             lines.append(f"   case {k}:")
             lines += diff(ex)
     try:
@@ -171,12 +197,16 @@ def main() -> int:
              "whose value depends only on the agent's cell and the 8 cells around it (for example "
              "what blocks each move) is a local observation like the sensors and need not "
              "predict its own next value; any other new variable must predict its own next "
-             "value from the kept and new variables, and (b) no abstract state loses the optimal action "
-             "(checked with exact optimal values on a sample of states). Among passing proposals "
-             "the one with the fewest abstract states wins.",
+             "value from the kept and new variables, (b) no abstract state loses the optimal action "
+             "(checked with exact optimal values on two samples of states, the second from other "
+             "episodes), and (c) states merged into one abstract state that share an optimal "
+             f"action have optimal values at most {VALUE_TOL} apart on both samples (one step "
+             "costs 0.1). Among passing proposals the one with the fewest abstract states, "
+             "counted on the second sample, wins.",
              "",
              "--- Best candidates so far (start from these) ---",
-             (f"Candidate A passes with {best[0]['states']} abstract states. Repair the "
+             (f"Candidate A passes with {best[0].get('states_heldout') or best[0]['states']} "
+              "abstract states. Repair the "
               "candidates so they pass with FEWER abstract states: make a variable coarser where "
               "the failures shown do not need its detail, or fix the failing candidates."
               if best and best[0].get("passes") else

@@ -23,6 +23,11 @@ def build(prompt, answer, step2, audit, errors_extra=(), n_ce=3, n_audit=3):
         for e in audit["examples"][:n_audit]:
             lines.append("   - " + fmt(e))
         lines.append("")
+    if audit.get("value gap examples"):
+        lines += [f"4. Your variables merge states that share an optimal action but whose optimal values differ by more than {audit.get('value tolerance')} (one step costs 0.1) in {audit['abstract states with a value gap']} of your abstract states. In each case below, states A and B get the same values of your variables, but B is further from finishing; give them different values:"]
+        for e in audit["value gap examples"][:n_audit]:
+            lines.append("   - " + fmt(e))
+        lines.append("")
     lines += ["Revise your proposal so that it fixes these problems while still meeting criteria 1-3. Reply with one JSON object in the same format and nothing else."]
     return "\n".join(lines)
 

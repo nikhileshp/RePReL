@@ -6,7 +6,7 @@ set -e
 D=$1; N=$2; op=$3; S=$4; QP=$5
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 uv run python reprel/forge/proposer/propose.py check --domain craftworld --operator $op --features $S --answer $D/answer_$op.json --out $D/spec_$op.json > $D/check_$op.log 2>&1 || true
-uv run python reprel/forge/craftworld_audit.py --operator $op --spec "proposal=$D/spec_$op.json" --feedback proposal --feedback-out $D/audit_$op.json --cache $QP --out $D/audit_md > $D/audit_$op.log 2>&1
+uv run python reprel/forge/craftworld_audit.py --operator $op --spec "proposal=$D/spec_$op.json" --feedback proposal --feedback-out $D/audit_$op.json --cache $QP --value-tol ${VALUE_TOL:-0.15} --out $D/audit_md > $D/audit_$op.log 2>&1
 uv run python reprel/forge/proposer/refine_proposal.py --domain craftworld --operator $op --spec $D/spec_$op.json --out $D/step2_$op.json > $D/step2_$op.log 2>&1
 mkdir -p $N
 python3 - "$D" "$N" "$op" <<'PY'
