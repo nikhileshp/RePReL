@@ -81,6 +81,7 @@ Share of 200 starts from which the operator finishes within twice the fewest ste
 |---|---|---|---|---|---|---|
 | large room | D2L k=9 | 7,586 (2585) | 0.01 | 0.84 | 0.02 | 0.00 |
 | large room | D2L k=5 (approximate, 0.7% left out) | 8,139 (4816) | 0.00 | 1.00 | 0.01 | 0.01 |
+| large room | GRL (5 seeds) | | 0.00 | | 0.01 | |
 | large room | Fixed rule list (no LLM) | 498 (27) | 0.01 | 0.75 | 0.01 | 0.01 |
 | large room | Refine only | 15,122 (0) | 0.00 | 1.00 | 0.00 | 0.00 |
 | large room | Initialize only | 11 (11) | 0.00 | 0.74 | 0.00 | 0.00 |
@@ -90,6 +91,7 @@ Share of 200 starts from which the operator finishes within twice the fewest ste
 | large room | D2L k=5 (greedy) | 604 (403) | 0.03 | 0.24 | 0.06 | 0.05 |
 | 3 enemies | D2L k=9 | 7,586 (2585) | 0.01 | 0.71 | 0.01 | 0.01 |
 | 3 enemies | D2L k=5 (approximate, 0.7% left out) | 8,139 (4816) | 0.00 | 1.00 | 0.00 | 0.00 |
+| 3 enemies | GRL (5 seeds) | | 0.00 | | 0.00 | |
 | 3 enemies | Fixed rule list (no LLM) | 498 (27) | 0.00 | 0.88 | 0.00 | 0.01 |
 | 3 enemies | Refine only | 15,122 (0) | 0.00 | 1.00 | 0.00 | 0.00 |
 | 3 enemies | Initialize only | 11 (11) | 0.00 | 0.89 | 0.00 | 0.00 |
@@ -183,6 +185,7 @@ Share of 200 starts from which the operator finishes within twice the fewest ste
 |---|---|---|---|---|---|---|
 | 8x8 | D2L k=9 | 4,108 (766) | 0.00 | 0.98 | 0.39 | 0.41 |
 | 8x8 | D2L k=5 | 4,108 (766) | 0.00 | 0.98 | 0.39 | 0.41 |
+| 8x8 | GRL (5 seeds) | | 0.02 | | 0.79 | |
 | 8x8 | Fixed rule list (no LLM) | 1,886 (22) | 0.00 | 1.00 | 0.29 | 0.33 |
 | 8x8 | Refine only | 17,105 (0) | 0.00 | 1.00 | 0.34 | 0.34 |
 | 8x8 | Initialize only | 1 (1) | 0.00 | 0.00 | 0.01 | 0.01 |
@@ -193,6 +196,7 @@ Share of 200 starts from which the operator finishes within twice the fewest ste
 | 8x8 | D2L k=5 (greedy) | 166 (51) | 0.00 | 0.22 | 0.02 | 0.13 |
 | 10x10 | D2L k=9 | 4,108 (766) | 0.00 | 0.96 | 0.29 | 0.29 |
 | 10x10 | D2L k=5 | 4,108 (766) | 0.00 | 0.96 | 0.29 | 0.29 |
+| 10x10 | GRL (5 seeds) | | 0.01 | | 0.56 | |
 | 10x10 | Fixed rule list (no LLM) | 1,886 (22) | 0.00 | 1.00 | 0.12 | 0.12 |
 | 10x10 | Refine only | 17,105 (0) | 0.00 | 1.00 | 0.28 | 0.28 |
 | 10x10 | Initialize only | 1 (1) | 0.00 | 0.00 | 0.00 | 0.00 |
