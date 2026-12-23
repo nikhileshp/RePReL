@@ -106,6 +106,7 @@ Share of 200 starts from which the operator finishes within twice the fewest ste
 | Test maps | Abstraction | States (unsafe) | Zero-shot | Unseen | Few-shot warm | Few-shot cold |
 |---|---|---|---|---|---|---|
 | new places | D2L k=5 (approximate, 27.1% left out) | 117 (50) | 0.00 | 0.56 | 0.09 | 0.08 |
+| new places | GRL (5 seeds) | | 0.07 | | 0.23 | |
 | new places | Fixed rule list (no LLM) | 153 (18) | 0.04 | 0.29 | 0.06 | 0.06 |
 | new places | Refine only | 428 (0) | 0.00 | 1.00 | 0.32 | 0.32 |
 | new places | Initialize only | 428 (0) | 0.00 | 1.00 | 0.32 | 0.32 |
@@ -114,6 +115,7 @@ Share of 200 starts from which the operator finishes within twice the fewest ste
 | new places | Random actions |  | 0.04 | 0.00 |  |  |
 | new places | D2L k=5 (greedy) | 100 (22) | 0.03 | 0.53 | 0.03 | 0.04 |
 | 6 items | D2L k=5 (approximate, 27.1% left out) | 117 (50) | 0.05 | 0.05 | 0.06 | 0.06 |
+| 6 items | GRL (5 seeds) | | 0.06 | | 0.19 | |
 | 6 items | Fixed rule list (no LLM) | 153 (18) | 0.14 | 0.53 | 0.05 | 0.06 |
 | 6 items | Refine only | 428 (0) | 0.28 | 0.72 | 0.59 | 0.32 |
 | 6 items | Initialize only | 428 (0) | 0.28 | 0.72 | 0.59 | 0.32 |
@@ -121,3 +123,24 @@ Share of 200 starts from which the operator finishes within twice the fewest ste
 | 6 items | No abstraction | 3,361 (0) | 0.00 | 1.00 | 0.12 | 0.12 |
 | 6 items | Random actions |  | 0.02 | 0.00 |  |  |
 | 6 items | D2L k=5 (greedy) | 100 (22) | 0.03 | 0.00 | 0.02 | 0.03 |
+
+## craftworld: go_to (5,665 training states)
+
+| Test maps | Abstraction | States (unsafe) | Zero-shot | Unseen | Few-shot warm | Few-shot cold |
+|---|---|---|---|---|---|---|
+| 8x8 | D2L k=5 (approximate, 0.2% left out) | 569 (218) | 0.00 | 0.61 | 0.36 | 0.98 |
+| 8x8 | Fixed rule list (no LLM) | 431 (0) | 0.00 | 0.99 | 0.70 | 0.90 |
+| 8x8 | Refine only | 753 (0) | 0.00 | 1.00 | 1.00 | 1.00 |
+| 8x8 | Initialize only | 12 (12) | 0.01 | 0.89 | 0.03 | 0.03 |
+| 8x8 | Expert-written | 3,203 (0) | 0.00 | 1.00 | 0.99 | 0.99 |
+| 8x8 | No abstraction | 5,665 (0) | 0.00 | 1.00 | 0.96 | 0.96 |
+| 8x8 | Random actions |  | 0.03 | 0.00 |  |  |
+| 8x8 | D2L k=5 (greedy) | 99 (40) | 0.12 | 0.14 | 0.34 | 0.37 |
+| 10x10 | D2L k=5 (approximate, 0.2% left out) | 569 (218) | 0.00 | 0.77 | 0.18 | 0.42 |
+| 10x10 | Fixed rule list (no LLM) | 431 (0) | 0.00 | 1.00 | 0.49 | 0.67 |
+| 10x10 | Refine only | 753 (0) | 0.00 | 1.00 | 0.49 | 0.49 |
+| 10x10 | Initialize only | 12 (12) | 0.01 | 0.89 | 0.03 | 0.04 |
+| 10x10 | Expert-written | 3,203 (0) | 0.00 | 1.00 | 0.46 | 0.46 |
+| 10x10 | No abstraction | 5,665 (0) | 0.00 | 1.00 | 0.41 | 0.41 |
+| 10x10 | Random actions |  | 0.01 | 0.00 |  |  |
+| 10x10 | D2L k=5 (greedy) | 99 (40) | 0.10 | 0.10 | 0.21 | 0.21 |
