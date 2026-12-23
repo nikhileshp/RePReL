@@ -301,8 +301,8 @@ class DL:
         out = self._state[key] = self.dc.State(len(self._state), info, row)
         return out
 
-    def generate(self, train: Train, k: int, sample: int = SAMPLE, limit: int = 10_000,
-                 seconds: int = 600) -> list:
+    def generate(self, train: Train, k: int, sample: int = SAMPLE, limit: int = 20_000,
+                 seconds: int = 1800) -> list:
         import dlplan.generator as dg
 
         pick = np.arange(train.n)
