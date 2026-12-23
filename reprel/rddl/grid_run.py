@@ -6,19 +6,22 @@
     python -m reprel.rddl.grid_run table
 
 Measure: the share of start states from which the operator finishes within twice the fewest steps
-(exact, ``fewest_steps``), next to the share in the fewest steps. Zero-shot, as for Taxi, Box World and
-the planning domains: the available abstract action with the best mean training Q*, ties at random
-(5 seeds); an abstract state not seen in training fails. Few-shot: tabular Q-learning on the test
-instances for 50,000 steps from the training values (epsilon 0.1, alpha 0.1, unseen pairs at the mean
-training value), 5 seeds, the greedy policy scored every 5,000 steps.
+(exact, ``fewest_steps``), next to the share in the fewest steps, over 200 starts drawn from every
+start of the test layouts. Zero-shot, as for Taxi, Box World and the planning domains: the available
+abstract action with the best mean training Q*, ties at random (5 seeds); an abstract state not seen
+in training fails. Few-shot: tabular Q-learning on the test layouts for 50,000 steps (epsilon 0.1,
+alpha 0.1), warm from the training values or cold (every pair at the mean training value, as are
+unseen pairs when warm), 5 seeds, the greedy policy scored every 5,000 steps.
 """
 
 from __future__ import annotations
 
 import json
+import multiprocessing as mp
+import random
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Hashable
 from pathlib import Path
 
 import numpy as np
@@ -26,13 +29,17 @@ import numpy as np
 from . import d2l_ilp as ilp
 from . import grid_domains as gd
 from . import grid_methods as gm
+from . import grid_propose as gp
 from . import planning_d2l as d2
+from . import planning_grl as grl
+from .taxi_exact import GAMMA, TERMINAL_REWARD
 
 OUT = Path("results/grid")
 SEEDS = (0, 1, 2, 3, 4)
 STEPS, EVERY = 50_000, 5_000
 ALPHA, EPSILON = 0.1, 0.1
 N_STARTS = 200
+EXCLUDED: set[tuple[str, str, str]] = set()  # (run, operator, candidate) that break Nick's rule
 
 
 def training(name: str, op: str) -> gm.Train:
@@ -125,9 +132,320 @@ def select(name: str, op: str, k: int, seconds: float = 600) -> None:
     save("greedy", d2.greedy(train, p, max_steps=14, log=log), {})
 
 
+# ------------------------------------------------------------------ scoring one abstraction
+class Values:
+    """Mean training Q* of every (abstract state, abstract action); the pairs of test members."""
+
+    def __init__(self, train: gm.Train, code: gm.CodeFn) -> None:
+        self.code, self.ids = code, {}
+        rows = []
+        for m in range(train.n):
+            x, bs = code(train.env, m)
+            rows += [self._id(x, b) for b in bs]
+        n = np.bincount(rows)
+        self.q0 = np.bincount(rows, weights=train.row_q) / n
+        self.default = float(self.q0.mean())
+        self.seen = len(self.ids)
+        self._pairs: dict[tuple[int, int], list[int]] = {}
+
+    def _id(self, x: Hashable, b: Hashable) -> int:
+        return self.ids.setdefault((x, b), len(self.ids))
+
+    def pairs(self, env: gd.Env, m: int) -> list[int]:
+        key = (id(env), m)
+        if key not in self._pairs:
+            x, bs = self.code(env, m)
+            self._pairs[key] = [self._id(x, b) for b in bs]
+        return self._pairs[key]
+
+
+def rollout(env: gd.Env, m: int, fewest: int, best: Callable[[int], list[int]],
+            rng: random.Random) -> tuple[bool, bool, bool]:
+    """(within twice the fewest steps, in the fewest, stopped in an unseen abstract state)."""
+    for t in range(1, 2 * fewest + 1):
+        rows = best(m)
+        if not rows:
+            return False, False, True
+        m = env.rows(m)[rng.choice(rows)][1]
+        if m < 0:
+            return m == gd.SUCCESS, m == gd.SUCCESS and t == fewest, False
+    return False, False, False
+
+
+def share(env: gd.Env, starts: list[tuple[int, int]], best: Callable[[int], list[int]],
+          seeds: tuple[int, ...]) -> dict[str, float]:
+    out = [rollout(env, m, n, best, random.Random(1000 * s + k))
+           for s in seeds for k, (m, n) in enumerate(starts)]
+    return dict(zip(("twice", "optimal", "unseen"), np.round(np.mean(out, 0), 4).tolist(),
+                    strict=True))
+
+
+def zero_shot(v: Values, env: gd.Env, starts: list[tuple[int, int]]) -> dict[str, float]:
+    memo: dict[int, list[int]] = {}
+
+    def best(m: int) -> list[int]:
+        if m not in memo:
+            q = [round(v.q0[p], 9) if p < v.seen else None for p in v.pairs(env, m)]
+            top = max((x for x in q if x is not None), default=None)
+            memo[m] = [] if top is None else [r for r, x in enumerate(q) if x == top]
+        return memo[m]
+
+    return share(env, starts, best, SEEDS)
+
+
+def curve(v: Values, env: gd.Env, starts: list[tuple[int, int]], warm: bool, seed: int
+          ) -> list[float]:
+    q: dict[int, float] = dict(enumerate(v.q0.tolist())) if warm else {}
+    get, default = q.get, v.default
+    rng = random.Random(seed)
+
+    def best(m: int) -> list[int]:
+        vals = [round(get(p, default), 9) for p in v.pairs(env, m)]
+        top = max(vals)
+        return [r for r, x in enumerate(vals) if x == top]
+
+    out = [share(env, starts, best, (seed,))["twice"]]
+    s, left = rng.choice(env.starts), env.dom.max_steps
+    for step in range(1, STEPS + 1):
+        ps = v.pairs(env, s)
+        if rng.random() < EPSILON:
+            p = rng.choice(sorted(set(ps)))
+        else:
+            top = max(get(k, default) for k in ps)
+            p = rng.choice(sorted({k for k in ps if get(k, default) == top}))
+        j = env.rows(s)[rng.choice([r for r, k in enumerate(ps) if k == p])][1]
+        target = gd.STEP_REWARD + (
+            TERMINAL_REWARD if j == gd.SUCCESS else -TERMINAL_REWARD if j == gd.FAILURE else
+            GAMMA * max(get(k, default) for k in v.pairs(env, j)))
+        old = get(p, default)
+        q[p] = old + ALPHA * (target - old)
+        left -= 1
+        s, left = (j, left) if j >= 0 and left else (rng.choice(env.starts), env.dom.max_steps)
+        if step % EVERY == 0:
+            out.append(share(env, starts, best, (seed,))["twice"])
+    return out
+
+
+# ------------------------------------------------------------------ every method of one operator
+def haiku_runs(name: str, op: str) -> dict[str, dict]:
+    """The selected candidate of every finished proposer run (``grid_propose.history``)."""
+    out = {}
+    for d in sorted((OUT / "haiku").glob("run*")):
+        hist = [h for h in gp.history(d, f"{name}_{op}") if "error" not in h["result"]
+                and (d.name, f"{name}_{op}", f"r{h['round']}c{h['index']}") not in EXCLUDED]
+        if hist:
+            out[f"haiku_{d.name.removeprefix('run')}"] = hist[0]
+    return out
+
+
+def methods(name: str, op: str, train: gm.Train, skip: set[str], log: Callable):  # noqa: ANN201
+    """(method, description, code) of every method not in ``skip``."""
+    if "none" not in skip:
+        yield ("none", *gm.ground_method(train))
+    if "expert" not in skip and (e := gm.expert_method(train)):
+        yield ("expert", *e)
+    if not {"initial", "refined"} <= skip:
+        for n, r in gm.lifted_methods(train, log=log).items():
+            yield (n, *r)
+    if "rules" not in skip:
+        yield ("rules", *gm.rule_method(train, log=log))
+    dl = None
+    for k in (5, 9):
+        f = OUT / "d2l" / f"{name}_{op}_k{k}.json"
+        saved = json.loads(f.read_text()) if f.exists() else {}
+        for kind in ("maxsat", "greedy"):
+            if "features" not in saved.get(kind, {}) or f"d2l_{kind}_k{k}" in skip:
+                continue
+            dl = dl or gm.DL(train)
+            feats = saved[kind]["features"]
+            yield (f"d2l_{kind}_k{k}", {"phi": feats, "psi": ["name", "sign of each change"],
+                                        **{x: saved[kind][x] for x in ("maxsat",)
+                                           if x in saved[kind]}},
+                   gm.dl_code(dl, feats, train.actions))
+    for n, h in haiku_runs(name, op).items():
+        if n not in skip:
+            yield (n, {"phi": [f["name"] for f in h["cand"].get("phi", [])],
+                       "psi": ["name", *(f["name"] for f in h["cand"].get("psi", []))],
+                       "candidate": f"r{h['round']}c{h['index']}"}, gp.candidate_code(h["cand"]))
+
+
+JOBS: dict  # set before the fork: method -> Values, test set -> (Env, starts)
+
+
+def _job(j: tuple[str, str, bool, int]) -> tuple[tuple, list[float]]:
+    n, t, warm, seed = j
+    return j, curve(JOBS[n], *JOBS[t], warm, seed)
+
+
+def evaluate(name: str, op: str, jobs: int, few_shot: bool = True) -> None:
+    """Scores the methods that the operator's result file does not have yet."""
+    global JOBS
+    t0 = time.time()
+    log = lambda s: print(f"[{time.time() - t0:.0f}s] {s}", flush=True)  # noqa: E731
+    path = OUT / f"{name}_{op}.json"
+    res = json.loads(path.read_text()) if path.exists() else {
+        "domain": name, "operator": op, "steps": list(range(0, STEPS + 1, EVERY)), "methods": {}}
+    train = training(name, op)
+    res["train_states"] = train.n
+    tests = {}
+    for t in gd.grid(name).tests:
+        env = test_env(name, op, t)
+        saved = OUT / "starts" / f"{name}_{op}_{t.replace(' ', '_')}.json"
+        tests[t] = (env, test_starts(env, saved))
+    log(f"{name} {op}: {train.n} training states, starts "
+        f"{ {t: (len(s), float(np.mean([n for _, n in s]))) for t, (_, s) in tests.items()} }")
+    if "random" not in res["methods"]:
+        every = list(range(len(train.actions)))
+        res["methods"]["random"] = {"test": {
+            t: {"zero_shot": share(e, s, lambda _m: every, SEEDS)} for t, (e, s) in tests.items()}}
+    JOBS = dict(tests)
+    new = []
+    for n, info, code in methods(name, op, train, set(res["methods"]), log):
+        bad = train.score(code)
+        v = JOBS[n] = Values(train, code)
+        r = res["methods"][n] = {**info, "uncovered": bad[0], "abstract_states": bad[1],
+                                 "unsafe": bad[2], "test": {}}
+        for t, (env, starts) in tests.items():
+            r["test"][t] = {"zero_shot": zero_shot(v, env, starts)}
+        new.append(n)
+        log(f"{n}: {bad} { {t: x['zero_shot'] for t, x in r['test'].items()} }")
+        path.parent.mkdir(parents=True, exist_ok=True)
+    if few_shot:
+        todo = [(n, t, w, sd) for n in new for t in tests for w in (True, False) for sd in SEEDS]
+        with mp.get_context("fork").Pool(jobs) as pool:
+            for (n, t, w, sd), c in pool.imap_unordered(_job, todo):
+                res["methods"][n]["test"][t].setdefault("warm" if w else "cold", {})[sd] = c
+        for n in new:
+            last = {t: [round(float(np.mean([c[-1] for c in x[w].values()])), 3)
+                        for w in ("warm", "cold")] for t, x in res["methods"][n]["test"].items()}
+            log(f"{n} after {STEPS} steps: {last}")
+    path.write_text(json.dumps(res, indent=1))
+
+
+# ------------------------------------------------------------------ GRL
+class Inputs:
+    """GRL's inputs of a member's rows: the k = 9 features' values over their training maximum
+    and the action's name (the grid domains' actions have no arguments)."""
+
+    def __init__(self, train: gm.Train, names: list[str]) -> None:
+        self.dl = gm.DL(train)
+        fac = self.dl.factory
+        self.feats = [fac.parse_boolean(n) if n.startswith("b_") else fac.parse_numerical(n)
+                      for n in names]
+        self.scale = np.ones(len(names), np.float32)
+        self.eye = np.eye(len(train.actions), dtype=np.float32)
+        self._memo: dict[tuple[int, int], np.ndarray] = {}
+        raw = np.stack([self.state(train.env, m) for m in range(train.n)])
+        self.scale = np.maximum(raw.max(0), 1)
+        self._memo = {(id(train.env), m): x / self.scale for m, x in enumerate(raw)}
+
+    def state(self, env: gd.Env, m: int) -> np.ndarray:
+        key = (id(env), m)
+        if key not in self._memo:
+            s = self.dl.state(env, *env.members[m])
+            self._memo[key] = np.array([int(f.evaluate(s, self.dl.cache)) for f in self.feats],
+                                       np.float32) / self.scale
+        return self._memo[key]
+
+    def rows(self, env: gd.Env, m: int) -> np.ndarray:
+        x = self.state(env, m)
+        return np.concatenate([np.repeat(x[None], len(self.eye), 0), self.eye], 1)
+
+
+def grl_learn(inp: Inputs, env: gd.Env, net: grl.MLP, seed: int,
+              starts: list[tuple[int, int]] | None, episodes: list[int]) -> list[float]:
+    """GRL's abstract TD as in ``planning_grl.learn``: a table over ground rows whose missing
+    entries read the network, refit every 2,500 steps on the last 20,000 entries. With ``starts``,
+    the greedy policy's share within twice the fewest steps every EVERY steps."""
+    rng, nrng = random.Random(seed), np.random.default_rng(seed)
+    table: dict[tuple[int, int], float] = {}
+    cache: dict[int, list[float]] = {}
+
+    def q(m: int) -> list[float]:
+        if m not in cache:
+            cache[m] = net.predict(inp.rows(env, m)).tolist()
+            for r in range(len(inp.eye)):
+                if (m, r) in table:
+                    cache[m][r] = table[m, r]
+        return cache[m]
+
+    def best(m: int) -> list[int]:
+        v = np.round(q(m), 9)
+        return np.flatnonzero(v == v.max()).tolist()
+
+    out = [share(env, starts, best, (seed,))["twice"]] if starts else []
+    s, left = rng.choice(episodes), env.dom.max_steps
+    for step in range(1, STEPS + 1):
+        v = q(s)
+        r = rng.randrange(len(v)) if rng.random() < EPSILON else max(range(len(v)),
+                                                                     key=v.__getitem__)
+        j = env.rows(s)[r][1]
+        target = gd.STEP_REWARD + (TERMINAL_REWARD if j == gd.SUCCESS else
+                                   -TERMINAL_REWARD if j == gd.FAILURE else GAMMA * max(q(j)))
+        v[r] += ALPHA * (target - v[r])
+        table.pop((s, r), None)
+        table[s, r] = v[r]
+        left -= 1
+        s, left = (j, left) if j >= 0 and left else (rng.choice(episodes), env.dom.max_steps)
+        if step % grl.REFIT == 0:
+            keys = list(table)[-grl.REPLAY:]
+            x = np.stack([np.concatenate([inp.state(env, m), inp.eye[k]]) for m, k in keys])
+            net.fit(x, np.array([table[k] for k in keys]), nrng)
+            cache.clear()
+        if starts and step % EVERY == 0:
+            out.append(share(env, starts, best, (seed,))["twice"])
+    return out
+
+
+GRL: tuple  # set before the fork: Inputs, Train, test set -> (Env, starts)
+
+
+def _grl_seed(seed: int) -> tuple[int, dict]:
+    inp, train, tests = GRL
+    net = grl.MLP(len(inp.feats) + len(inp.eye), np.random.default_rng(seed))
+    grl_learn(inp, train.env, net, seed, None, list(range(train.n)))
+    res = {}
+    for t, (env, starts) in tests.items():
+        memo: dict[int, list[int]] = {}
+
+        def best(m: int, env: gd.Env = env, memo: dict = memo) -> list[int]:
+            if m not in memo:
+                v = np.round(net.predict(inp.rows(env, m)), 9)
+                memo[m] = np.flatnonzero(v == v.max()).tolist()
+            return memo[m]
+
+        res[t] = {"zero_shot": share(env, starts, best, (seed,)),
+                  "warm": grl_learn(inp, env, net.copy(), seed, starts, env.starts)}
+        print(seed, t, res[t], flush=True)
+    return seed, res
+
+
+def run_grl(name: str, op: str, jobs: int) -> None:
+    global GRL
+    train = training(name, op)
+    names = json.loads((OUT / "d2l" / f"{name}_{op}_k9.json").read_text())["pool_names"]
+    tests = {}
+    for t in gd.grid(name).tests:
+        env = test_env(name, op, t)
+        saved = OUT / "starts" / f"{name}_{op}_{t.replace(' ', '_')}.json"
+        tests[t] = (env, test_starts(env, saved))
+    GRL = (Inputs(train, names), train, tests)
+    path = OUT / "grl" / f"{name}_{op}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    out: dict = {"k": 9, "inputs": len(names) + len(train.actions), "seeds": {}}
+    with mp.get_context("fork").Pool(jobs) as pool:
+        for seed, r in pool.imap_unordered(_grl_seed, SEEDS):
+            out["seeds"][seed] = r
+            path.write_text(json.dumps(out, indent=1))
+
+
 def main(argv: list[str]) -> int:
     if argv[0] == "select":
         select(argv[1], argv[2], int(argv[3]))
+    elif argv[0] == "eval":
+        evaluate(argv[1], argv[2], int(argv[3]) if len(argv) > 3 else 4)
+    elif argv[0] == "grl":
+        run_grl(argv[1], argv[2], int(argv[3]) if len(argv) > 3 else 4)
     return 0
 
 
