@@ -87,6 +87,18 @@ function choose() {
   $("plan").hidden = !steps.some(([d]) => rec.decisions[d][0]);
   code(); show();
 }
+// quad reads the operator's parameter K, so it is shown as quad(K); a click opens its code
+const shown = new Set();
+function feature(f, k, n) {
+  const uses = f.uses[k][n] || [], text = /^\w+$/.test(n) && uses.length && !f.roles.includes(n) ? `${n}(${uses.join(", ")})` : n;
+  const body = f.code[k][n], out = document.createDocumentFragment();
+  if (!body) { out.append(text); return out; }
+  const b = el("button", text, "f"), id = k + n;
+  b.type = "button"; b.title = "Show the code"; b.setAttribute("aria-expanded", shown.has(id));
+  b.onclick = () => { if (!shown.delete(id)) shown.add(id); show(); };
+  out.append(b); if (shown.has(id)) out.append(el("pre", body));
+  return out;
+}
 const frames = () => episode[6].length + (episode[6].at(-1)[1] < 0 ? 0 : 1);
 
 function atomsAt(t) { const s = episode[6]; return (t < s.length ? rec.decisions[s[t][0]][2] : episode[5]).map(i => rec.atoms[i]); }
@@ -125,10 +137,12 @@ function show() {
   else {
     const rows = features.phi.map((f, i) => {
       const r = el("div"), t = el("dt"), v = el("dd", x[i], same && same[i] !== x[i] ? "new" : "");
-      if (features.signs) t.append(el("b", "F" + (i + 1) + " ")); t.append(f); r.append(t, v); return r;
+      if (features.signs) t.append(el("b", "F" + (i + 1) + " ")); t.append(feature(features, "phi", f)); r.append(t, v); return r;
     });
     if (features.of > features.phi.length) rows.push(el("p", `The ${features.phi.length} of ${features.of} features that vary most in these episodes.`, "small"));
     if (!features.phi.length) rows.push(el("p", "No state feature: every state is the same abstract state.", "small"));
+    const objects = op ? BOARD.parse(op).slice(1) : [];
+    if (features.roles.length) rows.unshift(el("p", features.roles.map((n, i) => `${n} = ${objects[i]}`).join(", "), "bind"));
     $("phi").replaceChildren(...rows);
   }
 
@@ -141,7 +155,7 @@ function show() {
       if (features.signs) {
         const n = features.psi.length, text = w.slice(n).map(s => `F${s.slice(1)}\u00a0${s[0] === "+" ? "↑" : "↓"}`);
         a.append([...w.slice(0, n), text.join("  ") || "no listed feature changes"].join(" · "));
-      } else w.forEach((s, j) => { if (j) a.append(el("br")); if (features.psi[j] && features.psi[j] !== "name") a.append(el("i", features.psi[j] + " ")); a.append(s); });
+      } else w.forEach((s, j) => { if (j) a.append(el("br")); if (features.psi[j] && features.psi[j] !== "name") { const i = el("i"); i.append(feature(features, "psi", features.psi[j]), " "); a.append(i); } a.append(s); });
       if (!k) a.append(el("br"), el("i", "not seen in training"));
     }
     if (q[i] !== null) { const bar = el("span", undefined, "bar"); bar.style.width = `${hi > lo ? 6 + 94 * (q[i] - lo) / (hi - lo) : 100}%`; v.append(bar); }

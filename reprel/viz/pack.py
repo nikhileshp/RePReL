@@ -110,6 +110,30 @@ def candidate(domain: str, method: str, op: str) -> dict:
     return _grid(domain, op).get(name, {}) if name.startswith("haiku") else {}
 
 
+ROLES = {"pick_key": ("K",), "pickup": ("P",), "drop": ("P",)}  # Taxi and Box World
+BOX = {"unlock": ("L",)}
+
+
+def roles(domain: str, op: str) -> tuple[str, ...]:
+    """The names of the operator's parameters."""
+    if op in ("", "task"):
+        return ()
+    if domain in ("taxi", "boxworld"):
+        return (ROLES | BOX)[op]
+    if domain in ("blocksworld", "hanoi", "logistics"):
+        from reprel.rddl.planning_domains import DOMS
+        return next(o for o in DOMS[domain].operators if o.name == op).roles
+    from reprel.rddl import grid_domains as gd
+    return gd.grid(domain).operators[op].roles
+
+
+def used(code: str, names: tuple[str, ...]) -> list[str]:
+    """The operator's parameters that a feature's code reads: P["X"], or P where there is one."""
+    body = code.split(":", 1)[1]
+    found = [n for n in names if re.search(rf"P\[['\"]{n}['\"]\]", body)]
+    return found or (list(names) if re.search(r"\bP\b", body) else [])
+
+
 # --------------------------------------------------------------------------------------- maps
 @functools.cache
 def _grid_maps(domain: str, s: str) -> dict[str, dict]:
@@ -180,11 +204,13 @@ def pack(r: rc.Recording) -> dict:
                 for e in sorted(r.episodes, key=lambda e: (e.mode, e.seed, e.start))]
     features = {}
     for op, f in r.features.items():
-        c = candidate(r.domain, r.method, op)
+        c, names = candidate(r.domain, r.method, op), roles(r.domain, op)
         features[op] = {
             "phi": [f["phi"][i] for i in keep[op]] if op in keep else f["phi"],
             "psi": f["psi"][:signs[op]] if op in signs else f["psi"], "signs": op in signs,
-            "of": len(f["phi"]),
+            "of": len(f["phi"]), "roles": names,
+            "uses": {k: {x["name"]: used(x["code"], names) for x in c.get(k, [])}
+                     for k in ("phi", "psi")},
             "code": {k: {x["name"]: x["code"].strip() for x in c.get(k, [])}
                      for k in ("phi", "psi")}}
     return {"domain": r.domain, "set": r.set, "method": r.method, "note": r.note,
