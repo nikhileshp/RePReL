@@ -1,6 +1,7 @@
 """Q*_o of Blocksworld, Hanoi and Logistics learned from sampled transitions: act and reset only.
 
     python -m reprel.rddl.planning_sampled hanoi [steps] [seed]    # collect, learn, compare
+    python -m reprel.rddl.planning_sampled check hanoi    # would Haiku's picks change?
 
 Collection, learning and the choice of the states kept are those of ``grid_sampled``; problems are
 reset as in ``planning_starts`` on a training instance drawn at random. The result is one file per
@@ -150,6 +151,39 @@ def saved(name: str, op_name: str, data: pf.Data, seed: int = 0) -> Sampled:
     return Sampled(data, f["q"], f["keep"])
 
 
+def check(name: str) -> int:
+    """Each proposer run's candidate, picked on the exact and on the sampled training data."""
+    from . import planning_haiku_table as ht
+    from . import planning_propose as pp
+
+    for spec in DOMS[name].operators:
+        op = spec.name
+        data = pf.load(name, op, DOMS[name].sets["train"], pe.FIRST.get(name, lambda op: True))
+        d = saved(name, op, data)
+        out: dict = {}
+        for kind, dirs in ht.runs(op).items():
+            for run in dirs:
+                hist = ht.allowed_first(run, op, set(ht.EXCLUDED))[1]
+                for h in hist:
+                    x, b, _ = pp.values(data, h["cand"], kind == "disguised")
+                    (xi,), (bi,) = pp._code(x), pp._code(b)
+                    h["score"] = {}
+                    for on, t, u, v in (("exact", data, xi, bi),
+                                        ("sampled", d, xi[d.keep], bi[d.rows])):
+                        uncovered, n_x, unsafe = pf.failing(pf.ids([u], t.n), pf.pairs(t, v))
+                        h["score"][on] = int(n_x), int(unsafe), uncovered / t.n
+                pick = {on: min(hist, key=lambda h, on=on: (0, h["score"][on][0])
+                                if h["score"][on][1] == 0 else (1, h["score"][on][2]))
+                        for on in ("exact", "sampled")}
+                out[f"{kind} {run.name}"] = {"candidates": len(hist), "safe_verdict_differs": sum(
+                    (h["score"]["exact"][1] == 0) != (h["score"]["sampled"][1] == 0)
+                    for h in hist), **{on: {"candidate": ht.name(h), **{
+                        k: h["score"][k][:2] for k in h["score"]}} for on, h in pick.items()}}
+                print(name, op, kind, run.name, json.dumps(out[f"{kind} {run.name}"]), flush=True)
+        (OUT / f"check_{name}_{op}.json").write_text(json.dumps(out, indent=1))
+    return 0
+
+
 def main(name: str, steps: int = STEPS, seed: int = 0) -> int:
     seen = collect(name, steps, seed, lambda s: print(s, flush=True))
     OUT.mkdir(parents=True, exist_ok=True)
@@ -170,4 +204,6 @@ def main(name: str, steps: int = STEPS, seed: int = 0) -> int:
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "check":
+        raise SystemExit(check(sys.argv[2]))
     raise SystemExit(main(sys.argv[1], *map(int, sys.argv[2:])))

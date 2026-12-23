@@ -21,8 +21,9 @@ from 2,000 of the same operator starts: ``success`` within MAX_STEPS, ``twice`` 
 fewest steps from that state. The third and fourth numbers of a curve are the same two from up to
 2,000 uniformly sampled states, most of which the learner never starts from.
 Training values are the Q* learned from sampled transitions (``planning_sampled``, run it first), in
-the states kept there; the unsafe counts are over the same states. The selected features stay those
-chosen with the exact Q*.
+the states kept there; the unsafe counts are over the same states. Each proposer run's candidate is
+the one picked on them (``planning_sampled check``). Refinement's, the rule list's and D2L's features
+were chosen with the exact Q* and are not chosen again here.
 "random" takes uniformly random actions: it reaches beta often when the step limit is long (Hanoi).
 """
 
@@ -117,10 +118,12 @@ class Methods:
         self.starts = {t: ps.starts(d) for t, d in self.tests.items()}
         cands = {"expert": (expert(op_name), False)}
         self.runs: dict[str, str] = {}
+        picks = json.loads((sq.OUT / f"check_{dom_name}_{op_name}.json").read_text())
         for kind, dirs in ht.runs(op_name).items():
             banned = set(ht.EXCLUDED)
             for i, d in enumerate(dirs):
-                h = ht.allowed_first(d, op_name, banned)[1][0]
+                name = picks[f"{kind} {d.name}"]["sampled"]["candidate"]
+                h = next(h for h in ht.allowed_first(d, op_name, banned)[1] if ht.name(h) == name)
                 cands[f"haiku_{kind}_{i}"] = (h["cand"], kind == "disguised")
                 self.runs[f"haiku_{kind}_{i}"] = f"{d.name} {ht.name(h)}"
         tr = {n: pp.values(train, c, hide)[:2] for n, (c, hide) in cands.items()}
