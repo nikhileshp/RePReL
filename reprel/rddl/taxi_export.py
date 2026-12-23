@@ -1,0 +1,91 @@
+"""Taxi results as two CSV files, results/rddl_taxi/summary/{curves,zero_shot}.csv.
+
+curves: few-shot success from training values; means and standard errors x 1000 at steps
+0, 2000, ..., 50000 (26 values each). zero_shot: strict zero-shot success, coverage, training
+abstract states and unsafe ones; ``random`` picks uniformly among the ground actions.
+
+    uv run python -m reprel.rddl.taxi_export
+"""
+
+from __future__ import annotations
+
+import json
+
+import numpy as np
+
+from . import taxi_cells as tc
+from . import taxi_fewshot as tf
+from . import taxi_propose as tp
+from .taxi_exact import OUT
+from .taxi_generalize import test_rows
+from .zeroshot_ties import expected
+
+NAMES = {"ours": "Ours", "ours_pruned": "Ours pruned", "dfoci": "D-FOCI", "refined": "PDDL+ref",
+         "none": "None", "pddl": "PDDL", "maxsat_qual": "MaxSAT", "maxsat_num": "MaxSAT values",
+         "maxsat_chg_k9": "MaxSATk9", "maxsat_chg_k5": "MaxSATk5", "greedy_chg_k9": "D2Lk9g_chg",
+         "greedy_chg_k5": "D2Lk5g_chg", "d2l_k9_greedy": "D2Lk9g", "d2l_k5_greedy": "D2Lk5g",
+         "d2l_k9_all": "D2Lk9", "d2l_k5_all": "D2Lk5"}
+DIR = OUT / "summary"
+
+
+def line(op: str, s: str, name: str, runs: list, note: str, domain: str = "Taxi") -> str:
+    c = np.array(runs, dtype=float)
+    if c.shape[1] != 51:
+        raise ValueError(f"{op} {s} {name}: {c.shape[1]} checkpoints")
+    means, ses = c.mean(0)[::2], (c.std(0, ddof=1) / np.sqrt(len(c)))[::2]
+    f = [" ".join(str(int(round(1000 * x))) for x in v) for v in (means, ses)]
+    return f"{domain},{op},{s},{name},{len(c)},{f[0]},{f[1]},{note}"
+
+
+def share(op: str, m: str) -> str:
+    """How much of the training sample a Max-SAT selection had to leave out."""
+    if m.startswith("maxsat_chg"):
+        d = json.loads((OUT / "d2l_chg" / op / f"maxsat_{m[-2:]}.json").read_text())
+    elif m.startswith("maxsat"):
+        d = json.loads((OUT / "d2l_maxsat_nobfs" / op / "selection.json").read_text())
+        d = d["variants"]["chg"]
+    else:
+        return ""
+    n = d.get("transitions_left_out") or 0
+    t = d["transitions"]
+    return f"approximate: {n} of {t} transitions left out ({n / t:.1%})" if n else "exact"
+
+
+def main() -> None:
+    curves = ["domain,op,map,method,seeds,means,ses,note"]
+    zero = ["domain,op,map,method,zero_shot,coverage,abstract_states,unsafe,note"]
+    for op in ("pickup", "drop"):
+        rows, data = tp.load_rows(op)
+        size = {}
+        for m in NAMES:
+            if m == "ours_pruned" and op == "pickup":
+                continue
+            cand, fns = tc.candidate(op, m, "five_2p", rows, data, *test_rows(op, "five_2p"))
+            with tc.patched(fns):
+                r = tp.score(op, cand, rows, data)
+            size[m] = (r["abstract_states"], r["unsafe"])
+            print(op, m, size[m], flush=True)
+        for s in tc.ALL_SETS:
+            for m, (n, u) in size.items():
+                r = json.loads((tc.DIR / f"{op}__{m}__{s}.json").read_text())
+                curves.append(line(op, s, NAMES[m], r["success"]["warm"], share(op, m)))
+                z = r["zero_shot"]
+                zero.append(f"Taxi,{op},{s},{NAMES[m]},{z['success_random']:.3f},{z['coverage']:.2f},"
+                            f"{n},{u},{share(op, m)}")
+            g = [json.loads(f.read_text())["runs"][s]["transfer"]["success"] for f in
+                 sorted((OUT / "grl_nobfs_all").glob(f"grl_{op}_s*.json"))]
+            curves.append(line(op, s, "GRL", g, ""))
+            zero.append(f"Taxi,{op},{s},GRL,{np.mean([c[0] for c in g]):.3f},,,,network")
+            mdp = tf.TestMDP(tc.table_candidate(op, "none"), *test_rows(op, s))
+            moves = {x: [(s2, t or s2 not in mdp.x, bool(t and r > 0)) for b in mdp.acts[x]
+                         for _a, s2, r, t in mdp.acts[x][b]] for x in mdp.states}
+            zero.append(f"Taxi,{op},{s},random,{expected(moves, mdp.states, tf.MAX_STEPS):.3f},,,,"
+                        "uniform over ground actions")
+            print(zero[-1], flush=True)
+    DIR.mkdir(parents=True, exist_ok=True)
+    (DIR / "curves.csv").write_text("\n".join(curves) + "\n")
+    (DIR / "zero_shot.csv").write_text("\n".join(zero) + "\n")
+
+
+if __name__ == "__main__":
+    main()

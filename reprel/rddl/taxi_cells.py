@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
+from contextlib import nullcontext
 
 import numpy as np
 
@@ -65,10 +65,9 @@ def d2l_lookup(op: str, k: int, rep: str, s: str, rows, data, trows, tdata):  # 
     return look.cand(list(range(n)), "dir")
 
 
-def build(op: str, method: str, s: str) -> tuple[tf.TestMDP, dict]:
-    rows, data = tp.load_rows(op)
-    trows, tdata = test_rows(op, s)
-    fns = None
+def candidate(op: str, method: str, s: str, rows, data, trows, tdata):  # noqa: ANN001, ANN201
+    """phi / psi of a method and, for the D2L rows, the lookup functions behind them."""
+    fns: dict = {}
     if method.startswith("d2l"):
         _, k, rep = method.split("_")
         cand, fns = d2l_lookup(op, int(k[1:]), rep, s, rows, data, trows, tdata)
@@ -81,7 +80,19 @@ def build(op: str, method: str, s: str) -> tuple[tf.TestMDP, dict]:
         cand, fns = look.cand("qual" if rule else method.split("_")[1], "chg")
     else:
         cand = table_candidate(op, method)
-    with td._patched(fns) if fns else open("/dev/null"):
+    return cand, fns
+
+
+def patched(fns: dict):  # noqa: ANN201
+    """Route the D2L rows' phi / psi to their lookups; the other rows are ordinary code."""
+    return td._patched(fns) if fns else nullcontext()
+
+
+def build(op: str, method: str, s: str) -> tuple[tf.TestMDP, dict]:
+    rows, data = tp.load_rows(op)
+    trows, tdata = test_rows(op, s)
+    cand, fns = candidate(op, method, s, rows, data, trows, tdata)
+    with patched(fns):
         init, mdp = tf.train_values(cand, rows, data), tf.TestMDP(cand, trows, tdata)
     ids: dict = {}
     init = {(ids.setdefault(x, len(ids)), b): v for (x, b), v in init.items()}
