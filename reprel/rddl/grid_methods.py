@@ -234,7 +234,7 @@ def rule_method(train: Train, log=print) -> tuple[dict, CodeFn]:  # noqa: ANN001
     env = train.env
     names = rules.names()
     by_inst: dict[int, list[int]] = {}
-    for m, (i, _) in enumerate(env.members):
+    for m, (i, _) in enumerate(env.members[:train.n]):
         by_inst.setdefault(i, []).append(m)
     val = np.zeros((train.n, len(names)), np.int8)
     for i, ms in by_inst.items():
@@ -469,7 +469,9 @@ def lifted_methods(train: Train, log=print) -> dict[str, tuple[dict, CodeFn]]:  
                     else c.fn, c.other, c.static) for c in cols]
     rows = ab.build_rows(
         spec.name, groups, SimpleNamespace(states=states, moves=moves),
-        lambda oq, j: ab.COMPLETES if end[j] == SUCCESS else ab.FAILS,
+        # sampled data: the next state can be one that was not kept, in which the operator goes on
+        lambda oq, j: (ab.CONTINUES if j not in end else
+                       ab.COMPLETES if end[j] == SUCCESS else ab.FAILS),
         lambda oq, i, r, j: r + TERMINAL_REWARD * (
             (end.get(j) == SUCCESS) - (end.get(j) == FAILURE)),
         clean)

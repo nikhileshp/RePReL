@@ -20,6 +20,9 @@ strict zero-shot, where an unseen abstract state fails. The greedy policy (ties 
 from 2,000 of the same operator starts: ``success`` within MAX_STEPS, ``twice`` within twice the
 fewest steps from that state. The third and fourth numbers of a curve are the same two from up to
 2,000 uniformly sampled states, most of which the learner never starts from.
+Training values are the Q* learned from sampled transitions (``planning_sampled``, run it first), in
+the states kept there; the unsafe counts are over the same states. The selected features stay those
+chosen with the exact Q*.
 "random" takes uniformly random actions: it reaches beta often when the step limit is long (Hanoi).
 """
 
@@ -104,11 +107,13 @@ class Methods:
 
     def __init__(self, dom_name: str, op_name: str) -> None:
         from . import planning_d2l as d2
+        from . import planning_sampled as sq  # it imports this module
 
         self.train, self.tests = d2.load(dom_name, op_name)
         self.tests = {t: self.tests[t] for t in SETS[dom_name]}
         self.codes: dict[tuple[str, str], tuple[tuple, tuple]] = {}
         train = self.train
+        self.learned = sq.saved(dom_name, op_name, train)
         self.starts = {t: ps.starts(d) for t, d in self.tests.items()}
         cands = {"expert": (expert(op_name), False)}
         self.runs: dict[str, str] = {}
@@ -161,15 +166,15 @@ class Methods:
 
     def scores(self, name: str, t: str) -> dict:
         x, b = self.codes[name, t]
-        bad = pf.failing(pf.ids([x[0]], self.train.n),
-                         pf.pairs(self.train, pf.ids([b[0]], len(self.train.row_m))))
+        x, b, d = (x[0][self.learned.keep], x[1]), (b[0][self.learned.rows], b[1]), self.learned
+        bad = pf.failing(pf.ids([x[0]], d.n), pf.pairs(d, pf.ids([b[0]], len(d.row_m))))
         return {"abstract_states": bad[1], "unsafe": bad[2],
-                "zero_shot": pe.evaluate(self.train, self.tests[t], x, b),
+                "zero_shot": pe.evaluate(d, self.tests[t], x, b),
                 "zero_shot_starts": self._from_starts(t, x, b)}
 
     def _from_starts(self, t: str, x: tuple, b: tuple) -> dict:
         data, at = self.tests[t], sample(self.starts[t])
-        r = pf.zero_shot(self.train, data, x[0], b[0], x[1], b[1], starts=at)
+        r = pf.zero_shot(self.learned, data, x[0], b[0], x[1], b[1], starts=at)
         return {k: round(float(v.mean()), 4) for k, v in r.items()}
 
 
@@ -187,8 +192,9 @@ def sample(starts: np.ndarray, seed: int = 0) -> np.ndarray:
 
 def curve(job: tuple[str, str, str, int]) -> tuple[tuple, list[list[float]]]:
     name, t, mode, seed = job
-    train, data = M.train, M.tests[t]
+    train, data = M.learned, M.tests[t]
     (x_tr, x_te), (b_tr, b_te) = M.codes[name, t]
+    x_tr, b_tr = x_tr[train.keep], b_tr[train.rows]
     nb = int(max(b_tr.max(), b_te.max())) + 1
     k_tr, k_te = x_tr[train.row_m] * nb + b_tr, x_te[data.row_m] * nb + b_te
     u, inv = np.unique(np.concatenate([k_tr, k_te]), return_inverse=True)
