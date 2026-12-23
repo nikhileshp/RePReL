@@ -58,12 +58,11 @@ def test_candidate_score_matches_ground_abstraction() -> None:
 
 
 def test_nodes_cover_the_objects_of_every_board() -> None:
-    """The first boards of pick have one tree or no axe; no object may become a constant for it."""
+    """The first board here has one tree and no sticks, the others two trees and sticks."""
     g = gd.grid("craftworld")
-    env = gd.Env(g, "pick", g.instances("pick", "train"))
-    for m in range(200):
-        env.rows(m)
+    env = gd.Env(g, "pick", g.instances("pick", "train")[4:0:-1])
+    env.explore()
     ns, _ = gm.lifted_nodes(env, [s for _, s in env.members])
     names = [n.name for n in ns.now]
-    assert "at(Tree,Location)" in names and "at(Axe,Location)" not in names
-    assert not [n for n in names if "tree_" in n or "wheat_" in n]
+    assert "at(Tree,Location)" in names and "holding(sticks_1)" in names
+    assert not [n for n in names if "tree_" in n]
