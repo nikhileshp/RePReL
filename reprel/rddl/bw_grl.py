@@ -39,6 +39,7 @@ import numpy as np
 from . import bw_exact as be
 from .bw_d2l import GHN_BW, GRLInputs, feature_names, move_params
 from .bw_overall import is_start, task_horizon
+from .zeroshot_ties import fewest_steps
 
 TRAIN_STEPS = 50_000
 REFIT, REPLAY, EPOCHS, BATCH, LR = 2_500, 20_000, 25, 32, 1e-3
@@ -155,6 +156,20 @@ class OpMDP:
                     ok += term and r > 0
                     break
                 cur = s2
+        return ok / len(self.starts)
+
+    def twice(self, Q: dict) -> float:
+        """Greedy success within twice the fewest steps, over the start states."""
+        moves = {s: [(s2, t or s2 not in self.x, bool(t and r > 0)) for m in acts.values()
+                     for _a, s2, r, t in m] for s, acts in self.acts.items()}
+        best, ok = fewest_steps(moves), 0
+        for s in self.starts:
+            cur = s
+            for _ in range(2 * best[s]):
+                _a, cur, r, term = self.acts[cur][self.greedy(Q, cur)][0]
+                if term or cur not in self.x:
+                    ok += term and r > 0
+                    break
         return ok / len(self.starts)
 
     def steps(self, Q: dict, gamma: float = be.GAMMA):  # noqa: ANN201
@@ -280,6 +295,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dir", default=str(GHN_BW))
     ap.add_argument("--out", default=str(be.OUT / "grl"))
     ap.add_argument("--one-copy", action="store_true")
+    ap.add_argument("--zero-shot-only", action="store_true")
     a = ap.parse_args(argv)
     ONE_COPY["on"] = a.one_copy
     out = Path(a.out)
@@ -331,6 +347,14 @@ def main(argv: list[str] | None = None) -> int:
                 tnet.b = [w.copy() for w in trained["b"]]
             tQ = GRLQ(tnet, tkeys, tX)
             opt, succ = [], []
+            if mode == "transfer":
+                report["runs"][s]["zero_shot_2x"] = tmdp.twice(tQ)
+                if a.zero_shot_only:
+                    report["runs"][s]["zero_shot"] = tmdp.success(tQ)
+                    print(a.op, s, report["runs"][s], flush=True)
+                    f = out / f"grl_{a.op}_s{a.seed}.json"
+                    f.write_text(json.dumps(report, indent=1))
+                    break
             learn(tmdp, tQ, CHECKPOINTS[-1], rng, CHECKPOINTS,
                   lambda c: (opt.append(tmdp.optimal_share(tQ)), succ.append(tmdp.success(tQ))))
             report["runs"][s][mode] = {"optimal_share": opt, "success": succ}

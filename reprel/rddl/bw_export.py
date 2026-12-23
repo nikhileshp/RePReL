@@ -15,10 +15,11 @@ import numpy as np
 from . import bw_d2l_select as bs
 from . import bw_eval as be
 from . import bw_larger as bl
-from .bw_zeroshot_ties import best_available
-from .zeroshot_ties import expected
+from .bw_zeroshot_ties import available_choice, best_available
+from .zeroshot_ties import expected, within_twice
 
-NAMES = {"ours": "Ours", "dfoci": "D-FOCI", "refined": "PDDL+ref", "none": "None", "pddl": "PDDL",
+NAMES = {"ours": "Ours (deviation <= .05)", "ours_safe": "Ours (smallest safe)",
+         "ours_heldout": "Ours (held-out pick)", "dfoci": "D-FOCI", "refined": "PDDL+ref", "none": "None", "pddl": "PDDL",
          "maxsat_qual": "MaxSAT", "maxsat_num": "MaxSAT values", "maxsat_chg_k9": "MaxSATk9",
          "maxsat_chg_k5": "MaxSATk5", "greedy_chg_k9": "D2Lk9g_chg", "greedy_chg_k5": "D2Lk5g_chg",
          "d2l_k9_greedy": "D2Lk9g", "d2l_k5_greedy": "D2Lk5g", "d2l_k9": "D2Lk9", "d2l_k5": "D2Lk5"}
@@ -36,6 +37,8 @@ def line(op: str, s: str, name: str, runs: list, note: str) -> str:
 
 
 def share(op: str, m: str) -> str:
+    if op == "pick_key" and m in ("ours", "ours_safe"):
+        return "smallest share of unsafe states (none safe)"
     if not m.startswith("maxsat"):
         return ""
     if "_chg_" in m:
@@ -61,29 +64,39 @@ def curve(op: str, s: str, m: str) -> list | None:
 
 
 def grl(op: str, s: str) -> list:
-    d = be.OUT / ("grl" if s in OLD else "larger/grl")
-    runs = [json.loads(f.read_text())["runs"].get(s, {}) for f in sorted(d.glob(f"grl_{op}_s*.json"))]
+    where = "grl" if s in OLD else "larger/grl*"
+    files = sorted(be.OUT.glob(f"{where}/grl_{op}_s*.json"))
+    runs = [json.loads(f.read_text())["runs"].get(s, {}) for f in files]
     return [r["transfer"]["success"] for r in runs if "transfer" in r]
 
 
-def random_moves(data: be.Data, op: str) -> float:
+def grl_twice(op: str, s: str) -> str:
+    """GRL within twice the fewest steps, from the same networks (checked: same step-0 success)."""
+    files = [*be.OUT.glob(f"zero_shot_2x/grl_{op}_s*.json"), *be.OUT.glob(f"larger/grl*/grl_{op}_s*.json")]
+    runs = [json.loads(f.read_text()) for f in files]
+    got = {r["seed"]: r["runs"][s]["zero_shot_2x"] for r in runs
+           if "zero_shot_2x" in r["runs"].get(s, {})}
+    return f"{np.mean(list(got.values())):.3f}" if len(got) == 5 else ""
+
+
+def all_moves(data: be.Data, op: str) -> dict:
     acts: dict = {}
     for key, _x, i, _a, j in be.rows_of(data, op):
         acts.setdefault((key, i), []).append(j)
-    moves = {(k, i): [((k, j), bool(data.beta[k][j]) or (k, j) not in acts, bool(data.beta[k][j]))
-                      for j in js] for (k, i), js in acts.items()}
-    return expected(moves, list(acts), be.MAX_STEPS)
+    return {(k, i): [((k, j), bool(data.beta[k][j]) or (k, j) not in acts, bool(data.beta[k][j]))
+                     for j in js] for (k, i), js in acts.items()}
 
 
 def main() -> None:
     curves = ["domain,op,map,method,seeds,means,ses,note"]
-    zero = ["domain,op,map,method,zero_shot,coverage,abstract_states,unsafe,note"]
+    zero = ["domain,op,map,method,zero_shot,coverage,abstract_states,unsafe,note,zero_shot_2x"]
     whole = ["domain,op,map,method,seeds,means,ses,note"]
     missing, train = [], be.load(be.TRAIN)
     for s in (*OLD, *NEW):
         test = be.load(s)
         be.TESTS = [s]
         for op in be.OPS:
+            moves = all_moves(test, op)
             have = {m: c for m in NAMES if (c := curve(op, s, m)) is not None}
             missing += [f"{op}/{s}/{NAMES[m]}" for m in NAMES if m not in have]
             ms = {}
@@ -92,16 +105,19 @@ def main() -> None:
             for m, c in have.items():
                 curves.append(line(op, s, NAMES[m], c, share(op, m)))
                 _t, st = be.train(ms[m], train, op)
-                z = best_available(ms[m], be.q_init(ms[m], train, op), test, op)
+                q = be.q_init(ms[m], train, op)
+                z = best_available(ms[m], q, test, op)
+                twice = within_twice(available_choice(ms[m], q, test, op)[0], moves)
                 zero.append(f"BW,{op},{s},{NAMES[m]},{z['success_random']:.3f},{z['coverage']:.2f},"
-                            f"{st['abstract_states']},{st['unsafe']},{share(op, m)}")
+                            f"{st['abstract_states']},{st['unsafe']},{share(op, m)},{twice:.3f}")
             g = grl(op, s)
             if len(g) == 5:
                 curves.append(line(op, s, "GRL", g, ""))
-                zero.append(f"BW,{op},{s},GRL,{np.mean([c[0] for c in g]):.3f},,,,network")
+                zero.append(f"BW,{op},{s},GRL,{np.mean([c[0] for c in g]):.3f},,,,network,{grl_twice(op, s)}")
             else:
                 missing.append(f"{op}/{s}/GRL ({len(g)} of 5 seeds)")
-            zero.append(f"BW,{op},{s},random,{random_moves(test, op):.3f},,,,uniform over moves")
+            zero.append(f"BW,{op},{s},random,{expected(moves, list(moves), be.MAX_STEPS):.3f},,,,"
+                        f"uniform over moves,{within_twice(moves, moves):.3f}")
             print(op, s, len(have), "methods", flush=True)
         f = be.OUT / "overall" / f"{s}.json"
         if f.exists():

@@ -22,12 +22,17 @@ from . import bw_eval as be
 from . import bw_fewshot_picks as fp
 from .bw_d2l import GHN_BW, GRLInputs, feature_names
 from .bw_d2l_table import FEATURES, BWUnsafe, method
-from .bw_eval_ours import ours, select
+from .bw_eval_ours import candidates, ours, select
 from .bw_zeroshot_ties import best_available
 from .d2l_greedy import greedy
 
 OUT = be.OUT / "larger"
 BUILTIN = ("dfoci", "refined", "none", "pddl")
+# the proposer's candidate (round, index) under two other selection rules: no unsafe state and
+# fewest states (pick_key: none is safe, the smallest unsafe share); highest success on a
+# left-out training map and fewest states
+PICKS = {"ours_safe": {"pick_key": (10, 3), "unlock": (3, 0)},
+         "ours_heldout": {"pick_key": (10, 0), "unlock": (1, 1)}}
 
 
 def greedy_columns(op: str, k: int, names: list[str], train: GRLInputs) -> list[int]:
@@ -57,9 +62,14 @@ def d2l(op: str, k: int, s: str) -> dict[str, be.Method]:
             f"d2l_k{k}": method(op, inputs, list(range(len(names))))}
 
 
+def picks(op: str) -> dict[str, be.Method]:
+    c = {(h["round"], h["index"]): h for h in candidates(op)}
+    return {n: ours(op, c[k[op]]) for n, k in PICKS.items()}
+
+
 def methods(op: str, s: str) -> dict[str, be.Method]:
     val = bc.values(op)
-    return {"ours": ours(op, select(op)), **{n: be.builtin(n, op) for n in BUILTIN},
+    return {"ours": ours(op, select(op)), **picks(op), **{n: be.builtin(n, op) for n in BUILTIN},
             "maxsat_qual": bc.maxsat_method(op, "qual", val),
             "maxsat_num": bc.maxsat_method(op, "num", val),
             **d2l(op, 5, s), **d2l(op, 9, s)}
@@ -67,7 +77,9 @@ def methods(op: str, s: str) -> dict[str, be.Method]:
 
 def saved_curve(op: str, s: str, n: str) -> dict:
     """{warm, cold} of an earlier set."""
-    f, prefix = {"ours": ("", "Ours"), "maxsat_qual": (f"d2l_maxsat_nobfs/{op}", "D2L Max-SAT, zero"),
+    f, prefix = {"ours": ("", "Ours"),
+                 "ours_safe": ("", {"pick_key": "Ours", "unlock": "r3c0"}[op]),
+                 "ours_heldout": ("", {"pick_key": "r10c0", "unlock": "r1c1"}[op]), "maxsat_qual": (f"d2l_maxsat_nobfs/{op}", "D2L Max-SAT, zero"),
                  "maxsat_num": (f"d2l_maxsat_nobfs/{op}", "D2L Max-SAT, values"),
                  "d2l_k5": ("d2l_k5_nobfs", "D2L k=5 all"),
                  "d2l_k5_greedy": ("d2l_k5_nobfs", "D2L k=5 greedy"),
@@ -82,12 +94,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--set", required=True)
     ap.add_argument("--jobs", type=int, default=3)
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--picks", action="store_true", help="only add PICKS to a finished set")
     a = ap.parse_args(argv)
     be.TESTS = [a.set]
     data = {n: be.load(n) for n in (be.TRAIN, a.set)}
     res: dict = {"set": a.set, "checkpoints": fp.STEPS, "seeds": list(fp.SEEDS), "ops": {}}
     for op in be.OPS:
-        for n, m in methods(op, a.set).items():
+        for n, m in (picks(op) if a.picks else methods(op, a.set)).items():
             _t, st = be.train(m, data[be.TRAIN], op)
             q = bc.add(op, n, m, data)
             z = best_available(m, q, data[a.set], op)
@@ -105,7 +118,13 @@ def main(argv: list[str] | None = None) -> int:
                 print("check", op, a.set, n, "identical" if same else "DIFFERENT", flush=True)
     if not a.check:
         OUT.mkdir(parents=True, exist_ok=True)
-        (OUT / f"{a.set}.json").write_text(json.dumps(res))
+        f = OUT / f"{a.set}.json"
+        if a.picks:
+            old = json.loads(f.read_text())
+            for op, got in res["ops"].items():
+                old["ops"][op].update(got)
+            res = old
+        f.write_text(json.dumps(res))
     print("DONE", a.set, flush=True)
     return 0
 
