@@ -1,0 +1,128 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "tdx",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx0, dy0 = s['at']['door']\n    if ax == dx0 and ay != dy0:\n        tx, ty = dx0, dy0\n    elif (ax - dx0) * (gx - dx0) < 0:\n        tx, ty = dx0, dy0\n    else:\n        tx, ty = gx, gy\n    return (tx > ax) - (tx < ax)"
+    },
+    {
+     "name": "tdy",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx0, dy0 = s['at']['door']\n    if ax == dx0 and ay != dy0:\n        tx, ty = dx0, dy0\n    elif (ax - dx0) * (gx - dx0) < 0:\n        tx, ty = dx0, dy0\n    else:\n        tx, ty = gx, gy\n    return (ty > ay) - (ty < ay)"
+    },
+    {
+     "name": "facing",
+     "code": "def f(s, P):\n    return s['facing']"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return 'wall'\n    if a == 'empty' or a == 'goal' or (a == 'door' and s['open']):\n        return 'free'\n    return 'block'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "prod",
+     "code": "def g(s, P, act):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx0, dy0 = s['at']['door']\n    if ax == dx0 and ay != dy0:\n        tx, ty = dx0, dy0\n    elif (ax - dx0) * (gx - dx0) < 0:\n        tx, ty = dx0, dy0\n    else:\n        tx, ty = gx, gy\n    tdx = (tx > ax) - (tx < ax)\n    tdy = (ty > ay) - (ty < ay)\n    dirs = ['east', 'south', 'west', 'north']\n    vecs = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    i = dirs.index(s['facing'])\n    cur = vecs[i][0] * tdx + vecs[i][1] * tdy\n    n = act['name']\n    if n == 'left':\n        j = (i - 1) % 4\n        return int(vecs[j][0] * tdx + vecs[j][1] * tdy > 0 and cur <= 0)\n    if n == 'right':\n        j = (i + 1) % 4\n        return int(vecs[j][0] * tdx + vecs[j][1] * tdy > 0 and cur <= 0)\n    if n == 'forward':\n        free = s['ahead'] == 'empty' or s['ahead'] == 'goal' or (s['ahead'] == 'door' and s['open'])\n        return int(free and cur > 0)\n    if n == 'pickup':\n        return int(cur > 0 and s['holding'] is None and s['ahead'] not in ('wall', 'empty', 'goal', 'door'))\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "tdx",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx0, dy0 = s['at']['door']\n    if ax == dx0 and ay != dy0:\n        tx, ty = dx0, dy0\n    elif (ax - dx0) * (gx - dx0) < 0:\n        tx, ty = dx0, dy0\n    else:\n        tx, ty = gx, gy\n    return (tx > ax) - (tx < ax)"
+    },
+    {
+     "name": "tdy",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx0, dy0 = s['at']['door']\n    if ax == dx0 and ay != dy0:\n        tx, ty = dx0, dy0\n    elif (ax - dx0) * (gx - dx0) < 0:\n        tx, ty = dx0, dy0\n    else:\n        tx, ty = gx, gy\n    return (ty > ay) - (ty < ay)"
+    },
+    {
+     "name": "facing",
+     "code": "def f(s, P):\n    return s['facing']"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return 'wall'\n    if a == 'empty' or a == 'goal' or (a == 'door' and s['open']):\n        return 'free'\n    return 'block'"
+    },
+    {
+     "name": "clx",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx0, dy0 = s['at']['door']\n    if ax == dx0 and ay != dy0:\n        tx, ty = dx0, dy0\n    elif (ax - dx0) * (gx - dx0) < 0:\n        tx, ty = dx0, dy0\n    else:\n        tx, ty = gx, gy\n    tdx = (tx > ax) - (tx < ax)\n    if tdx == 0:\n        return 2\n    return int(s['window'].get((tdx, 0), False))"
+    },
+    {
+     "name": "cly",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx0, dy0 = s['at']['door']\n    if ax == dx0 and ay != dy0:\n        tx, ty = dx0, dy0\n    elif (ax - dx0) * (gx - dx0) < 0:\n        tx, ty = dx0, dy0\n    else:\n        tx, ty = gx, gy\n    tdy = (ty > ay) - (ty < ay)\n    if tdy == 0:\n        return 2\n    return int(s['window'].get((0, tdy), False))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "prod",
+     "code": "def g(s, P, act):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx0, dy0 = s['at']['door']\n    if ax == dx0 and ay != dy0:\n        tx, ty = dx0, dy0\n    elif (ax - dx0) * (gx - dx0) < 0:\n        tx, ty = dx0, dy0\n    else:\n        tx, ty = gx, gy\n    tdx = (tx > ax) - (tx < ax)\n    tdy = (ty > ay) - (ty < ay)\n    dirs = ['east', 'south', 'west', 'north']\n    vecs = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    i = dirs.index(s['facing'])\n    cur = vecs[i][0] * tdx + vecs[i][1] * tdy\n    n = act['name']\n    if n == 'left':\n        j = (i - 1) % 4\n        return int(vecs[j][0] * tdx + vecs[j][1] * tdy > 0 and cur <= 0)\n    if n == 'right':\n        j = (i + 1) % 4\n        return int(vecs[j][0] * tdx + vecs[j][1] * tdy > 0 and cur <= 0)\n    if n == 'forward':\n        free = s['ahead'] == 'empty' or s['ahead'] == 'goal' or (s['ahead'] == 'door' and s['open'])\n        return int(free and cur > 0)\n    if n == 'pickup':\n        return int(cur > 0 and s['holding'] is None and s['ahead'] not in ('wall', 'empty', 'goal', 'door'))\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "tdx",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx0, dy0 = s['at']['door']\n    if ax == dx0 and ay != dy0:\n        tx, ty = dx0, dy0\n    elif (ax - dx0) * (gx - dx0) < 0:\n        tx, ty = dx0, dy0\n    else:\n        tx, ty = gx, gy\n    return (tx > ax) - (tx < ax)"
+    },
+    {
+     "name": "tdy",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx0, dy0 = s['at']['door']\n    if ax == dx0 and ay != dy0:\n        tx, ty = dx0, dy0\n    elif (ax - dx0) * (gx - dx0) < 0:\n        tx, ty = dx0, dy0\n    else:\n        tx, ty = gx, gy\n    return (ty > ay) - (ty < ay)"
+    },
+    {
+     "name": "turn",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx0, dy0 = s['at']['door']\n    if ax == dx0 and ay != dy0:\n        tx, ty = dx0, dy0\n    elif (ax - dx0) * (gx - dx0) < 0:\n        tx, ty = dx0, dy0\n    else:\n        tx, ty = gx, gy\n    tdx = (tx > ax) - (tx < ax)\n    tdy = (ty > ay) - (ty < ay)\n    dirs = ['east', 'south', 'west', 'north']\n    vecs = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    i = dirs.index(s['facing'])\n    if vecs[i][0] * tdx + vecs[i][1] * tdy > 0:\n        return 0\n    j = (i - 1) % 4\n    if vecs[j][0] * tdx + vecs[j][1] * tdy > 0:\n        return -1\n    k = (i + 1) % 4\n    if vecs[k][0] * tdx + vecs[k][1] * tdy > 0:\n        return 1\n    return 2"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return 'wall'\n    if a == 'empty' or a == 'goal' or (a == 'door' and s['open']):\n        return 'free'\n    return 'block'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "prod",
+     "code": "def g(s, P, act):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx0, dy0 = s['at']['door']\n    if ax == dx0 and ay != dy0:\n        tx, ty = dx0, dy0\n    elif (ax - dx0) * (gx - dx0) < 0:\n        tx, ty = dx0, dy0\n    else:\n        tx, ty = gx, gy\n    tdx = (tx > ax) - (tx < ax)\n    tdy = (ty > ay) - (ty < ay)\n    dirs = ['east', 'south', 'west', 'north']\n    vecs = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    i = dirs.index(s['facing'])\n    cur = vecs[i][0] * tdx + vecs[i][1] * tdy\n    n = act['name']\n    if n == 'left':\n        j = (i - 1) % 4\n        return int(vecs[j][0] * tdx + vecs[j][1] * tdy > 0 and cur <= 0)\n    if n == 'right':\n        j = (i + 1) % 4\n        return int(vecs[j][0] * tdx + vecs[j][1] * tdy > 0 and cur <= 0)\n    if n == 'forward':\n        free = s['ahead'] == 'empty' or s['ahead'] == 'goal' or (s['ahead'] == 'door' and s['open'])\n        return int(free and cur > 0)\n    if n == 'pickup':\n        return int(cur > 0 and s['holding'] is None and s['ahead'] not in ('wall', 'empty', 'goal', 'door'))\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "tdx",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx0, dy0 = s['at']['door']\n    if ax == dx0 and ay != dy0:\n        tx, ty = dx0, dy0\n    elif (ax - dx0) * (gx - dx0) < 0:\n        tx, ty = dx0, dy0\n    else:\n        tx, ty = gx, gy\n    return (tx > ax) - (tx < ax)"
+    },
+    {
+     "name": "tdy",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx0, dy0 = s['at']['door']\n    if ax == dx0 and ay != dy0:\n        tx, ty = dx0, dy0\n    elif (ax - dx0) * (gx - dx0) < 0:\n        tx, ty = dx0, dy0\n    else:\n        tx, ty = gx, gy\n    return (ty > ay) - (ty < ay)"
+    },
+    {
+     "name": "facing",
+     "code": "def f(s, P):\n    return s['facing']"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return 'wall'\n    if a == 'empty' or a == 'goal' or (a == 'door' and s['open']):\n        return 'free'\n    return 'block'"
+    },
+    {
+     "name": "dxc",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx0, dy0 = s['at']['door']\n    if ax == dx0 and ay != dy0:\n        tx, ty = dx0, dy0\n    elif (ax - dx0) * (gx - dx0) < 0:\n        tx, ty = dx0, dy0\n    else:\n        tx, ty = gx, gy\n    return min(abs(tx - ax), 2)"
+    },
+    {
+     "name": "dyc",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx0, dy0 = s['at']['door']\n    if ax == dx0 and ay != dy0:\n        tx, ty = dx0, dy0\n    elif (ax - dx0) * (gx - dx0) < 0:\n        tx, ty = dx0, dy0\n    else:\n        tx, ty = gx, gy\n    return min(abs(ty - ay), 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "prod",
+     "code": "def g(s, P, act):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx0, dy0 = s['at']['door']\n    if ax == dx0 and ay != dy0:\n        tx, ty = dx0, dy0\n    elif (ax - dx0) * (gx - dx0) < 0:\n        tx, ty = dx0, dy0\n    else:\n        tx, ty = gx, gy\n    tdx = (tx > ax) - (tx < ax)\n    tdy = (ty > ay) - (ty < ay)\n    dirs = ['east', 'south', 'west', 'north']\n    vecs = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    i = dirs.index(s['facing'])\n    cur = vecs[i][0] * tdx + vecs[i][1] * tdy\n    n = act['name']\n    if n == 'left':\n        j = (i - 1) % 4\n        return int(vecs[j][0] * tdx + vecs[j][1] * tdy > 0 and cur <= 0)\n    if n == 'right':\n        j = (i + 1) % 4\n        return int(vecs[j][0] * tdx + vecs[j][1] * tdy > 0 and cur <= 0)\n    if n == 'forward':\n        free = s['ahead'] == 'empty' or s['ahead'] == 'goal' or (s['ahead'] == 'door' and s['open'])\n        return int(free and cur > 0)\n    if n == 'pickup':\n        return int(cur > 0 and s['holding'] is None and s['ahead'] not in ('wall', 'empty', 'goal', 'door'))\n    return 0"
+    },
+    {
+     "name": "phase",
+     "code": "def g(s, P, act):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx0, dy0 = s['at']['door']\n    if ax == dx0 and ay != dy0:\n        tx, ty = dx0, dy0\n    elif (ax - dx0) * (gx - dx0) < 0:\n        tx, ty = dx0, dy0\n    else:\n        tx, ty = gx, gy\n    return int(tx == dx0 and ty == dy0)"
+    }
+   ]
+  }
+ ]
+}

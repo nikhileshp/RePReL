@@ -1,0 +1,184 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "sign_dx",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    if not cells:\n        return 0\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    return (tx > ax) - (tx < ax)"
+    },
+    {
+     "name": "sign_dy",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    if not cells:\n        return 0\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    return (ty > ay) - (ty < ay)"
+    },
+    {
+     "name": "wall_x_here",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    if not cells:\n        return 0\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    sx = (tx > ax) - (tx < ax)\n    B = s['blocked']\n    def bl(k):\n        return B.get(k, B.get(str(k), []))\n    return 1 if sx != 0 and ('right' if sx > 0 else 'left') in bl((0, 0)) else 0"
+    },
+    {
+     "name": "wall_y_here",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    if not cells:\n        return 0\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    sy = (ty > ay) - (ty < ay)\n    B = s['blocked']\n    def bl(k):\n        return B.get(k, B.get(str(k), []))\n    return 1 if sy != 0 and ('up' if sy > 0 else 'down') in bl((0, 0)) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "into_item",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay)) if cells else (ax, ay)\n    return 1 if tuple(a['to']) == (tx, ty) else 0"
+    },
+    {
+     "name": "toward_item",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay)) if cells else (ax, ay)\n    dx, dy = tx - ax, ty - ay\n    mv = {'up': (0, 1), 'down': (0, -1), 'left': (-1, 0), 'right': (1, 0)}[a['name']]\n    dot = mv[0] * dx + mv[1] * dy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "legal",
+     "code": "def g(s, P, a):\n    B = s['blocked']\n    here = B.get((0, 0), B.get('(0, 0)', []))\n    return 0 if a['name'] in here else 1"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_dx",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    if not cells:\n        return 0\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    return (tx > ax) - (tx < ax)"
+    },
+    {
+     "name": "sign_dy",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    if not cells:\n        return 0\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    return (ty > ay) - (ty < ay)"
+    },
+    {
+     "name": "wall_x_here",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    if not cells:\n        return 0\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    sx = (tx > ax) - (tx < ax)\n    B = s['blocked']\n    def bl(k):\n        return B.get(k, B.get(str(k), []))\n    return 1 if sx != 0 and ('right' if sx > 0 else 'left') in bl((0, 0)) else 0"
+    },
+    {
+     "name": "wall_y_here",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    if not cells:\n        return 0\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    sy = (ty > ay) - (ty < ay)\n    B = s['blocked']\n    def bl(k):\n        return B.get(k, B.get(str(k), []))\n    return 1 if sy != 0 and ('up' if sy > 0 else 'down') in bl((0, 0)) else 0"
+    },
+    {
+     "name": "wall_x_ahead",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    if not cells:\n        return 0\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    sx = (tx > ax) - (tx < ax)\n    B = s['blocked']\n    def bl(k):\n        return B.get(k, B.get(str(k), []))\n    if sx == 0:\n        return 0\n    return 1 if ('right' if sx > 0 else 'left') in bl((sx, 0)) else 0"
+    },
+    {
+     "name": "wall_y_ahead",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    if not cells:\n        return 0\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    sy = (ty > ay) - (ty < ay)\n    B = s['blocked']\n    def bl(k):\n        return B.get(k, B.get(str(k), []))\n    if sy == 0:\n        return 0\n    return 1 if ('up' if sy > 0 else 'down') in bl((0, sy)) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "into_item",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay)) if cells else (ax, ay)\n    return 1 if tuple(a['to']) == (tx, ty) else 0"
+    },
+    {
+     "name": "toward_item",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay)) if cells else (ax, ay)\n    dx, dy = tx - ax, ty - ay\n    mv = {'up': (0, 1), 'down': (0, -1), 'left': (-1, 0), 'right': (1, 0)}[a['name']]\n    dot = mv[0] * dx + mv[1] * dy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "legal",
+     "code": "def g(s, P, a):\n    B = s['blocked']\n    here = B.get((0, 0), B.get('(0, 0)', []))\n    return 0 if a['name'] in here else 1"
+    },
+    {
+     "name": "horizontal",
+     "code": "def g(s, P, a):\n    mv = {'up': (0, 1), 'down': (0, -1), 'left': (-1, 0), 'right': (1, 0)}[a['name']]\n    return 1 if mv[0] != 0 else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_dx",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    if not cells:\n        return 0\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    return (tx > ax) - (tx < ax)"
+    },
+    {
+     "name": "sign_dy",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    if not cells:\n        return 0\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    return (ty > ay) - (ty < ay)"
+    },
+    {
+     "name": "x_status",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    if not cells:\n        return 0\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    sx = (tx > ax) - (tx < ax)\n    if sx == 0:\n        return 0\n    B = s['blocked']\n    def bl(k):\n        return B.get(k, B.get(str(k), []))\n    name = 'right' if sx > 0 else 'left'\n    if name in bl((0, 0)):\n        return 2\n    if name in bl((sx, 0)):\n        return 3\n    return 1"
+    },
+    {
+     "name": "y_status",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    if not cells:\n        return 0\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    sy = (ty > ay) - (ty < ay)\n    if sy == 0:\n        return 0\n    B = s['blocked']\n    def bl(k):\n        return B.get(k, B.get(str(k), []))\n    name = 'up' if sy > 0 else 'down'\n    if name in bl((0, 0)):\n        return 2\n    if name in bl((0, sy)):\n        return 3\n    return 1"
+    },
+    {
+     "name": "dist_capped",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    if not cells:\n        return 0\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    return min(abs(tx - ax) + abs(ty - ay), 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "into_item",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay)) if cells else (ax, ay)\n    return 1 if tuple(a['to']) == (tx, ty) else 0"
+    },
+    {
+     "name": "toward_item",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay)) if cells else (ax, ay)\n    dx, dy = tx - ax, ty - ay\n    mv = {'up': (0, 1), 'down': (0, -1), 'left': (-1, 0), 'right': (1, 0)}[a['name']]\n    dot = mv[0] * dx + mv[1] * dy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "legal",
+     "code": "def g(s, P, a):\n    B = s['blocked']\n    here = B.get((0, 0), B.get('(0, 0)', []))\n    return 0 if a['name'] in here else 1"
+    },
+    {
+     "name": "ahead_open",
+     "code": "def g(s, P, a):\n    mv = {'up': (0, 1), 'down': (0, -1), 'left': (-1, 0), 'right': (1, 0)}[a['name']]\n    B = s['blocked']\n    ahead = B.get(mv, B.get(str(mv), []))\n    return 0 if a['name'] in ahead else 1"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_dx",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    if not cells:\n        return 0\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    return (tx > ax) - (tx < ax)"
+    },
+    {
+     "name": "sign_dy",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    if not cells:\n        return 0\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    return (ty > ay) - (ty < ay)"
+    },
+    {
+     "name": "wall_x_here",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    if not cells:\n        return 0\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    sx = (tx > ax) - (tx < ax)\n    B = s['blocked']\n    def bl(k):\n        return B.get(k, B.get(str(k), []))\n    return 1 if sx != 0 and ('right' if sx > 0 else 'left') in bl((0, 0)) else 0"
+    },
+    {
+     "name": "wall_y_here",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    if not cells:\n        return 0\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    sy = (ty > ay) - (ty < ay)\n    B = s['blocked']\n    def bl(k):\n        return B.get(k, B.get(str(k), []))\n    return 1 if sy != 0 and ('up' if sy > 0 else 'down') in bl((0, 0)) else 0"
+    },
+    {
+     "name": "wall_x_ahead",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    if not cells:\n        return 0\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    sx = (tx > ax) - (tx < ax)\n    B = s['blocked']\n    def bl(k):\n        return B.get(k, B.get(str(k), []))\n    if sx == 0:\n        return 0\n    return 1 if ('right' if sx > 0 else 'left') in bl((sx, 0)) else 0"
+    },
+    {
+     "name": "wall_y_ahead",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    if not cells:\n        return 0\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    sy = (ty > ay) - (ty < ay)\n    B = s['blocked']\n    def bl(k):\n        return B.get(k, B.get(str(k), []))\n    if sy == 0:\n        return 0\n    return 1 if ('up' if sy > 0 else 'down') in bl((0, sy)) else 0"
+    },
+    {
+     "name": "near_x",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    if not cells:\n        return 0\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    return min(abs(tx - ax), 2)"
+    },
+    {
+     "name": "near_y",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    if not cells:\n        return 0\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    return min(abs(ty - ay), 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "into_item",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay)) if cells else (ax, ay)\n    return 1 if tuple(a['to']) == (tx, ty) else 0"
+    },
+    {
+     "name": "toward_item",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    cells = s['item'][P['X']]\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay)) if cells else (ax, ay)\n    dx, dy = tx - ax, ty - ay\n    mv = {'up': (0, 1), 'down': (0, -1), 'left': (-1, 0), 'right': (1, 0)}[a['name']]\n    dot = mv[0] * dx + mv[1] * dy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "legal",
+     "code": "def g(s, P, a):\n    B = s['blocked']\n    here = B.get((0, 0), B.get('(0, 0)', []))\n    return 0 if a['name'] in here else 1"
+    },
+    {
+     "name": "ahead_open",
+     "code": "def g(s, P, a):\n    mv = {'up': (0, 1), 'down': (0, -1), 'left': (-1, 0), 'right': (1, 0)}[a['name']]\n    B = s['blocked']\n    ahead = B.get(mv, B.get(str(mv), []))\n    return 0 if a['name'] in ahead else 1"
+    },
+    {
+     "name": "horizontal",
+     "code": "def g(s, P, a):\n    mv = {'up': (0, 1), 'down': (0, -1), 'left': (-1, 0), 'right': (1, 0)}[a['name']]\n    return 1 if mv[0] != 0 else 0"
+    }
+   ]
+  }
+ ]
+}

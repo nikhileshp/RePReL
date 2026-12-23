@@ -1,0 +1,148 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "fwd_sign",
+     "code": "def f(s, P):\n    dv = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dv[s['facing']]\n    ax, ay = s['agent']\n    kp = s['at'].get(P['X'])\n    if kp is None:\n        return 9\n    dot = (kp[0] - ax) * fx + (kp[1] - ay) * fy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "side_sign",
+     "code": "def f(s, P):\n    dv = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dv[s['facing']]\n    ax, ay = s['agent']\n    kp = s['at'].get(P['X'])\n    if kp is None:\n        return 9\n    cr = fx * (kp[1] - ay) - fy * (kp[0] - ax)\n    return (cr > 0) - (cr < 0)"
+    },
+    {
+     "name": "key_dist_cap3",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    kp = s['at'].get(P['X'])\n    if kp is None:\n        return 9\n    return min(abs(kp[0] - ax) + abs(kp[1] - ay), 3)"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'empty':\n        return 0\n    if a == 'wall':\n        return 1\n    if a == P['X']:\n        return 2\n    return 3"
+    },
+    {
+     "name": "hand_empty",
+     "code": "def f(s, P):\n    return s['holding'] is None"
+    }
+   ],
+   "psi": [
+    {
+     "name": "forward_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'forward' or s['ahead'] != 'empty':\n        return 0\n    dv = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dv[s['facing']]\n    ax, ay = s['agent']\n    kp = s['at'].get(P['X'])\n    if kp is None:\n        return 0\n    d0 = abs(kp[0] - ax) + abs(kp[1] - ay)\n    d1 = abs(kp[0] - ax - fx) + abs(kp[1] - ay - fy)\n    return int(d1 < d0)"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('left', 'right'):\n        return 0\n    dv = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dv[s['facing']]\n    ax, ay = s['agent']\n    kp = s['at'].get(P['X'])\n    if kp is None:\n        return 0\n    dx, dy = kp[0] - ax, kp[1] - ay\n    if a['name'] == 'right':\n        nx, ny = -fy, fx\n    else:\n        nx, ny = fy, -fx\n    return int(nx * dx + ny * dy > fx * dx + fy * dy)"
+    },
+    {
+     "name": "pickup_ready",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'pickup' and s['ahead'] == P['X'] and s['holding'] is None)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "ahead_is_key",
+     "code": "def f(s, P):\n    return s['ahead'] == P['X']"
+    },
+    {
+     "name": "fwd_sign",
+     "code": "def f(s, P):\n    dv = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dv[s['facing']]\n    ax, ay = s['agent']\n    kp = s['at'].get(P['X'])\n    if kp is None:\n        return 9\n    dot = (kp[0] - ax) * fx + (kp[1] - ay) * fy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "side_sign",
+     "code": "def f(s, P):\n    dv = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dv[s['facing']]\n    ax, ay = s['agent']\n    kp = s['at'].get(P['X'])\n    if kp is None:\n        return 9\n    cr = fx * (kp[1] - ay) - fy * (kp[0] - ax)\n    return (cr > 0) - (cr < 0)"
+    },
+    {
+     "name": "key_dist_cap2",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    kp = s['at'].get(P['X'])\n    if kp is None:\n        return 9\n    return min(abs(kp[0] - ax) + abs(kp[1] - ay), 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "forward_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'forward' or s['ahead'] != 'empty':\n        return 0\n    dv = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dv[s['facing']]\n    ax, ay = s['agent']\n    kp = s['at'].get(P['X'])\n    if kp is None:\n        return 0\n    d0 = abs(kp[0] - ax) + abs(kp[1] - ay)\n    d1 = abs(kp[0] - ax - fx) + abs(kp[1] - ay - fy)\n    return int(d1 < d0)"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('left', 'right'):\n        return 0\n    dv = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dv[s['facing']]\n    ax, ay = s['agent']\n    kp = s['at'].get(P['X'])\n    if kp is None:\n        return 0\n    dx, dy = kp[0] - ax, kp[1] - ay\n    if a['name'] == 'right':\n        nx, ny = -fy, fx\n    else:\n        nx, ny = fy, -fx\n    return int(nx * dx + ny * dy > fx * dx + fy * dy)"
+    },
+    {
+     "name": "pickup_ready",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'pickup' and s['ahead'] == P['X'] and s['holding'] is None)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "fwd_clip",
+     "code": "def f(s, P):\n    dv = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dv[s['facing']]\n    ax, ay = s['agent']\n    kp = s['at'].get(P['X'])\n    if kp is None:\n        return 9\n    dot = (kp[0] - ax) * fx + (kp[1] - ay) * fy\n    return max(-2, min(2, dot))"
+    },
+    {
+     "name": "side_clip",
+     "code": "def f(s, P):\n    dv = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dv[s['facing']]\n    ax, ay = s['agent']\n    kp = s['at'].get(P['X'])\n    if kp is None:\n        return 9\n    cr = fx * (kp[1] - ay) - fy * (kp[0] - ax)\n    return max(-2, min(2, cr))"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'empty':\n        return 0\n    if a == 'wall':\n        return 1\n    if a == P['X']:\n        return 2\n    return 3"
+    },
+    {
+     "name": "fwd_enterable",
+     "code": "def f(s, P):\n    dv = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dv[s['facing']]\n    return bool(s['window'].get((fx, fy), False))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "forward_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'forward' or s['ahead'] != 'empty':\n        return 0\n    dv = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dv[s['facing']]\n    ax, ay = s['agent']\n    kp = s['at'].get(P['X'])\n    if kp is None:\n        return 0\n    d0 = abs(kp[0] - ax) + abs(kp[1] - ay)\n    d1 = abs(kp[0] - ax - fx) + abs(kp[1] - ay - fy)\n    return int(d1 < d0)"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('left', 'right'):\n        return 0\n    dv = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dv[s['facing']]\n    ax, ay = s['agent']\n    kp = s['at'].get(P['X'])\n    if kp is None:\n        return 0\n    dx, dy = kp[0] - ax, kp[1] - ay\n    if a['name'] == 'right':\n        nx, ny = -fy, fx\n    else:\n        nx, ny = fy, -fx\n    return int(nx * dx + ny * dy > fx * dx + fy * dy)"
+    },
+    {
+     "name": "pickup_ready",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'pickup' and s['ahead'] == P['X'] and s['holding'] is None)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "fwd_clip",
+     "code": "def f(s, P):\n    dv = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dv[s['facing']]\n    ax, ay = s['agent']\n    kp = s['at'].get(P['X'])\n    if kp is None:\n        return 9\n    dot = (kp[0] - ax) * fx + (kp[1] - ay) * fy\n    return max(-2, min(2, dot))"
+    },
+    {
+     "name": "side_clip",
+     "code": "def f(s, P):\n    dv = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dv[s['facing']]\n    ax, ay = s['agent']\n    kp = s['at'].get(P['X'])\n    if kp is None:\n        return 9\n    cr = fx * (kp[1] - ay) - fy * (kp[0] - ax)\n    return max(-2, min(2, cr))"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'empty':\n        return 0\n    if a == 'wall':\n        return 1\n    if a == P['X']:\n        return 2\n    return 3"
+    },
+    {
+     "name": "key_dist_cap4",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    kp = s['at'].get(P['X'])\n    if kp is None:\n        return 9\n    return min(abs(kp[0] - ax) + abs(kp[1] - ay), 4)"
+    },
+    {
+     "name": "hand_empty",
+     "code": "def f(s, P):\n    return s['holding'] is None"
+    }
+   ],
+   "psi": [
+    {
+     "name": "forward_enterable_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'forward':\n        return 0\n    dv = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dv[s['facing']]\n    if not s['window'].get((fx, fy), False):\n        return 0\n    ax, ay = s['agent']\n    kp = s['at'].get(P['X'])\n    if kp is None:\n        return 0\n    d0 = abs(kp[0] - ax) + abs(kp[1] - ay)\n    d1 = abs(kp[0] - ax - fx) + abs(kp[1] - ay - fy)\n    return int(d1 < d0)"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('left', 'right'):\n        return 0\n    dv = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dv[s['facing']]\n    ax, ay = s['agent']\n    kp = s['at'].get(P['X'])\n    if kp is None:\n        return 0\n    dx, dy = kp[0] - ax, kp[1] - ay\n    if a['name'] == 'right':\n        nx, ny = -fy, fx\n    else:\n        nx, ny = fy, -fx\n    return int(nx * dx + ny * dy > fx * dx + fy * dy)"
+    },
+    {
+     "name": "pickup_ready",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'pickup' and s['ahead'] == P['X'] and s['holding'] is None)"
+    }
+   ]
+  }
+ ]
+}

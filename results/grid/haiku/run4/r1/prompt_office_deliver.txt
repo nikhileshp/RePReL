@@ -1,0 +1,17 @@
+You design a compact abstraction for one subtask, deliver(X): bring the held item X to the office.
+Office World: a map of 12 x 9 cells in rooms separated by thin walls between cells. A cell is (x, y), y grows UP: up = (0, 1), down = (0, -1), left = (-1, 0), right = (1, 0). The agent moves one cell; a wall blocks the move. Entering the cell of an item takes it; entering the office delivers the held mail and coffee. Coffee can be on two cells.
+The subtask ends when delivered(X); it fails if its precondition (at(agent,L0), with(X), office(L)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: 4 placements of 3 items and the office on the same map. Test: new placements, with 3 and with 6 items. So features must NOT name cells or objects, except through P, and must have a fixed number of values whatever the size of the map or the number of objects.
+
+State and action given to your code (P is a dict from the subtask's parameters ['X'] to objects):
+s = {"agent": (x, y), "item": {i: [(x, y), ...]},   # cells where item i is
+     "with": [items], "delivered": [items], "office": (x, y),
+     "blocked": {(d1, d2): [directions]}}   # 5x5 patch: the blocked directions of cell
+                                            # agent + (d1, d2); (0, 0) is the agent's own cell
+a = {"name": "up" | "down" | "left" | "right", "to": (x, y)}
+
+Write state features f(s, P) and action features g(s, P, a). The abstract state is the tuple of state features; the abstract action is (a['name'],) + the tuple of action features. Rules: Features must not compute the optimal move or a plan: no search, no path planning (no BFS, no shortest paths, no loops over cells to find routes), and do not work out the solution step by step. Features describe the state or the action. Coordinate differences are allowed, also capped ones. Only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports; small hashable return values.
+Goal: in every abstract state some abstract action must be optimal for all states in it (checked against exact Q*), with as few abstract states as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"phi": [{"name": ..., "code": "def f(s, P):\n    ..."}], "psi": [{"name": ..., "code": "def g(s, P, a):\n    ..."}]}.

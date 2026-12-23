@@ -1,0 +1,84 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "dir_and_walls",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    b = s['blocked']\n    tx, ty = min(s['item'][P['X']], key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    sx = (tx > ax) - (tx < ax)\n    sy = (ty > ay) - (ty < ay)\n    wx = 'right' if sx > 0 else 'left'\n    wy = 'up' if sy > 0 else 'down'\n    rx = 3 if sx == 0 else (0 if wx in b.get((0, 0), []) else (1 if wx in b.get((sx, 0), []) else 2))\n    ry = 3 if sy == 0 else (0 if wy in b.get((0, 0), []) else (1 if wy in b.get((0, sy), []) else 2))\n    return (sx, sy, rx, ry)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    tx, ty = min(s['item'][P['X']], key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    sx = (tx > ax) - (tx < ax)\n    sy = (ty > ay) - (ty < ay)\n    mx = a['to'][0] - ax\n    my = a['to'][1] - ay\n    return sx * mx + sy * my"
+    },
+    {
+     "name": "lands_on_item",
+     "code": "def g(s, P, a):\n    to = tuple(a['to'])\n    return int(any(tuple(c) == to for c in s['item'][P['X']]))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dir_walls_near",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    b = s['blocked']\n    tx, ty = min(s['item'][P['X']], key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    sx = (tx > ax) - (tx < ax)\n    sy = (ty > ay) - (ty < ay)\n    wx = 'right' if sx > 0 else 'left'\n    wy = 'up' if sy > 0 else 'down'\n    rx = 3 if sx == 0 else (0 if wx in b.get((0, 0), []) else (1 if wx in b.get((sx, 0), []) else 2))\n    ry = 3 if sy == 0 else (0 if wy in b.get((0, 0), []) else (1 if wy in b.get((0, sy), []) else 2))\n    return (sx, sy, rx, ry, min(abs(tx - ax) + abs(ty - ay), 3))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    tx, ty = min(s['item'][P['X']], key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    sx = (tx > ax) - (tx < ax)\n    sy = (ty > ay) - (ty < ay)\n    mx = a['to'][0] - ax\n    my = a['to'][1] - ay\n    return sx * mx + sy * my"
+    },
+    {
+     "name": "lands_on_item",
+     "code": "def g(s, P, a):\n    to = tuple(a['to'])\n    return int(any(tuple(c) == to for c in s['item'][P['X']]))"
+    },
+    {
+     "name": "move_blocked",
+     "code": "def g(s, P, a):\n    return int(a['name'] in s['blocked'].get((0, 0), []))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dir_walls_detour",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    b = s['blocked']\n    tx, ty = min(s['item'][P['X']], key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    sx = (tx > ax) - (tx < ax)\n    sy = (ty > ay) - (ty < ay)\n    wx = 'right' if sx > 0 else 'left'\n    rx = 3 if sx == 0 else (0 if wx in b.get((0, 0), []) else (1 if wx in b.get((sx, 0), []) else 2))\n    bh = b.get((0, 0), [])\n    ah = b.get((sx, 0), [])\n    hf = ('up' not in bh) + ('down' not in bh)\n    af = ('up' not in ah) + ('down' not in ah)\n    return (sx, sy, rx, hf, af)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    tx, ty = min(s['item'][P['X']], key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    sx = (tx > ax) - (tx < ax)\n    sy = (ty > ay) - (ty < ay)\n    mx = a['to'][0] - ax\n    my = a['to'][1] - ay\n    return sx * mx + sy * my"
+    },
+    {
+     "name": "lands_on_item",
+     "code": "def g(s, P, a):\n    to = tuple(a['to'])\n    return int(any(tuple(c) == to for c in s['item'][P['X']]))"
+    },
+    {
+     "name": "move_blocked",
+     "code": "def g(s, P, a):\n    return int(a['name'] in s['blocked'].get((0, 0), []))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dominant_axis_run",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    b = s['blocked']\n    tx, ty = min(s['item'][P['X']], key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    dx, dy = tx - ax, ty - ay\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    d = min(abs(dx) + abs(dy), 2)\n    if abs(dx) >= abs(dy):\n        w = 'right' if sx > 0 else 'left'\n        r = 3 if sx == 0 else (0 if w in b.get((0, 0), []) else (1 if w in b.get((sx, 0), []) else 2))\n        return (sx, sy, d, 0, r)\n    w = 'up' if sy > 0 else 'down'\n    r = 3 if sy == 0 else (0 if w in b.get((0, 0), []) else (1 if w in b.get((0, sy), []) else 2))\n    return (sx, sy, d, 1, r)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    tx, ty = min(s['item'][P['X']], key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    sx = (tx > ax) - (tx < ax)\n    sy = (ty > ay) - (ty < ay)\n    mx = a['to'][0] - ax\n    my = a['to'][1] - ay\n    return sx * mx + sy * my"
+    },
+    {
+     "name": "lands_on_item",
+     "code": "def g(s, P, a):\n    to = tuple(a['to'])\n    return int(any(tuple(c) == to for c in s['item'][P['X']]))"
+    }
+   ]
+  }
+ ]
+}
