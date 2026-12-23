@@ -4,6 +4,7 @@ Share of 200 starts from which the operator finishes within twice the fewest ste
 
 | Test maps | Abstraction | States (unsafe) | Zero-shot | Unseen | Few-shot warm | Few-shot cold |
 |---|---|---|---|---|---|---|
+| 3 extra keys | D2L k=9 | 1,307 (177) | 0.00 | 0.52 | 0.99 | 1.00 |
 | 3 extra keys | D2L k=5 (approximate, 39.5% left out) | 4 (3) | 0.26 | 0.00 | 0.89 | 0.86 |
 | 3 extra keys | GRL (5 seeds) | | 0.24 | | 0.97 | |
 | 3 extra keys | Fixed rule list (no LLM) | 443 (43) | 0.45 | 0.46 | 0.96 | 0.93 |
@@ -11,7 +12,9 @@ Share of 200 starts from which the operator finishes within twice the fewest ste
 | 3 extra keys | Initialize only | 11 (11) | 0.00 | 0.64 | 0.02 | 0.01 |
 | 3 extra keys | No abstraction | 1,664 (0) | 0.00 | 1.00 | 1.00 | 1.00 |
 | 3 extra keys | Random actions |  | 0.04 | 0.00 |  |  |
+| 3 extra keys | D2L k=9 (greedy) | 463 (94) | 0.14 | 0.62 | 0.18 | 0.15 |
 | 3 extra keys | D2L k=5 (greedy) | 3 (2) | 0.23 | 0.00 | 0.40 | 0.39 |
+| 16x16 | D2L k=9 | 1,307 (177) | 0.02 | 0.44 | 0.16 | 0.12 |
 | 16x16 | D2L k=5 (approximate, 39.5% left out) | 4 (3) | 0.05 | 0.00 | 0.12 | 0.14 |
 | 16x16 | GRL (5 seeds) | | 0.06 | | 0.45 | |
 | 16x16 | Fixed rule list (no LLM) | 443 (43) | 0.15 | 0.04 | 0.15 | 0.16 |
@@ -19,12 +22,14 @@ Share of 200 starts from which the operator finishes within twice the fewest ste
 | 16x16 | Initialize only | 11 (11) | 0.00 | 1.00 | 0.00 | 0.00 |
 | 16x16 | No abstraction | 1,664 (0) | 0.00 | 1.00 | 0.07 | 0.07 |
 | 16x16 | Random actions |  | 0.01 | 0.00 |  |  |
+| 16x16 | D2L k=9 (greedy) | 463 (94) | 0.09 | 0.13 | 0.73 | 0.66 |
 | 16x16 | D2L k=5 (greedy) | 3 (2) | 0.05 | 0.00 | 0.16 | 0.15 |
 
 ## minigrid: unlock (1,792 training states)
 
 | Test maps | Abstraction | States (unsafe) | Zero-shot | Unseen | Few-shot warm | Few-shot cold |
 |---|---|---|---|---|---|---|
+| 3 extra keys | D2L k=9 (approximate, 0.1% left out) | 594 (164) | 0.48 | 0.25 | 0.96 | 1.00 |
 | 3 extra keys | D2L k=5 (approximate, 36.2% left out) | 7 (6) | 0.10 | 0.00 | 0.41 | 0.50 |
 | 3 extra keys | GRL (5 seeds) | | 0.23 | | 1.00 | |
 | 3 extra keys | Fixed rule list (no LLM) | 440 (35) | 0.28 | 0.68 | 0.91 | 0.99 |
@@ -32,7 +37,9 @@ Share of 200 starts from which the operator finishes within twice the fewest ste
 | 3 extra keys | Initialize only | 19 (19) | 0.00 | 1.00 | 0.00 | 0.00 |
 | 3 extra keys | No abstraction | 1,744 (0) | 0.00 | 1.00 | 1.00 | 1.00 |
 | 3 extra keys | Random actions |  | 0.01 | 0.00 |  |  |
+| 3 extra keys | D2L k=9 (greedy) | 4 (2) | 0.01 | 0.00 | 0.00 | 0.01 |
 | 3 extra keys | D2L k=5 (greedy) | 1 (1) | 0.01 | 0.00 | 0.00 | 0.01 |
+| 16x16 | D2L k=9 (approximate, 0.1% left out) | 594 (164) | 0.52 | 0.07 | 0.65 | 0.80 |
 | 16x16 | D2L k=5 (approximate, 36.2% left out) | 7 (6) | 0.03 | 0.00 | 0.04 | 0.03 |
 | 16x16 | GRL (5 seeds) | | 0.00 | | 0.26 | |
 | 16x16 | Fixed rule list (no LLM) | 440 (35) | 0.80 | 0.00 | 0.24 | 0.39 |
@@ -40,6 +47,7 @@ Share of 200 starts from which the operator finishes within twice the fewest ste
 | 16x16 | Initialize only | 19 (19) | 0.00 | 0.00 | 0.00 | 0.00 |
 | 16x16 | No abstraction | 1,744 (0) | 0.00 | 1.00 | 0.03 | 0.03 |
 | 16x16 | Random actions |  | 0.00 | 0.00 |  |  |
+| 16x16 | D2L k=9 (greedy) | 4 (2) | 0.00 | 0.00 | 0.00 | 0.00 |
 | 16x16 | D2L k=5 (greedy) | 1 (1) | 0.00 | 0.00 | 0.00 | 0.00 |
 
 ## minigrid: reach (23,056 training states)
@@ -61,23 +69,48 @@ Share of 200 starts from which the operator finishes within twice the fewest ste
 | 16x16 | Random actions |  | 0.00 | 0.00 |  |  |
 | 16x16 | D2L k=5 (greedy) | 12 (12) | 0.00 | 0.00 | 0.00 | 0.00 |
 
+## dungeon: attack_enemy (17,154 training states)
+
+| Test maps | Abstraction | States (unsafe) | Zero-shot | Unseen | Few-shot warm | Few-shot cold |
+|---|---|---|---|---|---|---|
+| large room | D2L k=5 (approximate, 0.7% left out) | 8,139 (4816) | 0.00 | 1.00 | 0.01 | 0.01 |
+| large room | Fixed rule list (no LLM) | 498 (27) | 0.01 | 0.75 | 0.01 | 0.01 |
+| large room | Refine only | 15,122 (0) | 0.00 | 1.00 | 0.00 | 0.00 |
+| large room | Initialize only | 11 (11) | 0.00 | 0.74 | 0.00 | 0.00 |
+| large room | No abstraction | 17,154 (0) | 0.00 | 1.00 | 0.00 | 0.00 |
+| large room | Random actions |  | 0.00 | 0.00 |  |  |
+| large room | D2L k=5 (greedy) | 604 (403) | 0.03 | 0.24 | 0.06 | 0.05 |
+| 3 enemies | D2L k=5 (approximate, 0.7% left out) | 8,139 (4816) | 0.00 | 1.00 | 0.00 | 0.00 |
+| 3 enemies | Fixed rule list (no LLM) | 498 (27) | 0.00 | 0.88 | 0.00 | 0.01 |
+| 3 enemies | Refine only | 15,122 (0) | 0.00 | 1.00 | 0.00 | 0.00 |
+| 3 enemies | Initialize only | 11 (11) | 0.00 | 0.89 | 0.00 | 0.00 |
+| 3 enemies | No abstraction | 17,154 (0) | 0.00 | 1.00 | 0.00 | 0.00 |
+| 3 enemies | Random actions |  | 0.00 | 0.00 |  |  |
+| 3 enemies | D2L k=5 (greedy) | 604 (403) | 0.05 | 0.54 | 0.04 | 0.01 |
+
 ## dungeon: get_key_in_door (6,099 training states)
 
 | Test maps | Abstraction | States (unsafe) | Zero-shot | Unseen | Few-shot warm | Few-shot cold |
 |---|---|---|---|---|---|---|
+| large room | D2L k=9 | 1,210 (498) | 0.00 | 0.74 | 0.00 | 0.02 |
 | large room | D2L k=5 (approximate, 1.0% left out) | 1,745 (896) | 0.00 | 1.00 | 0.01 | 0.01 |
+| large room | GRL (4 seeds) | | 0.00 | | 0.01 | |
 | large room | Fixed rule list (no LLM) | 351 (3) | 0.00 | 0.98 | 0.00 | 0.00 |
 | large room | Refine only | 3,104 (0) | 0.00 | 1.00 | 0.00 | 0.00 |
 | large room | Initialize only | 9 (9) | 0.00 | 0.00 | 0.00 | 0.00 |
 | large room | No abstraction | 5,907 (0) | 0.00 | 1.00 | 0.00 | 0.00 |
 | large room | Random actions |  | 0.00 | 0.00 |  |  |
+| large room | D2L k=9 (greedy) | 323 (21) | 0.00 | 0.76 | 0.01 | 0.00 |
 | large room | D2L k=5 (greedy) | 369 (218) | 0.00 | 0.60 | 0.00 | 0.01 |
+| 3 enemies | D2L k=9 | 1,210 (498) | 0.00 | 0.93 | 0.01 | 0.01 |
 | 3 enemies | D2L k=5 (approximate, 1.0% left out) | 1,745 (896) | 0.00 | 0.81 | 0.01 | 0.01 |
+| 3 enemies | GRL (4 seeds) | | 0.00 | | 0.03 | |
 | 3 enemies | Fixed rule list (no LLM) | 351 (3) | 0.00 | 0.95 | 0.00 | 0.00 |
 | 3 enemies | Refine only | 3,104 (0) | 0.00 | 1.00 | 0.00 | 0.00 |
 | 3 enemies | Initialize only | 9 (9) | 0.00 | 0.00 | 0.00 | 0.00 |
 | 3 enemies | No abstraction | 5,907 (0) | 0.00 | 1.00 | 0.00 | 0.00 |
 | 3 enemies | Random actions |  | 0.00 | 0.00 |  |  |
+| 3 enemies | D2L k=9 (greedy) | 323 (21) | 0.00 | 0.74 | 0.00 | 0.00 |
 | 3 enemies | D2L k=5 (greedy) | 369 (218) | 0.00 | 0.63 | 0.03 | 0.01 |
 
 ## office: pickup (17,659 training states)

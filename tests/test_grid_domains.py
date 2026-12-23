@@ -55,3 +55,15 @@ def test_candidate_score_matches_ground_abstraction() -> None:
     r = gp.score(train, {"phi": [{"name": "one", "code": "def f(s, P):\n    return 1"}], "psi": []})
     assert (r["abstract_states"], r["unsafe"]) == (1, 1)
     assert len(r["examples"]) == 1
+
+
+def test_nodes_cover_the_objects_of_every_board() -> None:
+    """The first boards of pick have one tree or no axe; no object may become a constant for it."""
+    g = gd.grid("craftworld")
+    env = gd.Env(g, "pick", g.instances("pick", "train"))
+    for m in range(200):
+        env.rows(m)
+    ns, _ = gm.lifted_nodes(env, [s for _, s in env.members])
+    names = [n.name for n in ns.now]
+    assert "at(Tree,Location)" in names and "at(Axe,Location)" not in names
+    assert not [n for n in names if "tree_" in n or "wheat_" in n]

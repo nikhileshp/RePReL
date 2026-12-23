@@ -29,7 +29,8 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from reprel.abstraction.nodes import build_node_sets
+from reprel.abstraction.nodes import NodeSet, build_node_sets
+from reprel.core.atoms import Obj
 from reprel.core.state import State
 from reprel.llm_start.pddl_start import pddl_start
 
@@ -405,14 +406,23 @@ def dl_code(dl: DL, names: list[str], actions: list[str], change: bool = True) -
 
 
 # ------------------------------------------------------------------ PDDL start and refinement
-def lifted_methods(train: Train, log=print) -> dict[str, tuple[dict, CodeFn]]:  # noqa: ANN001
-    env = train.env
+def lifted_nodes(env: Env, states: list[State]) -> tuple[NodeSet, frozenset[Obj]]:
+    """The operator's DBN nodes, and the objects of every instance. Only an object that is the one
+    object of its type in all instances is written as a constant."""
     spec = env.dom.operators[env.op]
     sig = SimpleNamespace(predicates=env.dom.predicates,
                           static_predicates=env.dom.static_predicates)
+    objects = frozenset(o for inst in env.instances for o in inst.starts[0].objects)
+    every = State(frozenset(), objects)
+    return build_node_sets(sig, [spec], states=[every, *states])[spec.name], objects
+
+
+def lifted_methods(train: Train, log=print) -> dict[str, tuple[dict, CodeFn]]:  # noqa: ANN001
+    env = train.env
+    spec = env.dom.operators[env.op]
     rng = np.random.default_rng(0)
     some = [env.members[m][1] for m in rng.choice(train.n, min(400, train.n), replace=False)]
-    ns = build_node_sets(sig, [spec], states=some)[spec.name]
+    ns, objects = lifted_nodes(env, some)
     types = lambda s: s.types()  # noqa: E731
     cols = ab.state_columns(ns)
     cols += [ab.Col(n.name, "state", ab.node_column(n, types), static=True)
@@ -420,7 +430,7 @@ def lifted_methods(train: Train, log=print) -> dict[str, tuple[dict, CodeFn]]:  
     cols = [c for c in cols if len({c.fn(s, env.binding(0)) for s in some}) > 1
             or not c.static]
     cols.append(ab.Col("name", "action", lambda s, b, a: a.pred))
-    start = pddl_start(spec, ns, dict(some[0].types()))
+    start = pddl_start(spec, ns, {o.name: o.type for o in objects})
     names = {c.name for c in cols}
     phi0 = sorted({a for a, _ in start.dbn.edges() if a in names})
 
