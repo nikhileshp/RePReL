@@ -26,6 +26,7 @@ from .taxi_generalize import candidates, test_rows
 from .taxi_zeroshot_ties import SETS, SIX, evaluate
 
 DIR = OUT / "cells"
+RESET = OUT / "cells_reset"
 ALL_SETS = SETS + SIX
 SEEDS = (0, 1, 2, 3, 4)
 TABLES = {"none": "No abstraction", "dfoci": "D-FOCI", "pddl": "PDDL init DBN no refinement",
@@ -131,6 +132,29 @@ def run(op: str, method: str, s: str) -> None:
           round(float(np.mean([c[-1] for c in res["success"]["warm"]])), 3), flush=True)
 
 
+def run_reset(op: str, method: str, s: str) -> None:
+    """The warm few-shot run with episodes that start like real ones (taxi_fewshot.episode_starts);
+    success from those starts and, as in ``run``, from every state of the operator."""
+    mdp, init = build(op, method, s)
+    trows, tdata = test_rows(op, s)
+    mdp.starts = tf.episode_starts(op, trows, tdata["model"])
+    mdp.default = float(np.mean(list(init.values())))
+    res: dict = {"op": op, "method": method, "set": s, "seeds": list(SEEDS),
+                 "checkpoints": list(tf.CHECKPOINTS), "starts": len(mdp.starts),
+                 "states": len(mdp.states), "success": [], "success_all_states": []}
+    for seed in SEEDS:
+        succ: list[float] = []
+        every: list[float] = []
+        tf.run({}, init, mdp, seed, succ, every)
+        res["success"].append(succ)
+        res["success_all_states"].append(every)
+    RESET.mkdir(parents=True, exist_ok=True)
+    (RESET / f"{op}__{method}__{s}.json").write_text(json.dumps(res))
+    print(op, method, s, len(mdp.starts), "starts of", len(mdp.states), "states; end",
+          round(float(np.mean([c[-1] for c in res["success"]])), 3), "all states",
+          round(float(np.mean([c[-1] for c in res["success_all_states"]])), 3), flush=True)
+
+
 def earlier(op: str, method: str, s: str) -> dict | None:
     """The 3-seed curves of Dec 21, if any."""
     if method in PICKS:
@@ -184,12 +208,15 @@ def merge() -> None:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("cmd", choices=["run", "merge"])
+    ap.add_argument("cmd", choices=["run", "merge", "reset"])
     ap.add_argument("--op", choices=["pickup", "drop"])
     ap.add_argument("--method", choices=list(METHODS))
     ap.add_argument("--set", choices=list(ALL_SETS))
     a = ap.parse_args(argv)
-    merge() if a.cmd == "merge" else run(a.op, a.method, a.set)
+    if a.cmd == "merge":
+        merge()
+    else:
+        (run if a.cmd == "run" else run_reset)(a.op, a.method, a.set)
     return 0
 
 

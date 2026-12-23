@@ -204,6 +204,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="drop the Dist features over adj (BFS through the map)")
     ap.add_argument("--zero-shot-only", action="store_true")
     ap.add_argument("--train-steps", type=int, default=TRAIN_STEPS)
+    ap.add_argument("--reset-starts", action="store_true",
+                    help="test episodes start as real ones (taxi_fewshot.episode_starts)")
     ap.add_argument("--no-scratch", action="store_true", help="only from the trained network")
     a = ap.parse_args(argv)
     cand = GROUND_TASK if a.op == "task" else CAND
@@ -248,6 +250,8 @@ def main(argv: list[str] | None = None) -> int:
         trows, tdata = test_rows(a.op, s)
         tmdp = tf.TestMDP(cand, trows, tdata)
         tmdp.default = mdp.default
+        if a.reset_starts:
+            tmdp.starts = tf.episode_starts(a.op, trows, tdata["model"])
         td = root / f"test_{s}" / a.op
         tkeys, tX = Encoder(td, np.load(td / "grl_values.npy").astype(np.float64), tdata,
                             len(gcols), scale, keep).encode(tmdp)
@@ -259,15 +263,19 @@ def main(argv: list[str] | None = None) -> int:
                 tnet.W = [w.copy() for w in trained["W"]]
                 tnet.b = [w.copy() for w in trained["b"]]
             tQ = GRLQ(tnet, tkeys, tX)
-            opt, succ = [], []
+            opt, succ, every = [], [], []
             if a.zero_shot_only:
                 report["runs"][s] = {"zero_shot": tmdp.success(tQ), "zero_shot_2x": twice(tmdp, tQ)}
                 print(a.op, s, report["runs"][s], flush=True)
                 f.write_text(json.dumps(report, indent=1))
                 break
             learn(tmdp, tQ, tf.CHECKPOINTS[-1], rng, tf.CHECKPOINTS,
-                  lambda c: (opt.append(tmdp.optimal_share(tQ)), succ.append(tmdp.success(tQ))))
-            report["runs"].setdefault(s, {})[mode] = {"optimal_share": opt, "success": succ}
+                  lambda c: (opt.append(tmdp.optimal_share(tQ)), succ.append(tmdp.success(tQ)),
+                             every.append(tmdp.success(tQ, tmdp.states) if a.reset_starts
+                                          else succ[-1])))
+            report["runs"].setdefault(s, {})[mode] = {
+                "optimal_share": opt, "success": succ,
+                **({"success_all_states": every} if a.reset_starts else {})}
             print(a.op, s, mode, "opt", np.round(opt, 3).tolist(), "succ",
                   np.round(succ, 3).tolist(), flush=True)
             (out / f"grl_{a.op}_s{a.seed}.json").write_text(json.dumps(report, indent=1))

@@ -95,7 +95,7 @@ class TestMDP:
             ok += all(best - q[a] <= TOL for a, *_ in self.acts[s][self.greedy(Q, s)])
         return ok / len(self.states)
 
-    def success(self, Q: dict) -> float:
+    def success(self, Q: dict, starts: list | None = None) -> float:
         """Share of test states from which the greedy policy completes the operator (reaches
         beta_o: a terminal step with the wrapper's positive terminal reward) within MAX_STEPS.
         Within a chosen abstract action the first ground action (sorted) is taken."""
@@ -103,8 +103,8 @@ class TestMDP:
         for s in self.states:
             a, s2, r, term = sorted(self.acts[s][self.greedy(Q, s)])[0]
             nxt[s] = (s2, r, term)
-        ok = 0
-        for s in self.starts:
+        ok, starts = 0, self.starts if starts is None else starts
+        for s in starts:
             cur = s
             for _ in range(self.horizon):
                 s2, r, term = nxt[cur]
@@ -112,7 +112,7 @@ class TestMDP:
                     ok += term and r > 0
                     break
                 cur = s2
-        return ok / len(self.starts)
+        return ok / len(starts)
 
     def steps(self, Q: dict, gamma: float = tx.GAMMA):  # noqa: ANN201
         """Endless Q-learning; yields after every environment step. Episodes start at a uniform
@@ -138,9 +138,26 @@ class TestMDP:
             s = s2
 
 
+def episode_starts(op: str, rows: list[tuple], model) -> list[tuple]:  # noqa: ANN001
+    """The operator's (grounding, state) pairs a real episode can begin in, with act and reset only:
+    pickup(P): a normal reset, every passenger at a depot that is not its destination; drop(P):
+    where pickup(P) hands over in the plan, the taxi on P's depot with P aboard and the others
+    still waiting (the successors of pickup(P) from the resets)."""
+    keys = {(key, p) for _i, p, _a, key in rows}
+    resets = [i for i, x in enumerate(model.states) if is_start(x)]
+    if op == "pickup":
+        return sorted((key, i) for key, _p in keys for i in resets)
+    out = set()
+    for key, p in keys:
+        for i in resets:
+            out |= {(key, j) for a, j, _r, _d in model.moves[i] if a == f"pickup({p})" and j != i}
+    return sorted(out)
+
+
 def run(cand: dict, init: dict, mdp: TestMDP, seed: int,
-        succ: list | None = None) -> list[float]:
-    """Optimal-action share at each checkpoint; appends the success rate to ``succ``."""
+        succ: list | None = None, succ_all: list | None = None) -> list[float]:
+    """Optimal-action share at each checkpoint; appends the success rate from the episode starts
+    to ``succ`` and from every state of the operator to ``succ_all``."""
     set_seed(seed)
     Q = dict(init)
     curve, done = [], 0
@@ -152,6 +169,8 @@ def run(cand: dict, init: dict, mdp: TestMDP, seed: int,
         curve.append(mdp.optimal_share(Q))
         if succ is not None:
             succ.append(mdp.success(Q))
+        if succ_all is not None:
+            succ_all.append(mdp.success(Q, mdp.states))
     return curve
 
 

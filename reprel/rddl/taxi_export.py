@@ -4,7 +4,7 @@ curves: few-shot success from training values; means and standard errors x 1000 
 0, 2000, ..., 50000 (26 values each). zero_shot: strict zero-shot success, coverage, training
 abstract states and unsafe ones; ``random`` picks uniformly among the ground actions.
 
-    uv run python -m reprel.rddl.taxi_export [whole-task]
+    uv run python -m reprel.rddl.taxi_export [whole-task | reset]
 """
 
 from __future__ import annotations
@@ -52,6 +52,24 @@ def share(op: str, m: str) -> str:
     n = d.get("transitions_left_out") or 0
     t = d["transitions"]
     return f"approximate: {n} of {t} transitions left out ({n / t:.1%})" if n else "exact"
+
+
+def reset_curves() -> None:
+    """summary/curves_reset.csv: few-shot with episodes that start like real ones, success from those
+    starts; curves_reset_all_states.csv: the same runs scored from every state, as curves.csv."""
+    for field, name in (("success", "curves_reset"), ("success_all_states", "curves_reset_all_states")):
+        out = ["domain,op,map,method,seeds,means,ses,note"]
+        for op in ("pickup", "drop"):
+            for s in tc.ALL_SETS:
+                for m in NAMES:
+                    if m == "ours_pruned" and op == "pickup":
+                        continue
+                    r = json.loads((tc.RESET / f"{op}__{m}__{s}.json").read_text())
+                    out.append(line(op, s, NAMES[m], r[field], share(op, m)))
+                g = [json.loads(f.read_text())["runs"][s]["transfer"][field]
+                     for f in sorted((OUT / "grl_reset").glob(f"grl_{op}_s*.json"))]
+                out.append(line(op, s, "GRL", g, ""))
+        (DIR / f"{name}.csv").write_text("\n".join(out) + "\n")
 
 
 def whole_task() -> None:
@@ -123,5 +141,7 @@ def main() -> None:
 if __name__ == "__main__":
     if sys.argv[1:] == ["whole-task"]:
         whole_task()
+    elif sys.argv[1:] == ["reset"]:
+        reset_curves()
     else:
         main()
