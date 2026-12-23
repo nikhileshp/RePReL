@@ -102,7 +102,7 @@ a = {"name": "up" | "down" | "left" | "right", "to": (x, y)}''',
      {_WINDOW}}}
 a = {{"name": "north" | "south" | "west" | "east", "to": (r, c)}}
   | {{"name": "pickup" | "drop", "to": None}}''',
-        "boards from 4x4 to 6x6 with 4 to 8 objects", "boards of 8x8 (15 to 21 objects) and 10x10 "
+        "boards from 4x4 to 6x6 with 6 to 12 objects", "boards of 8x8 (15 to 21 objects) and 10x10 "
         "(22 to 32 objects)",
         {"pick": "hold the hammer P", "go_to": "build a house on the sticks P (hammer in hand)"}),
 }

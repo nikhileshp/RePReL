@@ -124,7 +124,7 @@ MG_SETS = {
     "train": [(6, 0, 4), (6, 1, 4), (8, 0, 12), (8, 1, 12)],
     "16x16": [(16, 0, 4)], "3 extra keys": [(8, 3, 4)],
 }
-MG_REACH = [(6, 0, 4), (7, 0, 2), (8, 0, 1)]
+MG_REACH = [(6, 0, 3), (6, 1, 1), (7, 0, 1), (8, 0, 1)]
 
 
 def mg_instances(op: str, set_name: str) -> list[Instance]:
@@ -159,7 +159,7 @@ def minigrid() -> Grid:
 # set -> (layout, enemy counts, seeds)
 DU_SETS = {
     "train": [("small", (1, 0, 0), 3), ("small", (0, 1, 0), 3), ("small", (0, 0, 1), 3),
-              ("small", (1, 1, 0), 1), ("small", (0, 1, 1), 1)],
+              ("small", (1, 1, 0), 1), ("small", (0, 1, 1), 1), ("small", (1, 0, 1), 1)],
     "large room": [("large", (1, 1, 0), 2), ("large", (0, 1, 1), 2)],
     "3 enemies": [("large", (1, 1, 1), 4)],
 }
@@ -262,17 +262,20 @@ OFFICE = Grid(
 
 
 # ---------------------------------------------------------------------------- CraftWorld
-# Small boards for exact Q*: size and object kinds after the hammer. An object that can be carried
-# (axe, sticks) multiplies the states of pick, so pick trains with few of them.
-CW_PICK = [(4, "sticks rock tree"), (4, "sticks rock tree tree"), (4, "axe rock tree"),
-           (5, "sticks rock rock tree"), (5, "sticks tree tree wheat"),
-           (6, "rock rock tree tree bread"), (6, "rock tree tree tree wheat"),
-           (6, "rock rock rock tree tree tree")]
-CW_GOTO = [(4, "sticks rock tree"), (4, "axe sticks rock rock tree"),
-           (5, "sticks sticks rock tree"), (5, "axe sticks rock rock tree tree"),
-           (5, "sticks rock tree tree wheat"),
-           (6, "sticks sticks rock rock tree tree"), (6, "axe sticks rock tree tree tree bread"),
-           (6, "sticks rock rock rock tree tree wheat")]
+# Small boards for exact Q*: size and object kinds after the hammer. Every board has rocks, trees,
+# wheat and bread, as the original's. An object that can be carried (axe, sticks) multiplies the
+# states of pick, so only its 4x4 boards have both.
+CW_PICK = [(4, "axe sticks rock tree wheat bread"), (4, "sticks rock tree tree wheat bread"),
+           (4, "axe rock tree wheat bread"), (5, "sticks rock rock tree wheat bread"),
+           (5, "axe rock tree tree wheat bread bread"),
+           (6, "sticks rock rock tree tree wheat wheat bread"),
+           (6, "sticks rock rock rock tree tree tree wheat bread")]
+CW_GOTO = [(4, "axe sticks rock tree wheat bread"), (5, "axe sticks rock tree wheat bread"),
+           (5, "axe sticks sticks rock tree wheat bread"),
+           (5, "axe sticks rock rock tree tree wheat bread"),
+           (6, "axe sticks sticks rock rock tree tree wheat bread"),
+           (6, "axe sticks rock tree tree tree wheat bread bread"),
+           (6, "axe sticks sticks rock rock rock tree tree wheat wheat bread")]
 CW_TESTS = {"8x8": (8, 8, 14), "10x10": (10, 15, 25)}  # size, extra objects (the original's 15-25)
 
 
@@ -297,7 +300,7 @@ def cw_instances(op: str, set_name: str) -> list[Instance]:
     if set_name == "train":
         layouts = [(f"{n}x{n}_{i}_s{seed}", *cw_layout(n, kinds, seed))
                    for i, (n, kinds) in enumerate(CW_PICK if op == "pick" else CW_GOTO)
-                   for seed in range(4)]
+                   for seed in range(1 if op == "pick" and "axe sticks" in kinds else 3)]
     else:
         n, lo, hi = CW_TESTS[set_name]
         dom = cw.CraftWorldDomain(size=n, min_extra=lo, max_extra=hi)
