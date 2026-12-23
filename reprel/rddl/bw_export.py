@@ -1,0 +1,123 @@
+"""Box World results as CSV files in results/rddl_boxworld/summary: curves.csv (few-shot success
+from training values, means and standard errors x 1000 at steps 0, 2000, ..., 50000),
+zero_shot.csv (strict zero-shot; ``random`` picks uniformly among the moves) and whole_task.csv
+(curves on the whole task). Only finished runs are written.
+
+    uv run python -m reprel.rddl.bw_export
+"""
+
+from __future__ import annotations
+
+import json
+
+import numpy as np
+
+from . import bw_d2l_select as bs
+from . import bw_eval as be
+from . import bw_larger as bl
+from .bw_zeroshot_ties import best_available
+from .zeroshot_ties import expected
+
+NAMES = {"ours": "Ours", "dfoci": "D-FOCI", "refined": "PDDL+ref", "none": "None", "pddl": "PDDL",
+         "maxsat_qual": "MaxSAT", "maxsat_num": "MaxSAT values", "maxsat_chg_k9": "MaxSATk9",
+         "maxsat_chg_k5": "MaxSATk5", "greedy_chg_k9": "D2Lk9g_chg", "greedy_chg_k5": "D2Lk5g_chg",
+         "d2l_k9_greedy": "D2Lk9g", "d2l_k5_greedy": "D2Lk5g", "d2l_k9": "D2Lk9", "d2l_k5": "D2Lk5"}
+OLD, NEW = ("new6", "eight", "three"), ("four", "five", "ten", "twelve")
+DIR = be.OUT / "summary"
+
+
+def line(op: str, s: str, name: str, runs: list, note: str) -> str:
+    c = np.array(runs, dtype=float)
+    if c.shape[1] != 51:
+        raise ValueError(f"{op} {s} {name}: {c.shape[1]} checkpoints")
+    means, ses = c.mean(0)[::2], (c.std(0, ddof=1) / np.sqrt(len(c)))[::2]
+    f = [" ".join(str(int(round(1000 * x))) for x in v) for v in (means, ses)]
+    return f"BW,{op},{s},{name},{len(c)},{f[0]},{f[1]},{note}"
+
+
+def share(op: str, m: str) -> str:
+    if not m.startswith("maxsat"):
+        return ""
+    if "_chg_" in m:
+        d = json.loads((bs.OUT / op / f"maxsat_{m[-2:]}.json").read_text())
+        total = d["transitions"]
+    else:
+        d = json.loads((be.OUT / "d2l_maxsat_nobfs" / op / "selection.json").read_text())
+        total = json.loads((bs.OUT / op / "maxsat_k9.json").read_text())["transitions"]
+    n = d.get("transitions_left_out") or 0
+    return f"approximate: {n} of {total} transitions left out ({n / total:.1%})" if n else "exact"
+
+
+def curve(op: str, s: str, m: str) -> list | None:
+    """Warm curves of a method, None when they are not finished."""
+    if s in OLD and "_chg_" not in m:
+        if (op, m) == ("pick_key", "none"):  # start positions counted once
+            f = be.OUT / "eval_50k" / "none_one_copy.json"
+            return json.loads(f.read_text())[op][s]["none"]["warm"]
+        return bl.saved_curve(op, s, m)["warm"]
+    f = (bs.OUT if "_chg_" in m else bl.OUT) / f"{s}.json"
+    r = json.loads(f.read_text())["ops"][op].get(m) if f.exists() else None
+    return r and r["success"]["warm"]
+
+
+def grl(op: str, s: str) -> list:
+    d = be.OUT / ("grl" if s in OLD else "larger/grl")
+    runs = [json.loads(f.read_text())["runs"].get(s, {}) for f in sorted(d.glob(f"grl_{op}_s*.json"))]
+    return [r["transfer"]["success"] for r in runs if "transfer" in r]
+
+
+def random_moves(data: be.Data, op: str) -> float:
+    acts: dict = {}
+    for key, _x, i, _a, j in be.rows_of(data, op):
+        acts.setdefault((key, i), []).append(j)
+    moves = {(k, i): [((k, j), bool(data.beta[k][j]) or (k, j) not in acts, bool(data.beta[k][j]))
+                      for j in js] for (k, i), js in acts.items()}
+    return expected(moves, list(acts), be.MAX_STEPS)
+
+
+def main() -> None:
+    curves = ["domain,op,map,method,seeds,means,ses,note"]
+    zero = ["domain,op,map,method,zero_shot,coverage,abstract_states,unsafe,note"]
+    whole = ["domain,op,map,method,seeds,means,ses,note"]
+    missing, train = [], be.load(be.TRAIN)
+    for s in (*OLD, *NEW):
+        test = be.load(s)
+        be.TESTS = [s]
+        for op in be.OPS:
+            have = {m: c for m in NAMES if (c := curve(op, s, m)) is not None}
+            missing += [f"{op}/{s}/{NAMES[m]}" for m in NAMES if m not in have]
+            ms = {}
+            if have:
+                ms = {**(bl.methods(op, s) if "ours" in have else {}), **bs.methods(op)}
+            for m, c in have.items():
+                curves.append(line(op, s, NAMES[m], c, share(op, m)))
+                _t, st = be.train(ms[m], train, op)
+                z = best_available(ms[m], be.q_init(ms[m], train, op), test, op)
+                zero.append(f"BW,{op},{s},{NAMES[m]},{z['success_random']:.3f},{z['coverage']:.2f},"
+                            f"{st['abstract_states']},{st['unsafe']},{share(op, m)}")
+            g = grl(op, s)
+            if len(g) == 5:
+                curves.append(line(op, s, "GRL", g, ""))
+                zero.append(f"BW,{op},{s},GRL,{np.mean([c[0] for c in g]):.3f},,,,network")
+            else:
+                missing.append(f"{op}/{s}/GRL ({len(g)} of 5 seeds)")
+            zero.append(f"BW,{op},{s},random,{random_moves(test, op):.3f},,,,uniform over moves")
+            print(op, s, len(have), "methods", flush=True)
+        f = be.OUT / "overall" / f"{s}.json"
+        if f.exists():
+            for n, r in json.loads(f.read_text())["methods"].items():
+                m, how = n.split(" / ")
+                whole.append(line("task", s, f"{NAMES[m]} ({'with' if how == 'operators' else 'no'}"
+                                  " operators)", r["success"]["warm"],
+                                  f"strict zero-shot {r['zero_shot']['success_random']:.3f}"))
+        else:
+            missing.append(f"whole task/{s}")
+    DIR.mkdir(parents=True, exist_ok=True)
+    for name, rows in (("curves", curves), ("zero_shot", zero), ("whole_task", whole)):
+        (DIR / f"{name}.csv").write_text("\n".join(rows) + "\n")
+    (DIR / "missing.txt").write_text("\n".join(missing) + "\n")
+    print("missing:", missing)
+
+
+if __name__ == "__main__":
+    main()
