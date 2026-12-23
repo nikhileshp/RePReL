@@ -34,6 +34,7 @@ from .d2l_select import greedy_chg
 OUT = be.OUT / "d2l_chg"
 GPY = Path("/home/nick/Projects/third_party/GHN/grl_env/bin/python")
 ROWS = [(rule, k) for rule in ("greedy", "maxsat") for k in (9, 5)]
+ROWS.append(("maxsat", 12))  # the whole task only; the operators' k = 12 is bw_d2l_maxsat
 
 
 def read(d: Path) -> tuple[list[str], list[int], np.ndarray, dict, np.ndarray]:
@@ -53,7 +54,8 @@ def read(d: Path) -> tuple[list[str], list[int], np.ndarray, dict, np.ndarray]:
 
 def run_select(op: str, rule: str, k: int, deadline: float | None) -> None:
     (OUT / op).mkdir(parents=True, exist_ok=True)
-    d = (Path(GHN_BW).with_name(f"bw_k{k}") / op) if rule == "greedy" else POOLS / op / "pool"
+    d = (Path(GHN_BW).with_name(f"bw_k{k}") / op) if rule == "greedy" else (
+        POOLS / op / ("pool_k12" if k == 12 else "pool"))
     names, comp, mat, row, goal = read(d)
     if rule == "greedy":
         use = set(feature_names(d / FEATURES))
@@ -75,9 +77,15 @@ def run_select(op: str, rule: str, k: int, deadline: float | None) -> None:
         res: dict = {"status": "greedy"}
     else:
         nz = (mat != 0).astype(np.int8)
+
+        def progress(rounds: int, cols: list[int]) -> None:
+            (OUT / op / f"progress_k{k}.json").write_text(json.dumps(
+                {"rounds": rounds, "cost": sum(comp[c] for c in cols),
+                 "selected": [names[c] for c in cols]}, indent=1))
+
         codes = (3 * (s != 0) + np.sign(t - s) + 1).astype(np.int8)
         res = select(codes, np.zeros(len(rows), dtype=np.int64), ~bad, nz[goal], nz[~goal], comp,
-                     deadline, True, lambda m: print(m, flush=True), None,
+                     deadline, True, lambda m: print(m, flush=True), progress,
                      OUT / op / f"clauses_k{k}.npz")
         chosen = res.pop("chosen")
         res.pop("left_out", None)
@@ -97,6 +105,8 @@ def run_eval(op: str, s: str, jobs: int) -> None:
     n = sum(len(i["states"]) for i in json.loads((d / "instances.json").read_text())["instances"])
     for rule, k in ROWS:
         f = (OUT / op / f"{rule}_k{k}.txt").resolve()
+        if not f.exists() or (d / f"sel_{rule}_k{k}.npy").exists():
+            continue
         if not f.read_text().strip():  # nothing selected: one abstract state, one abstract action
             np.save(d / f"sel_{rule}_k{k}.npy", np.zeros((n, 0), dtype=np.int64))
             continue
@@ -105,8 +115,10 @@ def run_eval(op: str, s: str, jobs: int) -> None:
 
 
 def methods(op: str) -> dict[str, be.Method]:
+    """The selections evaluated on the training set and on be.TESTS."""
+    dirs = [Path(GHN_BW) / op, *(Path(GHN_BW) / f"test_{s}" / op for s in be.TESTS)]
     return {f"{rule}_chg_k{k}": bc.maxsat_method(op, "qual", bc.values(op, f"sel_{rule}_k{k}"))
-            for rule, k in ROWS}
+            for rule, k in ROWS if all((d / f"sel_{rule}_k{k}.npy").exists() for d in dirs)}
 
 
 def run(s: str, jobs: int) -> None:
@@ -134,7 +146,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("cmd", choices=["select", "eval", "run"])
     ap.add_argument("--op", choices=list(OPS))
-    ap.add_argument("--k", type=int, choices=[5, 9])
+    ap.add_argument("--k", type=int, choices=[5, 9, 12])
     ap.add_argument("--rule", choices=["greedy", "maxsat"])
     ap.add_argument("--set", default=be.TRAIN)
     ap.add_argument("--jobs", type=int, default=2)

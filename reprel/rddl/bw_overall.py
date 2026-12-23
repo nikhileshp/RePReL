@@ -165,11 +165,16 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--set", required=True)
     ap.add_argument("--jobs", type=int, default=3)
+    ap.add_argument("--add", action="store_true", help="only the methods not in the saved file")
     a = ap.parse_args(argv)
     be.TESTS = [a.set]
     train, test = be.load(be.TRAIN), be.load(a.set)
-    res: dict = {"set": a.set, "checkpoints": STEPS, "seeds": list(SEEDS), "methods": {}}
+    f = OUT / f"{a.set}.json"
+    res: dict = (json.loads(f.read_text()) if a.add else
+                 {"set": a.set, "checkpoints": STEPS, "seeds": list(SEEDS), "methods": {}})
     for n, ms in methods(a.set).items():
+        if n in res["methods"]:
+            continue
         r = RUNS[n] = Run(ms, train, test)
         z = r.zero_shot()
         res["methods"][n] = {"training": r.info, "zero_shot": z}
@@ -185,7 +190,7 @@ def main(argv: list[str] | None = None) -> int:
         print(a.set, n, "warm", np.round(np.mean(c["warm"], 0)[[0, 2, 10, 25, 50]], 3).tolist(),
               "cold", np.round(np.mean(c["cold"], 0)[[0, 2, 10, 25, 50]], 3).tolist(), flush=True)
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / f"{a.set}.json").write_text(json.dumps(res))
+    f.write_text(json.dumps(res))
     print("DONE", a.set, flush=True)
     return 0
 

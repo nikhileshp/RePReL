@@ -42,7 +42,7 @@ def share(op: str, m: str) -> str:
     if not m.startswith("maxsat"):
         return ""
     if "_chg_" in m:
-        d = json.loads((bs.OUT / op / f"maxsat_{m[-2:]}.json").read_text())
+        d = json.loads((bs.OUT / op / f"maxsat_{m.rsplit('_', 1)[1]}.json").read_text())
         total = d["transitions"]
     else:
         d = json.loads((be.OUT / "d2l_maxsat_nobfs" / op / "selection.json").read_text())
@@ -67,6 +67,13 @@ def grl(op: str, s: str) -> list:
     where = "grl" if s in OLD else "larger/grl*"
     files = sorted(be.OUT.glob(f"{where}/grl_{op}_s*.json"))
     runs = [json.loads(f.read_text())["runs"].get(s, {}) for f in files]
+    return [r["transfer"]["success"] for r in runs if "transfer" in r]
+
+
+def grl_task(s: str) -> list:
+    """GRL without operators: one network for the whole task."""
+    runs = [json.loads(f.read_text())["runs"].get(s, {})
+            for f in sorted(be.OUT.glob("overall/grl_*/grl_task_s*.json"))]
     return [r["transfer"]["success"] for r in runs if "transfer" in r]
 
 
@@ -123,9 +130,19 @@ def main() -> None:
         if f.exists():
             for n, r in json.loads(f.read_text())["methods"].items():
                 m, how = n.split(" / ")
-                whole.append(line("task", s, f"{NAMES[m]} ({'with' if how == 'operators' else 'no'}"
+                label = NAMES.get(m, "MaxSAT")  # maxsat_chg_k12: the whole task's k = 12
+                whole.append(line("task", s, f"{label} ({'with' if how == 'operators' else 'no'}"
                                   " operators)", r["success"]["warm"],
-                                  f"strict zero-shot {r['zero_shot']['success_random']:.3f}"))
+                                  f"strict zero-shot {r['zero_shot']['success_random']:.3f}"
+                                  + (f"; {share('task', m)}" if how != "operators" else "")
+                                  .removesuffix("; ")))
+            g = grl_task(s)
+            if len(g) == 5:
+                whole.append(line("task", s, "GRL (no operators)", g,
+                                  f"strict zero-shot {np.mean([c[0] for c in g]):.3f}; "
+                                  "network trained for 200000 steps"))
+            else:
+                missing.append(f"whole task/{s}/GRL ({len(g)} of 5 seeds)")
         else:
             missing.append(f"whole task/{s}")
     DIR.mkdir(parents=True, exist_ok=True)
