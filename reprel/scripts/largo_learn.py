@@ -31,6 +31,8 @@ from reprel.execution.executor import RePReLExecutor
 from reprel.problems import Problem, make_problem
 
 CONDITIONS = ("largo", "reprel_dfoci", "reprel_none")
+# What the instance size counts in the summary table, per domain (passengers otherwise).
+UNITS = {"boxworld": "boxes", "blocksworld": "blocks"}
 # With --features: condition "largo_fixed", the fixed-size state of largo_substitute.
 
 
@@ -89,9 +91,17 @@ def feature_abstraction(problem: Problem, features: dict[str, list[str]]) -> Abs
     return FeatureAbstraction(cols)
 
 
-def make_instance(domain: str, n: int, variant: str = "") -> Problem:
-    """Taxi with n passengers or Box World with n boxes (layouts that do not fit the grid
-    are redrawn); other domains ignore n. ``variant``: see ``make_problem``."""
+def make_instance(
+    domain: str, n: int, variant: str = "", floors: int = 4, max_steps: int = 0
+) -> Problem:
+    """Taxi with n passengers, Miconic with n passengers on ``floors`` floors, Blocksworld
+    with n blocks or Box World with n boxes (layouts that do not fit the grid are redrawn);
+    other domains ignore n. ``variant``: see
+    ``make_problem``."""
+    if domain == "blocksworld":
+        return make_problem(domain, blocks=n, variant=variant)
+    if domain == "miconic":
+        return make_problem(domain, passengers=n, floors=floors, max_steps=max_steps)
     if domain != "boxworld":
         return make_problem(domain, passengers=n, variant=variant)
     from reprel.problems import GridSetup, boxworld_problem
@@ -113,11 +123,17 @@ def make_instance(domain: str, n: int, variant: str = "") -> Problem:
     return problem
 
 
+def size_arg(args: argparse.Namespace) -> int:
+    """The instance size flag of the domain: boxes, blocks or (all others) passengers."""
+    return {"boxworld": args.boxes, "blocksworld": args.blocks}.get(args.domain, args.passengers)
+
+
 def abstraction_for(
     condition: str,
     problem: Problem,
     kept: dict[str, frozenset[str]] | None,
     features: dict[str, list[str]] | None = None,
+    dfoci_spec: str = "",
 ) -> Abstraction:
     if condition == "grounded":
         from reprel.scripts.largo_ground import GroundedAbstraction
@@ -132,7 +148,9 @@ def abstraction_for(
         nodes = build_node_sets(problem.domain, problem.planner.operator_specs)
         return NodeAbstraction(kept, nodes, other_names="erased")
     if condition == "reprel_dfoci":
-        return make_abstraction("dfoci", signature=problem.domain.predicates, spec=problem.name)
+        return make_abstraction(
+            "dfoci", signature=problem.domain.predicates, spec=dfoci_spec or problem.name
+        )
     return make_abstraction("none")
 
 
@@ -152,6 +170,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seeds", default="0")
     parser.add_argument("--eval-passengers", default="")
     parser.add_argument("--boxes", type=int, default=2, help="Box World boxes to train on")
+    parser.add_argument("--blocks", type=int, default=4, help="Blocksworld blocks to train on")
+    parser.add_argument("--floors", type=int, default=4, help="Miconic floors")
+    parser.add_argument(
+        "--dfoci-spec", default="", help="D-FOCI YAML for reprel_dfoci (default: the domain's)"
+    )
+    parser.add_argument(
+        "--max-steps", type=int, default=0, help="Miconic episode limit (0: the default)"
+    )
     parser.add_argument("--target", type=int, default=0,
                         help="after training, keep training on this many passengers/boxes")
     parser.add_argument("--target-steps", type=int, default=0)
@@ -184,6 +210,11 @@ def main(argv: list[str] | None = None) -> int:
     lines = [
         f"# Learning on {args.domain}"
         + (f", {args.passengers} passengers" if args.domain == "taxi" else "")
+        + (
+            f", {args.floors} floors, {args.passengers} passengers"
+            if args.domain == "miconic"
+            else ""
+        )
         + (f", variant {args.variant}" if args.variant else "")
         + f", {args.steps} steps\n",
         "LARGO final vectors: "
@@ -191,7 +222,7 @@ def main(argv: list[str] | None = None) -> int:
         + "\n",
         "| condition | seed | final success | final return | steps to 0.9 success |"
         + "".join(
-            f" success, {n} {'boxes' if args.domain == 'boxworld' else 'passengers'} |"
+            f" success, {n} {UNITS.get(args.domain, 'passengers')} |"
             for n in evals
         ),
         "|---|---|---|---|---|" + "---|" * len(evals),
@@ -199,10 +230,11 @@ def main(argv: list[str] | None = None) -> int:
     for condition in args.conditions.split(","):
         for seed in map(int, args.seeds.split(",")):
             problem = make_instance(
-                args.domain, args.boxes if args.domain == "boxworld" else args.passengers,
-                args.variant,
+                args.domain, size_arg(args), args.variant, args.floors, args.max_steps
             )
-            abstraction = abstraction_for(condition, problem, kept, features)
+            abstraction = abstraction_for(
+                condition, problem, kept, features, args.dfoci_spec
+            )
             if args.learner == "dqn":
                 from reprel.agents.dqn import AGENT_COLUMN, DQNAgent
 
@@ -256,9 +288,12 @@ def main(argv: list[str] | None = None) -> int:
             target_points = []
             if args.target and args.target_steps:
                 # Transfer with training: the same learners continue on the bigger instance.
-                tp = make_instance(args.domain, args.target, args.variant)
+                tp = make_instance(
+                    args.domain, args.target, args.variant, args.floors, args.max_steps
+                )
                 trunner = RePReLExecutor(
-                    tp.domain, tp.planner, abstraction_for(condition, tp, kept, features), pool,
+                    tp.domain, tp.planner,
+                    abstraction_for(condition, tp, kept, features, args.dfoci_spec), pool,
                     tp.executor,
                 )
                 th = train(
@@ -290,10 +325,15 @@ def main(argv: list[str] | None = None) -> int:
                         raise RuntimeError("no layout fits")
 
                     big.domain.reset = reset  # type: ignore[method-assign]
+                elif args.domain in ("blocksworld", "miconic"):
+                    big = make_instance(
+                        args.domain, int(n), args.variant, args.floors, args.max_steps
+                    )
                 else:
                     big = make_problem(args.domain, passengers=int(n))
                 ev = RePReLExecutor(
-                    big.domain, big.planner, abstraction_for(condition, big, kept, features), pool,
+                    big.domain, big.planner,
+                    abstraction_for(condition, big, kept, features, args.dfoci_spec), pool,
                     big.executor,
                 )
                 counts = {"steps": 0, "unseen": 0}
