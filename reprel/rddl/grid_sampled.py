@@ -177,7 +177,17 @@ def compare(t: gm.Train) -> dict:
 
 def saved(name: str, op: str, seed: int = 0) -> gm.Train:
     """The training data that ``main`` collected."""
-    return pickle.loads((OUT / "data" / f"{name}_{op}_s{seed}.pkl").read_bytes())  # noqa: S301
+    load = lambda f: pickle.loads((OUT / "data" / f).read_bytes())  # noqa: E731, S301
+    out = load(f"{name}_{op}_s{seed}.pkl")
+    env, seen, _ = load(f"{name}_{op}_s{seed}_log.pkl")
+    known = {a.pred for _, s in out.env.members[:out.n] for a in s.atoms}
+    more = []
+    for m in {m for m, _ in seen}:
+        if new := {a.pred for a in env.members[m][1].atoms} - known:
+            known |= new
+            more.append(env.members[m])
+    out.visited = tuple(more)
+    return out
 
 
 def check(name: str, op: str, seed: int = 0) -> int:

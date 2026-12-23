@@ -52,6 +52,8 @@ SAMPLE = 1000  # states given to the feature generator (it drops features equal 
 class Train:
     """The explored training instances with exact Q*, in the arrays of ``planning_features``."""
 
+    visited: tuple = ()  # sampled data: members met while collecting that show further predicates
+
     def __init__(self, env: Env, row_q: np.ndarray | None = None) -> None:
         """``row_q``: Q-values learned for the rows of the members that ``env`` has now
         (``grid_sampled``); without them every reachable state is explored and solved."""
@@ -95,8 +97,7 @@ class Facts:
         self.roles = train.env.dom.operators[train.env.op].roles
         self.arity: dict[str, tuple[str, ...]] = {}
         self._cache: dict = {}
-        for m in range(train.n):
-            i, s = train.env.members[m]
+        for i, s in [*train.env.members[:train.n], *train.visited]:
             for p, args in self.of(train.env, i, s):
                 kinds = s.types()
                 self.arity.setdefault(p, tuple(_sort(kinds[a]) for a in args))
@@ -460,6 +461,8 @@ def lifted_methods(train: Train, log=print) -> dict[str, tuple[dict, CodeFn]]:  
         moves.append(row)
     for i, inst in enumerate(env.instances):
         ms = [m for m in range(train.n) if env.members[m][0] == i]
+        if not ms:  # sampled data: no state of this instance was kept
+            continue
         q = {m: {str(a): float(train.row_q[train.first[m] + k])
                  for k, (a, _, _) in enumerate(env.rows(m))} for m in ms}
         qs[inst.key] = SimpleNamespace(op=inst.key, states=ms, q=q)
