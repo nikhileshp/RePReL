@@ -102,7 +102,8 @@ class Task:
             spec = env.dom.operators[op]
             env.instances.append(gd.Instance(f"{layout}_{o.args}", self.sims[layout],
                                              spec.instantiate(o.args), (s,)))
-        return op, env._add(self._inst[key], s)
+        m = env._add(self._inst[key], s)
+        return (op, m) if env.rows(m) else FAILED
 
     def step(self, node: Node, r: int) -> tuple[int, Node | str]:
         """The operator's outcome (a member, SUCCESS or FAILURE) and the next node."""
@@ -305,8 +306,14 @@ def learn(task: Task, agents: dict, starts: list[tuple[Node, int]], seed: int) -
     """Few-shot: ``grid_run.STEPS`` steps of whole-task episodes; the greedy policy's success every
     ``grid_run.EVERY`` steps."""
     rng = random.Random(seed)
-    first = lambda: task.enter(k := rng.randrange(len(task.layouts)),  # noqa: E731
-                               rng.choice(task.layouts[k]))
+
+    def first() -> Node:
+        while True:  # a start in which nothing can be done is drawn again
+            k = rng.randrange(len(task.layouts))
+            node = task.enter(k, rng.choice(task.layouts[k]))
+            if node not in (DONE, FAILED) and task.envs[node[0]].rows(node[1]):
+                return node
+
     out = [score(task, agents, starts, (seed,))[DONE]]
     node, left = first(), HORIZON
     for step in range(1, gr.STEPS + 1):
@@ -380,8 +387,8 @@ def run(name: str, methods: list[str], jobs: int) -> None:
     res = json.loads(f.read_text()) if f.exists() else {
         "domain": name, "steps": list(range(0, gr.STEPS + 1, gr.EVERY)), "methods": {}}
     todo = [(n, name, t, mode, sd) for n in methods for t in STARTS for sd in SEEDS
-            for mode in (("cold",) if n == "flat" else ("zero",) if n == "random"
-                         or n.startswith(gr.ZERO_SHOT_ONLY) else ("zero", "warm"))
+            for mode in (("cold",) if n == "flat" else ("zero",) if n == "random" else
+                         ("zero", "warm"))
             if str(sd) not in res["methods"].get(n, {}).get(t, {}).get(mode, {})]
     todo.sort(key=lambda j: (j[3] != "zero", j[4]))
     with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
