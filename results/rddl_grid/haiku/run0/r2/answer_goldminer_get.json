@@ -1,0 +1,148 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "held_code",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    if h == P['X']:\n        return 1\n    return 2 if s['object'][h]['kind'] == 'bomb' else 3"
+    },
+    {
+     "name": "x_status",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    if tuple(at) == tuple(s['agent']):\n        return 1\n    return 2"
+    },
+    {
+     "name": "x_sign",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return (0, 0)\n    dr = at[0] - s['agent'][0]\n    dc = at[1] - s['agent'][1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "toward_rock",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    dr = at[0] - s['agent'][0]\n    dc = at[1] - s['agent'][1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    n = 0\n    if s['rock'][(sr, 0)] in ('soft', 'hard'):\n        n += 1\n    if s['rock'][(0, sc)] in ('soft', 'hard'):\n        n += 1\n    return n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    ag = s['agent']\n    to = a['to']\n    d0 = abs(at[0] - ag[0]) + abs(at[1] - ag[1])\n    d1 = abs(at[0] - to[0]) + abs(at[1] - to[1])\n    return 1 if d1 < d0 else 0"
+    },
+    {
+     "name": "grab_x",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'pickup' and a['object'] == P['X'] else 0"
+    },
+    {
+     "name": "fire_toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire':\n        return 0\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    ag = s['agent']\n    to = a['to']\n    d0 = abs(at[0] - ag[0]) + abs(at[1] - ag[1])\n    d1 = abs(at[0] - to[0]) + abs(at[1] - to[1])\n    return 1 if d1 < d0 else 0"
+    },
+    {
+     "name": "detonate_toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'detonate':\n        return 0\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    ag = s['agent']\n    to = a['to']\n    d0 = abs(at[0] - ag[0]) + abs(at[1] - ag[1])\n    d1 = abs(at[0] - to[0]) + abs(at[1] - to[1])\n    return 1 if d1 < d0 else 0"
+    },
+    {
+     "name": "putdown",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'putdown' else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "held_code",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    if h == P['X']:\n        return 1\n    return 2 if s['object'][h]['kind'] == 'bomb' else 3"
+    },
+    {
+     "name": "x_status",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    if tuple(at) == tuple(s['agent']):\n        return 1\n    return 2"
+    },
+    {
+     "name": "x_dist",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    return min(abs(at[0] - s['agent'][0]) + abs(at[1] - s['agent'][1]), 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    ag = s['agent']\n    to = a['to']\n    d0 = abs(at[0] - ag[0]) + abs(at[1] - ag[1])\n    d1 = abs(at[0] - to[0]) + abs(at[1] - to[1])\n    return 1 if d1 < d0 else 0"
+    },
+    {
+     "name": "grab_x",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'pickup' and a['object'] == P['X'] else 0"
+    },
+    {
+     "name": "clear_toward",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 0\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    ag = s['agent']\n    to = a['to']\n    d0 = abs(at[0] - ag[0]) + abs(at[1] - ag[1])\n    d1 = abs(at[0] - to[0]) + abs(at[1] - to[1])\n    return 1 if d1 < d0 else 0"
+    },
+    {
+     "name": "putdown",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'putdown' else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "held_code",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    if h == P['X']:\n        return 1\n    return 2 if s['object'][h]['kind'] == 'bomb' else 3"
+    },
+    {
+     "name": "x_status",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    if tuple(at) == tuple(s['agent']):\n        return 1\n    return 2"
+    },
+    {
+     "name": "x_sign",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return (0, 0)\n    dr = at[0] - s['agent'][0]\n    dc = at[1] - s['agent'][1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    ag = s['agent']\n    to = a['to']\n    d0 = abs(at[0] - ag[0]) + abs(at[1] - ag[1])\n    d1 = abs(at[0] - to[0]) + abs(at[1] - to[1])\n    return 1 if d1 < d0 else 0"
+    },
+    {
+     "name": "grab_x",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'pickup' and a['object'] == P['X'] else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "held_code",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    if h == P['X']:\n        return 1\n    return 2 if s['object'][h]['kind'] == 'bomb' else 3"
+    },
+    {
+     "name": "x_status",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    if tuple(at) == tuple(s['agent']):\n        return 1\n    return 2"
+    },
+    {
+     "name": "x_sign",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return (0, 0)\n    dr = at[0] - s['agent'][0]\n    dc = at[1] - s['agent'][1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "adj_rock",
+     "code": "def f(s, P):\n    n = 0\n    for d in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        if s['rock'][d] in ('soft', 'hard'):\n            n += 1\n    return n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    ag = s['agent']\n    to = a['to']\n    d0 = abs(at[0] - ag[0]) + abs(at[1] - ag[1])\n    d1 = abs(at[0] - to[0]) + abs(at[1] - to[1])\n    return 1 if d1 < d0 else 0"
+    },
+    {
+     "name": "grab_x",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'pickup' and a['object'] == P['X'] else 0"
+    },
+    {
+     "name": "clear_toward",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 0\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    ag = s['agent']\n    to = a['to']\n    d0 = abs(at[0] - ag[0]) + abs(at[1] - ag[1])\n    d1 = abs(at[0] - to[0]) + abs(at[1] - to[1])\n    return 1 if d1 < d0 else 0"
+    },
+    {
+     "name": "putdown",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'putdown' else 0"
+    },
+    {
+     "name": "pickup_other",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'pickup' and a['object'] != P['X'] else 0"
+    }
+   ]
+  }
+ ]
+}

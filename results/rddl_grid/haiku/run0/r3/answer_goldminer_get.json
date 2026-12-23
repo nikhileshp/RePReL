@@ -1,0 +1,144 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "held_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if h == P['X'] else 2"
+    },
+    {
+     "name": "x_status",
+     "code": "def f(s, P):\n    x = P['X']\n    at = s['object'][x]['at']\n    if s['holding'] == x:\n        return 2\n    if at is None:\n        return 3\n    return 1 if tuple(at) == tuple(s['agent']) else 0"
+    },
+    {
+     "name": "x_sign",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return (0, 0)\n    dr = at[0] - s['agent'][0]\n    dc = at[1] - s['agent'][1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "step_block",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 4\n    dr = at[0] - s['agent'][0]\n    dc = at[1] - s['agent'][1]\n    if abs(dr) >= abs(dc):\n        off = (1 if dr > 0 else -1, 0) if dr != 0 else (0, 0)\n    else:\n        off = (0, 1 if dc > 0 else -1)\n    if off == (0, 0):\n        return 5\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}.get(s['rock'].get(off, 'outside'), 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    before = abs(at[0] - ar) + abs(at[1] - ac)\n    after = abs(at[0] - tr) + abs(at[1] - tc)\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "grab_x",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'pickup' and a['object'] == P['X'] else 0"
+    },
+    {
+     "name": "aligned",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 0\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    dr = at[0] - s['agent'][0]\n    dc = at[1] - s['agent'][1]\n    orr = a['to'][0] - s['agent'][0]\n    oc = a['to'][1] - s['agent'][1]\n    if (orr != 0 and dr != 0 and (orr > 0) == (dr > 0)) or (oc != 0 and dc != 0 and (oc > 0) == (dc > 0)):\n        return 1\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "x_status",
+     "code": "def f(s, P):\n    x = P['X']\n    at = s['object'][x]['at']\n    if s['holding'] == x:\n        return 2\n    if at is None:\n        return 3\n    return 1 if tuple(at) == tuple(s['agent']) else 0"
+    },
+    {
+     "name": "x_dist",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    return min(abs(at[0] - s['agent'][0]) + abs(at[1] - s['agent'][1]), 3)"
+    },
+    {
+     "name": "step_block",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 4\n    dr = at[0] - s['agent'][0]\n    dc = at[1] - s['agent'][1]\n    if abs(dr) >= abs(dc):\n        off = (1 if dr > 0 else -1, 0) if dr != 0 else (0, 0)\n    else:\n        off = (0, 1 if dc > 0 else -1)\n    if off == (0, 0):\n        return 5\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}.get(s['rock'].get(off, 'outside'), 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    before = abs(at[0] - ar) + abs(at[1] - ac)\n    after = abs(at[0] - tr) + abs(at[1] - tc)\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "grab_x",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'pickup' and a['object'] == P['X'] else 0"
+    },
+    {
+     "name": "aligned",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 0\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    dr = at[0] - s['agent'][0]\n    dc = at[1] - s['agent'][1]\n    orr = a['to'][0] - s['agent'][0]\n    oc = a['to'][1] - s['agent'][1]\n    if (orr != 0 and dr != 0 and (orr > 0) == (dr > 0)) or (oc != 0 and dc != 0 and (oc > 0) == (dc > 0)):\n        return 1\n    return 0"
+    },
+    {
+     "name": "putdown",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'putdown' else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "held_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if h == P['X'] else 2"
+    },
+    {
+     "name": "x_sign",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return (0, 0)\n    dr = at[0] - s['agent'][0]\n    dc = at[1] - s['agent'][1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "clear_count",
+     "code": "def f(s, P):\n    return sum(1 for o in [(-1, 0), (1, 0), (0, -1), (0, 1)] if s['rock'].get(o) == 'none')"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    before = abs(at[0] - ar) + abs(at[1] - ac)\n    after = abs(at[0] - tr) + abs(at[1] - tc)\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "grab_x",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'pickup' and a['object'] == P['X'] else 0"
+    },
+    {
+     "name": "aligned",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 0\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    dr = at[0] - s['agent'][0]\n    dc = at[1] - s['agent'][1]\n    orr = a['to'][0] - s['agent'][0]\n    oc = a['to'][1] - s['agent'][1]\n    if (orr != 0 and dr != 0 and (orr > 0) == (dr > 0)) or (oc != 0 and dc != 0 and (oc > 0) == (dc > 0)):\n        return 1\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "held_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if h == P['X'] else 2"
+    },
+    {
+     "name": "x_status",
+     "code": "def f(s, P):\n    x = P['X']\n    at = s['object'][x]['at']\n    if s['holding'] == x:\n        return 2\n    if at is None:\n        return 3\n    return 1 if tuple(at) == tuple(s['agent']) else 0"
+    },
+    {
+     "name": "x_dist",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    return min(abs(at[0] - s['agent'][0]) + abs(at[1] - s['agent'][1]), 3)"
+    },
+    {
+     "name": "step_block",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 4\n    dr = at[0] - s['agent'][0]\n    dc = at[1] - s['agent'][1]\n    if abs(dr) >= abs(dc):\n        off = (1 if dr > 0 else -1, 0) if dr != 0 else (0, 0)\n    else:\n        off = (0, 1 if dc > 0 else -1)\n    if off == (0, 0):\n        return 5\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}.get(s['rock'].get(off, 'outside'), 3)"
+    },
+    {
+     "name": "clear_count",
+     "code": "def f(s, P):\n    return sum(1 for o in [(-1, 0), (1, 0), (0, -1), (0, 1)] if s['rock'].get(o) == 'none')"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    before = abs(at[0] - ar) + abs(at[1] - ac)\n    after = abs(at[0] - tr) + abs(at[1] - tc)\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "grab_x",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'pickup' and a['object'] == P['X'] else 0"
+    },
+    {
+     "name": "aligned",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 0\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    dr = at[0] - s['agent'][0]\n    dc = at[1] - s['agent'][1]\n    orr = a['to'][0] - s['agent'][0]\n    oc = a['to'][1] - s['agent'][1]\n    if (orr != 0 and dr != 0 and (orr > 0) == (dr > 0)) or (oc != 0 and dc != 0 and (oc > 0) == (dc > 0)):\n        return 1\n    return 0"
+    },
+    {
+     "name": "wrong_pickup",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'pickup' and a['object'] != P['X'] else 0"
+    }
+   ]
+  }
+ ]
+}

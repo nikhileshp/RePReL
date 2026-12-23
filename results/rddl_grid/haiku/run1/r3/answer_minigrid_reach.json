@@ -1,0 +1,132 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx0 = s['at']['door'][0]\n    if ax == dx0:\n        return 1\n    if (ax > dx0) == (gx > dx0):\n        return 2\n    return 0"
+    },
+    {
+     "name": "turns",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    order = ['east', 'south', 'west', 'north']\n    pref = [d for d in order if (d == 'east' and gx > ax) or (d == 'west' and gx < ax) or (d == 'south' and gy > ay) or (d == 'north' and gy < ay)]\n    if not pref:\n        return 0\n    fi = order.index(s['facing'])\n    return min(min((order.index(d) - fi) % 4, (fi - order.index(d)) % 4) for d in pref)"
+    },
+    {
+     "name": "pref_open",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    vecs = [(1, 0) if gx > ax else None, (-1, 0) if gx < ax else None, (0, 1) if gy > ay else None, (0, -1) if gy < ay else None]\n    return sum(1 for v in vecs if v is not None and s['window'].get(v, False))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_gain",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    order = ['east', 'south', 'west', 'north']\n    pref = [d for d in order if (d == 'east' and gx > ax) or (d == 'west' and gx < ax) or (d == 'south' and gy > ay) or (d == 'north' and gy < ay)]\n    if not pref:\n        return 0\n    fi = order.index(s['facing'])\n    ti = order.index(a['to'])\n    old = min(min((order.index(d) - fi) % 4, (fi - order.index(d)) % 4) for d in pref)\n    new = min(min((order.index(d) - ti) % 4, (ti - order.index(d)) % 4) for d in pref)\n    return 1 if new < old else (0 if new == old else -1)"
+    },
+    {
+     "name": "move_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    tx, ty = a['to']\n    if (tx, ty) == (gx, gy):\n        return 3\n    if abs(gx - tx) + abs(gy - ty) < abs(gx - ax) + abs(gy - ay):\n        return 1\n    return 2"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx0 = s['at']['door'][0]\n    if ax == dx0:\n        return 1\n    if (ax > dx0) == (gx > dx0):\n        return 2\n    return 0"
+    },
+    {
+     "name": "facing_pref",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    pref = [d for d in ['east', 'south', 'west', 'north'] if (d == 'east' and gx > ax) or (d == 'west' and gx < ax) or (d == 'south' and gy > ay) or (d == 'north' and gy < ay)]\n    return 1 if s['facing'] in pref else 0"
+    },
+    {
+     "name": "pref_open",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    vecs = [(1, 0) if gx > ax else None, (-1, 0) if gx < ax else None, (0, 1) if gy > ay else None, (0, -1) if gy < ay else None]\n    return sum(1 for v in vecs if v is not None and s['window'].get(v, False))"
+    },
+    {
+     "name": "cap_dx",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    return min(abs(gx - ax), 2)"
+    },
+    {
+     "name": "cap_dy",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    return min(abs(gy - ay), 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_to_pref",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    pref = [d for d in ['east', 'south', 'west', 'north'] if (d == 'east' and gx > ax) or (d == 'west' and gx < ax) or (d == 'south' and gy > ay) or (d == 'north' and gy < ay)]\n    return 1 if a['to'] in pref else 0"
+    },
+    {
+     "name": "move_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    tx, ty = a['to']\n    return 1 if abs(gx - tx) + abs(gy - ty) < abs(gx - ax) + abs(gy - ay) else 0"
+    },
+    {
+     "name": "move_into_goal",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return 1 if tuple(a['to']) == tuple(s['at'][P['G']]) else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx0 = s['at']['door'][0]\n    if ax == dx0:\n        return 1\n    if (ax > dx0) == (gx > dx0):\n        return 2\n    return 0"
+    },
+    {
+     "name": "turns",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    order = ['east', 'south', 'west', 'north']\n    pref = [d for d in order if (d == 'east' and gx > ax) or (d == 'west' and gx < ax) or (d == 'south' and gy > ay) or (d == 'north' and gy < ay)]\n    if not pref:\n        return 0\n    fi = order.index(s['facing'])\n    return min(min((order.index(d) - fi) % 4, (fi - order.index(d)) % 4) for d in pref)"
+    },
+    {
+     "name": "pref_open",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    vecs = [(1, 0) if gx > ax else None, (-1, 0) if gx < ax else None, (0, 1) if gy > ay else None, (0, -1) if gy < ay else None]\n    return sum(1 for v in vecs if v is not None and s['window'].get(v, False))"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    ahead = s['ahead']\n    if ahead == 'wall':\n        return 0\n    if ahead == 'empty' or ahead == P['G'] or (ahead == 'door' and s['open']):\n        return 1\n    return 2"
+    },
+    {
+     "name": "door_open",
+     "code": "def f(s, P):\n    return 1 if s['open'] else 0"
+    },
+    {
+     "name": "holds_key",
+     "code": "def f(s, P):\n    return 1 if s['holding'] is not None else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_gain",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    order = ['east', 'south', 'west', 'north']\n    pref = [d for d in order if (d == 'east' and gx > ax) or (d == 'west' and gx < ax) or (d == 'south' and gy > ay) or (d == 'north' and gy < ay)]\n    if not pref:\n        return 0\n    fi = order.index(s['facing'])\n    ti = order.index(a['to'])\n    old = min(min((order.index(d) - fi) % 4, (fi - order.index(d)) % 4) for d in pref)\n    new = min(min((order.index(d) - ti) % 4, (ti - order.index(d)) % 4) for d in pref)\n    return 1 if new < old else (0 if new == old else -1)"
+    },
+    {
+     "name": "move_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    tx, ty = a['to']\n    if (tx, ty) == (gx, gy):\n        return 3\n    if abs(gx - tx) + abs(gy - ty) < abs(gx - ax) + abs(gy - ay):\n        return 1\n    return 2"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx0 = s['at']['door'][0]\n    if ax == dx0:\n        return 1\n    if (ax > dx0) == (gx > dx0):\n        return 2\n    return 0"
+    },
+    {
+     "name": "turns",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    order = ['east', 'south', 'west', 'north']\n    pref = [d for d in order if (d == 'east' and gx > ax) or (d == 'west' and gx < ax) or (d == 'south' and gy > ay) or (d == 'north' and gy < ay)]\n    if not pref:\n        return 0\n    fi = order.index(s['facing'])\n    return min(min((order.index(d) - fi) % 4, (fi - order.index(d)) % 4) for d in pref)"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    ahead = s['ahead']\n    if ahead == 'wall':\n        return 0\n    if ahead == 'empty' or ahead == P['G'] or (ahead == 'door' and s['open']):\n        return 1\n    return 2"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_gain",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    order = ['east', 'south', 'west', 'north']\n    pref = [d for d in order if (d == 'east' and gx > ax) or (d == 'west' and gx < ax) or (d == 'south' and gy > ay) or (d == 'north' and gy < ay)]\n    if not pref:\n        return 0\n    fi = order.index(s['facing'])\n    ti = order.index(a['to'])\n    old = min(min((order.index(d) - fi) % 4, (fi - order.index(d)) % 4) for d in pref)\n    new = min(min((order.index(d) - ti) % 4, (ti - order.index(d)) % 4) for d in pref)\n    return 1 if new < old else (0 if new == old else -1)"
+    },
+    {
+     "name": "move_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    tx, ty = a['to']\n    if (tx, ty) == (gx, gy):\n        return 3\n    if abs(gx - tx) + abs(gy - ty) < abs(gx - ax) + abs(gy - ay):\n        return 1\n    return 2"
+    }
+   ]
+  }
+ ]
+}

@@ -406,12 +406,21 @@ def run(name: str, methods: list[str], jobs: int) -> None:
             print(n, t, mode, sd, r if mode == "zero" else r[-1], flush=True)
 
 
+def scored(name: str) -> set[str]:
+    """The methods whose zero-shot and few-shot results of every seed and test set are saved."""
+    f = OUT / f"{name}.json"
+    ms = json.loads(f.read_text())["methods"] if f.exists() else {}
+    return {n for n, r in ms.items() if all(
+        len(r.get(t, {}).get(mode, {})) == len(SEEDS) for t in gd.grid(name).tests
+        for mode in ("zero", "warm"))}
+
+
 def train_values(name: str) -> dict[tuple[str, str], gr.Values]:
-    """Every tabular method's training values (saved: refinement and the rules take minutes)."""
+    """The training values of every tabular method that is not scored yet."""
     out: dict = {}
     for op in OPS[name]:
         train = gr.training(name, op)
-        skip = {"d2l_greedy_k5", "d2l_greedy_k9", "initial"}
+        skip = {"d2l_greedy_k5", "d2l_greedy_k9", "initial"} | scored(name)
         for n, _, code in gr.methods(name, op, train, skip, print):
             if n not in skip:
                 out[n, op] = gr.Values(train, code)
