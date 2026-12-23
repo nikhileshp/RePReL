@@ -1,4 +1,4 @@
-"""MiniGrid DoorKey, Dungeon World, Office World and CraftWorld for the abstraction comparison.
+"""MiniGrid DoorKey, Dungeon World, Office World, CraftWorld and Gold Miner for the comparison.
 
 The RDDL versions (``grid_sim``), stepped with their Python successor functions; the layouts are
 drawn with the original environments. An instance is (operator, its objects, a layout, the start
@@ -9,12 +9,13 @@ holds and it is not finished:
   dungeon     attack_enemy(E), get_key_in_door(K)  train small room     test large room, 3 enemies
   office      pickup(X), deliver(X)                train 3 items        test new places, 6 items
   craftworld  pick(P), go_to(P)                    train 4x4 to 6x6     test 8x8, 10x10
+  goldminer   get(X), reach(G), mine(G)            train 3x3 to 4x4     test 6x6, 8x8
 
 ``Env`` explores an instance step by step, so a test instance is never enumerated (an 8x8
 CraftWorld has millions of states); training instances are explored completely and solved exactly
-with the reward of ``planning_exact``. The death of the Dungeon's agent ends an operator as a
-broken precondition does. The fewest steps from a test start come from an exact A* search, used
-only to score rollouts.
+with the reward of ``planning_exact``. The death of the Dungeon's agent and the loss of the gold
+end an operator as a broken precondition does. The fewest steps from a test start come from an
+exact A* search, used only to score rollouts.
 
     python -m reprel.rddl.grid_domains        # sizes
 """
@@ -39,6 +40,7 @@ from reprel.domains.dungeon_planning import DUNGEON_OPERATORS
 from reprel.domains.office_planning import OFFICE_OPERATORS
 from reprel.planning.operators import OperatorInstance, OperatorSpec
 
+from . import goldminer_model as gold
 from .grid_sim import SENSORS, SIMS, Act, Sim, convert
 from .taxi_exact import GAMMA, TERMINAL_REWARD
 
@@ -357,6 +359,59 @@ CRAFTWORLD = Grid(
     100)
 
 
+# ---------------------------------------------------------------------------- Gold Miner
+# set -> (rows, columns, seeds)
+GM_SETS = {"train": [(3, 3, 4), (3, 4, 4), (4, 3, 4), (4, 4, 2)],
+           "6x6": [(6, 6, 20)], "8x8": [(8, 8, 20)]}
+GM_PLAN = (("get", gold.LASER), ("reach", gold.GOLD), ("get", gold.BOMB), ("mine", gold.GOLD))
+
+
+def gm_layouts(set_name: str) -> list[tuple[str, State, tuple[int, int]]]:
+    """(key, map without the robot, the generator's cell of the robot)."""
+    first = 0 if set_name == "train" else 100
+    return [(f"{r}x{c}_s{seed}", *gold.layout(r, c, seed)) for r, c, n in GM_SETS[set_name]
+            for seed in range(first, first + n)]
+
+
+@cache
+def _gm_chain(set_name: str) -> list[tuple[str, int, OperatorInstance, State]]:
+    """(map, place in the plan, operator, the state in which it starts) when every operator before
+    it was done in its fewest steps."""
+    out = []
+    for key, base, robot in gm_layouts(set_name):
+        s = base.with_atoms(add=[Atom("at", (AGENT, gold.loc(robot)))])
+        for k, (op, x) in enumerate(GM_PLAN):
+            inst = instance("goldminer", key, gold.OPERATORS[op].instantiate((x,)), [s])
+            out.append((key, k, inst.op, s))
+            env = Env(GOLDMINER, op, [inst])
+            if op != "mine":
+                s = shortest(env, 0)[1]
+    return out
+
+
+def gm_instances(op: str, set_name: str) -> list[Instance]:
+    return [instance("goldminer", f"{key}_{k}", o, [s]) for key, k, o, s in _gm_chain(set_name)
+            if o.spec.name == op]
+
+
+def gm_resets(set_name: str) -> list[Instance]:
+    """Every map with the robot on any cell of the first column but the supply's."""
+    out = []
+    for key, base, _ in gm_layouts(set_name):
+        supply = gold.place(base, gold.LASER)
+        starts = [base.with_atoms(add=[Atom("at", (AGENT, x))])
+                  for x in sorted(base.objects_of_type("location"))
+                  if cell(x)[1] == 0 and cell(x) != supply]
+        out.append(instance("goldminer", key, gold.OPERATORS["get"].instantiate((gold.LASER,)),
+                            starts))
+    return out
+
+
+GOLDMINER = Grid(
+    "goldminer", gold.PREDICATES, gold.STATIC, frozenset({"dir"}), gold.MOVES, gold.OPERATORS,
+    gm_instances, ("6x6", "8x8"), gold.bound, 100)
+
+
 def resets(name: str, op: str) -> list[Instance]:
     """The training layouts of ``op`` after a normal reset: the states in which the plan's first
     operator starts, with the agent on any free cell."""
@@ -364,6 +419,8 @@ def resets(name: str, op: str) -> list[Instance]:
         return mg_instances("pickup", "train", op)
     if name == "craftworld":
         return cw_instances("pick", "train", op)
+    if name == "goldminer":
+        return gm_resets("train")
     g = grid(name)
     return g.instances(next(iter(g.operators)), "train")
 
@@ -371,13 +428,21 @@ def resets(name: str, op: str) -> list[Instance]:
 @cache
 def grid(name: str) -> Grid:
     return minigrid() if name == "minigrid" else {
-        g.name: g for g in (DUNGEON, OFFICE, CRAFTWORLD)}[name]
+        g.name: g for g in (DUNGEON, OFFICE, CRAFTWORLD, GOLDMINER)}[name]
 
 
-NAMES = ("minigrid", "dungeon", "office", "craftworld")
+NAMES = ("minigrid", "dungeon", "office", "craftworld", "goldminer")
 OPS = [(n, op) for n, ops in (
     ("minigrid", ("pickup", "unlock", "reach")), ("dungeon", ("attack_enemy", "get_key_in_door")),
-    ("office", ("pickup", "deliver")), ("craftworld", ("pick", "go_to"))) for op in ops]
+    ("office", ("pickup", "deliver")), ("craftworld", ("pick", "go_to")),
+    ("goldminer", ("get", "reach", "mine"))) for op in ops]
+
+
+def lost(name: str, s: State) -> bool:
+    """The task can no longer be done: the Dungeon's agent is dead or the gold destroyed."""
+    if name == "dungeon":
+        return s.holds(Atom("hp", (AGENT, "hp0")))
+    return name == "goldminer" and gold.place(s, gold.GOLD) is None and gold.held(s) != gold.GOLD
 
 
 # ---------------------------------------------------------------------------- exploration
@@ -407,10 +472,12 @@ class Env:
     def end(self, i: int, t: State) -> int | None:
         """SUCCESS or FAILURE if instance ``i``'s operator ends in ``t``."""
         op = self.instances[i].op
+        if self.dom.name == "goldminer":
+            done = gold.ended(self.op, t, dict(zip(op.spec.roles, op.args, strict=True)))
+            return None if done is None else SUCCESS if done else FAILURE
         if op.is_terminated(t, signature=self.dom.predicates):
             return SUCCESS
-        dead = self.dom.name == "dungeon" and t.holds(Atom("hp", (AGENT, "hp0")))
-        if dead or not op.precondition_holds(t, signature=self.dom.predicates):
+        if lost(self.dom.name, t) or not op.precondition_holds(t, signature=self.dom.predicates):
             return FAILURE
         return None
 

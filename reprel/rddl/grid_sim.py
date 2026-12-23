@@ -1,10 +1,11 @@
-"""MiniGrid DoorKey, Dungeon World, Office World and CraftWorld in RDDL, with actions that name what
-they act on: ``move(l_2_3)``, ``pickup(hammer_1)``, ``attack(dragon_0)``.
+"""MiniGrid DoorKey, Dungeon World, Office World, CraftWorld and Gold Miner in RDDL, with actions
+that name what they act on: ``move(l_2_3)``, ``pickup(hammer_1)``, ``attack(dragon_0)``.
 
 Each domain (``<name>/domain.rddl``) has an adapter, an instance writer and a ``Sim``: a Python
 successor function over the same atoms. The comparison explores millions of transitions, so it uses
 the successor function; ``tests/test_rddl_grid.py`` checks it against the RDDL simulator (the
-applicable actions and every next state) and against the original Python environment.
+applicable actions and every next state) and against the original Python environment (Gold Miner has
+none: its original is a PDDL domain).
 
 Layouts (``layout_*``) are those of the original environments' resets.
 """
@@ -23,13 +24,15 @@ from reprel.domains import craftworld as cw
 from reprel.domains import dungeon as du
 from reprel.domains import office as of
 
+from . import goldminer_model as gold
 from .bridge import Adapter, AtomMap, RDDLEnv, write_instance
 
 AGENT, GOAL, DOOR = "agent", "goal", "door"
 STEP_REWARD = -0.1
 MG_DIRS = ("east", "south", "west", "north")  # clockwise
 MG_VEC = {"east": (1, 0), "south": (0, 1), "west": (-1, 0), "north": (0, -1)}
-VEC = {"craftworld": cw.MOVES, "minigrid": MG_VEC, "office": of.DIRECTIONS, "dungeon": du.MOVES}
+VEC = {"craftworld": cw.MOVES, "minigrid": MG_VEC, "office": of.DIRECTIONS, "dungeon": du.MOVES,
+       "goldminer": gold.MOVES}
 Cell = tuple[int, int]
 
 
@@ -254,7 +257,39 @@ class Dungeon(Sim):
         return out
 
 
-SIMS = {c.name: c for c in (CraftWorld, MiniGrid, Office, Dungeon)}
+class GoldMiner(Sim):
+    name = "goldminer"
+
+    def successors(self, s: State) -> list[tuple[Act, State]]:
+        at = self.positions(s)
+        me = at.pop(AGENT)
+        held = next((a.args[0] for a in s.atoms_with("holding")), None)
+        out = []
+        for d, c in self.around(me):
+            soft, hard = Atom("soft_rock", (loc(c),)), Atom("hard_rock", (loc(c),))
+            rock = soft if s.holds(soft) else hard if s.holds(hard) else None
+            if rock is None:
+                out.append((Act("move", (loc(c),), d), s.with_atoms(
+                    add=[_at(AGENT, c)], remove=[_at(AGENT, me)])))
+            hit = [rock] if rock else []
+            if at.get(gold.GOLD) == c:
+                hit.append(_at(gold.GOLD, c))
+            if held == gold.LASER and hit:
+                out.append((Act("fire", (loc(c),), d), s.with_atoms(remove=hit)))
+            if held == gold.BOMB and rock == soft:
+                out.append((Act("detonate", (loc(c),), d), s.with_atoms(
+                    remove=[soft, Atom("holding", (held,))])))
+        if held is None:
+            for x in sorted(x for x, c in at.items() if c == me):
+                out.append((Act("pickup", (x,)), s.with_atoms(
+                    add=[Atom("holding", (x,))], remove=[] if x == gold.BOMB else [_at(x, me)])))
+        elif held == gold.LASER:
+            out.append((Act("putdown", (held,)), s.with_atoms(
+                add=[_at(held, me)], remove=[Atom("holding", (held,))])))
+        return out
+
+
+SIMS = {c.name: c for c in (CraftWorld, MiniGrid, Office, Dungeon, GoldMiner)}
 
 
 # --------------------------------------------------------------------------------- RDDL side
@@ -287,6 +322,12 @@ ADAPTERS = {
         "WALL": AtomMap("wall", (0, 1)), "in-door": AtomMap("in_door", (0,)),
         **{p: AtomMap(p, (0,)) for p in ("agitated", "dead", "holding")},
     }, types=_LOC, extra_objects=(*_AGENT, *(Obj(f"hp{v}", "level") for v in range(6)))),
+    "goldminer": Adapter("goldminer", {
+        "agent-at": AtomMap("at", (AGENT, 0)), "at": AtomMap("at", (0, 1)),
+        "holding": AtomMap("holding", (0,)), "LASER": AtomMap("laser", (0,)),
+        "BOMB": AtomMap("bomb", (0,)), "soft-rock": AtomMap("soft_rock", (0,)),
+        "hard-rock": AtomMap("hard_rock", (0,)),
+    }, types={**_LOC, "thing": gold.kind}, extra_objects=_AGENT),
 }
 
 
@@ -310,6 +351,9 @@ def write(name: str, s: State, path: str | Path, goal: Iterable[Atom] = (), ends
         objects["item"] = names("item")
         nf += [f"DELIVERABLE({x})" for x in of.DELIVERABLE if x in objects["item"]]
         nf += [f"GOAL-{a.pred.upper()}({a.args[0]})" for a in goal]
+    elif name == "goldminer":
+        objects["thing"] = sorted(names("tool") + names("gold"))
+        nf += [f"GOLD({x})" for x in names("gold")]
     else:
         objects |= {"enemy": names("enemy"), "key": names("key"), "door": names("door"),
                     "kind": names("kind")}

@@ -84,3 +84,33 @@ def test_same_as_the_rddl_simulator(tmp_path, name, k):
                 assert done == (name == "dungeon" and gs.Atom("hp", ("agent", "hp0")) in t.atoms)
                 n += 1
     assert n > 40
+
+
+def test_goldminer_same_as_the_rddl_simulator(tmp_path):
+    pytest.importorskip("pyRDDLGym")
+    from reprel.rddl import goldminer_model as gold
+
+    done = {}
+    for rows, cols, seed in ((3, 3, 0), (3, 4, 1), (4, 4, 2)):
+        base, robot = gold.layout(rows, cols, seed)
+        s = start = base.with_atoms(add=[gs.Atom("at", ("agent", gold.loc(robot)))])
+        sim, rng = gs.SIMS["goldminer"](start), random.Random(seed)
+        env = gs.rddl_env("goldminer", start, tmp_path / "i.rddl", ends=True)
+        assert env.reset() == start
+        for _ in range(60):
+            after = dict((str(a), (a, t)) for a, t in sim.successors(s))
+            assert sorted(env.legal_in(s)) == sorted(after)
+            for name, (a, t) in after.items():
+                got, r, end = env.transition(s, name)
+                assert got == t, a
+                assert r == pytest.approx(-0.1)
+                assert end == (gold.held(t) == gold.GOLD)
+                done[a.name, a.args[0] if a.name == "pickup" else None] = 1
+            # prefer actions other than moves; start again when the gold is gone
+            rare = [t for a, t in after.values() if a.name not in ("move", "putdown")]
+            some = [t for _, t in after.values()]
+            s = rng.choice(rare if rare and rng.random() < 0.7 else some)
+            if gold.place(s, gold.GOLD) is None:
+                s = start
+    assert set(done) >= {("move", None), ("fire", None), ("detonate", None), ("putdown", None),
+                         ("pickup", gold.LASER), ("pickup", gold.BOMB)}

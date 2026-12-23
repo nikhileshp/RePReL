@@ -11,6 +11,7 @@ Tasks (test layouts of ``grid_domains``, agent on any free cell):
   dungeon     kill every enemy and put its key in the door
   office      deliver the mail and the coffee and visit a (6 items: also b, c, d)
   craftworld  fetch the hammer, build a house at the sticks nearest to it
+  goldminer   fetch the laser, dig to the gold, fetch a bomb, blast and take the gold
 
 The planner (``*_planning``) is asked for the next operator when one ends; an operator whose
 precondition breaks, and the death of the Dungeon's agent, end the episode as a failure. Measure:
@@ -36,6 +37,7 @@ from reprel.core.atoms import Atom, Literal
 from reprel.core.state import State
 from reprel.domains import craftworld_planning, dungeon_planning, office_planning
 
+from . import goldminer_model as gold
 from . import grid_domains as gd
 from . import grid_run as gr
 from . import planning_grl as grl
@@ -57,6 +59,9 @@ def planner(name: str) -> Callable[[State], list]:
         p = dungeon_planning.make_dungeon_planner()
     elif name == "office":
         p = office_planning.make_office_planner()
+    elif name == "goldminer":
+        p = gold.make_goldminer_planner()
+        return lambda s: p.plan(s.with_atoms(add=gold.connected(s)), frozenset())
     else:
         p = craftworld_planning.make_craftworld_planner()
 
@@ -79,7 +84,9 @@ class Task:
         g = gd.grid(name)
         self.ops, self.plan = OPS[name], planner(name)
         layouts: dict[str, gd.Instance] = {}
-        for inst in resets or g.instances(self.ops[0], set_name):
+        for inst in resets or (
+                gd.gm_resets(set_name) if name == "goldminer" else
+                g.instances(self.ops[0], set_name)):
             layouts.setdefault(re.match(r".*_s\d+", inst.key).group(), inst)
         self.sims = [i.sim for i in layouts.values()]
         self.layouts = [i.starts for i in layouts.values()]
@@ -114,8 +121,8 @@ class Task:
         j = env.outcome(j)
         if j >= 0:
             return j, (op, j)
-        if j == gd.FAILURE:
-            return j, FAILED
+        if j == gd.FAILURE:  # Gold Miner's get(X) also ends when the robot takes the gold
+            return j, DONE if gold.held(t) == gold.GOLD else FAILED
         return j, self.enter(self.layout[op][env.members[m][0]], t)
 
     def remaining(self, node: Node) -> int:
@@ -144,7 +151,7 @@ class Flat(Task):
 
     def __init__(self, name: str, set_name: str) -> None:
         super().__init__(name, set_name)
-        self.dungeon = name == "dungeon"
+        self.name = name
         self.ops, self.envs = ["task"], {"task": self}
         self.members: list[tuple[int, State]] = []
         self._index: dict[tuple[int, State], int] = {}
@@ -161,7 +168,7 @@ class Flat(Task):
             i, s = self.members[m]
             self._rows[m] = out = []
             for a, t in self.sims[i].successors(s):
-                if self.dungeon and t.holds(Atom("hp", (gd.AGENT, "hp0"))):
+                if gd.lost(self.name, t):
                     j = gd.FAILURE
                 else:
                     j = gd.SUCCESS if self.finished(s, t) else self.enter(i, t)[1]
