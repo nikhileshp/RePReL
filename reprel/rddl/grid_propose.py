@@ -6,6 +6,9 @@ answer format and scores of ``planning_propose``.
     # the proposer writes $R/r1/answer_minigrid_unlock.json  {"candidates": [...]}
     python -m reprel.rddl.grid_propose eval --dom minigrid --op unlock --dir $R --round 1
 
+Gold Miner's candidates are scored on learned Q-values; collect its data first (seed 0, about two
+minutes): ``grid_sampled goldminer get``, ``... reach``, ``... mine 3000000``.
+
 ``eval`` uses the training instances only; ``grid_run`` scores the held-out ones. The proposer must
 not see ``grid_methods.py`` or results. As for Taxi and Box World, it gets the free cells only
 in a 5x5 window around the agent, and features may not search for paths or work out the solution.
@@ -109,6 +112,28 @@ a = {{"name": "move", "to": (r, c)}} | {{"name": "pickup" | "drop", "object": ob
         "boards from 4x4 to 6x6 with 6 to 12 objects", "boards of 8x8 (15 to 21 objects) and 10x10 "
         "(22 to 32 objects)",
         {"pick": "hold the hammer P", "go_to": "build a house on the sticks P (hammer in hand)"}),
+    "goldminer": (
+        "Gold Miner: a grid whose first column is clear and holds a laser and an endless supply of "
+        "bombs; the other cells start as soft or hard rock, and the gold lies in the last column "
+        "inside soft rock. A cell is (row, col); north = (-1, 0), south = (1, 0), west = (0, -1), "
+        "east = (0, 1). move(c) enters the adjacent cell c, which must have no rock. fire(c), with "
+        "the laser in hand, removes any rock from the adjacent cell c, and destroys gold that is "
+        "there. detonate(c), with a bomb in hand, removes soft rock from the adjacent cell c, "
+        "leaves gold there and uses up the bomb. pickup(o) takes the laser, a bomb or the gold o "
+        "on the agent's cell (empty hand); putdown(o) leaves the laser on the agent's cell. A bomb "
+        "leaves the hand only by detonate. If the gold is destroyed, the subtask fails. "
+        "connected(L,C) means that the cells L and C are next to each other.",
+        '''s = {"agent": (r, c), "holding": object or None,
+     "object": {o: {"kind": "laser" | "bomb" | "gold", "at": (r, c) or None}},  # None while held;
+                                            # "bomb": the supply, which stays where it is
+     "rock": {(d1, d2): "none" | "soft" | "hard" | "outside"}}   # 5x5 patch: the rock in cell
+                                            # agent + (d1, d2); "outside" is off the grid
+a = {"name": "move" | "fire" | "detonate", "to": (r, c)}   # an adjacent cell
+  | {"name": "pickup" | "putdown", "object": object}''',
+        "maps from 3x3 to 4x4", "maps of 6x6 and 8x8",
+        {"get": "hold the tool X (the laser, or a bomb)",
+         "reach": "with the laser in hand, stand on a cell next to the gold G",
+         "mine": "hold the gold G (a bomb is in hand at the start)"}),
 }
 
 
@@ -163,6 +188,14 @@ def view(dom: gd.Grid, s: State) -> dict:
                             if (me[0] + d[0], me[1] + d[1]) in cells
                             else list(dom.moves) for d in patch}}
     held = one("holding")
+    if dom.name == "goldminer":
+        rock = {gd.cell(x): k for k in ("soft", "hard") for x in names(f"{k}_rock")}
+        near = {d: (me[0] + d[0], me[1] + d[1]) for d in patch}
+        return {"agent": me, "holding": held, "object": {
+            o: {"kind": o.split("_")[0], "at": at.get(o)}
+            for o in sorted([*s.objects_of_type("tool"), *s.objects_of_type("gold")])},
+            "rock": {d: rock.get(c, "none") if c in cells else "outside"
+                     for d, c in near.items()}}
     used = {*names("chopped"), *names("built"), *names("baked")}
     kinds = {o.name: o.type for o in s.objects if o.type not in (
         "agent", "location", "dir")}
@@ -178,11 +211,11 @@ def acts(env: gd.Env, m: int, python_names: bool = False) -> list[dict]:
     """The applicable actions as dicts (``python_names``: as the original environment had them)."""
     out = []
     for a, _, _ in env.rows(m):
-        to = gd.cell(a.args[0]) if a.name == "move" else None
+        to = gd.cell(a.args[0]) if a.name in ("move", "fire", "detonate") else None
         if python_names:
             out.append({"name": python_step(env.dom.name, a),
                         **({} if env.dom.name == "minigrid" else {"to": to})})
-        elif a.name == "move":
+        elif to:
             out.append({"name": a.name, "to": to})
         elif a.name == "turn":
             out.append({"name": a.name, "to": a.args[0]})
@@ -262,6 +295,14 @@ def _json(v):  # noqa: ANN001, ANN202
     return {str(k): x for k, x in v.items()} if isinstance(v, dict) else v
 
 
+def rank(result: dict) -> tuple:
+    """Safe candidates by abstract states, then the others by uncovered share, then errors."""
+    if "error" in result:
+        return (9,)
+    return ((0, result["abstract_states"]) if result["unsafe"] == 0
+            else (1, result["uncovered_share"]))
+
+
 def history(run: Path, tag: str) -> list[dict]:
     """Every scored candidate of a run, best first (the rule of ``planning_propose.history``)."""
     out = []
@@ -269,9 +310,7 @@ def history(run: Path, tag: str) -> list[dict]:
         cands = json.loads((f.parent / f"answer_{tag}.json").read_text())["candidates"]
         for i, r in enumerate(json.loads(f.read_text())):
             out.append({"round": int(f.parent.name[1:]), "index": i, "cand": cands[i], "result": r})
-    return sorted(out, key=lambda h: (9,) if "error" in h["result"] else (
-        (0, h["result"]["abstract_states"]) if h["result"]["unsafe"] == 0
-        else (1, h["result"]["uncovered_share"])))
+    return sorted(out, key=lambda h: rank(h["result"]))
 
 
 def prompt_text(dom: str, op: str, run: Path, k: int) -> str:
@@ -300,7 +339,8 @@ def prompt_text(dom: str, op: str, run: Path, k: int) -> str:
         "given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no "
         "imports; small hashable return values.",
         "Goal: in every abstract state some abstract action must be optimal for all states in it "
-        "(checked against exact Q*), with as few abstract states as possible.",
+        f"(checked against {'learned Q-values' if dom == 'goldminer' else 'exact Q*'}), "
+        "with as few abstract states as possible.",
         "",
         f'Answer with JSON only: {{"candidates": [ ... {k} candidates ... ]}}, each '
         '{"phi": [{"name": ..., "code": "def f(s, P):\\n    ..."}], '
@@ -344,8 +384,12 @@ def main(argv: list[str] | None = None) -> int:
         (rd / f"prompt_{tag}.txt").write_text(prompt_text(a.dom, a.op, run, a.k))
         print(rd / f"prompt_{tag}.txt")
         return 0
-    g = gd.grid(a.dom)
-    train = gm.Train(gd.Env(g, a.op, g.instances(a.op, "train")))
+    if a.dom == "goldminer":  # its proposer sees learned Q-values only
+        from .grid_sampled import saved
+        train = saved(a.dom, a.op)
+    else:
+        g = gd.grid(a.dom)
+        train = gm.Train(gd.Env(g, a.op, g.instances(a.op, "train")))
     cands = json.loads((rd / f"answer_{tag}.json").read_text())["candidates"]
     res = [score(train, c) for c in cands]
     (rd / f"scores_{tag}.json").write_text(json.dumps(res, indent=1))

@@ -52,8 +52,13 @@ SAMPLE = 1000  # states given to the feature generator (it drops features equal 
 class Train:
     """The explored training instances with exact Q*, in the arrays of ``planning_features``."""
 
-    def __init__(self, env: Env) -> None:
-        env.explore()
+    visited: tuple = ()  # sampled data: members met while collecting that show further predicates
+
+    def __init__(self, env: Env, row_q: np.ndarray | None = None) -> None:
+        """``row_q``: Q-values learned for the rows of the members that ``env`` has now
+        (``grid_sampled``); without them every reachable state is explored and solved."""
+        if row_q is None:
+            env.explore()
         self.env, self.n = env, len(env.members)
         size = [len(env.rows(m)) for m in range(self.n)]
         self.first = np.concatenate([[0], np.cumsum(size)])  # a member's first row
@@ -61,10 +66,15 @@ class Train:
         self.actions, self.row_name = np.unique(
             [a.name for m in range(self.n) for a, _, _ in env.rows(m)], return_inverse=True)
         self.row_next = np.array([j for m in range(self.n) for _, j, _ in env.rows(m)])
-        self.row_q = solve(env)
+        self.row_q = solve(env) if row_q is None else row_q
         best = np.full(self.n, -np.inf)
         np.maximum.at(best, self.row_m, self.row_q)
         self.row_opt = self.row_q >= best[self.row_m] - pf.TOL
+
+    def episodes(self) -> list[int]:
+        """The members in which GRL's training episodes start: where the plan started the operator
+        if the data were sampled, else every state."""
+        return getattr(self, "starts", None) or list(range(self.n))
 
     def score(self, code: CodeFn) -> tuple[int, int, int]:
         """(uncovered states, abstract states, unsafe abstract states)."""
@@ -87,8 +97,7 @@ class Facts:
         self.roles = train.env.dom.operators[train.env.op].roles
         self.arity: dict[str, tuple[str, ...]] = {}
         self._cache: dict = {}
-        for m in range(train.n):
-            i, s = train.env.members[m]
+        for i, s in [*train.env.members[:train.n], *train.visited]:
             for p, args in self.of(train.env, i, s):
                 kinds = s.types()
                 self.arity.setdefault(p, tuple(_sort(kinds[a]) for a in args))
@@ -226,7 +235,7 @@ def rule_method(train: Train, log=print) -> tuple[dict, CodeFn]:  # noqa: ANN001
     env = train.env
     names = rules.names()
     by_inst: dict[int, list[int]] = {}
-    for m, (i, _) in enumerate(env.members):
+    for m, (i, _) in enumerate(env.members[:train.n]):
         by_inst.setdefault(i, []).append(m)
     val = np.zeros((train.n, len(names)), np.int8)
     for i, ms in by_inst.items():
@@ -452,6 +461,8 @@ def lifted_methods(train: Train, log=print) -> dict[str, tuple[dict, CodeFn]]:  
         moves.append(row)
     for i, inst in enumerate(env.instances):
         ms = [m for m in range(train.n) if env.members[m][0] == i]
+        if not ms:  # sampled data: no state of this instance was kept
+            continue
         q = {m: {str(a): float(train.row_q[train.first[m] + k])
                  for k, (a, _, _) in enumerate(env.rows(m))} for m in ms}
         qs[inst.key] = SimpleNamespace(op=inst.key, states=ms, q=q)
@@ -461,7 +472,9 @@ def lifted_methods(train: Train, log=print) -> dict[str, tuple[dict, CodeFn]]:  
                     else c.fn, c.other, c.static) for c in cols]
     rows = ab.build_rows(
         spec.name, groups, SimpleNamespace(states=states, moves=moves),
-        lambda oq, j: ab.COMPLETES if end[j] == SUCCESS else ab.FAILS,
+        # sampled data: the next state can be one that was not kept, in which the operator goes on
+        lambda oq, j: (ab.CONTINUES if j not in end else
+                       ab.COMPLETES if end[j] == SUCCESS else ab.FAILS),
         lambda oq, i, r, j: r + TERMINAL_REWARD * (
             (end.get(j) == SUCCESS) - (end.get(j) == FAILURE)),
         clean)

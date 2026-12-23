@@ -4,7 +4,6 @@ acts with its own abstraction.
     python -m reprel.rddl.grid_task nets <domain> [jobs]   # GRL's networks, trained per operator
     python -m reprel.rddl.grid_task eval <domain> [jobs]   # every method, zero-shot and few-shot
     python -m reprel.rddl.grid_task grl <domain> [jobs]    # GRL with operators
-    python -m reprel.rddl.grid_task table
 
 Tasks (test layouts of ``grid_domains``, agent on any free cell):
 
@@ -12,6 +11,7 @@ Tasks (test layouts of ``grid_domains``, agent on any free cell):
   dungeon     kill every enemy and put its key in the door
   office      deliver the mail and the coffee and visit a (6 items: also b, c, d)
   craftworld  fetch the hammer, build a house at the sticks nearest to it
+  goldminer   fetch the laser, dig to the gold, fetch a bomb, blast and take the gold
 
 The planner (``*_planning``) is asked for the next operator when one ends; an operator whose
 precondition breaks, and the death of the Dungeon's agent, end the episode as a failure. Measure:
@@ -37,6 +37,7 @@ from reprel.core.atoms import Atom, Literal
 from reprel.core.state import State
 from reprel.domains import craftworld_planning, dungeon_planning, office_planning
 
+from . import goldminer_model as gold
 from . import grid_domains as gd
 from . import grid_run as gr
 from . import planning_grl as grl
@@ -58,6 +59,9 @@ def planner(name: str) -> Callable[[State], list]:
         p = dungeon_planning.make_dungeon_planner()
     elif name == "office":
         p = office_planning.make_office_planner()
+    elif name == "goldminer":
+        p = gold.make_goldminer_planner()
+        return lambda s: p.plan(s.with_atoms(add=gold.connected(s)), frozenset())
     else:
         p = craftworld_planning.make_craftworld_planner()
 
@@ -75,11 +79,14 @@ class Task:
 
     ops: list[str]
 
-    def __init__(self, name: str, set_name: str) -> None:
+    def __init__(self, name: str, set_name: str,
+                 resets: list[gd.Instance] | None = None) -> None:
         g = gd.grid(name)
         self.ops, self.plan = OPS[name], planner(name)
         layouts: dict[str, gd.Instance] = {}
-        for inst in g.instances(self.ops[0], set_name):
+        for inst in resets or (
+                gd.gm_resets(set_name) if name == "goldminer" else
+                g.instances(self.ops[0], set_name)):
             layouts.setdefault(re.match(r".*_s\d+", inst.key).group(), inst)
         self.sims = [i.sim for i in layouts.values()]
         self.layouts = [i.starts for i in layouts.values()]
@@ -103,17 +110,19 @@ class Task:
             spec = env.dom.operators[op]
             env.instances.append(gd.Instance(f"{layout}_{o.args}", self.sims[layout],
                                              spec.instantiate(o.args), (s,)))
-        return op, env._add(self._inst[key], s)
+        m = env._add(self._inst[key], s)
+        return (op, m) if env.rows(m) else FAILED
 
     def step(self, node: Node, r: int) -> tuple[int, Node | str]:
         """The operator's outcome (a member, SUCCESS or FAILURE) and the next node."""
         op, m = node
         env = self.envs[op]
         _, j, t = env.rows(m)[r]
+        j = env.outcome(j)
         if j >= 0:
             return j, (op, j)
-        if j == gd.FAILURE:
-            return j, FAILED
+        if j == gd.FAILURE:  # Gold Miner's get(X) also ends when the robot takes the gold
+            return j, DONE if gold.held(t) == gold.GOLD else FAILED
         return j, self.enter(self.layout[op][env.members[m][0]], t)
 
     def remaining(self, node: Node) -> int:
@@ -142,7 +151,7 @@ class Flat(Task):
 
     def __init__(self, name: str, set_name: str) -> None:
         super().__init__(name, set_name)
-        self.dungeon = name == "dungeon"
+        self.name = name
         self.ops, self.envs = ["task"], {"task": self}
         self.members: list[tuple[int, State]] = []
         self._index: dict[tuple[int, State], int] = {}
@@ -159,12 +168,14 @@ class Flat(Task):
             i, s = self.members[m]
             self._rows[m] = out = []
             for a, t in self.sims[i].successors(s):
-                if self.dungeon and t.holds(Atom("hp", (gd.AGENT, "hp0"))):
+                if gd.lost(self.name, t):
                     j = gd.FAILURE
                 else:
                     j = gd.SUCCESS if self.finished(s, t) else self.enter(i, t)[1]
                 out.append((a, j, t))
         return self._rows[m]
+
+    outcome = gd.Env.outcome
 
     def finished(self, s: State, t: State) -> bool:
         """The plan is asked only when something other than the agent's place changed."""
@@ -175,7 +186,7 @@ class Flat(Task):
         return not self.plan(t)
 
     def step(self, node: Node, r: int) -> tuple[int, Node | str]:
-        j = self.rows(node[1])[r][1]
+        j = self.outcome(self.rows(node[1])[r][1])
         return j, DONE if j == gd.SUCCESS else FAILED if j == gd.FAILURE else ("task", j)
 
 
@@ -244,7 +255,7 @@ class Net:
 
     def best(self, env: gd.Env, m: int) -> list[int]:
         v = np.round(self.values(env, m), 9)
-        return np.flatnonzero(v == v.max()).tolist()
+        return np.flatnonzero(v == v.max(initial=-np.inf)).tolist()
 
     def act(self, env: gd.Env, m: int, rng: random.Random) -> int:
         v = self.values(env, m)
@@ -303,8 +314,14 @@ def learn(task: Task, agents: dict, starts: list[tuple[Node, int]], seed: int) -
     """Few-shot: ``grid_run.STEPS`` steps of whole-task episodes; the greedy policy's success every
     ``grid_run.EVERY`` steps."""
     rng = random.Random(seed)
-    first = lambda: task.enter(k := rng.randrange(len(task.layouts)),  # noqa: E731
-                               rng.choice(task.layouts[k]))
+
+    def first() -> Node:
+        while True:  # a start in which nothing can be done is drawn again
+            k = rng.randrange(len(task.layouts))
+            node = task.enter(k, rng.choice(task.layouts[k]))
+            if node not in (DONE, FAILED) and task.envs[node[0]].rows(node[1]):
+                return node
+
     out = [score(task, agents, starts, (seed,))[DONE]]
     node, left = first(), HORIZON
     for step in range(1, gr.STEPS + 1):
@@ -341,7 +358,7 @@ def task_starts(task: Task) -> list[tuple[int, State, int]]:
 
 
 def saved_starts(name: str, set_name: str) -> list[tuple[int, State, int]]:
-    f = OUT / "starts" / f"{name}_{set_name.replace(' ', '_')}.pkl"
+    f = gr.SELECTED / "task" / "starts" / f"{name}_{set_name.replace(' ', '_')}.pkl"
     if not f.exists():
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_bytes(pickle.dumps(task_starts(Task(name, set_name))))
@@ -378,7 +395,7 @@ def run(name: str, methods: list[str], jobs: int) -> None:
     res = json.loads(f.read_text()) if f.exists() else {
         "domain": name, "steps": list(range(0, gr.STEPS + 1, gr.EVERY)), "methods": {}}
     todo = [(n, name, t, mode, sd) for n in methods for t in STARTS for sd in SEEDS
-            for mode in (("zero",) if n == "random" else ("cold",) if n == "flat" else
+            for mode in (("cold",) if n == "flat" else ("zero",) if n == "random" else
                          ("zero", "warm"))
             if str(sd) not in res["methods"].get(n, {}).get(t, {}).get(mode, {})]
     todo.sort(key=lambda j: (j[3] != "zero", j[4]))
@@ -410,13 +427,13 @@ GRL_TRAIN: tuple
 def _net(seed: int) -> tuple[int, list[np.ndarray]]:
     inp, train = GRL_TRAIN
     net = grl.MLP(inp.size, np.random.default_rng(seed))
-    gr.grl_learn(inp, train.env, net, seed, None, list(range(train.n)))
+    gr.grl_learn(inp, train.env, net, seed, None, train.episodes())
     return seed, net.p
 
 
 def _inputs(name: str, op: str) -> tuple[gr.Inputs, object]:
     train = gr.training(name, op)
-    names = json.loads((gr.OUT / "d2l" / f"{name}_{op}_k9.json").read_text())["pool_names"]
+    names = json.loads((gr.SELECTED / "d2l" / f"{name}_{op}_k9.json").read_text())["pool_names"]
     return gr.Inputs(train, names), train
 
 

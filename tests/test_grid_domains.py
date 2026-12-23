@@ -8,7 +8,8 @@ from reprel.rddl import grid_methods as gm
 from reprel.rddl import grid_propose as gp
 from reprel.rddl.taxi_exact import GAMMA, TERMINAL_REWARD
 
-SMALL = {"minigrid": "6x6", "dungeon": "small_010", "office": "3i_s0", "craftworld": "4x4_0"}
+SMALL = {"minigrid": "6x6", "dungeon": "small_010", "office": "3i_s0", "craftworld": "4x4_0",
+         "goldminer": "3x3_s0"}
 
 
 def small_env(name: str, op: str) -> gd.Env:
@@ -37,7 +38,7 @@ def test_value_agrees_with_fewest_steps(name: str, op: str) -> None:
 
 
 def test_test_instances_are_new_layouts() -> None:
-    for name in ("dungeon", "office", "craftworld"):
+    for name in ("dungeon", "office", "craftworld", "goldminer"):
         g = gd.grid(name)
         for op in g.operators:
             seen = {s for i in g.instances(op, "train") for s in i.starts}
@@ -68,3 +69,48 @@ def test_nodes_cover_the_objects_of_every_board() -> None:
     names = [n.name for n in ns.now]
     assert "at(Tree,Location)" in names and "holding(sticks_1)" in names
     assert not [n for n in names if "tree_" in n]
+
+
+def test_state_without_actions_is_a_failure():
+    from types import SimpleNamespace
+
+    from reprel.rddl import grid_domains as gd
+
+    env = SimpleNamespace(rows=lambda m: [] if m == 1 else ["move"])
+    assert [gd.Env.outcome(env, j) for j in (0, 1, gd.SUCCESS, gd.FAILURE)] == [
+        0, gd.FAILURE, gd.SUCCESS, gd.FAILURE]
+
+
+def test_goldminer_ends_agree_with_the_operators() -> None:
+    """``ended`` is the operators' termination and precondition, plus the loss of the gold and
+    gold taken during get(X)."""
+    from reprel.core.atoms import Atom
+    from reprel.rddl import goldminer_model as gold
+
+    g = gd.grid("goldminer")
+    for op in g.operators:
+        env = small_env("goldminer", op)
+        env.explore()
+        seen = set()
+        for m in range(len(env.members)):
+            for _, _, t in env.rows(m):
+                inst, near = env.instances[0].op, t.with_atoms(add=gold.connected(t))
+                want = (True if inst.is_terminated(near, signature=g.predicates) else
+                        False if gd.lost("goldminer", t) or gold.held(t) == gold.GOLD
+                        or not inst.precondition_holds(near, signature=g.predicates) else None)
+                assert gold.ended(op, t, inst.binding) == want
+                seen.add(want)
+                gone = Atom("holding", (gold.GOLD,)) not in t.atoms and gold.place(
+                    t, gold.GOLD) is None
+                assert gd.lost("goldminer", t) == gone
+        assert seen == {True, False, None}
+
+
+def test_goldminer_plan_gets_the_gold() -> None:
+    from reprel.rddl import grid_task as gt
+
+    task = gt.Task("goldminer", "6x6")
+    s = task.layouts[0][0]
+    assert [str(o) for o in task.plan(s)] == [
+        "get(laser_0)", "reach(gold_0)", "get(bomb_0)", "mine(gold_0)"]
+    assert task.plan_steps(task.enter(0, s)) > 20
