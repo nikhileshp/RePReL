@@ -1,0 +1,1 @@
+Excluded (Nick, Dec 22: features must not solve the problem): the pool still had transitive closure over adj, Star(adj) = reachability on the grid. unlock: solved to the optimum, cost 93, its selection uses Star(adj). pick_key: stopped, not finished.

@@ -161,7 +161,9 @@ def builtin(name: str, op: str) -> Method:
         return _move(d.view(i), a)
 
     if name == "none":
-        return Method(name, lambda d, i, x: (x, d.model.states[i]), lambda d, i, x, a, j: (a,),
+        # atoms, not the State: bw_exact's start states lack the dir objects of the simulator's
+        # states, so every start position is in the model twice
+        return Method(name, lambda d, i, x: (x, d.model.states[i].atoms), lambda d, i, x, a, j: (a,),
                       "whole ground state; ground action")
     if name == "dfoci":  # Kokel et al. 2021 Table 1 (reprel/dfoci/boxworld.yaml), roles
         def phi(d, i, x):  # noqa: ANN001, ANN202
