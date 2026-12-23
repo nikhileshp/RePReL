@@ -1,7 +1,7 @@
 """Generate for the grid domains: an LLM proposes state and action features as code, with the loop,
 answer format and scores of ``planning_propose``.
 
-    R=results/grid/haiku/run0
+    R=results/rddl_grid/haiku/run0
     python -m reprel.rddl.grid_propose prompt --dom minigrid --op unlock --dir $R --round 1
     # the proposer writes $R/r1/answer_minigrid_unlock.json  {"candidates": [...]}
     python -m reprel.rddl.grid_propose eval --dom minigrid --op unlock --dir $R --round 1
@@ -62,8 +62,8 @@ a = {{"name": "turn", "to": direction}} | {{"name": "move", "to": (x, y)}}
         "move(c) turns the agent to the adjacent cell c and enters it if it is free. attack(e), "
         "pickup(k) and unlock(door) act on the cell the agent faces. An attack takes 1 hp "
         "off the enemy and agitates it. An enemy that was already agitated at the start of a step "
-        "strikes at the end of that step if it is next to the agent (dragon 2 hp, skeleton 1, wraith 3), "
-        "then calms down; defend blocks every strike of that step. At 0 hp the agent dies and the "
+        "strikes at the end of that step if it is next to the agent (dragon 2 hp, skeleton 1, "
+        "wraith 3), then calms down; defend blocks every strike of that step. At 0 hp the agent dies and the "
         "subtask fails. A dead enemy leaves its key in its cell; the cell stays blocked until the "
         "key is picked up. unlock puts every held key in the door.",
         f'''s = {{"agent": (r, c), "facing": "up" | "down" | "left" | "right", "hp": int,
