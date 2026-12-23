@@ -2,7 +2,9 @@
 A start is direct if its fewest steps equal the distance ignoring obstacles (Grid.bound), else a
 detour.
 
-Run from the root of branch claude/project-thread-1m95s9 (PR #6): python detour.py office pickup"""
+Run from the root of branch claude/project-thread-1m95s9 (PR #6): python detour.py office pickup
+with GRID_SAMPLED=1 for Q* learned from samples (collect first: python -m reprel.rddl.grid_sampled).
+*_exact.txt and the dungeon files: exact Q*, old Python simulators (26695a61)."""
 import random
 import sys
 

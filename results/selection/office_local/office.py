@@ -1,6 +1,6 @@
-"""Office: how many abstract states are unsafe as local features get finer? Offset to the target plus the walls within a radius; exact Q*, old Python simulator.
+"""Office: how many abstract states are unsafe as local features get finer? Offset to the target plus the walls within a radius; Q* learned from sampled data, RDDL Office. office_*_exact.txt: the same with exact Q* on the old Python simulator (PR #6 at 26695a61).
 score = (uncovered training states, abstract states, unsafe abstract states).
-Run from the root of branch claude/project-thread-1m95s9 (PR #6)."""
+Run from the root of branch claude/project-thread-1m95s9 (PR #6) with GRID_SAMPLED=1."""
 import sys
 sys.path.insert(0, '.')
 from reprel.rddl import grid_run as gr, grid_domains as gd, grid_propose as gp
@@ -16,7 +16,7 @@ def mk(cap, rad):
             t = min(cs, key=lambda c: (abs(c[0]-a[0])+abs(c[1]-a[1]), c))
             d = [max(-cap, min(cap, t[j]-a[j])) for j in (0, 1)]
             w = tuple(tuple(sorted(v["blocked"][(x, y)])) for x in range(-rad, rad+1) for y in range(-rad, rad+1)) if rad >= 0 else ()
-            memo[k] = (repr((d, have, w)), [repr(q["name"]) for q in gp.acts(e.dom, s, e.instances[i].domain.actions)])
+            memo[k] = (repr((d, have, w)), [repr(q["name"]) for q in gp.acts(e, m, True)])
         return memo[k]
     return code
 tests = [(t, gr.test_env("office", op, t)) for t in g.tests]
