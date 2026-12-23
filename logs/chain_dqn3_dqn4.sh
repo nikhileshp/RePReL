@@ -3,7 +3,7 @@
 cd /home/vxb240017/RePReL || exit 1
 TRAILER="
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+"
 log() { echo "[$(date '+%F %T')] $*"; }
 
 log "waiting for logs/dqn3_driver.log"

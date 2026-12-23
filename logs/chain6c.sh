@@ -11,5 +11,5 @@ log "runs3: $(ls results/largo/runs3/craftworld_full/s*/kept.json | wc -l)/5 kep
 git add results/largo/runs3/craftworld_full/s4 results/largo/ego_2m logs/runs3_cw_4.log logs/ego2m_*.log logs/chain6c.sh logs/chain6.log logs/dqn6_driver.log \
  && git commit -q -m "Results: runs3 seed 4 (TRIM refined from D-FOCI), TRIM fixed-size on the agent-centred grid, relative-encoder column (2M)
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && log "committed $(git rev-parse --short HEAD)" || { log "commit failed"; exit 1; }
+" && log "committed $(git rev-parse --short HEAD)" || { log "commit failed"; exit 1; }
 git pull -q --rebase --autostash origin FORGE && git push -q origin HEAD:FORGE && log "pushed $(git rev-parse --short HEAD) to FORGE" || log "push failed"
