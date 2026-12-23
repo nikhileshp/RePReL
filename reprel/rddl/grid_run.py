@@ -203,7 +203,7 @@ def curve(v: Values, env: gd.Env, starts: list[tuple[int, int]], warm: bool, see
 
     def best(m: int) -> list[int]:
         vals = [round(get(p, default), 9) for p in v.pairs(env, m)]
-        top = max(vals)
+        top = max(vals, default=None)
         return [r for r, x in enumerate(vals) if x == top]
 
     out = [share(env, starts, best, (seed,))["twice"]]
@@ -215,7 +215,7 @@ def curve(v: Values, env: gd.Env, starts: list[tuple[int, int]], warm: bool, see
         else:
             top = max(get(k, default) for k in ps)
             p = rng.choice(sorted({k for k in ps if get(k, default) == top}))
-        j = env.rows(s)[rng.choice([r for r, k in enumerate(ps) if k == p])][1]
+        j = env.outcome(env.rows(s)[rng.choice([r for r, k in enumerate(ps) if k == p])][1])
         target = gd.STEP_REWARD + (
             TERMINAL_REWARD if j == gd.SUCCESS else -TERMINAL_REWARD if j == gd.FAILURE else
             GAMMA * max(get(k, default) for k in v.pairs(env, j)))
@@ -392,7 +392,7 @@ def grl_learn(inp: Inputs, env: gd.Env, net: grl.MLP, seed: int,
 
     def best(m: int) -> list[int]:
         v = np.round(q(m), 9)
-        return np.flatnonzero(v == v.max()).tolist()
+        return np.flatnonzero(v == v.max(initial=-np.inf)).tolist()
 
     out = [share(env, starts, best, (seed,))["twice"]] if starts else []
     s, left = rng.choice(episodes), env.dom.max_steps
@@ -400,7 +400,7 @@ def grl_learn(inp: Inputs, env: gd.Env, net: grl.MLP, seed: int,
         v = q(s)
         r = rng.randrange(len(v)) if rng.random() < EPSILON else max(range(len(v)),
                                                                      key=v.__getitem__)
-        j = env.rows(s)[r][1]
+        j = env.outcome(env.rows(s)[r][1])
         target = gd.STEP_REWARD + (TERMINAL_REWARD if j == gd.SUCCESS else
                                    -TERMINAL_REWARD if j == gd.FAILURE else GAMMA * max(q(j)))
         v[r] += ALPHA * (target - v[r])
@@ -432,7 +432,7 @@ def _grl_seed(seed: int) -> tuple[int, dict]:
         def best(m: int, env: gd.Env = env, memo: dict = memo) -> list[int]:
             if m not in memo:
                 v = np.round(net.predict(inp.rows(env, m)), 9)
-                memo[m] = np.flatnonzero(v == v.max()).tolist()
+                memo[m] = np.flatnonzero(v == v.max(initial=-np.inf)).tolist()
             return memo[m]
 
         res[t] = {"zero_shot": share(env, starts, best, (seed,)),

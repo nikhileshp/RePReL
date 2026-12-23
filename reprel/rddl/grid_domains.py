@@ -414,6 +414,11 @@ class Env:
             self._rows[m] = r
         return r
 
+    def outcome(self, j: int) -> int:
+        """``j``, or FAILURE if no action applies in member ``j``: CraftWorld's agent can hold a
+        tool that opens none of its neighbour cells, on a cell where it cannot be dropped."""
+        return FAILURE if j >= 0 and not self.rows(j) else j
+
     def lifted(self, m: int, a: Act) -> tuple[str, str | None, str | None]:
         """``a`` without names: the action's name, its object as the operator's role or "other",
         and the direction or side of its cell or direction argument."""

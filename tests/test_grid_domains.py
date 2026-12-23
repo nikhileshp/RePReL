@@ -68,3 +68,13 @@ def test_nodes_cover_the_objects_of_every_board() -> None:
     names = [n.name for n in ns.now]
     assert "at(Tree,Location)" in names and "holding(sticks_1)" in names
     assert not [n for n in names if "tree_" in n]
+
+
+def test_state_without_actions_is_a_failure():
+    from types import SimpleNamespace
+
+    from reprel.rddl import grid_domains as gd
+
+    env = SimpleNamespace(rows=lambda m: [] if m == 1 else ["move"])
+    assert [gd.Env.outcome(env, j) for j in (0, 1, gd.SUCCESS, gd.FAILURE)] == [
+        0, gd.FAILURE, gd.SUCCESS, gd.FAILURE]

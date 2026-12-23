@@ -109,6 +109,7 @@ class Task:
         op, m = node
         env = self.envs[op]
         _, j, t = env.rows(m)[r]
+        j = env.outcome(j)
         if j >= 0:
             return j, (op, j)
         if j == gd.FAILURE:
@@ -165,6 +166,8 @@ class Flat(Task):
                 out.append((a, j, t))
         return self._rows[m]
 
+    outcome = gd.Env.outcome
+
     def finished(self, s: State, t: State) -> bool:
         """The plan is asked only when something other than the agent's place changed."""
         moved = {"at", "facing", "hp", "agitated"}
@@ -174,7 +177,7 @@ class Flat(Task):
         return not self.plan(t)
 
     def step(self, node: Node, r: int) -> tuple[int, Node | str]:
-        j = self.rows(node[1])[r][1]
+        j = self.outcome(self.rows(node[1])[r][1])
         return j, DONE if j == gd.SUCCESS else FAILED if j == gd.FAILURE else ("task", j)
 
 
@@ -243,7 +246,7 @@ class Net:
 
     def best(self, env: gd.Env, m: int) -> list[int]:
         v = np.round(self.values(env, m), 9)
-        return np.flatnonzero(v == v.max()).tolist()
+        return np.flatnonzero(v == v.max(initial=-np.inf)).tolist()
 
     def act(self, env: gd.Env, m: int, rng: random.Random) -> int:
         v = self.values(env, m)
