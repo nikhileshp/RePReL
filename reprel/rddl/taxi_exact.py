@@ -39,6 +39,7 @@ from .taxi import INSTANCE_DIR, make_env
 TERMINAL_REWARD = 11.0
 GAMMA = 0.99
 OUT = Path("results/rddl_taxi")
+TASK = "task(all)"
 
 
 @dataclass
@@ -177,9 +178,38 @@ def merge(models: list[ExactModel], name: str) -> ExactModel:
     return out
 
 
+class WholeTask:
+    """The whole task as one operator, for the methods without operators: no precondition, ends
+    when every passenger is delivered, the operators' terminal reward."""
+
+    name = "task"
+
+    def __str__(self) -> str:
+        return TASK
+
+    def is_terminated(self, state: State, *, signature=None) -> bool:  # noqa: ANN001, ARG002
+        return len(state.atoms_with("delivered")) == len(state.objects_of_type("passenger"))
+
+    def precondition_holds(self, state: State, *, signature=None) -> bool:  # noqa: ANN001, ARG002
+        return True
+
+
 def operator_instances(model: ExactModel) -> list[OperatorInstance]:
     ps = [passenger_name(i) for i in range(1, model.passengers + 1)]
-    return [spec.instantiate((p,)) for spec in TAXI_OPERATORS for p in ps]
+    return [*(spec.instantiate((p,)) for spec in TAXI_OPERATORS for p in ps), WholeTask()]
+
+
+def task_q(set_dir: Path, model: ExactModel) -> dict[str, OperatorQ]:
+    """Exact Q* of the whole task, solved once and kept next to the model."""
+    f = set_dir / "task_q.pkl"
+    if not f.exists():
+        oq = q_star(model, WholeTask())
+        tmp = f.with_suffix(".tmp")
+        with open(tmp, "wb") as h:
+            pickle.dump({TASK: oq}, h)
+        tmp.replace(f)
+    with open(f, "rb") as h:
+        return pickle.load(h)
 
 
 @dataclass
@@ -196,14 +226,16 @@ class OperatorQ:
         return {a for a, x in self.q[s].items() if x >= best - tol}
 
 
-def q_star(model: ExactModel, op: OperatorInstance, gamma: float = GAMMA,
-           terminal_reward: float = TERMINAL_REWARD, tol: float = 1e-10) -> OperatorQ:
+def operator_transitions(
+    model: ExactModel, op: OperatorInstance, terminal_reward: float = TERMINAL_REWARD
+) -> tuple[list[int], dict[int, list[tuple[str, int, float, bool]]]]:
+    """The operator's states (pre_o, not beta_o) and its transitions (a, j, reward, terminal),
+    with the HTN wrapper's terminal reward (+ on beta_o, - on leaving pre_o)."""
     sig = TaxiDomain.predicates
     beta = [op.is_terminated(s, signature=sig) for s in model.states]
     pre = [op.precondition_holds(s, signature=sig) for s in model.states]
     dom_states = [i for i in range(len(model.states)) if pre[i] and not beta[i]]
     live = set(dom_states)
-    V = {i: 0.0 for i in dom_states}
     trans = {}
     for i in dom_states:
         rows = []
@@ -214,6 +246,13 @@ def q_star(model: ExactModel, op: OperatorInstance, gamma: float = GAMMA,
             terminal = beta[j] or not pre[j] or done or j not in live
             rows.append((a, j, rew, terminal))
         trans[i] = rows
+    return dom_states, trans
+
+
+def q_star(model: ExactModel, op: OperatorInstance, gamma: float = GAMMA,
+           terminal_reward: float = TERMINAL_REWARD, tol: float = 1e-10) -> OperatorQ:
+    dom_states, trans = operator_transitions(model, op, terminal_reward)
+    V = {i: 0.0 for i in dom_states}
     for _ in range(100_000):
         delta = 0.0
         for i in dom_states:
