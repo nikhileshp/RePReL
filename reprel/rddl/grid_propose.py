@@ -6,6 +6,9 @@ answer format and scores of ``planning_propose``.
     # the proposer writes $R/r1/answer_minigrid_unlock.json  {"candidates": [...]}
     python -m reprel.rddl.grid_propose eval --dom minigrid --op unlock --dir $R --round 1
 
+Gold Miner's candidates are scored on learned Q-values; collect its data first (seed 0, about two
+minutes): ``grid_sampled goldminer get``, ``... reach``, ``... mine 3000000``.
+
 ``eval`` uses the training instances only; ``grid_run`` scores the held-out ones. The proposer must
 not see ``grid_methods.py`` or results. As for Taxi and Box World, it gets the free cells only
 in a 5x5 window around the agent, and features may not search for paths or work out the solution.
@@ -118,7 +121,8 @@ a = {{"name": "move", "to": (r, c)}} | {{"name": "pickup" | "drop", "object": ob
         "there. detonate(c), with a bomb in hand, removes soft rock from the adjacent cell c, "
         "leaves gold there and uses up the bomb. pickup(o) takes the laser, a bomb or the gold o "
         "on the agent's cell (empty hand); putdown(o) leaves the laser on the agent's cell. A bomb "
-        "leaves the hand only by detonate. If the gold is destroyed, the subtask fails.",
+        "leaves the hand only by detonate. If the gold is destroyed, the subtask fails. "
+        "connected(L,C) means that the cells L and C are next to each other.",
         '''s = {"agent": (r, c), "holding": object or None,
      "object": {o: {"kind": "laser" | "bomb" | "gold", "at": (r, c) or None}},  # None while held;
                                             # "bomb": the supply, which stays where it is
@@ -335,7 +339,8 @@ def prompt_text(dom: str, op: str, run: Path, k: int) -> str:
         "given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no "
         "imports; small hashable return values.",
         "Goal: in every abstract state some abstract action must be optimal for all states in it "
-        "(checked against exact Q*), with as few abstract states as possible.",
+        f"(checked against {'learned Q-values' if dom == 'goldminer' else 'exact Q*'}), "
+        "with as few abstract states as possible.",
         "",
         f'Answer with JSON only: {{"candidates": [ ... {k} candidates ... ]}}, each '
         '{"phi": [{"name": ..., "code": "def f(s, P):\\n    ..."}], '

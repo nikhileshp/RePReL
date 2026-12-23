@@ -245,15 +245,16 @@ def haiku_runs(name: str, op: str) -> dict[str, dict]:
     """The selected candidate of every finished proposer run (``grid_propose.history``). "old_*":
     the runs that saw the original environments' actions (north, forward, pickup without object);
     their features are given these names for the RDDL actions. With GRID_SAMPLED, each run's
-    candidate is the one picked on the sampled data (``grid_sampled.check``, run it first)."""
+    candidate is the one picked on the sampled data (``grid_sampled.check``, run it first); Gold
+    Miner's proposer was scored on the sampled data already."""
     out = {}
     picks = {}
-    if SAMPLED:
+    if SAMPLED and name != "goldminer":
         done = json.loads((OUT / f"check_{name}_{op}_s0.json").read_text())["runs"]
         picks = {r: v["sampled"]["candidate"] for r, v in done.items()}
 
     def selected(hist: list[dict], run: str) -> dict:
-        if not SAMPLED:
+        if not picks:
             return hist[0]
         return next(h for h in hist if f"r{h['round']}c{h['index']}" == picks[run])
     for d in sorted((OUT_PYTHON / "haiku").glob("run*")):
