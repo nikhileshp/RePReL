@@ -137,12 +137,13 @@ MG_SETS = {
 MG_REACH = [(6, 0, 3), (6, 1, 1), (7, 0, 1), (8, 0, 1)]
 
 
-def mg_instances(op: str, set_name: str) -> list[Instance]:
+def mg_instances(op: str, set_name: str, layouts_of: str | None = None) -> list[Instance]:
     md, mp = _mg()
     spec = next(o for o in mp.DOOR_KEY_OPERATORS if o.name == op)
     first = 0 if set_name == "train" else 100
     out = []
-    for size, extra, n in MG_REACH if (op, set_name) == ("reach", "train") else MG_SETS[set_name]:
+    for size, extra, n in (MG_REACH if (layouts_of or op, set_name) == ("reach", "train")
+                           else MG_SETS[set_name]):
         dom = md.MiniGridDomain(task="door_key", size=size, num_distractors=extra)
         for seed in range(first, first + n):
             args, starts = _mg_starts(op, dom.reset(np.random.default_rng(seed)))
@@ -306,11 +307,12 @@ def cw_layout(size: int, kinds: str, seed: int) -> tuple[cw.CraftWorldDomain, St
     return dom, State(frozenset(atoms), frozenset(objects))
 
 
-def cw_instances(op: str, set_name: str) -> list[Instance]:
+def cw_instances(op: str, set_name: str, layouts_of: str | None = None) -> list[Instance]:
     if set_name == "train":
+        board = layouts_of or op
         layouts = [(f"{n}x{n}_{i}_s{seed}", *cw_layout(n, kinds, seed))
-                   for i, (n, kinds) in enumerate(CW_PICK if op == "pick" else CW_GOTO)
-                   for seed in range(1 if op == "pick" and "axe sticks" in kinds else 3)]
+                   for i, (n, kinds) in enumerate(CW_PICK if board == "pick" else CW_GOTO)
+                   for seed in range(1 if board == "pick" and "axe sticks" in kinds else 3)]
     else:
         n, lo, hi = CW_TESTS[set_name]
         dom = cw.CraftWorldDomain(size=n, min_extra=lo, max_extra=hi)
@@ -353,6 +355,17 @@ CRAFTWORLD = Grid(
     "craftworld", _facts(cw.CraftWorldDomain.predicates), frozenset(), frozenset({"dir"}),
     cw.MOVES, {o.name: o for o in CW_OPS["build_house"]}, cw_instances, ("8x8", "10x10"), cw_bound,
     100)
+
+
+def resets(name: str, op: str) -> list[Instance]:
+    """The training layouts of ``op`` after a normal reset: the states in which the plan's first
+    operator starts, with the agent on any free cell."""
+    if name == "minigrid":
+        return mg_instances("pickup", "train", op)
+    if name == "craftworld":
+        return cw_instances("pick", "train", op)
+    g = grid(name)
+    return g.instances(next(iter(g.operators)), "train")
 
 
 @cache

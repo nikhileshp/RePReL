@@ -262,6 +262,14 @@ def _json(v):  # noqa: ANN001, ANN202
     return {str(k): x for k, x in v.items()} if isinstance(v, dict) else v
 
 
+def rank(result: dict) -> tuple:
+    """Safe candidates by abstract states, then the others by uncovered share, then errors."""
+    if "error" in result:
+        return (9,)
+    return ((0, result["abstract_states"]) if result["unsafe"] == 0
+            else (1, result["uncovered_share"]))
+
+
 def history(run: Path, tag: str) -> list[dict]:
     """Every scored candidate of a run, best first (the rule of ``planning_propose.history``)."""
     out = []
@@ -269,9 +277,7 @@ def history(run: Path, tag: str) -> list[dict]:
         cands = json.loads((f.parent / f"answer_{tag}.json").read_text())["candidates"]
         for i, r in enumerate(json.loads(f.read_text())):
             out.append({"round": int(f.parent.name[1:]), "index": i, "cand": cands[i], "result": r})
-    return sorted(out, key=lambda h: (9,) if "error" in h["result"] else (
-        (0, h["result"]["abstract_states"]) if h["result"]["unsafe"] == 0
-        else (1, h["result"]["uncovered_share"])))
+    return sorted(out, key=lambda h: rank(h["result"]))
 
 
 def prompt_text(dom: str, op: str, run: Path, k: int) -> str:

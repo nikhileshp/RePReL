@@ -52,8 +52,11 @@ SAMPLE = 1000  # states given to the feature generator (it drops features equal 
 class Train:
     """The explored training instances with exact Q*, in the arrays of ``planning_features``."""
 
-    def __init__(self, env: Env) -> None:
-        env.explore()
+    def __init__(self, env: Env, row_q: np.ndarray | None = None) -> None:
+        """``row_q``: Q-values learned for the rows of the members that ``env`` has now
+        (``grid_sampled``); without them every reachable state is explored and solved."""
+        if row_q is None:
+            env.explore()
         self.env, self.n = env, len(env.members)
         size = [len(env.rows(m)) for m in range(self.n)]
         self.first = np.concatenate([[0], np.cumsum(size)])  # a member's first row
@@ -61,10 +64,15 @@ class Train:
         self.actions, self.row_name = np.unique(
             [a.name for m in range(self.n) for a, _, _ in env.rows(m)], return_inverse=True)
         self.row_next = np.array([j for m in range(self.n) for _, j, _ in env.rows(m)])
-        self.row_q = solve(env)
+        self.row_q = solve(env) if row_q is None else row_q
         best = np.full(self.n, -np.inf)
         np.maximum.at(best, self.row_m, self.row_q)
         self.row_opt = self.row_q >= best[self.row_m] - pf.TOL
+
+    def episodes(self) -> list[int]:
+        """The members in which GRL's training episodes start: where the plan started the operator
+        if the data were sampled, else every state."""
+        return getattr(self, "starts", None) or list(range(self.n))
 
     def score(self, code: CodeFn) -> tuple[int, int, int]:
         """(uncovered states, abstract states, unsafe abstract states)."""

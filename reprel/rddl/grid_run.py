@@ -12,12 +12,18 @@ abstract action with the best mean training Q*, ties at random (5 seeds); an abs
 in training fails. Few-shot: tabular Q-learning on the test layouts for 50,000 steps (epsilon 0.1,
 alpha 0.1), warm from the training values or cold (every pair at the mean training value, as are
 unseen pairs when warm), 5 seeds, the greedy policy scored every 5,000 steps.
+
+With GRID_SAMPLED=1 in the environment, the training data are the transitions and the learned Q of
+``grid_sampled`` instead of every reachable state and the exact Q*. D2L's features and Haiku's
+candidates stay the selected ones; everything else is computed again. Results go to
+results/rddl_grid_sampled.
 """
 
 from __future__ import annotations
 
 import json
 import multiprocessing as mp
+import os
 import random
 import sys
 import time
@@ -34,7 +40,9 @@ from . import planning_d2l as d2
 from . import planning_grl as grl
 from .taxi_exact import GAMMA, TERMINAL_REWARD
 
-OUT = Path("results/rddl_grid")
+SELECTED = Path("results/rddl_grid")  # D2L's features, Haiku's candidates, the test starts
+SAMPLED = bool(os.environ.get("GRID_SAMPLED"))
+OUT = Path("results/rddl_grid_sampled") if SAMPLED else SELECTED
 OUT_PYTHON = Path("results/grid")  # the same comparison on the original environments
 SEEDS = (0, 1, 2, 3, 4)
 STEPS, EVERY = 50_000, 5_000
@@ -45,6 +53,9 @@ EXCLUDED: set[tuple[str, str, str]] = set()  # (run, operator, candidate) that b
 
 
 def training(name: str, op: str) -> gm.Train:
+    if SAMPLED:
+        from .grid_sampled import saved
+        return saved(name, op)
     g = gd.grid(name)
     return gm.Train(gd.Env(g, op, g.instances(op, "train")))
 
@@ -114,7 +125,7 @@ def select(name: str, op: str, k: int, seconds: float = 600) -> None:
     names = [str(f) for f in p.feats]
     res: dict = {"k": k, "train_states": train.n, "pool": len(names), "pool_names": names,
                  "all_features": d2._score(train, p, list(range(len(names))))}
-    path = OUT / "d2l" / f"{name}_{op}_k{k}.json"
+    path = SELECTED / "d2l" / f"{name}_{op}_k{k}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     log(f"all features: {res['all_features']}")
 
@@ -207,7 +218,8 @@ def curve(v: Values, env: gd.Env, starts: list[tuple[int, int]], warm: bool, see
         return [r for r, x in enumerate(vals) if x == top]
 
     out = [share(env, starts, best, (seed,))["twice"]]
-    s, left = rng.choice(env.starts), env.dom.max_steps
+    episodes = [m for m in env.starts if env.rows(m)]  # an agent that cannot act learns nothing
+    s, left = rng.choice(episodes), env.dom.max_steps
     for step in range(1, STEPS + 1):
         ps = v.pairs(env, s)
         if rng.random() < EPSILON:
@@ -222,7 +234,7 @@ def curve(v: Values, env: gd.Env, starts: list[tuple[int, int]], warm: bool, see
         old = get(p, default)
         q[p] = old + ALPHA * (target - old)
         left -= 1
-        s, left = (j, left) if j >= 0 and left else (rng.choice(env.starts), env.dom.max_steps)
+        s, left = (j, left) if j >= 0 and left else (rng.choice(episodes), env.dom.max_steps)
         if step % EVERY == 0:
             out.append(share(env, starts, best, (seed,))["twice"])
     return out
@@ -239,7 +251,7 @@ def haiku_runs(name: str, op: str) -> dict[str, dict]:
         if hist:
             hist[0]["cand"]["actions"] = "python"
             out[f"old_{d.name.removeprefix('run')}"] = hist[0]
-    for d in sorted((OUT / "haiku").glob("run*")):
+    for d in sorted((SELECTED / "haiku").glob("run*")):
         hist = [h for h in gp.history(d, f"{name}_{op}") if "error" not in h["result"]
                 and (d.name, f"{name}_{op}", f"r{h['round']}c{h['index']}") not in EXCLUDED]
         if hist:
@@ -260,7 +272,7 @@ def methods(name: str, op: str, train: gm.Train, skip: set[str], log: Callable):
         yield ("rules", *gm.rule_method(train, log=log))
     dl = None
     for k in (5, 9):
-        f = OUT / "d2l" / f"{name}_{op}_k{k}.json"
+        f = SELECTED / "d2l" / f"{name}_{op}_k{k}.json"
         saved = json.loads(f.read_text()) if f.exists() else {}
         for kind in ("maxsat", "greedy"):
             if "features" not in saved.get(kind, {}) or f"d2l_{kind}_k{k}" in skip:
@@ -299,7 +311,7 @@ def evaluate(name: str, op: str, jobs: int, few_shot: bool = True) -> None:
     tests = {}
     for t in gd.grid(name).tests:
         env = test_env(name, op, t)
-        saved = OUT / "starts" / f"{name}_{op}_{t.replace(' ', '_')}.json"
+        saved = SELECTED / "starts" / f"{name}_{op}_{t.replace(' ', '_')}.json"
         tests[t] = (env, test_starts(env, saved))
     log(f"{name} {op}: {train.n} training states, starts "
         f"{ {t: (len(s), float(np.mean([n for _, n in s]))) for t, (_, s) in tests.items()} }")
@@ -395,6 +407,7 @@ def grl_learn(inp: Inputs, env: gd.Env, net: grl.MLP, seed: int,
         return np.flatnonzero(v == v.max(initial=-np.inf)).tolist()
 
     out = [share(env, starts, best, (seed,))["twice"]] if starts else []
+    episodes = [m for m in episodes if env.rows(m)]
     s, left = rng.choice(episodes), env.dom.max_steps
     for step in range(1, STEPS + 1):
         v = q(s)
@@ -424,7 +437,7 @@ GRL: tuple  # set before the fork: Inputs, Train, 200 training starts, test set 
 def _grl_seed(seed: int) -> tuple[int, dict]:
     inp, train, on_train, tests = GRL
     net = grl.MLP(inp.size, np.random.default_rng(seed))
-    fit = grl_learn(inp, train.env, net, seed, on_train, list(range(train.n)))
+    fit = grl_learn(inp, train.env, net, seed, on_train, train.episodes())
     res: dict = {"train": fit}
     for t, (env, starts) in tests.items():
         memo: dict[int, list[int]] = {}
@@ -444,11 +457,11 @@ def _grl_seed(seed: int) -> tuple[int, dict]:
 def run_grl(name: str, op: str, jobs: int) -> None:
     global GRL
     train = training(name, op)
-    names = json.loads((OUT / "d2l" / f"{name}_{op}_k9.json").read_text())["pool_names"]
+    names = json.loads((SELECTED / "d2l" / f"{name}_{op}_k9.json").read_text())["pool_names"]
     tests = {}
     for t in gd.grid(name).tests:
         env = test_env(name, op, t)
-        saved = OUT / "starts" / f"{name}_{op}_{t.replace(' ', '_')}.json"
+        saved = SELECTED / "starts" / f"{name}_{op}_{t.replace(' ', '_')}.json"
         tests[t] = (env, test_starts(env, saved))
     pick = np.random.default_rng(0).permutation(train.n)[:N_STARTS].tolist()
     on_train = [(m, n) for m in pick if (n := gd.fewest_steps(train.env, m)) is not None]

@@ -74,11 +74,12 @@ class Task:
 
     ops: list[str]
 
-    def __init__(self, name: str, set_name: str) -> None:
+    def __init__(self, name: str, set_name: str,
+                 resets: list[gd.Instance] | None = None) -> None:
         g = gd.grid(name)
         self.ops, self.plan = OPS[name], planner(name)
         layouts: dict[str, gd.Instance] = {}
-        for inst in g.instances(self.ops[0], set_name):
+        for inst in resets or g.instances(self.ops[0], set_name):
             layouts.setdefault(re.match(r".*_s\d+", inst.key).group(), inst)
         self.sims = [i.sim for i in layouts.values()]
         self.layouts = [i.starts for i in layouts.values()]
@@ -350,7 +351,7 @@ def task_starts(task: Task) -> list[tuple[int, State, int]]:
 
 
 def saved_starts(name: str, set_name: str) -> list[tuple[int, State, int]]:
-    f = OUT / "starts" / f"{name}_{set_name.replace(' ', '_')}.pkl"
+    f = gr.SELECTED / "task" / "starts" / f"{name}_{set_name.replace(' ', '_')}.pkl"
     if not f.exists():
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_bytes(pickle.dumps(task_starts(Task(name, set_name))))
@@ -419,13 +420,13 @@ GRL_TRAIN: tuple
 def _net(seed: int) -> tuple[int, list[np.ndarray]]:
     inp, train = GRL_TRAIN
     net = grl.MLP(inp.size, np.random.default_rng(seed))
-    gr.grl_learn(inp, train.env, net, seed, None, list(range(train.n)))
+    gr.grl_learn(inp, train.env, net, seed, None, train.episodes())
     return seed, net.p
 
 
 def _inputs(name: str, op: str) -> tuple[gr.Inputs, object]:
     train = gr.training(name, op)
-    names = json.loads((gr.OUT / "d2l" / f"{name}_{op}_k9.json").read_text())["pool_names"]
+    names = json.loads((gr.SELECTED / "d2l" / f"{name}_{op}_k9.json").read_text())["pool_names"]
     return gr.Inputs(train, names), train
 
 
