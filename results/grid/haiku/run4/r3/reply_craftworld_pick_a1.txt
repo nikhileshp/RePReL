@@ -1,0 +1,65 @@
+```json
+{"candidates": [
+{"phi": [
+{"name": "hand_empty", "code": "def f(s, P):\n    return s['holding'] is None"},
+{"name": "on_target", "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    return at is not None and tuple(at) == tuple(s['agent'])"},
+{"name": "sdr", "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    d = at[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"},
+{"name": "sdc", "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    d = at[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"},
+{"name": "dist_r", "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    return min(abs(at[0] - s['agent'][0]), 2)"},
+{"name": "dist_c", "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    return min(abs(at[1] - s['agent'][1]), 2)"},
+{"name": "open_r", "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return False\n    d = at[0] - s['agent'][0]\n    if d == 0:\n        return True\n    k = (1 if d > 0 else -1, 0)\n    return k in s['window'] and s['window'][k]"},
+{"name": "open_c", "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return False\n    d = at[1] - s['agent'][1]\n    if d == 0:\n        return True\n    k = (0, 1 if d > 0 else -1)\n    return k in s['window'] and s['window'][k]"},
+{"name": "rock_near", "code": "def f(s, P):\n    ar, ac = s['agent']\n    n = 0\n    for k in s['object']:\n        ob = s['object'][k]\n        if ob['kind'] == 'rock' and ob['at'] is not None:\n            d1 = ob['at'][0] - ar\n            d2 = ob['at'][1] - ac\n            if abs(d1) <= 2 and abs(d2) <= 2 and (d1, d2) != (0, 0):\n                n += 1\n    return min(n, 2)"},
+{"name": "tree_near", "code": "def f(s, P):\n    ar, ac = s['agent']\n    n = 0\n    for k in s['object']:\n        ob = s['object'][k]\n        if ob['kind'] == 'tree' and not ob['used'] and ob['at'] is not None:\n            d1 = ob['at'][0] - ar\n            d2 = ob['at'][1] - ac\n            if abs(d1) <= 2 and abs(d2) <= 2 and (d1, d2) != (0, 0):\n                n += 1\n    return min(n, 2)"}
+],
+"psi": [
+{"name": "toward", "code": "def g(s, P, a):\n    at = s['object'][P['P']]['at']\n    if a['to'] is None or at is None:\n        return False\n    ar, ac = s['agent']\n    nr, nc = a['to']\n    return abs(at[0] - nr) + abs(at[1] - nc) < abs(at[0] - ar) + abs(at[1] - ac)"},
+{"name": "open", "code": "def g(s, P, a):\n    if a['to'] is None:\n        return True\n    k = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    return k in s['window'] and s['window'][k]"},
+{"name": "lands_on", "code": "def g(s, P, a):\n    at = s['object'][P['P']]['at']\n    return a['to'] is not None and at is not None and tuple(a['to']) == tuple(at)"}
+]},
+{"phi": [
+{"name": "hand_empty", "code": "def f(s, P):\n    return s['holding'] is None"},
+{"name": "on_target", "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    return at is not None and tuple(at) == tuple(s['agent'])"},
+{"name": "sdr", "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    d = at[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"},
+{"name": "sdc", "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    d = at[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"},
+{"name": "good_open", "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    ar, ac = s['agent']\n    w = s['window']\n    d0 = abs(at[0] - ar) + abs(at[1] - ac)\n    n = 0\n    for k in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        if k in w and w[k] and abs(at[0] - ar - k[0]) + abs(at[1] - ac - k[1]) < d0:\n            n += 1\n    return n"},
+{"name": "holding_axe", "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and s['object'][h]['kind'] == 'axe'"}
+],
+"psi": [
+{"name": "toward", "code": "def g(s, P, a):\n    at = s['object'][P['P']]['at']\n    if a['to'] is None or at is None:\n        return False\n    ar, ac = s['agent']\n    nr, nc = a['to']\n    return abs(at[0] - nr) + abs(at[1] - nc) < abs(at[0] - ar) + abs(at[1] - ac)"},
+{"name": "open", "code": "def g(s, P, a):\n    if a['to'] is None:\n        return True\n    k = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    return k in s['window'] and s['window'][k]"},
+{"name": "lands_on", "code": "def g(s, P, a):\n    at = s['object'][P['P']]['at']\n    return a['to'] is not None and at is not None and tuple(a['to']) == tuple(at)"}
+]},
+{"phi": [
+{"name": "hand_empty", "code": "def f(s, P):\n    return s['holding'] is None"},
+{"name": "on_target", "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    return at is not None and tuple(at) == tuple(s['agent'])"},
+{"name": "sdr", "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    d = at[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"},
+{"name": "sdc", "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    d = at[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"},
+{"name": "open_r", "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return False\n    d = at[0] - s['agent'][0]\n    if d == 0:\n        return True\n    k = (1 if d > 0 else -1, 0)\n    return k in s['window'] and s['window'][k]"},
+{"name": "open_c", "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return False\n    d = at[1] - s['agent'][1]\n    if d == 0:\n        return True\n    k = (0, 1 if d > 0 else -1)\n    return k in s['window'] and s['window'][k]"},
+{"name": "adj_tree", "code": "def f(s, P):\n    ar, ac = s['agent']\n    for k in s['object']:\n        ob = s['object'][k]\n        if ob['kind'] == 'tree' and not ob['used'] and ob['at'] is not None:\n            if abs(ob['at'][0] - ar) + abs(ob['at'][1] - ac) == 1:\n                return True\n    return False"},
+{"name": "adj_rock", "code": "def f(s, P):\n    ar, ac = s['agent']\n    for k in s['object']:\n        ob = s['object'][k]\n        if ob['kind'] == 'rock' and ob['at'] is not None:\n            if abs(ob['at'][0] - ar) + abs(ob['at'][1] - ac) == 1:\n                return True\n    return False"},
+{"name": "holding_axe", "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and s['object'][h]['kind'] == 'axe'"}
+],
+"psi": [
+{"name": "toward", "code": "def g(s, P, a):\n    at = s['object'][P['P']]['at']\n    if a['to'] is None or at is None:\n        return False\n    ar, ac = s['agent']\n    nr, nc = a['to']\n    return abs(at[0] - nr) + abs(at[1] - nc) < abs(at[0] - ar) + abs(at[1] - ac)"},
+{"name": "open", "code": "def g(s, P, a):\n    if a['to'] is None:\n        return True\n    k = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    return k in s['window'] and s['window'][k]"},
+{"name": "lands_on", "code": "def g(s, P, a):\n    at = s['object'][P['P']]['at']\n    return a['to'] is not None and at is not None and tuple(a['to']) == tuple(at)"}
+]},
+{"phi": [
+{"name": "hand_empty", "code": "def f(s, P):\n    return s['holding'] is None"},
+{"name": "on_target", "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    return at is not None and tuple(at) == tuple(s['agent'])"},
+{"name": "sdr", "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    d = at[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"},
+{"name": "sdc", "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    d = at[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"},
+{"name": "good_open", "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    ar, ac = s['agent']\n    w = s['window']\n    d0 = abs(at[0] - ar) + abs(at[1] - ac)\n    n = 0\n    for k in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        if k in w and w[k] and abs(at[0] - ar - k[0]) + abs(at[1] - ac - k[1]) < d0:\n            n += 1\n    return n"},
+{"name": "adj_tree", "code": "def f(s, P):\n    ar, ac = s['agent']\n    for k in s['object']:\n        ob = s['object'][k]\n        if ob['kind'] == 'tree' and not ob['used'] and ob['at'] is not None:\n            if abs(ob['at'][0] - ar) + abs(ob['at'][1] - ac) == 1:\n                return True\n    return False"},
+{"name": "adj_rock", "code": "def f(s, P):\n    ar, ac = s['agent']\n    for k in s['object']:\n        ob = s['object'][k]\n        if ob['kind'] == 'rock' and ob['at'] is not None:\n            if abs(ob['at'][0] - ar) + abs(ob['at'][1] - ac) == 1:\n                return True\n    return False"},
+{"name": "axe_near", "code": "def f(s, P):\n    ar, ac = s['agent']\n    for k in s['object']:\n        ob = s['object'][k]\n        if ob['kind'] == 'axe' and ob['at'] is not None:\n            if abs(ob['at'][0] - ar) <= 2 and abs(ob['at'][1] - ac) <= 2:\n                return True\n    return False"}
+],
+"psi": [
+{"name": "toward", "code": "def g(s, P, a):\n    at = s['object'][P['P']]['at']\n    if a['to'] is None or at is None:\n        return False\n    ar, ac = s['agent']\n    nr, nc = a['to']\n    return abs(at[0] - nr) + abs(at[1] - nc) < abs(at[0] - ar) + abs(at[1] - ac)"},
+{"name": "open", "code": "def g(s, P, a):\n    if a['to'] is None:\n        return True\n    k = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    return k in s['window'] and s['window'][k]"},
+{"name": "lands_on", "code": "def g(s, P, a):\n    at = s['object'][P['P']]['at']\n    return a['to'] is not None and at is not None and tuple(a['to']) == tuple(at)"}
+]}
+]}
+```

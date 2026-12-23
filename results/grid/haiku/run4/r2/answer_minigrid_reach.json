@@ -1,0 +1,92 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "mode_cost",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    door = s['at']['door']\n    goal = s['at'][P['G']]\n    w = s['window']\n    V = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    fi = {'east': 0, 'south': 1, 'west': 2, 'north': 3}[s['facing']]\n    sd = (ax > door[0]) - (ax < door[0])\n    sg = (goal[0] > door[0]) - (goal[0] < door[0])\n    phase = 1 if (sd != 0 and sd != sg) else 0\n    tgt = door if phase == 1 else goal\n    tx = (tgt[0] > ax) - (tgt[0] < ax)\n    ty = (tgt[1] > ay) - (tgt[1] < ay)\n    prog = [tx > 0, ty > 0, tx < 0, ty < 0]\n    en = [bool(w.get(v, w.get(str(v), False))) for v in V]\n    ok = [prog[j] and en[j] for j in range(4)]\n    det = [0, 0, 0, 0]\n    for j in range(4):\n        if en[j] and not prog[j]:\n            for p in range(4):\n                if prog[p]:\n                    c = (V[j][0] + V[p][0], V[j][1] + V[p][1])\n                    if w.get(c, w.get(str(c), False)):\n                        det[j] = 1\n    mode = 2\n    T = [0, 0, 0, 0]\n    if any(ok):\n        mode = 0\n        T = ok\n    elif any(det):\n        mode = 1\n        T = det\n    cost = 3\n    for j in range(4):\n        if T[j]:\n            d = (j - fi) % 4\n            cost = min(cost, min(d, 4 - d))\n    return mode * 4 + cost"
+    },
+    {
+     "name": "blk",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    door = s['at']['door']\n    goal = s['at'][P['G']]\n    sd = (ax > door[0]) - (ax < door[0])\n    sg = (goal[0] > door[0]) - (goal[0] < door[0])\n    if sd == 0 or sd == sg:\n        return 0\n    ap = (door[0] + sd, door[1])\n    for k in s['at']:\n        if k != 'door' and k != P['G'] and s['at'][k] is not None and tuple(s['at'][k]) == ap:\n            return 1\n    return 0"
+    },
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    return 0 if s['holding'] is None else 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "good",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    door = s['at']['door']\n    goal = s['at'][P['G']]\n    w = s['window']\n    V = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    fi = {'east': 0, 'south': 1, 'west': 2, 'north': 3}[s['facing']]\n    sd = (ax > door[0]) - (ax < door[0])\n    sg = (goal[0] > door[0]) - (goal[0] < door[0])\n    phase = 1 if (sd != 0 and sd != sg) else 0\n    tgt = door if phase == 1 else goal\n    tx = (tgt[0] > ax) - (tgt[0] < ax)\n    ty = (tgt[1] > ay) - (tgt[1] < ay)\n    prog = [tx > 0, ty > 0, tx < 0, ty < 0]\n    en = [bool(w.get(v, w.get(str(v), False))) for v in V]\n    ok = [prog[j] and en[j] for j in range(4)]\n    det = [0, 0, 0, 0]\n    for j in range(4):\n        if en[j] and not prog[j]:\n            for p in range(4):\n                if prog[p]:\n                    c = (V[j][0] + V[p][0], V[j][1] + V[p][1])\n                    if w.get(c, w.get(str(c), False)):\n                        det[j] = 1\n    mode = 2\n    T = [0, 0, 0, 0]\n    if any(ok):\n        mode = 0\n        T = ok\n    elif any(det):\n        mode = 1\n        T = det\n    ap = (door[0] + sd, door[1])\n    blk = 0\n    if phase == 1:\n        for k in s['at']:\n            if k != 'door' and k != P['G'] and s['at'][k] is not None and tuple(s['at'][k]) == ap:\n                blk = 1\n    hold = 0 if s['holding'] is None else 1\n    name = a['name']\n    if name == 'forward':\n        return 1 if T[fi] else 0\n    if name == 'left' or name == 'right':\n        nf = (fi + 3) % 4 if name == 'left' else (fi + 1) % 4\n        cur = 3\n        new = 3\n        for j in range(4):\n            if T[j]:\n                d = (j - fi) % 4\n                cur = min(cur, min(d, 4 - d))\n                d2 = (j - nf) % 4\n                new = min(new, min(d2, 4 - d2))\n        return 1 if new < cur else 0\n    ahead = (ax + V[fi][0], ay + V[fi][1])\n    if name == 'pickup':\n        return 1 if (blk == 1 and hold == 0 and ahead == ap) else 0\n    if name == 'drop':\n        return 1 if (blk == 1 and hold == 1 and s['ahead'] == 'empty') else 0\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "mode_cost",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    door = s['at']['door']\n    goal = s['at'][P['G']]\n    w = s['window']\n    V = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    fi = {'east': 0, 'south': 1, 'west': 2, 'north': 3}[s['facing']]\n    sd = (ax > door[0]) - (ax < door[0])\n    sg = (goal[0] > door[0]) - (goal[0] < door[0])\n    phase = 1 if (sd != 0 and sd != sg) else 0\n    tgt = door if phase == 1 else goal\n    tx = (tgt[0] > ax) - (tgt[0] < ax)\n    ty = (tgt[1] > ay) - (tgt[1] < ay)\n    prog = [tx > 0, ty > 0, tx < 0, ty < 0]\n    en = [bool(w.get(v, w.get(str(v), False))) for v in V]\n    ok = [prog[j] and en[j] for j in range(4)]\n    det = [0, 0, 0, 0]\n    for j in range(4):\n        if en[j] and not prog[j]:\n            for p in range(4):\n                if prog[p]:\n                    c = (V[j][0] + V[p][0], V[j][1] + V[p][1])\n                    if w.get(c, w.get(str(c), False)):\n                        det[j] = 1\n    mode = 2\n    T = [0, 0, 0, 0]\n    if any(ok):\n        mode = 0\n        T = ok\n    elif any(det):\n        mode = 1\n        T = det\n    cost = 3\n    for j in range(4):\n        if T[j]:\n            d = (j - fi) % 4\n            cost = min(cost, min(d, 4 - d))\n    return mode * 4 + cost"
+    },
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    door = s['at']['door']\n    goal = s['at'][P['G']]\n    sd = (ax > door[0]) - (ax < door[0])\n    sg = (goal[0] > door[0]) - (goal[0] < door[0])\n    return 1 if (sd != 0 and sd != sg) else 0"
+    },
+    {
+     "name": "blk",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    door = s['at']['door']\n    goal = s['at'][P['G']]\n    sd = (ax > door[0]) - (ax < door[0])\n    sg = (goal[0] > door[0]) - (goal[0] < door[0])\n    if sd == 0 or sd == sg:\n        return 0\n    ap = (door[0] + sd, door[1])\n    for k in s['at']:\n        if k != 'door' and k != P['G'] and s['at'][k] is not None and tuple(s['at'][k]) == ap:\n            return 1\n    return 0"
+    },
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    return 0 if s['holding'] is None else 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "good",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    door = s['at']['door']\n    goal = s['at'][P['G']]\n    w = s['window']\n    V = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    fi = {'east': 0, 'south': 1, 'west': 2, 'north': 3}[s['facing']]\n    sd = (ax > door[0]) - (ax < door[0])\n    sg = (goal[0] > door[0]) - (goal[0] < door[0])\n    phase = 1 if (sd != 0 and sd != sg) else 0\n    tgt = door if phase == 1 else goal\n    tx = (tgt[0] > ax) - (tgt[0] < ax)\n    ty = (tgt[1] > ay) - (tgt[1] < ay)\n    prog = [tx > 0, ty > 0, tx < 0, ty < 0]\n    en = [bool(w.get(v, w.get(str(v), False))) for v in V]\n    ok = [prog[j] and en[j] for j in range(4)]\n    det = [0, 0, 0, 0]\n    for j in range(4):\n        if en[j] and not prog[j]:\n            for p in range(4):\n                if prog[p]:\n                    c = (V[j][0] + V[p][0], V[j][1] + V[p][1])\n                    if w.get(c, w.get(str(c), False)):\n                        det[j] = 1\n    mode = 2\n    T = [0, 0, 0, 0]\n    if any(ok):\n        mode = 0\n        T = ok\n    elif any(det):\n        mode = 1\n        T = det\n    ap = (door[0] + sd, door[1])\n    blk = 0\n    if phase == 1:\n        for k in s['at']:\n            if k != 'door' and k != P['G'] and s['at'][k] is not None and tuple(s['at'][k]) == ap:\n                blk = 1\n    hold = 0 if s['holding'] is None else 1\n    name = a['name']\n    if name == 'forward':\n        return 1 if T[fi] else 0\n    if name == 'left' or name == 'right':\n        nf = (fi + 3) % 4 if name == 'left' else (fi + 1) % 4\n        cur = 3\n        new = 3\n        for j in range(4):\n            if T[j]:\n                d = (j - fi) % 4\n                cur = min(cur, min(d, 4 - d))\n                d2 = (j - nf) % 4\n                new = min(new, min(d2, 4 - d2))\n        return 1 if new < cur else 0\n    ahead = (ax + V[fi][0], ay + V[fi][1])\n    if name == 'pickup':\n        return 1 if (blk == 1 and hold == 0 and ahead == ap) else 0\n    if name == 'drop':\n        return 1 if (blk == 1 and hold == 1 and s['ahead'] == 'empty') else 0\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "mode_cost",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    door = s['at']['door']\n    goal = s['at'][P['G']]\n    w = s['window']\n    V = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    fi = {'east': 0, 'south': 1, 'west': 2, 'north': 3}[s['facing']]\n    sd = (ax > door[0]) - (ax < door[0])\n    sg = (goal[0] > door[0]) - (goal[0] < door[0])\n    phase = 1 if (sd != 0 and sd != sg) else 0\n    tgt = door if phase == 1 else goal\n    tx = (tgt[0] > ax) - (tgt[0] < ax)\n    ty = (tgt[1] > ay) - (tgt[1] < ay)\n    prog = [tx > 0, ty > 0, tx < 0, ty < 0]\n    en = [bool(w.get(v, w.get(str(v), False))) for v in V]\n    ok = [prog[j] and en[j] for j in range(4)]\n    det = [0, 0, 0, 0]\n    for j in range(4):\n        if en[j] and not prog[j]:\n            for p in range(4):\n                if prog[p]:\n                    c = (V[j][0] + V[p][0], V[j][1] + V[p][1])\n                    if w.get(c, w.get(str(c), False)):\n                        det[j] = 1\n    mode = 2\n    T = [0, 0, 0, 0]\n    if any(ok):\n        mode = 0\n        T = ok\n    elif any(det):\n        mode = 1\n        T = det\n    cost = 3\n    for j in range(4):\n        if T[j]:\n            d = (j - fi) % 4\n            cost = min(cost, min(d, 4 - d))\n    return mode * 4 + cost"
+    },
+    {
+     "name": "n_targets",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    door = s['at']['door']\n    goal = s['at'][P['G']]\n    w = s['window']\n    V = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    sd = (ax > door[0]) - (ax < door[0])\n    sg = (goal[0] > door[0]) - (goal[0] < door[0])\n    phase = 1 if (sd != 0 and sd != sg) else 0\n    tgt = door if phase == 1 else goal\n    tx = (tgt[0] > ax) - (tgt[0] < ax)\n    ty = (tgt[1] > ay) - (tgt[1] < ay)\n    prog = [tx > 0, ty > 0, tx < 0, ty < 0]\n    en = [bool(w.get(v, w.get(str(v), False))) for v in V]\n    ok = [prog[j] and en[j] for j in range(4)]\n    det = [0, 0, 0, 0]\n    for j in range(4):\n        if en[j] and not prog[j]:\n            for p in range(4):\n                if prog[p]:\n                    c = (V[j][0] + V[p][0], V[j][1] + V[p][1])\n                    if w.get(c, w.get(str(c), False)):\n                        det[j] = 1\n    T = ok if any(ok) else det\n    return min(2, sum(T))"
+    },
+    {
+     "name": "blk",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    door = s['at']['door']\n    goal = s['at'][P['G']]\n    sd = (ax > door[0]) - (ax < door[0])\n    sg = (goal[0] > door[0]) - (goal[0] < door[0])\n    if sd == 0 or sd == sg:\n        return 0\n    ap = (door[0] + sd, door[1])\n    for k in s['at']:\n        if k != 'door' and k != P['G'] and s['at'][k] is not None and tuple(s['at'][k]) == ap:\n            return 1\n    return 0"
+    },
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    return 0 if s['holding'] is None else 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "good",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    door = s['at']['door']\n    goal = s['at'][P['G']]\n    w = s['window']\n    V = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    fi = {'east': 0, 'south': 1, 'west': 2, 'north': 3}[s['facing']]\n    sd = (ax > door[0]) - (ax < door[0])\n    sg = (goal[0] > door[0]) - (goal[0] < door[0])\n    phase = 1 if (sd != 0 and sd != sg) else 0\n    tgt = door if phase == 1 else goal\n    tx = (tgt[0] > ax) - (tgt[0] < ax)\n    ty = (tgt[1] > ay) - (tgt[1] < ay)\n    prog = [tx > 0, ty > 0, tx < 0, ty < 0]\n    en = [bool(w.get(v, w.get(str(v), False))) for v in V]\n    ok = [prog[j] and en[j] for j in range(4)]\n    det = [0, 0, 0, 0]\n    for j in range(4):\n        if en[j] and not prog[j]:\n            for p in range(4):\n                if prog[p]:\n                    c = (V[j][0] + V[p][0], V[j][1] + V[p][1])\n                    if w.get(c, w.get(str(c), False)):\n                        det[j] = 1\n    mode = 2\n    T = [0, 0, 0, 0]\n    if any(ok):\n        mode = 0\n        T = ok\n    elif any(det):\n        mode = 1\n        T = det\n    ap = (door[0] + sd, door[1])\n    blk = 0\n    if phase == 1:\n        for k in s['at']:\n            if k != 'door' and k != P['G'] and s['at'][k] is not None and tuple(s['at'][k]) == ap:\n                blk = 1\n    hold = 0 if s['holding'] is None else 1\n    name = a['name']\n    if name == 'forward':\n        return 1 if T[fi] else 0\n    if name == 'left' or name == 'right':\n        nf = (fi + 3) % 4 if name == 'left' else (fi + 1) % 4\n        cur = 3\n        new = 3\n        for j in range(4):\n            if T[j]:\n                d = (j - fi) % 4\n                cur = min(cur, min(d, 4 - d))\n                d2 = (j - nf) % 4\n                new = min(new, min(d2, 4 - d2))\n        return 1 if new < cur else 0\n    ahead = (ax + V[fi][0], ay + V[fi][1])\n    if name == 'pickup':\n        return 1 if (blk == 1 and hold == 0 and ahead == ap) else 0\n    if name == 'drop':\n        return 1 if (blk == 1 and hold == 1 and s['ahead'] == 'empty') else 0\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "cost",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    door = s['at']['door']\n    goal = s['at'][P['G']]\n    w = s['window']\n    V = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    fi = {'east': 0, 'south': 1, 'west': 2, 'north': 3}[s['facing']]\n    sd = (ax > door[0]) - (ax < door[0])\n    sg = (goal[0] > door[0]) - (goal[0] < door[0])\n    phase = 1 if (sd != 0 and sd != sg) else 0\n    tgt = door if phase == 1 else goal\n    tx = (tgt[0] > ax) - (tgt[0] < ax)\n    ty = (tgt[1] > ay) - (tgt[1] < ay)\n    prog = [tx > 0, ty > 0, tx < 0, ty < 0]\n    en = [bool(w.get(v, w.get(str(v), False))) for v in V]\n    cost = 3\n    for j in range(4):\n        if prog[j] and en[j]:\n            d = (j - fi) % 4\n            cost = min(cost, min(d, 4 - d))\n    return cost"
+    }
+   ],
+   "psi": [
+    {
+     "name": "good",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    door = s['at']['door']\n    goal = s['at'][P['G']]\n    w = s['window']\n    V = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    fi = {'east': 0, 'south': 1, 'west': 2, 'north': 3}[s['facing']]\n    sd = (ax > door[0]) - (ax < door[0])\n    sg = (goal[0] > door[0]) - (goal[0] < door[0])\n    phase = 1 if (sd != 0 and sd != sg) else 0\n    tgt = door if phase == 1 else goal\n    tx = (tgt[0] > ax) - (tgt[0] < ax)\n    ty = (tgt[1] > ay) - (tgt[1] < ay)\n    prog = [tx > 0, ty > 0, tx < 0, ty < 0]\n    en = [bool(w.get(v, w.get(str(v), False))) for v in V]\n    ok = [prog[j] and en[j] for j in range(4)]\n    name = a['name']\n    if name == 'forward':\n        return 1 if ok[fi] else 0\n    if name == 'left' or name == 'right':\n        nf = (fi + 3) % 4 if name == 'left' else (fi + 1) % 4\n        cur = 3\n        new = 3\n        for j in range(4):\n            if ok[j]:\n                d = (j - fi) % 4\n                cur = min(cur, min(d, 4 - d))\n                d2 = (j - nf) % 4\n                new = min(new, min(d2, 4 - d2))\n        return 1 if new < cur else 0\n    return 0"
+    }
+   ]
+  }
+ ]
+}
