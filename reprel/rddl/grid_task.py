@@ -4,7 +4,6 @@ acts with its own abstraction.
     python -m reprel.rddl.grid_task nets <domain> [jobs]   # GRL's networks, trained per operator
     python -m reprel.rddl.grid_task eval <domain> [jobs]   # every method, zero-shot and few-shot
     python -m reprel.rddl.grid_task grl <domain> [jobs]    # GRL with operators
-    python -m reprel.rddl.grid_task table
 
 Tasks (test layouts of ``grid_domains``, agent on any free cell):
 
@@ -378,8 +377,8 @@ def run(name: str, methods: list[str], jobs: int) -> None:
     res = json.loads(f.read_text()) if f.exists() else {
         "domain": name, "steps": list(range(0, gr.STEPS + 1, gr.EVERY)), "methods": {}}
     todo = [(n, name, t, mode, sd) for n in methods for t in STARTS for sd in SEEDS
-            for mode in (("zero",) if n == "random" else ("cold",) if n == "flat" else
-                         ("zero", "warm"))
+            for mode in (("cold",) if n == "flat" else ("zero",) if n == "random"
+                         or n.startswith(gr.ZERO_SHOT_ONLY) else ("zero", "warm"))
             if str(sd) not in res["methods"].get(n, {}).get(t, {}).get(mode, {})]
     todo.sort(key=lambda j: (j[3] != "zero", j[4]))
     with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:

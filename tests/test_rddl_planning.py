@@ -197,3 +197,22 @@ def test_d2l_finds_a_safe_abstraction_of_clear():
     values = d2.Values(train, d2.generate(train, 5))
     cols = d2.greedy(train, values, log=lambda *_: None)
     assert d2._score(train, values, cols)[2] == 0
+
+
+@pytest.mark.parametrize("name,op_name,inst", [
+    ("blocksworld", "put_on", "blocks_4"), ("hanoi", "move_disk", "disks_3"),
+    ("logistics", "load", "c3_b2"), ("logistics", "deliver", "c3_b2")])
+def test_few_shot_episodes_start_where_a_plan_reaches_the_operator(name, op_name, inst):
+    from reprel.rddl import planning_starts as ps
+    from reprel.rddl.planning_features import load
+
+    data = load(name, op_name, [inst])
+    starts = ps.starts(data, problems=50)
+    assert 0 < len(set(starts.tolist())) < data.n
+    states = reachable(DOMS[name], inst)
+    for m in starts:
+        op, _, i = data.members[m]
+        assert op.precondition_holds(states[i], signature=DOMS[name].predicates)
+    if name == "logistics":  # the truck is empty when load starts and holds B when deliver starts
+        held = {bool(states[data.members[m][2]].atoms_with("in")) for m in starts}
+        assert held == {op_name == "deliver"}

@@ -1,4 +1,4 @@
-"""Expert-written and no abstraction for the planning domains, and practice (few-shot) curves of
+"""Expert-written and no abstraction for the planning domains, and few-shot curves of
 every tabular abstraction on the larger instances.
 
     python -m reprel.rddl.planning_practice blocksworld put_on [jobs]
@@ -11,13 +11,15 @@ ICAPS 2021), in the form used for Taxi: atoms about the operator's parameters an
 to them, with cities and rods by name (as Taxi's cells are). Published statements do not exist for
 these domains; these were written by Claude on Dec 22, 2026, after the no-LLM and Haiku results.
 
-Practice is the protocol of ``taxi_fewshot``: tabular Q-learning over (abstract state, abstract
-action) on the larger instance, epsilon 0.1, alpha 0.1, gamma 0.99, episodes from a uniform state
-of a uniform grounding, up to MAX_STEPS steps, 50,000 environment steps. Warm starts from the mean
-training Q* of each pair, a pair not seen in training at the mean of all training values; cold
-starts every pair there. So step 0 of a warm curve is not strict zero-shot, where an unseen
-abstract state fails. The greedy policy (ties at random) is scored from up to 2,000 sampled states:
-``success`` within MAX_STEPS, ``twice`` within twice the fewest steps from that state.
+Few-shot is the protocol of ``taxi_fewshot``: tabular Q-learning over (abstract state, abstract
+action) on the larger instance, epsilon 0.1, alpha 0.1, gamma 0.99, episodes from where the operator
+starts in the plan of a freshly reset problem (``planning_starts``), up to MAX_STEPS steps, 50,000
+environment steps. Warm starts from the mean training Q* of each pair, a pair not seen in training
+at the mean of all training values; cold starts every pair there. So step 0 of a warm curve is not
+strict zero-shot, where an unseen abstract state fails. The greedy policy (ties at random) is scored
+from 2,000 of the same operator starts: ``success`` within MAX_STEPS, ``twice`` within twice the
+fewest steps from that state. The third and fourth numbers of a curve are the same two from up to
+2,000 uniformly sampled states, most of which the learner never starts from.
 "random" takes uniformly random actions: it reaches beta often when the step limit is long (Hanoi).
 """
 
@@ -35,9 +37,10 @@ from . import planning_eval as pe
 from . import planning_features as pf
 from . import planning_haiku_table as ht
 from . import planning_propose as pp
+from . import planning_starts as ps
 from .taxi_exact import GAMMA, TERMINAL_REWARD
 
-OUT = pe.OUT / "practice"
+OUT = pe.OUT / "few_shot"
 STEPS, EVERY, SEEDS = 50_000, 1_000, (0, 1, 2, 3, 4)
 ALPHA, EPSILON, SAMPLE = 0.1, 0.1, 2_000
 SETS = {"blocksworld": ["blocks6"], "hanoi": ["disks6", "disks7"], "logistics": ["c4b3", "c6b4"]}
@@ -106,6 +109,7 @@ class Methods:
         self.tests = {t: self.tests[t] for t in SETS[dom_name]}
         self.codes: dict[tuple[str, str], tuple[tuple, tuple]] = {}
         train = self.train
+        self.starts = {t: ps.starts(d) for t, d in self.tests.items()}
         cands = {"expert": (expert(op_name), False)}
         self.runs: dict[str, str] = {}
         for kind, dirs in ht.runs(op_name).items():
@@ -160,7 +164,13 @@ class Methods:
         bad = pf.failing(pf.ids([x[0]], self.train.n),
                          pf.pairs(self.train, pf.ids([b[0]], len(self.train.row_m))))
         return {"abstract_states": bad[1], "unsafe": bad[2],
-                "zero_shot": pe.evaluate(self.train, self.tests[t], x, b)}
+                "zero_shot": pe.evaluate(self.train, self.tests[t], x, b),
+                "zero_shot_starts": self._from_starts(t, x, b)}
+
+    def _from_starts(self, t: str, x: tuple, b: tuple) -> dict:
+        data, at = self.tests[t], sample(self.starts[t])
+        r = pf.zero_shot(self.train, data, x[0], b[0], x[1], b[1], starts=at)
+        return {k: round(float(v.mean()), 4) for k, v in r.items()}
 
 
 # ------------------------------------------------------------------ Q-learning on a test set
@@ -168,6 +178,11 @@ M: Methods  # set before the fork
 
 
 KEYS = ("success", "twice")
+
+
+def sample(starts: np.ndarray, seed: int = 0) -> np.ndarray:
+    """SAMPLE of the operator starts, repetitions kept."""
+    return np.random.default_rng(seed).choice(starts, SAMPLE)
 
 
 def curve(job: tuple[str, str, str, int]) -> tuple[tuple, list[list[float]]]:
@@ -190,14 +205,15 @@ def curve(job: tuple[str, str, str, int]) -> tuple[tuple, list[list[float]]]:
     nxt = data.row_next.tolist()
     limit = pf.MAX_STEPS[data.dom.name]
     rng = random.Random(seed)
-    starts = np.random.default_rng(seed).choice(data.n, min(SAMPLE, data.n), replace=False)
+    begin, at = M.starts[t].tolist(), sample(M.starts[t], seed)
+    anywhere = np.random.default_rng(seed).choice(data.n, min(SAMPLE, data.n), replace=False)
 
     def success() -> list[float]:
         val = np.round(np.array(Q)[key], 9)
-        r = pf.rollouts(data, val, 1, starts)
-        return [round(float(r[k].mean()), 4) for k in KEYS]
+        both = [pf.rollouts(data, val, 1, x) for x in (at, anywhere)]
+        return [round(float(r[k].mean()), 4) for r in both for k in KEYS]
 
-    out, s, left = [success()], rng.randrange(data.n), limit
+    out, s, left = [success()], rng.choice(begin), limit
     for step in range(1, STEPS + 1):
         lo, hi = first[s], first[s + 1]
         keys = K[lo:hi]
@@ -212,7 +228,7 @@ def curve(job: tuple[str, str, str, int]) -> tuple[tuple, list[list[float]]]:
                          GAMMA * max(Q[c] for c in K[first[j]:first[j + 1]]))
         Q[k] += ALPHA * (target - Q[k])
         left -= 1
-        s, left = (j, left) if j >= 0 and left else (rng.randrange(data.n), limit)
+        s, left = (j, left) if j >= 0 and left else (rng.choice(begin), limit)
         if step % EVERY == 0:
             out.append(success())
     return job, out
@@ -237,7 +253,9 @@ def run(dom_name: str, op_name: str, jobs: int, only_new: bool = False) -> None:
         r = pf.rollouts(data, np.zeros(len(data.row_m)))
         res["methods"].setdefault("random", {})[t] = {
             "abstract_states": 0, "unsafe": 0,
-            "zero_shot": {k: round(float(v.mean()), 4) for k, v in r.items()}}
+            "zero_shot": {k: round(float(v.mean()), 4) for k, v in r.items()},
+            "zero_shot_starts": {k: round(float(v[sample(M.starts[t])].mean()), 4)
+                                 for k, v in r.items()}}
     todo = [(n, t, mode, sd) for n, t in M.codes if n not in old
             for mode in ("warm", "cold") for sd in SEEDS]
     with mp.get_context("fork").Pool(jobs) as pool:
@@ -256,8 +274,10 @@ LABELS = {"d2l_maxsat_k9": "D2L k=9", "d2l_maxsat_k5": "D2L k=5",
 
 
 def table() -> str:
-    lines = ["Zero-shot: share of all states of the larger instance. Few-shot: after 10k or "
-             "50k steps there, started from the training values (warm) or not (cold), 5 seeds. "
+    lines = ["Zero-shot, all states: share of all states of the larger instance. Every other "
+             "column: share of the states where the operator starts in the plan of a freshly reset "
+             "problem. Few-shot: after 10k or 50k steps there, with episodes from those starts and "
+             "values from training (warm) or not (cold), 5 seeds. "
              "Every cell is reached within twice the fewest steps (reached within the step limit). "
              "Haiku: mean of 5 proposer runs; GRL: mean of 5 networks. "
              "D2L: weighted MaxSAT; "
@@ -266,16 +286,17 @@ def table() -> str:
     for f in sorted(OUT.glob("*.json")):
         d = json.loads(f.read_text())
         lines += [f"## {d['operator']} ({d['domain']})", "",
-                  "| Set | Abstraction | States (unsafe) | Zero-shot | Few-shot warm 0 "
+                  "| Set | Abstraction | States (unsafe) | Zero-shot, all states | Zero-shot "
+                  "| Few-shot warm 0 "
                   "| Warm 10k | Warm 50k | Few-shot cold 10k | Cold 50k |",
-                  "|---|---|---|---|---|---|---|---|---|"]
+                  "|---|---|---|---|---|---|---|---|---|---|"]
         merged: dict[tuple[str, str], list[dict]] = {}
         for n, sets in d["methods"].items():
             label = n.rsplit("_", 1)[0] if n.startswith("haiku") else n
             for t, r in sets.items():
                 merged.setdefault((t, label), []).append(r)
-        g = OUT.parent / "grl" / f.name
-        if g.exists():  # one network per seed: scores are (success, twice, optimal)
+        g = OUT.parent / "grl_starts" / f.name
+        if g.exists():  # one network per seed: scores are (success, twice, ...)
             for r in json.loads(g.read_text())["seeds"].values():
                 for t in d["methods"]["random"]:
                     merged.setdefault((t, "grl"), []).append(
@@ -294,12 +315,14 @@ def table() -> str:
         for (t, label), rs in sorted(merged.items(), key=lambda kv: (
                 kv[0][0], order.index(kv[0][1]) if kv[0][1] in order else 99, kv[0][1])):
             if not rs:
-                lines.append(f"| {t} | {LABELS[label]} | no solution |" + " |" * 6)
+                lines.append(f"| {t} | {LABELS[label]} | no solution |" + " |" * 7)
                 continue
             size = "" if label in ("grl", "random") else ", ".join(
                 f"{r['abstract_states']} ({r['unsafe']})" for r in rs)
-            zero = [np.mean([r["zero_shot"][k] for r in rs]) for k in KEYS]
-            cells = [f"{zero[1]:.2f} ({zero[0]:.2f})"]
+            cells = []
+            for where in ("zero_shot", "zero_shot_starts"):
+                zero = [np.mean([r[where][k] for r in rs]) for k in KEYS]
+                cells.append(f"{zero[1]:.2f} ({zero[0]:.2f})")
             for mode, k in (("warm", 0), ("warm", 10), ("warm", 50), ("cold", 10), ("cold", 50)):
                 c = [c[k] for r in rs for c in r.get(mode, {}).values()]
                 cells.append(f"{np.mean(c, 0)[1]:.2f} ({np.mean(c, 0)[0]:.2f})" if c else "")

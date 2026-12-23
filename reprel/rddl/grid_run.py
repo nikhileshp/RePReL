@@ -40,6 +40,7 @@ SEEDS = (0, 1, 2, 3, 4)
 STEPS, EVERY = 50_000, 5_000
 ALPHA, EPSILON = 0.1, 0.1
 N_STARTS = 200
+ZERO_SHOT_ONLY = ("old_", "initial", "d2l_greedy")
 EXCLUDED: set[tuple[str, str, str]] = set()  # (run, operator, candidate) that break Nick's rule
 
 
@@ -319,6 +320,7 @@ def evaluate(name: str, op: str, jobs: int, few_shot: bool = True) -> None:
         log(f"{n}: {bad} { {t: x['zero_shot'] for t, x in r['test'].items()} }")
         path.parent.mkdir(parents=True, exist_ok=True)
     if few_shot:
+        new = [n for n in new if not n.startswith(ZERO_SHOT_ONLY)]
         todo = [(n, t, w, sd) for n in new for t in tests for w in (True, False) for sd in SEEDS]
         # a fresh process per curve: the test states it meets are freed with it
         with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:

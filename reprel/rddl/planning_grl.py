@@ -10,9 +10,10 @@ feature's concept. Inputs that are constant or repeated on the training rows are
 Network and learner as in ``taxi_grl``: 64-64-64 LeakyReLU, Adam 1e-3, a Q-table over ground (state,
 action) whose missing entries read the network, TD(0) with alpha 0.1, refit every 2,500 steps on the
 last 20,000 table entries (25 epochs, batch 32). 50,000 training steps, then zero-shot (the trained
-network, empty table) and practice on the larger instance (warm: from the trained network, cold:
-from a new one). Scores as in ``planning_practice``. The network always answers, so there are no
-unseen states.
+network, empty table) and few-shot learning on the larger instance (warm: from the trained network,
+cold: from a new one). Episodes start, on the training instances too, where the operator starts in
+the plan of a freshly reset problem (``planning_starts``); scores are from those starts, as in
+``planning_practice``. The network always answers, so there are no unseen states.
 """
 
 from __future__ import annotations
@@ -27,10 +28,11 @@ import numpy as np
 
 from . import planning_d2l as d2
 from . import planning_features as pf
-from .planning_practice import ALPHA, EPSILON, EVERY, SAMPLE, SEEDS, SETS, STEPS
+from . import planning_starts as ps
+from .planning_practice import ALPHA, EPSILON, EVERY, SEEDS, SETS, STEPS, sample
 from .taxi_exact import GAMMA, TERMINAL_REWARD
 
-OUT = d2.pe.OUT / "grl"
+OUT = d2.pe.OUT / "grl_starts"
 K = 9
 REFIT, REPLAY, EPOCHS, BATCH, LR = 2_500, 20_000, 25, 32, 1e-3
 METRICS = ("success", "twice", "optimal")
@@ -126,10 +128,12 @@ class MLP:
                 self.step(x[idx[i:i + BATCH]], y[idx[i:i + BATCH]])
 
 
-def learn(data: pf.Data, x: np.ndarray, net: MLP, seed: int) -> list[list[float]]:
-    """GRL's abstract TD on ``data``; the greedy policy's scores every EVERY steps."""
+def learn(data: pf.Data, x: np.ndarray, begin: np.ndarray, net: MLP, seed: int
+          ) -> list[list[float]]:
+    """GRL's abstract TD on ``data``, episodes from ``begin``; the greedy policy's scores every
+    EVERY steps."""
     rng, nrng = random.Random(seed), np.random.default_rng(seed)
-    starts = np.random.default_rng(seed).choice(data.n, min(SAMPLE, data.n), replace=False)
+    starts, begin = sample(begin, seed), begin.tolist()
     first = np.searchsorted(data.row_m, np.arange(data.n + 1)).tolist()
     nxt, limit = data.row_next.tolist(), pf.MAX_STEPS[data.dom.name]
     table: dict[int, float] = {}  # row -> value; the order of the keys is the order of updates
@@ -139,7 +143,7 @@ def learn(data: pf.Data, x: np.ndarray, net: MLP, seed: int) -> list[list[float]
         r = pf.rollouts(data, np.round(np.array(q), 9), 1, starts)
         return [round(float(r[k].mean()), 4) for k in METRICS]
 
-    out, s, left = [scores()], rng.randrange(data.n), limit
+    out, s, left = [scores()], rng.choice(begin), limit
     for step in range(1, STEPS + 1):
         lo, hi = first[s], first[s + 1]
         r = rng.randrange(lo, hi) if rng.random() < EPSILON else max(range(lo, hi),
@@ -151,7 +155,7 @@ def learn(data: pf.Data, x: np.ndarray, net: MLP, seed: int) -> list[list[float]
         table.pop(r, None)
         table[r] = q[r]
         left -= 1
-        s, left = (j, left) if j >= 0 and left else (rng.randrange(data.n), limit)
+        s, left = (j, left) if j >= 0 and left else (rng.choice(begin), limit)
         if step % REFIT == 0:
             rows = np.array(list(table)[-REPLAY:])
             net.fit(x[rows], np.array(q)[rows], nrng)
@@ -163,20 +167,22 @@ def learn(data: pf.Data, x: np.ndarray, net: MLP, seed: int) -> list[list[float]
     return out
 
 
-DATA: dict  # set before the fork: "train" and test set name -> (Data, inputs)
+DATA: dict  # set before the fork: "train" and test set name -> (Data, inputs, starts)
 
 
 def one(seed: int) -> tuple[int, dict]:
-    train, x = DATA["train"]
+    train, x, begin = DATA["train"]
     net = MLP(x.shape[1], np.random.default_rng(seed))
-    res: dict = {"train": learn(train, x, net, seed)}
-    for t, (data, xt) in DATA.items():
+    res: dict = {"train": learn(train, x, begin, net, seed)}
+    for t, (data, xt, at) in DATA.items():
         if t == "train":
             continue
         zero = pf.rollouts(data, np.round(net.predict(xt), 9), 1)
         res[t] = {"zero_shot": {k: round(float(zero[k].mean()), 4) for k in METRICS},
-                  "warm": learn(data, xt, net.copy(), seed),
-                  "cold": learn(data, xt, MLP(x.shape[1], np.random.default_rng(1000 + seed)),
+                  "zero_shot_starts": {k: round(float(zero[k][sample(at)].mean()), 4)
+                                       for k in METRICS},
+                  "warm": learn(data, xt, at, net.copy(), seed),
+                  "cold": learn(data, xt, at, MLP(x.shape[1], np.random.default_rng(1000 + seed)),
                                 seed)}
         print(seed, t, res[t]["zero_shot"], res[t]["warm"][::10], res[t]["cold"][::10], flush=True)
     return seed, res
@@ -187,9 +193,9 @@ def run(dom_name: str, op_name: str, jobs: int) -> None:
     t0 = time.time()
     train, tests = d2.load(dom_name, op_name)
     inp = Inputs(train)
-    DATA = {"train": (train, inp.train)}
+    DATA = {"train": (train, inp.train, ps.starts(train))}
     for t in SETS[dom_name]:
-        DATA[t] = (tests[t], inp.of(tests[t]))
+        DATA[t] = (tests[t], inp.of(tests[t]), ps.starts(tests[t]))
         print(f"[{time.time() - t0:.0f}s] {t}: rows x inputs {DATA[t][1].shape}", flush=True)
     OUT.mkdir(parents=True, exist_ok=True)
     out = {"domain": dom_name, "operator": op_name, "k": K, "features": len(inp.feats),
