@@ -49,6 +49,7 @@ from reprel.core.atoms import Atom
 from . import taxi_d2l as td
 from . import taxi_generalize as tg
 from . import taxi_propose as tp
+from .d2l_ilp import is_bfs
 from .taxi_exact import OUT
 
 ROOT = td.GHN_TAXI / "rddl4x4_maxsat"
@@ -61,14 +62,7 @@ SEED = 0
 OPTS = {"no_dist": False, "no_bfs": False, "sel": "sel",
         # anytime cap (Dec 21): stop lazy refinement once this unix time has passed and keep the
         # last round's optimum (optimal for the pairs added so far, not for the whole sample)
-        "deadline": None, "progress": None, "variants": None}
-
-
-def is_bfs(name: str) -> bool:
-    """Dist[C1;R;C2] whose relation R walks the grid (contains adj): a BFS through the map.
-    Nick, Dec 21: remove these (shortest paths); Dist over in / at / dest are relational hop
-    counts and stay."""
-    return name.startswith("Dist[") and "adj" in name[len("Dist["):].split(";")[1]
+        "deadline": None, "progress": None, "variants": None, "ilp": False}
 
 
 def pool_matrix(pool_dir: Path) -> tuple[list[str], list[int], np.ndarray]:
@@ -191,8 +185,8 @@ def qual_codes(tr: dict, variant: str) -> np.ndarray:
 
 
 def psi_codes(tr: dict, variant: str) -> np.ndarray:
-    if variant == "chg":
-        return np.zeros(len(tr["psi"]), dtype=np.int64)
+    if variant == "chg":  # the action name is part of the abstract action
+        return td._codes(np.array([b[0] for b in tr["psi"]]))
     return td._codes(np.array([str(b) for b in tr["psi"]]))
 
 
@@ -246,9 +240,6 @@ def goal_conflicts(gnz: np.ndarray, unz: np.ndarray, cols: list[int]) -> list[tu
 
 
 def solve(op: str, variant: str, pool_dir: Path, log=print) -> dict:  # noqa: ANN001
-    from pysat.examples.rc2 import RC2
-    from pysat.formula import WCNF
-
     names, comp, mat = pool_matrix(pool_dir)
     table = td.state_table(pool_dir, mat)
     rows, data = tp.load_rows(op)
@@ -267,7 +258,7 @@ def solve(op: str, variant: str, pool_dir: Path, log=print) -> dict:  # noqa: AN
     stats = {"pool_features": nf, "transitions": int(len(good)), "good": int(good.sum()),
              "sampled_states": tr["n_states"], "goal_states": int(len(gnz)),
              "nongoal_states": int(len(unz))}
-    if left or gleft:
+    if (left or gleft) and not OPTS["ilp"]:
         ex = left[:3]
         stats.update({"status": "UNSAT", "undistinguishable_pairs": len(left),
                       "undistinguishable_goal_pairs": len(gleft),
@@ -276,6 +267,22 @@ def solve(op: str, variant: str, pool_dir: Path, log=print) -> dict:  # noqa: AN
         log(f"UNSAT: {len(left)} good/bad transition classes and {len(gleft)} goal/non-goal "
             f"pairs not separated by any pool feature")
         return stats
+    if OPTS["ilp"]:  # the same problem solved as an integer program (d2l_ilp)
+        from .d2l_ilp import select
+
+        def write(rounds: int, cols: list[int]) -> None:
+            Path(OPTS["progress"]).write_text(json.dumps(
+                {"op": op, "variant": variant, "round": rounds, "cost": sum(comp[c] for c in cols),
+                 "selected": [{"feature": names[c], "complexity": comp[c]} for c in cols]}, indent=1))
+
+        r = select(codes, pcode, good, gnz, unz, comp, OPTS["deadline"], True, log, write,
+                   Path(OPTS["progress"]).with_name(f"clauses_{variant}.npz"))
+        r.pop("left_out", None)
+        return {**stats, **r, "selected": [{"feature": names[c], "complexity": comp[c]}
+                                           for c in r.pop("chosen")]}
+    from pysat.examples.rc2 import RC2
+    from pysat.formula import WCNF
+
     w = WCNF()
     for f in range(nf):
         w.append([-(f + 1)], weight=comp[f])
@@ -660,7 +667,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--deadline", type=float, default=None, help="unix time to stop refining")
     ap.add_argument("--variants", default=None, help="comma list (default chg,dir,dir_num)")
     ap.add_argument("--sel", default="sel", help="name of the evaluated selected-feature values")
+    ap.add_argument("--ilp", action="store_true", help="solve with d2l_ilp (needs scipy)")
     a = ap.parse_args(argv)
+    OPTS["ilp"] = a.ilp
     OPTS["no_dist"], OPTS["no_bfs"], OPTS["sel"] = a.no_dist, a.no_bfs, a.sel
     OPTS["deadline"], OPTS["variants"] = a.deadline, (a.variants.split(",") if a.variants else None)
     if a.cmd == "select":

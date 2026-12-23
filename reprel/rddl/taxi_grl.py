@@ -98,7 +98,9 @@ class Encoder:
         self.model, self.n_feat, self.scale, self.keep = data["model"], n_feat, scale, keep
 
     def encode(self, mdp: tf.TestMDP) -> tuple[list[tuple], np.ndarray]:
-        keys, vecs = [], []
+        keys, n = [], 0
+        size = len(self.keep) * 4 + len(NAMES)
+        X = np.empty((sum(len(mdp.acts[s]) for s in mdp.states), size), dtype=np.float32)
         for s in mdp.states:
             key, i = s
             v = tp.view(self.model.states[i])
@@ -110,9 +112,13 @@ class Encoder:
                 a = tp.action_view(ground[0][0])
                 name, params = d2.pddl_params(v, a)
                 onehot = np.eye(len(NAMES))[NAMES.index(name)]
-                vecs.append(np.concatenate([st, onehot, *(mem[oi[o]] for o in params)]))
+                row = np.concatenate([st, onehot, *(mem[oi[o]] for o in params)])
+                X[n, :len(row)] = row
+                n += 1
                 keys.append((mdp.x[s], b))
-        return keys, np.asarray(vecs, dtype=np.float32)
+        if len(row) != size:
+            raise ValueError(f"row of {len(row)} inputs, expected {size}")
+        return keys, X
 
 
 class GRLQ(dict):
@@ -178,6 +184,11 @@ def main(argv: list[str] | None = None) -> int:
     d2.NO_BFS["on"] = a.no_bfs
     out = Path(a.out or tx.OUT / ("grl_nobfs" if a.no_bfs else "grl"))
     out.mkdir(parents=True, exist_ok=True)
+    f = out / f"grl_{a.op}_s{a.seed}.json"
+    done = json.loads(f.read_text())["runs"] if f.exists() else {}  # runs of a stopped job
+    if all("scratch" in done.get(s, {}) for s in a.sets):
+        print(a.op, a.seed, "already finished, skipped", flush=True)
+        return 0
     rng = np.random.default_rng(a.seed)
     tf.set_seed(a.seed)
     root = Path(a.dir)
@@ -203,8 +214,10 @@ def main(argv: list[str] | None = None) -> int:
     report = {"op": a.op, "seed": a.seed, "input_size": int(X.shape[1]), "no_bfs": a.no_bfs,
               "features": len(keep), "features_io": len(gcols),
               "train_steps": TRAIN_STEPS, "train_curve": train_curve,
-              "checkpoints": list(tf.CHECKPOINTS), "runs": {}}
+              "checkpoints": list(tf.CHECKPOINTS), "runs": done}
     for s in a.sets:
+        if "scratch" in done.get(s, {}):
+            continue
         trows, tdata = test_rows(a.op, s)
         tmdp = tf.TestMDP(CAND, trows, tdata)
         tmdp.default = mdp.default
@@ -212,6 +225,8 @@ def main(argv: list[str] | None = None) -> int:
         tkeys, tX = Encoder(td, np.load(td / "grl_values.npy").astype(np.float64), tdata,
                             len(gcols), scale, keep).encode(tmdp)
         for mode in ("transfer", "scratch"):
+            if mode in done.get(s, {}):
+                continue
             tnet = MLP(tX.shape[1], np.random.default_rng(a.seed + 1000))
             if mode == "transfer":
                 tnet.W = [w.copy() for w in trained["W"]]
