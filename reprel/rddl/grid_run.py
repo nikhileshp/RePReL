@@ -343,6 +343,8 @@ class Inputs:
     def state(self, env: gd.Env, m: int) -> np.ndarray:
         key = (id(env), m)
         if key not in self._memo:
+            if len(self._memo) % 500 == 0:  # DLPlan's cache of every state takes gigabytes
+                self.dl.cache = self.dl.dc.DenotationsCaches()
             s = self.dl.state(env, *env.members[m])
             self._memo[key] = np.array([int(f.evaluate(s, self.dl.cache)) for f in self.feats],
                                        np.float32) / self.scale
