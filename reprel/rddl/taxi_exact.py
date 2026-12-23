@@ -39,6 +39,7 @@ from .taxi import INSTANCE_DIR, make_env
 TERMINAL_REWARD = 11.0
 GAMMA = 0.99
 OUT = Path("results/rddl_taxi")
+TASK = "task(all)"
 
 
 @dataclass
@@ -177,9 +178,38 @@ def merge(models: list[ExactModel], name: str) -> ExactModel:
     return out
 
 
+class WholeTask:
+    """The whole task as one operator, for the methods without operators: no precondition, ends
+    when every passenger is delivered, the operators' terminal reward."""
+
+    name = "task"
+
+    def __str__(self) -> str:
+        return TASK
+
+    def is_terminated(self, state: State, *, signature=None) -> bool:  # noqa: ANN001, ARG002
+        return len(state.atoms_with("delivered")) == len(state.objects_of_type("passenger"))
+
+    def precondition_holds(self, state: State, *, signature=None) -> bool:  # noqa: ANN001, ARG002
+        return True
+
+
 def operator_instances(model: ExactModel) -> list[OperatorInstance]:
     ps = [passenger_name(i) for i in range(1, model.passengers + 1)]
-    return [spec.instantiate((p,)) for spec in TAXI_OPERATORS for p in ps]
+    return [*(spec.instantiate((p,)) for spec in TAXI_OPERATORS for p in ps), WholeTask()]
+
+
+def task_q(set_dir: Path, model: ExactModel) -> dict[str, OperatorQ]:
+    """Exact Q* of the whole task, solved once and kept next to the model."""
+    f = set_dir / "task_q.pkl"
+    if not f.exists():
+        oq = q_star(model, WholeTask())
+        tmp = f.with_suffix(".tmp")
+        with open(tmp, "wb") as h:
+            pickle.dump({TASK: oq}, h)
+        tmp.replace(f)
+    with open(f, "rb") as h:
+        return pickle.load(h)
 
 
 @dataclass

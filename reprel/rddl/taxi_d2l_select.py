@@ -26,6 +26,7 @@ from .d2l_select import greedy_chg
 OUT = mx.OUT / "d2l_chg"
 GPY = Path("/home/nick/Projects/third_party/GHN/grl_env/bin/python")
 ROWS = [(rule, k) for rule in ("greedy", "maxsat") for k in (9, 5)]
+TASK_ROWS = [("maxsat", k) for k in (12, 9, 5)]
 
 
 def run_select(op: str, rule: str, k: int, deadline: float | None) -> None:
@@ -69,8 +70,10 @@ def run_select(op: str, rule: str, k: int, deadline: float | None) -> None:
 def run_eval(op: str, s: str | None, jobs: int) -> None:
     d = mx.ROOT / op if s is None else mx.ROOT / f"test_{s}" / op
     n = sum(len(i["states"]) for i in json.loads((d / "instances.json").read_text())["instances"])
-    for rule, k in ROWS:
+    for rule, k in TASK_ROWS if op == "task" else ROWS:
         f = (OUT / op / f"{rule}_k{k}.txt").resolve()
+        if not f.exists():  # no solution
+            continue
         if not f.read_text().strip():
             np.save(d / f"sel_{rule}_k{k}_chg.npy", np.zeros((n, 0), dtype=np.int64))
             continue
@@ -81,8 +84,8 @@ def run_eval(op: str, s: str | None, jobs: int) -> None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("cmd", choices=["select", "eval"])
-    ap.add_argument("--op", required=True, choices=["pickup", "drop"])
-    ap.add_argument("--k", type=int, choices=[5, 9])
+    ap.add_argument("--op", required=True, choices=["pickup", "drop", "task"])
+    ap.add_argument("--k", type=int, choices=[5, 9, 12])
     ap.add_argument("--rule", choices=["greedy", "maxsat"])
     ap.add_argument("--set", default=None, help="a test set (default: the training set)")
     ap.add_argument("--jobs", type=int, default=2)

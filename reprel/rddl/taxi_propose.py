@@ -39,7 +39,7 @@ from reprel.domains.taxi import TAXI
 from reprel.domains.taxi_planning import TAXI_OPERATORS
 
 from .taxi import INSTANCE_DIR
-from .taxi_exact import OUT, TERMINAL_REWARD
+from .taxi_exact import OUT, TERMINAL_REWARD, task_q
 from .taxi_exact import four_wall_layouts as _register
 
 DEV_MAX = 0.05
@@ -47,6 +47,7 @@ SET = "four_walls_2p"
 ACTIONS_KEPT = {  # after pruning never-optimal abstract actions (stages.json, prune+refine)
     "pickup": lambda a, p: a.pred == "move" or (a.pred == "pickup" and a.args[0] == p),
     "drop": lambda a, p: a.pred == "move" or (a.pred == "drop" and a.args[0] == p),
+    "task": lambda a, p: True,
 }
 SAFE_BUILTINS = {n: __builtins__[n] if isinstance(__builtins__, dict) else getattr(__builtins__, n)
                  for n in ("abs", "min", "max", "len", "sum", "sorted", "set", "frozenset",
@@ -134,6 +135,8 @@ def load_rows(op: str) -> tuple[list[tuple], dict]:
     with open(OUT / SET / "model.pkl", "rb") as f:
         saved = pickle.load(f)
     model, qs = saved["model"], saved["q"]
+    if op == "task":
+        qs = task_q(OUT / SET, model)
     keep = ACTIONS_KEPT[op]
     rows = []
     for key, oq in qs.items():

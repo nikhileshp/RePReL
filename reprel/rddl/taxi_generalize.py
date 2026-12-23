@@ -71,6 +71,8 @@ def test_rows(op: str, name: str) -> tuple[list[tuple], dict]:
     with open(tx.OUT / f"gen_{name}" / "model.pkl", "rb") as f:
         saved = pickle.load(f)
     model, qs = saved["model"], saved["q"]
+    if op == "task":
+        qs = tx.task_q(tx.OUT / f"gen_{name}", model)
     keep = ACTIONS_KEPT[op]
     from reprel.core.atoms import Atom
 

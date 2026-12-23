@@ -42,6 +42,11 @@ NAMES = ("move", "pickup", "dropoff")
 CAND = {"phi": [{"name": "ground", "code": GROUND}], "psi": [{"name": "m", "code": MOVE_DIR}]}
 
 
+# the whole task: moves by target cell, pickup and drop by passenger (MOVE_DIR merges passengers)
+GROUND_TASK = {"phi": CAND["phi"], "psi": [{"name": "ground", "code":
+               "def g(s, P, a):\n    return (a.get('to'), a.get('passenger'))"}]}
+
+
 class MLP:
     def __init__(self, n_in: int, rng: np.random.Generator) -> None:
         sizes = [n_in, 64, 64, 64, 1]
@@ -190,7 +195,7 @@ def twice(mdp: tf.TestMDP, Q: dict) -> float:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--op", required=True, choices=["pickup", "drop"])
+    ap.add_argument("--op", required=True, choices=["pickup", "drop", "task"])
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--sets", nargs="+", default=["walls_new_2p", "five_2p"])
     ap.add_argument("--dir", default=str(d2.GHN_TAXI / "rddl4x4_k9"))
@@ -198,13 +203,17 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-bfs", action="store_true",
                     help="drop the Dist features over adj (BFS through the map)")
     ap.add_argument("--zero-shot-only", action="store_true")
+    ap.add_argument("--train-steps", type=int, default=TRAIN_STEPS)
+    ap.add_argument("--no-scratch", action="store_true", help="only from the trained network")
     a = ap.parse_args(argv)
+    cand = GROUND_TASK if a.op == "task" else CAND
+    modes = ("transfer",) if a.no_scratch else ("transfer", "scratch")
     d2.NO_BFS["on"] = a.no_bfs
     out = Path(a.out or tx.OUT / ("grl_nobfs" if a.no_bfs else "grl"))
     out.mkdir(parents=True, exist_ok=True)
     f = out / f"grl_{a.op}_s{a.seed}.json"
     done = json.loads(f.read_text())["runs"] if f.exists() else {}  # runs of a stopped job
-    if all("scratch" in done.get(s, {}) for s in a.sets):
+    if all(modes[-1] in done.get(s, {}) for s in a.sets):
         print(a.op, a.seed, "already finished, skipped", flush=True)
         return 0
     rng = np.random.default_rng(a.seed)
@@ -218,31 +227,31 @@ def main(argv: list[str] | None = None) -> int:
     vals = mat[:, gcols].astype(np.float64)
     scale = np.maximum(vals[:, keep].max(0), 1.0)
     rows, data = tp.load_rows(a.op)
-    mdp = tf.TestMDP(CAND, rows, data)
+    mdp = tf.TestMDP(cand, rows, data)
     keys, X = Encoder(d, vals, data, len(gcols), scale, keep).encode(mdp)
     net = MLP(X.shape[1], rng)
-    init = tf.train_values(CAND, rows, data)
+    init = tf.train_values(cand, rows, data)
     mdp.default = float(np.mean(list(init.values())))
     Q = GRLQ(net, keys, X)
     train_curve = []
-    learn(mdp, Q, TRAIN_STEPS, rng, tf.CHECKPOINTS,
+    learn(mdp, Q, a.train_steps, rng, tuple(range(0, a.train_steps + 1, 1_000)),
           lambda c: train_curve.append((c, mdp.optimal_share(Q), mdp.success(Q))))
     print(a.op, "train", train_curve, flush=True)
     trained = {k: [w.copy() for w in getattr(net, k)] for k in ("W", "b")}
     report = {"op": a.op, "seed": a.seed, "input_size": int(X.shape[1]), "no_bfs": a.no_bfs,
               "features": len(keep), "features_io": len(gcols),
-              "train_steps": TRAIN_STEPS, "train_curve": train_curve,
+              "train_steps": a.train_steps, "train_curve": train_curve,
               "checkpoints": list(tf.CHECKPOINTS), "runs": done}
     for s in a.sets:
-        if "scratch" in done.get(s, {}) or "zero_shot_2x" in done.get(s, {}):
+        if modes[-1] in done.get(s, {}) or "zero_shot_2x" in done.get(s, {}):
             continue
         trows, tdata = test_rows(a.op, s)
-        tmdp = tf.TestMDP(CAND, trows, tdata)
+        tmdp = tf.TestMDP(cand, trows, tdata)
         tmdp.default = mdp.default
         td = root / f"test_{s}" / a.op
         tkeys, tX = Encoder(td, np.load(td / "grl_values.npy").astype(np.float64), tdata,
                             len(gcols), scale, keep).encode(tmdp)
-        for mode in ("transfer", "scratch"):
+        for mode in modes:
             if mode in done.get(s, {}):
                 continue
             tnet = MLP(tX.shape[1], np.random.default_rng(a.seed + 1000))

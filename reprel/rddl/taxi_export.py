@@ -4,12 +4,13 @@ curves: few-shot success from training values; means and standard errors x 1000 
 0, 2000, ..., 50000 (26 values each). zero_shot: strict zero-shot success, coverage, training
 abstract states and unsafe ones; ``random`` picks uniformly among the ground actions.
 
-    uv run python -m reprel.rddl.taxi_export
+    uv run python -m reprel.rddl.taxi_export [whole-task]
 """
 
 from __future__ import annotations
 
 import json
+import sys
 
 import numpy as np
 
@@ -53,6 +54,32 @@ def share(op: str, m: str) -> str:
     return f"approximate: {n} of {t} transitions left out ({n / t:.1%})" if n else "exact"
 
 
+def whole_task() -> None:
+    """summary/whole_task.csv: the runs of taxi_overall and GRL without operators."""
+    out = ["domain,op,map,method,seeds,means,ses,note"]
+    for s in tc.ALL_SETS:
+        for part in ("with", "without"):
+            r = json.loads((OUT / "overall" / f"{s}_{part}.json").read_text())
+            for n, m in r["methods"].items():
+                k, how = n.split(" / ")
+                note = f"strict zero-shot {m['zero_shot']['success_random']:.3f}"
+                if part == "without" and k.startswith("maxsat"):
+                    d = json.loads((OUT / "d2l_chg" / "task" / f"{k.replace('_chg', '')}.json")
+                                   .read_text())
+                    n_out, t = d.get("transitions_left_out") or 0, d["transitions"]
+                    note += (f"; approximate: {n_out} of {t} transitions left out ({n_out / t:.1%})"
+                             if n_out else "; exact")
+                label = NAMES.get(k, "MaxSAT")  # maxsat_chg_k12: the whole task's k = 12
+                out.append(line("task", s, f"{label} ({'with' if how == 'operators' else 'no'}"
+                                " operators)", m["success"], note))
+        g = [json.loads(f.read_text())["runs"][s]["transfer"]["success"] for f in sorted(
+            (OUT / "overall" / ("grl_3p" if s == "four_open_3p" else "grl_2p")).glob("*.json"))]
+        out.append(line("task", s, "GRL (no operators)", g,
+                        f"strict zero-shot {np.mean([c[0] for c in g]):.3f}; "
+                        "network trained for 200000 steps"))
+    (DIR / "whole_task.csv").write_text("\n".join(out) + "\n")
+
+
 def main() -> None:
     curves = ["domain,op,map,method,seeds,means,ses,note"]
     zero = ["domain,op,map,method,zero_shot,coverage,abstract_states,unsafe,note,zero_shot_2x"]
@@ -94,4 +121,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["whole-task"]:
+        whole_task()
+    else:
+        main()

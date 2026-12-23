@@ -33,6 +33,7 @@ import numpy as np
 from reprel.domains.taxi import TAXI
 from reprel.domains.taxi_layouts import DIRECTIONS
 
+from . import taxi_exact as tx
 from . import taxi_generalize as tg
 from . import taxi_propose as tp
 from .taxi_exact import OUT
@@ -137,7 +138,9 @@ def export(op: str, root: Path, test_set: str | None = None) -> None:
     for key in sorted(k for k in qs if k.startswith(op + "(")):
         p = key[key.index("(") + 1:-1]
         live = set(qs[key].states)
-        opi = next(s for s in tp.TAXI_OPERATORS if s.name == op).instantiate((p,))
+        opi = next(o for o in tx.operator_instances(model) if str(o) == key)
+        goal = GOAL[op](p) if op != "task" else " ".join(
+            GOAL["drop"](x) for x in sorted(model.states[0].objects_of_type("passenger")))
         by_layout: dict[int, list[int]] = defaultdict(list)
         for i in sorted(live):
             by_layout[layouts[layout_key(model.states[i])]].append(i)
@@ -156,7 +159,7 @@ def export(op: str, root: Path, test_set: str | None = None) -> None:
                         edges.add((ids[i], ids[j]))
             name = f"{op}_{p}_L{lay}"
             (d / f"{name}.problem.pddl").write_text(
-                problem_text(name.replace("_", "-"), model.states[members[0]], GOAL[op](p)))
+                problem_text(name.replace("_", "-"), model.states[members[0]], goal))
             with open(d / f"{name}.sampled", "w") as f:
                 goal_set = set(goals)
                 for i, n in sorted(ids.items(), key=lambda kv: kv[1]):
@@ -632,7 +635,7 @@ def run_fewshot(op: str, root: Path, out: Path, sets: list[str], seeds: list[int
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("cmd", choices=["export", "score", "generalize", "fewshot"])
-    ap.add_argument("--op", default="pickup", choices=["pickup", "drop"])
+    ap.add_argument("--op", default="pickup", choices=["pickup", "drop", "task"])
     ap.add_argument("--dir", default=str(GHN_TAXI / "rddl4x4_k9"))
     ap.add_argument("--out", default=str(OUT / "d2l_k9"))
     ap.add_argument("--set", default=None,

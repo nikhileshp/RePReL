@@ -48,6 +48,14 @@ def train_values(cand: dict, rows: list[tuple], data: dict) -> dict[tuple, float
     return {xb: sum(v) / len(v) for xb, v in acc.items()}
 
 
+def is_start(state) -> bool:  # noqa: ANN001
+    return not state.atoms_with("delivered") and not state.atoms_with("in")
+
+
+def task_horizon(model) -> int:  # noqa: ANN001
+    return 2 * MAX_STEPS * len(model.states[0].objects_of_type("passenger"))
+
+
 class TestMDP:
     """Abstract keys and exact transitions of one operator's kept actions on a test set."""
 
@@ -65,7 +73,11 @@ class TestMDP:
             self.x[(key, i)] = xs[k]
             j, r, t = trans[key][(i, a)]
             self.acts[(key, i)][bs[k]].append((a, (key, j), r, t))
-        self.states = sorted(self.x)
+        self.states = self.starts = sorted(self.x)
+        self.horizon = MAX_STEPS
+        if {r[3] for r in rows} == {tx.TASK}:  # episodes of the whole task
+            self.starts = [s for s in self.states if is_start(model.states[s[1]])]
+            self.horizon = task_horizon(model)
         self.qs = qs
 
     default = 0.0  # value of an (x, b) not in Q
@@ -92,15 +104,15 @@ class TestMDP:
             a, s2, r, term = sorted(self.acts[s][self.greedy(Q, s)])[0]
             nxt[s] = (s2, r, term)
         ok = 0
-        for s in self.states:
+        for s in self.starts:
             cur = s
-            for _ in range(MAX_STEPS):
+            for _ in range(self.horizon):
                 s2, r, term = nxt[cur]
                 if term or s2 not in nxt:
                     ok += term and r > 0
                     break
                 cur = s2
-        return ok / len(self.states)
+        return ok / len(self.starts)
 
     def steps(self, Q: dict, gamma: float = tx.GAMMA):  # noqa: ANN201
         """Endless Q-learning; yields after every environment step. Episodes start at a uniform
@@ -109,8 +121,8 @@ class TestMDP:
             yield from self._episode(Q, gamma)
 
     def _episode(self, Q: dict, gamma: float):  # noqa: ANN202
-        s = random.choice(self.states)
-        for _ in range(MAX_STEPS):
+        s = random.choice(self.starts)
+        for _ in range(self.horizon):
             x = self.x[s]
             b = random.choice(sorted(self.acts[s])) if random.random() < EPSILON else self.greedy(Q, s)
             a, s2, r, term = random.choice(self.acts[s][b])

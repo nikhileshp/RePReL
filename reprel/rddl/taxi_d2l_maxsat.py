@@ -87,6 +87,18 @@ def _read_sampled(path: Path) -> tuple[list[str], list[tuple[int, int]]]:
     return nodes, edges
 
 
+def stages(states: list[int], live: list[int]) -> list[list[int]]:
+    """The live nodes of the whole task by the operator the plan asks for in them: as many
+    sampled states per stage as in the operators' pools."""
+    from .taxi_overall import next_operator
+
+    model = tp.load_rows("task")[1]["model"]
+    out: dict[str, list[int]] = defaultdict(list)
+    for n in live:
+        out[next_operator(model.states[states[n]])].append(n)
+    return [out[k] for k in sorted(out)]
+
+
 def pool(op: str, root: Path, roots: int, seed: int = SEED) -> None:
     """Stratified subsample for featuregen: per instance (layout x grounding) ``roots`` live
     states uniformly at random, plus all their successors (live or goal). Written to
@@ -102,7 +114,9 @@ def pool(op: str, root: Path, roots: int, seed: int = SEED) -> None:
         nodes, edges = _read_sampled(src / f"{it['name']}.sampled")
         goals = {n for n, i in enumerate(it["states"]) if i in set(it["goals"])}
         live = [n for n in range(len(nodes)) if n not in goals]
-        pick = sorted(rng.choice(live, size=min(roots, len(live)), replace=False).tolist())
+        parts = [live] if op != "task" else stages(it["states"], live)
+        pick = sorted(x for part in parts for x in rng.choice(
+            part, size=min(roots, len(part)), replace=False).tolist())
         succ = defaultdict(list)
         for a, b in edges:
             succ[a].append(b)
@@ -655,7 +669,7 @@ def run_symcheck(op: str, pool_dir: Path, out: Path) -> dict:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("cmd", choices=["pool", "select", "score", "generalize", "fewshot", "symcheck"])
-    ap.add_argument("--op", default="pickup", choices=["pickup", "drop"])
+    ap.add_argument("--op", default="pickup", choices=["pickup", "drop", "task"])
     ap.add_argument("--dir", default=str(ROOT))
     ap.add_argument("--out", default=str(RES))
     ap.add_argument("--roots", type=int, default=100)

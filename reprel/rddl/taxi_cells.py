@@ -20,6 +20,7 @@ from . import taxi_d2l as td
 from . import taxi_d2l_maxsat as mx
 from . import taxi_fewshot as tf
 from . import taxi_propose as tp
+from .taxi_grl import GROUND_TASK
 from .taxi_exact import OUT
 from .taxi_generalize import candidates, test_rows
 from .taxi_zeroshot_ties import SETS, SIX, evaluate
@@ -44,6 +45,8 @@ METHODS = {**TABLES, "ours": "Ours", "ours_pruned": "Ours, pruned",
 def table_candidate(op: str, method: str) -> dict:
     if method == "ours_pruned":
         return next(iter(json.loads((OUT / "fewshot_extra.json").read_text())[op].values()))
+    if op == "task":  # the ground state and the ground action
+        return GROUND_TASK
     if method in PICKS:
         r, k = PICKS[method][op]
         f = OUT / "proposer" / op / f"r{r}" / f"answer_{op}.json"
