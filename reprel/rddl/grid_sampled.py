@@ -30,7 +30,6 @@ import sys
 import time
 from collections.abc import Callable
 from dataclasses import replace
-from pathlib import Path
 
 import numpy as np
 
@@ -42,9 +41,9 @@ from . import grid_methods as gm
 from . import grid_propose as gp
 from . import grid_run as gr
 from . import grid_task as gt
+from .paths import LEARNED_Q, place
 from .taxi_exact import GAMMA, TERMINAL_REWARD
 
-OUT = Path("results/rddl_grid_sampled")
 STEPS, HORIZON, EPSILON, Q0, NEAR = 1_000_000, 300, 0.1, TERMINAL_REWARD, 3
 ENDS = {gd.SUCCESS: gd.STEP_REWARD + TERMINAL_REWARD, gd.FAILURE: gd.STEP_REWARD - TERMINAL_REWARD}
 
@@ -177,7 +176,7 @@ def compare(t: gm.Train) -> dict:
 
 def saved(name: str, op: str, seed: int = 0) -> gm.Train:
     """The training data that ``main`` collected."""
-    load = lambda f: pickle.loads((OUT / "data" / f).read_bytes())  # noqa: E731, S301
+    load = lambda f: pickle.loads(place(name, f"{LEARNED_Q}/data", f).read_bytes())  # noqa: E731, S301
     out = load(f"{name}_{op}_s{seed}.pkl")
     env, seen, _ = load(f"{name}_{op}_s{seed}_log.pkl")
     known = {a.pred for _, s in out.env.members[:out.n] for a in s.atoms}
@@ -195,8 +194,9 @@ def check(name: str, op: str, seed: int = 0) -> int:
     training data, and picks each proposer run's candidate from both."""
     data = {"exact": gr.training(name, op), "sampled": saved(name, op, seed)}
     out: dict = {"states": {k: t.n for k, t in data.items()}, "runs": {}, "methods": {}}
-    for folder, old in ((gr.OUT_PYTHON, True), (gr.SELECTED, False)):
-        for d in sorted((folder / "haiku").glob("run*")):
+    old_runs = sorted((gr.OUT_PYTHON / "haiku").glob("run*"))
+    for folders, old in ((old_runs, True), (gr.proposer_runs(name), False)):
+        for d in folders:
             hist = [h for h in gp.history(d, f"{name}_{op}") if "error" not in h["result"]]
             if not hist:
                 continue
@@ -219,7 +219,7 @@ def check(name: str, op: str, seed: int = 0) -> int:
     for n, _, code in gr.methods(name, op, data["exact"], skip, print):
         out["methods"][n] = {k: t.score(code) for k, t in data.items()}
         print(name, op, n, out["methods"][n], flush=True)
-    (OUT / f"check_{name}_{op}_s{seed}.json").write_text(json.dumps(out, indent=1))
+    place(name, LEARNED_Q, f"check_{name}_{op}_s{seed}.json").write_text(json.dumps(out, indent=1))
     return 0
 
 
@@ -231,14 +231,13 @@ def main(name: str, op: str, steps: int = STEPS, seed: int = 0) -> int:
     t = train(env, seen, keep, starts)
     res = {"domain": name, "operator": op, "seed": seed, "steps": steps, "states_visited": visited,
            "operator_starts": len(starts), "distinct_starts": len(set(starts))}
-    f = OUT / "data" / f"{name}_{op}_s{seed}.pkl"
-    f.parent.mkdir(parents=True, exist_ok=True)
+    f = place(name, f"{LEARNED_Q}/data", f"{name}_{op}_s{seed}.pkl")
     f.write_bytes(pickle.dumps(t))
     (f.parent / f"{f.stem}_log.pkl").write_bytes(pickle.dumps((env, seen, starts)))
     log(json.dumps(res | {"states_kept": len(keep)}))
     res |= compare(t)
     log(json.dumps(res))
-    (OUT / f"{name}_{op}_s{seed}.json").write_text(json.dumps(res, indent=1))
+    place(name, LEARNED_Q, f"{name}_{op}_s{seed}.json").write_text(json.dumps(res, indent=1))
     return 0
 
 

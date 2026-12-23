@@ -12,7 +12,7 @@ by the best common action (max over members of V*(s) - Q*(s, a)).
 
 Usage:
     uv run python -m reprel.scripts.largo_exact_astar --operator pick_key --rows 15000 \
-        --out results/largo/exact_astar
+        --out results/archive/largo/exact_astar
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--max-layouts", type=int, default=2000)
     parser.add_argument("--boxes", type=int, default=2)
-    parser.add_argument("--out", default="results/largo/exact_astar")
+    parser.add_argument("--out", default="results/archive/largo/exact_astar")
     args = parser.parse_args(argv)
     from reprel.problems import GridSetup, boxworld_problem
 

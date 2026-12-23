@@ -16,7 +16,7 @@ unseen pairs when warm), 5 seeds, the greedy policy scored every 5,000 steps.
 With GRID_SAMPLED=1 in the environment, the training data are the transitions and the learned Q of
 ``grid_sampled`` instead of every reachable state and the exact Q*. D2L's features and Haiku's
 candidates stay the selected ones; everything else is computed again. Results go to
-results/rddl_grid_sampled.
+results/<domain>/runs/few_shot, and those of the exact Q* to its folder exact_q.
 """
 
 from __future__ import annotations
@@ -38,18 +38,31 @@ from . import grid_methods as gm
 from . import grid_propose as gp
 from . import planning_d2l as d2
 from . import planning_grl as grl
+from .paths import ABSTRACTIONS, FEW_SHOT, LEARNED_Q, PROPOSALS, RESULTS, place
 from .taxi_exact import GAMMA, TERMINAL_REWARD
 
-SELECTED = Path("results/rddl_grid")  # D2L's features, Haiku's candidates, the test starts
 SAMPLED = bool(os.environ.get("GRID_SAMPLED"))
-OUT = Path("results/rddl_grid_sampled") if SAMPLED else SELECTED
-OUT_PYTHON = Path("results/grid")  # the same comparison on the original environments
+CURVES = FEW_SHOT if SAMPLED else f"{FEW_SHOT}/exact_q"
+TABLE = RESULTS / "studies/grid" / ("table.md" if SAMPLED else "table_exact_q.md")
+OUT_PYTHON = RESULTS / "archive/grid_python"  # the same comparison on the original environments
 SEEDS = (0, 1, 2, 3, 4)
 STEPS, EVERY = 50_000, 5_000
 ALPHA, EPSILON = 0.1, 0.1
 N_STARTS = 200
 ZERO_SHOT_ONLY = ("old_", "initial", "d2l_greedy")
 EXCLUDED: set[tuple[str, str, str]] = set()  # (run, operator, candidate) that break Nick's rule
+
+
+def d2l_file(name: str, op: str, k: int) -> Path:
+    return place(name, f"{ABSTRACTIONS}/d2l", f"{name}_{op}_k{k}.json")
+
+
+def starts_file(name: str, op: str, test: str) -> Path:
+    return place(name, "runs/starts", f"{name}_{op}_{test.replace(' ', '_')}.json")
+
+
+def proposer_runs(name: str) -> list[Path]:
+    return sorted((RESULTS / name / PROPOSALS).glob("run*"))
 
 
 def training(name: str, op: str) -> gm.Train:
@@ -125,8 +138,7 @@ def select(name: str, op: str, k: int, seconds: float = 600) -> None:
     names = [str(f) for f in p.feats]
     res: dict = {"k": k, "train_states": train.n, "pool": len(names), "pool_names": names,
                  "all_features": d2._score(train, p, list(range(len(names))))}
-    path = SELECTED / "d2l" / f"{name}_{op}_k{k}.json"
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path = d2l_file(name, op, k)
     log(f"all features: {res['all_features']}")
 
     def save(key: str, cols: list[int], extra: dict) -> None:
@@ -250,7 +262,7 @@ def haiku_runs(name: str, op: str) -> dict[str, dict]:
     out = {}
     picks = {}
     if SAMPLED and name != "goldminer":
-        done = json.loads((OUT / f"check_{name}_{op}_s0.json").read_text())["runs"]
+        done = json.loads(place(name, LEARNED_Q, f"check_{name}_{op}_s0.json").read_text())["runs"]
         picks = {r: v["sampled"]["candidate"] for r, v in done.items()}
 
     def selected(hist: list[dict], run: str) -> dict:
@@ -263,7 +275,7 @@ def haiku_runs(name: str, op: str) -> dict[str, dict]:
             h = selected(hist, f"old {d.name}")
             h["cand"]["actions"] = "python"
             out[f"old_{d.name.removeprefix('run')}"] = h
-    for d in sorted((SELECTED / "haiku").glob("run*")):
+    for d in proposer_runs(name):
         hist = [h for h in gp.history(d, f"{name}_{op}") if "error" not in h["result"]
                 and (d.name, f"{name}_{op}", f"r{h['round']}c{h['index']}") not in EXCLUDED]
         if hist:
@@ -284,7 +296,7 @@ def methods(name: str, op: str, train: gm.Train, skip: set[str], log: Callable):
         yield ("rules", *gm.rule_method(train, log=log))
     dl = None
     for k in (5, 9):
-        f = SELECTED / "d2l" / f"{name}_{op}_k{k}.json"
+        f = d2l_file(name, op, k)
         saved = json.loads(f.read_text()) if f.exists() else {}
         for kind in ("maxsat", "greedy"):
             if "features" not in saved.get(kind, {}) or f"d2l_{kind}_k{k}" in skip:
@@ -315,7 +327,7 @@ def evaluate(name: str, op: str, jobs: int, few_shot: bool = True) -> None:
     global JOBS
     t0 = time.time()
     log = lambda s: print(f"[{time.time() - t0:.0f}s] {s}", flush=True)  # noqa: E731
-    path = OUT / f"{name}_{op}.json"
+    path = place(name, CURVES, f"{name}_{op}.json")
     res = json.loads(path.read_text()) if path.exists() else {
         "domain": name, "operator": op, "steps": list(range(0, STEPS + 1, EVERY)), "methods": {}}
     train = training(name, op)
@@ -323,7 +335,7 @@ def evaluate(name: str, op: str, jobs: int, few_shot: bool = True) -> None:
     tests = {}
     for t in gd.grid(name).tests:
         env = test_env(name, op, t)
-        saved = SELECTED / "starts" / f"{name}_{op}_{t.replace(' ', '_')}.json"
+        saved = starts_file(name, op, t)
         tests[t] = (env, test_starts(env, saved))
     log(f"{name} {op}: {train.n} training states, starts "
         f"{ {t: (len(s), float(np.mean([n for _, n in s]))) for t, (_, s) in tests.items()} }")
@@ -469,17 +481,16 @@ def _grl_seed(seed: int) -> tuple[int, dict]:
 def run_grl(name: str, op: str, jobs: int) -> None:
     global GRL
     train = training(name, op)
-    names = json.loads((SELECTED / "d2l" / f"{name}_{op}_k9.json").read_text())["pool_names"]
+    names = json.loads(d2l_file(name, op, 9).read_text())["pool_names"]
     tests = {}
     for t in gd.grid(name).tests:
         env = test_env(name, op, t)
-        saved = SELECTED / "starts" / f"{name}_{op}_{t.replace(' ', '_')}.json"
+        saved = starts_file(name, op, t)
         tests[t] = (env, test_starts(env, saved))
     pick = np.random.default_rng(0).permutation(train.n)[:N_STARTS].tolist()
     on_train = [(m, n) for m in pick if (n := gd.fewest_steps(train.env, m)) is not None]
     GRL = (Inputs(train, names), train, on_train, tests)
-    path = OUT / "grl" / f"{name}_{op}.json"
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path = place(name, f"{CURVES}/grl", f"{name}_{op}.json")
     out: dict = {"k": 9, "inputs": GRL[0].size, "seeds": {}}
     with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
         for seed, r in pool.imap_unordered(_grl_seed, SEEDS):
@@ -510,12 +521,12 @@ def table() -> str:
            "Unsafe: abstract states whose members share no optimal abstract action."]
     for name in gd.NAMES:
         for op in [o for d, o in gd.OPS if d == name]:
-            path = OUT / f"{name}_{op}.json"
+            path = place(name, CURVES, f"{name}_{op}.json")
             if not path.exists():
                 continue
             res = json.loads(path.read_text())
             ms = res["methods"]
-            grl_path = OUT / "grl" / f"{name}_{op}.json"
+            grl_path = place(name, f"{CURVES}/grl", f"{name}_{op}.json")
             nets = (list(json.loads(grl_path.read_text())["seeds"].values())
                     if grl_path.exists() else [])
             haiku = [m for n, m in ms.items() if n.startswith("haiku_")]
@@ -552,7 +563,8 @@ def main(argv: list[str]) -> int:
     elif argv[0] == "grl":
         run_grl(argv[1], argv[2], int(argv[3]) if len(argv) > 3 else 4)
     elif argv[0] == "table":
-        (OUT / "table.md").write_text(table())
+        TABLE.parent.mkdir(parents=True, exist_ok=True)
+        TABLE.write_text(table())
     return 0
 
 

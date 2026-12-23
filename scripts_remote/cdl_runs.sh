@@ -5,7 +5,7 @@
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 mkdir -p logs third_party
 [ -d third_party/CDL ] || git clone -q --depth 1 https://github.com/wangzizhao/CausalDynamicsLearning third_party/CDL
-O=results/largo/cdl
+O=results/archive/largo/cdl
 C="uv run --with torch python -m reprel.scripts.cdl_baseline --cdl third_party/CDL --rows 1000,3000,10000 --heldout 5000 --grad-steps 30000"
 for seed in 0 1 2; do
   for n in 2 3 4; do

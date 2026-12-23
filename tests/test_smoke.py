@@ -47,9 +47,9 @@ def _stored(path: str) -> str | None:
     ("name", "operator", "folder", "stored"),
     [
         ("taxi", "pickup", "exp1",
-         "results/dynabs/exp1/llm/claude-haiku-5-5/transcripts/generate_taxi_g0/pickup/call_000/prompt.txt"),
+         "results/archive/dynabs/exp1/llm/claude-haiku-5-5/transcripts/generate_taxi_g0/pickup/call_000/prompt.txt"),
         ("office", "deliver", "exp1_rewardparent",
-         "results/dynabs/exp1/llm/llama3.3-70b-rewardparent/transcripts/generate_office_g0/deliver/call_000/prompt.txt"),
+         "results/archive/dynabs/exp1/llm/llama3.3-70b-rewardparent/transcripts/generate_office_g0/deliver/call_000/prompt.txt"),
     ],
 )  # fmt: skip
 def test_llm_prompt_is_the_one_sent_before(

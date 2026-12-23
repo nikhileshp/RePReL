@@ -6,7 +6,7 @@ of the learners). ``ceiling`` finds the largest share of start states any such p
 goal, by branch and bound over the rankings: only states that provably fail under the rankings
 fixed so far are counted, so the bound is exact when the search finishes.
 
-    python -m reprel.rddl.unsafe_states --models DIR     # -> results/selection/unsafe_states.json
+    python -m reprel.rddl.unsafe_states --models DIR     # -> results/studies/selection/unsafe_states.json
 """
 
 from __future__ import annotations
@@ -239,7 +239,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--models", type=Path, required=True, help="Box World models (bw_exact)")
     ap.add_argument("--box", type=Path, required=True, help="Box World proposer directory")
-    ap.add_argument("--taxi", type=Path, default=Path("results/rddl_taxi/proposer/pickup"))
+    ap.add_argument("--taxi", type=Path, default=Path("results/taxi/proposals/main/pickup"))
     ap.add_argument("--budget", type=float, default=60.0, help="seconds per search")
     a = ap.parse_args(argv)
     out = []
@@ -272,7 +272,7 @@ def main(argv: list[str] | None = None) -> int:
             tr = box(c, rows["train"], ids)
             for t, s in BOX_TESTS.items():
                 report(op, name, t, tr, box(c, rows[s], ids))
-    Path("results/selection/unsafe_states.json").write_text(json.dumps(out, indent=1))
+    Path("results/studies/selection/unsafe_states.json").write_text(json.dumps(out, indent=1))
     return 0
 
 

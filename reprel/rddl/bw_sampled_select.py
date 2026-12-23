@@ -1,7 +1,7 @@
 """Box World: re-score every proposer candidate on D_o (sampled transitions, learned Q) and
 compare the picks of the selection rules with the exact-model picks.
 
-    python -m reprel.rddl.bw_sampled_select --learned results/rddl_boxworld/train/sampled/learned_s0.pkl
+    python -m reprel.rddl.bw_sampled_select --learned results/boxworld/models/train/sampled/learned_s0.pkl
 """
 
 from __future__ import annotations

@@ -20,7 +20,6 @@ import numpy as np
 from .bw_eval import view as state_view
 from .bw_exact import LAYOUTS, SETS, SIG, operator_instances
 from .locality import DIRS, encode, fit
-from .taxi_exact import OUT as TAXI_OUT
 
 TESTS = ("new6", "eight", "three")
 MAX_STEPS = 100
@@ -214,11 +213,11 @@ def search(op: str, models: Path, allowed_only: bool = False) -> list[dict]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--op", choices=["pick_key", "unlock"], required=True)
-    ap.add_argument("--models", type=Path, default=Path("results/rddl_boxworld"))
+    ap.add_argument("--models", type=Path, default=Path("results/boxworld/models"))
     ap.add_argument("--allowed-only", action="store_true", help="leave out PER_MOVE features")
     a = ap.parse_args(argv)
     res = search(a.op, a.models, a.allowed_only)
-    out = TAXI_OUT.parent / "rddl_boxworld" / "locality"
+    out = Path("results/studies/locality/boxworld")
     out.mkdir(parents=True, exist_ok=True)
     name = f"search_{a.op}{'_allowed' if a.allowed_only else ''}.json"
     (out / name).write_text(json.dumps(res, indent=1, default=list))

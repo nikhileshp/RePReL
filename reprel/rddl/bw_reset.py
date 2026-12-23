@@ -22,7 +22,7 @@ import numpy as np
 from . import bw_eval as be
 from .bw_overall import is_start, next_operator
 
-OUT = be.OUT / "reset"
+OUT = be.OUT / "runs/few_shot/reset"
 SEEDS = (0, 1, 2, 3, 4)
 STEPS = list(range(0, 50_001, 1_000))
 RUNS: dict = {}  # (op, method) -> (environment, training values, default, starts); before the fork

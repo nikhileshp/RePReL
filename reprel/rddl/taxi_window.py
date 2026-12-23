@@ -6,7 +6,7 @@ destination (drop). psi = move offset. Fixed-size for a given r: the number of v
 depend on the map. Scored on the training rows (taxi_propose.score) and zero-shot on every built
 test set (taxi_generalize), like the other rows.
 
-    uv run python -m reprel.rddl.taxi_window --radii 1 2 3 --out results/rddl_taxi/window
+    uv run python -m reprel.rddl.taxi_window --radii 1 2 3 --out results/taxi/abstractions/window
 """
 
 from __future__ import annotations
@@ -41,11 +41,11 @@ def window_candidate(op: str, r: int) -> dict:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--radii", type=int, nargs="+", default=[1, 2, 3])
-    ap.add_argument("--out", default=str(tx.OUT / "window"))
+    ap.add_argument("--out", default=str(tx.OUT / "abstractions/window"))
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    sets = [s for s in TEST_SETS if (tx.OUT / f"gen_{s}" / "model.pkl").exists()]
+    sets = [s for s in TEST_SETS if (tx.OUT / f"models/gen_{s}" / "model.pkl").exists()]
     for op in ("pickup", "drop"):
         rows, data = load_rows(op)
         tests = {s: test_rows(op, s) for s in sets}

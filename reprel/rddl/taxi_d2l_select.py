@@ -23,7 +23,7 @@ from . import taxi_propose as tp
 from .d2l_ilp import select
 from .d2l_select import greedy_chg
 
-OUT = mx.OUT / "d2l_chg"
+OUT = mx.OUT / "abstractions/d2l_chg"
 GPY = Path("/home/nick/Projects/third_party/GHN/grl_env/bin/python")
 ROWS = [(rule, k) for rule in ("greedy", "maxsat") for k in (9, 5)]
 TASK_ROWS = [("maxsat", k) for k in (12, 9, 5)]

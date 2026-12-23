@@ -13,4 +13,4 @@ for col,(name,data) in enumerate([('pick_key(K)',pk),('unlock(L)',ul)]):
         a.grid(alpha=.3); a.margins(x=.15,y=.15)
 fig.colorbar(sc,ax=ax,label='mean success over first 1M steps (mean of 2 seeds)',shrink=.8)
 fig.suptitle('Box World, tabular Q-learning, 1M steps, 2 seeds per candidate (* = fails the counterexample test)',fontsize=10)
-fig.savefig('results/forge/paper/figures/bw_size_eps_tradeoff.png',bbox_inches='tight')
+fig.savefig('results/archive/forge_dec14/paper/figures/bw_size_eps_tradeoff.png',bbox_inches='tight')

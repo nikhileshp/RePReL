@@ -1,7 +1,7 @@
 """Generate for the grid domains: an LLM proposes state and action features as code, with the loop,
 answer format and scores of ``planning_propose``.
 
-    R=results/rddl_grid/haiku/run0
+    R=results/minigrid/proposals/run0
     python -m reprel.rddl.grid_propose prompt --dom minigrid --op unlock --dir $R --round 1
     # the proposer writes $R/r1/answer_minigrid_unlock.json  {"candidates": [...]}
     python -m reprel.rddl.grid_propose eval --dom minigrid --op unlock --dir $R --round 1

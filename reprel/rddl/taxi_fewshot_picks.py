@@ -1,6 +1,6 @@
 """Few-shot curves (taxi_fewshot.run, unchanged) of the picked proposer candidates next to Ours.
 
-    uv run python -m reprel.rddl.taxi_fewshot_picks --jobs 6 # -> results/rddl_taxi/fewshot_picks.*
+    uv run python -m reprel.rddl.taxi_fewshot_picks --jobs 6 # -> results/taxi/runs/few_shot/fewshot_picks.*
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     for op, picks in PICKS.items():
         rows, data = tp.load_rows(op)
-        cands = {n: json.loads((OUT / "proposer" / op / f"r{r}" / f"answer_{op}.json").read_text())[
+        cands = {n: json.loads((OUT / "proposals/main" / op / f"r{r}" / f"answer_{op}.json").read_text())[
             "candidates"][k] for n, (r, k) in picks.items()}
         for s in SETS:
             t = rows_of(op, s)
@@ -73,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
             print(len(got), "/", len(jobs), *job, np.round(succ[::10], 3).tolist(), flush=True)
     curves = {op: {s: {n: {m: [got[(op, s, n, m, sd)] for sd in SEEDS] for m in ("warm", "cold")}
                        for n in picks} for s in SETS} for op, picks in PICKS.items()}
-    report(curves, list(tf.CHECKPOINTS), OUT, "Taxi few-shot of the picked candidates",
+    report(curves, list(tf.CHECKPOINTS), OUT / "runs/few_shot", "Taxi few-shot of the picked candidates",
            "Tabular Q-learning as taxi_fewshot (alpha 0.1, epsilon 0.1, 50-step episodes), "
            "success over every start state, greedy ties: first in order. Warm = mean training Q*, "
            "unseen pairs at the mean training value; cold = every pair at that value. 5 seeds.")

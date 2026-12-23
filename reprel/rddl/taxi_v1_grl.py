@@ -163,7 +163,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--op", default="pickup")
     ap.add_argument("--tests", default="four_new_2p,five_2p,six_open_2p,six_walls_2p")
     ap.add_argument("--seeds", type=int, default=3)
-    ap.add_argument("--out", default=str(OUT / "fewshot_grl"))
+    ap.add_argument("--out", default=str(OUT / "runs/few_shot/fewshot_grl"))
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)

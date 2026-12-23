@@ -1,7 +1,7 @@
 """Strict zero-shot success of every Taxi proposer candidate (candidate_report).
 
     uv run python -m reprel.rddl.taxi_candidates --jobs 6
-    # -> results/rddl_taxi/candidates_zeroshot.{json,md}, candidates_{size,unsafe}_vs_success.png
+    # -> results/taxi/runs/zero_shot/candidates_zeroshot.{json,md}, candidates_{size,unsafe}_vs_success.png
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ def main(argv: list[str] | None = None) -> int:
     for op in ("pickup", "drop"):
         DATA.clear()
         DATA[op] = (tp.load_rows(op), {s: test_rows(op, s) for s in SETS + SIX})
-        root = OUT / "proposer" / op
+        root = OUT / "proposals/main" / op
         sel = json.loads((root / f"selected_{op}.json").read_text())
         jobs = [(op, int(f.parent.name[1:]), k, c,
                  (int(f.parent.name[1:]), k) == (sel["round"], sel["index"]))
@@ -68,7 +68,7 @@ def main(argv: list[str] | None = None) -> int:
                       round(r["train_success"], 3),
                       {s: round(v["success"], 3) for s, v in r["sets"].items()}, flush=True)
     rows.sort(key=lambda r: (r["op"] != "pickup", r["round"], r["index"]))
-    report(rows, OUT, "Taxi: every proposer candidate, strict zero-shot")
+    report(rows, OUT / "runs/zero_shot", "Taxi: every proposer candidate, strict zero-shot")
     return 0
 
 

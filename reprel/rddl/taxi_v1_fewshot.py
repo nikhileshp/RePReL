@@ -125,7 +125,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--candidate", action="append", default=[])
     ap.add_argument("--tests", default="four_new_2p,five_2p,six_open_2p,six_walls_2p")
     ap.add_argument("--seeds", type=int, default=5)
-    ap.add_argument("--out", default=str(OUT / "fewshot"))
+    ap.add_argument("--out", default=str(OUT / "runs/few_shot/fewshot"))
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -143,7 +143,7 @@ def main(argv: list[str] | None = None) -> int:
                 m = from_candidate(name, cand.get(op, cand.get("cand", cand)))
             elif name in ("d2l", "d2l_tc", "d2l_k5", "d2l_ms", "d2l_k5_ms"):
                 from .taxi_v1_d2l import d2l_method
-                m = d2l_method(tr, list(tests.values()), op, OUT / "generalize" / "d2l",
+                m = d2l_method(tr, list(tests.values()), op, OUT / "runs/zero_shot/generalize" / "d2l",
                                tc=name == "d2l_tc",
                                k=5 if name.startswith("d2l_k5") else 9,
                                maxsat=name.endswith("_ms"))

@@ -29,10 +29,11 @@ import numpy as np
 from . import planning_d2l as d2
 from . import planning_features as pf
 from . import planning_starts as ps
+from .paths import FEW_SHOT, place
 from .planning_practice import ALPHA, EPSILON, EVERY, SEEDS, SETS, STEPS, sample
 from .taxi_exact import GAMMA, TERMINAL_REWARD
 
-OUT = d2.pe.OUT / "grl_starts"
+GRL = f"{FEW_SHOT}/grl"
 K = 9
 REFIT, REPLAY, EPOCHS, BATCH, LR = 2_500, 20_000, 25, 32, 1e-3
 METRICS = ("success", "twice", "optimal")
@@ -197,7 +198,6 @@ def run(dom_name: str, op_name: str, jobs: int) -> None:
     for t in SETS[dom_name]:
         DATA[t] = (tests[t], inp.of(tests[t]), ps.starts(tests[t]))
         print(f"[{time.time() - t0:.0f}s] {t}: rows x inputs {DATA[t][1].shape}", flush=True)
-    OUT.mkdir(parents=True, exist_ok=True)
     out = {"domain": dom_name, "operator": op_name, "k": K, "features": len(inp.feats),
            "inputs": int(inp.train.shape[1]), "metrics": METRICS,
            "steps": list(range(0, STEPS + 1, EVERY)), "seeds": {}}
@@ -206,7 +206,7 @@ def run(dom_name: str, op_name: str, jobs: int) -> None:
             out["seeds"][seed] = res
             print(f"[{time.time() - t0:.0f}s] seed {seed} done; train {res['train'][-1]}",
                   flush=True)
-            (OUT / f"{dom_name}_{op_name}.json").write_text(json.dumps(out))
+            place(dom_name, GRL, f"{dom_name}_{op_name}.json").write_text(json.dumps(out))
 
 
 if __name__ == "__main__":

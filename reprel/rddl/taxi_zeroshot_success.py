@@ -2,7 +2,7 @@
 training table only; an abstract state never seen in training has no action and fails. Success
 = the operator terminates (beta_o, positive terminal reward) within taxi_fewshot.MAX_STEPS.
 
-    uv run python -m reprel.rddl.taxi_zeroshot_success --out results/rddl_taxi/zeroshot_success.json
+    uv run python -m reprel.rddl.taxi_zeroshot_success --out results/taxi/runs/zero_shot/zeroshot_success.json
 """
 
 from __future__ import annotations
@@ -44,8 +44,8 @@ def strict_success(mdp: tf.TestMDP, table: dict) -> tuple[float, float]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--sets", default="walls_new_2p,five_2p,four_open_3p")
-    ap.add_argument("--extra", default="results/rddl_taxi/fewshot_extra.json")
-    ap.add_argument("--out", default="results/rddl_taxi/zeroshot_success.json")
+    ap.add_argument("--extra", default="results/taxi/runs/few_shot/fewshot_extra.json")
+    ap.add_argument("--out", default="results/taxi/runs/zero_shot/zeroshot_success.json")
     a = ap.parse_args(argv)
     extra = json.loads(Path(a.extra).read_text()) if a.extra else {}
     res: dict = {}

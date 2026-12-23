@@ -179,7 +179,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--sets", nargs="+", default=["walls_new_2p", "five_2p"], choices=list(TEST_SETS))
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--extra", default=None, help="JSON {op: {name: cand}} of more abstractions")
-    ap.add_argument("--out", default=str(tx.OUT / "fewshot_steps"))
+    ap.add_argument("--out", default=str(tx.OUT / "runs/few_shot/fewshot_steps"))
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)

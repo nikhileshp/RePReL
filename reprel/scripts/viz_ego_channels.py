@@ -13,7 +13,7 @@ import numpy as np  # noqa: E402
 
 from reprel.scripts.largo_learn import abstraction_for, make_instance  # noqa: E402
 
-src = Path("results/largo/ego_2m/grid_run.py").read_text()
+src = Path("results/archive/largo/ego_2m/grid_run.py").read_text()
 src = src[src.index("import os"):src.index('if os.environ.get("GRID")')]
 G: dict = {}
 exec(compile(src, "grid_run.py", "exec"), G)  # ego_encode and constants, exactly as in ego_2m

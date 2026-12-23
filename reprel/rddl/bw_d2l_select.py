@@ -31,7 +31,7 @@ from .bw_zeroshot_ties import best_available
 from .d2l_ilp import is_bfs, select
 from .d2l_select import greedy_chg
 
-OUT = be.OUT / "d2l_chg"
+OUT = be.OUT / "abstractions/d2l_chg"
 GPY = Path("/home/nick/Projects/third_party/GHN/grl_env/bin/python")
 ROWS = [(rule, k) for rule in ("greedy", "maxsat") for k in (9, 5)]
 ROWS.append(("maxsat", 12))  # the whole task only; the operators' k = 12 is bw_d2l_maxsat

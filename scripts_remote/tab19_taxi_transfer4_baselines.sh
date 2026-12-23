@@ -3,8 +3,8 @@
 # Grounded. Same config as tab18. Grounded features name the 3 training passengers, so it has
 # no from-scratch run on 4 (warm only, as in transfer_boxworld.sh). Tabular, 5 seeds.
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-O=results/forge/runs; E=${TMPDIR:-/tmp}/empty_kept.json; echo '{}' > $E
-K=results/largo/runs/taxi/kept.json; G=results/largo/baselines/ground_taxi/features_pddl.json
+O=results/archive/forge_dec14/runs; E=${TMPDIR:-/tmp}/empty_kept.json; echo '{}' > $E
+K=results/archive/largo/runs/taxi/kept.json; G=results/archive/largo/baselines/ground_taxi/features_pddl.json
 W="--domain taxi --passengers 3 --steps 500000 --target 4 --target-steps 500000"
 S="--domain taxi --passengers 4 --steps 500000"
 for s in ${SEEDS:-0 1 2 3 4}; do

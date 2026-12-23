@@ -23,7 +23,7 @@ from .bw_d2l import GHN_BW
 from .d2l_ilp import is_bfs, select
 
 ROOT = Path(GHN_BW).with_name("bw_maxsat")
-OUT = be.OUT / "d2l_maxsat_nobfs"
+OUT = be.OUT / "abstractions/d2l_maxsat_nobfs"
 ROOTS, SEED = 100, 0
 OPS = (*be.OPS, "task")
 

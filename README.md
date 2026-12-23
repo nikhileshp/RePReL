@@ -26,7 +26,7 @@ reprel/
   largo/        relational CMI refinement (new; see PLAN.md)
   legacy/       the old refinement, frozen, for the equivalence check only
 reprel/llm_start/generate/       LLM prompts and hand DBNs
-results/dynabs/exp1/   generated LLM starting DBNs and their transcripts (replayable)
+results/archive/dynabs/exp1/   generated LLM starting DBNs and their transcripts (replayable)
 ```
 
 ## Setup

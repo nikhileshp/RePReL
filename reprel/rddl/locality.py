@@ -29,7 +29,7 @@ import numpy as np
 DIRS = ((-1, 0), (1, 0), (0, -1), (0, 1))
 ACT = 4  # index of the operator's own action (pickup / drop) in the action mask
 R = 3  # radius of the stored egocentric patch
-OUT = Path("results/rddl_taxi/locality")
+OUT = Path("results/studies/locality/taxi")
 
 
 # ------------------------------------------------------------------ maps

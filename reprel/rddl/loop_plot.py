@@ -1,4 +1,4 @@
-"""Plot the loop ablation from results/loop_ablation/summary.json.
+"""Plot the loop ablation from results/studies/loop_ablation/summary.json.
 
     python -m reprel.rddl.loop_plot
 """
@@ -10,7 +10,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 
-ROOT = Path("results/loop_ablation")
+ROOT = Path("results/studies/loop_ablation")
 LOOK = {"on/loop": ("coordinates, counterexamples", "#1F2A44", "-", "o"),
         "on/noloop": ("coordinates, no counterexamples", "#4C8BC8", "-", "s"),
         "off/loop": ("no coordinates, counterexamples", "#C8553D", "--", "o"),

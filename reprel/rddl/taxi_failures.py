@@ -1,7 +1,7 @@
 """Failure analysis of strict zero-shot Taxi (failure_core): Ours and D-FOCI, whose policies
 have no tied moves.
 
-    uv run python -m reprel.rddl.taxi_failures   # -> results/rddl_taxi/failure_analysis.{json,md}
+    uv run python -m reprel.rddl.taxi_failures   # -> results/taxi/runs/zero_shot/failure_analysis.{json,md}
 """
 
 from __future__ import annotations
@@ -104,7 +104,7 @@ def side(cand: dict, rows: list, data: dict) -> Side:
 def main() -> int:
     res: dict = {}
     for op in ("pickup", "drop"):
-        extra = json.loads((OUT / "fewshot_extra.json").read_text()).get(op, {})
+        extra = json.loads((OUT / "runs/few_shot/fewshot_extra.json").read_text()).get(op, {})
         cands = {n: c for n, c in {**candidates(op), **extra}.items()
                  if n.startswith("Haiku") or n == "D-FOCI"}
         rows, data = tp.load_rows(op)
@@ -116,8 +116,8 @@ def main() -> int:
                 r = analyse(train, side(c, *test_rows(op, s)), best_available(q), dom)
                 res.setdefault(op, {}).setdefault(s, {})[label] = r
                 print(op, s, label, {k: v for k, v in r.items() if k != "examples"}, flush=True)
-    (OUT / "failure_analysis.json").write_text(json.dumps(res, indent=1))
-    (OUT / "failure_analysis.md").write_text(
+    (OUT / "runs/zero_shot/failure_analysis.json").write_text(json.dumps(res, indent=1))
+    (OUT / "runs/zero_shot/failure_analysis.md").write_text(
         markdown("Taxi: why strict zero-shot start states fail", res, NOTES))
     return 0
 

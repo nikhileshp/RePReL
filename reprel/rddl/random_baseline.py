@@ -71,7 +71,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--models", type=Path, required=True)
     ap.add_argument("--box", type=Path, required=True)
-    ap.add_argument("--taxi", type=Path, default=Path("results/rddl_taxi/proposer/pickup"))
+    ap.add_argument("--taxi", type=Path, default=Path("results/taxi/proposals/main/pickup"))
     a = ap.parse_args(argv)
     out = []
 
@@ -101,7 +101,7 @@ def main(argv: list[str] | None = None) -> int:
     for op, names in (("unlock", ("r1c1", "r3c0")), ("pick_key", ("r10c0", "r10c3"))):
         rows = {t: BoxRows(a.models, s, op) for t, s in {"train": "train", **BOX_TESTS}.items()}
         report(op, names, BOX_TESTS, lambda c, t, ids, rows=rows: box(c, rows[t], ids))
-    Path("results/selection/random_baseline.json").write_text(json.dumps(out, indent=1))
+    Path("results/studies/selection/random_baseline.json").write_text(json.dumps(out, indent=1))
     return 0
 
 

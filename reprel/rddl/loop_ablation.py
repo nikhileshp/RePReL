@@ -169,7 +169,7 @@ def ceiling(coords: bool) -> dict:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("cmd", choices=["prompt", "eval", "ceiling"])
-    ap.add_argument("--dir", type=Path, default=Path("results/loop_ablation"))
+    ap.add_argument("--dir", type=Path, default=Path("results/studies/loop_ablation"))
     ap.add_argument("--loop", choices=["on", "off"], default="on")
     ap.add_argument("--coords", choices=["on", "off"], default="on")
     ap.add_argument("--round", type=int, default=1)

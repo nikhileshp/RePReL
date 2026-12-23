@@ -165,7 +165,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--layout", default="five")
     ap.add_argument("--passengers", type=int, default=2)
-    ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--out", default=str(OUT / "models"))
     a = ap.parse_args(argv)
     run(a.layout, a.passengers, Path(a.out))
     return 0

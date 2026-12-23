@@ -27,7 +27,7 @@ Usage:
     PYTHONHASHSEED=0 uv run python -m reprel.scripts.llm_start --domain taxi --show
     PYTHONHASHSEED=0 uv run python -m reprel.scripts.llm_start --domain taxi \
         --generation 0 --base-url URL --model NAME --api-key-env VARIABLE \
-        [--temperature 0.7] [--out results/dynabs/exp1]
+        [--temperature 0.7] [--out results/archive/dynabs/exp1]
 
 Writes ``<out>/starts/<domain>/g<g>/<operator>/candidate_<i>.json`` (the form ``load_dbn``
 reads), ``<out>/starts/<domain>/g<g>/generation.json`` (endpoint without key, calls,
@@ -297,7 +297,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--show", action="store_true", help="write the prompts, call nothing")
     parser.add_argument("--prompt-dir", default=str(EXP1_PROMPT_DIR),
                         help="folder of the prompt text (default: reprel/llm_start/generate/prompts/exp1)")
-    parser.add_argument("--out", default="results/dynabs/exp1")
+    parser.add_argument("--out", default="results/archive/dynabs/exp1")
     parser.add_argument("--slip-prob", type=float, default=0.0,
                         help="Taxi: probability a move slips sideways (Fickle Taxi: 0.2)")
     parser.add_argument("--fickle-prob", type=float, default=0.0,

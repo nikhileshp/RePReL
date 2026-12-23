@@ -54,17 +54,17 @@ def baselines(jobs: int) -> None:
         for name in ("dfoci", "pddl", "refined", "none"):
             add(op, name, be.builtin(name, op), data)
     c = curves(learn(jobs))
-    saved = json.loads((be.OUT / "eval" / "results.json").read_text())["methods"]
+    saved = json.loads((be.OUT / "runs/few_shot/eval" / "results.json").read_text())["methods"]
     for op, sets in c.items():
         for s, runs in sets.items():
             for n, modes in runs.items():
                 for m, per_seed in modes.items():
                     if not np.allclose([x[:fp.SHORT] for x in per_seed], saved[n][op]["fewshot"][s][m]):
                         raise ValueError(f"{op} {s} {n} {m}: first 10k steps differ from eval")
-    out = be.OUT / "eval_50k"
+    out = be.OUT / "runs/few_shot/eval_50k"
     out.mkdir(parents=True, exist_ok=True)
     report(c, fp.STEPS, out, "Box World baselines, few-shot to 50,000 steps",
-           "Protocol of bw_fewshot_picks; the first 10,000 steps equal results/rddl_boxworld/eval.")
+           "Protocol of bw_fewshot_picks; the first 10,000 steps equal results/boxworld/runs/few_shot/eval.")
     print("baselines done; first 10k steps identical to eval", flush=True)
 
 
@@ -99,7 +99,7 @@ def maxsat_method(op: str, kind: str, val: dict[str, dict]) -> be.Method:
 def maxsat(op: str, jobs: int) -> None:
     data = {n: be.load(n) for n in (be.TRAIN, *be.TESTS)}
     val = values(op)
-    out = be.OUT / "d2l_maxsat_nobfs" / op
+    out = be.OUT / "abstractions/d2l_maxsat_nobfs" / op
     sel = json.loads((out / "selection.json").read_text())
     res = {"selection": {k: sel[k] for k in sel if k != "selected"}, "n_features": len(sel["selected"])}
     for kind in ("qual", "num"):

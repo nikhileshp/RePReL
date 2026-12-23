@@ -17,7 +17,7 @@ import numpy as np
 from .loop_ablation import views
 from .selection import run_code
 
-ROOT = Path("results/loop_ablation")
+ROOT = Path("results/studies/loop_ablation")
 LOCAL = 2
 
 

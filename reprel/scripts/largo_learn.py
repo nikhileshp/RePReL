@@ -8,8 +8,8 @@ without further training: the generalization check of a fixed-size vector.
 
 Usage:
     uv run python -m reprel.scripts.largo_learn --domain taxi --passengers 3 \
-        --kept results/largo/taxi/kept.json --steps 300000 --seeds 0,1,2,3,4 \
-        --eval-passengers 4,5 --out results/largo/taxi/learn
+        --kept results/archive/largo/taxi/kept.json --steps 300000 --seeds 0,1,2,3,4 \
+        --eval-passengers 4,5 --out results/archive/largo/taxi/learn
 """
 
 from __future__ import annotations
@@ -199,7 +199,7 @@ def main(argv: list[str] | None = None) -> int:
                         "to at(agent,Location) (dqn.encode_columns)")
     parser.add_argument("--dqn-drop-static", action="store_true",
                         help="drop atoms of static predicates (walls) from the input")
-    parser.add_argument("--out", default="results/largo/learn")
+    parser.add_argument("--out", default="results/archive/largo/learn")
     args = parser.parse_args(argv)
     kept = pick_kept(args.kept, args.pick, args.use)
     features = json.loads(Path(args.features).read_text()) if args.features else None

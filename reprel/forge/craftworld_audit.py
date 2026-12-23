@@ -44,8 +44,8 @@ name=path), --ground KEPT.json (largo_ground kept columns).
 
 Usage (repo root):
   uv run python reprel/forge/craftworld_audit.py --operator pick --samples 1500 \
-      --kept results/forge/craftworld/refine50k/s0/kept.json \
-      --spec "Refine+Drop=results/forge/craftworld/refine_drop_spec.json" --out OUT_DIR
+      --kept results/archive/forge_dec14/craftworld/refine50k/s0/kept.json \
+      --spec "Refine+Drop=results/archive/forge_dec14/craftworld/refine_drop_spec.json" --out OUT_DIR
 """
 
 from __future__ import annotations

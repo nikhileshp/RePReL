@@ -4,7 +4,7 @@ Office: office moves among 4 rooms; Box World: a key sits left or right of its l
 States were refined on the original generator and not re-refined.
 
 Usage:
-    uv run python -m reprel.scripts.largo_shift_plot --out results/largo/shift/shift_curves.png
+    uv run python -m reprel.scripts.largo_shift_plot --out results/archive/largo/shift/shift_curves.png
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
-R = "results/largo/shift"
+R = "results/archive/largo/shift"
 PANELS = {
     "Office, moving office": [
         # These three runs are identical per seed (same partition of the visited states).

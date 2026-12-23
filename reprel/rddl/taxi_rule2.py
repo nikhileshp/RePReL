@@ -4,7 +4,7 @@ training map), and of Ours under other ways to read the action off the training 
   votes    the abstract action optimal in the most training members of the abstract state;
            equal counts: the first in order, the highest mean Q*, or random at every visit
 
-    uv run python -m reprel.rddl.taxi_rule2   # -> results/rddl_taxi/zeroshot_rule2.json
+    uv run python -m reprel.rddl.taxi_rule2   # -> results/taxi/runs/zero_shot/zeroshot_rule2.json
 """
 
 from __future__ import annotations
@@ -54,7 +54,7 @@ def main() -> int:
         rows, data = tp.load_rows(op)
         cands = {"Ours": next(c for n, c in candidates(op).items() if n.startswith("Haiku"))}
         for r, k in RULE2[op]:
-            f = OUT / "proposer" / op / f"r{r}" / f"answer_{op}.json"
+            f = OUT / "proposals/main" / op / f"r{r}" / f"answer_{op}.json"
             cands[f"r{r}c{k}"] = json.loads(f.read_text())["candidates"][k]
         for n, c in cands.items():
             sc, q, count = tp.score(op, c, rows, data), tf.train_values(c, rows, data), votes(c, rows, data)
@@ -68,7 +68,7 @@ def main() -> int:
                 print(op, n, sc["abstract_states"], sc["unsafe"], s, {
                     k: round(v["success_random"], 4) for k, v in ent["sets"][s].items()},
                     "cov", round(ent["sets"][s]["mean_q"]["coverage"], 3), flush=True)
-    (OUT / "zeroshot_rule2.json").write_text(json.dumps(res, indent=1))
+    (OUT / "runs/zero_shot/zeroshot_rule2.json").write_text(json.dumps(res, indent=1))
     return 0
 
 

@@ -9,8 +9,8 @@
 #   refine50k  : Refine only (50k-row plain refinement)
 # Usage (repo root): nohup bash scripts_remote/forge_craftworld_egofix.sh > logs/forge_cw_egofix.log 2>&1 &
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-O=results/forge/craftworld/egofix2m; mkdir -p $O logs; E=$O/empty_kept.json; echo '{}' > $E
-K=results/forge/craftworld/refine50k/s0/kept.json
+O=results/archive/forge_dec14/craftworld/egofix2m; mkdir -p $O logs; E=$O/empty_kept.json; echo '{}' > $E
+K=results/archive/forge_dec14/craftworld/refine50k/s0/kept.json
 S=reprel/scripts/ego_fixed_run.py
 C="--domain craftworld --steps ${STEPS:-2000000} --learner dqn --dqn-dim 3006"
 for s in ${SEEDS:-0 1 2 3 4}; do

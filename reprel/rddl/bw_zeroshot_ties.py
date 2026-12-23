@@ -106,7 +106,7 @@ def best_available(m: be.Method, q: dict, data: be.Data, op: str) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--out", default=str(be.OUT / "zeroshot_ties.json"))
+    ap.add_argument("--out", default=str(be.OUT / "runs/zero_shot/zeroshot_ties.json"))
     a = ap.parse_args(argv)
     train = be.load(be.TRAIN)
     tests = {n: be.load(n) for n in be.TESTS}

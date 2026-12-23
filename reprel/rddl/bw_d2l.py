@@ -57,7 +57,7 @@ DOMAIN = """(define (domain boxworld)
 
 
 def load(set_name: str) -> dict:
-    with open(OUT / set_name / "model.pkl", "rb") as f:
+    with open(OUT / "models" / set_name / "model.pkl", "rb") as f:
         return pickle.load(f)
 
 

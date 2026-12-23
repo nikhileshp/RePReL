@@ -4,7 +4,7 @@ LaTeX fragments, computed from curves.json (nothing typed in by hand except labe
 
     uv run --with matplotlib --with numpy python reprel/scripts/forge_appendix.py
 
-Writes results/forge/paper/appendix/{*.pdf,*.png,*.tex}.
+Writes results/archive/forge_dec14/paper/appendix/{*.pdf,*.png,*.tex}.
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 ROOT = fr.ROOT
-OUT = ROOT / "results" / "forge" / "paper" / "appendix"
+OUT = ROOT / "results/archive/forge_dec14" / "paper" / "appendix"
 OUT.mkdir(parents=True, exist_ok=True)
 W, H = 3.4, 2.5  # one panel = half of \textwidth in a two-column paper
 plt.rcParams.update({"font.size": 8, "axes.titlesize": 8, "legend.fontsize": 6.5,
@@ -92,11 +92,11 @@ def tex_rows(rows):
 tables: dict[str, str] = {}
 
 # ------------------------------------------------ A. Box World FORGE variants (tabular, 3M)
-bw = [L("strict", "FORGE: 1124 + 1084", GREEN, ["forge/runs/tab3m_forgestrict_s*/curves.json"], z=6),
-      L("bfB", "Earlier Test: 1867 + 635", ORANGE, ["forge/runs/tab3m_forgebfB_s*/curves.json"], style="--"),
-      L("dev", "card_free: 1615 + 635", PURPLE, ["forge/runs/tab3m_forgedev_s*/curves.json"], style=":"),
-      L("ground", "Grounded", GREY, ["forge/runs/tab3m_ground_s*/curves.json"], style="-."),
-      L("dfoci", "Expert-written", RED, ["forge/runs/tab3m_dfoci_s*/curves.json"])]
+bw = [L("strict", "FORGE: 1124 + 1084", GREEN, ["forge_dec14/runs/tab3m_forgestrict_s*/curves.json"], z=6),
+      L("bfB", "Earlier Test: 1867 + 635", ORANGE, ["forge_dec14/runs/tab3m_forgebfB_s*/curves.json"], style="--"),
+      L("dev", "card_free: 1615 + 635", PURPLE, ["forge_dec14/runs/tab3m_forgedev_s*/curves.json"], style=":"),
+      L("ground", "Grounded", GREY, ["forge_dec14/runs/tab3m_ground_s*/curves.json"], style="-."),
+      L("dfoci", "Expert-written", RED, ["forge_dec14/runs/tab3m_dfoci_s*/curves.json"])]
 fig, ax = plt.subplots(figsize=(W, H))
 for ln in bw:
     curve(ax, ln, smooth=5)
@@ -106,10 +106,10 @@ save(fig, "bw_variants")
 tables["bw_variants_learning"] = tex_rows([[ln.label.split(":")[0], *stats(ln)] for ln in bw])
 
 # ------------------------------------------------ B. Taxi pickup candidates (tabular, 500k)
-taxi = [L("231", "FORGE (231)", GREEN, ["forge/runs/taxi_forge_tab_s*/curves.json"], z=6),
-        L("228", "nav (228)", ORANGE, ["forge/runs/taxi_forge228_tab_s*/curves.json"], style="--"),
-        L("223", "quad_blk (223)", PURPLE, ["forge/runs/taxi_forge223_tab_s*/curves.json"], style=":"),
-        L("214", "rel + blocked (214)", BLUE, ["forge/runs/taxi_forge214_tab_s*/curves.json"], style="-."),
+taxi = [L("231", "FORGE (231)", GREEN, ["forge_dec14/runs/taxi_forge_tab_s*/curves.json"], z=6),
+        L("228", "nav (228)", ORANGE, ["forge_dec14/runs/taxi_forge228_tab_s*/curves.json"], style="--"),
+        L("223", "quad_blk (223)", PURPLE, ["forge_dec14/runs/taxi_forge223_tab_s*/curves.json"], style=":"),
+        L("214", "rel + blocked (214)", BLUE, ["forge_dec14/runs/taxi_forge214_tab_s*/curves.json"], style="-."),
         L("dfoci", "Expert-written (220)", RED, ["largo/learn/taxi/curves.json"], "reprel_dfoci")]
 fig, ax = plt.subplots(figsize=(W, H))
 for ln in taxi:
@@ -128,7 +128,7 @@ tables["taxi_candidates_learning"] = tex_rows([[ln.label, *stats(ln), zs(ln)] fo
 
 # ------------------------------------------------ C. size vs mean Q* deviation (proposer candidates)
 # (label, states, eps raw, mean dev, run glob for 1M success, passes the current Test)
-# eps / dev from results/forge/proposer/batch/tradeoff/audit_*; pass flags = rescore under the
+# eps / dev from results/archive/forge_dec14/proposer/batch/tradeoff/audit_*; pass flags = rescore under the
 # stricter Test (Experiments thread, Dec 14 15:27Z): only 1124 and the Refine+Drop states pass.
 PK = [("513", 513, 1.187, .1374, "trade_pk513_s*", False), ("805", 805, .807, .0626, "trade_pk805_s*", False),
       ("1444", 1444, .807, .0553, "trade_pk1444_s*", False), ("1464", 1464, .815, .0678, "trade_pk1464_s*", False),
@@ -142,7 +142,7 @@ UL = [("314", 314, 1.406, .1339, "trade_ul314_s*", False), ("440", 440, 1.199, .
 
 def early(globpat, budget=1_000_000):
     vals = []
-    for f in sorted(glob.glob(str(ROOT / "results/forge/runs" / globpat / "curves.json"))):
+    for f in sorted(glob.glob(str(ROOT / "results/archive/forge_dec14/runs" / globpat / "curves.json"))):
         pts = json.loads(Path(f).read_text())[0]["points"]
         vals.append(st.mean(p["success"] for p in pts if p["step"] <= budget))
     return (st.mean(vals), len(vals)) if vals else (float("nan"), 0)
@@ -181,7 +181,7 @@ for name, data in (("pick_key", PK), ("unlock", UL)):
 tables["tradeoff"] = tex_rows(rows_tr)
 
 # ------------------------------------------------ D. DQN learning curves
-bw_dqn = [L("off", "Offsets: 1124 + 605", GREEN, ["forge/runs/haiku_dqn_s*/curves.json"], z=6),
+bw_dqn = [L("off", "Offsets: 1124 + 605", GREEN, ["forge_dec14/runs/haiku_dqn_s*/curves.json"], z=6),
           L("rd", "Refine+Drop: 1867 + 1084", ORANGE, ["largo/dqn4/A_boxworld_trim_*/curves.json"], style="--"),
           L("dfoci", "Expert-written", RED, ["largo/dqn4/A_boxworld_dfoci_*/curves.json"]),
           L("ground", "Grounded", YELLOW, ["largo/dqn4/A_boxworld_ground_*/curves.json"]),
@@ -205,13 +205,13 @@ def ws(tag, label, color, warm, scratch):
     return (L(tag + "w", label + " warm", color, warm), L(tag + "s", label + " scratch", color, scratch, style="--"))
 
 
-dqn_ws = [ws("off", "Offsets", GREEN, ["forge/runs/forge_dqn_warm_*/curves.json"], ["forge/runs/forge_dqn_scratch_*/curves.json"]),
+dqn_ws = [ws("off", "Offsets", GREEN, ["forge_dec14/runs/forge_dqn_warm_*/curves.json"], ["forge_dec14/runs/forge_dqn_scratch_*/curves.json"]),
           ws("rd", "Refine+Drop", ORANGE, ["largo/dqn4/B_warm_trim_*/curves.json"], ["largo/dqn4/B_scratch_trim_*/curves.json"]),
           ws("ex", "Expert-written", RED, ["largo/dqn4/B_warm_dfoci_*/curves.json"], ["largo/dqn4/B_scratch_dfoci_*/curves.json"])]
-tab_ws = [ws("st", "FORGE 1124+1084", GREEN, ["forge/runs/tr3_warm_strict_s*/curves.json"], ["forge/runs/tr3_scratch_strict_s*/curves.json"]),
-          ws("bf", "Earlier Test", ORANGE, ["forge/runs/tr3_warm_bfB_s*/curves.json"], ["forge/runs/tr3_scratch_bfB_s*/curves.json"]),
-          ws("dv", "card_free", PURPLE, ["forge/runs/tr3_warm_dev_s*/curves.json"], ["forge/runs/tr3_scratch_dev_s*/curves.json"]),
-          ws("ex", "Expert-written", RED, ["forge/runs/tr3_warm_dfoci_s*/curves.json"], ["forge/runs/tr3_scratch_dfoci_s*/curves.json"])]
+tab_ws = [ws("st", "FORGE 1124+1084", GREEN, ["forge_dec14/runs/tr3_warm_strict_s*/curves.json"], ["forge_dec14/runs/tr3_scratch_strict_s*/curves.json"]),
+          ws("bf", "Earlier Test", ORANGE, ["forge_dec14/runs/tr3_warm_bfB_s*/curves.json"], ["forge_dec14/runs/tr3_scratch_bfB_s*/curves.json"]),
+          ws("dv", "card_free", PURPLE, ["forge_dec14/runs/tr3_warm_dev_s*/curves.json"], ["forge_dec14/runs/tr3_scratch_dev_s*/curves.json"]),
+          ws("ex", "Expert-written", RED, ["forge_dec14/runs/tr3_warm_dfoci_s*/curves.json"], ["forge_dec14/runs/tr3_scratch_dfoci_s*/curves.json"])]
 for name, pairs, title, smooth in (("transfer_dqn", dqn_ws, "Box World 3 boxes, DQN", 1),
                                    ("transfer_tab", tab_ws, "Box World 3 boxes, tabular", 5)):
     fig, ax = plt.subplots(figsize=(W, H))

@@ -13,7 +13,7 @@ import json
 import re
 from pathlib import Path
 
-RES = Path("results/forge/proposer")
+RES = Path("results/archive/forge_dec14/proposer")
 VALUE_TOL = 0.15  # as batch.VALUE_TOL
 BATCH = RES / "batch"
 THRESH, TOP, N_CAND = 0.05, 3, 4

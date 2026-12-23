@@ -2,7 +2,7 @@
 tables (best available abstract action): Ours = the 0-unsafe pick, D-FOCI, and the candidate
 picked by success on a held-out training map (bw_rule2). None of them has tied moves.
 
-    uv run python -m reprel.rddl.bw_failures   # -> results/rddl_boxworld/failure_analysis.{json,md}
+    uv run python -m reprel.rddl.bw_failures   # -> results/boxworld/runs/zero_shot/failure_analysis.{json,md}
 """
 
 from __future__ import annotations
@@ -118,8 +118,8 @@ def main() -> int:
                 r = analyse(tr, side(m, data, op), policy, dom)
                 res.setdefault(op, {}).setdefault(s, {})[label] = r
                 print(op, s, label, {k: v for k, v in r.items() if k != "examples"}, flush=True)
-    (be.OUT / "failure_analysis.json").write_text(json.dumps(res, indent=1))
-    (be.OUT / "failure_analysis.md").write_text(
+    (be.OUT / "runs/zero_shot/failure_analysis.json").write_text(json.dumps(res, indent=1))
+    (be.OUT / "runs/zero_shot/failure_analysis.md").write_text(
         markdown("Box World: why strict zero-shot start states fail", res, NOTES))
     return 0
 

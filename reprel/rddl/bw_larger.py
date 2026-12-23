@@ -26,7 +26,7 @@ from .bw_eval_ours import candidates, ours, select
 from .bw_zeroshot_ties import best_available
 from .d2l_greedy import greedy
 
-OUT = be.OUT / "larger"
+OUT = be.OUT / "runs/few_shot/larger"
 BUILTIN = ("dfoci", "refined", "none", "pddl")
 # the proposer's candidate (round, index) under two other selection rules: no unsafe state and
 # fewest states (pick_key: none is safe, the smallest unsafe share); highest success on a
@@ -38,8 +38,8 @@ PICKS = {"ours_safe": {"pick_key": (10, 3), "unlock": (3, 0)},
 def greedy_columns(op: str, k: int, names: list[str], train: GRLInputs) -> list[int]:
     """The saved greedy selection (bw_d2l_table) of an operator; for the whole task, selected here
     the same way on the training maps and saved."""
-    f = (be.OUT / "overall" / f"d2l_k{k}_task_features_greedy.txt" if op == "task" else
-         be.OUT / f"d2l_k{k}_nobfs" / f"{op}_features_greedy.txt")
+    f = (be.OUT / "runs/whole_task/overall" / f"d2l_k{k}_task_features_greedy.txt" if op == "task" else
+         be.OUT / f"abstractions/d2l_k{k}_nobfs" / f"{op}_features_greedy.txt")
     if not f.exists():
         data = be.load(be.TRAIN)
         cols = greedy(BWUnsafe(be.rows_of(data, op), data, train), list(range(len(names))))
@@ -77,14 +77,14 @@ def methods(op: str, s: str) -> dict[str, be.Method]:
 
 def saved_curve(op: str, s: str, n: str) -> dict:
     """{warm, cold} of an earlier set."""
-    f, prefix = {"ours": ("", "Ours"),
-                 "ours_safe": ("", {"pick_key": "Ours", "unlock": "r3c0"}[op]),
-                 "ours_heldout": ("", {"pick_key": "r10c0", "unlock": "r1c1"}[op]), "maxsat_qual": (f"d2l_maxsat_nobfs/{op}", "D2L Max-SAT, zero"),
-                 "maxsat_num": (f"d2l_maxsat_nobfs/{op}", "D2L Max-SAT, values"),
-                 "d2l_k5": ("d2l_k5_nobfs", "D2L k=5 all"),
-                 "d2l_k5_greedy": ("d2l_k5_nobfs", "D2L k=5 greedy"),
-                 "d2l_k9_greedy": ("d2l_k9_nobfs", "D2L k=9 greedy"),
-                 "d2l_k9": ("d2l_k9_nobfs", "D2L k=9 all")}.get(n, ("eval_50k", n))
+    f, prefix = {"ours": ("runs/few_shot", "Ours"),
+                 "ours_safe": ("runs/few_shot", {"pick_key": "Ours", "unlock": "r3c0"}[op]),
+                 "ours_heldout": ("runs/few_shot", {"pick_key": "r10c0", "unlock": "r1c1"}[op]), "maxsat_qual": (f"abstractions/d2l_maxsat_nobfs/{op}", "D2L Max-SAT, zero"),
+                 "maxsat_num": (f"abstractions/d2l_maxsat_nobfs/{op}", "D2L Max-SAT, values"),
+                 "d2l_k5": ("abstractions/d2l_k5_nobfs", "D2L k=5 all"),
+                 "d2l_k5_greedy": ("abstractions/d2l_k5_nobfs", "D2L k=5 greedy"),
+                 "d2l_k9_greedy": ("abstractions/d2l_k9_nobfs", "D2L k=9 greedy"),
+                 "d2l_k9": ("abstractions/d2l_k9_nobfs", "D2L k=9 all")}.get(n, ("runs/few_shot/eval_50k", n))
     c = json.loads((be.OUT / f / "fewshot_picks.json").read_text())["curves"][op][s]
     return next(v for k, v in c.items() if k.startswith(prefix))
 

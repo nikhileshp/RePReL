@@ -34,7 +34,7 @@ from reprel.planning.operators import OperatorInstance, OperatorSpec
 from .boxworld import INSTANCE_DIR, layout_state, make_env
 from .taxi_exact import GAMMA, TERMINAL_REWARD, ExactModel, OperatorQ, merge
 
-OUT = Path("results/rddl_boxworld")
+OUT = Path("results/boxworld")
 # the whole task as one operator, for the methods without operators: no precondition, ends on
 # own(gem), the same terminal reward
 TASK = OperatorSpec(name="task", params=(("K", "key"),), preconditions=(),
@@ -182,7 +182,7 @@ def add_task(path: Path) -> None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--set", default="train", choices=list(SETS))
-    ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--out", default=str(OUT / "models"))
     ap.add_argument("--add-task", action="store_true",
                     help="only add Q* of the whole task to a saved model")
     a = ap.parse_args(argv)

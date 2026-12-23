@@ -11,7 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-R = Path("results/forge/runs")
+R = Path("results/archive/forge_dec14/runs")
 V = [("strict", "FORGE\n(pick_key 1124, unlock 1084)"),
      ("bfB", "Earlier Test\n(pick_key 1867, unlock 635)"),
      ("dev", "card_free\n(pick_key 1615, unlock 635)"),
@@ -43,7 +43,7 @@ for ax, (v, title) in zip(axes, V):
 axes[0].set_ylabel(f"success, 3 boxes (running mean of {W} evals)")
 axes[0].legend(fontsize=7, loc="lower right")
 fig.suptitle("Box World transfer to 3 boxes, tabular, mean ± SD over 5 seeds", fontsize=10)
-out = Path("results/forge/paper/figures/bw_transfer3_variants")
+out = Path("results/archive/forge_dec14/paper/figures/bw_transfer3_variants")
 fig.savefig(f"{out}.png", dpi=200)
 fig.savefig(f"{out}.pdf")
 print(out)

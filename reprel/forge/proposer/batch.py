@@ -26,9 +26,9 @@ vs empty-handed), and 13 of its merged groups kept a common optimal action with 
      good from bad abstractions.
 Compute both Q* caches once before round 1 (evaluation runs candidates in parallel):
   uv run python reprel/forge/craftworld_audit.py --operator pick --cache \
-      results/forge/craftworld/audit/qstar_pick.pkl --spec "R+D=results/forge/craftworld/refine50k/s0/refine_drop_spec.json" --out /tmp/a
+      results/archive/forge_dec14/craftworld/audit/qstar_pick.pkl --spec "R+D=results/archive/forge_dec14/craftworld/refine50k/s0/refine_drop_spec.json" --out /tmp/a
   uv run python reprel/forge/craftworld_audit.py --operator pick --seed 1 --cache \
-      results/forge/craftworld/audit/qstar_pick_heldout.pkl --spec "R+D=results/forge/craftworld/refine50k/s0/refine_drop_spec.json" --out /tmp/a
+      results/archive/forge_dec14/craftworld/audit/qstar_pick_heldout.pkl --spec "R+D=results/archive/forge_dec14/craftworld/refine50k/s0/refine_drop_spec.json" --out /tmp/a
   (and the same for go_to)
 
   python reprel/forge/proposer/batch.py prompt --task bw_pick_key --dir RUN --round 1
@@ -48,7 +48,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).parent
-RES = Path("results/forge/proposer")
+RES = Path("results/archive/forge_dec14/proposer")
 
 TASKS = {
     "bw_pick_key": dict(
@@ -74,14 +74,14 @@ TASKS = {
         exempt=["neighbor(Dir,Sensed)", "agent-at(Sensed)", "direction(P,Dir)",
                 "direction(axe_1,Dir)"],
         baseline=None, grouped=False,
-        qstar="results/forge/craftworld/audit/qstar_pick.pkl"),
+        qstar="results/archive/forge_dec14/craftworld/audit/qstar_pick.pkl"),
     "cw_go_to": dict(
         domain="craftworld", op="go_to", n=0, state=RES / "craftworld/state_go_to.json",
         prompt=RES / "craftworld/r1/prompt_go_to.txt",
         exempt=["neighbor(Dir,Sensed)", "agent-at(Sensed)", "direction(P,Dir)",
                 "direction(axe_1,Dir)", "direction(hammer_1,Dir)"],
         baseline=None, grouped=False,
-        qstar="results/forge/craftworld/audit/qstar_go_to.pkl"),
+        qstar="results/archive/forge_dec14/craftworld/audit/qstar_go_to.pkl"),
     # Nick, Dec 14 15:16Z: CraftWorld again with the DQN's agent-centred grid readable
     # (propose.craftworld_grid_column), on top of the Refine+Drop and dropped atoms.
     "cw_pick_grid": dict(
@@ -90,14 +90,14 @@ TASKS = {
         exempt=["neighbor(Dir,Sensed)", "agent-at(Sensed)", "direction(P,Dir)",
                 "direction(axe_1,Dir)"],
         baseline=None, grouped=False, no_search=True,
-        qstar="results/forge/craftworld/audit/qstar_pick.pkl"),
+        qstar="results/archive/forge_dec14/craftworld/audit/qstar_pick.pkl"),
     "cw_go_to_grid": dict(
         domain="craftworld", op="go_to", n=0, state=RES / "craftworld/state_go_to_grid.json",
         prompt=RES / "craftworld/grid_r1/prompt_go_to.txt",
         exempt=["neighbor(Dir,Sensed)", "agent-at(Sensed)", "direction(P,Dir)",
                 "direction(axe_1,Dir)", "direction(hammer_1,Dir)"],
         baseline=None, grouped=False, no_search=True,
-        qstar="results/forge/craftworld/audit/qstar_go_to.pkl"),
+        qstar="results/archive/forge_dec14/craftworld/audit/qstar_go_to.pkl"),
     # Nick, Dec 14 16:23Z: repair rounds. Start from the best candidates so far (lost optimal
     # action <= 5%, top 3), explain their variables and failures, ask for repairs only
     # (prompt built by repair_prompt.py; same inputs and Test as the grid tasks).
@@ -107,14 +107,14 @@ TASKS = {
         exempt=["neighbor(Dir,Sensed)", "agent-at(Sensed)", "direction(P,Dir)",
                 "direction(axe_1,Dir)"],
         baseline=None, grouped=False, no_search=True,
-        qstar="results/forge/craftworld/audit/qstar_pick.pkl"),
+        qstar="results/archive/forge_dec14/craftworld/audit/qstar_pick.pkl"),
     "cw_go_to_repair": dict(
         domain="craftworld", op="go_to", n=0, state=RES / "craftworld/state_go_to_grid.json",
         prompt=RES / "craftworld/grid_r1/prompt_go_to.txt",
         exempt=["neighbor(Dir,Sensed)", "agent-at(Sensed)", "direction(P,Dir)",
                 "direction(axe_1,Dir)", "direction(hammer_1,Dir)"],
         baseline=None, grouped=False, no_search=True,
-        qstar="results/forge/craftworld/audit/qstar_go_to.pkl"),
+        qstar="results/archive/forge_dec14/craftworld/audit/qstar_go_to.pkl"),
 }
 # Nick, Dec 14: no planner inside proposed predicates. With the whole grid readable, Haiku
 # started writing breadth-first searches (route length, first move of a shortest route); the

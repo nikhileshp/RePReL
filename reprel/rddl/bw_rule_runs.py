@@ -3,7 +3,7 @@ run the candidate the usual ranking picks, its strict zero-shot (best_available)
 (bw_eval.fewshot to 50,000 steps, 5 seeds). READ holds the verdict of reading each pick's code.
 
     uv run python -m reprel.rddl.bw_rule_runs --list          # picks and their code, no scoring
-    uv run python -m reprel.rddl.bw_rule_runs --jobs 9        # -> results/rddl_boxworld/rule_runs
+    uv run python -m reprel.rddl.bw_rule_runs --jobs 9        # -> results/boxworld/runs/few_shot/rule_runs
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from .bw_eval_ours import ours, select
 from .bw_zeroshot_ties import best_available
 from .fewshot_report import report
 
-ROOT = be.OUT / "proposer_rule" / "pick_key"
+ROOT = be.OUT / "proposals/rule" / "pick_key"
 EXCLUDED: dict[tuple[int, str], str] = {}  # (run, candidate) -> why (read from the code)
 
 
@@ -69,7 +69,7 @@ def main(argv: list[str] | None = None) -> int:
         for s in be.TESTS:
             fp.RUNS[("pick_key", s, label[k])] = (be.env_of(m, data[s], "pick_key"), q,
                                                   float(np.mean(list(q.values()))))
-    out = be.OUT / "rule_runs"
+    out = be.OUT / "runs/few_shot/rule_runs"
     out.mkdir(parents=True, exist_ok=True)
     (out / "zeroshot.json").write_text(json.dumps(res, indent=1))
     jobs = [(*k, mode, sd) for k in fp.RUNS for mode in ("warm", "cold") for sd in fp.SEEDS]

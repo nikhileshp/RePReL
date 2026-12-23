@@ -16,7 +16,7 @@ All methods use the same pruned ground actions (moves and op(P); stages.json pru
 the table compares state abstractions and how actions are grouped.
 
     uv run python -m reprel.rddl.taxi_v1_generalize --methods none,dfoci,refined,d2l \
-        [--candidate haiku=results/rddl_taxi/proposer/selected.json]
+        [--candidate haiku=results/taxi/proposals/main/selected.json]
 """
 
 from __future__ import annotations
@@ -63,7 +63,7 @@ class Data:
 def load(name: str) -> Data:
     four_wall_layouts(8)
     register_test_layouts()
-    with open(OUT / name / "model.pkl", "rb") as f:
+    with open(OUT / "models" / name / "model.pkl", "rb") as f:
         saved = pickle.load(f)
     model = saved["model"]
     sig = TaxiDomain.predicates
@@ -259,13 +259,13 @@ def main(argv: list[str] | None = None) -> int:
                     help="NAME=path to a proposer JSON ({'pickup': cand, 'drop': cand} or a "
                     "taxi_v1_propose selected_<op>.json with {op} in the path)")
     ap.add_argument("--tests", default=",".join(TESTS))
-    ap.add_argument("--out", default=str(OUT / "generalize"))
+    ap.add_argument("--out", default=str(OUT / "runs/zero_shot/generalize"))
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     tr = load(TRAIN)
-    tests = {n: load(n) for n in a.tests.split(",") if (OUT / n / "model.pkl").exists()}
+    tests = {n: load(n) for n in a.tests.split(",") if (OUT / "models" / n / "model.pkl").exists()}
     print(f"loaded {list(tests)} in {time.time() - t0:.0f}s", flush=True)
     results: dict = {"train": TRAIN, "tests": list(tests), "max_steps": MAX_STEPS,
                      "methods": {}}

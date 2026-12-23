@@ -199,7 +199,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--sets", nargs="+", default=["walls_new_2p", "five_2p"])
     ap.add_argument("--dir", default=str(d2.GHN_TAXI / "rddl4x4_k9"))
-    ap.add_argument("--out", default=None, help="default results/rddl_taxi/grl(_nobfs)")
+    ap.add_argument("--out", default=None, help="default results/taxi/runs/few_shot/grl(_nobfs)")
     ap.add_argument("--no-bfs", action="store_true",
                     help="drop the Dist features over adj (BFS through the map)")
     ap.add_argument("--zero-shot-only", action="store_true")
@@ -211,7 +211,7 @@ def main(argv: list[str] | None = None) -> int:
     cand = GROUND_TASK if a.op == "task" else CAND
     modes = ("transfer",) if a.no_scratch else ("transfer", "scratch")
     d2.NO_BFS["on"] = a.no_bfs
-    out = Path(a.out or tx.OUT / ("grl_nobfs" if a.no_bfs else "grl"))
+    out = Path(a.out or tx.OUT / "runs/few_shot" / ("grl_nobfs" if a.no_bfs else "grl"))
     out.mkdir(parents=True, exist_ok=True)
     f = out / f"grl_{a.op}_s{a.seed}.json"
     done = json.loads(f.read_text())["runs"] if f.exists() else {}  # runs of a stopped job

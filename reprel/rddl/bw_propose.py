@@ -125,7 +125,7 @@ def action_view(action: str) -> dict:
 
 def load_rows(op: str) -> tuple[list[tuple], dict]:
     """Rows (state, P, action, grounding) of op on the training set (no action is pruned)."""
-    with open(OUT / SET / "model.pkl", "rb") as f:
+    with open(OUT / "models" / SET / "model.pkl", "rb") as f:
         saved = pickle.load(f)
     model, qs = saved["model"], saved["q"]
     rows = []
@@ -180,7 +180,7 @@ def score(op: str, cand: dict, rows: list[tuple], data: dict) -> dict:
 
 
 def baseline(op: str) -> dict:
-    st = json.loads((OUT / SET / "stages.json").read_text())["operators"][op]["stages"]
+    st = json.loads((OUT / "models" / SET / "stages.json").read_text())["operators"][op]["stages"]
     return st["prune+refine"]
 
 

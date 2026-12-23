@@ -1,4 +1,4 @@
-"""Per-run tables of the Haiku proposer runs (results/rddl_planning/haiku): named runs run0-4 and,
+"""Per-run tables of the Haiku proposer runs (results/<domain>/proposals): named runs run0-4 and,
 for put_on and move_disk, the control runs with neutral names (control/c0-4, control/c5-9).
 
 Nick, Dec 22: "features should not solve problem". EXCLUDED lists the candidates whose code works
@@ -22,9 +22,10 @@ from pathlib import Path
 
 import numpy as np
 
+from .paths import PROPOSALS, RESULTS, ZERO_SHOT
 from .planning_propose import history
 
-OUT = Path("results/rddl_planning")
+OUT = RESULTS / "studies/planning/haiku"
 OPS = {"put_on": "blocksworld", "move_disk": "hanoi", "clear": "blocksworld", "load": "logistics",
        "deliver": "logistics"}
 WALK = "walks the smaller disks, switching the target rod after each misplaced one"
@@ -41,7 +42,7 @@ KEYS = ("success", "optimal", "unseen")
 
 
 def runs(op: str) -> dict[str, list[Path]]:
-    base = OUT / "haiku"
+    base = RESULTS / OPS[op] / PROPOSALS
     out = {"named": [base / f"run{n}" for n in range(5)]}
     if op in ("put_on", "move_disk"):
         first = 0 if op == "put_on" else 5
@@ -79,7 +80,7 @@ def main() -> int:
              *__doc__.strip().split("\n\n    python")[0].split("\n")[3:], ""]
     res: dict = {}
     for op, dom in OPS.items():
-        rules = json.loads((OUT / f"{dom}_{op}.json").read_text())["methods"]["rules"]
+        rules = json.loads((RESULTS / dom / ZERO_SHOT / f"{dom}_{op}.json").read_text())["methods"]["rules"]
         for cond, dirs in runs(op).items():
             versions = {"": set(EXCLUDED)}
             if op == "move_disk":
@@ -110,7 +111,7 @@ def main() -> int:
               "| run | candidate | states (unsafe) | disks6 / disks7 success | feature | why |",
               "|---|---|---|---|---|---|"]
     for (run, c), why in EXCLUDED.items():
-        d = OUT / "haiku" / run
+        d = RESULTS / "hanoi" / PROPOSALS / run
         h = next(h for h in history(d, "move_disk") if name(h) == c)
         r = next(r for r in json.loads((d / "report_move_disk.json").read_text())
                  if r["candidate"] == c)
@@ -122,8 +123,8 @@ def main() -> int:
               "(feature names, sizes and unsafe counts, never their code; in run3 also the failure "
               "examples of chain3), so round 3 may have been influenced. No other run had an "
               "excluded candidate.", ""]
-    (OUT / "haiku" / "table.json").write_text(json.dumps(res, indent=1))
-    (OUT / "haiku" / "table.md").write_text("\n".join(lines) + "\n")
+    (OUT / "table.json").write_text(json.dumps(res, indent=1))
+    (OUT / "table.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
     return 0
 

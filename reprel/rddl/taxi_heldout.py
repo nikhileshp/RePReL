@@ -38,7 +38,7 @@ def main(argv: list[str] | None = None) -> int:
     rows, data = tp.load_rows(a.op)
     maps = {i: layout_key(data["model"].states[i]) for i in {r[0] for r in rows}}
     res = []
-    for f in sorted((OUT / "proposer" / a.op).glob(f"r*/answer_{a.op}.json")):
+    for f in sorted((OUT / "proposals/main" / a.op).glob(f"r*/answer_{a.op}.json")):
         if not f.parent.name[1:].isdigit():
             continue
         for k, c in enumerate(json.loads(f.read_text())["candidates"]):

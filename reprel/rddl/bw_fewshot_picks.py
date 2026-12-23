@@ -57,13 +57,13 @@ def main(argv: list[str] | None = None) -> int:
             print(len(got), "/", len(jobs), *job, np.round(succ[::10], 3).tolist(), flush=True)
     curves = {op: {s: {n: {m: [got[(op, s, n, m, sd)] for sd in SEEDS] for m in ("warm", "cold")}
                        for n in picks} for s in be.TESTS} for op, picks in PICKS.items()}
-    saved = json.loads((be.OUT / "eval_ours" / "results.json").read_text())["methods"]["ours"]
+    saved = json.loads((be.OUT / "runs/few_shot/eval_ours" / "results.json").read_text())["methods"]["ours"]
     for op, sets in curves.items():
         for s, runs in sets.items():
             for mode, per_seed in runs.get(OLD, next(iter(runs.values()))).items():
                 same = np.allclose([c[:SHORT] for c in per_seed], saved[op]["fewshot"][s][mode])
                 print("reproduces eval_ours to 10k:", op, s, mode, same, flush=True)
-    report(curves, STEPS, be.OUT, "Box World few-shot of the picked candidates",
+    report(curves, STEPS, be.OUT / "runs/few_shot", "Box World few-shot of the picked candidates",
            "Tabular Q-learning as bw_eval.fewshot (alpha 0.1, epsilon 0.1, 100-step episodes), "
            "success over 400 sampled start states per seed (all if fewer), greedy ties: first in "
            "order. Warm = mean training Q*, unseen pairs at the mean training value; cold = every "

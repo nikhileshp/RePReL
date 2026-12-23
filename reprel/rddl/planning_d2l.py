@@ -33,10 +33,11 @@ import numpy as np
 
 from . import planning_eval as pe
 from . import planning_features as pf
+from .paths import ABSTRACTIONS, place
 from .planning_domains import DOMS, TRUCK
 from .planning_exact import moves_of, reachable
 
-OUT = pe.OUT / "d2l"
+D2L = f"{ABSTRACTIONS}/d2l"
 INF = 2147483647
 SAMPLE = 4000  # states given to the feature generator (all training states if fewer)
 
@@ -241,7 +242,7 @@ def static_codes(train: pf.Data, data: pf.Data, phi: list[str], psi: list[str]
 
 
 def add_static(dom_name: str, op_name: str, ks: tuple[int, ...] = (5, 9)) -> None:
-    path = OUT / f"{dom_name}_{op_name}.json"
+    path = place(dom_name, D2L, f"{dom_name}_{op_name}.json")
     out = json.loads(path.read_text())
     train, tests = load(dom_name, op_name)
     for k in ks:
@@ -370,7 +371,7 @@ def evaluate(train: pf.Data, v: Values, tests: dict[str, pf.Data], feats: list) 
 def add_maxsat(dom_name: str, op_name: str, ks: tuple[int, ...] = (5, 9),
                seconds: float = 1500) -> None:
     """MaxSAT again where no exact solution exists, without the inseparable transitions."""
-    path = OUT / f"{dom_name}_{op_name}.json"
+    path = place(dom_name, D2L, f"{dom_name}_{op_name}.json")
     out = json.loads(path.read_text())
     train, tests = load(dom_name, op_name)
     for k in ks:
@@ -402,7 +403,6 @@ def load(dom_name: str, op_name: str) -> tuple[pf.Data, dict[str, pf.Data]]:
 def run(dom_name: str, op_name: str, ks: tuple[int, ...] = (5, 9), seconds: float = 600) -> dict:
     train, tests = load(dom_name, op_name)
     out: dict = {"domain": dom_name, "operator": op_name, "train_states": train.n, "methods": {}}
-    OUT.mkdir(parents=True, exist_ok=True)
     for k in ks:
         t0 = time.time()
         feats = generate(train, k)
@@ -431,7 +431,7 @@ def run(dom_name: str, op_name: str, ks: tuple[int, ...] = (5, 9), seconds: floa
         for name in ("greedy", "maxsat"):
             print(f"[{time.time() - t0:.0f}s]", name, k,
                   json.dumps(out["methods"][f"d2l_{name}_k{k}"]), flush=True)
-        (OUT / f"{dom_name}_{op_name}.json").write_text(json.dumps(out, indent=1))
+        place(dom_name, D2L, f"{dom_name}_{op_name}.json").write_text(json.dumps(out, indent=1))
     return out
 
 

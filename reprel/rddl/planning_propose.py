@@ -2,7 +2,7 @@
 
 Same loop as ``taxi_propose`` / ``bw_propose``; the domains are described by their rules only.
 
-    R=results/rddl_planning/haiku/run0
+    R=results/hanoi/proposals/run0
     python -m reprel.rddl.planning_propose prompt --dom hanoi --op move_disk --dir $R --round 1
     # the proposer writes $R/r1/answer_move_disk.json  {"candidates": [...]}
     python -m reprel.rddl.planning_propose eval --dom hanoi --op move_disk --dir $R --round 1

@@ -18,7 +18,7 @@ Test sets (Nick, Dec 21: 3 or 4 instantiations, no more):
   four_open_3p   the open 4x4 map, 3 passengers
 
     uv run python -m reprel.rddl.taxi_generalize build --set walls_new_2p
-    uv run python -m reprel.rddl.taxi_generalize eval --out results/rddl_taxi/generalize
+    uv run python -m reprel.rddl.taxi_generalize eval --out results/taxi/runs/zero_shot/generalize
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ def build_set(name: str) -> Path:
     for op in tx.operator_instances(model):
         oq = tx.q_star(model, op)
         qs[oq.op] = oq
-    out = tx.OUT / f"gen_{name}"
+    out = tx.OUT / f"models/gen_{name}"
     out.mkdir(parents=True, exist_ok=True)
     with open(out / "model.pkl", "wb") as f:
         pickle.dump({"model": model, "q": qs}, f)
@@ -68,11 +68,11 @@ def build_set(name: str) -> Path:
 def test_rows(op: str, name: str) -> tuple[list[tuple], dict]:
     """Rows of op on a test set, built the same way as ``taxi_propose.load_rows``."""
     TEST_SETS[name][0]()  # register the layouts before unpickling
-    with open(tx.OUT / f"gen_{name}" / "model.pkl", "rb") as f:
+    with open(tx.OUT / f"models/gen_{name}" / "model.pkl", "rb") as f:
         saved = pickle.load(f)
     model, qs = saved["model"], saved["q"]
     if op == "task":
-        qs = tx.task_q(tx.OUT / f"gen_{name}", model)
+        qs = tx.task_q(tx.OUT / f"models/gen_{name}", model)
     keep = ACTIONS_KEPT[op]
     from reprel.core.atoms import Atom
 
@@ -149,9 +149,9 @@ def transfer(cand: dict, pi: dict, rows: list[tuple], data: dict) -> dict:
 
 def candidates(op: str) -> dict[str, dict]:
     out = dict(CANDIDATES[op])
-    sel = json.loads((tx.OUT / "proposer" / op / f"selected_{op}.json").read_text())
+    sel = json.loads((tx.OUT / "proposals/main" / op / f"selected_{op}.json").read_text())
     out[f"Haiku selected (r{sel['round']} #{sel['index']})"] = sel["cand"]
-    extra = tx.OUT / "d2l_k9" / op / "candidate.json"  # D2L as phi code, when present
+    extra = tx.OUT / "abstractions/d2l_k9" / op / "candidate.json"  # D2L as phi code, when present
     if extra.exists():
         out.update(json.loads(extra.read_text()))
     return out
@@ -161,14 +161,14 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("cmd", choices=["build", "eval"])
     ap.add_argument("--set", choices=list(TEST_SETS))
-    ap.add_argument("--out", default=str(tx.OUT / "generalize"))
+    ap.add_argument("--out", default=str(tx.OUT / "runs/zero_shot/generalize"))
     a = ap.parse_args(argv)
     if a.cmd == "build":
         build_set(a.set)
         return 0
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    sets = [s for s in TEST_SETS if (tx.OUT / f"gen_{s}" / "model.pkl").exists()]
+    sets = [s for s in TEST_SETS if (tx.OUT / f"models/gen_{s}" / "model.pkl").exists()]
     for op in ("pickup", "drop"):
         rows, data = load_rows(op)
         report: dict[str, dict] = {}

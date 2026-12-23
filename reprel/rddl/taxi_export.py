@@ -1,4 +1,4 @@
-"""Taxi results as two CSV files, results/rddl_taxi/summary/{curves,zero_shot}.csv.
+"""Taxi results as two CSV files, results/taxi/summary/{curves,zero_shot}.csv.
 
 curves: few-shot success from training values; means and standard errors x 1000 at steps
 0, 2000, ..., 50000 (26 values each). zero_shot: strict zero-shot success, coverage, training
@@ -43,9 +43,9 @@ def line(op: str, s: str, name: str, runs: list, note: str, domain: str = "Taxi"
 def share(op: str, m: str) -> str:
     """How much of the training sample a Max-SAT selection had to leave out."""
     if m.startswith("maxsat_chg"):
-        d = json.loads((OUT / "d2l_chg" / op / f"maxsat_{m[-2:]}.json").read_text())
+        d = json.loads((OUT / "abstractions/d2l_chg" / op / f"maxsat_{m[-2:]}.json").read_text())
     elif m.startswith("maxsat"):
-        d = json.loads((OUT / "d2l_maxsat_nobfs" / op / "selection.json").read_text())
+        d = json.loads((OUT / "abstractions/d2l_maxsat_nobfs" / op / "selection.json").read_text())
         d = d["variants"]["chg"]
     else:
         return ""
@@ -67,7 +67,7 @@ def reset_curves() -> None:
                     r = json.loads((tc.RESET / f"{op}__{m}__{s}.json").read_text())
                     out.append(line(op, s, NAMES[m], r[field], share(op, m)))
                 g = [json.loads(f.read_text())["runs"][s]["transfer"][field]
-                     for f in sorted((OUT / "grl_reset").glob(f"grl_{op}_s*.json"))]
+                     for f in sorted((OUT / "runs/few_shot/grl_reset").glob(f"grl_{op}_s*.json"))]
                 out.append(line(op, s, "GRL", g, ""))
         (DIR / f"{name}.csv").write_text("\n".join(out) + "\n")
 
@@ -77,12 +77,12 @@ def whole_task() -> None:
     out = ["domain,op,map,method,seeds,means,ses,note"]
     for s in tc.ALL_SETS:
         for part in ("with", "without"):
-            r = json.loads((OUT / "overall" / f"{s}_{part}.json").read_text())
+            r = json.loads((OUT / "runs/whole_task/overall" / f"{s}_{part}.json").read_text())
             for n, m in r["methods"].items():
                 k, how = n.split(" / ")
                 note = f"strict zero-shot {m['zero_shot']['success_random']:.3f}"
                 if part == "without" and k.startswith("maxsat"):
-                    d = json.loads((OUT / "d2l_chg" / "task" / f"{k.replace('_chg', '')}.json")
+                    d = json.loads((OUT / "abstractions/d2l_chg" / "task" / f"{k.replace('_chg', '')}.json")
                                    .read_text())
                     n_out, t = d.get("transitions_left_out") or 0, d["transitions"]
                     note += (f"; approximate: {n_out} of {t} transitions left out ({n_out / t:.1%})"
@@ -91,7 +91,7 @@ def whole_task() -> None:
                 out.append(line("task", s, f"{label} ({'with' if how == 'operators' else 'no'}"
                                 " operators)", m["success"], note))
         g = [json.loads(f.read_text())["runs"][s]["transfer"]["success"] for f in sorted(
-            (OUT / "overall" / ("grl_3p" if s == "four_open_3p" else "grl_2p")).glob("*.json"))]
+            (OUT / "runs/whole_task/overall" / ("grl_3p" if s == "four_open_3p" else "grl_2p")).glob("*.json"))]
         out.append(line("task", s, "GRL (no operators)", g,
                         f"strict zero-shot {np.mean([c[0] for c in g]):.3f}; "
                         "network trained for 200000 steps"))
@@ -124,10 +124,10 @@ def main() -> None:
                             f"{n},{u},{share(op, m)},"
                             f"{within_twice(choices(*tc.build(op, m, s))[0], moves):.3f}")
             g = [json.loads(f.read_text())["runs"][s]["transfer"]["success"] for f in
-                 sorted((OUT / "grl_nobfs_all").glob(f"grl_{op}_s*.json"))]
+                 sorted((OUT / "runs/few_shot/grl_nobfs_all").glob(f"grl_{op}_s*.json"))]
             curves.append(line(op, s, "GRL", g, ""))
             z2 = [json.loads(f.read_text())["runs"].get(s, {}).get("zero_shot_2x") for f in
-                  sorted((OUT / "zero_shot_2x").glob(f"grl_{op}_s*.json"))]
+                  sorted((OUT / "runs/zero_shot/zero_shot_2x").glob(f"grl_{op}_s*.json"))]
             twice = f"{np.mean(z2):.3f}" if len(z2) == 5 and None not in z2 else ""
             zero.append(f"Taxi,{op},{s},GRL,{np.mean([c[0] for c in g]):.3f},,,,network,{twice}")
             zero.append(f"Taxi,{op},{s},random,{expected(moves, mdp.states, tf.MAX_STEPS):.3f},,,,"

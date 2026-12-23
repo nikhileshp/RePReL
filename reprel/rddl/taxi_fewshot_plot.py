@@ -14,7 +14,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
-ROOT = Path("results/rddl_taxi")
+ROOT = Path("results/taxi/runs/few_shot")
 SOURCES = ["fewshot", "fewshot_d2l", "fewshot_d2l_k5", "fewshot_grl"]
 # method key -> (label, colour, show scratch curve)
 STYLE = {
@@ -47,7 +47,7 @@ def load() -> tuple[list, dict, dict]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="results/rddl_taxi/fewshot_curves.png")
+    ap.add_argument("--out", default="results/taxi/runs/few_shot/fewshot_curves.png")
     a = ap.parse_args()
     ck, res, seeds = load()
     x = np.array(ck)  # linear axis: equal distance = equal number of steps

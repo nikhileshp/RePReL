@@ -12,7 +12,7 @@ columns; a ground operator never seen in refinement (a new object) gets no colum
 
 Usage:
     uv run python -m reprel.scripts.largo_ground --domain taxi --passengers 3 --rows 15000 \
-        --seeds 0 --out results/largo/ground/taxi
+        --seeds 0 --out results/archive/largo/ground/taxi
 """
 
 from __future__ import annotations
@@ -229,7 +229,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seeds", default="0")
     parser.add_argument("--starts", default="empty,pddl")
     parser.add_argument("--variant", default="")
-    parser.add_argument("--out", default="results/largo/ground/run")
+    parser.add_argument("--out", default="results/archive/largo/ground/run")
     args = parser.parse_args(argv)
     problem = make_problem(args.domain, passengers=args.passengers, variant=args.variant)
     out = Path(args.out)

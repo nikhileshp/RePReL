@@ -132,11 +132,11 @@ def compile_fn(code: str):  # noqa: ANN201
 def load_rows(op: str) -> tuple[list[tuple], dict]:
     """Rows (state index, P, action) of op after pruning, and the exact Q* per grounding."""
     _register(3)
-    with open(OUT / SET / "model.pkl", "rb") as f:
+    with open(OUT / "models" / SET / "model.pkl", "rb") as f:
         saved = pickle.load(f)
     model, qs = saved["model"], saved["q"]
     if op == "task":
-        qs = task_q(OUT / SET, model)
+        qs = task_q(OUT / "models" / SET, model)
     keep = ACTIONS_KEPT[op]
     rows = []
     for key, oq in qs.items():
@@ -232,7 +232,7 @@ def _example(op, x, phis, mem, by_b, rows, b_of, qs, views):  # noqa: ANN001, AN
 
 # ------------------------------------------------------------------ prompt
 def baseline(op: str) -> dict:
-    st = json.loads((OUT / SET / "stages.json").read_text())["operators"][op]["stages"]
+    st = json.loads((OUT / "models" / SET / "stages.json").read_text())["operators"][op]["stages"]
     return st["prune+refine"]
 
 

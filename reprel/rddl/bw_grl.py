@@ -260,7 +260,7 @@ def learn(mdp: OpMDP, Q: GRLQ, steps: int, rng: np.random.Generator,
 
 
 def load(set_name: str) -> dict:
-    with open(be.OUT / set_name / "model.pkl", "rb") as f:
+    with open(be.OUT / "models" / set_name / "model.pkl", "rb") as f:
         return pickle.load(f)
 
 
@@ -302,7 +302,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--sets", nargs="+", default=["new6", "eight", "three"])
     ap.add_argument("--dir", default=str(GHN_BW))
-    ap.add_argument("--out", default=str(be.OUT / "grl"))
+    ap.add_argument("--out", default=str(be.OUT / "runs/few_shot/grl"))
     ap.add_argument("--one-copy", action="store_true")
     ap.add_argument("--zero-shot-only", action="store_true")
     ap.add_argument("--reset-starts", action="store_true",

@@ -1,13 +1,13 @@
 """Zero-shot / few-shot curves: success vs environment steps on the test maps.
 
-Reads results/rddl_taxi/fewshot_steps/fewshot_<op>.json (tabular rows), results/rddl_taxi/grl/
-grl_<op>_s<seed>.json (GRL) and, when present, results/rddl_taxi/d2l_k{9,5}/<op>/
+Reads results/taxi/runs/few_shot/fewshot_steps/fewshot_<op>.json (tabular rows), results/taxi/runs/few_shot/grl/
+grl_<op>_s<seed>.json (GRL) and, when present, results/taxi/abstractions/d2l_k{9,5}/<op>/
 fewshot_steps.json (D2L tables). Solid = transfer (start from training), dashed = scratch.
 With --nobfs the GRL, D2L k=9 / k=5 and D2L Max-SAT rows come from the *_nobfs result dirs
 (BFS-through-the-map Dist features removed, Nick Dec 21); a row whose _nobfs results are
 missing is left out.
 
-    uv run python -m reprel.rddl.plot_fewshot --out results/rddl_taxi/fewshot_steps/success_curves.png
+    uv run python -m reprel.rddl.plot_fewshot --out results/taxi/runs/few_shot/fewshot_steps/success_curves.png
     uv run python -m reprel.rddl.plot_fewshot --nobfs   # -> success_curves_nobfs.png
 """
 
@@ -46,13 +46,13 @@ def label(name: str) -> str:
 def series(op: str, sfx: str = "") -> tuple[list[int], dict]:
     """{set: {label: {mode: success curve}}} from every source present; ``sfx`` ("_nobfs")
     selects the result dirs of the GRL / D2L rows."""
-    d = json.loads((OUT / "fewshot_steps" / f"fewshot_{op}.json").read_text())
+    d = json.loads((OUT / "runs/few_shot/fewshot_steps" / f"fewshot_{op}.json").read_text())
     x = d["checkpoints"]
     out: dict = {}
     for s, runs in d["runs"].items():
         for name, res in runs.items():
             out.setdefault(s, {})[label(name)] = {m: res[m]["success_mean"] for m in res}
-    grl = [json.loads(f.read_text()) for f in sorted((OUT / f"grl{sfx}").glob(f"grl_{op}_s*.json"))]
+    grl = [json.loads(f.read_text()) for f in sorted((OUT / f"runs/few_shot/grl{sfx}").glob(f"grl_{op}_s*.json"))]
     for s in out:
         runs = [g["runs"][s] for g in grl if s in g.get("runs", {})]
         if runs and all(len(r.get(m, {}).get("success", [])) == len(x)
@@ -61,7 +61,7 @@ def series(op: str, sfx: str = "") -> tuple[list[int], dict]:
                 m: np.mean([r[m]["success"] for r in runs], axis=0).tolist()
                 for m in ("transfer", "scratch")}
     for k in (9, 5):
-        f = OUT / f"d2l_k{k}{sfx}" / op / "fewshot_steps.json"
+        f = OUT / f"abstractions/d2l_k{k}{sfx}" / op / "fewshot_steps.json"
         if not f.exists():
             continue
         dd = json.loads(f.read_text())
@@ -75,7 +75,7 @@ def series(op: str, sfx: str = "") -> tuple[list[int], dict]:
                     continue
                 tag = f"D2L k={k} ({'greedy subset' if 'greedy' in name else 'all features'})"
                 out.setdefault(s, {})[tag] = {m: res[m]["success_mean"] for m in res}
-    f = OUT / f"d2l_maxsat{sfx}" / op / "fewshot_steps.json"
+    f = OUT / f"abstractions/d2l_maxsat{sfx}" / op / "fewshot_steps.json"
     if f.exists():
         dd = json.loads(f.read_text())
         if dd.get("checkpoints") == x:
@@ -90,13 +90,13 @@ def series(op: str, sfx: str = "") -> tuple[list[int], dict]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", default=None,
-                    help="default results/rddl_taxi/fewshot_steps/success_curves(_nobfs).png")
+                    help="default results/taxi/runs/few_shot/fewshot_steps/success_curves(_nobfs).png")
     ap.add_argument("--nobfs", action="store_true",
                     help="GRL and D2L rows from the *_nobfs dirs (BFS features removed)")
     ap.add_argument("--xmax", type=int, default=None, help="crop the (linear) x-axis")
     a = ap.parse_args(argv)
     sfx = "_nobfs" if a.nobfs else ""
-    a.out = a.out or str(OUT / "fewshot_steps" / f"success_curves{sfx}.png")
+    a.out = a.out or str(OUT / "runs/few_shot/fewshot_steps" / f"success_curves{sfx}.png")
     fig, axes = plt.subplots(2, 2, figsize=(12, 8.5), sharey=True)
     for r, op in enumerate(("pickup", "drop")):
         x, data = series(op, sfx)

@@ -124,7 +124,7 @@ def blocks(w: int, seeds: int = 3, k: int = 256, n_test: int = 60) -> list[dict]
 
 def search(part: int, parts: int) -> list[dict]:
     """The enumerated features (no LLM) under this rule, held-out success only."""
-    rows = json.loads(Path("results/rddl_taxi/locality/search.json").read_text())[1:]
+    rows = json.loads(Path("results/studies/locality/taxi/search.json").read_text())[1:]
     tr = views("train", True)[0]
     q = q_star(tr)
     out = []
@@ -144,7 +144,7 @@ def main() -> int:
     if len(sys.argv) > 2:
         cmd, arg = sys.argv[1:3]
         res = blocks(int(arg)) if cmd == "blocks" else search(int(arg), 4)
-        Path(f"results/selection/policy_rule_{cmd}_{arg}.json").write_text(json.dumps(res))
+        Path(f"results/studies/selection/policy_rule_{cmd}_{arg}.json").write_text(json.dumps(res))
         return 0
     cands = json.loads((ROOT / "summary.json").read_text())["candidates"]
     out: dict = {"loop": {}, "ladder": []}
@@ -196,7 +196,7 @@ def main() -> int:
         print(name, r["abstract_states"], r["unsafe"], round(r["held_out"], 2),
               {t: [round(x, 2) for x in v.values()] for t, v in r["zero_shot"].items()})
     name = "policy_rule_routes.json" if ROUTES else "policy_rule.json"
-    Path("results/selection", name).write_text(json.dumps(out, indent=1))
+    Path("results/studies/selection", name).write_text(json.dumps(out, indent=1))
     return 0
 
 

@@ -27,7 +27,7 @@ from . import bw_eval as be
 from . import bw_propose as bp
 from . import taxi_v1_propose as tp
 
-PROPOSER = be.OUT / "proposer"
+PROPOSER = be.OUT / "proposals/main"
 SOLVES = {"nbr_lclear", "nbr_lx", "nbr_lx2", "nbr_lx2_cap1"}
 EXCLUDED_OURS = (14, 2)
 
@@ -94,7 +94,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--tests", default=",".join(be.TESTS))
     ap.add_argument("--seeds", type=int, default=5)
-    ap.add_argument("--out", default=str(be.OUT / "eval_ours_rule"))
+    ap.add_argument("--out", default=str(be.OUT / "runs/few_shot/eval_ours_rule"))
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)

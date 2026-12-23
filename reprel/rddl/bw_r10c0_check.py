@@ -38,4 +38,4 @@ for rule in('first','random'):
     dead=('blocked',0); ch={}
     for s in t: ch[s]=[((s[0],t[s][k][0]),t[s][k][3] or (s[0],t[s][k][0]) not in t,t[s][k][3]) if k in t[s] and t[s][k][0]!=s[1] else (dead,True,False) for k in moves(s)]
     r=tie_success(ch,list(t),be.MAX_STEPS); out[f'{rule}/{n}']=r; print(rule,n,round(r['success_random'],4))
-json.dump(out,open('results/rddl_boxworld/r10c0_fixed_direction.json','w'),indent=1)
+json.dump(out,open('results/boxworld/runs/zero_shot/r10c0_fixed_direction.json','w'),indent=1)

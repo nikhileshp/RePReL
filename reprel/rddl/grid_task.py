@@ -30,6 +30,7 @@ import random
 import re
 import sys
 from collections.abc import Callable
+from pathlib import Path
 
 import numpy as np
 
@@ -41,9 +42,10 @@ from . import goldminer_model as gold
 from . import grid_domains as gd
 from . import grid_run as gr
 from . import planning_grl as grl
+from .paths import RESULTS, WHOLE_TASK, place
 from .taxi_exact import GAMMA, TERMINAL_REWARD
 
-OUT = gr.OUT / "task"
+NETWORKS = f"{WHOLE_TASK}/nets{'' if gr.SAMPLED else '_exact_q'}"
 SEEDS, N_STARTS, HORIZON = gr.SEEDS, 100, 300
 OPS = {n: [op for d, op in gd.OPS if d == n] for n in gd.NAMES}
 DONE, FAILED = "done", "failed"
@@ -358,9 +360,8 @@ def task_starts(task: Task) -> list[tuple[int, State, int]]:
 
 
 def saved_starts(name: str, set_name: str) -> list[tuple[int, State, int]]:
-    f = gr.SELECTED / "task" / "starts" / f"{name}_{set_name.replace(' ', '_')}.pkl"
+    f = place(name, f"{WHOLE_TASK}/starts", f"{name}_{set_name.replace(' ', '_')}.pkl")
     if not f.exists():
-        f.parent.mkdir(parents=True, exist_ok=True)
         f.write_bytes(pickle.dumps(task_starts(Task(name, set_name))))
     return pickle.loads(f.read_bytes())  # noqa: S301 - written by this module
 
@@ -390,8 +391,14 @@ def _job(j: tuple) -> tuple:
     return j, learn(task, agents, starts, seed)
 
 
+def result_file(name: str) -> Path:
+    if gr.SAMPLED:
+        return place(name, WHOLE_TASK, f"{name}.json")
+    return RESULTS / "archive/exact_q/whole_task" / f"{name}.json"
+
+
 def run(name: str, methods: list[str], jobs: int) -> None:
-    f = OUT / f"{name}.json"
+    f = result_file(name)
     res = json.loads(f.read_text()) if f.exists() else {
         "domain": name, "steps": list(range(0, gr.STEPS + 1, gr.EVERY)), "methods": {}}
     todo = [(n, name, t, mode, sd) for n in methods for t in STARTS for sd in SEEDS
@@ -408,7 +415,7 @@ def run(name: str, methods: list[str], jobs: int) -> None:
 
 def scored(name: str) -> set[str]:
     """The methods whose zero-shot and few-shot results of every seed and test set are saved."""
-    f = OUT / f"{name}.json"
+    f = result_file(name)
     ms = json.loads(f.read_text())["methods"] if f.exists() else {}
     return {n for n, r in ms.items() if all(
         len(r.get(t, {}).get(mode, {})) == len(SEEDS) for t in gd.grid(name).tests
@@ -442,7 +449,7 @@ def _net(seed: int) -> tuple[int, list[np.ndarray]]:
 
 def _inputs(name: str, op: str) -> tuple[gr.Inputs, object]:
     train = gr.training(name, op)
-    names = json.loads((gr.SELECTED / "d2l" / f"{name}_{op}_k9.json").read_text())["pool_names"]
+    names = json.loads(gr.d2l_file(name, op, 9).read_text())["pool_names"]
     return gr.Inputs(train, names), train
 
 
@@ -452,8 +459,7 @@ def nets(name: str, op: str, jobs: int) -> None:
     GRL_TRAIN = _inputs(name, op)
     with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
         got = dict(pool.imap_unordered(_net, SEEDS))
-    f = OUT / "nets" / f"{name}_{op}.pkl"
-    f.parent.mkdir(parents=True, exist_ok=True)
+    f = place(name, NETWORKS, f"{name}_{op}.pkl")
     f.write_bytes(pickle.dumps((GRL_TRAIN[0].scale, got)))
     print(name, op, "networks saved", flush=True)
 
@@ -462,7 +468,7 @@ def load_nets(name: str) -> dict:
     out = {}
     for op in OPS[name]:
         inp, _ = _inputs(name, op)
-        _, got = pickle.loads((OUT / "nets" / f"{name}_{op}.pkl").read_bytes())  # noqa: S301
+        _, got = pickle.loads(place(name, NETWORKS, f"{name}_{op}.pkl").read_bytes())  # noqa: S301
         for seed, p in got.items():
             net = grl.MLP(inp.size, np.random.default_rng(seed))
             net.p = p

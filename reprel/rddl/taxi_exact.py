@@ -38,7 +38,7 @@ from .taxi import INSTANCE_DIR, make_env
 
 TERMINAL_REWARD = 11.0
 GAMMA = 0.99
-OUT = Path("results/rddl_taxi")
+OUT = Path("results/taxi")
 TASK = "task(all)"
 
 
@@ -270,7 +270,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--layout", default="five")
     ap.add_argument("--passengers", type=int, default=2)
-    ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--out", default=str(OUT / "models"))
     ap.add_argument("--wall-layouts", type=int, default=0,
                     help="instead of --layout: four_open + this many random 4x4 wall layouts")
     ap.add_argument("--layouts", default="",

@@ -13,7 +13,7 @@ Writes ``features.json`` (operator -> list of column names: the learner's state)
 
 Usage:
     uv run python -m reprel.scripts.largo_substitute --domain boxworld --rows 15000 \
-        --seeds 0 --out results/largo/substitute/boxworld
+        --seeds 0 --out results/archive/largo/substitute/boxworld
 """
 
 from __future__ import annotations
@@ -54,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--rows", type=int, default=15_000)
     parser.add_argument("--seeds", default="0")
     parser.add_argument("--start", default="pddl")
-    parser.add_argument("--out", default="results/largo/substitute")
+    parser.add_argument("--out", default="results/archive/largo/substitute")
     args = parser.parse_args(argv)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)

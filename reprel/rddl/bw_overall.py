@@ -28,7 +28,7 @@ from reprel.domains.boxworld_planning import _key_for, _lock_holding
 
 from . import bw_eval as be
 
-OUT = be.OUT / "overall"
+OUT = be.OUT / "runs/whole_task/overall"
 SEEDS = (0, 1, 2, 3, 4)
 STEPS = list(range(0, 50_001, 1_000))
 RUNS: dict = {}  # name -> Run; filled before the fork

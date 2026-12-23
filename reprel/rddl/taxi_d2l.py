@@ -637,7 +637,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("cmd", choices=["export", "score", "generalize", "fewshot"])
     ap.add_argument("--op", default="pickup", choices=["pickup", "drop", "task"])
     ap.add_argument("--dir", default=str(GHN_TAXI / "rddl4x4_k9"))
-    ap.add_argument("--out", default=str(OUT / "d2l_k9"))
+    ap.add_argument("--out", default=str(OUT / "abstractions/d2l_k9"))
     ap.add_argument("--set", default=None,
                     help="export: a taxi_generalize test set; generalize: comma list")
     ap.add_argument("--coords", action="store_true",
@@ -648,11 +648,11 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     if a.no_bfs:
         NO_BFS["on"] = True
-        a.out = a.out.rstrip("/") + "_nobfs" if a.out == str(OUT / "d2l_k9") else a.out
+        a.out = a.out.rstrip("/") + "_nobfs" if a.out == str(OUT / "abstractions/d2l_k9") else a.out
     if a.coords:
         COORDS["on"] = True
         a.dir = a.dir.rstrip("/") + "_coords" if a.dir == str(GHN_TAXI / "rddl4x4_k9") else a.dir
-        a.out = a.out.rstrip("/") + "_coords" if a.out == str(OUT / "d2l_k9") else a.out
+        a.out = a.out.rstrip("/") + "_coords" if a.out == str(OUT / "abstractions/d2l_k9") else a.out
     if a.cmd == "export":
         export(a.op, Path(a.dir), a.set)
     elif a.cmd == "score":

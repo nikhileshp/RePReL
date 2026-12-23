@@ -138,7 +138,7 @@ def run(set_name: str, out_root: Path, log=print) -> dict:  # noqa: ANN001
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--set", default="train")
-    ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--out", default=str(OUT / "models"))
     a = ap.parse_args(argv)
     run(a.set, Path(a.out))
     return 0

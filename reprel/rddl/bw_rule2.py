@@ -6,7 +6,7 @@ training map) next to Ours, under two ways to choose the action of an abstract s
               the current state (Taxi's protocol); least_loss and votes fix one action per
               abstract state and fail where it does not exist
 
-    uv run python -m reprel.rddl.bw_rule2   # -> results/rddl_boxworld/zeroshot_rule2.json
+    uv run python -m reprel.rddl.bw_rule2   # -> results/boxworld/runs/zero_shot/zeroshot_rule2.json
 """
 
 from __future__ import annotations
@@ -70,7 +70,7 @@ def main() -> int:
                                       "coverage", "seen")},
                       "available: mean_q", round(r["mean_q_available"]["success_random"], 4),
                       "votes", round(r["votes_available"]["success_random"], 4), flush=True)
-    (be.OUT / "zeroshot_rule2.json").write_text(json.dumps(res, indent=1))
+    (be.OUT / "runs/zero_shot/zeroshot_rule2.json").write_text(json.dumps(res, indent=1))
     return 0
 
 

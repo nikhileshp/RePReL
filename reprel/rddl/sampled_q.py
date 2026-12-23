@@ -299,16 +299,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--eps", type=float, default=0.1)
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args(argv)
-    root = OUT if a.domain == "taxi" else Path("results/rddl_boxworld")
+    root = OUT if a.domain == "taxi" else Path("results/boxworld")
     a.set = a.set or ("four_walls_2p" if a.domain == "taxi" else "train")
-    with open(root / a.set / "model.pkl", "rb") as f:
+    with open(root / "models" / a.set / "model.pkl", "rb") as f:
         saved = pickle.load(f)
     model, exact = saved["model"], saved["q"]
     exact = {k: v for k, v in exact.items() if not k.startswith("task")}
     dom = taxi_domain(model) if a.domain == "taxi" else boxworld_domain(model)
     L, curve = collect(model, a.steps, a.seed, a.eps, checkpoints=a.checkpoints, exact=exact,
                        domain=dom)
-    out = root / a.set / "sampled"
+    out = root / "models" / a.set / "sampled"
     out.mkdir(parents=True, exist_ok=True)
     with open(out / f"learned_s{a.seed}.pkl", "wb") as f:
         pickle.dump({"q": learned_q(L, exact), "q_replay": learned_q(L, exact, replay=True),

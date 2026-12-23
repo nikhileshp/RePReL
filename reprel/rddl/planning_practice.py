@@ -33,7 +33,6 @@ import json
 import multiprocessing as mp
 import random
 import sys
-from pathlib import Path
 
 import numpy as np
 
@@ -42,9 +41,9 @@ from . import planning_features as pf
 from . import planning_haiku_table as ht
 from . import planning_propose as pp
 from . import planning_starts as ps
+from .paths import ABSTRACTIONS, FEW_SHOT, LEARNED_Q, RESULTS, ZERO_SHOT, place
 from .taxi_exact import GAMMA, TERMINAL_REWARD
 
-OUT = pe.OUT / "few_shot"
 STEPS, EVERY, SEEDS = 50_000, 1_000, (0, 1, 2, 3, 4)
 ALPHA, EPSILON, SAMPLE = 0.1, 0.1, 2_000
 SETS = {"blocksworld": ["blocks6"], "hanoi": ["disks6", "disks7"], "logistics": ["c4b3", "c6b4"]}
@@ -118,7 +117,7 @@ class Methods:
         self.starts = {t: ps.starts(d) for t, d in self.tests.items()}
         cands = {"expert": (expert(op_name), False)}
         self.runs: dict[str, str] = {}
-        picks = json.loads((sq.OUT / f"check_{dom_name}_{op_name}.json").read_text())
+        picks = json.loads(place(dom_name, LEARNED_Q, f"check_{dom_name}_{op_name}.json").read_text())
         for kind, dirs in ht.runs(op_name).items():
             banned = set(ht.EXCLUDED)
             for i, d in enumerate(dirs):
@@ -135,7 +134,7 @@ class Methods:
             self.codes["none", t] = (tuple(pp._code(*ground)),
                                      tuple(pp._code(train.actions, data.actions)))
         pe.run(dom_name, op_name, self._from_eval)
-        full = json.loads((pe.OUT / f"{dom_name}_{op_name}.json").read_text())["methods"]["rules"]
+        full = json.loads(place(dom_name, ZERO_SHOT, f"{dom_name}_{op_name}.json").read_text())["methods"]["rules"]
         sets = {None: pf.Concepts(train).all()}
         for t, data in self.tests.items():
             sets[t] = pf.Concepts(data).all()
@@ -146,7 +145,7 @@ class Methods:
                            for d, k in ((train, None), (data, t))),
                          len(train.row_m), len(data.row_m))
             self.codes["rules", t] = (x, b)
-        saved = json.loads((d2.OUT / f"{dom_name}_{op_name}.json").read_text())["methods"]
+        saved = json.loads(place(dom_name, d2.D2L, f"{dom_name}_{op_name}.json").read_text())["methods"]
         for n, r in saved.items():
             if "psi" in r:
                 for t, data in self.tests.items():
@@ -246,10 +245,9 @@ def curve(job: tuple[str, str, str, int]) -> tuple[tuple, list[list[float]]]:
 def run(dom_name: str, op_name: str, jobs: int, only_new: bool = False) -> None:
     """``only_new`` keeps the methods already in the result file and runs the others."""
     global M
-    path = OUT / f"{dom_name}_{op_name}.json"
+    path = place(dom_name, FEW_SHOT, f"{dom_name}_{op_name}.json")
     old = json.loads(path.read_text())["methods"] if only_new else {}
     M = Methods(dom_name, op_name)
-    OUT.mkdir(parents=True, exist_ok=True)
     res: dict = {"domain": dom_name, "operator": op_name, "steps": list(range(0, STEPS + 1, EVERY)),
                  "seeds": len(SEEDS), "haiku_runs": M.runs, "methods": {}}
     for n, t in M.codes:
@@ -292,7 +290,7 @@ def table() -> str:
              "D2L: weighted MaxSAT; "
              "approximate = no exact solution exists, and the given share of training transitions, "
              "which no feature separates, is left out; no solution = that is all of them.", ""]
-    for f in sorted(OUT.glob("*.json")):
+    for f in pe.result_files(FEW_SHOT):
         d = json.loads(f.read_text())
         lines += [f"## {d['operator']} ({d['domain']})", "",
                   "| Set | Abstraction | States (unsafe) | Zero-shot, all states | Zero-shot "
@@ -304,13 +302,13 @@ def table() -> str:
             label = n.rsplit("_", 1)[0] if n.startswith("haiku") else n
             for t, r in sets.items():
                 merged.setdefault((t, label), []).append(r)
-        g = OUT.parent / "grl_starts" / f.name
+        g = f.parent / "grl" / f.name
         if g.exists():  # one network per seed: scores are (success, twice, ...)
             for r in json.loads(g.read_text())["seeds"].values():
                 for t in d["methods"]["random"]:
                     merged.setdefault((t, "grl"), []).append(
                         {**r[t], "warm": {0: r[t]["warm"]}, "cold": {0: r[t]["cold"]}})
-        d2l = json.loads((OUT.parent / "d2l" / f.name).read_text())["methods"]
+        d2l = json.loads(place(d["domain"], f"{ABSTRACTIONS}/d2l", f.name).read_text())["methods"]
         for n, r in d2l.items():
             if r.get("maxsat", {}).get("status") == "UNSAT":
                 merged.update({(t, n): [] for t in d["methods"]["random"]})
@@ -343,7 +341,7 @@ def table() -> str:
 
 def main(argv: list[str]) -> int:
     if argv == ["table"]:
-        Path(OUT / "table.md").write_text(table())
+        (RESULTS / "studies/planning/few_shot_table.md").write_text(table())
         print(table())
     else:
         new = "new" in argv

@@ -6,9 +6,9 @@
 #                    only, no joins / other-object columns), learner condition "largo".
 # Refinement: 5 seeds, PDDL and empty starts. Learning: PDDL-start state, 5 seeds,
 # zero-shot eval with one more object (Taxi 4 passengers, Box World 3 boxes).
-# Usage (repo root): bash scripts_remote/baselines.sh   -> push results/largo/baselines/
+# Usage (repo root): bash scripts_remote/baselines.sh   -> push results/archive/largo/baselines/
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-mkdir -p logs; O=results/largo/baselines
+mkdir -p logs; O=results/archive/largo/baselines
 echo '{}' > /tmp/empty_kept.json
 run_domain() {  # domain steps eval extra-args
   d=$1; steps=$2; ev=$3; shift 3

@@ -3,7 +3,7 @@ import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from reprel.scripts.paper_figures import GREEN,RED,YELLOW,PURPLE,BLUE,panel,legend_above,save
 from pathlib import Path
-T='results/largo/transfer'
+T='results/archive/largo/transfer'
 def get(mode,name,key):
     out=[]
     for f in sorted(glob.glob(f'{T}/{mode}_{name}_*/curves.json')):
@@ -20,8 +20,8 @@ for n,lab,c in names:
     lw.append((lab,w,c,'-'))
     if s: ls.append((lab,s,c,'-'))
 print("\n".join(rows))
-Path('results/largo/paper').mkdir(exist_ok=True)
-Path('results/largo/paper/transfer_boxworld_table.md').write_text("Box World transfer, tabular Q, 5 seeds: train 500k on 2 boxes then 300k on 3 (warm) vs 300k on 3 from scratch.\n\n"+"\n".join(rows)+"\n")
+Path('results/archive/largo/paper').mkdir(exist_ok=True)
+Path('results/archive/largo/paper/transfer_boxworld_table.md').write_text("Box World transfer, tabular Q, 5 seeds: train 500k on 2 boxes then 300k on 3 (warm) vs 300k on 3 from scratch.\n\n"+"\n".join(rows)+"\n")
 fig,axes=plt.subplots(1,2,figsize=(8,3.2),dpi=200,sharey=True)
 panel(axes[0],lw,300000,"3 boxes, warm start from 2 boxes")
 panel(axes[1],ls,300000,"3 boxes, from scratch")

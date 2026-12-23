@@ -30,7 +30,7 @@ from .taxi_d2l_select import OUT as SELECTIONS
 from .taxi_zeroshot_ties import choices
 from .zeroshot_ties import tie_success
 
-OUT = tx.OUT / "overall"
+OUT = tx.OUT / "runs/whole_task/overall"
 SEEDS = (0, 1, 2, 3, 4)
 STEPS = tf.CHECKPOINTS
 WITH = ("ours", "ours_safe", "ours_heldout", "dfoci", "refined", "none", "pddl", "maxsat_qual",

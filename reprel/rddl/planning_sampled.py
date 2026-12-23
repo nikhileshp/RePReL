@@ -29,12 +29,12 @@ from reprel.planning.planner import PlanningFailure
 from . import planning_eval as pe
 from . import planning_features as pf
 from .grid_sampled import ENDS, EPSILON, HORIZON, Q0, replay, trusted
+from .paths import LEARNED_Q, place
 from .planning_domains import DOMS, STEP_REWARD
 from .planning_exact import _graph
 from .planning_starts import reset
 from .taxi_exact import GAMMA
 
-OUT = pe.OUT / "sampled"
 STEPS = 2_000_000
 Key = tuple[str, str]  # instance, operator grounding
 
@@ -147,7 +147,7 @@ def sampled(name: str, op_name: str, seen: dict) -> Sampled:
 
 
 def saved(name: str, op_name: str, data: pf.Data, seed: int = 0) -> Sampled:
-    f = np.load(OUT / f"{name}_{op_name}_s{seed}.npz")
+    f = np.load(place(name, LEARNED_Q, f"{name}_{op_name}_s{seed}.npz"))
     return Sampled(data, f["q"], f["keep"])
 
 
@@ -180,16 +180,16 @@ def check(name: str) -> int:
                     for h in hist), **{on: {"candidate": ht.name(h), **{
                         k: h["score"][k][:2] for k in h["score"]}} for on, h in pick.items()}}
                 print(name, op, kind, run.name, json.dumps(out[f"{kind} {run.name}"]), flush=True)
-        (OUT / f"check_{name}_{op}.json").write_text(json.dumps(out, indent=1))
+        place(name, LEARNED_Q, f"check_{name}_{op}.json").write_text(json.dumps(out, indent=1))
     return 0
 
 
 def main(name: str, steps: int = STEPS, seed: int = 0) -> int:
     seen = collect(name, steps, seed, lambda s: print(s, flush=True))
-    OUT.mkdir(parents=True, exist_ok=True)
     for spec in DOMS[name].operators:
         d = sampled(name, spec.name, seen)
-        np.savez_compressed(OUT / f"{name}_{spec.name}_s{seed}.npz", q=d.q, keep=d.keep)
+        np.savez_compressed(place(name, LEARNED_Q, f"{name}_{spec.name}_s{seed}.npz"),
+                            q=d.q, keep=d.keep)
         exact = d.data.row_opt[d.rows]
         wrong = np.unique(d.row_m[d.row_opt != exact])
         err = np.abs(d.row_q - d.data.row_q[d.rows])
@@ -199,7 +199,8 @@ def main(name: str, steps: int = STEPS, seed: int = 0) -> int:
                "q_error_mean": round(float(err.mean()), 5),
                "q_error_max": round(float(err.max()), 4)}
         print(json.dumps(res), flush=True)
-        (OUT / f"{name}_{spec.name}_s{seed}.json").write_text(json.dumps(res, indent=1))
+        place(name, LEARNED_Q, f"{name}_{spec.name}_s{seed}.json").write_text(
+            json.dumps(res, indent=1))
     return 0
 
 

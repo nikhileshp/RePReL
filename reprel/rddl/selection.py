@@ -91,7 +91,7 @@ def run_code(cand: dict, views: list[tuple[dict, str]]) -> list:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--task", choices=["taxi", "pick_key", "unlock"], required=True)
-    ap.add_argument("--models", type=Path, default=Path("results/rddl_boxworld"))
+    ap.add_argument("--models", type=Path, default=Path("results/boxworld/models"))
     ap.add_argument("--logs", type=Path, required=True, help="proposer run directory")
     a = ap.parse_args(argv)
     if a.task == "taxi":
@@ -149,7 +149,7 @@ def main(argv: list[str] | None = None) -> int:
                     **judge(tr, tests, xs["train"], xs)})
     res = {"task": a.task, "enumerated": pick(enum), "haiku": pick(llm), "all_haiku": llm,
            "all_enumerated": enum}
-    out = Path("results/selection")
+    out = Path("results/studies/selection")
     out.mkdir(parents=True, exist_ok=True)
     (out / f"{a.task}.json").write_text(json.dumps(res, indent=1, default=list))
     for src in ("enumerated", "haiku"):

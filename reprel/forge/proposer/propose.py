@@ -5,7 +5,7 @@ Run from the RePReL repo root (largo-cmi), e.g.
   # 1. build the prompt for one operator from its current fixed-size state
   uv run python reprel/forge/proposer/propose.py prompt \
       --domain boxworld --operator pick_key \
-      --features results/largo/dqn_features/boxworld.json \
+      --features results/archive/largo/dqn_features/boxworld.json \
       --describe reprel/forge/proposer/describe_boxworld.json \
       --out /tmp/prop/pick_key_prompt.txt
 
@@ -17,7 +17,7 @@ Run from the RePReL repo root (largo-cmi), e.g.
   # 3. check the answer (code runs, values hashable, value count on n vs n+1 objects) and
   #    write a spec usable as --features
   uv run python .../propose.py check --domain boxworld --operator pick_key \
-      --features results/largo/dqn_features/boxworld.json \
+      --features results/archive/largo/dqn_features/boxworld.json \
       --answer /tmp/prop/pick_key_answer.json --out /tmp/prop/spec.json
 
   # 4. learn or audit with the proposed state: any largo_learn / largo_audit arguments
@@ -115,7 +115,7 @@ GRID = "grid(DR,DC,Kind)"
 
 
 def craftworld_grid_column(size: int):  # noqa: ANN201
-    """CraftWorld's agent-centred grid, as the DQN encoder sees it (results/largo/ego_2m):
+    """CraftWorld's agent-centred grid, as the DQN encoder sees it (results/archive/largo/ego_2m):
     every cell within 7 rows and columns of the agent (all of the 8 x 8 board from any
     cell), as (row offset, column offset, kind) for each non-empty cell. Kind = 'wall' off
     the board, 'P' for the operator's own object, else the object's type ('rock', 'tree',

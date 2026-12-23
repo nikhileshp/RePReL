@@ -82,7 +82,7 @@ class Data:
 
 def load(name: str) -> Data:
     from .bw_exact import LAYOUTS
-    with open(OUT / name / "model.pkl", "rb") as f:
+    with open(OUT / "models" / name / "model.pkl", "rb") as f:
         saved = pickle.load(f)
     model = saved["model"]
     beta = {str(op): np.array([op.is_terminated(s, signature=SIG) for s in model.states])
@@ -360,7 +360,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--methods", default="none,dfoci,pddl,refined")
     ap.add_argument("--tests", default=",".join(TESTS))
     ap.add_argument("--seeds", type=int, default=5)
-    ap.add_argument("--out", default=str(OUT / "eval"))
+    ap.add_argument("--out", default=str(OUT / "runs/few_shot/eval"))
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)

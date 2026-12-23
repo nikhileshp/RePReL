@@ -31,10 +31,10 @@ from reprel.llm_start.pddl_start import pddl_start
 from . import abstraction as ab
 from . import planning_features as pf
 from .planning_domains import DOMS
+from .paths import RESULTS, ZERO_SHOT, place
 from .planning_exact import groundings, moves_of, reachable, solve
 from .taxi_exact import TERMINAL_REWARD
 
-OUT = Path("results/rddl_planning")
 # groundings used on the held-out instances: Blocksworld is symmetric in the block names
 FIRST = {"blocksworld": lambda op: op.args in (("b1",), ("b1", "b2"))}
 FAST = {"blocks6", "disks6", "disks7", "c4b3", "c6b4"}  # sets for the name- and
@@ -238,16 +238,20 @@ def run(dom_name: str, op_name: str,
                 int(k): float(z[small == k].mean()) for k in np.unique(small)}
     out["methods"]["rules"] = res
     print(f"[{time.time() - t0:.0f}s] rules: {res}", flush=True)
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / f"{dom_name}_{op_name}.json").write_text(json.dumps(out, indent=1))
+    place(dom_name, ZERO_SHOT, f"{dom_name}_{op_name}.json").write_text(json.dumps(out, indent=1))
     return out
+
+
+def result_files(kind: str) -> list[Path]:
+    """The per-operator result files of the three domains."""
+    return [f for d in sorted(DOMS) for f in sorted((RESULTS / d / kind).glob(f"{d}_*.json"))]
 
 
 def table() -> str:
     lines = ["| Operator | Abstraction | Abstract states | Unsafe "
              "| Held-out: success / optimal length (unseen) |",
              "|---|---|---|---|---|"]
-    for f in sorted(OUT.glob("*.json")):
+    for f in result_files(ZERO_SHOT):
         d = json.loads(f.read_text())
         for m, r in d["methods"].items():
             t = "; ".join(f"{n} {v['success']:.2f} / {v['optimal']:.2f} ({v['unseen']:.2f})"
@@ -259,7 +263,7 @@ def table() -> str:
 
 def main(argv: list[str]) -> int:
     if argv == ["table"]:
-        (OUT / "table.md").write_text(table())
+        (RESULTS / "studies/planning/zero_shot_table.md").write_text(table())
         print(table())
     else:
         run(*argv)

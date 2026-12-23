@@ -19,26 +19,26 @@ Every launch script in `scripts_remote/` already sets the thread variables. Long
 | Per-run result | `<out>/curves.json` (success and return at each evaluation, per condition and seed; `target_points` after transfer) and `<out>/summary.md` (final success, final return, steps to 0.9) | `largo_learn`, `propose.py learn`, `ego_fixed_run.py` |
 | Per-run console log | `logs/<set>_<run>.log`, one per job, named by the launch script (e.g. `logs/tab15_tr3_warm_dev_s0.log`). It holds the stdout of the job: the summary line(s) on success, the traceback on a crash | the `scripts_remote/*.sh` that launched it |
 | Batch finished marker | `logs/<set>_driver.log` or `logs/<set>_driver.done` (contains `done`) | last line of each launch script |
-| FORGE runs (tabular + DQN, all Dec 14 sets) | `results/forge/runs/<run>/` (198 runs; prefixes in `results/forge/README.md`) | `scripts_remote/tab*.sh`, `propose.py learn` |
-| FORGE proposer rounds | `results/forge/proposer/<task>/rN/` (prompt, answer, step-2 refinement, audit) and `batch/` | `reprel/forge/proposer/` |
-| Exact safety audits | `results/forge/audits/`, `results/forge/craftworld/audit/` | `largo_audit`, `reprel/forge/craftworld_audit.py` |
-| Refinement (stage 1) | `results/largo/runs*/`, `results/forge/refine_boundfirst/`, `results/forge/craftworld/refine50k/` (`kept.json`, `summary.md`, DBN pictures) | `largo_run`, `largo_ground` |
-| Earlier TRIM/LARGO learning sets | `results/largo/{learn,dqn,dqn2..dqn6,transfer,ego_2m,baselines,cdl}/` | `scripts_remote/dqn*_runs.sh`, `baselines.sh`, `cdl_runs.sh`, `transfer_boxworld.sh` |
-| All paper tables and plots | `results/forge/paper/RESULTS.md` + `results/forge/paper/figures/`, appendix in `results/forge/paper/appendix/` | `forge_results.py`, `forge_appendix.py` |
+| FORGE runs (tabular + DQN, all Dec 14 sets) | `results/archive/forge_dec14/runs/<run>/` (198 runs; prefixes in `results/archive/forge_dec14/README.md`) | `scripts_remote/tab*.sh`, `propose.py learn` |
+| FORGE proposer rounds | `results/archive/forge_dec14/proposer/<task>/rN/` (prompt, answer, step-2 refinement, audit) and `batch/` | `reprel/forge/proposer/` |
+| Exact safety audits | `results/archive/forge_dec14/audits/`, `results/archive/forge_dec14/craftworld/audit/` | `largo_audit`, `reprel/forge/craftworld_audit.py` |
+| Refinement (stage 1) | `results/archive/largo/runs*/`, `results/archive/forge_dec14/refine_boundfirst/`, `results/archive/forge_dec14/craftworld/refine50k/` (`kept.json`, `summary.md`, DBN pictures) | `largo_run`, `largo_ground` |
+| Earlier TRIM/LARGO learning sets | `results/archive/largo/{learn,dqn,dqn2..dqn6,transfer,ego_2m,baselines,cdl}/` | `scripts_remote/dqn*_runs.sh`, `baselines.sh`, `cdl_runs.sh`, `transfer_boxworld.sh` |
+| All paper tables and plots | `results/archive/forge_dec14/paper/RESULTS.md` + `results/archive/forge_dec14/paper/figures/`, appendix in `results/archive/forge_dec14/paper/appendix/` | `forge_results.py`, `forge_appendix.py` |
 | Other figures | see section 5 | |
 
 Log name prefixes in `logs/`:
 
 | prefix | launch script | results in |
 |---|---|---|
-| `dqn2_` .. `dqn6_` | `dqn2_runs.sh` .. `dqn6_runs.sh` (DQN sets; dqn4 = Box World/Taxi used in the paper, dqn5 = Taxi without walls, dqn6 = CraftWorld) | `results/largo/dqnN/` |
-| `tr_`, `transfer_driver` | `transfer_boxworld.sh` | `results/largo/transfer/` |
-| `zs3_` | Box World zero-shot to 3 boxes | `results/largo/learn/boxworld_zeroshot3/` |
-| `runs3_cw_` | CraftWorld 50k-row refinement (in `dqn6_runs.sh`) | `results/largo/runs3/` |
-| `ego2m_` | CraftWorld DQN, 2M steps, agent-centred input | `results/largo/ego_2m/` |
-| `forge_cw_*` | `forge_craftworld_{refine,dqn,egofix}.sh` | `results/forge/craftworld/` |
-| `tab7_` .. `tab20_` | `scripts_remote/tabN_*.sh` (header of each script says what it runs) | `results/forge/runs/` |
-| `aud_*`, `retest_*`, `bf_*`, `r6_*` | audits and proposer re-tests (`reprel/forge/proposer/retest_all.sh`, `round.sh`) | `results/forge/audits/`, `results/forge/proposer/` |
+| `dqn2_` .. `dqn6_` | `dqn2_runs.sh` .. `dqn6_runs.sh` (DQN sets; dqn4 = Box World/Taxi used in the paper, dqn5 = Taxi without walls, dqn6 = CraftWorld) | `results/archive/largo/dqnN/` |
+| `tr_`, `transfer_driver` | `transfer_boxworld.sh` | `results/archive/largo/transfer/` |
+| `zs3_` | Box World zero-shot to 3 boxes | `results/archive/largo/learn/boxworld_zeroshot3/` |
+| `runs3_cw_` | CraftWorld 50k-row refinement (in `dqn6_runs.sh`) | `results/archive/largo/runs3/` |
+| `ego2m_` | CraftWorld DQN, 2M steps, agent-centred input | `results/archive/largo/ego_2m/` |
+| `forge_cw_*` | `forge_craftworld_{refine,dqn,egofix}.sh` | `results/archive/forge_dec14/craftworld/` |
+| `tab7_` .. `tab20_` | `scripts_remote/tabN_*.sh` (header of each script says what it runs) | `results/archive/forge_dec14/runs/` |
+| `aud_*`, `retest_*`, `bf_*`, `r6_*` | audits and proposer re-tests (`reprel/forge/proposer/retest_all.sh`, `round.sh`) | `results/archive/forge_dec14/audits/`, `results/archive/forge_dec14/proposer/` |
 | `chain*` | chained launches of the sets above | |
 
 If a run directory has no `curves.json`, look at its log: the last lines are the traceback.
@@ -57,7 +57,7 @@ tail -f logs/tab15_tr3_warm_dev_s0.log                         # one job
 cat logs/tab15_driver.done                                     # "done" when the set ends
 ```
 
-Then commit the results and logs: `git add results/forge/runs logs && git commit && git push`.
+Then commit the results and logs: `git add results/archive/forge_dec14/runs logs && git commit && git push`.
 
 ### 3b. One learning run
 
@@ -68,11 +68,11 @@ echo '{}' > /tmp/empty_kept.json
 # FORGE state (spec from the proposer), tabular, Box World 2 boxes, 3M steps
 uv run python reprel/forge/proposer/propose.py learn -- --domain boxworld --steps 3000000 \
     --seeds 0 --kept /tmp/empty_kept.json \
-    --features results/forge/proposer/boxworld_haiku/final_spec.json \
-    --conditions largo_fixed --out results/forge/runs/my_run
+    --features results/archive/forge_dec14/proposer/boxworld_haiku/final_spec.json \
+    --conditions largo_fixed --out results/archive/forge_dec14/runs/my_run
 # Expert-written (D-FOCI) / No abstraction: --conditions reprel_dfoci / reprel_none
 # Refine only: --kept <largo_run out>/kept.json --pick pddl --conditions largo
-# Grounded: --features results/largo/baselines/ground_<domain>/features_pddl.json --conditions grounded
+# Grounded: --features results/archive/largo/baselines/ground_<domain>/features_pddl.json --conditions grounded
 ```
 
 Useful `largo_learn` options: `--learner dqn --dqn-coords --dqn-vocab --dqn-dim 2048` (the
@@ -121,12 +121,12 @@ These read only saved runs, so they need no training.
 
 | Folder | What |
 |---|---|
-| `results/forge/paper/figures/` | Current FORGE paper plots (Q3 sample efficiency, Q4 transfer, Box World variants, size vs deviation trade-off) |
-| `results/forge/paper/appendix/` | Appendix panels and `appendix_preview.pdf` |
-| `results/forge/figures/` | Box World FORGE curves sent on Dec 14 (`bw_forge*`, `bw_transfer*`, `bw_tabular_full`), scripts in `results/forge/plots/` |
-| `results/forge/figures/fig1/` | Figure 1 drafts: `fig1_forge`, `fig1_v3`, `fig1_twoloops`, `fig2_grounding` |
-| `results/forge/figures/flowchart/` | Method flowchart (`flow`, `flow_v1`) |
-| `results/forge/figures/rethink/` | Dec 14 early-morning Box World plots (tabular all lines, offset, warm start, transfer all, counts) and DBN unrolls |
-| `results/forge/figures/craftworld_ego_channels/` | CraftWorld DQN input channels for `go_to` and `pick` (hashed ego_2m and fixed-size egofix), with notes |
-| `results/largo/paper/` | TRIM-era paper figures (Q1 curves, Q2 transfer, Office shift, DQN learning and transfer, tabular vs DQN, method overview, grounding) and `fig1-v2/` |
-| `results/largo/learn/*/curves.png`, `results/largo/shift/` | LARGO learning curves per domain |
+| `results/archive/forge_dec14/paper/figures/` | Current FORGE paper plots (Q3 sample efficiency, Q4 transfer, Box World variants, size vs deviation trade-off) |
+| `results/archive/forge_dec14/paper/appendix/` | Appendix panels and `appendix_preview.pdf` |
+| `results/archive/forge_dec14/figures/` | Box World FORGE curves sent on Dec 14 (`bw_forge*`, `bw_transfer*`, `bw_tabular_full`), scripts in `results/archive/forge_dec14/plots/` |
+| `results/archive/forge_dec14/figures/fig1/` | Figure 1 drafts: `fig1_forge`, `fig1_v3`, `fig1_twoloops`, `fig2_grounding` |
+| `results/archive/forge_dec14/figures/flowchart/` | Method flowchart (`flow`, `flow_v1`) |
+| `results/archive/forge_dec14/figures/rethink/` | Dec 14 early-morning Box World plots (tabular all lines, offset, warm start, transfer all, counts) and DBN unrolls |
+| `results/archive/forge_dec14/figures/craftworld_ego_channels/` | CraftWorld DQN input channels for `go_to` and `pick` (hashed ego_2m and fixed-size egofix), with notes |
+| `results/archive/largo/paper/` | TRIM-era paper figures (Q1 curves, Q2 transfer, Office shift, DQN learning and transfer, tabular vs DQN, method overview, grounding) and `fig1-v2/` |
+| `results/archive/largo/learn/*/curves.png`, `results/archive/largo/shift/` | LARGO learning curves per domain |

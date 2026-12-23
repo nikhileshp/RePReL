@@ -7,7 +7,7 @@ n. Writes ``rows.md`` and ``rows.json``.
 
 Usage:
     uv run python -m reprel.scripts.largo_rows --domain taxi --passengers 3 \
-        --sizes 500,1000,2000,4000,8000,15000 --seeds 0,1,2,3,4 --out results/largo/rows/taxi
+        --sizes 500,1000,2000,4000,8000,15000 --seeds 0,1,2,3,4 --out results/archive/largo/rows/taxi
 """
 
 from __future__ import annotations
@@ -50,7 +50,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sizes", default="500,1000,2000,4000,8000,15000")
     parser.add_argument("--seeds", default="0")
     parser.add_argument("--starts", default="empty,pddl")
-    parser.add_argument("--out", default="results/largo/rows")
+    parser.add_argument("--out", default="results/archive/largo/rows")
     args = parser.parse_args(argv)
     sizes = [int(x) for x in args.sizes.split(",")]
     out = Path(args.out)

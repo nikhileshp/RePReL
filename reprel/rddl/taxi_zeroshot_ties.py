@@ -59,7 +59,7 @@ def evaluate(mdp: tf.TestMDP, table: dict) -> dict:
 
 def tables(op: str):  # noqa: ANN201
     rows, data = tp.load_rows(op)
-    extra = json.loads((OUT / "fewshot_extra.json").read_text()).get(op, {})
+    extra = json.loads((OUT / "runs/few_shot/fewshot_extra.json").read_text()).get(op, {})
     cands = {**candidates(op), **extra}
     q = {n: tf.train_values(c, rows, data) for n, c in cands.items()}
     for s in SETS + SIX:
@@ -91,7 +91,7 @@ def d2l(op: str, k: int):  # noqa: ANN201
     rows, data = tp.load_rows(op)
     look = td.Lookup()
     look.add(td.state_table(d, mat[:, gcols]), data, td.GRLParams(d, data, len(gcols)))
-    sc = json.loads((OUT / f"d2l_k{k}_nobfs" / op / "scores.json").read_text())
+    sc = json.loads((OUT / f"abstractions/d2l_k{k}_nobfs" / op / "scores.json").read_text())
     reps = {"all": td.kept_positions(names, gcols),
             "greedy": [fnames.index(n) for n in sc["greedy_subsets"]["dir"]]}
     q = {}
@@ -119,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--groups", default=",".join(GROUPS))
     ap.add_argument("--ops", default="pickup,drop")
-    ap.add_argument("--out", default=str(OUT / "zeroshot_ties.json"))
+    ap.add_argument("--out", default=str(OUT / "runs/zero_shot/zeroshot_ties.json"))
     a = ap.parse_args(argv)
     path = Path(a.out)
     for group in a.groups.split(","):

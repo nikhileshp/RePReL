@@ -1,4 +1,4 @@
-"""Box World results as CSV files in results/rddl_boxworld/summary: curves.csv (few-shot success
+"""Box World results as CSV files in results/boxworld/summary: curves.csv (few-shot success
 from training values, means and standard errors x 1000 at steps 0, 2000, ..., 50000),
 zero_shot.csv (strict zero-shot; ``random`` picks uniformly among the moves) and whole_task.csv
 (curves on the whole task). Only finished runs are written.
@@ -46,7 +46,7 @@ def share(op: str, m: str) -> str:
         d = json.loads((bs.OUT / op / f"maxsat_{m.rsplit('_', 1)[1]}.json").read_text())
         total = d["transitions"]
     else:
-        d = json.loads((be.OUT / "d2l_maxsat_nobfs" / op / "selection.json").read_text())
+        d = json.loads((be.OUT / "abstractions/d2l_maxsat_nobfs" / op / "selection.json").read_text())
         total = json.loads((bs.OUT / op / "maxsat_k9.json").read_text())["transitions"]
     n = d.get("transitions_left_out") or 0
     return f"approximate: {n} of {total} transitions left out ({n / total:.1%})" if n else "exact"
@@ -56,7 +56,7 @@ def curve(op: str, s: str, m: str) -> list | None:
     """Warm curves of a method, None when they are not finished."""
     if s in OLD and "_chg_" not in m:
         if (op, m) == ("pick_key", "none"):  # start positions counted once
-            f = be.OUT / "eval_50k" / "none_one_copy.json"
+            f = be.OUT / "runs/few_shot/eval_50k" / "none_one_copy.json"
             return json.loads(f.read_text())[op][s]["none"]["warm"]
         return bl.saved_curve(op, s, m)["warm"]
     f = (bs.OUT if "_chg_" in m else bl.OUT) / f"{s}.json"
@@ -66,7 +66,7 @@ def curve(op: str, s: str, m: str) -> list | None:
 
 def grl(op: str, s: str) -> list:
     where = "grl" if s in OLD else "larger/grl*"
-    files = sorted(be.OUT.glob(f"{where}/grl_{op}_s*.json"))
+    files = sorted(be.OUT.glob(f"runs/few_shot/{where}/grl_{op}_s*.json"))
     runs = [json.loads(f.read_text())["runs"].get(s, {}) for f in files]
     return [r["transfer"]["success"] for r in runs if "transfer" in r]
 
@@ -74,13 +74,13 @@ def grl(op: str, s: str) -> list:
 def grl_task(s: str) -> list:
     """GRL without operators: one network for the whole task."""
     runs = [json.loads(f.read_text())["runs"].get(s, {})
-            for f in sorted(be.OUT.glob("overall/grl_*/grl_task_s*.json"))]
+            for f in sorted(be.OUT.glob("runs/whole_task/overall/grl_*/grl_task_s*.json"))]
     return [r["transfer"]["success"] for r in runs if "transfer" in r]
 
 
 def grl_twice(op: str, s: str) -> str:
     """GRL within twice the fewest steps, from the same networks (checked: same step-0 success)."""
-    files = [*be.OUT.glob(f"zero_shot_2x/grl_{op}_s*.json"), *be.OUT.glob(f"larger/grl*/grl_{op}_s*.json")]
+    files = [*be.OUT.glob(f"runs/zero_shot/zero_shot_2x/grl_{op}_s*.json"), *be.OUT.glob(f"runs/few_shot/larger/grl*/grl_{op}_s*.json")]
     runs = [json.loads(f.read_text()) for f in files]
     got = {r["seed"]: r["runs"][s]["zero_shot_2x"] for r in runs
            if "zero_shot_2x" in r["runs"].get(s, {})}
@@ -102,11 +102,11 @@ def reset_curves() -> None:
     head = "domain,op,map,method,seeds,means,ses,note"
     out: dict[str, list[str]] = {"success": [head], "success_all_states": [head], "steps": [head]}
     for s in (*OLD, *NEW):
-        saved = json.loads((be.OUT / "reset" / f"{s}.json").read_text())["ops"]
+        saved = json.loads((be.OUT / "runs/few_shot/reset" / f"{s}.json").read_text())["ops"]
         for op in be.OPS:
             runs = {NAMES[m]: (saved[op]["methods"][m], share(op, m)) for m in NAMES}
             g = [json.loads(f.read_text())["runs"][s]["transfer"]
-                 for f in sorted((be.OUT / "reset" / "grl").glob(f"grl_{op}_s*.json"))]
+                 for f in sorted((be.OUT / "runs/few_shot/reset" / "grl").glob(f"grl_{op}_s*.json"))]
             runs["GRL"] = ({"success": [r["success"] for r in g],
                             "success_all_states": [r["success_all_states"] for r in g],
                             "by_grounding": {k: [r["by_grounding"][k] for r in g]
@@ -154,7 +154,7 @@ def main() -> None:
             zero.append(f"BW,{op},{s},random,{expected(moves, list(moves), be.MAX_STEPS):.3f},,,,"
                         f"uniform over moves,{within_twice(moves, moves):.3f}")
             print(op, s, len(have), "methods", flush=True)
-        f = be.OUT / "overall" / f"{s}.json"
+        f = be.OUT / "runs/whole_task/overall" / f"{s}.json"
         if f.exists():
             for n, r in json.loads(f.read_text())["methods"].items():
                 m, how = n.split(" / ")

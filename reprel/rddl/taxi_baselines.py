@@ -11,7 +11,7 @@ actions kept after pruning), so the numbers compare directly with the Haiku and 
   - PDDL init DBN no refinement: stage "initial" of taxi_stages (psi = name, moves not told apart).
   - PDDL init DBN + refinement: stage "prune+refine" of taxi_stages (map-specific: absolute cells).
 
-    uv run python -m reprel.rddl.taxi_baselines --out results/rddl_taxi/baselines
+    uv run python -m reprel.rddl.taxi_baselines --out results/taxi/abstractions/baselines
 """
 
 from __future__ import annotations

@@ -15,7 +15,7 @@ capped at 2, the four neighbours) inside one abstract state at a time, all other
 Few-shot protocol, seeds and test sets as taxi_fewshot_picks.
 
     uv run python -m reprel.rddl.taxi_coarse_to_fine --jobs 9
-    # -> results/rddl_taxi/coarse_to_fine/{coarse_to_fine.json,fewshot_picks.*}
+    # -> results/taxi/abstractions/coarse_to_fine/{coarse_to_fine.json,fewshot_picks.*}
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ SIDES: dict = {}  # set -> (TestMDP of r1c3, features of every state)
 
 
 def proposal(rnd: int, k: int) -> dict:
-    f = OUT / "proposer" / "pickup" / f"r{rnd}" / "answer_pickup.json"
+    f = OUT / "proposals/main" / "pickup" / f"r{rnd}" / "answer_pickup.json"
     return json.loads(f.read_text())["candidates"][k]
 
 
@@ -226,7 +226,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--jobs", type=int, default=9)
     a = ap.parse_args(argv)
-    out = OUT / "coarse_to_fine"
+    out = OUT / "abstractions/coarse_to_fine"
     out.mkdir(parents=True, exist_ok=True)
     coarse, ours = proposal(1, 3), proposal(2, 0)
     rows, data = tp.load_rows("pickup")
@@ -292,7 +292,7 @@ def main(argv: list[str] | None = None) -> int:
     curves = {"pickup": {s: {text.get(n, n): {m: [got[(s, n, m, sd)][0] for sd in SEEDS]
                                               for m in ("warm", "cold")} for n, *_ in plan}
                          for s in SETS}}
-    saved = json.loads((OUT / "fewshot_picks.json").read_text())["curves"]["pickup"]
+    saved = json.loads((OUT / "runs/few_shot/fewshot_picks.json").read_text())["curves"]["pickup"]
     for s in SETS:
         for m, n in ((m, n) for m in ("warm", "cold") for n in ("r1c3", "Ours")):
             old = next(v for k, v in saved[s].items() if k.startswith(n))[m]

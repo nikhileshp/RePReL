@@ -6,7 +6,7 @@ states, then fewest abstract states); abstract action = direction of the move.
 Zero-shot: bw_zeroshot_ties.best_available. Few-shot: bw_eval.fewshot, continued to 50,000 steps
 as bw_fewshot_picks.
 
-    uv run python -m reprel.rddl.bw_d2l_table --k 5 --jobs 9  # -> results/rddl_boxworld/d2l_k5_nobfs
+    uv run python -m reprel.rddl.bw_d2l_table --k 5 --jobs 9  # -> results/boxworld/abstractions/d2l_k5_nobfs
     uv run python -m reprel.rddl.bw_d2l_table --k 9 --time    # only measure the selection's cost
 """
 
@@ -58,7 +58,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--time", action="store_true", help="time one selection step and stop")
     a = ap.parse_args(argv)
     root = Path(GHN_BW).with_name(f"bw_k{a.k}")
-    out = be.OUT / f"d2l_k{a.k}_nobfs"
+    out = be.OUT / f"abstractions/d2l_k{a.k}_nobfs"
     data = {n: be.load(n) for n in (be.TRAIN, *be.TESTS)}
     res: dict = {}
     jobs = []
@@ -109,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
     with mp.get_context("fork").Pool(a.jobs) as pool:
         got = dict(pool.imap_unordered(fp.one, jobs, chunksize=1))
     curves: dict = {}
-    saved = json.loads((be.OUT / "fewshot_picks.json").read_text())["curves"]
+    saved = json.loads((be.OUT / "runs/few_shot/fewshot_picks.json").read_text())["curves"]
     for op in be.OPS:
         for s in be.TESTS:
             ours = next(iter(saved[op][s].items()))

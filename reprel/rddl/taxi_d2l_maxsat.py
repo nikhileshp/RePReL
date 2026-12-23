@@ -53,7 +53,7 @@ from .d2l_ilp import is_bfs
 from .taxi_exact import OUT
 
 ROOT = td.GHN_TAXI / "rddl4x4_maxsat"
-RES = OUT / "d2l_maxsat"
+RES = OUT / "abstractions/d2l_maxsat"
 INF = td.INF
 TOL = 1e-6
 SEED = 0

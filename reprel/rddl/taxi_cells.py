@@ -5,7 +5,7 @@ result (ties break by abstract action). ``merge`` checks seeds 0-2 against the e
 curves and writes the tables.
 
     uv run python -m reprel.rddl.taxi_cells run --op drop --method d2l_k9_all --set six_open_2p
-    uv run python -m reprel.rddl.taxi_cells merge    # -> results/rddl_taxi/cells/{table.md,...}
+    uv run python -m reprel.rddl.taxi_cells merge    # -> results/taxi/runs/few_shot/cells/{table.md,...}
 """
 
 from __future__ import annotations
@@ -25,8 +25,8 @@ from .taxi_exact import OUT
 from .taxi_generalize import candidates, test_rows
 from .taxi_zeroshot_ties import SETS, SIX, evaluate
 
-DIR = OUT / "cells"
-RESET = OUT / "cells_reset"
+DIR = OUT / "runs/few_shot/cells"
+RESET = OUT / "runs/few_shot/cells_reset"
 ALL_SETS = SETS + SIX
 SEEDS = (0, 1, 2, 3, 4)
 TABLES = {"none": "No abstraction", "dfoci": "D-FOCI", "pddl": "PDDL init DBN no refinement",
@@ -45,12 +45,12 @@ METHODS = {**TABLES, "ours": "Ours", "ours_pruned": "Ours, pruned",
 
 def table_candidate(op: str, method: str) -> dict:
     if method == "ours_pruned":
-        return next(iter(json.loads((OUT / "fewshot_extra.json").read_text())[op].values()))
+        return next(iter(json.loads((OUT / "runs/few_shot/fewshot_extra.json").read_text())[op].values()))
     if op == "task":  # the ground state and the ground action
         return GROUND_TASK
     if method in PICKS:
         r, k = PICKS[method][op]
-        f = OUT / "proposer" / op / f"r{r}" / f"answer_{op}.json"
+        f = OUT / "proposals/main" / op / f"r{r}" / f"answer_{op}.json"
         return json.loads(f.read_text())["candidates"][k]
     name = TABLES.get(method, "Haiku selected")
     return next(c for n, c in candidates(op).items() if n.startswith(name))
@@ -67,7 +67,7 @@ def d2l_lookup(op: str, k: int, rep: str, s: str, rows, data, trows, tdata):  # 
     gcols = td.grl_features(d, names)
     pos = td.kept_positions(names, gcols)
     if rep == "greedy":
-        sc = json.loads((OUT / f"d2l_k{k}_nobfs" / op / "scores.json").read_text())
+        sc = json.loads((OUT / f"abstractions/d2l_k{k}_nobfs" / op / "scores.json").read_text())
         fnames = [names[c] for c in gcols]
         pos = [fnames.index(n) for n in sc["greedy_subsets"]["dir"]]
     look = td.Lookup()
@@ -160,11 +160,11 @@ def earlier(op: str, method: str, s: str) -> dict | None:
     if method in PICKS:
         return None
     if method in TABLES or method.startswith("ours"):
-        f, key = OUT / "fewshot_steps" / f"fewshot_{op}.json", TABLES.get(method, "Haiku selected")
+        f, key = OUT / "runs/few_shot/fewshot_steps" / f"fewshot_{op}.json", TABLES.get(method, "Haiku selected")
         key = "Haiku drop pruned" if method == "ours_pruned" else key
     elif method.startswith("d2l"):
         _, k, rep = method.split("_")
-        f, key = OUT / f"d2l_{k}_nobfs" / op / "fewshot_steps.json", f"D2L {'all_d2l' if rep == 'all' else rep}"
+        f, key = OUT / f"abstractions/d2l_{k}_nobfs" / op / "fewshot_steps.json", f"D2L {'all_d2l' if rep == 'all' else rep}"
     else:
         return None
     runs = json.loads(f.read_text())["runs"].get(s, {})

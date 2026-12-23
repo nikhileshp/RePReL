@@ -2,7 +2,7 @@
 compare with the scores on the exact model: unsafe states, mean Q deviation, and the pick of
 each selection rule (0 unsafe -> mean dev <= .05 -> fewest states; smallest safe).
 
-    python -m reprel.rddl.sampled_select --learned results/rddl_taxi/four_walls_2p/sampled/learned_s0.pkl
+    python -m reprel.rddl.sampled_select --learned results/taxi/models/four_walls_2p/sampled/learned_s0.pkl
 """
 
 from __future__ import annotations
@@ -90,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
         rows_x, data_x = tp.load_rows(op)
         data_s = {"model": data_x["model"], "q": learned}
         rows_s = sampled_rows(op, learned, legal, trusted)
-        root = OUT / "proposer" / op
+        root = OUT / "proposals/main" / op
         ex, sa = {}, {}
         for f in sorted(root.glob(f"r*/answer_{op}.json")):
             for k, c in enumerate(json.loads(f.read_text())["candidates"]):

@@ -2,7 +2,7 @@
 policy rule ``bw_zeroshot_ties.best_available``.
 
     uv run python -m reprel.rddl.bw_candidates --jobs 4
-    # -> results/rddl_boxworld/candidates_zeroshot.{json,md}, candidates_*_vs_success.png
+    # -> results/boxworld/runs/zero_shot/candidates_zeroshot.{json,md}, candidates_*_vs_success.png
 """
 
 from __future__ import annotations
@@ -60,7 +60,7 @@ def main(argv: list[str] | None = None) -> int:
             print(r["op"], f"r{r['round']}c{r['index']}", r["abstract_states"], r["unsafe"],
                   round(r["train_success"], 3),
                   {s: round(v["success"], 3) for s, v in r["sets"].items()}, flush=True)
-    report(rows, be.OUT, "Box World: every proposer candidate, strict zero-shot")
+    report(rows, be.OUT / "runs/zero_shot", "Box World: every proposer candidate, strict zero-shot")
     return 0
 
 
