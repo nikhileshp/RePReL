@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "office_direction",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ox, oy = s['office']\n    dx = ox - ax\n    dy = oy - ay\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    held = 1 if P['X'] in s['with'] else 0\n    return (sx, sy, held)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    tx, ty = a['to']\n    return (tx - ax, ty - ay)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "office_direction_walls",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ox, oy = s['office']\n    dx = ox - ax\n    dy = oy - ay\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    held = 1 if P['X'] in s['with'] else 0\n    bl = s['blocked'].get((0, 0), [])\n    walls = tuple(1 if d in bl else 0 for d in [(1, 0), (-1, 0), (0, 1), (0, -1)])\n    return (sx, sy, held) + walls"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_progress",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    ox, oy = s['office']\n    tx, ty = a['to']\n    before = abs(ox - ax) + abs(oy - ay)\n    after = abs(ox - tx) + abs(oy - ty)\n    tow = 1 if after < before else 0\n    ent = 1 if (tx, ty) == (ox, oy) else 0\n    return (tx - ax, ty - ay, tow, ent)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "office_direction_dist_walls",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ox, oy = s['office']\n    dx = ox - ax\n    dy = oy - ay\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    held = 1 if P['X'] in s['with'] else 0\n    bl = s['blocked'].get((0, 0), [])\n    walls = tuple(1 if d in bl else 0 for d in [(1, 0), (-1, 0), (0, 1), (0, -1)])\n    return (sx, sy, held, min(abs(dx), 2), min(abs(dy), 2)) + walls"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_progress",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    ox, oy = s['office']\n    tx, ty = a['to']\n    before = abs(ox - ax) + abs(oy - ay)\n    after = abs(ox - tx) + abs(oy - ty)\n    tow = 1 if after < before else 0\n    ent = 1 if (tx, ty) == (ox, oy) else 0\n    return (tx - ax, ty - ay, tow, ent)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "office_direction_dist_walls_lookahead",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ox, oy = s['office']\n    dx = ox - ax\n    dy = oy - ay\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    held = 1 if P['X'] in s['with'] else 0\n    bl = s['blocked'].get((0, 0), [])\n    walls = tuple(1 if d in bl else 0 for d in [(1, 0), (-1, 0), (0, 1), (0, -1)])\n    c1 = s['blocked'].get((sx, 0), [])\n    up_hint = 1 if (sy != 0 and (0, sy) in c1) else 0\n    c2 = s['blocked'].get((0, sy), [])\n    right_hint = 1 if (sx != 0 and (sx, 0) in c2) else 0\n    delivered = 1 if P['X'] in s['delivered'] else 0\n    return (sx, sy, held, min(abs(dx), 2), min(abs(dy), 2)) + walls + (up_hint, right_hint, delivered)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_progress",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    ox, oy = s['office']\n    tx, ty = a['to']\n    before = abs(ox - ax) + abs(oy - ay)\n    after = abs(ox - tx) + abs(oy - ty)\n    tow = 1 if after < before else 0\n    ent = 1 if (tx, ty) == (ox, oy) else 0\n    return (tx - ax, ty - ay, tow, ent)"
+    }
+   ]
+  }
+ ]
+}

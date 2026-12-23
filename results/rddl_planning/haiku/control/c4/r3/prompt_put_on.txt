@@ -1,0 +1,29 @@
+You design a compact abstraction for one subtask, link_to(X, Y): get unit X linked directly to unit Y.
+A system of units: each unit is linked either to the base or to another unit (at most one unit is linked directly to each unit), and one port with room for one unit. A unit is open when no unit is linked to it and it is not in the port. Actions: take(x) moves an open unit from the base into the port (port empty); release(x) links the unit in the port to the base; attach(x, y) links the unit in the port to an open unit y; detach(x, y) moves an open unit x linked to y into the port (port empty).
+The subtask ends when linked(X,Y); it fails if its precondition (not linked(X,Y)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: 4 and 5 units. Test: 6 and 7 units. So features must NOT name objects, except through P, and must have a fixed number of values whatever the number of objects.
+
+State and action given to your code (P is a dict from the subtask's parameters ['X', 'Y'] to objects):
+s = {"link": {unit: unit or "base" or None},   # what it is linked to; None in the port
+     "open": [units], "port": unit or None}
+a = {"name": "take" | "release" | "attach" | "detach", "args": [x] or [x, y]}
+
+Write state features f(s, P) and action features g(s, P, a). The abstract state is the tuple of state features; the abstract action is (a['name'],) + the tuple of action features. Rules: features describe the state or the action; no search or planning (do not simulate moves, and do not compute which action is best); only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports; small hashable return values.
+Goal: in every abstract state some abstract action must be optimal for all states in it (checked against exact Q*), with as few abstract states as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"phi": [{"name": ..., "code": "def f(s, P):\n    ..."}], "psi": [{"name": ..., "code": "def g(s, P, a):\n    ..."}]}.
+
+Earlier candidates, best first (unsafe = abstract states with no action optimal for all members):
+- r2c0: state ['port_status', 'x_pos', 'y_pos', 'rel_xy', 'x_sub', 'y_sub'], action ['moved_tag', 'target_tag']: 47 states, unsafe 0, mean dev 0.0799
+- r1c0: state ['port_status', 'x_status', 'y_status', 'x_depth', 'y_depth', 'y_parent'], action ['x_role', 'y_role', 'anc_role']: 57 states, unsafe 2, mean dev 0.0875
+- r2c1: state ['port_status', 'x_pos', 'y_pos', 'rel_xy', 'y_sub'], action ['moved_tag', 'target_tag']: 41 states, unsafe 3, mean dev 0.113
+- r2c3: state ['port_status', 'x_sub', 'y_sub', 'rel_xy'], action ['moved_tag', 'target_tag']: 33 states, unsafe 1, mean dev 0.0816
+- r1c2: state ['port_status', 'x_status', 'y_status', 'x_depth', 'y_depth'], action ['x_role', 'y_role']: 31 states, unsafe 3, mean dev 0.121
+- r1c1: state ['port_status', 'x_status', 'y_status', 'x_depth', 'y_depth'], action ['x_role', 'y_role', 'anc_role']: 31 states, unsafe 4, mean dev 0.119
+- r2c2: state ['port_status', 'x_clear', 'y_clear', 'rel_xy'], action ['moved_tag', 'target_tag']: 20 states, unsafe 7, mean dev 0.168
+- r1c3: state ['port_status', 'x_status', 'y_status'], action ['x_role', 'y_role']: 17 states, unsafe 4, mean dev 0.208
+
+Failures of the best unsafe candidate (states merged by its state features; no abstract action has only optimal ground actions in all):
+{"phi": {"port_status": 0, "x_status": 3, "y_status": 1, "x_depth": 2, "y_depth": 0, "y_parent": 3}, "states": [{"P": {"X": "u1", "Y": "u2"}, "s": {"link": {"u1": "base", "u2": "u3", "u3": "u1", "u4": "base"}, "open": ["u2", "u4"], "port": null}, "optimal": ["detach(u2,u3)"], "not optimal": ["take(u4)"]}, {"P": {"X": "u1", "Y": "u2"}, "s": {"link": {"u1": "base", "u2": "u3", "u3": "base", "u4": "u1", "u5": "u4"}, "open": ["u2", "u5"], "port": null}, "optimal": ["detach(u5,u4)"], "not optimal": ["detach(u2,u3)"]}]}
+{"phi": {"port_status": 0, "x_status": 2, "y_status": 2, "x_depth": 0, "y_depth": 2, "y_parent": 1}, "states": [{"P": {"X": "u1", "Y": "u2"}, "s": {"link": {"u1": "u3", "u2": "base", "u3": "u2", "u4": "base"}, "open": ["u1", "u4"], "port": null}, "optimal": ["detach(u1,u3)"], "not optimal": ["take(u4)"]}, {"P": {"X": "u1", "Y": "u2"}, "s": {"link": {"u1": "u3", "u2": "base", "u3": "base", "u4": "u2", "u5": "u4"}, "open": ["u1", "u5"], "port": null}, "optimal": ["detach(u5,u4)"], "not optimal": ["detach(u1,u3)"]}]}

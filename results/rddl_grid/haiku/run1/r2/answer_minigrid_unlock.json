@@ -1,0 +1,124 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    return 1 if s['ahead'] == P['D'] else 0"
+    },
+    {
+     "name": "face_rel",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    dx = door[0] - ax\n    dy = door[1] - ay\n    want = ('south' if dy > 0 else 'north') if dy != 0 else ('east' if dx > 0 else 'west')\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    if s['facing'] == want:\n        return 0\n    if opp[s['facing']] == want:\n        return 2\n    return 1"
+    },
+    {
+     "name": "dist_front",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    dist = abs(door[0] - ax) - 1 + abs(door[1] - ay)\n    return min(3, dist)"
+    },
+    {
+     "name": "blocked",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    dx = door[0] - ax\n    dy = door[1] - ay\n    if dy == 0 and abs(dx) == 1:\n        return 0\n    if dy != 0:\n        v = (0, 1) if dy > 0 else (0, -1)\n    else:\n        v = (1, 0) if dx > 0 else (-1, 0)\n    return 0 if s['window'].get(v, False) else 1"
+    },
+    {
+     "name": "perp_free",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    dy = door[1] - ay\n    perps = [(1, 0), (-1, 0)] if dy != 0 else [(0, 1), (0, -1)]\n    return 1 if any(s['window'].get(v, False) for v in perps) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    if a['name'] == 'turn':\n        d = a['to']\n    elif a['name'] == 'move':\n        ax, ay = s['agent']\n        d = {(1, 0): 'east', (-1, 0): 'west', (0, 1): 'south', (0, -1): 'north'}.get((a['to'][0] - ax, a['to'][1] - ay), 'none')\n    else:\n        return 3\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    dx = door[0] - ax\n    dy = door[1] - ay\n    want = ('south' if dy > 0 else 'north') if dy != 0 else ('east' if dx > 0 else 'west')\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    if d == want:\n        return 0\n    if opp.get(d) == want:\n        return 2\n    return 1"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    cx, cy = a['to']\n    cur = abs(door[0] - ax) - 1 + abs(door[1] - ay)\n    new = abs(door[0] - cx) - 1 + abs(door[1] - cy)\n    return 1 if new < cur else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    return 1 if s['ahead'] == P['D'] else 0"
+    },
+    {
+     "name": "face_rel",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    dx = door[0] - ax\n    dy = door[1] - ay\n    want = ('south' if dy > 0 else 'north') if dy != 0 else ('east' if dx > 0 else 'west')\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    if s['facing'] == want:\n        return 0\n    if opp[s['facing']] == want:\n        return 2\n    return 1"
+    },
+    {
+     "name": "dist_front2",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    dist = abs(door[0] - ax) - 1 + abs(door[1] - ay)\n    return min(2, dist)"
+    },
+    {
+     "name": "blocked",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    dx = door[0] - ax\n    dy = door[1] - ay\n    if dy == 0 and abs(dx) == 1:\n        return 0\n    if dy != 0:\n        v = (0, 1) if dy > 0 else (0, -1)\n    else:\n        v = (1, 0) if dx > 0 else (-1, 0)\n    return 0 if s['window'].get(v, False) else 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    if a['name'] == 'turn':\n        d = a['to']\n    elif a['name'] == 'move':\n        ax, ay = s['agent']\n        d = {(1, 0): 'east', (-1, 0): 'west', (0, 1): 'south', (0, -1): 'north'}.get((a['to'][0] - ax, a['to'][1] - ay), 'none')\n    else:\n        return 3\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    dx = door[0] - ax\n    dy = door[1] - ay\n    want = ('south' if dy > 0 else 'north') if dy != 0 else ('east' if dx > 0 else 'west')\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    if d == want:\n        return 0\n    if opp.get(d) == want:\n        return 2\n    return 1"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    cx, cy = a['to']\n    cur = abs(door[0] - ax) - 1 + abs(door[1] - ay)\n    new = abs(door[0] - cx) - 1 + abs(door[1] - cy)\n    return 1 if new < cur else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    return 1 if s['ahead'] == P['D'] else 0"
+    },
+    {
+     "name": "face_rel",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    dx = door[0] - ax\n    dy = door[1] - ay\n    want = ('south' if dy > 0 else 'north') if dy != 0 else ('east' if dx > 0 else 'west')\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    if s['facing'] == want:\n        return 0\n    if opp[s['facing']] == want:\n        return 2\n    return 1"
+    },
+    {
+     "name": "blocked",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    dx = door[0] - ax\n    dy = door[1] - ay\n    if dy == 0 and abs(dx) == 1:\n        return 0\n    if dy != 0:\n        v = (0, 1) if dy > 0 else (0, -1)\n    else:\n        v = (1, 0) if dx > 0 else (-1, 0)\n    return 0 if s['window'].get(v, False) else 1"
+    },
+    {
+     "name": "perp_free",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    dy = door[1] - ay\n    perps = [(1, 0), (-1, 0)] if dy != 0 else [(0, 1), (0, -1)]\n    return 1 if any(s['window'].get(v, False) for v in perps) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    if a['name'] == 'turn':\n        d = a['to']\n    elif a['name'] == 'move':\n        ax, ay = s['agent']\n        d = {(1, 0): 'east', (-1, 0): 'west', (0, 1): 'south', (0, -1): 'north'}.get((a['to'][0] - ax, a['to'][1] - ay), 'none')\n    else:\n        return 3\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    dx = door[0] - ax\n    dy = door[1] - ay\n    want = ('south' if dy > 0 else 'north') if dy != 0 else ('east' if dx > 0 else 'west')\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    if d == want:\n        return 0\n    if opp.get(d) == want:\n        return 2\n    return 1"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    return 1 if s['ahead'] == P['D'] else 0"
+    },
+    {
+     "name": "face_rel",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    dx = door[0] - ax\n    dy = door[1] - ay\n    want = ('south' if dy > 0 else 'north') if dy != 0 else ('east' if dx > 0 else 'west')\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    if s['facing'] == want:\n        return 0\n    if opp[s['facing']] == want:\n        return 2\n    return 1"
+    },
+    {
+     "name": "dist_front",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    dist = abs(door[0] - ax) - 1 + abs(door[1] - ay)\n    return min(3, dist)"
+    },
+    {
+     "name": "blocked",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    dx = door[0] - ax\n    dy = door[1] - ay\n    if dy == 0 and abs(dx) == 1:\n        return 0\n    if dy != 0:\n        v = (0, 1) if dy > 0 else (0, -1)\n    else:\n        v = (1, 0) if dx > 0 else (-1, 0)\n    return 0 if s['window'].get(v, False) else 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    if a['name'] == 'turn':\n        d = a['to']\n    elif a['name'] == 'move':\n        ax, ay = s['agent']\n        d = {(1, 0): 'east', (-1, 0): 'west', (0, 1): 'south', (0, -1): 'north'}.get((a['to'][0] - ax, a['to'][1] - ay), 'none')\n    else:\n        return 3\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    dx = door[0] - ax\n    dy = door[1] - ay\n    want = ('south' if dy > 0 else 'north') if dy != 0 else ('east' if dx > 0 else 'west')\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    if d == want:\n        return 0\n    if opp.get(d) == want:\n        return 2\n    return 1"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    cx, cy = a['to']\n    cur = abs(door[0] - ax) - 1 + abs(door[1] - ay)\n    new = abs(door[0] - cx) - 1 + abs(door[1] - cy)\n    return 1 if new < cur else 0"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "laser_gold_dir_rock",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return (0, 0, 4, 4)\n    dr = g[0] - a[0]\n    dc = g[1] - a[1]\n    hk = s['holding']\n    hold_laser = 1 if (hk is not None and s['object'][hk]['kind'] == 'laser') else 0\n    near = 1 if abs(dr) + abs(dc) == 1 else 0\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    codes = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    rs = codes[s['rock'][(sr, 0)]] if sr != 0 else 4\n    cs = codes[s['rock'][(0, sc)]] if sc != 0 else 4\n    return (hold_laser, near, rs, cs)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_rock_closer_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return (-1, 0, 0, s['object'][a['object']]['kind'])\n    ar, ac = s['agent']\n    t = a['to']\n    codes = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    rock = codes[s['rock'][(t[0] - ar, t[1] - ac)]]\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return (rock, 0, 0, 'none')\n    dnow = abs(gp[0] - ar) + abs(gp[1] - ac)\n    dnew = abs(gp[0] - t[0]) + abs(gp[1] - t[1])\n    is_gold = 1 if (t[0], t[1]) == (gp[0], gp[1]) else 0\n    closer = 1 if dnew < dnow else 0\n    return (rock, closer, is_gold, 'none')"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "laser_gold_dir_rock_blockers",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return (0, 0, 4, 4, 0)\n    dr = g[0] - a[0]\n    dc = g[1] - a[1]\n    hk = s['holding']\n    hold_laser = 1 if (hk is not None and s['object'][hk]['kind'] == 'laser') else 0\n    near = 1 if abs(dr) + abs(dc) == 1 else 0\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    codes = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    rs = codes[s['rock'][(sr, 0)]] if sr != 0 else 4\n    cs = codes[s['rock'][(0, sc)]] if sc != 0 else 4\n    nb = 0\n    for d in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        if s['rock'][d] in ('soft', 'hard'):\n            nb += 1\n    return (hold_laser, near, rs, cs, nb)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_rock_closer_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return (-1, 0, 0, s['object'][a['object']]['kind'])\n    ar, ac = s['agent']\n    t = a['to']\n    codes = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    rock = codes[s['rock'][(t[0] - ar, t[1] - ac)]]\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return (rock, 0, 0, 'none')\n    dnow = abs(gp[0] - ar) + abs(gp[1] - ac)\n    dnew = abs(gp[0] - t[0]) + abs(gp[1] - t[1])\n    is_gold = 1 if (t[0], t[1]) == (gp[0], gp[1]) else 0\n    closer = 1 if dnew < dnow else 0\n    return (rock, closer, is_gold, 'none')"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "laser_gap_cap_signed_rock",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return (0, 3, 4, 4)\n    dr = g[0] - a[0]\n    dc = g[1] - a[1]\n    hk = s['holding']\n    hold_laser = 1 if (hk is not None and s['object'][hk]['kind'] == 'laser') else 0\n    gap = min(abs(dr) + abs(dc), 3)\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    codes = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    rs = codes[s['rock'][(sr, 0)]] if sr != 0 else 4\n    cs = codes[s['rock'][(0, sc)]] if sc != 0 else 4\n    return (hold_laser, gap, rs, cs)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_rock_gap_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return (-1, 0, 0, s['object'][a['object']]['kind'])\n    ar, ac = s['agent']\n    t = a['to']\n    codes = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    rock = codes[s['rock'][(t[0] - ar, t[1] - ac)]]\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return (rock, 0, 0, 'none')\n    dnew = abs(gp[0] - t[0]) + abs(gp[1] - t[1])\n    is_gold = 1 if (t[0], t[1]) == (gp[0], gp[1]) else 0\n    return (rock, min(dnew, 3), is_gold, 'none')"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "laser_near_open_dirs",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return (0, 0, 0, 0)\n    dr = g[0] - a[0]\n    dc = g[1] - a[1]\n    hk = s['holding']\n    hold_laser = 1 if (hk is not None and s['object'][hk]['kind'] == 'laser') else 0\n    near = 1 if abs(dr) + abs(dc) == 1 else 0\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    row_open = 1 if (sr != 0 and s['rock'][(sr, 0)] == 'none') else 0\n    col_open = 1 if (sc != 0 and s['rock'][(0, sc)] == 'none') else 0\n    return (hold_laser, near, row_open, col_open)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_rock_gap_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return (-1, 0, 0, s['object'][a['object']]['kind'])\n    ar, ac = s['agent']\n    t = a['to']\n    codes = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    rock = codes[s['rock'][(t[0] - ar, t[1] - ac)]]\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return (rock, 0, 0, 'none')\n    dnew = abs(gp[0] - t[0]) + abs(gp[1] - t[1])\n    is_gold = 1 if (t[0], t[1]) == (gp[0], gp[1]) else 0\n    return (rock, min(dnew, 3), is_gold, 'none')"
+    }
+   ]
+  }
+ ]
+}

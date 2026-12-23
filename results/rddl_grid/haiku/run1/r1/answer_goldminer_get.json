@@ -1,0 +1,132 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return {'laser': 1, 'bomb': 2, 'gold': 3}[s['object'][h]['kind']]"
+    },
+    {
+     "name": "target_sign",
+     "code": "def f(s, P):\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return (0, 0)\n    dr = t[0] - s['agent'][0]\n    dc = t[1] - s['agent'][1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return 0\n    old = abs(t[0] - s['agent'][0]) + abs(t[1] - s['agent'][1])\n    new = abs(t[0] - a['to'][0]) + abs(t[1] - a['to'][1])\n    return max(-1, min(1, old - new))"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'putdown'):\n        return 0\n    return {'laser': 1, 'bomb': 2, 'gold': 3}[s['object'][a['object']]['kind']]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return {'laser': 1, 'bomb': 2, 'gold': 3}[s['object'][h]['kind']]"
+    },
+    {
+     "name": "target_sign",
+     "code": "def f(s, P):\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return (0, 0)\n    dr = t[0] - s['agent'][0]\n    dc = t[1] - s['agent'][1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "target_block",
+     "code": "def f(s, P):\n    code = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return (4, 4)\n    sr = (t[0] > s['agent'][0]) - (t[0] < s['agent'][0])\n    sc = (t[1] > s['agent'][1]) - (t[1] < s['agent'][1])\n    a = code[s['rock'][(sr, 0)]] if sr != 0 else 4\n    b = code[s['rock'][(0, sc)]] if sc != 0 else 4\n    return (a, b)"
+    },
+    {
+     "name": "soft_adjacent",
+     "code": "def f(s, P):\n    return int(any(s['rock'][d] == 'soft' for d in [(-1, 0), (1, 0), (0, -1), (0, 1)]))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0)\n    return (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return 0\n    old = abs(t[0] - s['agent'][0]) + abs(t[1] - s['agent'][1])\n    new = abs(t[0] - a['to'][0]) + abs(t[1] - a['to'][1])\n    return max(-1, min(1, old - new))"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'putdown'):\n        return 0\n    return {'laser': 1, 'bomb': 2, 'gold': 3}[s['object'][a['object']]['kind']]"
+    },
+    {
+     "name": "to_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 0\n    code = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    return code[s['rock'][(a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])]]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return {'laser': 1, 'bomb': 2, 'gold': 3}[s['object'][h]['kind']]"
+    },
+    {
+     "name": "clipped_delta",
+     "code": "def f(s, P):\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return (0, 0)\n    dr = max(-3, min(3, t[0] - s['agent'][0]))\n    dc = max(-3, min(3, t[1] - s['agent'][1]))\n    return (dr, dc)"
+    },
+    {
+     "name": "neighbor_rock",
+     "code": "def f(s, P):\n    code = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    return tuple(code[s['rock'][d]] for d in [(-1, 0), (1, 0), (0, -1), (0, 1)])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0)\n    return (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return 0\n    old = abs(t[0] - s['agent'][0]) + abs(t[1] - s['agent'][1])\n    new = abs(t[0] - a['to'][0]) + abs(t[1] - a['to'][1])\n    return max(-1, min(1, old - new))"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'putdown'):\n        return 0\n    return {'laser': 1, 'bomb': 2, 'gold': 3}[s['object'][a['object']]['kind']]"
+    },
+    {
+     "name": "to_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 0\n    code = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    return code[s['rock'][(a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])]]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return {'laser': 1, 'bomb': 2, 'gold': 3}[s['object'][h]['kind']]"
+    },
+    {
+     "name": "target_dist",
+     "code": "def f(s, P):\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return 0\n    return min(3, abs(t[0] - s['agent'][0]) + abs(t[1] - s['agent'][1]))"
+    },
+    {
+     "name": "target_block",
+     "code": "def f(s, P):\n    code = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return (4, 4)\n    sr = (t[0] > s['agent'][0]) - (t[0] < s['agent'][0])\n    sc = (t[1] > s['agent'][1]) - (t[1] < s['agent'][1])\n    a = code[s['rock'][(sr, 0)]] if sr != 0 else 4\n    b = code[s['rock'][(0, sc)]] if sc != 0 else 4\n    return (a, b)"
+    },
+    {
+     "name": "soft_adjacent",
+     "code": "def f(s, P):\n    return int(any(s['rock'][d] == 'soft' for d in [(-1, 0), (1, 0), (0, -1), (0, 1)]))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return 0\n    old = abs(t[0] - s['agent'][0]) + abs(t[1] - s['agent'][1])\n    new = abs(t[0] - a['to'][0]) + abs(t[1] - a['to'][1])\n    return max(-1, min(1, old - new))"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'putdown'):\n        return 0\n    return {'laser': 1, 'bomb': 2, 'gold': 3}[s['object'][a['object']]['kind']]"
+    },
+    {
+     "name": "to_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 0\n    code = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    return code[s['rock'][(a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])]]"
+    }
+   ]
+  }
+ ]
+}

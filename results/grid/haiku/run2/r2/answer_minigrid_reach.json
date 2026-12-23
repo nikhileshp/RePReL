@@ -1,0 +1,104 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "left_room",
+     "code": "def f(s, P):\n    return (s['agent'][0] < s['at']['door'][0],)"
+    },
+    {
+     "name": "rel_sign_waypoint",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dxx, dyy = s['at']['door']\n    gx, gy = s['at'][P['G']]\n    tx, ty = (dxx, dyy) if ax < dxx else (gx, gy)\n    dx, dy = tx - ax, ty - ay\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    fwd = dx * fx + dy * fy\n    side = dy * fx - dx * fy\n    return ((fwd > 0) - (fwd < 0), (side > 0) - (side < 0))"
+    },
+    {
+     "name": "front_kind",
+     "code": "def f(s, P):\n    ahead = s['ahead']\n    if ahead == 'wall':\n        return (1,)\n    if ahead == 'empty' or ahead == P['G'] or (ahead == 'door' and s['open']):\n        return (0,)\n    return (2,)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "forward_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'forward':\n        return (0,)\n    ax, ay = s['agent']\n    dxx, dyy = s['at']['door']\n    gx, gy = s['at'][P['G']]\n    tx, ty = (dxx, dyy) if ax < dxx else (gx, gy)\n    dx, dy = tx - ax, ty - ay\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    ahead = s['ahead']\n    ok = ahead == 'empty' or ahead == P['G'] or (ahead == 'door' and s['open'])\n    return (1 if (dx * fx + dy * fy > 0 and ok) else 0,)"
+    },
+    {
+     "name": "turn_toward_waypoint",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('left', 'right'):\n        return (0,)\n    ax, ay = s['agent']\n    dxx, dyy = s['at']['door']\n    gx, gy = s['at'][P['G']]\n    tx, ty = (dxx, dyy) if ax < dxx else (gx, gy)\n    dx, dy = tx - ax, ty - ay\n    vecs = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    k = ['east', 'south', 'west', 'north'].index(s['facing'])\n    step = 1 if a['name'] == 'right' else 3\n    nx, ny = vecs[(k + step) % 4]\n    d = dx * nx + dy * ny\n    return ((d > 0) - (d < 0),)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "left_room",
+     "code": "def f(s, P):\n    return (s['agent'][0] < s['at']['door'][0],)"
+    },
+    {
+     "name": "rel_sign_waypoint",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dxx, dyy = s['at']['door']\n    gx, gy = s['at'][P['G']]\n    tx, ty = (dxx, dyy) if ax < dxx else (gx, gy)\n    dx, dy = tx - ax, ty - ay\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    fwd = dx * fx + dy * fy\n    side = dy * fx - dx * fy\n    return ((fwd > 0) - (fwd < 0), (side > 0) - (side < 0))"
+    },
+    {
+     "name": "front_passable",
+     "code": "def f(s, P):\n    ahead = s['ahead']\n    return (1 if (ahead == 'empty' or ahead == P['G'] or (ahead == 'door' and s['open'])) else 0,)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "forward_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'forward':\n        return (0,)\n    ax, ay = s['agent']\n    dxx, dyy = s['at']['door']\n    gx, gy = s['at'][P['G']]\n    tx, ty = (dxx, dyy) if ax < dxx else (gx, gy)\n    dx, dy = tx - ax, ty - ay\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    ahead = s['ahead']\n    ok = ahead == 'empty' or ahead == P['G'] or (ahead == 'door' and s['open'])\n    return (1 if (dx * fx + dy * fy > 0 and ok) else 0,)"
+    },
+    {
+     "name": "turn_toward_waypoint",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('left', 'right'):\n        return (0,)\n    ax, ay = s['agent']\n    dxx, dyy = s['at']['door']\n    gx, gy = s['at'][P['G']]\n    tx, ty = (dxx, dyy) if ax < dxx else (gx, gy)\n    dx, dy = tx - ax, ty - ay\n    vecs = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    k = ['east', 'south', 'west', 'north'].index(s['facing'])\n    step = 1 if a['name'] == 'right' else 3\n    nx, ny = vecs[(k + step) % 4]\n    d = dx * nx + dy * ny\n    return ((d > 0) - (d < 0),)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "left_room",
+     "code": "def f(s, P):\n    return (s['agent'][0] < s['at']['door'][0],)"
+    },
+    {
+     "name": "rel_clamped_waypoint",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dxx, dyy = s['at']['door']\n    gx, gy = s['at'][P['G']]\n    tx, ty = (dxx, dyy) if ax < dxx else (gx, gy)\n    dx, dy = tx - ax, ty - ay\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    fwd = dx * fx + dy * fy\n    side = dy * fx - dx * fy\n    return (max(-3, min(3, fwd)), max(-3, min(3, side)))"
+    },
+    {
+     "name": "front_kind",
+     "code": "def f(s, P):\n    ahead = s['ahead']\n    if ahead == 'wall':\n        return (1,)\n    if ahead == 'empty' or ahead == P['G'] or (ahead == 'door' and s['open']):\n        return (0,)\n    return (2,)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "forward_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'forward':\n        return (0,)\n    ax, ay = s['agent']\n    dxx, dyy = s['at']['door']\n    gx, gy = s['at'][P['G']]\n    tx, ty = (dxx, dyy) if ax < dxx else (gx, gy)\n    dx, dy = tx - ax, ty - ay\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    ahead = s['ahead']\n    ok = ahead == 'empty' or ahead == P['G'] or (ahead == 'door' and s['open'])\n    return (1 if (dx * fx + dy * fy > 0 and ok) else 0,)"
+    },
+    {
+     "name": "turn_toward_waypoint",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('left', 'right'):\n        return (0,)\n    ax, ay = s['agent']\n    dxx, dyy = s['at']['door']\n    gx, gy = s['at'][P['G']]\n    tx, ty = (dxx, dyy) if ax < dxx else (gx, gy)\n    dx, dy = tx - ax, ty - ay\n    vecs = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    k = ['east', 'south', 'west', 'north'].index(s['facing'])\n    step = 1 if a['name'] == 'right' else 3\n    nx, ny = vecs[(k + step) % 4]\n    d = dx * nx + dy * ny\n    return ((d > 0) - (d < 0),)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "goal_rel_sign",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx, dy = gx - ax, gy - ay\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    fwd = dx * fx + dy * fy\n    side = dy * fx - dx * fy\n    return ((fwd > 0) - (fwd < 0), (side > 0) - (side < 0))"
+    },
+    {
+     "name": "front_kind",
+     "code": "def f(s, P):\n    ahead = s['ahead']\n    if ahead == 'wall':\n        return (1,)\n    if ahead == 'empty' or ahead == P['G'] or (ahead == 'door' and s['open']):\n        return (0,)\n    return (2,)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "forward_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'forward':\n        return (0,)\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx, dy = gx - ax, gy - ay\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    ahead = s['ahead']\n    ok = ahead == 'empty' or ahead == P['G'] or (ahead == 'door' and s['open'])\n    return (1 if (dx * fx + dy * fy > 0 and ok) else 0,)"
+    },
+    {
+     "name": "turn_toward_goal",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('left', 'right'):\n        return (0,)\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx, dy = gx - ax, gy - ay\n    vecs = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    k = ['east', 'south', 'west', 'north'].index(s['facing'])\n    step = 1 if a['name'] == 'right' else 3\n    nx, ny = vecs[(k + step) % 4]\n    d = dx * nx + dy * ny\n    return ((d > 0) - (d < 0),)"
+    }
+   ]
+  }
+ ]
+}

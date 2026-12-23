@@ -1,0 +1,108 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return {'laser': 1, 'bomb': 2, 'gold': 3}[s['object'][h]['kind']]"
+    },
+    {
+     "name": "gold_direction",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return (0, 0)\n    dr = gp[0] - s['agent'][0]\n    dc = gp[1] - s['agent'][1]\n    return (max(-1, min(1, dr)), max(-1, min(1, dc)))"
+    },
+    {
+     "name": "gold_distance",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 0\n    d = abs(gp[0] - s['agent'][0]) + abs(gp[1] - s['agent'][1])\n    return min(d, 3) + 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_basic",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        k = s['object'][a['object']]['kind']\n        return (0, 0, {'gold': 1, 'laser': 2, 'bomb': 3}[k], 0)\n    t = a['to']\n    ag = s['agent']\n    gp = s['object'][P['G']]['at']\n    return (t[0] - ag[0], t[1] - ag[1], 0, 1 if t == gp else 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return {'laser': 1, 'bomb': 2, 'gold': 3}[s['object'][h]['kind']]"
+    },
+    {
+     "name": "gold_distance",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 0\n    d = abs(gp[0] - s['agent'][0]) + abs(gp[1] - s['agent'][1])\n    return min(d, 3) + 1"
+    },
+    {
+     "name": "gold_rock",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 'held'\n    d = (gp[0] - s['agent'][0], gp[1] - s['agent'][1])\n    if abs(d[0]) > 2 or abs(d[1]) > 2:\n        return 'far'\n    return s['rock'].get(d, 'far')"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_rich",
+     "code": "def g(s, P, a):\n    ag = s['agent']\n    gp = s['object'][P['G']]['at']\n    if 'to' not in a:\n        k = s['object'][a['object']]['kind']\n        return (0, 0, {'gold': 1, 'laser': 2, 'bomb': 3}[k], 0, 0, 0)\n    t = a['to']\n    dr = t[0] - ag[0]\n    dc = t[1] - ag[1]\n    code = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][(dr, dc)]]\n    change = 0\n    if gp is not None:\n        before = abs(ag[0] - gp[0]) + abs(ag[1] - gp[1])\n        after = abs(t[0] - gp[0]) + abs(t[1] - gp[1])\n        change = max(-1, min(1, before - after))\n    return (dr, dc, 0, code, 1 if t == gp else 0, change)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return {'laser': 1, 'bomb': 2, 'gold': 3}[s['object'][h]['kind']]"
+    },
+    {
+     "name": "gold_direction",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return (0, 0)\n    dr = gp[0] - s['agent'][0]\n    dc = gp[1] - s['agent'][1]\n    return (max(-1, min(1, dr)), max(-1, min(1, dc)))"
+    },
+    {
+     "name": "gold_rock",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 'held'\n    d = (gp[0] - s['agent'][0], gp[1] - s['agent'][1])\n    if abs(d[0]) > 2 or abs(d[1]) > 2:\n        return 'far'\n    return s['rock'].get(d, 'far')"
+    },
+    {
+     "name": "laser_status",
+     "code": "def f(s, P):\n    ag = s['agent']\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'laser':\n            at = s['object'][o]['at']\n            if at is None:\n                return 0\n            d = abs(at[0] - ag[0]) + abs(at[1] - ag[1])\n            return 1 if d == 0 else (2 if d == 1 else 3)\n    return 4"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_basic",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        k = s['object'][a['object']]['kind']\n        return (0, 0, {'gold': 1, 'laser': 2, 'bomb': 3}[k], 0)\n    t = a['to']\n    ag = s['agent']\n    gp = s['object'][P['G']]['at']\n    return (t[0] - ag[0], t[1] - ag[1], 0, 1 if t == gp else 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return {'laser': 1, 'bomb': 2, 'gold': 3}[s['object'][h]['kind']]"
+    },
+    {
+     "name": "gold_direction",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return (0, 0)\n    dr = gp[0] - s['agent'][0]\n    dc = gp[1] - s['agent'][1]\n    return (max(-1, min(1, dr)), max(-1, min(1, dc)))"
+    },
+    {
+     "name": "gold_rock",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 'held'\n    d = (gp[0] - s['agent'][0], gp[1] - s['agent'][1])\n    if abs(d[0]) > 2 or abs(d[1]) > 2:\n        return 'far'\n    return s['rock'].get(d, 'far')"
+    },
+    {
+     "name": "laser_status",
+     "code": "def f(s, P):\n    ag = s['agent']\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'laser':\n            at = s['object'][o]['at']\n            if at is None:\n                return 0\n            d = abs(at[0] - ag[0]) + abs(at[1] - ag[1])\n            return 1 if d == 0 else (2 if d == 1 else 3)\n    return 4"
+    },
+    {
+     "name": "bomb_supply_here",
+     "code": "def f(s, P):\n    for o in s['object']:\n        b = s['object'][o]\n        if b['kind'] == 'bomb' and b['at'] == s['agent']:\n            return 1\n    return 0"
+    },
+    {
+     "name": "rock_adjacent",
+     "code": "def f(s, P):\n    n = 0\n    for d in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        if s['rock'].get(d, 'none') in ('soft', 'hard'):\n            n += 1\n    return n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_rich",
+     "code": "def g(s, P, a):\n    ag = s['agent']\n    gp = s['object'][P['G']]['at']\n    if 'to' not in a:\n        k = s['object'][a['object']]['kind']\n        return (0, 0, {'gold': 1, 'laser': 2, 'bomb': 3}[k], 0, 0, 0)\n    t = a['to']\n    dr = t[0] - ag[0]\n    dc = t[1] - ag[1]\n    code = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][(dr, dc)]]\n    change = 0\n    if gp is not None:\n        before = abs(ag[0] - gp[0]) + abs(ag[1] - gp[1])\n        after = abs(t[0] - gp[0]) + abs(t[1] - gp[1])\n        change = max(-1, min(1, before - after))\n    return (dr, dc, 0, code, 1 if t == gp else 0, change)"
+    }
+   ]
+  }
+ ]
+}

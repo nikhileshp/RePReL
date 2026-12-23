@@ -1,0 +1,25 @@
+You design a compact abstraction for one subtask, relocate(T, Q): get token T to site Q (the other tokens may end up anywhere).
+A system of tokens with different ranks at three sites. The action shift(t, q) moves token t from its site to another site q; it is allowed only when no token of lower rank is at t's site or at q.
+The subtask ends when at(T,Q); it fails if its precondition (at(T,Q0), not at(T,Q)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: 3, 4 and 5 tokens (every arrangement). Test: 6, 7 and 8 tokens. So features must NOT name objects, except through P, and must have a fixed number of values whatever the number of objects.
+
+State and action given to your code (P is a dict from the subtask's parameters ['T', 'Q'] to objects):
+s = {"site": {token: site}, "rank": {token: int}, "sites": [sites]}   # rank 1 = lowest
+a = {"name": "shift", "args": [t, q]}
+
+Write state features f(s, P) and action features g(s, P, a). The abstract state is the tuple of state features; the abstract action is (a['name'],) + the tuple of action features. Rules: features describe the state or the action; no search or planning (do not simulate moves, and do not compute which action is best); only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports; small hashable return values.
+Goal: in every abstract state some abstract action must be optimal for all states in it (checked against exact Q*), with as few abstract states as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"phi": [{"name": ..., "code": "def f(s, P):\n    ..."}], "psi": [{"name": ..., "code": "def g(s, P, a):\n    ..."}]}.
+
+Earlier candidates, best first (unsafe = abstract states with no action optimal for all members):
+- r1c3: state ['blockers_and_global_min'], action ['action_with_min_rank']: 23 states, unsafe 18, mean dev 0.287
+- r1c1: state ['legality_and_parking'], action ['action_role_dest']: 7 states, unsafe 6, mean dev 0.457
+- r1c0: state ['blocker_counts'], action ['action_role']: 23 states, unsafe 19, mean dev 0.301
+- r1c2: state ['blocked_flags'], action ['is_T_to_Q']: 8 states, unsafe 6, mean dev 0.455
+
+Failures of the best unsafe candidate (states merged by its state features; no abstract action has only optimal ground actions in all):
+{"phi": {"blockers_and_global_min": [0, 0, 1, 0, 0]}, "states": [{"P": {"T": "t2", "Q": "q1"}, "s": {"site": {"t1": "q1", "t2": "q3", "t3": "q1"}, "rank": {"t1": 1, "t2": 2, "t3": 3}, "sites": ["q1", "q2", "q3"]}, "optimal": ["shift(t1,q2)"], "not optimal": ["shift(t1,q3)", "shift(t2,q2)"]}, {"P": {"T": "t2", "Q": "q1"}, "s": {"site": {"t1": "q1", "t2": "q2", "t3": "q1"}, "rank": {"t1": 1, "t2": 2, "t3": 3}, "sites": ["q1", "q2", "q3"]}, "optimal": ["shift(t1,q3)"], "not optimal": ["shift(t1,q2)", "shift(t2,q3)"]}]}
+{"phi": {"blockers_and_global_min": [0, 0, 1, 1, 0]}, "states": [{"P": {"T": "t3", "Q": "q1"}, "s": {"site": {"t1": "q1", "t2": "q3", "t3": "q2"}, "rank": {"t1": 1, "t2": 2, "t3": 3}, "sites": ["q1", "q2", "q3"]}, "optimal": ["shift(t1,q3)"], "not optimal": ["shift(t1,q2)", "shift(t2,q2)"]}, {"P": {"T": "t3", "Q": "q1"}, "s": {"site": {"t1": "q1", "t2": "q2", "t3": "q3"}, "rank": {"t1": 1, "t2": 2, "t3": 3}, "sites": ["q1", "q2", "q3"]}, "optimal": ["shift(t1,q2)"], "not optimal": ["shift(t1,q3)", "shift(t2,q3)"]}]}
+{"phi": {"blockers_and_global_min": [0, 1, 0, 1, 0]}, "states": [{"P": {"T": "t3", "Q": "q1"}, "s": {"site": {"t1": "q2", "t2": "q3", "t3": "q2"}, "rank": {"t1": 1, "t2": 2, "t3": 3}, "sites": ["q1", "q2", "q3"]}, "optimal": ["shift(t1,q3)"], "not optimal": ["shift(t1,q1)", "shift(t2,q1)"]}, {"P": {"T": "t3", "Q": "q1"}, "s": {"site": {"t1": "q3", "t2": "q2", "t3": "q2"}, "rank": {"t1": 1, "t2": 2, "t3": 3}, "sites": ["q1", "q2", "q3"]}, "optimal": ["shift(t1,q1)"], "not optimal": ["shift(t1,q2)", "shift(t2,q1)"]}]}

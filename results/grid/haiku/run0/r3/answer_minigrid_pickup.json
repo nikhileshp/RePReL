@@ -1,0 +1,144 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold_status",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if h == P['X'] else 2"
+    },
+    {
+     "name": "fwd_sign",
+     "code": "def f(s, P):\n    pos = s['at'].get(P['X'])\n    if pos is None:\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dx = pos[0] - s['agent'][0]\n    dy = pos[1] - s['agent'][1]\n    v = dx * fx + dy * fy\n    return (v > 0) - (v < 0)"
+    },
+    {
+     "name": "lat_sign",
+     "code": "def f(s, P):\n    pos = s['at'].get(P['X'])\n    if pos is None:\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dx = pos[0] - s['agent'][0]\n    dy = pos[1] - s['agent'][1]\n    v = dy * fx - dx * fy\n    return (v > 0) - (v < 0)"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return 0\n    if a == 'empty':\n        return 1\n    if a == P['X']:\n        return 2\n    return 3"
+    },
+    {
+     "name": "same_side",
+     "code": "def f(s, P):\n    pos = s['at'].get(P['X'])\n    door = s['at'].get('door')\n    if pos is None or door is None:\n        return 1\n    return 1 if (s['agent'][0] < door[0]) == (pos[0] < door[0]) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_gain",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('left', 'right'):\n        return 0\n    pos = s['at'].get(P['X'])\n    if pos is None:\n        return 0\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    order = ['east', 'south', 'west', 'north']\n    i = order.index(s['facing'])\n    j = (i - 1) % 4 if a['name'] == 'left' else (i + 1) % 4\n    dx = pos[0] - s['agent'][0]\n    dy = pos[1] - s['agent'][1]\n    fx, fy = vec[s['facing']]\n    gx, gy = vec[order[j]]\n    q_old = 2 * (dx * fx + dy * fy > 0) + (dy * fx - dx * fy == 0)\n    q_new = 2 * (dx * gx + dy * gy > 0) + (dy * gx - dx * gy == 0)\n    d = q_new - q_old\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "forward_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'forward' or s['ahead'] != 'empty':\n        return 0\n    pos = s['at'].get(P['X'])\n    if pos is None:\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dx = pos[0] - s['agent'][0]\n    dy = pos[1] - s['agent'][1]\n    before = abs(dx) + abs(dy)\n    after = abs(dx - fx) + abs(dy - fy)\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "pickup_ready",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'pickup' and s['ahead'] == P['X'] and s['holding'] is None else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_status",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if h == P['X'] else 2"
+    },
+    {
+     "name": "fwd_sign",
+     "code": "def f(s, P):\n    pos = s['at'].get(P['X'])\n    if pos is None:\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dx = pos[0] - s['agent'][0]\n    dy = pos[1] - s['agent'][1]\n    v = dx * fx + dy * fy\n    return (v > 0) - (v < 0)"
+    },
+    {
+     "name": "lat_sign",
+     "code": "def f(s, P):\n    pos = s['at'].get(P['X'])\n    if pos is None:\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dx = pos[0] - s['agent'][0]\n    dy = pos[1] - s['agent'][1]\n    v = dy * fx - dx * fy\n    return (v > 0) - (v < 0)"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return 0\n    if a == 'empty':\n        return 1\n    if a == P['X']:\n        return 2\n    return 3"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_gain",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('left', 'right'):\n        return 0\n    pos = s['at'].get(P['X'])\n    if pos is None:\n        return 0\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    order = ['east', 'south', 'west', 'north']\n    i = order.index(s['facing'])\n    j = (i - 1) % 4 if a['name'] == 'left' else (i + 1) % 4\n    dx = pos[0] - s['agent'][0]\n    dy = pos[1] - s['agent'][1]\n    fx, fy = vec[s['facing']]\n    gx, gy = vec[order[j]]\n    q_old = 2 * (dx * fx + dy * fy > 0) + (dy * fx - dx * fy == 0)\n    q_new = 2 * (dx * gx + dy * gy > 0) + (dy * gx - dx * gy == 0)\n    d = q_new - q_old\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "forward_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'forward' or s['ahead'] != 'empty':\n        return 0\n    pos = s['at'].get(P['X'])\n    if pos is None:\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dx = pos[0] - s['agent'][0]\n    dy = pos[1] - s['agent'][1]\n    before = abs(dx) + abs(dy)\n    after = abs(dx - fx) + abs(dy - fy)\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "pickup_ready",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'pickup' and s['ahead'] == P['X'] and s['holding'] is None else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_status",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if h == P['X'] else 2"
+    },
+    {
+     "name": "fwd_sign",
+     "code": "def f(s, P):\n    pos = s['at'].get(P['X'])\n    if pos is None:\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dx = pos[0] - s['agent'][0]\n    dy = pos[1] - s['agent'][1]\n    v = dx * fx + dy * fy\n    return (v > 0) - (v < 0)"
+    },
+    {
+     "name": "lat_sign",
+     "code": "def f(s, P):\n    pos = s['at'].get(P['X'])\n    if pos is None:\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dx = pos[0] - s['agent'][0]\n    dy = pos[1] - s['agent'][1]\n    v = dy * fx - dx * fy\n    return (v > 0) - (v < 0)"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return 0\n    if a == 'empty':\n        return 1\n    if a == P['X']:\n        return 2\n    return 3"
+    },
+    {
+     "name": "near",
+     "code": "def f(s, P):\n    pos = s['at'].get(P['X'])\n    if pos is None:\n        return 0\n    d = abs(pos[0] - s['agent'][0]) + abs(pos[1] - s['agent'][1])\n    return min(d, 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_gain",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('left', 'right'):\n        return 0\n    pos = s['at'].get(P['X'])\n    if pos is None:\n        return 0\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    order = ['east', 'south', 'west', 'north']\n    i = order.index(s['facing'])\n    j = (i - 1) % 4 if a['name'] == 'left' else (i + 1) % 4\n    dx = pos[0] - s['agent'][0]\n    dy = pos[1] - s['agent'][1]\n    fx, fy = vec[s['facing']]\n    gx, gy = vec[order[j]]\n    q_old = 2 * (dx * fx + dy * fy > 0) + (dy * fx - dx * fy == 0)\n    q_new = 2 * (dx * gx + dy * gy > 0) + (dy * gx - dx * gy == 0)\n    d = q_new - q_old\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "forward_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'forward' or s['ahead'] != 'empty':\n        return 0\n    pos = s['at'].get(P['X'])\n    if pos is None:\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dx = pos[0] - s['agent'][0]\n    dy = pos[1] - s['agent'][1]\n    before = abs(dx) + abs(dy)\n    after = abs(dx - fx) + abs(dy - fy)\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "pickup_ready",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'pickup' and s['ahead'] == P['X'] and s['holding'] is None else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_status",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if h == P['X'] else 2"
+    },
+    {
+     "name": "aligned_ahead",
+     "code": "def f(s, P):\n    pos = s['at'].get(P['X'])\n    if pos is None:\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dx = pos[0] - s['agent'][0]\n    dy = pos[1] - s['agent'][1]\n    return 1 if (dx * fx + dy * fy > 0 and dy * fx - dx * fy == 0) else 0"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return 0\n    if a == 'empty':\n        return 1\n    if a == P['X']:\n        return 2\n    return 3"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_gain",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('left', 'right'):\n        return 0\n    pos = s['at'].get(P['X'])\n    if pos is None:\n        return 0\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    order = ['east', 'south', 'west', 'north']\n    i = order.index(s['facing'])\n    j = (i - 1) % 4 if a['name'] == 'left' else (i + 1) % 4\n    dx = pos[0] - s['agent'][0]\n    dy = pos[1] - s['agent'][1]\n    fx, fy = vec[s['facing']]\n    gx, gy = vec[order[j]]\n    q_old = 2 * (dx * fx + dy * fy > 0) + (dy * fx - dx * fy == 0)\n    q_new = 2 * (dx * gx + dy * gy > 0) + (dy * gx - dx * gy == 0)\n    d = q_new - q_old\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "forward_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'forward' or s['ahead'] != 'empty':\n        return 0\n    pos = s['at'].get(P['X'])\n    if pos is None:\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dx = pos[0] - s['agent'][0]\n    dy = pos[1] - s['agent'][1]\n    before = abs(dx) + abs(dy)\n    after = abs(dx - fx) + abs(dy - fy)\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "pickup_ready",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'pickup' and s['ahead'] == P['X'] and s['holding'] is None else 0"
+    }
+   ]
+  }
+ ]
+}

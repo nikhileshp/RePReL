@@ -1,0 +1,23 @@
+You design a compact abstraction for one subtask, deliver(B): unload the loaded box B at its destination.
+Logistics: one truck that carries at most one box between cities; every city is reachable from every other in one drive. Actions: drive(c) (only when not docked); dock(c) and undock(c) in the truck's city; load(b) and unload(b) (only when docked, in the truck's city).
+The subtask ends when at(B,C) and dest(B,C); it fails if its precondition (in(B,truck), at(truck,C0), dest(B,C)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: 3 cities, 2 boxes (every destination assignment). Test: 4 cities with 3 boxes, 6 with 4. So features must NOT name objects, except through P, and must have a fixed number of values whatever the number of objects.
+
+State and action given to your code (P is a dict from the subtask's parameters ['B'] to objects):
+s = {"truck": city, "docked": bool, "loaded": box or None,
+     "box": {box: city or None},          # None while in the truck
+     "dest": {box: city}}
+a = {"name": "drive" | "dock" | "undock", "args": [c]}
+  | {"name": "load" | "unload", "args": [b]}
+
+Write state features f(s, P) and action features g(s, P, a). The abstract state is the tuple of state features; the abstract action is (a['name'],) + the tuple of action features. Rules: features describe the state or the action; no search or planning (do not simulate moves, and do not compute which action is best); only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports; small hashable return values.
+Goal: in every abstract state some abstract action must be optimal for all states in it (checked against exact Q*), with as few abstract states as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"phi": [{"name": ..., "code": "def f(s, P):\n    ..."}], "psi": [{"name": ..., "code": "def g(s, P, a):\n    ..."}]}.
+
+Earlier candidates, best first (unsafe = abstract states with no action optimal for all members):
+- r1c0: state ['in_truck', 'at_goal', 'docked', 'other_blocks'], action ['target']: 4 states, unsafe 0, mean dev 1.27e-14
+- r1c1: state ['in_truck', 'at_goal', 'docked', 'other_box_loaded'], action ['target']: 4 states, unsafe 0, mean dev 1.27e-14
+- r1c2: state ['phase', 'at_dest', 'docked', 'other_box_loaded'], action ['target']: 4 states, unsafe 0, mean dev 1.27e-14
+- r1c3: state ['phase', 'at_dest', 'docked', 'other_blocks'], action ['target']: 4 states, unsafe 0, mean dev 1.27e-14

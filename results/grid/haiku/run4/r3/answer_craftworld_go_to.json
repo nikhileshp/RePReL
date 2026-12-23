@@ -1,0 +1,192 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold_hammer",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and s['object'][h]['kind'] == 'hammer'"
+    },
+    {
+     "name": "capped_dr",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at']\n    return max(-2, min(2, t[0] - a[0]))"
+    },
+    {
+     "name": "capped_dc",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at']\n    return max(-2, min(2, t[1] - a[1]))"
+    },
+    {
+     "name": "vert_L_clear",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at']\n    dr = t[0] - a[0]\n    dc = t[1] - a[1]\n    w = s['window']\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    vleg = [(sr * k, 0) for k in (1, 2) if k <= abs(dr)]\n    hleg = [(dr, sc * k) for k in (1, 2) if k <= abs(dc)]\n    return all(w.get(c, False) for c in vleg + hleg)"
+    },
+    {
+     "name": "horiz_L_clear",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at']\n    dr = t[0] - a[0]\n    dc = t[1] - a[1]\n    w = s['window']\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    hleg = [(0, sc * k) for k in (1, 2) if k <= abs(dc)]\n    vleg = [(sr * k, dc) for k in (1, 2) if k <= abs(dr)]\n    return all(w.get(c, False) for c in hleg + vleg)"
+    },
+    {
+     "name": "toward_v_clear",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at']\n    sr = (t[0] - a[0] > 0) - (t[0] - a[0] < 0)\n    if sr == 0:\n        return True\n    return s['window'].get((sr, 0), False)"
+    },
+    {
+     "name": "toward_h_clear",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at']\n    sc = (t[1] - a[1] > 0) - (t[1] - a[1] < 0)\n    if sc == 0:\n        return True\n    return s['window'].get((0, sc), False)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    m = {'north': (-1, 0), 'south': (1, 0), 'west': (0, -1), 'east': (0, 1)}.get(a['name'])\n    if m is None:\n        return False\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    d0 = abs(t[0] - ag[0]) + abs(t[1] - ag[1])\n    d1 = abs(t[0] - ag[0] - m[0]) + abs(t[1] - ag[1] - m[1])\n    return d1 < d0"
+    },
+    {
+     "name": "on_clear_L",
+     "code": "def g(s, P, a):\n    m = {'north': (-1, 0), 'south': (1, 0), 'west': (0, -1), 'east': (0, 1)}.get(a['name'])\n    if m is None:\n        return False\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    dr = t[0] - ag[0]\n    dc = t[1] - ag[1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    w = s['window']\n    vleg = [(sr * k, 0) for k in (1, 2) if k <= abs(dr)] + [(dr, sc * k) for k in (1, 2) if k <= abs(dc)]\n    hleg = [(0, sc * k) for k in (1, 2) if k <= abs(dc)] + [(sr * k, dc) for k in (1, 2) if k <= abs(dr)]\n    if dr != 0 and m == (sr, 0) and all(w.get(c, False) for c in vleg):\n        return True\n    if dc != 0 and m == (0, sc) and all(w.get(c, False) for c in hleg):\n        return True\n    return False"
+    },
+    {
+     "name": "dest_ok",
+     "code": "def g(s, P, a):\n    m = {'north': (-1, 0), 'south': (1, 0), 'west': (0, -1), 'east': (0, 1)}.get(a['name'])\n    if m is None:\n        return False\n    return s['window'].get(m, False)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_hammer",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and s['object'][h]['kind'] == 'hammer'"
+    },
+    {
+     "name": "sign_dr",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at']\n    return (t[0] - a[0] > 0) - (t[0] - a[0] < 0)"
+    },
+    {
+     "name": "sign_dc",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at']\n    return (t[1] - a[1] > 0) - (t[1] - a[1] < 0)"
+    },
+    {
+     "name": "vert_L_clear",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at']\n    dr = t[0] - a[0]\n    dc = t[1] - a[1]\n    w = s['window']\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    vleg = [(sr * k, 0) for k in (1, 2) if k <= abs(dr)]\n    hleg = [(dr, sc * k) for k in (1, 2) if k <= abs(dc)]\n    return all(w.get(c, False) for c in vleg + hleg)"
+    },
+    {
+     "name": "horiz_L_clear",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at']\n    dr = t[0] - a[0]\n    dc = t[1] - a[1]\n    w = s['window']\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    hleg = [(0, sc * k) for k in (1, 2) if k <= abs(dc)]\n    vleg = [(sr * k, dc) for k in (1, 2) if k <= abs(dr)]\n    return all(w.get(c, False) for c in hleg + vleg)"
+    },
+    {
+     "name": "toward_v_clear",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at']\n    sr = (t[0] - a[0] > 0) - (t[0] - a[0] < 0)\n    if sr == 0:\n        return True\n    return s['window'].get((sr, 0), False)"
+    },
+    {
+     "name": "toward_h_clear",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at']\n    sc = (t[1] - a[1] > 0) - (t[1] - a[1] < 0)\n    if sc == 0:\n        return True\n    return s['window'].get((0, sc), False)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    m = {'north': (-1, 0), 'south': (1, 0), 'west': (0, -1), 'east': (0, 1)}.get(a['name'])\n    if m is None:\n        return False\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    d0 = abs(t[0] - ag[0]) + abs(t[1] - ag[1])\n    d1 = abs(t[0] - ag[0] - m[0]) + abs(t[1] - ag[1] - m[1])\n    return d1 < d0"
+    },
+    {
+     "name": "on_clear_L",
+     "code": "def g(s, P, a):\n    m = {'north': (-1, 0), 'south': (1, 0), 'west': (0, -1), 'east': (0, 1)}.get(a['name'])\n    if m is None:\n        return False\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    dr = t[0] - ag[0]\n    dc = t[1] - ag[1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    w = s['window']\n    vleg = [(sr * k, 0) for k in (1, 2) if k <= abs(dr)] + [(dr, sc * k) for k in (1, 2) if k <= abs(dc)]\n    hleg = [(0, sc * k) for k in (1, 2) if k <= abs(dc)] + [(sr * k, dc) for k in (1, 2) if k <= abs(dr)]\n    if dr != 0 and m == (sr, 0) and all(w.get(c, False) for c in vleg):\n        return True\n    if dc != 0 and m == (0, sc) and all(w.get(c, False) for c in hleg):\n        return True\n    return False"
+    },
+    {
+     "name": "dest_ok",
+     "code": "def g(s, P, a):\n    m = {'north': (-1, 0), 'south': (1, 0), 'west': (0, -1), 'east': (0, 1)}.get(a['name'])\n    if m is None:\n        return False\n    return s['window'].get(m, False)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_hammer",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and s['object'][h]['kind'] == 'hammer'"
+    },
+    {
+     "name": "capped_dr",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at']\n    return max(-2, min(2, t[0] - a[0]))"
+    },
+    {
+     "name": "capped_dc",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at']\n    return max(-2, min(2, t[1] - a[1]))"
+    },
+    {
+     "name": "vert_L_clear",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at']\n    dr = t[0] - a[0]\n    dc = t[1] - a[1]\n    w = s['window']\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    vleg = [(sr * k, 0) for k in (1, 2) if k <= abs(dr)]\n    hleg = [(dr, sc * k) for k in (1, 2) if k <= abs(dc)]\n    return all(w.get(c, False) for c in vleg + hleg)"
+    },
+    {
+     "name": "horiz_L_clear",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at']\n    dr = t[0] - a[0]\n    dc = t[1] - a[1]\n    w = s['window']\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    hleg = [(0, sc * k) for k in (1, 2) if k <= abs(dc)]\n    vleg = [(sr * k, dc) for k in (1, 2) if k <= abs(dr)]\n    return all(w.get(c, False) for c in hleg + vleg)"
+    },
+    {
+     "name": "adj_blocked",
+     "code": "def f(s, P):\n    w = s['window']\n    n = sum(1 for d in ((-1, 0), (1, 0), (0, -1), (0, 1)) if not w.get(d, False))\n    return min(2, n)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    m = {'north': (-1, 0), 'south': (1, 0), 'west': (0, -1), 'east': (0, 1)}.get(a['name'])\n    if m is None:\n        return False\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    d0 = abs(t[0] - ag[0]) + abs(t[1] - ag[1])\n    d1 = abs(t[0] - ag[0] - m[0]) + abs(t[1] - ag[1] - m[1])\n    return d1 < d0"
+    },
+    {
+     "name": "on_clear_L",
+     "code": "def g(s, P, a):\n    m = {'north': (-1, 0), 'south': (1, 0), 'west': (0, -1), 'east': (0, 1)}.get(a['name'])\n    if m is None:\n        return False\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    dr = t[0] - ag[0]\n    dc = t[1] - ag[1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    w = s['window']\n    vleg = [(sr * k, 0) for k in (1, 2) if k <= abs(dr)] + [(dr, sc * k) for k in (1, 2) if k <= abs(dc)]\n    hleg = [(0, sc * k) for k in (1, 2) if k <= abs(dc)] + [(sr * k, dc) for k in (1, 2) if k <= abs(dr)]\n    if dr != 0 and m == (sr, 0) and all(w.get(c, False) for c in vleg):\n        return True\n    if dc != 0 and m == (0, sc) and all(w.get(c, False) for c in hleg):\n        return True\n    return False"
+    },
+    {
+     "name": "dest_ok",
+     "code": "def g(s, P, a):\n    m = {'north': (-1, 0), 'south': (1, 0), 'west': (0, -1), 'east': (0, 1)}.get(a['name'])\n    if m is None:\n        return False\n    return s['window'].get(m, False)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_hammer",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and s['object'][h]['kind'] == 'hammer'"
+    },
+    {
+     "name": "capped_dr",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at']\n    return max(-2, min(2, t[0] - a[0]))"
+    },
+    {
+     "name": "capped_dc",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at']\n    return max(-2, min(2, t[1] - a[1]))"
+    },
+    {
+     "name": "vert_L_clear",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at']\n    dr = t[0] - a[0]\n    dc = t[1] - a[1]\n    w = s['window']\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    vleg = [(sr * k, 0) for k in (1, 2) if k <= abs(dr)]\n    hleg = [(dr, sc * k) for k in (1, 2) if k <= abs(dc)]\n    return all(w.get(c, False) for c in vleg + hleg)"
+    },
+    {
+     "name": "horiz_L_clear",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at']\n    dr = t[0] - a[0]\n    dc = t[1] - a[1]\n    w = s['window']\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    hleg = [(0, sc * k) for k in (1, 2) if k <= abs(dc)]\n    vleg = [(sr * k, dc) for k in (1, 2) if k <= abs(dr)]\n    return all(w.get(c, False) for c in hleg + vleg)"
+    },
+    {
+     "name": "clear_N",
+     "code": "def f(s, P):\n    return s['window'].get((-1, 0), False)"
+    },
+    {
+     "name": "clear_S",
+     "code": "def f(s, P):\n    return s['window'].get((1, 0), False)"
+    },
+    {
+     "name": "clear_W",
+     "code": "def f(s, P):\n    return s['window'].get((0, -1), False)"
+    },
+    {
+     "name": "clear_E",
+     "code": "def f(s, P):\n    return s['window'].get((0, 1), False)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    m = {'north': (-1, 0), 'south': (1, 0), 'west': (0, -1), 'east': (0, 1)}.get(a['name'])\n    if m is None:\n        return False\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    d0 = abs(t[0] - ag[0]) + abs(t[1] - ag[1])\n    d1 = abs(t[0] - ag[0] - m[0]) + abs(t[1] - ag[1] - m[1])\n    return d1 < d0"
+    },
+    {
+     "name": "on_clear_L",
+     "code": "def g(s, P, a):\n    m = {'north': (-1, 0), 'south': (1, 0), 'west': (0, -1), 'east': (0, 1)}.get(a['name'])\n    if m is None:\n        return False\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    dr = t[0] - ag[0]\n    dc = t[1] - ag[1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    w = s['window']\n    vleg = [(sr * k, 0) for k in (1, 2) if k <= abs(dr)] + [(dr, sc * k) for k in (1, 2) if k <= abs(dc)]\n    hleg = [(0, sc * k) for k in (1, 2) if k <= abs(dc)] + [(sr * k, dc) for k in (1, 2) if k <= abs(dr)]\n    if dr != 0 and m == (sr, 0) and all(w.get(c, False) for c in vleg):\n        return True\n    if dc != 0 and m == (0, sc) and all(w.get(c, False) for c in hleg):\n        return True\n    return False"
+    },
+    {
+     "name": "dest_ok",
+     "code": "def g(s, P, a):\n    m = {'north': (-1, 0), 'south': (1, 0), 'west': (0, -1), 'east': (0, 1)}.get(a['name'])\n    if m is None:\n        return False\n    return s['window'].get(m, False)"
+    }
+   ]
+  }
+ ]
+}

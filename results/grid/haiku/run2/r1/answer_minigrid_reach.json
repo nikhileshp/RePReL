@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "goal_dir_signs",
+     "code": "def f(s, P):\n    G = P['G']\n    gx, gy = s['at'][G]\n    ax, ay = s['agent']\n    dx, dy = gx - ax, gy - ay\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    front = (fx * dx + fy * dy > 0) - (fx * dx + fy * dy < 0)\n    side = (fx * dy - fy * dx > 0) - (fx * dy - fy * dx < 0)\n    return (sx, sy, front, side)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "forward_closer_passable",
+     "code": "def g(s, P, a):\n    G = P['G']\n    gx, gy = s['at'][G]\n    ax, ay = s['agent']\n    dx, dy = gx - ax, gy - ay\n    if a['name'] != 'forward':\n        return (0,)\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    closer = abs(gx - ax - fx) + abs(gy - ay - fy) < abs(dx) + abs(dy)\n    passable = s['ahead'] == 'empty' or s['ahead'] == G\n    return (int(closer and passable),)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "goal_dir_walls",
+     "code": "def f(s, P):\n    G = P['G']\n    gx, gy = s['at'][G]\n    ax, ay = s['agent']\n    dx, dy = gx - ax, gy - ay\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    front = (fx * dx + fy * dy > 0) - (fx * dx + fy * dy < 0)\n    side = (fx * dy - fy * dx > 0) - (fx * dy - fy * dx < 0)\n    wx = s['window'].get((sx, 0), False) if sx else True\n    wy = s['window'].get((0, sy), False) if sy else True\n    ahead_ok = s['ahead'] == 'empty' or s['ahead'] == G\n    return (sx, sy, front, side, wx, wy, ahead_ok)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "forward_closer_turn_front",
+     "code": "def g(s, P, a):\n    G = P['G']\n    gx, gy = s['at'][G]\n    ax, ay = s['agent']\n    dx, dy = gx - ax, gy - ay\n    vecs = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    i = ['east', 'south', 'west', 'north'].index(s['facing'])\n    if a['name'] == 'forward':\n        fx, fy = vecs[i]\n        closer = abs(gx - ax - fx) + abs(gy - ay - fy) < abs(dx) + abs(dy)\n        passable = s['ahead'] == 'empty' or s['ahead'] == G\n        return (int(closer and passable), 0)\n    if a['name'] in ('left', 'right'):\n        j = (i + 1) % 4 if a['name'] == 'right' else (i - 1) % 4\n        fx, fy = vecs[j]\n        front = fx * dx + fy * dy\n        return (int(front > 0), int(front < 0))\n    return (0, 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "goal_dir_walls_dist",
+     "code": "def f(s, P):\n    G = P['G']\n    gx, gy = s['at'][G]\n    ax, ay = s['agent']\n    dx, dy = gx - ax, gy - ay\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    front = (fx * dx + fy * dy > 0) - (fx * dx + fy * dy < 0)\n    side = (fx * dy - fy * dx > 0) - (fx * dy - fy * dx < 0)\n    wx = s['window'].get((sx, 0), False) if sx else True\n    wy = s['window'].get((0, sy), False) if sy else True\n    ahead_ok = s['ahead'] == 'empty' or s['ahead'] == G\n    return (sx, sy, front, side, wx, wy, ahead_ok, min(abs(dx), 2), min(abs(dy), 2))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "forward_closer_turn_side",
+     "code": "def g(s, P, a):\n    G = P['G']\n    gx, gy = s['at'][G]\n    ax, ay = s['agent']\n    dx, dy = gx - ax, gy - ay\n    vecs = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    i = ['east', 'south', 'west', 'north'].index(s['facing'])\n    if a['name'] == 'forward':\n        fx, fy = vecs[i]\n        closer = abs(gx - ax - fx) + abs(gy - ay - fy) < abs(dx) + abs(dy)\n        passable = s['ahead'] == 'empty' or s['ahead'] == G\n        return (int(closer and passable), 0)\n    if a['name'] in ('left', 'right'):\n        j = (i + 1) % 4 if a['name'] == 'right' else (i - 1) % 4\n        fx, fy = vecs[j]\n        cross = fx * dy - fy * dx\n        return (int(cross > 0), int(cross < 0))\n    return (0, 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "goal_dir_walls_diag",
+     "code": "def f(s, P):\n    G = P['G']\n    gx, gy = s['at'][G]\n    ax, ay = s['agent']\n    dx, dy = gx - ax, gy - ay\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    front = (fx * dx + fy * dy > 0) - (fx * dx + fy * dy < 0)\n    side = (fx * dy - fy * dx > 0) - (fx * dy - fy * dx < 0)\n    wx = s['window'].get((sx, 0), False) if sx else True\n    wy = s['window'].get((0, sy), False) if sy else True\n    wd = s['window'].get((sx, sy), False) if (sx and sy) else True\n    ahead_ok = s['ahead'] == 'empty' or s['ahead'] == G\n    return (sx, sy, front, side, wx, wy, wd, ahead_ok)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "forward_closer_turn_front",
+     "code": "def g(s, P, a):\n    G = P['G']\n    gx, gy = s['at'][G]\n    ax, ay = s['agent']\n    dx, dy = gx - ax, gy - ay\n    vecs = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    i = ['east', 'south', 'west', 'north'].index(s['facing'])\n    if a['name'] == 'forward':\n        fx, fy = vecs[i]\n        closer = abs(gx - ax - fx) + abs(gy - ay - fy) < abs(dx) + abs(dy)\n        passable = s['ahead'] == 'empty' or s['ahead'] == G\n        return (int(closer and passable), 0)\n    if a['name'] in ('left', 'right'):\n        j = (i + 1) % 4 if a['name'] == 'right' else (i - 1) % 4\n        fx, fy = vecs[j]\n        front = fx * dx + fy * dy\n        return (int(front > 0), int(front < 0))\n    return (0, 0)"
+    }
+   ]
+  }
+ ]
+}

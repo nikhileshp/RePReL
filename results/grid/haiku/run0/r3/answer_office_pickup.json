@@ -1,0 +1,104 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "axis_dominance",
+     "code": "def f(s, P):\n    cells = [tuple(c) for c in s['item'][P['X']]]\n    ax, ay = s['agent']\n    tx, ty = min(cells, key=lambda c: abs(c[0]-ax)+abs(c[1]-ay))\n    dx, dy = tx-ax, ty-ay\n    if abs(dx) > abs(dy):\n        return 'x'\n    if abs(dy) > abs(dx):\n        return 'y'\n    return 'tie'"
+    },
+    {
+     "name": "dist_cap3",
+     "code": "def f(s, P):\n    cells = [tuple(c) for c in s['item'][P['X']]]\n    ax, ay = s['agent']\n    tx, ty = min(cells, key=lambda c: abs(c[0]-ax)+abs(c[1]-ay))\n    return min(abs(tx-ax)+abs(ty-ay), 3)"
+    },
+    {
+     "name": "blocked_at_agent",
+     "code": "def f(s, P):\n    b = s['blocked'].get((0, 0), [])\n    return tuple(d in b for d in ('up', 'down', 'left', 'right'))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_toward",
+     "code": "def g(s, P, a):\n    cells = [tuple(c) for c in s['item'][P['X']]]\n    ax, ay = s['agent']\n    tx, ty = min(cells, key=lambda c: abs(c[0]-ax)+abs(c[1]-ay))\n    tox, toy = a['to']\n    return abs(tx-tox)+abs(ty-toy) < abs(tx-ax)+abs(ty-ay)"
+    },
+    {
+     "name": "lands_on_target",
+     "code": "def g(s, P, a):\n    return tuple(a['to']) in [tuple(c) for c in s['item'][P['X']]]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "axis_dominance",
+     "code": "def f(s, P):\n    cells = [tuple(c) for c in s['item'][P['X']]]\n    ax, ay = s['agent']\n    tx, ty = min(cells, key=lambda c: abs(c[0]-ax)+abs(c[1]-ay))\n    dx, dy = tx-ax, ty-ay\n    if abs(dx) > abs(dy):\n        return 'x'\n    if abs(dy) > abs(dx):\n        return 'y'\n    return 'tie'"
+    },
+    {
+     "name": "dist_cap3",
+     "code": "def f(s, P):\n    cells = [tuple(c) for c in s['item'][P['X']]]\n    ax, ay = s['agent']\n    tx, ty = min(cells, key=lambda c: abs(c[0]-ax)+abs(c[1]-ay))\n    return min(abs(tx-ax)+abs(ty-ay), 3)"
+    },
+    {
+     "name": "blocked_at_agent",
+     "code": "def f(s, P):\n    b = s['blocked'].get((0, 0), [])\n    return tuple(d in b for d in ('up', 'down', 'left', 'right'))"
+    },
+    {
+     "name": "run_dom_cap2",
+     "code": "def f(s, P):\n    cells = [tuple(c) for c in s['item'][P['X']]]\n    ax, ay = s['agent']\n    tx, ty = min(cells, key=lambda c: abs(c[0]-ax)+abs(c[1]-ay))\n    dx, dy = tx-ax, ty-ay\n    b = s['blocked']\n    if abs(dx) > abs(dy):\n        name, step, n = ('right' if dx > 0 else 'left'), ((1 if dx > 0 else -1), 0), abs(dx)\n    elif abs(dy) > abs(dx):\n        name, step, n = ('up' if dy > 0 else 'down'), (0, (1 if dy > 0 else -1)), abs(dy)\n    else:\n        return 0\n    run = 0\n    if name not in b.get((0, 0), []):\n        run = 1\n        if name not in b.get(step, []):\n            run = 2\n    return min(run, n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_toward",
+     "code": "def g(s, P, a):\n    cells = [tuple(c) for c in s['item'][P['X']]]\n    ax, ay = s['agent']\n    tx, ty = min(cells, key=lambda c: abs(c[0]-ax)+abs(c[1]-ay))\n    tox, toy = a['to']\n    return abs(tx-tox)+abs(ty-toy) < abs(tx-ax)+abs(ty-ay)"
+    },
+    {
+     "name": "lands_on_target",
+     "code": "def g(s, P, a):\n    return tuple(a['to']) in [tuple(c) for c in s['item'][P['X']]]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_pair",
+     "code": "def f(s, P):\n    cells = [tuple(c) for c in s['item'][P['X']]]\n    ax, ay = s['agent']\n    tx, ty = min(cells, key=lambda c: abs(c[0]-ax)+abs(c[1]-ay))\n    dx, dy = tx-ax, ty-ay\n    return ((dx > 0) - (dx < 0), (dy > 0) - (dy < 0))"
+    },
+    {
+     "name": "open_reducing_count",
+     "code": "def f(s, P):\n    cells = [tuple(c) for c in s['item'][P['X']]]\n    ax, ay = s['agent']\n    tx, ty = min(cells, key=lambda c: abs(c[0]-ax)+abs(c[1]-ay))\n    dx, dy = tx-ax, ty-ay\n    b = s['blocked'].get((0, 0), [])\n    n = 0\n    if dx != 0 and ('right' if dx > 0 else 'left') not in b:\n        n += 1\n    if dy != 0 and ('up' if dy > 0 else 'down') not in b:\n        n += 1\n    return n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_toward",
+     "code": "def g(s, P, a):\n    cells = [tuple(c) for c in s['item'][P['X']]]\n    ax, ay = s['agent']\n    tx, ty = min(cells, key=lambda c: abs(c[0]-ax)+abs(c[1]-ay))\n    tox, toy = a['to']\n    return abs(tx-tox)+abs(ty-toy) < abs(tx-ax)+abs(ty-ay)"
+    },
+    {
+     "name": "lands_on_target",
+     "code": "def g(s, P, a):\n    return tuple(a['to']) in [tuple(c) for c in s['item'][P['X']]]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "axis_dominance",
+     "code": "def f(s, P):\n    cells = [tuple(c) for c in s['item'][P['X']]]\n    ax, ay = s['agent']\n    tx, ty = min(cells, key=lambda c: abs(c[0]-ax)+abs(c[1]-ay))\n    dx, dy = tx-ax, ty-ay\n    if abs(dx) > abs(dy):\n        return 'x'\n    if abs(dy) > abs(dx):\n        return 'y'\n    return 'tie'"
+    },
+    {
+     "name": "open_reducing_count",
+     "code": "def f(s, P):\n    cells = [tuple(c) for c in s['item'][P['X']]]\n    ax, ay = s['agent']\n    tx, ty = min(cells, key=lambda c: abs(c[0]-ax)+abs(c[1]-ay))\n    dx, dy = tx-ax, ty-ay\n    b = s['blocked'].get((0, 0), [])\n    n = 0\n    if dx != 0 and ('right' if dx > 0 else 'left') not in b:\n        n += 1\n    if dy != 0 and ('up' if dy > 0 else 'down') not in b:\n        n += 1\n    return n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_toward",
+     "code": "def g(s, P, a):\n    cells = [tuple(c) for c in s['item'][P['X']]]\n    ax, ay = s['agent']\n    tx, ty = min(cells, key=lambda c: abs(c[0]-ax)+abs(c[1]-ay))\n    tox, toy = a['to']\n    return abs(tx-tox)+abs(ty-toy) < abs(tx-ax)+abs(ty-ay)"
+    },
+    {
+     "name": "lands_on_target",
+     "code": "def g(s, P, a):\n    return tuple(a['to']) in [tuple(c) for c in s['item'][P['X']]]"
+    }
+   ]
+  }
+ ]
+}

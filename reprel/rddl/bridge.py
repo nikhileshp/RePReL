@@ -17,7 +17,7 @@ argument positions of the fluent, or constant object names, in the atom's argume
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -67,9 +67,14 @@ class AtomMap:
 
     pred: str
     args: tuple[int | str, ...]
+    # An int-valued fluent: its value v is the atom's last argument, the object ``<level>v``
+    # (``hp(agent, hp3)``). A value of 0 has no atom unless ``zero``.
+    level: str | None = None
+    zero: bool = False
 
-    def atom(self, fluent_args: Sequence[str]) -> Atom:
-        return Atom(self.pred, tuple(fluent_args[a] if isinstance(a, int) else a for a in self.args))
+    def atom(self, fluent_args: Sequence[str], value: Any = True) -> Atom:
+        args = tuple(fluent_args[a] if isinstance(a, int) else a for a in self.args)
+        return Atom(self.pred, args if self.level is None else (*args, f"{self.level}{int(value)}"))
 
 
 @dataclass(frozen=True)
@@ -79,8 +84,8 @@ class Adapter:
     name: str
     # RDDL fluent (state or non-fluent) -> atom; fluents not listed are not atoms.
     atoms: Mapping[str, AtomMap]
-    # RDDL type -> RePReL type (types not listed keep their name).
-    types: Mapping[str, str] = field(default_factory=dict)
+    # RDDL type -> RePReL type (types not listed keep their name), or a function of the object.
+    types: Mapping[str, str | Callable[[str], str]] = field(default_factory=dict)
     # Objects the RDDL model does not declare (e.g. the single taxi), with RePReL types.
     extra_objects: tuple[Obj, ...] = ()
 
@@ -89,8 +94,12 @@ class Adapter:
         return RDDL_DIR / self.name / "domain.rddl"
 
     def objects(self, model: Any) -> frozenset[Obj]:
+        def kind(t: str, o: str) -> str:
+            k = self.types.get(t, t)
+            return k if isinstance(k, str) else k(o)
+
         objs = {
-            Obj(o, self.types.get(t, t))
+            Obj(o, kind(t, o))
             for t, names in model.type_to_objects.items()
             if t not in model.enum_types
             for o in names
@@ -103,8 +112,8 @@ class Adapter:
         for key, value in fluents.items():
             name, args = split_key(key)
             amap = self.atoms.get(name)
-            if amap is not None and bool(value):
-                atoms.add(amap.atom(args))
+            if amap is not None and (bool(value) or amap.zero):
+                atoms.add(amap.atom(args, value))
         return State(frozenset(atoms), self.objects(model))
 
 
@@ -151,7 +160,9 @@ class RDDLEnv:
         """The state fluent (name, objects) that reads as ``atom``, if any."""
         for name in self.model.state_fluents:
             amap = self.adapter.atoms.get(name)
-            if amap is None or amap.pred != atom.pred or len(amap.args) != len(atom.args):
+            if amap is None or amap.pred != atom.pred or (
+                len(amap.args) + (amap.level is not None) != len(atom.args)
+            ):
                 continue
             params = self.model.variable_params[name]
             args: list[str | None] = [None] * len(params)
@@ -173,13 +184,15 @@ class RDDLEnv:
         """Make ``state`` the simulator's current state (static atoms are ignored)."""
         subs = self.sampler.subs
         for name in self.model.state_fluents:
-            subs[name] = np.zeros_like(subs[name])
+            subs[name] = np.zeros_like(subs[name])  # a 0-d array for a fluent without arguments
         for atom in state.atoms:
             hit = self._fluent_of(atom)
             if hit is None:
                 continue
             name, args = hit
-            subs[name][self.model.object_indices(args)] = True
+            level = self.adapter.atoms[name].level
+            value = True if level is None else int(atom.args[-1].removeprefix(level))
+            subs[name][tuple(self.model.object_indices(args))] = value
         self.state = state
 
     def transition(self, state: State, action: str) -> tuple[State, float, bool]:

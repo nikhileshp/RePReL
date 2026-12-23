@@ -1,0 +1,15 @@
+You design a compact abstraction for one subtask, link_to(X, Y): get unit X linked directly to unit Y.
+A system of units: each unit is linked either to the base or to another unit (at most one unit is linked directly to each unit), and one port with room for one unit. A unit is open when no unit is linked to it and it is not in the port. Actions: take(x) moves an open unit from the base into the port (port empty); release(x) links the unit in the port to the base; attach(x, y) links the unit in the port to an open unit y; detach(x, y) moves an open unit x linked to y into the port (port empty).
+The subtask ends when linked(X,Y); it fails if its precondition (not linked(X,Y)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: 4 and 5 units. Test: 6 and 7 units. So features must NOT name objects, except through P, and must have a fixed number of values whatever the number of objects.
+
+State and action given to your code (P is a dict from the subtask's parameters ['X', 'Y'] to objects):
+s = {"link": {unit: unit or "base" or None},   # what it is linked to; None in the port
+     "open": [units], "port": unit or None}
+a = {"name": "take" | "release" | "attach" | "detach", "args": [x] or [x, y]}
+
+Write state features f(s, P) and action features g(s, P, a). The abstract state is the tuple of state features; the abstract action is (a['name'],) + the tuple of action features. Rules: features describe the state or the action; no search or planning (do not simulate moves, and do not compute which action is best); only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports; small hashable return values.
+Goal: in every abstract state some abstract action must be optimal for all states in it (checked against exact Q*), with as few abstract states as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"phi": [{"name": ..., "code": "def f(s, P):\n    ..."}], "psi": [{"name": ..., "code": "def g(s, P, a):\n    ..."}]}.
