@@ -117,7 +117,8 @@ class Methods:
         self.starts = {t: ps.starts(d) for t, d in self.tests.items()}
         cands = {"expert": (expert(op_name), False)}
         self.runs: dict[str, str] = {}
-        picks = json.loads(place(dom_name, LEARNED_Q, f"check_{dom_name}_{op_name}.json").read_text())
+        result = f"{dom_name}_{op_name}.json"
+        picks = json.loads(place(dom_name, LEARNED_Q, f"check_{result}").read_text())
         for kind, dirs in ht.runs(op_name).items():
             banned = set(ht.EXCLUDED)
             for i, d in enumerate(dirs):
@@ -134,7 +135,7 @@ class Methods:
             self.codes["none", t] = (tuple(pp._code(*ground)),
                                      tuple(pp._code(train.actions, data.actions)))
         pe.run(dom_name, op_name, self._from_eval)
-        full = json.loads(place(dom_name, ZERO_SHOT, f"{dom_name}_{op_name}.json").read_text())["methods"]["rules"]
+        full = json.loads(place(dom_name, ZERO_SHOT, result).read_text())["methods"]["rules"]
         sets = {None: pf.Concepts(train).all()}
         for t, data in self.tests.items():
             sets[t] = pf.Concepts(data).all()
@@ -145,7 +146,7 @@ class Methods:
                            for d, k in ((train, None), (data, t))),
                          len(train.row_m), len(data.row_m))
             self.codes["rules", t] = (x, b)
-        saved = json.loads(place(dom_name, d2.D2L, f"{dom_name}_{op_name}.json").read_text())["methods"]
+        saved = json.loads(place(dom_name, d2.D2L, result).read_text())["methods"]
         for n, r in saved.items():
             if "psi" in r:
                 for t, data in self.tests.items():

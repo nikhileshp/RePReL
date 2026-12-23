@@ -23,9 +23,11 @@ reprel/
   logging/      transition logs, metrics CSV, run log
   problems.py   each domain set up for learning (simulator, planner, learner values)
   llm_start/    starting DBNs from an LLM or from PDDL (prompts in reprel/llm_start/generate/prompts)
+  rddl/         the RDDL domains and every method compared on them (current experiments)
   largo/        relational CMI refinement (new; see PLAN.md)
   legacy/       the old refinement, frozen, for the equivalence check only
 reprel/llm_start/generate/       LLM prompts and hand DBNs
+results/        one folder per domain, see results/README.md
 results/archive/dynabs/exp1/   generated LLM starting DBNs and their transcripts (replayable)
 ```
 

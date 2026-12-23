@@ -1,6 +1,8 @@
 # Experiments: where the results and logs are, and how to run them
 
-Branch `FORGE`. Everything below runs from the repository root.
+Branch `FORGE`. Everything below runs from the repository root. The current results are listed in
+[results/README.md](results/README.md); this file covers the December 14 experiments, now in
+`results/archive/`.
 
 ## 1. Setup
 
