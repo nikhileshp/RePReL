@@ -34,6 +34,7 @@ from . import taxi_fewshot as tf
 from . import taxi_propose as tp
 from .taxi_baselines import GROUND, MOVE_DIR
 from .taxi_generalize import test_rows
+from .zeroshot_ties import fewest_steps
 
 TRAIN_STEPS = 50_000
 REFIT, REPLAY, EPOCHS, BATCH, LR = 2_500, 20_000, 25, 32, 1e-3
@@ -171,6 +172,22 @@ class _Recorder(dict):
         self.order.append(k)
 
 
+def twice(mdp: tf.TestMDP, Q: dict) -> float:
+    """TestMDP.success within twice the fewest steps."""
+    moves = {s: [(s2, t or s2 not in mdp.x, bool(t and r > 0)) for m in acts.values()
+                 for _a, s2, r, t in m] for s, acts in mdp.acts.items()}
+    best, ok = fewest_steps(moves), 0
+    nxt = {s: sorted(mdp.acts[s][mdp.greedy(Q, s)])[0] for s in mdp.states}
+    for s in mdp.states:
+        cur = s
+        for _ in range(2 * best[s]):
+            _a, cur, r, term = nxt[cur]
+            if term or cur not in nxt:
+                ok += term and r > 0
+                break
+    return ok / len(mdp.states)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--op", required=True, choices=["pickup", "drop"])
@@ -180,6 +197,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", default=None, help="default results/rddl_taxi/grl(_nobfs)")
     ap.add_argument("--no-bfs", action="store_true",
                     help="drop the Dist features over adj (BFS through the map)")
+    ap.add_argument("--zero-shot-only", action="store_true")
     a = ap.parse_args(argv)
     d2.NO_BFS["on"] = a.no_bfs
     out = Path(a.out or tx.OUT / ("grl_nobfs" if a.no_bfs else "grl"))
@@ -216,7 +234,7 @@ def main(argv: list[str] | None = None) -> int:
               "train_steps": TRAIN_STEPS, "train_curve": train_curve,
               "checkpoints": list(tf.CHECKPOINTS), "runs": done}
     for s in a.sets:
-        if "scratch" in done.get(s, {}):
+        if "scratch" in done.get(s, {}) or "zero_shot_2x" in done.get(s, {}):
             continue
         trows, tdata = test_rows(a.op, s)
         tmdp = tf.TestMDP(CAND, trows, tdata)
@@ -233,6 +251,11 @@ def main(argv: list[str] | None = None) -> int:
                 tnet.b = [w.copy() for w in trained["b"]]
             tQ = GRLQ(tnet, tkeys, tX)
             opt, succ = [], []
+            if a.zero_shot_only:
+                report["runs"][s] = {"zero_shot": tmdp.success(tQ), "zero_shot_2x": twice(tmdp, tQ)}
+                print(a.op, s, report["runs"][s], flush=True)
+                f.write_text(json.dumps(report, indent=1))
+                break
             learn(tmdp, tQ, tf.CHECKPOINTS[-1], rng, tf.CHECKPOINTS,
                   lambda c: (opt.append(tmdp.optimal_share(tQ)), succ.append(tmdp.success(tQ))))
             report["runs"].setdefault(s, {})[mode] = {"optimal_share": opt, "success": succ}

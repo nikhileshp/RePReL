@@ -9,6 +9,8 @@ Strict zero-shot: best available abstract action by mean training Q*, random amo
 | pickup | walls_new_2p | PDDL init DBN no refinement | 0.745 | 1.00 | 0.357 | 0.357 | 0.340 | 0.357 | 0.354 |
 | pickup | walls_new_2p | PDDL init DBN + refinement | 0.000 | 0.00 | 0.000 | 0.327 | 0.990 | 1.000 | 1.000 |
 | pickup | walls_new_2p | Ours | 0.607 | 0.83 | 0.780 | 0.958 | 1.000 | 1.000 | 1.000 |
+| pickup | walls_new_2p | Ours (smallest safe) | 0.607 | 0.83 | 0.780 | 0.958 | 1.000 | 1.000 | 1.000 |
+| pickup | walls_new_2p | Ours (held-out pick) | 0.976 | 1.00 | 0.976 | 0.986 | 0.979 | 0.983 | 0.981 |
 | pickup | walls_new_2p | D2L k=5, all | 0.218 | 1.00 | 0.218 | 0.205 | 0.217 | 0.221 | 0.237 |
 | pickup | walls_new_2p | D2L k=5, greedy | 0.073 | 1.00 | 0.073 | 0.145 | 0.103 | 0.127 | 0.105 |
 | pickup | walls_new_2p | D2L k=9, all | 0.031 | 0.09 | 0.133 | 0.147 | 0.184 | 0.295 | 0.243 |
@@ -24,6 +26,8 @@ Strict zero-shot: best available abstract action by mean training Q*, random amo
 | pickup | five_2p | PDDL init DBN no refinement | 0.064 | 0.16 | 0.118 | 0.261 | 0.253 | 0.261 | 0.276 |
 | pickup | five_2p | PDDL init DBN + refinement | 0.000 | 0.00 | 0.000 | 0.308 | 1.000 | 1.000 | 1.000 |
 | pickup | five_2p | Ours | 0.303 | 0.68 | 0.553 | 0.697 | 0.995 | 1.000 | 1.000 |
+| pickup | five_2p | Ours (smallest safe) | 0.303 | 0.68 | 0.553 | 0.697 | 0.995 | 1.000 | 1.000 |
+| pickup | five_2p | Ours (held-out pick) | 0.658 | 1.00 | 0.658 | 0.753 | 0.924 | 0.963 | 0.939 |
 | pickup | five_2p | D2L k=5, all | 0.000 | 0.00 | 0.000 | 0.109 | 0.169 | 0.171 | 0.171 |
 | pickup | five_2p | D2L k=5, greedy | 0.075 | 1.00 | 0.075 | 0.078 | 0.092 | 0.088 | 0.107 |
 | pickup | five_2p | D2L k=9, all | 0.000 | 0.00 | 0.000 | 0.037 | 0.115 | 0.274 | 0.274 |
@@ -39,6 +43,8 @@ Strict zero-shot: best available abstract action by mean training Q*, random amo
 | pickup | four_open_3p | PDDL init DBN no refinement | 0.753 | 1.00 | 0.344 | 0.344 | 0.309 | 0.344 | 0.344 |
 | pickup | four_open_3p | PDDL init DBN + refinement | 1.000 | 1.00 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
 | pickup | four_open_3p | Ours | 1.000 | 1.00 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
+| pickup | four_open_3p | Ours (smallest safe) | 1.000 | 1.00 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
+| pickup | four_open_3p | Ours (held-out pick) | 1.000 | 1.00 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
 | pickup | four_open_3p | D2L k=5, all | 0.000 | 0.00 | 0.000 | 0.045 | 0.134 | 0.178 | 0.178 |
 | pickup | four_open_3p | D2L k=5, greedy | 0.030 | 0.83 | 0.030 | 0.059 | 0.059 | 0.085 | 0.077 |
 | pickup | four_open_3p | D2L k=9, all | 0.000 | 0.00 | 0.000 | 0.060 | 0.154 | 0.189 | 0.189 |
@@ -54,6 +60,8 @@ Strict zero-shot: best available abstract action by mean training Q*, random amo
 | pickup | six_open_2p | PDDL init DBN no refinement | 0.033 | 0.11 | 0.250 | 0.257 | 0.246 | 0.264 | 0.233 |
 | pickup | six_open_2p | PDDL init DBN + refinement | 0.000 | 0.00 | 0.000 | 0.151 | 0.749 | 1.000 | 1.000 |
 | pickup | six_open_2p | Ours | 1.000 | 1.00 | 1.000 | 1.000 | 0.983 | 1.000 | 1.000 |
+| pickup | six_open_2p | Ours (smallest safe) | 1.000 | 1.00 | 1.000 | 1.000 | 0.983 | 1.000 | 1.000 |
+| pickup | six_open_2p | Ours (held-out pick) | 1.000 | 1.00 | 1.000 | 0.978 | 1.000 | 1.000 | 1.000 |
 | pickup | six_open_2p | D2L k=5, all | 0.000 | 0.00 | 0.000 | 0.123 | 0.194 | 0.217 | 0.217 |
 | pickup | six_open_2p | D2L k=5, greedy | 0.043 | 1.00 | 0.043 | 0.134 | 0.097 | 0.115 | 0.097 |
 | pickup | six_open_2p | D2L k=9, all | 0.000 | 0.00 | 0.000 | 0.050 | 0.090 | 0.102 | 0.102 |
@@ -69,6 +77,8 @@ Strict zero-shot: best available abstract action by mean training Q*, random amo
 | pickup | six_walls_2p | PDDL init DBN no refinement | 0.044 | 0.12 | 0.250 | 0.295 | 0.253 | 0.275 | 0.320 |
 | pickup | six_walls_2p | PDDL init DBN + refinement | 0.000 | 0.00 | 0.000 | 0.177 | 0.832 | 1.000 | 1.000 |
 | pickup | six_walls_2p | Ours | 0.250 | 0.70 | 0.633 | 0.703 | 0.835 | 0.993 | 1.000 |
+| pickup | six_walls_2p | Ours (smallest safe) | 0.250 | 0.70 | 0.633 | 0.703 | 0.835 | 0.993 | 1.000 |
+| pickup | six_walls_2p | Ours (held-out pick) | 0.808 | 1.00 | 0.808 | 0.563 | 0.655 | 0.838 | 0.783 |
 | pickup | six_walls_2p | D2L k=5, all | 0.000 | 0.00 | 0.000 | 0.040 | 0.122 | 0.152 | 0.152 |
 | pickup | six_walls_2p | D2L k=5, greedy | 0.055 | 1.00 | 0.055 | 0.089 | 0.106 | 0.107 | 0.067 |
 | pickup | six_walls_2p | D2L k=9, all | 0.000 | 0.00 | 0.000 | 0.040 | 0.082 | 0.190 | 0.190 |
@@ -85,6 +95,8 @@ Strict zero-shot: best available abstract action by mean training Q*, random amo
 | drop | walls_new_2p | PDDL init DBN + refinement | 0.000 | 0.00 | 0.071 | 0.354 | 0.996 | 1.000 | 1.000 |
 | drop | walls_new_2p | Ours | 0.536 | 0.72 | 0.536 | 0.951 | 1.000 | 1.000 | 1.000 |
 | drop | walls_new_2p | Ours, pruned | 0.607 | 0.83 | 0.607 | 0.961 | 1.000 | 1.000 | 1.000 |
+| drop | walls_new_2p | Ours (smallest safe) | 0.774 | 0.85 | 0.774 | 0.990 | 1.000 | 1.000 | 1.000 |
+| drop | walls_new_2p | Ours (held-out pick) | 0.946 | 1.00 | 0.946 | 1.000 | 1.000 | 1.000 | 1.000 |
 | drop | walls_new_2p | D2L k=5, all | 0.125 | 1.00 | 0.123 | 0.144 | 0.158 | 0.125 | 0.134 |
 | drop | walls_new_2p | D2L k=5, greedy | 0.000 | 1.00 | 0.000 | 0.014 | 0.000 | 0.000 | 0.000 |
 | drop | walls_new_2p | D2L k=9, all | 0.042 | 0.16 | 0.081 | 0.112 | 0.217 | 0.566 | 0.525 |
@@ -101,6 +113,8 @@ Strict zero-shot: best available abstract action by mean training Q*, random amo
 | drop | five_2p | PDDL init DBN + refinement | 0.000 | 0.00 | 0.053 | 0.313 | 1.000 | 1.000 | 1.000 |
 | drop | five_2p | Ours | 0.303 | 0.57 | 0.303 | 0.766 | 0.997 | 1.000 | 1.000 |
 | drop | five_2p | Ours, pruned | 0.303 | 0.68 | 0.303 | 0.839 | 1.000 | 1.000 | 1.000 |
+| drop | five_2p | Ours (smallest safe) | 0.434 | 0.64 | 0.434 | 0.753 | 0.884 | 0.895 | 0.895 |
+| drop | five_2p | Ours (held-out pick) | 0.816 | 1.00 | 0.816 | 0.811 | 0.789 | 0.821 | 0.832 |
 | drop | five_2p | D2L k=5, all | 0.000 | 0.00 | 0.053 | 0.100 | 0.109 | 0.128 | 0.128 |
 | drop | five_2p | D2L k=5, greedy | 0.000 | 1.00 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
 | drop | five_2p | D2L k=9, all | 0.000 | 0.00 | 0.053 | 0.085 | 0.209 | 0.459 | 0.459 |
@@ -117,6 +131,8 @@ Strict zero-shot: best available abstract action by mean training Q*, random amo
 | drop | four_open_3p | PDDL init DBN + refinement | 1.000 | 1.00 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
 | drop | four_open_3p | Ours | 1.000 | 1.00 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
 | drop | four_open_3p | Ours, pruned | 1.000 | 1.00 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
+| drop | four_open_3p | Ours (smallest safe) | 1.000 | 1.00 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
+| drop | four_open_3p | Ours (held-out pick) | 1.000 | 1.00 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
 | drop | four_open_3p | D2L k=5, all | 0.000 | 0.00 | 0.062 | 0.108 | 0.116 | 0.142 | 0.142 |
 | drop | four_open_3p | D2L k=5, greedy | 0.000 | 1.00 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
 | drop | four_open_3p | D2L k=9, all | 0.000 | 0.00 | 0.062 | 0.123 | 0.187 | 0.210 | 0.210 |
@@ -133,6 +149,8 @@ Strict zero-shot: best available abstract action by mean training Q*, random amo
 | drop | six_open_2p | PDDL init DBN + refinement | 0.000 | 0.00 | 0.028 | 0.194 | 0.782 | 1.000 | 1.000 |
 | drop | six_open_2p | Ours | 1.000 | 1.00 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
 | drop | six_open_2p | Ours, pruned | 1.000 | 1.00 | 1.000 | 1.000 | 0.978 | 1.000 | 1.000 |
+| drop | six_open_2p | Ours (smallest safe) | 1.000 | 1.00 | 1.000 | 0.986 | 0.993 | 1.000 | 1.000 |
+| drop | six_open_2p | Ours (held-out pick) | 1.000 | 1.00 | 1.000 | 0.924 | 1.000 | 1.000 | 1.000 |
 | drop | six_open_2p | D2L k=5, all | 0.000 | 0.00 | 0.028 | 0.137 | 0.172 | 0.153 | 0.153 |
 | drop | six_open_2p | D2L k=5, greedy | 0.000 | 1.00 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
 | drop | six_open_2p | D2L k=9, all | 0.000 | 0.00 | 0.028 | 0.084 | 0.087 | 0.105 | 0.105 |
@@ -149,6 +167,8 @@ Strict zero-shot: best available abstract action by mean training Q*, random amo
 | drop | six_walls_2p | PDDL init DBN + refinement | 0.000 | 0.00 | 0.033 | 0.220 | 0.843 | 1.000 | 1.000 |
 | drop | six_walls_2p | Ours | 0.250 | 0.52 | 0.250 | 0.675 | 0.827 | 0.997 | 0.988 |
 | drop | six_walls_2p | Ours, pruned | 0.250 | 0.70 | 0.250 | 0.723 | 0.835 | 1.000 | 1.000 |
+| drop | six_walls_2p | Ours (smallest safe) | 0.617 | 0.72 | 0.617 | 0.707 | 0.742 | 0.945 | 1.000 |
+| drop | six_walls_2p | Ours (held-out pick) | 0.883 | 1.00 | 0.900 | 0.828 | 0.948 | 0.997 | 1.000 |
 | drop | six_walls_2p | D2L k=5, all | 0.000 | 0.00 | 0.033 | 0.089 | 0.085 | 0.083 | 0.083 |
 | drop | six_walls_2p | D2L k=5, greedy | 0.000 | 1.00 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
 | drop | six_walls_2p | D2L k=9, all | 0.000 | 0.00 | 0.033 | 0.048 | 0.135 | 0.304 | 0.304 |

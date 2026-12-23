@@ -18,9 +18,11 @@ from . import taxi_fewshot as tf
 from . import taxi_propose as tp
 from .taxi_exact import OUT
 from .taxi_generalize import test_rows
-from .zeroshot_ties import expected
+from .taxi_zeroshot_ties import choices
+from .zeroshot_ties import expected, within_twice
 
-NAMES = {"ours": "Ours", "ours_pruned": "Ours pruned", "dfoci": "D-FOCI", "refined": "PDDL+ref",
+NAMES = {"ours": "Ours (deviation <= .05)", "ours_safe": "Ours (smallest safe)",
+         "ours_heldout": "Ours (held-out pick)", "ours_pruned": "Ours pruned", "dfoci": "D-FOCI", "refined": "PDDL+ref",
          "none": "None", "pddl": "PDDL", "maxsat_qual": "MaxSAT", "maxsat_num": "MaxSAT values",
          "maxsat_chg_k9": "MaxSATk9", "maxsat_chg_k5": "MaxSATk5", "greedy_chg_k9": "D2Lk9g_chg",
          "greedy_chg_k5": "D2Lk5g_chg", "d2l_k9_greedy": "D2Lk9g", "d2l_k5_greedy": "D2Lk5g",
@@ -53,7 +55,7 @@ def share(op: str, m: str) -> str:
 
 def main() -> None:
     curves = ["domain,op,map,method,seeds,means,ses,note"]
-    zero = ["domain,op,map,method,zero_shot,coverage,abstract_states,unsafe,note"]
+    zero = ["domain,op,map,method,zero_shot,coverage,abstract_states,unsafe,note,zero_shot_2x"]
     for op in ("pickup", "drop"):
         rows, data = tp.load_rows(op)
         size = {}
@@ -66,21 +68,25 @@ def main() -> None:
             size[m] = (r["abstract_states"], r["unsafe"])
             print(op, m, size[m], flush=True)
         for s in tc.ALL_SETS:
+            mdp = tf.TestMDP(tc.table_candidate(op, "none"), *test_rows(op, s))
+            moves = {x: [(s2, t or s2 not in mdp.x, bool(t and r > 0)) for b in mdp.acts[x]
+                         for _a, s2, r, t in mdp.acts[x][b]] for x in mdp.states}
             for m, (n, u) in size.items():
                 r = json.loads((tc.DIR / f"{op}__{m}__{s}.json").read_text())
                 curves.append(line(op, s, NAMES[m], r["success"]["warm"], share(op, m)))
                 z = r["zero_shot"]
                 zero.append(f"Taxi,{op},{s},{NAMES[m]},{z['success_random']:.3f},{z['coverage']:.2f},"
-                            f"{n},{u},{share(op, m)}")
+                            f"{n},{u},{share(op, m)},"
+                            f"{within_twice(choices(*tc.build(op, m, s))[0], moves):.3f}")
             g = [json.loads(f.read_text())["runs"][s]["transfer"]["success"] for f in
                  sorted((OUT / "grl_nobfs_all").glob(f"grl_{op}_s*.json"))]
             curves.append(line(op, s, "GRL", g, ""))
-            zero.append(f"Taxi,{op},{s},GRL,{np.mean([c[0] for c in g]):.3f},,,,network")
-            mdp = tf.TestMDP(tc.table_candidate(op, "none"), *test_rows(op, s))
-            moves = {x: [(s2, t or s2 not in mdp.x, bool(t and r > 0)) for b in mdp.acts[x]
-                         for _a, s2, r, t in mdp.acts[x][b]] for x in mdp.states}
+            z2 = [json.loads(f.read_text())["runs"].get(s, {}).get("zero_shot_2x") for f in
+                  sorted((OUT / "zero_shot_2x").glob(f"grl_{op}_s*.json"))]
+            twice = f"{np.mean(z2):.3f}" if len(z2) == 5 and None not in z2 else ""
+            zero.append(f"Taxi,{op},{s},GRL,{np.mean([c[0] for c in g]):.3f},,,,network,{twice}")
             zero.append(f"Taxi,{op},{s},random,{expected(moves, mdp.states, tf.MAX_STEPS):.3f},,,,"
-                        "uniform over ground actions")
+                        f"uniform over ground actions,{within_twice(moves, moves):.3f}")
             print(zero[-1], flush=True)
     DIR.mkdir(parents=True, exist_ok=True)
     (DIR / "curves.csv").write_text("\n".join(curves) + "\n")

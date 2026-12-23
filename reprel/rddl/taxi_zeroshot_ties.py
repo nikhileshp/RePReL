@@ -30,7 +30,8 @@ SIX = ("six_open_2p", "six_walls_2p")  # candidates and tables only (no D2L feat
 EQ = 1e-9
 
 
-def evaluate(mdp: tf.TestMDP, table: dict) -> dict:
+def choices(mdp: tf.TestMDP, table: dict) -> tuple[dict, dict]:
+    """The moves of the best available abstract action per covered state; those of every tied one."""
     choice, equal = {}, {}
     for s in mdp.states:
         x = mdp.x[s]
@@ -46,6 +47,11 @@ def evaluate(mdp: tf.TestMDP, table: dict) -> dict:
 
         choice[s] = moves([next(b for b in seen if table[(x, b)] == best)])
         equal[s] = moves([b for b in seen if table[(x, b)] >= best - EQ])
+    return choice, equal
+
+
+def evaluate(mdp: tf.TestMDP, table: dict) -> dict:
+    choice, equal = choices(mdp, table)
     res = tie_success(choice, mdp.states, tf.MAX_STEPS)
     res["success_random_equal_q"] = expected(equal, mdp.states, tf.MAX_STEPS)
     return res

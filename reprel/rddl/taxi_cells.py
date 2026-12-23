@@ -29,7 +29,12 @@ ALL_SETS = SETS + SIX
 SEEDS = (0, 1, 2, 3, 4)
 TABLES = {"none": "No abstraction", "dfoci": "D-FOCI", "pddl": "PDDL init DBN no refinement",
           "refined": "PDDL init DBN + refinement"}
+# the proposer's candidate (round, index) under two other selection rules: no unsafe state and
+# fewest states; highest success on a left-out training map (taxi_heldout) and fewest states
+PICKS = {"ours_safe": {"pickup": (2, 0), "drop": (4, 2)},
+         "ours_heldout": {"pickup": (1, 2), "drop": (3, 0)}}
 METHODS = {**TABLES, "ours": "Ours", "ours_pruned": "Ours, pruned",
+           "ours_safe": "Ours (smallest safe)", "ours_heldout": "Ours (held-out pick)",
            **{f"d2l_k{k}_{r}": f"D2L k={k}, {r}" for k in (5, 9) for r in ("all", "greedy")},
            "maxsat_qual": "D2L Max-SAT, zero / non-zero", "maxsat_num": "D2L Max-SAT, values",
            **{f"{rule}_chg_k{k}": f"D2L k={k}, {label}, zero / non-zero + change"
@@ -39,6 +44,10 @@ METHODS = {**TABLES, "ours": "Ours", "ours_pruned": "Ours, pruned",
 def table_candidate(op: str, method: str) -> dict:
     if method == "ours_pruned":
         return next(iter(json.loads((OUT / "fewshot_extra.json").read_text())[op].values()))
+    if method in PICKS:
+        r, k = PICKS[method][op]
+        f = OUT / "proposer" / op / f"r{r}" / f"answer_{op}.json"
+        return json.loads(f.read_text())["candidates"][k]
     name = TABLES.get(method, "Haiku selected")
     return next(c for n, c in candidates(op).items() if n.startswith(name))
 
@@ -121,6 +130,8 @@ def run(op: str, method: str, s: str) -> None:
 
 def earlier(op: str, method: str, s: str) -> dict | None:
     """The 3-seed curves of Dec 21, if any."""
+    if method in PICKS:
+        return None
     if method in TABLES or method.startswith("ours"):
         f, key = OUT / "fewshot_steps" / f"fewshot_{op}.json", TABLES.get(method, "Haiku selected")
         key = "Haiku drop pruned" if method == "ours_pruned" else key
