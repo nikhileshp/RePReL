@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
+from pathlib import Path
 
 import numpy as np
 
@@ -87,11 +88,29 @@ def _useful_columns(a: np.ndarray, cost: np.ndarray) -> np.ndarray:
     return np.array(keep)
 
 
+def _greedy_cover(a: np.ndarray, cost: np.ndarray) -> list[int]:
+    """A cheap feature set hitting every clause: most new clauses per cost first."""
+    left, out = np.ones(len(a), dtype=bool), []
+    while left.any():
+        f = int(np.argmax(a[left].sum(0) / cost))
+        out.append(f)
+        left &= ~a[:, f]
+    return out
+
+
 def select(codes: np.ndarray, pcode: np.ndarray, good: np.ndarray, goal: np.ndarray,
            nongoal: np.ndarray, cost: list[int], deadline: float | None = None,
-           skip_inseparable: bool = False, log: Callable = print, on_round: Callable | None = None) -> dict:
+           skip_inseparable: bool = False, log: Callable = print,
+           on_round: Callable | None = None, checkpoint: Path | None = None,
+           warm_seconds: float = 300) -> dict:
     """codes: transition x feature codes two transitions must differ in; pcode: abstract action
-    code already separating them; goal / nongoal: [f != 0] of the states of constraint (8)."""
+    code already separating them; goal / nongoal: [f != 0] of the states of constraint (8).
+
+    skip_inseparable: transitions that agree on every feature and pcode, some good and some bad,
+    are left out, good and bad alike; so are goal and non-goal states that agree on every feature.
+    checkpoint: file with the clauses found so far (read at the start, written every round): the
+    clauses only say "these two must differ", so any start leads to the same optimal cost. Before
+    the first integer program, greedy covers collect clauses for up to ``warm_seconds``."""
     from scipy.optimize import Bounds, LinearConstraint, milp
 
     w = np.asarray(cost)
@@ -105,24 +124,48 @@ def select(codes: np.ndarray, pcode: np.ndarray, good: np.ndarray, goal: np.ndar
     every = list(range(codes.shape[1]))
     tx, gl = violated(every)
     lost = {}
-    if gl or (tx and not skip_inseparable):
+    if (gl or tx) and not skip_inseparable:
         return {"status": "UNSAT", "undistinguishable_pairs": len(tx),
                 "undistinguishable_goal_pairs": len(gl)}
     if tx:  # leave out every transition whose class, with all features, holds good and bad ones
         key = _key(codes, every, _codes(pcode))
         out = np.isin(key, key[[a for a, _b in tx]])
         lost = {"inseparable_classes": len(tx), "transitions_left_out": int(out.sum()),
-                "left_out": np.flatnonzero(out).tolist()}
+                "share_left_out": round(float(out.mean()), 4), "left_out": np.flatnonzero(out).tolist()}
         log(f"no exact solution: {len(tx)} classes ({int(out.sum())} transitions) cannot be "
             "separated by any feature and are left out")
+        if out.all():
+            return {**lost, "status": "NO_SOLUTION", "chosen": []}
         codes, pcode, good = codes[~out], pcode[~out], good[~out]
+    if gl:  # the same for goal and non-goal states that no feature tells apart
+        key = _key(states, every, np.zeros(len(states), dtype=np.int64))
+        out = np.isin(key, key[[a for a, _b in gl]])
+        lost.update(goal_states_left_out=int(out[is_goal].sum()),
+                    nongoal_states_left_out=int(out[~is_goal].sum()))
+        log(f"{int(out[is_goal].sum())} goal and {int(out[~is_goal].sum())} non-goal states "
+            "cannot be separated by any feature and are left out")
+        states, is_goal = states[~out], is_goal[~out]
     rows: list[np.ndarray] = []
     chosen: list[int] = []
     t0, rounds, status = time.time(), 0, "OPTIMUM"
-    while True:
+    if checkpoint and checkpoint.exists():
+        rows = list(np.load(checkpoint)["rows"])
+        log(f"resumed with {len(rows)} clauses from {checkpoint.name}")
+    while time.time() - t0 < warm_seconds:
+        chosen = _greedy_cover(np.array(rows), w) if rows else []
         tx, gl = violated(chosen)
         if not tx and not gl:
             break
+        rows += [codes[a] != codes[b] for a, b in tx] + [states[a] != states[b] for a, b in gl]
+    if rows:
+        rows = list(_minimal_rows(np.array(rows)))
+        log(f"  start: {len(rows)} clauses from greedy covers ({time.time() - t0:.0f}s)")
+    fresh = bool(rows)
+    while True:
+        tx, gl = violated(chosen)
+        if not tx and not gl and not fresh:
+            break
+        fresh = False
         if deadline and time.time() > deadline:
             status = "STOPPED_AT_DEADLINE"
             break
@@ -145,6 +188,9 @@ def select(codes: np.ndarray, pcode: np.ndarray, good: np.ndarray, goal: np.ndar
             f"({time.time() - t0:.0f}s)")
         if on_round:
             on_round(rounds, chosen)
+        if checkpoint:
+            np.savez_compressed(checkpoint.with_suffix(".tmp.npz"), rows=np.array(rows))
+            checkpoint.with_suffix(".tmp.npz").replace(checkpoint)
     return {**lost, "status": status, "solver": "HiGHS integer program", "rounds": rounds,
             "cost": int(w[chosen].sum()), "chosen": sorted(chosen),
             "unseparated": [len(tx), len(gl)], "solve_seconds": round(time.time() - t0, 1)}

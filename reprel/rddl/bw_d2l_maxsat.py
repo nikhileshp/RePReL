@@ -25,6 +25,18 @@ from .d2l_ilp import is_bfs, select
 ROOT = Path(GHN_BW).with_name("bw_maxsat")
 OUT = be.OUT / "d2l_maxsat_nobfs"
 ROOTS, SEED = 100, 0
+OPS = (*be.OPS, "task")
+
+
+def stages(states: list[int], live: list[int]) -> list[list[int]]:
+    """The live nodes of the whole task by the operator the plan asks for in them."""
+    from .bw_overall import next_operator
+
+    model = be.load(be.TRAIN).model
+    out: dict[str, list[int]] = defaultdict(list)
+    for n in live:
+        out[next_operator(model.states[states[n]])].append(n)
+    return [out[k] for k in sorted(out)]
 
 
 def pool(op: str) -> None:
@@ -45,7 +57,12 @@ def pool(op: str) -> None:
                 edges.append((int(a), int(b)))
         goals = {n for n, i in enumerate(it["states"]) if i in set(it["goals"])}
         live = [n for n in range(len(nodes)) if n not in goals]
-        pick = set(rng.choice(live, size=min(ROOTS, len(live)), replace=False).tolist())
+        if op == "task":  # as many roots per stage of the plan as the operators' pools
+            pick = set()
+            for part in stages(it["states"], live):
+                pick |= set(rng.choice(part, size=min(ROOTS, len(part)), replace=False).tolist())
+        else:
+            pick = set(rng.choice(live, size=min(ROOTS, len(live)), replace=False).tolist())
         succ = defaultdict(list)
         for a, b in edges:
             succ[a].append(b)
@@ -118,7 +135,7 @@ def run_select(op: str, deadline: float | None) -> None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("cmd", choices=["pool", "select"])
-    ap.add_argument("--op", required=True, choices=list(be.OPS))
+    ap.add_argument("--op", required=True, choices=list(OPS))
     ap.add_argument("--deadline", type=float, default=None, help="unix time")
     a = ap.parse_args(argv)
     pool(a.op) if a.cmd == "pool" else run_select(a.op, a.deadline)

@@ -25,16 +25,20 @@ import time
 from collections import deque
 from pathlib import Path
 
-from reprel.core.atoms import Atom
+from reprel.core.atoms import Atom, Literal
 from reprel.core.state import State
 from reprel.domains.boxworld import AGENT, GEM, BoxWorldDomain, loc_name
 from reprel.domains.boxworld_planning import BOXWORLD_OPERATORS
-from reprel.planning.operators import OperatorInstance
+from reprel.planning.operators import OperatorInstance, OperatorSpec
 
 from .boxworld import INSTANCE_DIR, layout_state, make_env
 from .taxi_exact import GAMMA, TERMINAL_REWARD, ExactModel, OperatorQ, merge
 
 OUT = Path("results/rddl_boxworld")
+# the whole task as one operator, for the methods without operators: no precondition, ends on
+# own(gem), the same terminal reward
+TASK = OperatorSpec(name="task", params=(("K", "key"),), preconditions=(),
+                    add=(Atom("own", ("K",)),), delete=(), termination=(Literal.parse("own(K)"),))
 SIG = BoxWorldDomain.predicates
 
 # name -> (seed, size, boxes)
@@ -42,12 +46,22 @@ LAYOUTS: dict[str, tuple[int, int, int]] = {
     **{f"six_b2_s{s}": (s, 6, 2) for s in range(8)},
     **{f"eight_b2_s{s}": (s, 8, 2) for s in range(2)},
     **{f"seven_b3_s{s}": (s, 7, 3) for s in range(2)},
+    # seeds no other set uses: the reset scales one draw to the grid, so a seed of the training
+    # set would give a stretched copy of a training layout
+    "eight_b4_s10": (10, 8, 4),
+    "nine_b5_s11": (11, 9, 5),
+    "ten_b2_s12": (12, 10, 2),
+    "twelve_b2_s13": (13, 12, 2),
 }
 SETS = {
     "train": ["six_b2_s0", "six_b2_s1", "six_b2_s2", "six_b2_s3"],
     "new6": ["six_b2_s4", "six_b2_s5"],
     "eight": ["eight_b2_s0"],
     "three": ["seven_b3_s0"],
+    "four": ["eight_b4_s10"],
+    "five": ["nine_b5_s11"],
+    "ten": ["ten_b2_s12"],
+    "twelve": ["twelve_b2_s13"],
 }
 
 
@@ -109,7 +123,7 @@ def operator_instances(model: ExactModel) -> list[OperatorInstance]:
     for spec in BOXWORLD_OPERATORS:
         for x in (keys if spec.name == "pick_key" else locks):
             out.append(spec.instantiate((x,)))
-    return out
+    return [*out, TASK.instantiate((GEM,))]
 
 
 def operator_transitions(
@@ -153,11 +167,28 @@ def q_star(model: ExactModel, op: OperatorInstance, gamma: float = GAMMA,
     return OperatorQ(str(op), dom_states, q)
 
 
+def add_task(path: Path) -> None:
+    with open(path, "rb") as f:
+        saved = pickle.load(f)
+    oq = q_star(saved["model"], TASK.instantiate((GEM,)))
+    saved["q"][oq.op] = oq
+    tmp = path.with_suffix(".tmp")
+    with open(tmp, "wb") as f:
+        pickle.dump(saved, f)
+    tmp.replace(path)
+    print(path, oq.op, len(oq.states), "states", flush=True)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--set", default="train", choices=list(SETS))
     ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--add-task", action="store_true",
+                    help="only add Q* of the whole task to a saved model")
     a = ap.parse_args(argv)
+    if a.add_task:
+        add_task(Path(a.out) / a.set / "model.pkl")
+        return 0
     layouts = SETS[a.set]
     out = Path(a.out) / a.set
     out.mkdir(parents=True, exist_ok=True)

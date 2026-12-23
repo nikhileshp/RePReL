@@ -72,8 +72,9 @@ def evaluate(m: be.Method, table: dict, equal: dict, data: be.Data, op: str) -> 
     return res
 
 
-def best_available(m: be.Method, q: dict, data: be.Data, op: str) -> dict:
-    """q: bw_eval.q_init of the training set."""
+def available_choice(m: be.Method, q: dict, data: be.Data, op: str) -> tuple[dict, dict, dict]:
+    """best_available's moves per covered state, those of every tied action, and all states.
+    q: bw_eval.q_init of the training set."""
     acts: dict[tuple, dict[tuple, list]] = defaultdict(lambda: defaultdict(list))
     x_of: dict[tuple, tuple] = {}
     for key, x, i, a, j in be.rows_of(data, op):
@@ -93,6 +94,11 @@ def best_available(m: be.Method, q: dict, data: be.Data, op: str) -> dict:
 
         choice[s] = moves([next(b for b in seen if q[(x_of[s], b)] == best)])
         equal[s] = moves([b for b in seen if q[(x_of[s], b)] >= best - EQ])
+    return choice, equal, acts
+
+
+def best_available(m: be.Method, q: dict, data: be.Data, op: str) -> dict:
+    choice, equal, acts = available_choice(m, q, data, op)
     res = tie_success(choice, list(acts), be.MAX_STEPS)
     res["success_random_equal_q"] = expected(equal, list(acts), be.MAX_STEPS)
     return res

@@ -68,12 +68,12 @@ def baselines(jobs: int) -> None:
     print("baselines done; first 10k steps identical to eval", flush=True)
 
 
-def values(op: str) -> dict[str, dict]:
+def values(op: str, name: str = "sel_maxsat") -> dict[str, dict]:
     """set -> {(grounding, state): selected feature values}"""
     root, out = Path(GHN_BW), {}
     for s in (be.TRAIN, *be.TESTS):
         d = root / op if s == be.TRAIN else root / f"test_{s}" / op
-        v = np.load(d / "sel_maxsat.npy")
+        v = np.load(d / f"{name}.npy")
         v[v == -1] = INF
         off, tab = 0, {}
         for it in json.loads((d / "instances.json").read_text())["instances"]:
@@ -84,23 +84,26 @@ def values(op: str) -> dict[str, dict]:
     return out
 
 
+def maxsat_method(op: str, kind: str, val: dict[str, dict]) -> be.Method:
+    def psi(d: be.Data, i: int, x: str, a: str, j: int) -> tuple:
+        t = val[d.name]
+        return tuple(int(v) for v in np.sign(t[(f"{op}({x})", j)] - t[(f"{op}({x})", i)]))
+
+    def phi(d: be.Data, i: int, x: str) -> tuple:
+        v = val[d.name][(f"{op}({x})", i)]
+        return tuple(int(u != 0) for u in v) if kind == "qual" else tuple(int(u) for u in v)
+
+    return be.Method(kind, phi, psi, "")
+
+
 def maxsat(op: str, jobs: int) -> None:
     data = {n: be.load(n) for n in (be.TRAIN, *be.TESTS)}
     val = values(op)
     out = be.OUT / "d2l_maxsat_nobfs" / op
     sel = json.loads((out / "selection.json").read_text())
     res = {"selection": {k: sel[k] for k in sel if k != "selected"}, "n_features": len(sel["selected"])}
-
-    def psi(d: be.Data, i: int, x: str, a: str, j: int) -> tuple:
-        t = val[d.name]
-        return tuple(int(v) for v in np.sign(t[(f"{op}({x})", j)] - t[(f"{op}({x})", i)]))
-
     for kind in ("qual", "num"):
-        def phi(d: be.Data, i: int, x: str, kind: str = kind) -> tuple:
-            v = val[d.name][(f"{op}({x})", i)]
-            return tuple(int(u != 0) for u in v) if kind == "qual" else tuple(int(u) for u in v)
-
-        m = be.Method(kind, phi, psi, "")
+        m = maxsat_method(op, kind, val)
         _t, st = be.train(m, data[be.TRAIN], op)
         name = f"D2L Max-SAT, {'zero / non-zero' if kind == 'qual' else 'values'}"
         label = f"{name} ({st['abstract_states']} states, {st['unsafe']} unsafe)"

@@ -34,10 +34,11 @@ import numpy as np
 from reprel.domains.boxworld import AGENT, GEM, MOVES, cell_of, loc_name
 from reprel.domains.boxworld_planning import BOXWORLD_OPERATORS
 
-from .bw_exact import OUT, SIG
+from .bw_exact import OUT, SIG, TASK
 
 GHN_BW = Path("/home/nick/Projects/third_party/taxi_ghn/bw_k9")
-GOAL = {"pick_key": lambda p: f"(own {p})", "unlock": lambda p: f"(open {p})"}
+GOAL = {"pick_key": lambda p: f"(own {p})", "unlock": lambda p: f"(open {p})",
+        "task": lambda p: f"(own {p})"}
 
 DOMAIN = """(define (domain boxworld)
    (:requirements :strips :conditional-effects)
@@ -110,7 +111,7 @@ def export(op: str, root: Path, set_name: str = "train") -> None:
     saved = load(set_name)
     model, qs = saved["model"], saved["q"]
     lay_of = layout_of(model)
-    spec = next(s for s in BOXWORLD_OPERATORS if s.name == op)
+    spec = next(s for s in (*BOXWORLD_OPERATORS, TASK) if s.name == op)
     instances = []
     for key in sorted(k for k in qs if k.startswith(op + "(")):
         p = key[key.index("(") + 1:-1]
@@ -196,7 +197,7 @@ def move_params(state, action: str) -> list[str]:  # noqa: ANN001
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("cmd", choices=["export"])
-    ap.add_argument("--op", required=True, choices=["pick_key", "unlock"])
+    ap.add_argument("--op", required=True, choices=list(GOAL))
     ap.add_argument("--set", default="train")
     ap.add_argument("--dir", default=str(GHN_BW))
     a = ap.parse_args(argv)

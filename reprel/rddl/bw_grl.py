@@ -38,6 +38,7 @@ import numpy as np
 
 from . import bw_exact as be
 from .bw_d2l import GHN_BW, GRLInputs, feature_names, move_params
+from .bw_overall import is_start, task_horizon
 
 TRAIN_STEPS = 50_000
 REFIT, REPLAY, EPOCHS, BATCH, LR = 2_500, 20_000, 25, 32, 1e-3
@@ -45,6 +46,7 @@ CHECKPOINTS = tuple(range(0, 50_001, 1_000))
 ALPHA, EPSILON, MAX_STEPS, TOL = 0.1, 0.1, 50, 1e-6
 NAMES = ("move",)
 FEATURES = "features_nobfs.io"
+ONE_COPY = {"on": False}  # start from one copy of each start position (bw_overall.is_start)
 
 
 def set_seed(seed: int) -> None:
@@ -119,7 +121,13 @@ class OpMDP:
                 for a, j, r, t in trans[i]:
                     self.acts[(key, i)][a] = [(a, (key, j), r, t)]
         self.x = {s: s for s in self.acts}
-        self.states = sorted(self.acts)
+        self.states = self.starts = sorted(self.acts)
+        self.horizon = MAX_STEPS
+        if op == "task":  # episodes of the whole task: from its start states, its own length
+            self.starts = [s for s in self.states if is_start(model.states[s[1]])]
+            self.horizon = task_horizon(model)
+        elif ONE_COPY["on"]:
+            self.starts = [s for s in self.states if model.states[s[1]].objects_of_type("dir")]
         self.qs, self.model = qs, model
 
     def greedy(self, Q: dict, s: tuple) -> str:
@@ -139,20 +147,20 @@ class OpMDP:
             _a, s2, r, term = self.acts[s][self.greedy(Q, s)][0]
             nxt[s] = (s2, r, term)
         ok = 0
-        for s in self.states:
+        for s in self.starts:
             cur = s
-            for _ in range(MAX_STEPS):
+            for _ in range(self.horizon):
                 s2, r, term = nxt[cur]
                 if term or s2 not in nxt:
                     ok += term and r > 0
                     break
                 cur = s2
-        return ok / len(self.states)
+        return ok / len(self.starts)
 
     def steps(self, Q: dict, gamma: float = be.GAMMA):  # noqa: ANN201
         while True:
-            s = random.choice(self.states)
-            for _ in range(MAX_STEPS):
+            s = random.choice(self.starts)
+            for _ in range(self.horizon):
                 b = (random.choice(sorted(self.acts[s])) if random.random() < EPSILON
                      else self.greedy(Q, s))
                 _a, s2, r, term = random.choice(self.acts[s][b])
@@ -238,7 +246,7 @@ def summarize(out: Path, marks: tuple[int, ...] = (0, 5_000, 10_000, 25_000, 50_
     lines = ["| op | test set | states | mode | success " + " / ".join(f"{m // 1000}k" for m in marks)
              + " | optimal share " + " / ".join(f"{m // 1000}k" for m in marks) + " | seeds |",
              "|---|---|---|---|---|---|---|"]
-    for op in ("pick_key", "unlock"):
+    for op in ("pick_key", "unlock", "task"):
         reps = [json.loads(p.read_text()) for p in sorted(out.glob(f"grl_{op}_s*.json"))]
         if not reps:
             continue
@@ -265,12 +273,15 @@ def summarize(out: Path, marks: tuple[int, ...] = (0, 5_000, 10_000, 25_000, 50_
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--summary", action="store_true", help="only tabulate OUT/grl_*.json")
-    ap.add_argument("--op", choices=["pick_key", "unlock"])
+    ap.add_argument("--op", choices=["pick_key", "unlock", "task"])
+    ap.add_argument("--train-steps", type=int, default=TRAIN_STEPS)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--sets", nargs="+", default=["new6", "eight", "three"])
     ap.add_argument("--dir", default=str(GHN_BW))
     ap.add_argument("--out", default=str(be.OUT / "grl"))
+    ap.add_argument("--one-copy", action="store_true")
     a = ap.parse_args(argv)
+    ONE_COPY["on"] = a.one_copy
     out = Path(a.out)
     if a.summary:
         summarize(out)
@@ -295,13 +306,13 @@ def main(argv: list[str] | None = None) -> int:
     mdp.default = float(np.mean([q for k, i in mdp.states for q in data["q"][k].q[i].values()]))
     Q = GRLQ(net, keys, X)
     train_curve: list = []
-    learn(mdp, Q, TRAIN_STEPS, rng, CHECKPOINTS,
+    learn(mdp, Q, a.train_steps, rng, tuple(range(0, a.train_steps + 1, 1_000)),
           lambda c: train_curve.append((c, mdp.optimal_share(Q), mdp.success(Q))))
     print(a.op, "train", train_curve[-1], flush=True)
     trained = {k: [w.copy() for w in getattr(net, k)] for k in ("W", "b")}
     report = {"op": a.op, "seed": a.seed, "features": len(names), "feature_file": str(fpath),
               "input_size": int(X.shape[1]), "train_states": len(mdp.states),
-              "train_steps": TRAIN_STEPS, "train_curve": train_curve,
+              "train_steps": a.train_steps, "train_curve": train_curve,
               "checkpoints": list(CHECKPOINTS), "runs": {}}
     del X, Q
     for s in a.sets:
