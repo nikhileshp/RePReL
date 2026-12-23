@@ -3,12 +3,13 @@ from training values, means and standard errors x 1000 at steps 0, 2000, ..., 50
 zero_shot.csv (strict zero-shot; ``random`` picks uniformly among the moves) and whole_task.csv
 (curves on the whole task). Only finished runs are written.
 
-    uv run python -m reprel.rddl.bw_export
+    uv run python -m reprel.rddl.bw_export [reset]
 """
 
 from __future__ import annotations
 
 import json
+import sys
 
 import numpy as np
 
@@ -94,6 +95,33 @@ def all_moves(data: be.Data, op: str) -> dict:
                      for j in js] for (k, i), js in acts.items()}
 
 
+def reset_curves() -> None:
+    """summary/curves_reset.csv: few-shot with episodes that start like real ones (bw_reset),
+    success from those starts, every step of the plan counting equally; curves_reset_all_states.csv:
+    the same runs scored from every state, as curves.csv; curves_reset_steps.csv: per plan step."""
+    head = "domain,op,map,method,seeds,means,ses,note"
+    out: dict[str, list[str]] = {"success": [head], "success_all_states": [head], "steps": [head]}
+    for s in (*OLD, *NEW):
+        saved = json.loads((be.OUT / "reset" / f"{s}.json").read_text())["ops"]
+        for op in be.OPS:
+            runs = {NAMES[m]: (saved[op]["methods"][m], share(op, m)) for m in NAMES}
+            g = [json.loads(f.read_text())["runs"][s]["transfer"]
+                 for f in sorted((be.OUT / "reset" / "grl").glob(f"grl_{op}_s*.json"))]
+            runs["GRL"] = ({"success": [r["success"] for r in g],
+                            "success_all_states": [r["success_all_states"] for r in g],
+                            "by_grounding": {k: [r["by_grounding"][k] for r in g]
+                                             for k in saved[op]["starts"]}}, "")
+            for n, (r, note) in runs.items():
+                for field in ("success", "success_all_states"):
+                    out[field].append(line(op, s, n, r[field], note))
+                for k, n_starts in saved[op]["starts"].items():
+                    out["steps"].append(line(k, s, n, r["by_grounding"][k],
+                                             f"{n_starts} real starts"))
+    for field, name in (("success", "curves_reset"), ("steps", "curves_reset_steps"),
+                        ("success_all_states", "curves_reset_all_states")):
+        (DIR / f"{name}.csv").write_text("\n".join(out[field]) + "\n")
+
+
 def main() -> None:
     curves = ["domain,op,map,method,seeds,means,ses,note"]
     zero = ["domain,op,map,method,zero_shot,coverage,abstract_states,unsafe,note,zero_shot_2x"]
@@ -153,4 +181,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    reset_curves() if sys.argv[1:] == ["reset"] else main()

@@ -124,6 +124,7 @@ class OpMDP:
         self.x = {s: s for s in self.acts}
         self.states = self.starts = sorted(self.acts)
         self.horizon = MAX_STEPS
+        self.by_key: dict[str, list] = {}
         if op == "task":  # episodes of the whole task: from its start states, its own length
             self.starts = [s for s in self.states if is_start(model.states[s[1]])]
             self.horizon = task_horizon(model)
@@ -142,13 +143,20 @@ class OpMDP:
             ok += max(q.values()) - q[self.greedy(Q, s)] <= TOL
         return ok / len(self.states)
 
-    def success(self, Q: dict) -> float:
+    def use_starts(self, starts: dict[str, list[int]]) -> None:
+        """Episodes start as real ones (bw_reset.episode_starts): grounding uniform, then start."""
+        self.by_key = {k: [(k, i) for i in v] for k, v in starts.items()}
+
+    def success_by_key(self, Q: dict) -> dict[str, float]:
+        return {k: self.success(Q, v) for k, v in self.by_key.items()}
+
+    def success(self, Q: dict, starts: list | None = None) -> float:
         nxt = {}
         for s in self.states:
             _a, s2, r, term = self.acts[s][self.greedy(Q, s)][0]
             nxt[s] = (s2, r, term)
-        ok = 0
-        for s in self.starts:
+        ok, starts = 0, self.starts if starts is None else starts
+        for s in starts:
             cur = s
             for _ in range(self.horizon):
                 s2, r, term = nxt[cur]
@@ -156,7 +164,7 @@ class OpMDP:
                     ok += term and r > 0
                     break
                 cur = s2
-        return ok / len(self.starts)
+        return ok / len(starts)
 
     def twice(self, Q: dict) -> float:
         """Greedy success within twice the fewest steps, over the start states."""
@@ -174,7 +182,8 @@ class OpMDP:
 
     def steps(self, Q: dict, gamma: float = be.GAMMA):  # noqa: ANN201
         while True:
-            s = random.choice(self.starts)
+            s = random.choice(self.by_key[random.choice(list(self.by_key))] if self.by_key
+                              else self.starts)
             for _ in range(self.horizon):
                 b = (random.choice(sorted(self.acts[s])) if random.random() < EPSILON
                      else self.greedy(Q, s))
@@ -296,6 +305,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", default=str(be.OUT / "grl"))
     ap.add_argument("--one-copy", action="store_true")
     ap.add_argument("--zero-shot-only", action="store_true")
+    ap.add_argument("--reset-starts", action="store_true",
+                    help="test episodes start as real ones (bw_reset); no scratch runs")
     a = ap.parse_args(argv)
     ONE_COPY["on"] = a.one_copy
     out = Path(a.out)
@@ -340,13 +351,19 @@ def main(argv: list[str] | None = None) -> int:
             raise ValueError(f"{td} was not evaluated with the training {fpath}")
         tkeys, tX = encode(tmdp, GRLInputs(td, len(names)), scale)
         report["runs"].setdefault(s, {})["test_states"] = len(tmdp.states)
-        for mode in ("transfer", "scratch"):
+        if a.reset_starts:
+            from .bw_reset import episode_starts
+            ops = {str(o): o for o in be.operator_instances(tdata["model"])}
+            beta = {k: np.array([o.is_terminated(x, signature=be.SIG)
+                                 for x in tdata["model"].states]) for k, o in ops.items()}
+            tmdp.use_starts(episode_starts(tdata["model"], beta, a.op))
+        for mode in ("transfer",) if a.reset_starts else ("transfer", "scratch"):
             tnet = MLP(tX.shape[1], np.random.default_rng(a.seed + 1000))
             if mode == "transfer":
                 tnet.W = [w.copy() for w in trained["W"]]
                 tnet.b = [w.copy() for w in trained["b"]]
             tQ = GRLQ(tnet, tkeys, tX)
-            opt, succ = [], []
+            opt, succ, real = [], [], []
             if mode == "transfer":
                 report["runs"][s]["zero_shot_2x"] = tmdp.twice(tQ)
                 if a.zero_shot_only:
@@ -356,8 +373,14 @@ def main(argv: list[str] | None = None) -> int:
                     f.write_text(json.dumps(report, indent=1))
                     break
             learn(tmdp, tQ, CHECKPOINTS[-1], rng, CHECKPOINTS,
-                  lambda c: (opt.append(tmdp.optimal_share(tQ)), succ.append(tmdp.success(tQ))))
+                  lambda c: (opt.append(tmdp.optimal_share(tQ)), succ.append(tmdp.success(tQ)),
+                             real.append(tmdp.success_by_key(tQ))))
             report["runs"][s][mode] = {"optimal_share": opt, "success": succ}
+            if a.reset_starts:
+                report["runs"][s][mode] = {
+                    "optimal_share": opt, "success_all_states": succ,
+                    "success": [float(np.mean(list(x.values()))) for x in real],
+                    "by_grounding": {k: [x[k] for x in real] for k in tmdp.by_key}}
             print(a.op, s, mode, "opt", np.round(opt[::5], 3).tolist(), "succ",
                   np.round(succ[::5], 3).tolist(), flush=True)
             (out / f"grl_{a.op}_s{a.seed}.json").write_text(json.dumps(report, indent=1))
