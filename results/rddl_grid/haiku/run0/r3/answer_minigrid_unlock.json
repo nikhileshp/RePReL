@@ -1,0 +1,164 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "door_sx",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    x, _ = s['at'][P['D']]\n    d = x - ax\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "door_sy",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    _, y = s['at'][P['D']]\n    d = y - ay\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "adjacent",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    x, y = s['at'][P['D']]\n    return abs(x - ax) + abs(y - ay) == 1"
+    },
+    {
+     "name": "ahead_door",
+     "code": "def f(s, P):\n    return s['ahead'] == P['D']"
+    },
+    {
+     "name": "facing_toward",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    x, y = s['at'][P['D']]\n    vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return (x - ax) * vx + (y - ay) * vy > 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ax, ay = s['agent']\n    x, y = s['at'][P['D']]\n    cx, cy = a['to']\n    before = abs(x - ax) + abs(y - ay)\n    after = abs(x - cx) + abs(y - cy)\n    return (after < before) - (after > before)"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    ax, ay = s['agent']\n    x, y = s['at'][P['D']]\n    vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    return int((x - ax) * vx + (y - ay) * vy > 0)"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'toggle' and a.get('object') == P['D'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_sx",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    x, _ = s['at'][P['D']]\n    d = x - ax\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "door_sy",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    _, y = s['at'][P['D']]\n    d = y - ay\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "ahead_door",
+     "code": "def f(s, P):\n    return s['ahead'] == P['D']"
+    },
+    {
+     "name": "facing_toward",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    x, y = s['at'][P['D']]\n    vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return (x - ax) * vx + (y - ay) * vy > 0"
+    },
+    {
+     "name": "can_h",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    x, _ = s['at'][P['D']]\n    d = x - ax\n    sx = (d > 0) - (d < 0)\n    return sx != 0 and bool(s['window'].get((sx, 0), False))"
+    },
+    {
+     "name": "can_v",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    _, y = s['at'][P['D']]\n    d = y - ay\n    sy = (d > 0) - (d < 0)\n    return sy != 0 and bool(s['window'].get((0, sy), False))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ax, ay = s['agent']\n    x, y = s['at'][P['D']]\n    cx, cy = a['to']\n    before = abs(x - ax) + abs(y - ay)\n    after = abs(x - cx) + abs(y - cy)\n    return (after < before) - (after > before)"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    ax, ay = s['agent']\n    x, y = s['at'][P['D']]\n    vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    return int((x - ax) * vx + (y - ay) * vy > 0)"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'toggle' and a.get('object') == P['D'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "cdx",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    x, _ = s['at'][P['D']]\n    return max(-2, min(2, x - ax))"
+    },
+    {
+     "name": "cdy",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    _, y = s['at'][P['D']]\n    return max(-2, min(2, y - ay))"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    k = s['ahead']\n    if k == P['D']:\n        return 'door'\n    if k in ('wall', 'empty'):\n        return k\n    return 'object'"
+    },
+    {
+     "name": "facing_toward",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    x, y = s['at'][P['D']]\n    vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return (x - ax) * vx + (y - ay) * vy > 0"
+    },
+    {
+     "name": "adjacent",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    x, y = s['at'][P['D']]\n    return abs(x - ax) + abs(y - ay) == 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ax, ay = s['agent']\n    x, y = s['at'][P['D']]\n    cx, cy = a['to']\n    before = abs(x - ax) + abs(y - ay)\n    after = abs(x - cx) + abs(y - cy)\n    return (after < before) - (after > before)"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    ax, ay = s['agent']\n    x, y = s['at'][P['D']]\n    vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    return int((x - ax) * vx + (y - ay) * vy > 0)"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'toggle' and a.get('object') == P['D'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_sx",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    x, _ = s['at'][P['D']]\n    d = x - ax\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "door_sy",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    _, y = s['at'][P['D']]\n    d = y - ay\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "adjacent",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    x, y = s['at'][P['D']]\n    return abs(x - ax) + abs(y - ay) == 1"
+    },
+    {
+     "name": "ahead_door",
+     "code": "def f(s, P):\n    return s['ahead'] == P['D']"
+    },
+    {
+     "name": "facing_closer_free",
+     "code": "def f(s, P):\n    if s['ahead'] != 'empty':\n        return False\n    ax, ay = s['agent']\n    x, y = s['at'][P['D']]\n    vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return abs(x - ax - vx) + abs(y - ay - vy) < abs(x - ax) + abs(y - ay)"
+    },
+    {
+     "name": "free_closer_step",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    x, y = s['at'][P['D']]\n    before = abs(x - ax) + abs(y - ay)\n    return any(s['window'].get((dx, dy), False) and abs(x - ax - dx) + abs(y - ay - dy) < before for dx, dy in ((1, 0), (0, 1), (-1, 0), (0, -1)))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ax, ay = s['agent']\n    x, y = s['at'][P['D']]\n    cx, cy = a['to']\n    before = abs(x - ax) + abs(y - ay)\n    after = abs(x - cx) + abs(y - cy)\n    return (after < before) - (after > before)"
+    },
+    {
+     "name": "turn_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    ax, ay = s['agent']\n    x, y = s['at'][P['D']]\n    vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    before = abs(x - ax) + abs(y - ay)\n    return int(bool(s['window'].get((vx, vy), False)) and abs(x - ax - vx) + abs(y - ay - vy) < before)"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'toggle' and a.get('object') == P['D'])"
+    }
+   ]
+  }
+ ]
+}

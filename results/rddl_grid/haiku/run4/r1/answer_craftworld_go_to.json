@@ -1,0 +1,236 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    return s['object'][h]['kind'] if h is not None else 'none'"
+    },
+    {
+     "name": "tgt",
+     "code": "def f(s, P):\n    o = s['object'][P['P']]\n    if o['used']:\n        return 'used'\n    if s['holding'] == P['P']:\n        return 'held'\n    return 'at' if o['at'] is not None else 'gone'"
+    },
+    {
+     "name": "sr",
+     "code": "def f(s, P):\n    o = s['object'][P['P']]\n    if o['at'] is None:\n        return 9\n    d = o['at'][0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "sc",
+     "code": "def f(s, P):\n    o = s['object'][P['P']]\n    if o['at'] is None:\n        return 9\n    d = o['at'][1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "ok_r",
+     "code": "def f(s, P):\n    o = s['object'][P['P']]\n    if o['at'] is None:\n        return 'na'\n    d = o['at'][0] - s['agent'][0]\n    k = (d > 0) - (d < 0)\n    return s['window'].get((k, 0), False) if k != 0 else 'na'"
+    },
+    {
+     "name": "ok_c",
+     "code": "def f(s, P):\n    o = s['object'][P['P']]\n    if o['at'] is None:\n        return 'na'\n    d = o['at'][1] - s['agent'][1]\n    k = (d > 0) - (d < 0)\n    return s['window'].get((0, k), False) if k != 0 else 'na'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (9, 9)\n    return (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])"
+    },
+    {
+     "name": "enters",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    return a['to'] == s['object'][P['P']]['at']"
+    },
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'none'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    return s['object'][h]['kind'] if h is not None else 'none'"
+    },
+    {
+     "name": "tgt",
+     "code": "def f(s, P):\n    o = s['object'][P['P']]\n    if o['used']:\n        return 'used'\n    if s['holding'] == P['P']:\n        return 'held'\n    return 'at' if o['at'] is not None else 'gone'"
+    },
+    {
+     "name": "sr",
+     "code": "def f(s, P):\n    o = s['object'][P['P']]\n    if o['at'] is None:\n        return 9\n    d = o['at'][0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "sc",
+     "code": "def f(s, P):\n    o = s['object'][P['P']]\n    if o['at'] is None:\n        return 9\n    d = o['at'][1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "ok_r",
+     "code": "def f(s, P):\n    o = s['object'][P['P']]\n    if o['at'] is None:\n        return 'na'\n    d = o['at'][0] - s['agent'][0]\n    k = (d > 0) - (d < 0)\n    return s['window'].get((k, 0), False) if k != 0 else 'na'"
+    },
+    {
+     "name": "ok_c",
+     "code": "def f(s, P):\n    o = s['object'][P['P']]\n    if o['at'] is None:\n        return 'na'\n    d = o['at'][1] - s['agent'][1]\n    k = (d > 0) - (d < 0)\n    return s['window'].get((0, k), False) if k != 0 else 'na'"
+    },
+    {
+     "name": "adj",
+     "code": "def f(s, P):\n    o = s['object'][P['P']]\n    if o['at'] is None:\n        return False\n    return abs(o['at'][0] - s['agent'][0]) + abs(o['at'][1] - s['agent'][1]) == 1"
+    },
+    {
+     "name": "nb4",
+     "code": "def f(s, P):\n    w = s['window']\n    return tuple(w.get(d, False) for d in [(-1, 0), (1, 0), (0, -1), (0, 1)])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (9, 9)\n    return (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])"
+    },
+    {
+     "name": "enters",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    return a['to'] == s['object'][P['P']]['at']"
+    },
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'none'\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    o = s['object'][P['P']]\n    if o['at'] is None:\n        return 0\n    t = o['at']\n    ag = s['agent']\n    to = a['to']\n    before = abs(t[0] - ag[0]) + abs(t[1] - ag[1])\n    after = abs(t[0] - to[0]) + abs(t[1] - to[1])\n    return (after < before) - (after > before)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    return s['object'][h]['kind'] if h is not None else 'none'"
+    },
+    {
+     "name": "tgt",
+     "code": "def f(s, P):\n    o = s['object'][P['P']]\n    if o['used']:\n        return 'used'\n    if s['holding'] == P['P']:\n        return 'held'\n    return 'at' if o['at'] is not None else 'gone'"
+    },
+    {
+     "name": "sr",
+     "code": "def f(s, P):\n    o = s['object'][P['P']]\n    if o['at'] is None:\n        return 9\n    d = o['at'][0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "sc",
+     "code": "def f(s, P):\n    o = s['object'][P['P']]\n    if o['at'] is None:\n        return 9\n    d = o['at'][1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "ok_r",
+     "code": "def f(s, P):\n    o = s['object'][P['P']]\n    if o['at'] is None:\n        return 'na'\n    d = o['at'][0] - s['agent'][0]\n    k = (d > 0) - (d < 0)\n    return s['window'].get((k, 0), False) if k != 0 else 'na'"
+    },
+    {
+     "name": "ok_c",
+     "code": "def f(s, P):\n    o = s['object'][P['P']]\n    if o['at'] is None:\n        return 'na'\n    d = o['at'][1] - s['agent'][1]\n    k = (d > 0) - (d < 0)\n    return s['window'].get((0, k), False) if k != 0 else 'na'"
+    },
+    {
+     "name": "adj",
+     "code": "def f(s, P):\n    o = s['object'][P['P']]\n    if o['at'] is None:\n        return False\n    return abs(o['at'][0] - s['agent'][0]) + abs(o['at'][1] - s['agent'][1]) == 1"
+    },
+    {
+     "name": "nb4",
+     "code": "def f(s, P):\n    w = s['window']\n    return tuple(w.get(d, False) for d in [(-1, 0), (1, 0), (0, -1), (0, 1)])"
+    },
+    {
+     "name": "axe",
+     "code": "def f(s, P):\n    ax = [k for k, v in s['object'].items() if v['kind'] == 'axe']\n    if not ax:\n        return 'none'\n    o = s['object'][ax[0]]\n    if o['at'] is None:\n        return 'held'\n    d0 = o['at'][0] - s['agent'][0]\n    d1 = o['at'][1] - s['agent'][1]\n    return ((d0 > 0) - (d0 < 0), (d1 > 0) - (d1 < 0))"
+    },
+    {
+     "name": "blocked",
+     "code": "def f(s, P):\n    return min(3, sum(1 for v in s['window'].values() if not v))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (9, 9)\n    return (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])"
+    },
+    {
+     "name": "enters",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    return a['to'] == s['object'][P['P']]['at']"
+    },
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'none'\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "dest",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    for k, v in s['object'].items():\n        if v['at'] == a['to'] and not v['used']:\n            return v['kind']\n    return 'empty'"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    o = s['object'][P['P']]\n    if o['at'] is None:\n        return 0\n    t = o['at']\n    ag = s['agent']\n    to = a['to']\n    before = abs(t[0] - ag[0]) + abs(t[1] - ag[1])\n    after = abs(t[0] - to[0]) + abs(t[1] - to[1])\n    return (after < before) - (after > before)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    return s['object'][h]['kind'] if h is not None else 'none'"
+    },
+    {
+     "name": "tgt",
+     "code": "def f(s, P):\n    o = s['object'][P['P']]\n    if o['used']:\n        return 'used'\n    if s['holding'] == P['P']:\n        return 'held'\n    return 'at' if o['at'] is not None else 'gone'"
+    },
+    {
+     "name": "sr",
+     "code": "def f(s, P):\n    o = s['object'][P['P']]\n    if o['at'] is None:\n        return 9\n    d = o['at'][0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "sc",
+     "code": "def f(s, P):\n    o = s['object'][P['P']]\n    if o['at'] is None:\n        return 9\n    d = o['at'][1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "dist_r",
+     "code": "def f(s, P):\n    o = s['object'][P['P']]\n    if o['at'] is None:\n        return 9\n    return min(3, abs(o['at'][0] - s['agent'][0]))"
+    },
+    {
+     "name": "dist_c",
+     "code": "def f(s, P):\n    o = s['object'][P['P']]\n    if o['at'] is None:\n        return 9\n    return min(3, abs(o['at'][1] - s['agent'][1]))"
+    },
+    {
+     "name": "ok_r",
+     "code": "def f(s, P):\n    o = s['object'][P['P']]\n    if o['at'] is None:\n        return 'na'\n    d = o['at'][0] - s['agent'][0]\n    k = (d > 0) - (d < 0)\n    return s['window'].get((k, 0), False) if k != 0 else 'na'"
+    },
+    {
+     "name": "ok_c",
+     "code": "def f(s, P):\n    o = s['object'][P['P']]\n    if o['at'] is None:\n        return 'na'\n    d = o['at'][1] - s['agent'][1]\n    k = (d > 0) - (d < 0)\n    return s['window'].get((0, k), False) if k != 0 else 'na'"
+    },
+    {
+     "name": "nb8",
+     "code": "def f(s, P):\n    w = s['window']\n    return tuple(w.get((a, b), False) for a in (-1, 0, 1) for b in (-1, 0, 1) if (a, b) != (0, 0))"
+    },
+    {
+     "name": "axe",
+     "code": "def f(s, P):\n    ax = [k for k, v in s['object'].items() if v['kind'] == 'axe']\n    if not ax:\n        return 'none'\n    o = s['object'][ax[0]]\n    if o['at'] is None:\n        return 'held'\n    d0 = o['at'][0] - s['agent'][0]\n    d1 = o['at'][1] - s['agent'][1]\n    return ((d0 > 0) - (d0 < 0), (d1 > 0) - (d1 < 0))"
+    },
+    {
+     "name": "blocked",
+     "code": "def f(s, P):\n    return min(3, sum(1 for v in s['window'].values() if not v))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (9, 9)\n    return (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])"
+    },
+    {
+     "name": "enters",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    return a['to'] == s['object'][P['P']]['at']"
+    },
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'none'\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "dest",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    for k, v in s['object'].items():\n        if v['at'] == a['to'] and not v['used']:\n            return v['kind']\n    return 'empty'"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    o = s['object'][P['P']]\n    if o['at'] is None:\n        return 0\n    t = o['at']\n    ag = s['agent']\n    to = a['to']\n    before = abs(t[0] - ag[0]) + abs(t[1] - ag[1])\n    after = abs(t[0] - to[0]) + abs(t[1] - to[1])\n    return (after < before) - (after > before)"
+    }
+   ]
+  }
+ ]
+}

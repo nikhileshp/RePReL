@@ -1,0 +1,63 @@
+```json
+{"candidates": [
+{"phi": [
+{"name": "hold", "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"},
+{"name": "tgt", "code": "def f(s, P):\n    return 'held' if s['object'][P['P']]['at'] is None else 'at'"},
+{"name": "dr", "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return max(-3, min(3, t[0] - s['agent'][0]))"},
+{"name": "dc", "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return max(-3, min(3, t[1] - s['agent'][1]))"},
+{"name": "vert_ok", "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    if t is None or t[0] == s['agent'][0]:\n        return 'na'\n    return s['window'][((t[0] > s['agent'][0]) - (t[0] < s['agent'][0]), 0)]"},
+{"name": "horz_ok", "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    if t is None or t[1] == s['agent'][1]:\n        return 'na'\n    return s['window'][(0, (t[1] > s['agent'][1]) - (t[1] < s['agent'][1]))]"},
+{"name": "blk_row", "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    a = s['agent']\n    h = s['holding']\n    hk = None if h is None else s['object'][h]['kind']\n    lo, hi = min(a[1], t[1]), max(a[1], t[1])\n    n = 0\n    for o in s['object'].values():\n        p = o['at']\n        if p is None or o['used'] or p[0] != t[0] or p[1] < lo or p[1] > hi:\n            continue\n        if (o['kind'] == 'tree' and hk != 'axe') or (o['kind'] == 'rock' and hk != 'hammer'):\n            n += 1\n    return min(n, 2)"},
+{"name": "blk_col", "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    a = s['agent']\n    h = s['holding']\n    hk = None if h is None else s['object'][h]['kind']\n    lo, hi = min(a[0], t[0]), max(a[0], t[0])\n    n = 0\n    for o in s['object'].values():\n        p = o['at']\n        if p is None or o['used'] or p[1] != t[1] or p[0] < lo or p[0] > hi:\n            continue\n        if (o['kind'] == 'tree' and hk != 'axe') or (o['kind'] == 'rock' and hk != 'hammer'):\n            n += 1\n    return min(n, 2)"}
+],
+"psi": [
+{"name": "dir", "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    r, c = s['agent']\n    return (a['to'][0] - r, a['to'][1] - c)"},
+{"name": "closer", "code": "def g(s, P, a):\n    t = s['object'][P['P']]['at']\n    if a['name'] != 'move' or t is None:\n        return 'na'\n    r, c = s['agent']\n    R, C = a['to']\n    before = abs(r - t[0]) + abs(c - t[1])\n    after = abs(R - t[0]) + abs(C - t[1])\n    return 'closer' if after < before else ('same' if after == before else 'farther')"},
+{"name": "kind", "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        ks = [o['kind'] for o in s['object'].values() if o['at'] == a['to']]\n        return ks[0] if ks else 'empty'\n    return s['object'][a['object']]['kind']"}
+]},
+
+{"phi": [
+{"name": "hold", "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"},
+{"name": "tgt", "code": "def f(s, P):\n    return 'held' if s['object'][P['P']]['at'] is None else 'at'"},
+{"name": "sdr", "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return (t[0] > s['agent'][0]) - (t[0] < s['agent'][0])"},
+{"name": "sdc", "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return (t[1] > s['agent'][1]) - (t[1] < s['agent'][1])"},
+{"name": "blk_row", "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    a = s['agent']\n    h = s['holding']\n    hk = None if h is None else s['object'][h]['kind']\n    lo, hi = min(a[1], t[1]), max(a[1], t[1])\n    n = 0\n    for o in s['object'].values():\n        p = o['at']\n        if p is None or o['used'] or p[0] != t[0] or p[1] < lo or p[1] > hi:\n            continue\n        if (o['kind'] == 'tree' and hk != 'axe') or (o['kind'] == 'rock' and hk != 'hammer'):\n            n += 1\n    return min(n, 1)"},
+{"name": "blk_col", "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    a = s['agent']\n    h = s['holding']\n    hk = None if h is None else s['object'][h]['kind']\n    lo, hi = min(a[0], t[0]), max(a[0], t[0])\n    n = 0\n    for o in s['object'].values():\n        p = o['at']\n        if p is None or o['used'] or p[1] != t[1] or p[0] < lo or p[0] > hi:\n            continue\n        if (o['kind'] == 'tree' and hk != 'axe') or (o['kind'] == 'rock' and hk != 'hammer'):\n            n += 1\n    return min(n, 1)"}
+],
+"psi": [
+{"name": "dir", "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    r, c = s['agent']\n    return (a['to'][0] - r, a['to'][1] - c)"},
+{"name": "closer", "code": "def g(s, P, a):\n    t = s['object'][P['P']]['at']\n    if a['name'] != 'move' or t is None:\n        return 'na'\n    r, c = s['agent']\n    R, C = a['to']\n    before = abs(r - t[0]) + abs(c - t[1])\n    after = abs(R - t[0]) + abs(C - t[1])\n    return 'closer' if after < before else ('same' if after == before else 'farther')"}
+]},
+
+{"phi": [
+{"name": "hold", "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"},
+{"name": "tgt", "code": "def f(s, P):\n    return 'held' if s['object'][P['P']]['at'] is None else 'at'"},
+{"name": "dr", "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return max(-2, min(2, t[0] - s['agent'][0]))"},
+{"name": "dc", "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return max(-2, min(2, t[1] - s['agent'][1]))"},
+{"name": "vert_ok", "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    if t is None or t[0] == s['agent'][0]:\n        return 'na'\n    return s['window'][((t[0] > s['agent'][0]) - (t[0] < s['agent'][0]), 0)]"},
+{"name": "horz_ok", "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    if t is None or t[1] == s['agent'][1]:\n        return 'na'\n    return s['window'][(0, (t[1] > s['agent'][1]) - (t[1] < s['agent'][1]))]"},
+{"name": "blk_row", "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    a = s['agent']\n    h = s['holding']\n    hk = None if h is None else s['object'][h]['kind']\n    lo, hi = min(a[1], t[1]), max(a[1], t[1])\n    n = 0\n    for o in s['object'].values():\n        p = o['at']\n        if p is None or o['used'] or p[0] != t[0] or p[1] < lo or p[1] > hi:\n            continue\n        if (o['kind'] == 'tree' and hk != 'axe') or (o['kind'] == 'rock' and hk != 'hammer'):\n            n += 1\n    return min(n, 1)"},
+{"name": "blk_col", "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    a = s['agent']\n    h = s['holding']\n    hk = None if h is None else s['object'][h]['kind']\n    lo, hi = min(a[0], t[0]), max(a[0], t[0])\n    n = 0\n    for o in s['object'].values():\n        p = o['at']\n        if p is None or o['used'] or p[1] != t[1] or p[0] < lo or p[0] > hi:\n            continue\n        if (o['kind'] == 'tree' and hk != 'axe') or (o['kind'] == 'rock' and hk != 'hammer'):\n            n += 1\n    return min(n, 1)"}
+],
+"psi": [
+{"name": "dir", "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    r, c = s['agent']\n    return (a['to'][0] - r, a['to'][1] - c)"},
+{"name": "closer", "code": "def g(s, P, a):\n    t = s['object'][P['P']]['at']\n    if a['name'] != 'move' or t is None:\n        return 'na'\n    r, c = s['agent']\n    R, C = a['to']\n    before = abs(r - t[0]) + abs(c - t[1])\n    after = abs(R - t[0]) + abs(C - t[1])\n    return 'closer' if after < before else ('same' if after == before else 'farther')"},
+{"name": "kind", "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        ks = [o['kind'] for o in s['object'].values() if o['at'] == a['to']]\n        return ks[0] if ks else 'empty'\n    return s['object'][a['object']]['kind']"}
+]},
+
+{"phi": [
+{"name": "hold", "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"},
+{"name": "tgt", "code": "def f(s, P):\n    return 'held' if s['object'][P['P']]['at'] is None else 'at'"},
+{"name": "sdr", "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return (t[0] > s['agent'][0]) - (t[0] < s['agent'][0])"},
+{"name": "sdc", "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return (t[1] > s['agent'][1]) - (t[1] < s['agent'][1])"},
+{"name": "vert_ok", "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    if t is None or t[0] == s['agent'][0]:\n        return 'na'\n    return s['window'][((t[0] > s['agent'][0]) - (t[0] < s['agent'][0]), 0)]"},
+{"name": "horz_ok", "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    if t is None or t[1] == s['agent'][1]:\n        return 'na'\n    return s['window'][(0, (t[1] > s['agent'][1]) - (t[1] < s['agent'][1]))]"},
+{"name": "blk_total", "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    a = s['agent']\n    h = s['holding']\n    hk = None if h is None else s['object'][h]['kind']\n    n = 0\n    for o in s['object'].values():\n        p = o['at']\n        if p is None or o['used']:\n            continue\n        if not ((o['kind'] == 'tree' and hk != 'axe') or (o['kind'] == 'rock' and hk != 'hammer')):\n            continue\n        on_row = p[0] == t[0] and min(a[1], t[1]) <= p[1] <= max(a[1], t[1])\n        on_col = p[1] == t[1] and min(a[0], t[0]) <= p[0] <= max(a[0], t[0])\n        if on_row or on_col:\n            n += 1\n    return min(n, 2)"}
+],
+"psi": [
+{"name": "dir", "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    r, c = s['agent']\n    return (a['to'][0] - r, a['to'][1] - c)"},
+{"name": "closer", "code": "def g(s, P, a):\n    t = s['object'][P['P']]['at']\n    if a['name'] != 'move' or t is None:\n        return 'na'\n    r, c = s['agent']\n    R, C = a['to']\n    before = abs(r - t[0]) + abs(c - t[1])\n    after = abs(R - t[0]) + abs(C - t[1])\n    return 'closer' if after < before else ('same' if after == before else 'farther')"},
+{"name": "kind", "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        ks = [o['kind'] for o in s['object'].values() if o['at'] == a['to']]\n        return ks[0] if ks else 'empty'\n    return s['object'][a['object']]['kind']"}
+]}
+]}
+```

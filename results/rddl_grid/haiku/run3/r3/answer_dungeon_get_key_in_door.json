@@ -1,0 +1,204 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "held",
+     "code": "def f(s, P):\n    return int(s['key'][P['K']]['held'])"
+    },
+    {
+     "name": "dist",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    k = s['key'][P['K']]\n    goal = tuple(s['door']) if k['held'] or k['at'] is None else tuple(k['at'])\n    return min(abs(goal[0] - ar) + abs(goal[1] - ac), 4)"
+    },
+    {
+     "name": "facing_goal",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    k = s['key'][P['K']]\n    goal = tuple(s['door']) if k['held'] or k['at'] is None else tuple(k['at'])\n    dist = abs(goal[0] - ar) + abs(goal[1] - ac)\n    fr, fc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return int(dist == 1 and (ar + fr, ac + fc) == goal)"
+    },
+    {
+     "name": "free_closer",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    k = s['key'][P['K']]\n    goal = tuple(s['door']) if k['held'] or k['at'] is None else tuple(k['at'])\n    dist = abs(goal[0] - ar) + abs(goal[1] - ac)\n    n = 0\n    for d in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        if abs(goal[0] - ar - d[0]) + abs(goal[1] - ac - d[1]) < dist and s['window'].get(d, False):\n            n += 1\n    return n"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    for e in s['enemy'].values():\n        if not e['dead'] and e['agitated'] and e['at'] is not None and abs(e['at'][0] - ar) + abs(e['at'][1] - ac) == 1:\n            return 1\n    return 0"
+    },
+    {
+     "name": "hp3",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ar, ac = s['agent']\n    k = s['key'][P['K']]\n    goal = tuple(s['door']) if k['held'] or k['at'] is None else tuple(k['at'])\n    tr, tc = a['to']\n    return int(abs(goal[0] - tr) + abs(goal[1] - tc) < abs(goal[0] - ar) + abs(goal[1] - ac))"
+    },
+    {
+     "name": "enters",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return int(s['window'].get((tr - ar, tc - ac), False))"
+    },
+    {
+     "name": "turns_to_goal",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    k = s['key'][P['K']]\n    goal = tuple(s['door']) if k['held'] or k['at'] is None else tuple(k['at'])\n    return int(tuple(a['to']) == goal)"
+    },
+    {
+     "name": "kills",
+     "code": "def g(s, P, a):\n    if a['name'] != 'attack':\n        return 0\n    return int(s['enemy'][a['object']]['hp'] == 1)"
+    },
+    {
+     "name": "hits",
+     "code": "def g(s, P, a):\n    if a['name'] != 'attack':\n        return 0\n    return int(not s['enemy'][a['object']]['agitated'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "held",
+     "code": "def f(s, P):\n    return int(s['key'][P['K']]['held'])"
+    },
+    {
+     "name": "dist",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    k = s['key'][P['K']]\n    goal = tuple(s['door']) if k['held'] or k['at'] is None else tuple(k['at'])\n    return min(abs(goal[0] - ar) + abs(goal[1] - ac), 4)"
+    },
+    {
+     "name": "facing_goal",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    k = s['key'][P['K']]\n    goal = tuple(s['door']) if k['held'] or k['at'] is None else tuple(k['at'])\n    dist = abs(goal[0] - ar) + abs(goal[1] - ac)\n    fr, fc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return int(dist == 1 and (ar + fr, ac + fc) == goal)"
+    },
+    {
+     "name": "can_step_closer",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    k = s['key'][P['K']]\n    goal = tuple(s['door']) if k['held'] or k['at'] is None else tuple(k['at'])\n    dist = abs(goal[0] - ar) + abs(goal[1] - ac)\n    n = 0\n    for d in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        if abs(goal[0] - ar - d[0]) + abs(goal[1] - ac - d[1]) < dist and s['window'].get(d, False):\n            n += 1\n    return int(n > 0)"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    for e in s['enemy'].values():\n        if not e['dead'] and e['agitated'] and e['at'] is not None and abs(e['at'][0] - ar) + abs(e['at'][1] - ac) == 1:\n            return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ar, ac = s['agent']\n    k = s['key'][P['K']]\n    goal = tuple(s['door']) if k['held'] or k['at'] is None else tuple(k['at'])\n    tr, tc = a['to']\n    return int(abs(goal[0] - tr) + abs(goal[1] - tc) < abs(goal[0] - ar) + abs(goal[1] - ac))"
+    },
+    {
+     "name": "enters",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return int(s['window'].get((tr - ar, tc - ac), False))"
+    },
+    {
+     "name": "turns_to_goal",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    k = s['key'][P['K']]\n    goal = tuple(s['door']) if k['held'] or k['at'] is None else tuple(k['at'])\n    return int(tuple(a['to']) == goal)"
+    },
+    {
+     "name": "kills",
+     "code": "def g(s, P, a):\n    if a['name'] != 'attack':\n        return 0\n    return int(s['enemy'][a['object']]['hp'] == 1)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "held",
+     "code": "def f(s, P):\n    return int(s['key'][P['K']]['held'])"
+    },
+    {
+     "name": "dist",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    k = s['key'][P['K']]\n    goal = tuple(s['door']) if k['held'] or k['at'] is None else tuple(k['at'])\n    return min(abs(goal[0] - ar) + abs(goal[1] - ac), 4)"
+    },
+    {
+     "name": "facing_goal",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    k = s['key'][P['K']]\n    goal = tuple(s['door']) if k['held'] or k['at'] is None else tuple(k['at'])\n    dist = abs(goal[0] - ar) + abs(goal[1] - ac)\n    fr, fc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return int(dist == 1 and (ar + fr, ac + fc) == goal)"
+    },
+    {
+     "name": "free_closer",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    k = s['key'][P['K']]\n    goal = tuple(s['door']) if k['held'] or k['at'] is None else tuple(k['at'])\n    dist = abs(goal[0] - ar) + abs(goal[1] - ac)\n    n = 0\n    for d in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        if abs(goal[0] - ar - d[0]) + abs(goal[1] - ac - d[1]) < dist and s['window'].get(d, False):\n            n += 1\n    return n"
+    },
+    {
+     "name": "closer_total",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    k = s['key'][P['K']]\n    goal = tuple(s['door']) if k['held'] or k['at'] is None else tuple(k['at'])\n    dist = abs(goal[0] - ar) + abs(goal[1] - ac)\n    n = 0\n    for d in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        if abs(goal[0] - ar - d[0]) + abs(goal[1] - ac - d[1]) < dist:\n            n += 1\n    return n"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    for e in s['enemy'].values():\n        if not e['dead'] and e['agitated'] and e['at'] is not None and abs(e['at'][0] - ar) + abs(e['at'][1] - ac) == 1:\n            return 1\n    return 0"
+    },
+    {
+     "name": "hp3",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ar, ac = s['agent']\n    k = s['key'][P['K']]\n    goal = tuple(s['door']) if k['held'] or k['at'] is None else tuple(k['at'])\n    tr, tc = a['to']\n    return int(abs(goal[0] - tr) + abs(goal[1] - tc) < abs(goal[0] - ar) + abs(goal[1] - ac))"
+    },
+    {
+     "name": "enters",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return int(s['window'].get((tr - ar, tc - ac), False))"
+    },
+    {
+     "name": "turns_to_goal",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    k = s['key'][P['K']]\n    goal = tuple(s['door']) if k['held'] or k['at'] is None else tuple(k['at'])\n    return int(tuple(a['to']) == goal)"
+    },
+    {
+     "name": "kills",
+     "code": "def g(s, P, a):\n    if a['name'] != 'attack':\n        return 0\n    return int(s['enemy'][a['object']]['hp'] == 1)"
+    },
+    {
+     "name": "hits",
+     "code": "def g(s, P, a):\n    if a['name'] != 'attack':\n        return 0\n    return int(not s['enemy'][a['object']]['agitated'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "held",
+     "code": "def f(s, P):\n    return int(s['key'][P['K']]['held'])"
+    },
+    {
+     "name": "dist",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    k = s['key'][P['K']]\n    goal = tuple(s['door']) if k['held'] or k['at'] is None else tuple(k['at'])\n    return min(abs(goal[0] - ar) + abs(goal[1] - ac), 4)"
+    },
+    {
+     "name": "facing_goal",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    k = s['key'][P['K']]\n    goal = tuple(s['door']) if k['held'] or k['at'] is None else tuple(k['at'])\n    dist = abs(goal[0] - ar) + abs(goal[1] - ac)\n    fr, fc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return int(dist == 1 and (ar + fr, ac + fc) == goal)"
+    },
+    {
+     "name": "free_closer",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    k = s['key'][P['K']]\n    goal = tuple(s['door']) if k['held'] or k['at'] is None else tuple(k['at'])\n    dist = abs(goal[0] - ar) + abs(goal[1] - ac)\n    n = 0\n    for d in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        if abs(goal[0] - ar - d[0]) + abs(goal[1] - ac - d[1]) < dist and s['window'].get(d, False):\n            n += 1\n    return n"
+    },
+    {
+     "name": "side_free",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    k = s['key'][P['K']]\n    goal = tuple(s['door']) if k['held'] or k['at'] is None else tuple(k['at'])\n    dist = abs(goal[0] - ar) + abs(goal[1] - ac)\n    for d in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        if abs(goal[0] - ar - d[0]) + abs(goal[1] - ac - d[1]) >= dist and s['window'].get(d, False):\n            return 1\n    return 0"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    for e in s['enemy'].values():\n        if not e['dead'] and e['agitated'] and e['at'] is not None and abs(e['at'][0] - ar) + abs(e['at'][1] - ac) == 1:\n            return 1\n    return 0"
+    },
+    {
+     "name": "hp3",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ar, ac = s['agent']\n    k = s['key'][P['K']]\n    goal = tuple(s['door']) if k['held'] or k['at'] is None else tuple(k['at'])\n    tr, tc = a['to']\n    return int(abs(goal[0] - tr) + abs(goal[1] - tc) < abs(goal[0] - ar) + abs(goal[1] - ac))"
+    },
+    {
+     "name": "enters",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return int(s['window'].get((tr - ar, tc - ac), False))"
+    },
+    {
+     "name": "turns_to_goal",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    k = s['key'][P['K']]\n    goal = tuple(s['door']) if k['held'] or k['at'] is None else tuple(k['at'])\n    return int(tuple(a['to']) == goal)"
+    },
+    {
+     "name": "kills",
+     "code": "def g(s, P, a):\n    if a['name'] != 'attack':\n        return 0\n    return int(s['enemy'][a['object']]['hp'] == 1)"
+    },
+    {
+     "name": "hits",
+     "code": "def g(s, P, a):\n    if a['name'] != 'attack':\n        return 0\n    return int(not s['enemy'][a['object']]['agitated'])"
+    }
+   ]
+  }
+ ]
+}

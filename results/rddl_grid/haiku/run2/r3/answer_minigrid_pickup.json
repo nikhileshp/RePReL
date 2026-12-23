@@ -1,0 +1,172 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "key_ahead",
+     "code": "def f(s, P):\n    return int(s['ahead'] == P['X'])"
+    },
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if h == P['X'] else 2"
+    },
+    {
+     "name": "dist3",
+     "code": "def f(s, P):\n    K = s['at'][P['X']]\n    if K is None:\n        return 0\n    ax, ay = s['agent']\n    return min(abs(K[0] - ax) + abs(K[1] - ay), 3)"
+    },
+    {
+     "name": "rel_x",
+     "code": "def f(s, P):\n    K = s['at'][P['X']]\n    if K is None:\n        return 0\n    dx = K[0] - s['agent'][0]\n    if dx == 0:\n        return 0\n    want = 'east' if dx > 0 else 'west'\n    back = 'west' if dx > 0 else 'east'\n    if s['facing'] == want:\n        return 1\n    if s['facing'] == back:\n        return 2\n    return 3"
+    },
+    {
+     "name": "rel_y",
+     "code": "def f(s, P):\n    K = s['at'][P['X']]\n    if K is None:\n        return 0\n    dy = K[1] - s['agent'][1]\n    if dy == 0:\n        return 0\n    want = 'south' if dy > 0 else 'north'\n    back = 'north' if dy > 0 else 'south'\n    if s['facing'] == want:\n        return 1\n    if s['facing'] == back:\n        return 2\n    return 3"
+    },
+    {
+     "name": "clear_x",
+     "code": "def f(s, P):\n    K = s['at'][P['X']]\n    if K is None:\n        return 2\n    dx = K[0] - s['agent'][0]\n    if dx == 0:\n        return 2\n    return 1 if s['window'].get((1 if dx > 0 else -1, 0), False) else 0"
+    },
+    {
+     "name": "clear_y",
+     "code": "def f(s, P):\n    K = s['at'][P['X']]\n    if K is None:\n        return 2\n    dy = K[1] - s['agent'][1]\n    if dy == 0:\n        return 2\n    return 1 if s['window'].get((0, 1 if dy > 0 else -1), False) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_match",
+     "code": "def g(s, P, a):\n    return int(a['name'] != 'move' and a.get('object') == P['X'])"
+    },
+    {
+     "name": "turn_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    K = s['at'][P['X']]\n    if K is None:\n        return 0\n    dx = K[0] - s['agent'][0]\n    dy = K[1] - s['agent'][1]\n    t = a['to']\n    if (dx > 0 and t == 'east') or (dx < 0 and t == 'west') or (dy > 0 and t == 'south') or (dy < 0 and t == 'north'):\n        return 1\n    return 0"
+    },
+    {
+     "name": "move_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 3\n    K = s['at'][P['X']]\n    if K is None:\n        return 3\n    ax, ay = s['agent']\n    tx, ty = a['to']\n    old = abs(K[0] - ax) + abs(K[1] - ay)\n    new = abs(K[0] - tx) + abs(K[1] - ty)\n    if new < old:\n        return 0\n    if new == old:\n        return 1\n    return 2"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "key_ahead",
+     "code": "def f(s, P):\n    return int(s['ahead'] == P['X'])"
+    },
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if h == P['X'] else 2"
+    },
+    {
+     "name": "rel_x",
+     "code": "def f(s, P):\n    K = s['at'][P['X']]\n    if K is None:\n        return 0\n    dx = K[0] - s['agent'][0]\n    if dx == 0:\n        return 0\n    want = 'east' if dx > 0 else 'west'\n    back = 'west' if dx > 0 else 'east'\n    if s['facing'] == want:\n        return 1\n    if s['facing'] == back:\n        return 2\n    return 3"
+    },
+    {
+     "name": "rel_y",
+     "code": "def f(s, P):\n    K = s['at'][P['X']]\n    if K is None:\n        return 0\n    dy = K[1] - s['agent'][1]\n    if dy == 0:\n        return 0\n    want = 'south' if dy > 0 else 'north'\n    back = 'north' if dy > 0 else 'south'\n    if s['facing'] == want:\n        return 1\n    if s['facing'] == back:\n        return 2\n    return 3"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_match",
+     "code": "def g(s, P, a):\n    return int(a['name'] != 'move' and a.get('object') == P['X'])"
+    },
+    {
+     "name": "turn_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    K = s['at'][P['X']]\n    if K is None:\n        return 0\n    dx = K[0] - s['agent'][0]\n    dy = K[1] - s['agent'][1]\n    t = a['to']\n    if (dx > 0 and t == 'east') or (dx < 0 and t == 'west') or (dy > 0 and t == 'south') or (dy < 0 and t == 'north'):\n        return 1\n    return 0"
+    },
+    {
+     "name": "move_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    K = s['at'][P['X']]\n    if K is None:\n        return 0\n    ax, ay = s['agent']\n    tx, ty = a['to']\n    return int(abs(K[0] - tx) + abs(K[1] - ty) < abs(K[0] - ax) + abs(K[1] - ay))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "key_ahead",
+     "code": "def f(s, P):\n    return int(s['ahead'] == P['X'])"
+    },
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if h == P['X'] else 2"
+    },
+    {
+     "name": "dist2",
+     "code": "def f(s, P):\n    K = s['at'][P['X']]\n    if K is None:\n        return 0\n    ax, ay = s['agent']\n    return min(abs(K[0] - ax) + abs(K[1] - ay), 2)"
+    },
+    {
+     "name": "rel_x",
+     "code": "def f(s, P):\n    K = s['at'][P['X']]\n    if K is None:\n        return 0\n    dx = K[0] - s['agent'][0]\n    if dx == 0:\n        return 0\n    want = 'east' if dx > 0 else 'west'\n    back = 'west' if dx > 0 else 'east'\n    if s['facing'] == want:\n        return 1\n    if s['facing'] == back:\n        return 2\n    return 3"
+    },
+    {
+     "name": "rel_y",
+     "code": "def f(s, P):\n    K = s['at'][P['X']]\n    if K is None:\n        return 0\n    dy = K[1] - s['agent'][1]\n    if dy == 0:\n        return 0\n    want = 'south' if dy > 0 else 'north'\n    back = 'north' if dy > 0 else 'south'\n    if s['facing'] == want:\n        return 1\n    if s['facing'] == back:\n        return 2\n    return 3"
+    },
+    {
+     "name": "clear_x",
+     "code": "def f(s, P):\n    K = s['at'][P['X']]\n    if K is None:\n        return 2\n    dx = K[0] - s['agent'][0]\n    if dx == 0:\n        return 2\n    return 1 if s['window'].get((1 if dx > 0 else -1, 0), False) else 0"
+    },
+    {
+     "name": "clear_y",
+     "code": "def f(s, P):\n    K = s['at'][P['X']]\n    if K is None:\n        return 2\n    dy = K[1] - s['agent'][1]\n    if dy == 0:\n        return 2\n    return 1 if s['window'].get((0, 1 if dy > 0 else -1), False) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_match",
+     "code": "def g(s, P, a):\n    return int(a['name'] != 'move' and a.get('object') == P['X'])"
+    },
+    {
+     "name": "turn_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    K = s['at'][P['X']]\n    if K is None:\n        return 0\n    dx = K[0] - s['agent'][0]\n    dy = K[1] - s['agent'][1]\n    t = a['to']\n    if (dx > 0 and t == 'east') or (dx < 0 and t == 'west') or (dy > 0 and t == 'south') or (dy < 0 and t == 'north'):\n        return 1\n    return 0"
+    },
+    {
+     "name": "move_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 3\n    K = s['at'][P['X']]\n    if K is None:\n        return 3\n    ax, ay = s['agent']\n    tx, ty = a['to']\n    old = abs(K[0] - ax) + abs(K[1] - ay)\n    new = abs(K[0] - tx) + abs(K[1] - ty)\n    if new < old:\n        return 0\n    if new == old:\n        return 1\n    return 2"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "key_ahead",
+     "code": "def f(s, P):\n    return int(s['ahead'] == P['X'])"
+    },
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if h == P['X'] else 2"
+    },
+    {
+     "name": "dist3",
+     "code": "def f(s, P):\n    K = s['at'][P['X']]\n    if K is None:\n        return 0\n    ax, ay = s['agent']\n    return min(abs(K[0] - ax) + abs(K[1] - ay), 3)"
+    },
+    {
+     "name": "rel_x",
+     "code": "def f(s, P):\n    K = s['at'][P['X']]\n    if K is None:\n        return 0\n    dx = K[0] - s['agent'][0]\n    if dx == 0:\n        return 0\n    want = 'east' if dx > 0 else 'west'\n    back = 'west' if dx > 0 else 'east'\n    if s['facing'] == want:\n        return 1\n    if s['facing'] == back:\n        return 2\n    return 3"
+    },
+    {
+     "name": "rel_y",
+     "code": "def f(s, P):\n    K = s['at'][P['X']]\n    if K is None:\n        return 0\n    dy = K[1] - s['agent'][1]\n    if dy == 0:\n        return 0\n    want = 'south' if dy > 0 else 'north'\n    back = 'north' if dy > 0 else 'south'\n    if s['facing'] == want:\n        return 1\n    if s['facing'] == back:\n        return 2\n    return 3"
+    },
+    {
+     "name": "fwd_wall",
+     "code": "def f(s, P):\n    return int(s['ahead'] == 'wall')"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_match",
+     "code": "def g(s, P, a):\n    return int(a['name'] != 'move' and a.get('object') == P['X'])"
+    },
+    {
+     "name": "turn_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    K = s['at'][P['X']]\n    if K is None:\n        return 0\n    dx = K[0] - s['agent'][0]\n    dy = K[1] - s['agent'][1]\n    t = a['to']\n    if (dx > 0 and t == 'east') or (dx < 0 and t == 'west') or (dy > 0 and t == 'south') or (dy < 0 and t == 'north'):\n        return 1\n    return 0"
+    },
+    {
+     "name": "move_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 3\n    K = s['at'][P['X']]\n    if K is None:\n        return 3\n    ax, ay = s['agent']\n    tx, ty = a['to']\n    old = abs(K[0] - ax) + abs(K[1] - ay)\n    new = abs(K[0] - tx) + abs(K[1] - ty)\n    if new < old:\n        return 0\n    if new == old:\n        return 1\n    return 2"
+    }
+   ]
+  }
+ ]
+}

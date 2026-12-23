@@ -1,0 +1,148 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "fwd_c",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    kx, ky = s['at'][P['X']]\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return max(-2, min(2, (kx - ax) * fx + (ky - ay) * fy))"
+    },
+    {
+     "name": "lat_c",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    kx, ky = s['at'][P['X']]\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return max(-2, min(2, (kx - ax) * fy - (ky - ay) * fx))"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a in ('wall', 'empty'):\n        return a\n    if a == P['X']:\n        return 'target'\n    return 'other'"
+    },
+    {
+     "name": "line1",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    kx, ky = s['at'][P['X']]\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    fwd = (kx - ax) * fx + (ky - ay) * fy\n    lat = (kx - ax) * fy - (ky - ay) * fx\n    if abs(fwd) + abs(lat) <= 1:\n        return 'na'\n    if abs(fwd) >= abs(lat):\n        sg = 1 if fwd > 0 else -1\n        ux, uy = fx * sg, fy * sg\n    else:\n        sg = 1 if lat > 0 else -1\n        ux, uy = fy * sg, -fx * sg\n    return s['window'].get((ux, uy), False)"
+    },
+    {
+     "name": "line2",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    kx, ky = s['at'][P['X']]\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    fwd = (kx - ax) * fx + (ky - ay) * fy\n    lat = (kx - ax) * fy - (ky - ay) * fx\n    if max(abs(fwd), abs(lat)) <= 2:\n        return 'na'\n    if abs(fwd) >= abs(lat):\n        sg = 1 if fwd > 0 else -1\n        ux, uy = fx * sg, fy * sg\n    else:\n        sg = 1 if lat > 0 else -1\n        ux, uy = fy * sg, -fx * sg\n    return s['window'].get((2 * ux, 2 * uy), False)"
+    },
+    {
+     "name": "left_ok",
+     "code": "def f(s, P):\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return s['window'].get((fy, -fx), False)"
+    },
+    {
+     "name": "right_ok",
+     "code": "def f(s, P):\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return s['window'].get((-fy, fx), False)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    if a['name'] == 'turn':\n        tx, ty = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n        if tx * fx + ty * fy < 0:\n            return 'back'\n        if tx * fy - ty * fx > 0:\n            return 'left'\n        if tx * fy - ty * fx < 0:\n            return 'right'\n        return 'none'\n    if a['name'] == 'move':\n        ax, ay = s['agent']\n        return 'fwd' if (a['to'][0] - ax, a['to'][1] - ay) == (fx, fy) else 'side'\n    return 'none'"
+    },
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    kx, ky = s['at'][P['X']]\n    dx, dy = kx - ax, ky - ay\n    if a['name'] == 'move':\n        mx, my = a['to'][0] - ax, a['to'][1] - ay\n        return 'closer' if abs(dx - mx) + abs(dy - my) < abs(dx) + abs(dy) else 'other'\n    if a['name'] == 'turn':\n        tx, ty = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n        return 'toward' if tx * dx + ty * dy > 0 else 'away'\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "fwd_c",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    kx, ky = s['at'][P['X']]\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return max(-2, min(2, (kx - ax) * fx + (ky - ay) * fy))"
+    },
+    {
+     "name": "lat_c",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    kx, ky = s['at'][P['X']]\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return max(-2, min(2, (kx - ax) * fy - (ky - ay) * fx))"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a in ('wall', 'empty'):\n        return a\n    if a == P['X']:\n        return 'target'\n    return 'other'"
+    },
+    {
+     "name": "line1",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    kx, ky = s['at'][P['X']]\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    fwd = (kx - ax) * fx + (ky - ay) * fy\n    lat = (kx - ax) * fy - (ky - ay) * fx\n    if abs(fwd) + abs(lat) <= 1:\n        return 'na'\n    if abs(fwd) >= abs(lat):\n        sg = 1 if fwd > 0 else -1\n        ux, uy = fx * sg, fy * sg\n    else:\n        sg = 1 if lat > 0 else -1\n        ux, uy = fy * sg, -fx * sg\n    return s['window'].get((ux, uy), False)"
+    },
+    {
+     "name": "line2",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    kx, ky = s['at'][P['X']]\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    fwd = (kx - ax) * fx + (ky - ay) * fy\n    lat = (kx - ax) * fy - (ky - ay) * fx\n    if max(abs(fwd), abs(lat)) <= 2:\n        return 'na'\n    if abs(fwd) >= abs(lat):\n        sg = 1 if fwd > 0 else -1\n        ux, uy = fx * sg, fy * sg\n    else:\n        sg = 1 if lat > 0 else -1\n        ux, uy = fy * sg, -fx * sg\n    return s['window'].get((2 * ux, 2 * uy), False)"
+    },
+    {
+     "name": "side_toward_ok",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    kx, ky = s['at'][P['X']]\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    lat = (kx - ax) * fy - (ky - ay) * fx\n    if lat == 0:\n        return 'na'\n    return s['window'].get((fy, -fx) if lat > 0 else (-fy, fx), False)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    if a['name'] == 'turn':\n        tx, ty = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n        if tx * fx + ty * fy < 0:\n            return 'back'\n        if tx * fy - ty * fx > 0:\n            return 'left'\n        if tx * fy - ty * fx < 0:\n            return 'right'\n        return 'none'\n    if a['name'] == 'move':\n        ax, ay = s['agent']\n        return 'fwd' if (a['to'][0] - ax, a['to'][1] - ay) == (fx, fy) else 'side'\n    return 'none'"
+    },
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    kx, ky = s['at'][P['X']]\n    dx, dy = kx - ax, ky - ay\n    if a['name'] == 'move':\n        mx, my = a['to'][0] - ax, a['to'][1] - ay\n        return 'closer' if abs(dx - mx) + abs(dy - my) < abs(dx) + abs(dy) else 'other'\n    if a['name'] == 'turn':\n        tx, ty = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n        return 'toward' if tx * dx + ty * dy > 0 else 'away'\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "fwd_c",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    kx, ky = s['at'][P['X']]\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return max(-2, min(2, (kx - ax) * fx + (ky - ay) * fy))"
+    },
+    {
+     "name": "lat_c",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    kx, ky = s['at'][P['X']]\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return max(-2, min(2, (kx - ax) * fy - (ky - ay) * fx))"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a in ('wall', 'empty'):\n        return a\n    if a == P['X']:\n        return 'target'\n    return 'other'"
+    },
+    {
+     "name": "line1",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    kx, ky = s['at'][P['X']]\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    fwd = (kx - ax) * fx + (ky - ay) * fy\n    lat = (kx - ax) * fy - (ky - ay) * fx\n    if abs(fwd) + abs(lat) <= 1:\n        return 'na'\n    if abs(fwd) >= abs(lat):\n        sg = 1 if fwd > 0 else -1\n        ux, uy = fx * sg, fy * sg\n    else:\n        sg = 1 if lat > 0 else -1\n        ux, uy = fy * sg, -fx * sg\n    return s['window'].get((ux, uy), False)"
+    },
+    {
+     "name": "line2",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    kx, ky = s['at'][P['X']]\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    fwd = (kx - ax) * fx + (ky - ay) * fy\n    lat = (kx - ax) * fy - (ky - ay) * fx\n    if max(abs(fwd), abs(lat)) <= 2:\n        return 'na'\n    if abs(fwd) >= abs(lat):\n        sg = 1 if fwd > 0 else -1\n        ux, uy = fx * sg, fy * sg\n    else:\n        sg = 1 if lat > 0 else -1\n        ux, uy = fy * sg, -fx * sg\n    return s['window'].get((2 * ux, 2 * uy), False)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    if a['name'] == 'turn':\n        tx, ty = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n        if tx * fx + ty * fy < 0:\n            return 'back'\n        if tx * fy - ty * fx > 0:\n            return 'left'\n        if tx * fy - ty * fx < 0:\n            return 'right'\n        return 'none'\n    if a['name'] == 'move':\n        ax, ay = s['agent']\n        return 'fwd' if (a['to'][0] - ax, a['to'][1] - ay) == (fx, fy) else 'side'\n    return 'none'"
+    },
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    kx, ky = s['at'][P['X']]\n    dx, dy = kx - ax, ky - ay\n    if a['name'] == 'move':\n        mx, my = a['to'][0] - ax, a['to'][1] - ay\n        return 'closer' if abs(dx - mx) + abs(dy - my) < abs(dx) + abs(dy) else 'other'\n    if a['name'] == 'turn':\n        tx, ty = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n        return 'toward' if tx * dx + ty * dy > 0 else 'away'\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sf",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    kx, ky = s['at'][P['X']]\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    fwd = (kx - ax) * fx + (ky - ay) * fy\n    return (fwd > 0) - (fwd < 0)"
+    },
+    {
+     "name": "sl",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    kx, ky = s['at'][P['X']]\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    lat = (kx - ax) * fy - (ky - ay) * fx\n    return (lat > 0) - (lat < 0)"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a in ('wall', 'empty'):\n        return a\n    if a == P['X']:\n        return 'target'\n    return 'other'"
+    },
+    {
+     "name": "line1",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    kx, ky = s['at'][P['X']]\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    fwd = (kx - ax) * fx + (ky - ay) * fy\n    lat = (kx - ax) * fy - (ky - ay) * fx\n    if abs(fwd) + abs(lat) <= 1:\n        return 'na'\n    if abs(fwd) >= abs(lat):\n        sg = 1 if fwd > 0 else -1\n        ux, uy = fx * sg, fy * sg\n    else:\n        sg = 1 if lat > 0 else -1\n        ux, uy = fy * sg, -fx * sg\n    return s['window'].get((ux, uy), False)"
+    },
+    {
+     "name": "line2",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    kx, ky = s['at'][P['X']]\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    fwd = (kx - ax) * fx + (ky - ay) * fy\n    lat = (kx - ax) * fy - (ky - ay) * fx\n    if max(abs(fwd), abs(lat)) <= 2:\n        return 'na'\n    if abs(fwd) >= abs(lat):\n        sg = 1 if fwd > 0 else -1\n        ux, uy = fx * sg, fy * sg\n    else:\n        sg = 1 if lat > 0 else -1\n        ux, uy = fy * sg, -fx * sg\n    return s['window'].get((2 * ux, 2 * uy), False)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    if a['name'] == 'turn':\n        tx, ty = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n        if tx * fx + ty * fy < 0:\n            return 'back'\n        if tx * fy - ty * fx > 0:\n            return 'left'\n        if tx * fy - ty * fx < 0:\n            return 'right'\n        return 'none'\n    if a['name'] == 'move':\n        ax, ay = s['agent']\n        return 'fwd' if (a['to'][0] - ax, a['to'][1] - ay) == (fx, fy) else 'side'\n    return 'none'"
+    }
+   ]
+  }
+ ]
+}
