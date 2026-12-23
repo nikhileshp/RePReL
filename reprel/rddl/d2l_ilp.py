@@ -131,7 +131,8 @@ def select(codes: np.ndarray, pcode: np.ndarray, good: np.ndarray, goal: np.ndar
         key = _key(codes, every, _codes(pcode))
         out = np.isin(key, key[[a for a, _b in tx]])
         lost = {"inseparable_classes": len(tx), "transitions_left_out": int(out.sum()),
-                "share_left_out": round(float(out.mean()), 4), "left_out": np.flatnonzero(out).tolist()}
+                "share_left_out": round(float(out.mean()), 4),
+                "left_out": np.flatnonzero(out).tolist()}
         log(f"no exact solution: {len(tx)} classes ({int(out.sum())} transitions) cannot be "
             "separated by any feature and are left out")
         if out.all():
