@@ -1,0 +1,156 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    k = s['object'][h]['kind']\n    return 1 if k == 'laser' else (2 if k == 'bomb' else 3)"
+    },
+    {
+     "name": "gold_rel",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    dr, dc = gr - ar, gc - ac\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0), min(abs(dr) + abs(dc), 3))"
+    },
+    {
+     "name": "toward_rock",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    dr, dc = gr - ar, gc - ac\n    code = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    v = code[s['rock'][((dr > 0) - (dr < 0), 0)]] if dr != 0 else 4\n    h = code[s['rock'][(0, (dc > 0) - (dc < 0))]] if dc != 0 else 4\n    return (v, h)"
+    },
+    {
+     "name": "laser_status",
+     "code": "def f(s, P):\n    for v in s['object'].values():\n        if v['kind'] == 'laser':\n            if v['at'] is None:\n                return 0\n            return 1 if v['at'] == s['agent'] else 2\n    return 3"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return -1\n    gr, gc = s['object'][P['G']]['at']\n    return 1 if tuple(to) == (gr, gc) else 0"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return 9\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    cur = abs(gr - ar) + abs(gc - ac)\n    new = abs(gr - to[0]) + abs(gc - to[1])\n    return max(-1, min(1, cur - new))"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return 9\n    ar, ac = s['agent']\n    code = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    return code[s['rock'][(to[0] - ar, to[1] - ac)]]"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    if o is None:\n        return 9\n    return {'laser': 1, 'bomb': 2, 'gold': 3}[s['object'][o]['kind']]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_laser",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'laser':\n        return 1\n    return 0"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return 1 if abs(gr - ar) + abs(gc - ac) == 1 else 0"
+    },
+    {
+     "name": "open_step",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    dr, dc = gr - ar, gc - ac\n    steps = []\n    if dr != 0:\n        steps.append(((dr > 0) - (dr < 0), 0))\n    if dc != 0:\n        steps.append((0, (dc > 0) - (dc < 0)))\n    return 1 if any(s['rock'][k] == 'none' for k in steps) else 0"
+    },
+    {
+     "name": "laser_here",
+     "code": "def f(s, P):\n    for v in s['object'].values():\n        if v['kind'] == 'laser':\n            return 1 if v['at'] == s['agent'] else 0\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return -1\n    gr, gc = s['object'][P['G']]['at']\n    return 1 if tuple(to) == (gr, gc) else 0"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return 9\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    cur = abs(gr - ar) + abs(gc - ac)\n    new = abs(gr - to[0]) + abs(gc - to[1])\n    return max(-1, min(1, cur - new))"
+    },
+    {
+     "name": "target_open",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return 9\n    ar, ac = s['agent']\n    return 1 if s['rock'][(to[0] - ar, to[1] - ac)] == 'none' else 0"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    if o is None:\n        return 9\n    return {'laser': 1, 'bomb': 2, 'gold': 3}[s['object'][o]['kind']]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    k = s['object'][h]['kind']\n    return 1 if k == 'laser' else (2 if k == 'bomb' else 3)"
+    },
+    {
+     "name": "gold_dir",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    dr, dc = gr - ar, gc - ac\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0), 1 if abs(dr) + abs(dc) == 1 else 0)"
+    },
+    {
+     "name": "toward_status",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    dr, dc = gr - ar, gc - ac\n    steps = []\n    if dr != 0:\n        steps.append(((dr > 0) - (dr < 0), 0))\n    if dc != 0:\n        steps.append((0, (dc > 0) - (dc < 0)))\n    kinds = [s['rock'][k] for k in steps]\n    if any(k == 'none' for k in kinds):\n        return 0\n    if any(k == 'soft' for k in kinds):\n        return 1\n    return 2"
+    },
+    {
+     "name": "laser_status",
+     "code": "def f(s, P):\n    for v in s['object'].values():\n        if v['kind'] == 'laser':\n            if v['at'] is None:\n                return 0\n            return 1 if v['at'] == s['agent'] else 2\n    return 3"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return -1\n    gr, gc = s['object'][P['G']]['at']\n    return 1 if tuple(to) == (gr, gc) else 0"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return 9\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    cur = abs(gr - ar) + abs(gc - ac)\n    new = abs(gr - to[0]) + abs(gc - to[1])\n    return max(-1, min(1, cur - new))"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return 9\n    ar, ac = s['agent']\n    code = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    return code[s['rock'][(to[0] - ar, to[1] - ac)]]"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    if o is None:\n        return 9\n    return {'laser': 1, 'bomb': 2, 'gold': 3}[s['object'][o]['kind']]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    k = s['object'][h]['kind']\n    return 1 if k == 'laser' else (2 if k == 'bomb' else 3)"
+    },
+    {
+     "name": "gold_offset",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return (max(-2, min(2, gr - ar)), max(-2, min(2, gc - ac)))"
+    },
+    {
+     "name": "neighbour_rock",
+     "code": "def f(s, P):\n    code = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    return tuple(code[s['rock'][d]] for d in ((-1, 0), (1, 0), (0, -1), (0, 1)))"
+    },
+    {
+     "name": "laser_offset",
+     "code": "def f(s, P):\n    for v in s['object'].values():\n        if v['kind'] == 'laser':\n            if v['at'] is None:\n                return (0, 0, 0)\n            if v['at'] == s['agent']:\n                return (1, 0, 0)\n            lr, lc = v['at']\n            ar, ac = s['agent']\n            return (2, (lr > ar) - (lr < ar), (lc > ac) - (lc < ac))\n    return (3, 0, 0)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return -1\n    gr, gc = s['object'][P['G']]['at']\n    return 1 if tuple(to) == (gr, gc) else 0"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return 9\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    cur = abs(gr - ar) + abs(gc - ac)\n    new = abs(gr - to[0]) + abs(gc - to[1])\n    return max(-1, min(1, cur - new))"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return 9\n    ar, ac = s['agent']\n    code = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    return code[s['rock'][(to[0] - ar, to[1] - ac)]]"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    if o is None:\n        return 9\n    return {'laser': 1, 'bomb': 2, 'gold': 3}[s['object'][o]['kind']]"
+    }
+   ]
+  }
+ ]
+}

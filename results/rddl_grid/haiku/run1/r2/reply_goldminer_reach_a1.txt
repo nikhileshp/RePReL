@@ -1,0 +1,70 @@
+```json
+{"candidates": [
+{"phi": [
+{"name": "laser_in_hand", "code": "def f(s, P):\n    h = s['holding']\n    return 1 if h is not None and s['object'][h]['kind'] == 'laser' else 0"},
+{"name": "gold_sign_row", "code": "def f(s, P):\n    gr = s['object'][P['G']]['at'][0]\n    return (gr > s['agent'][0]) - (gr < s['agent'][0])"},
+{"name": "gold_sign_col", "code": "def f(s, P):\n    gc = s['object'][P['G']]['at'][1]\n    return (gc > s['agent'][1]) - (gc < s['agent'][1])"},
+{"name": "gold_row_cap3", "code": "def f(s, P):\n    return min(abs(s['object'][P['G']]['at'][0] - s['agent'][0]), 3)"},
+{"name": "gold_col_cap3", "code": "def f(s, P):\n    return min(abs(s['object'][P['G']]['at'][1] - s['agent'][1]), 3)"},
+{"name": "rock_row_1", "code": "def f(s, P):\n    sr = s['object'][P['G']]['at'][0] - s['agent'][0]\n    sr = (sr > 0) - (sr < 0)\n    if sr == 0:\n        return 4\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}.get(s['rock'].get((sr, 0), 'outside'), 3)"},
+{"name": "rock_row_2", "code": "def f(s, P):\n    sr = s['object'][P['G']]['at'][0] - s['agent'][0]\n    sr = (sr > 0) - (sr < 0)\n    if sr == 0:\n        return 4\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}.get(s['rock'].get((2 * sr, 0), 'outside'), 3)"},
+{"name": "rock_col_1", "code": "def f(s, P):\n    sc = s['object'][P['G']]['at'][1] - s['agent'][1]\n    sc = (sc > 0) - (sc < 0)\n    if sc == 0:\n        return 4\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}.get(s['rock'].get((0, sc), 'outside'), 3)"},
+{"name": "rock_col_2", "code": "def f(s, P):\n    sc = s['object'][P['G']]['at'][1] - s['agent'][1]\n    sc = (sc > 0) - (sc < 0)\n    if sc == 0:\n        return 4\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}.get(s['rock'].get((0, 2 * sc), 'outside'), 3)"}
+],
+"psi": [
+{"name": "object_kind", "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return {'laser': 1, 'bomb': 2, 'gold': 3}.get(s['object'][a['object']]['kind'], 4)\n    return 0"},
+{"name": "target_is_gold", "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    gat = s['object'][P['G']]['at']\n    return 1 if gat is not None and tuple(a['to']) == tuple(gat) else 0"},
+{"name": "target_adjacent_to_gold", "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    gat = s['object'][P['G']]['at']\n    if gat is None:\n        return 0\n    return 1 if abs(a['to'][0] - gat[0]) + abs(a['to'][1] - gat[1]) == 1 else 0"},
+{"name": "target_toward_gold", "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    gat = s['object'][P['G']]['at']\n    if gat is None:\n        return 0\n    ar, ac = s['agent']\n    d0 = abs(ar - gat[0]) + abs(ac - gat[1])\n    d1 = abs(a['to'][0] - gat[0]) + abs(a['to'][1] - gat[1])\n    return max(-1, min(1, d0 - d1))"},
+{"name": "target_rock", "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 4\n    ar, ac = s['agent']\n    key = (a['to'][0] - ar, a['to'][1] - ac)\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}.get(s['rock'].get(key, 'outside'), 3)"}
+]},
+{"phi": [
+{"name": "laser_in_hand", "code": "def f(s, P):\n    h = s['holding']\n    return 1 if h is not None and s['object'][h]['kind'] == 'laser' else 0"},
+{"name": "gold_sign_row", "code": "def f(s, P):\n    gr = s['object'][P['G']]['at'][0]\n    return (gr > s['agent'][0]) - (gr < s['agent'][0])"},
+{"name": "gold_sign_col", "code": "def f(s, P):\n    gc = s['object'][P['G']]['at'][1]\n    return (gc > s['agent'][1]) - (gc < s['agent'][1])"},
+{"name": "gold_adjacent", "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return 1 if abs(gr - ar) + abs(gc - ac) == 1 else 0"},
+{"name": "rock_row_1", "code": "def f(s, P):\n    sr = s['object'][P['G']]['at'][0] - s['agent'][0]\n    sr = (sr > 0) - (sr < 0)\n    if sr == 0:\n        return 4\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}.get(s['rock'].get((sr, 0), 'outside'), 3)"},
+{"name": "rock_row_2", "code": "def f(s, P):\n    sr = s['object'][P['G']]['at'][0] - s['agent'][0]\n    sr = (sr > 0) - (sr < 0)\n    if sr == 0:\n        return 4\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}.get(s['rock'].get((2 * sr, 0), 'outside'), 3)"},
+{"name": "rock_col_1", "code": "def f(s, P):\n    sc = s['object'][P['G']]['at'][1] - s['agent'][1]\n    sc = (sc > 0) - (sc < 0)\n    if sc == 0:\n        return 4\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}.get(s['rock'].get((0, sc), 'outside'), 3)"},
+{"name": "rock_col_2", "code": "def f(s, P):\n    sc = s['object'][P['G']]['at'][1] - s['agent'][1]\n    sc = (sc > 0) - (sc < 0)\n    if sc == 0:\n        return 4\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}.get(s['rock'].get((0, 2 * sc), 'outside'), 3)"}
+],
+"psi": [
+{"name": "object_kind", "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return {'laser': 1, 'bomb': 2, 'gold': 3}.get(s['object'][a['object']]['kind'], 4)\n    return 0"},
+{"name": "target_is_gold", "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    gat = s['object'][P['G']]['at']\n    return 1 if gat is not None and tuple(a['to']) == tuple(gat) else 0"},
+{"name": "target_adjacent_to_gold", "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    gat = s['object'][P['G']]['at']\n    if gat is None:\n        return 0\n    return 1 if abs(a['to'][0] - gat[0]) + abs(a['to'][1] - gat[1]) == 1 else 0"},
+{"name": "target_toward_gold", "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    gat = s['object'][P['G']]['at']\n    if gat is None:\n        return 0\n    ar, ac = s['agent']\n    d0 = abs(ar - gat[0]) + abs(ac - gat[1])\n    d1 = abs(a['to'][0] - gat[0]) + abs(a['to'][1] - gat[1])\n    return max(-1, min(1, d0 - d1))"},
+{"name": "target_rock", "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 4\n    ar, ac = s['agent']\n    key = (a['to'][0] - ar, a['to'][1] - ac)\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}.get(s['rock'].get(key, 'outside'), 3)"}
+]},
+{"phi": [
+{"name": "laser_in_hand", "code": "def f(s, P):\n    h = s['holding']\n    return 1 if h is not None and s['object'][h]['kind'] == 'laser' else 0"},
+{"name": "gold_sign_row", "code": "def f(s, P):\n    gr = s['object'][P['G']]['at'][0]\n    return (gr > s['agent'][0]) - (gr < s['agent'][0])"},
+{"name": "gold_sign_col", "code": "def f(s, P):\n    gc = s['object'][P['G']]['at'][1]\n    return (gc > s['agent'][1]) - (gc < s['agent'][1])"},
+{"name": "gold_row_cap3", "code": "def f(s, P):\n    return min(abs(s['object'][P['G']]['at'][0] - s['agent'][0]), 3)"},
+{"name": "gold_col_cap3", "code": "def f(s, P):\n    return min(abs(s['object'][P['G']]['at'][1] - s['agent'][1]), 3)"},
+{"name": "rock_row_1", "code": "def f(s, P):\n    sr = s['object'][P['G']]['at'][0] - s['agent'][0]\n    sr = (sr > 0) - (sr < 0)\n    if sr == 0:\n        return 4\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}.get(s['rock'].get((sr, 0), 'outside'), 3)"},
+{"name": "rock_col_1", "code": "def f(s, P):\n    sc = s['object'][P['G']]['at'][1] - s['agent'][1]\n    sc = (sc > 0) - (sc < 0)\n    if sc == 0:\n        return 4\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}.get(s['rock'].get((0, sc), 'outside'), 3)"},
+{"name": "rock_diag", "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    sr = (gr > ar) - (gr < ar)\n    sc = (gc > ac) - (gc < ac)\n    if sr == 0 or sc == 0:\n        return 4\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}.get(s['rock'].get((sr, sc), 'outside'), 3)"}
+],
+"psi": [
+{"name": "object_kind", "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return {'laser': 1, 'bomb': 2, 'gold': 3}.get(s['object'][a['object']]['kind'], 4)\n    return 0"},
+{"name": "target_is_gold", "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    gat = s['object'][P['G']]['at']\n    return 1 if gat is not None and tuple(a['to']) == tuple(gat) else 0"},
+{"name": "target_adjacent_to_gold", "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    gat = s['object'][P['G']]['at']\n    if gat is None:\n        return 0\n    return 1 if abs(a['to'][0] - gat[0]) + abs(a['to'][1] - gat[1]) == 1 else 0"},
+{"name": "target_toward_gold", "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    gat = s['object'][P['G']]['at']\n    if gat is None:\n        return 0\n    ar, ac = s['agent']\n    d0 = abs(ar - gat[0]) + abs(ac - gat[1])\n    d1 = abs(a['to'][0] - gat[0]) + abs(a['to'][1] - gat[1])\n    return max(-1, min(1, d0 - d1))"},
+{"name": "target_rock", "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 4\n    ar, ac = s['agent']\n    key = (a['to'][0] - ar, a['to'][1] - ac)\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}.get(s['rock'].get(key, 'outside'), 3)"}
+]},
+{"phi": [
+{"name": "laser_in_hand", "code": "def f(s, P):\n    h = s['holding']\n    return 1 if h is not None and s['object'][h]['kind'] == 'laser' else 0"},
+{"name": "gold_sign_row", "code": "def f(s, P):\n    gr = s['object'][P['G']]['at'][0]\n    return (gr > s['agent'][0]) - (gr < s['agent'][0])"},
+{"name": "gold_sign_col", "code": "def f(s, P):\n    gc = s['object'][P['G']]['at'][1]\n    return (gc > s['agent'][1]) - (gc < s['agent'][1])"},
+{"name": "rock_row_2", "code": "def f(s, P):\n    sr = s['object'][P['G']]['at'][0] - s['agent'][0]\n    sr = (sr > 0) - (sr < 0)\n    if sr == 0:\n        return 4\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}.get(s['rock'].get((2 * sr, 0), 'outside'), 3)"},
+{"name": "rock_col_2", "code": "def f(s, P):\n    sc = s['object'][P['G']]['at'][1] - s['agent'][1]\n    sc = (sc > 0) - (sc < 0)\n    if sc == 0:\n        return 4\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}.get(s['rock'].get((0, 2 * sc), 'outside'), 3)"}
+],
+"psi": [
+{"name": "object_kind", "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return {'laser': 1, 'bomb': 2, 'gold': 3}.get(s['object'][a['object']]['kind'], 4)\n    return 0"},
+{"name": "target_is_gold", "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    gat = s['object'][P['G']]['at']\n    return 1 if gat is not None and tuple(a['to']) == tuple(gat) else 0"},
+{"name": "target_adjacent_to_gold", "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    gat = s['object'][P['G']]['at']\n    if gat is None:\n        return 0\n    return 1 if abs(a['to'][0] - gat[0]) + abs(a['to'][1] - gat[1]) == 1 else 0"},
+{"name": "target_toward_gold", "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    gat = s['object'][P['G']]['at']\n    if gat is None:\n        return 0\n    ar, ac = s['agent']\n    d0 = abs(ar - gat[0]) + abs(ac - gat[1])\n    d1 = abs(a['to'][0] - gat[0]) + abs(a['to'][1] - gat[1])\n    return max(-1, min(1, d0 - d1))"},
+{"name": "target_rock", "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 4\n    ar, ac = s['agent']\n    key = (a['to'][0] - ar, a['to'][1] - ac)\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}.get(s['rock'].get(key, 'outside'), 3)"}
+]}
+]}
+```
