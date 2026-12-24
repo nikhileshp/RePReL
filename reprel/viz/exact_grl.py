@@ -1,12 +1,13 @@
 """GRL on the whole Taxi and Box World tasks: its policies and episodes.
 
-    PYTHONHASHSEED=0 python -m reprel.viz.exact_grl taxi|boxworld [jobs]
+    PYTHONHASHSEED=0 python -m reprel.viz.exact_grl taxi|boxworld [jobs [folder ...]]
 
 GRL has no operators and no abstraction: a network gives the value of every ground action. This
 repeats the runs of ``taxi_grl`` and ``bw_grl`` with ``--op task --train-steps 200000``, one random
 generator across the test sets of a run as there, so Box World's runs from an untrained network,
 which are not shown, are repeated too where another set follows them. Scores are taken only before
-and after learning. The test sets are in memory one at a time.
+and after learning. The test sets are in memory one at a time. The networks after the training maps
+are saved, so that a later start, or one process per folder of ``FOLDERS``, reads them.
 """
 
 from __future__ import annotations
@@ -163,6 +164,9 @@ def episodes(s: str, Q: dict, mode: str, seed: int) -> list[rc.Episode]:
 def train(j: tuple[str, int]) -> tuple:
     """The network after the training maps and the state of the random generators."""
     domain, seed = j
+    path = "policies", domain, f"grl_training_maps__s{seed}.pkl.gz"
+    if rc.STORE.joinpath(*path).exists():
+        return rc.load(rc.STORE.joinpath(*path))
     g = tg if domain == "taxi" else bg
     rng = np.random.default_rng(seed)
     random.seed(seed)
@@ -172,8 +176,10 @@ def train(j: tuple[str, int]) -> tuple:
     Q = g.GRLQ(net, keys, X)
     g.learn(mdp, Q, STEPS, rng)
     print(domain, "grl trained", seed, mdp.success(Q), flush=True)
-    return (seed, {k: [w.copy() for w in getattr(net, k)] for k in ("W", "b")},
-            (random.getstate(), rng.bit_generator.state))
+    out = (seed, {k: [w.copy() for w in getattr(net, k)] for k in ("W", "b")},
+           (random.getstate(), rng.bit_generator.state))
+    rc.save(out, *path)
+    return out
 
 
 def test(j: tuple) -> tuple:
@@ -213,7 +219,8 @@ def main(argv: list[str]) -> int:
             train, [(domain, sd) for sd in range(5)], chunksize=1)}
     TRAIN = ()
     for folder, sets in FOLDERS[domain].items():
-        if all(rc.recorded(domain, s, "grl / no operators") for s in sets):
+        if (argv[2:] and folder not in argv[2:]) or all(
+                rc.recorded(domain, s, "grl / no operators") for s in sets):
             continue
         state = {sd: st for sd, (_, st) in nets.items()}
         for s in sets:

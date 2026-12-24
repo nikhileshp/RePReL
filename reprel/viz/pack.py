@@ -40,10 +40,10 @@ METHODS = ("Ours", "Expert-written", "PDDL with refinement", "D2L MaxSAT", "GRL"
 # the K of D2L MaxSAT with the most success after few-shot (the mean over the domain's test sets of
 # the whole task, or of the operators); on a tie the best zero-shot, then K = 9
 BEST_K = dict.fromkeys(DOMAINS, 9) | {"taxi": 12, "blocksworld": 5}
-ONE = {"ours": "one chosen candidate", "dfoci": "", "expert": "", "refined": "",
+ONE = {"dfoci": "", "expert": "", "refined": "",
        "maxsat_qual": "K = 12", "grl": "K = 9", "none": "with operators",
        "flat": "without operators"}
-GROUP = {"ours": "Ours", "haiku": "Ours", "dfoci": "Expert-written", "expert": "Expert-written",
+GROUP = {"haiku": "Ours", "dfoci": "Expert-written", "expert": "Expert-written",
          "refined": "PDDL with refinement", "maxsat": "D2L MaxSAT", "grl": "GRL",
          "none": "No abstraction", "flat": "No abstraction"}
 # no published abstraction exists for the first three, and none is defined yet for the others

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import functools
 import json
+import os
 from pathlib import Path
 
 from . import bw_propose as bp
@@ -20,7 +21,7 @@ from .taxi_exact import OUT as TAXI
 
 OPS = {"pickup": TAXI, "drop": TAXI, "pick_key": BW, "unlock": BW}
 RUNS = range(5)
-ROUNDS = "3"  # the picks used, by the number of rounds
+ROUNDS = os.environ.get("ROUNDS", "3")  # the picks used: those after 3 rounds; 6 to compare
 EXCLUDED: set[tuple[str, int, int, int]] = set()  # operator, run, round, index
 
 
