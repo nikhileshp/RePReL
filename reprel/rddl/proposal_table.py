@@ -23,10 +23,10 @@ def main() -> int:
         root = out / "runs/whole_task/proposal_runs"
         text = ["Success on the whole task: mean of the runs, then each run.", "",
                 "| rounds | test set | zero-shot | after 50,000 steps |", "|---|---|---|---|"]
-        for rounds in ("3", "6"):
+        for rounds in ("3", "6", "3_error", "6_error"):
             for s in sets:
-                runs = [json.loads(f.read_text())
-                        for f in sorted((root / f"{rounds}_rounds").glob(f"{s}__haiku_*.json"))]
+                found = (root / f"{rounds[0]}_rounds{rounds[1:]}").glob(f"{s}__haiku_*.json")
+                runs = [json.loads(f.read_text()) for f in sorted(found)]
                 if len(runs) != 5:
                     continue
                 zero = [mean(r["zero-shot"].values()) for r in runs]

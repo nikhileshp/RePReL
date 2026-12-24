@@ -399,6 +399,414 @@
    }
   ]
  },
+ "3_error": {
+  "pickup": [
+   {
+    "round": 3,
+    "index": 1,
+    "cand": {
+     "phi": [
+      {
+       "name": "dr_sign",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pr, pc = s['passengers'][P]['at']\n    return (pr > tr) - (pr < tr)"
+      },
+      {
+       "name": "dc_sign",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pr, pc = s['passengers'][P]['at']\n    return (pc > tc) - (pc < tc)"
+      },
+      {
+       "name": "near_r",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pr, pc = s['passengers'][P]['at']\n    return int(abs(pr - tr) <= 1)"
+      },
+      {
+       "name": "near_c",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pr, pc = s['passengers'][P]['at']\n    return int(abs(pc - tc) <= 1)"
+      },
+      {
+       "name": "at_target",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pr, pc = s['passengers'][P]['at']\n    return int(pr == tr and pc == tc)"
+      },
+      {
+       "name": "free_up",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    return int((tr - 1, tc) in s['free'])"
+      },
+      {
+       "name": "free_down",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    return int((tr + 1, tc) in s['free'])"
+      },
+      {
+       "name": "free_left",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    return int((tr, tc - 1) in s['free'])"
+      },
+      {
+       "name": "free_right",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    return int((tr, tc + 1) in s['free'])"
+      }
+     ],
+     "psi": [
+      {
+       "name": "move_step",
+       "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0)\n    tr, tc = s['taxi']\n    qr, qc = a['to']\n    return (qr - tr, qc - tc)"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 126,
+     "abstract_actions": 5,
+     "unsafe": 0,
+     "unsafe_share": 0.0,
+     "uncovered_share": 0.0,
+     "max_loss": 0.0,
+     "mean_dev": 0.046039161514715266
+    }
+   },
+   {
+    "round": 3,
+    "index": 2,
+    "cand": {
+     "phi": [
+      {
+       "name": "clipped_offset_sign_dom_nb",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    at = s['passengers'][P]['at']\n    if at is None:\n        return ('in_taxi',)\n    dr = at[0] - tr\n    dc = at[1] - tc\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    if abs(dr) > abs(dc):\n        dom = 'v'\n    elif abs(dc) > abs(dr):\n        dom = 'h'\n    else:\n        dom = 't'\n    free = s['free']\n    nb = ((tr - 1, tc) in free, (tr + 1, tc) in free, (tr, tc - 1) in free, (tr, tc + 1) in free)\n    return (min(abs(dr), 2), min(abs(dc), 2), sr, sc, nb)"
+      }
+     ],
+     "psi": [
+      {
+       "name": "move_delta",
+       "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return (0, 0)\n    tr, tc = s['taxi']\n    r2, c2 = a['to']\n    return (r2 - tr, c2 - tc)"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 126,
+     "abstract_actions": 5,
+     "unsafe": 0,
+     "unsafe_share": 0.0,
+     "uncovered_share": 0.0,
+     "max_loss": 0.0,
+     "mean_dev": 0.046039161514715266
+    }
+   },
+   {
+    "round": 3,
+    "index": 1,
+    "cand": {
+     "phi": [
+      {
+       "name": "row_sign",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pr, pc = s['passengers'][P]['at']\n    sr = (pr > tr) - (pr < tr)\n    sc = (pc > tc) - (pc < tc)\n    return sr\n"
+      },
+      {
+       "name": "col_sign",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pr, pc = s['passengers'][P]['at']\n    sr = (pr > tr) - (pr < tr)\n    sc = (pc > tc) - (pc < tc)\n    return sc\n"
+      },
+      {
+       "name": "cell_10",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pr, pc = s['passengers'][P]['at']\n    sr = (pr > tr) - (pr < tr)\n    sc = (pc > tc) - (pc < tc)\n    if sr == 0:\n        return 2\n    return 1 if (tr + sr, tc) in s['free'] else 0\n"
+      },
+      {
+       "name": "cell_01",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pr, pc = s['passengers'][P]['at']\n    sr = (pr > tr) - (pr < tr)\n    sc = (pc > tc) - (pc < tc)\n    if sc == 0:\n        return 2\n    return 1 if (tr, tc + sc) in s['free'] else 0\n"
+      },
+      {
+       "name": "cell_11",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pr, pc = s['passengers'][P]['at']\n    sr = (pr > tr) - (pr < tr)\n    sc = (pc > tc) - (pc < tc)\n    if sr == 0 or sc == 0:\n        return 2\n    return 1 if (tr + sr, tc + sc) in s['free'] else 0\n"
+      },
+      {
+       "name": "dist_row",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pr, pc = s['passengers'][P]['at']\n    return min(abs(pr - tr), 2)\n"
+      },
+      {
+       "name": "dist_col",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pr, pc = s['passengers'][P]['at']\n    return min(abs(pc - tc), 2)\n"
+      }
+     ],
+     "psi": [
+      {
+       "name": "axis",
+       "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 2\n    tr, tc = s['taxi']\n    return 0 if a['to'][0] != tr else 1\n"
+      },
+      {
+       "name": "toward",
+       "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    tr, tc = s['taxi']\n    pr, pc = s['passengers'][P]['at']\n    if a['to'][0] != tr:\n        return 1 if (pr - tr) * (a['to'][0] - tr) > 0 else 0\n    return 1 if (pc - tc) * (a['to'][1] - tc) > 0 else 0\n"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 62,
+     "abstract_actions": 5,
+     "unsafe": 0,
+     "unsafe_share": 0.0,
+     "uncovered_share": 0.0,
+     "max_loss": 0.0,
+     "mean_dev": 0.09758224061025493
+    }
+   },
+   {
+    "round": 1,
+    "index": 2,
+    "cand": {
+     "phi": [
+      {
+       "name": "dir_row",
+       "code": "def f(s, P):\n    t = s[\"taxi\"]\n    a = s[\"passengers\"][P][\"at\"]\n    if a is None:\n        return 2\n    return (a[0] > t[0]) - (a[0] < t[0])"
+      },
+      {
+       "name": "dir_col",
+       "code": "def f(s, P):\n    t = s[\"taxi\"]\n    a = s[\"passengers\"][P][\"at\"]\n    if a is None:\n        return 2\n    return (a[1] > t[1]) - (a[1] < t[1])"
+      },
+      {
+       "name": "on_cell",
+       "code": "def f(s, P):\n    t = s[\"taxi\"]\n    a = s[\"passengers\"][P][\"at\"]\n    if a is None:\n        return 2\n    return 1 if (a[0] == t[0] and a[1] == t[1]) else 0"
+      },
+      {
+       "name": "free_nb",
+       "code": "def f(s, P):\n    r, c = s[\"taxi\"]\n    free = s[\"free\"]\n    return ((r - 1, c) in free, (r + 1, c) in free, (r, c - 1) in free, (r, c + 1) in free)"
+      },
+      {
+       "name": "dist_bucket",
+       "code": "def f(s, P):\n    r, c = s[\"taxi\"]\n    a = s[\"passengers\"][P][\"at\"]\n    if a is None:\n        return 4\n    return min(abs(a[0] - r) + abs(a[1] - c), 3)"
+      }
+     ],
+     "psi": [
+      {
+       "name": "step_dir",
+       "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return (2, 2)\n    r, c = s[\"taxi\"]\n    tr, tc = a[\"to\"]\n    return ((tr > r) - (tr < r), (tc > c) - (tc < c))"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 100,
+     "abstract_actions": 5,
+     "unsafe": 2,
+     "unsafe_share": 0.02,
+     "uncovered_share": 0.008620689655172376,
+     "max_loss": 0.40355705708999956,
+     "mean_dev": 0.07733600548306434
+    }
+   },
+   {
+    "round": 2,
+    "index": 0,
+    "cand": {
+     "phi": [
+      {
+       "name": "rel_row",
+       "code": "def f(s, P):\n    tr, tc = s[\"taxi\"]\n    pr, pc = s[\"passengers\"][P][\"at\"]\n    return (pr > tr) - (pr < tr)"
+      },
+      {
+       "name": "rel_col",
+       "code": "def f(s, P):\n    tr, tc = s[\"taxi\"]\n    pr, pc = s[\"passengers\"][P][\"at\"]\n    return (pc > tc) - (pc < tc)"
+      },
+      {
+       "name": "dist_row",
+       "code": "def f(s, P):\n    tr, tc = s[\"taxi\"]\n    pr, pc = s[\"passengers\"][P][\"at\"]\n    return min(abs(pr - tr), 2)"
+      },
+      {
+       "name": "dist_col",
+       "code": "def f(s, P):\n    tr, tc = s[\"taxi\"]\n    pr, pc = s[\"passengers\"][P][\"at\"]\n    return min(abs(pc - tc), 2)"
+      },
+      {
+       "name": "free_nbrs",
+       "code": "def f(s, P):\n    tr, tc = s[\"taxi\"]\n    return tuple(((tr + dr, tc + dc) in s[\"free\"]) for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)))"
+      }
+     ],
+     "psi": [
+      {
+       "name": "move_dr",
+       "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return 0\n    tr, tc = s[\"taxi\"]\n    return a[\"to\"][0] - tr"
+      },
+      {
+       "name": "move_dc",
+       "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return 0\n    tr, tc = s[\"taxi\"]\n    return a[\"to\"][1] - tc"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 126,
+     "abstract_actions": 5,
+     "unsafe": 0,
+     "unsafe_share": 0.0,
+     "uncovered_share": 0.0,
+     "max_loss": 0.0,
+     "mean_dev": 0.046039161514715266
+    }
+   }
+  ],
+  "drop": [
+   {
+    "round": 1,
+    "index": 1,
+    "cand": {
+     "phi": [
+      {
+       "name": "toward_offset",
+       "code": "def f(s, P):\n    tr, tc = s[\"taxi\"]\n    dr, dc = s[\"passengers\"][P][\"dest\"]\n    return (max(-1, min(1, dr - tr)), max(-1, min(1, dc - tc)))"
+      },
+      {
+       "name": "free_neighbours",
+       "code": "def f(s, P):\n    tr, tc = s[\"taxi\"]\n    return tuple(((tr + dr, tc + dc) in s[\"free\"]) for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)))"
+      }
+     ],
+     "psi": [
+      {
+       "name": "move_step",
+       "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return (0, 0)\n    tr, tc = s[\"taxi\"]\n    r, c = a[\"to\"]\n    return (r - tr, c - tc)"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 78,
+     "abstract_actions": 5,
+     "unsafe": 3,
+     "unsafe_share": 0.038461538461538464,
+     "uncovered_share": 0.012931034482758674,
+     "max_loss": 0.40355705708999956,
+     "mean_dev": 0.12772796740481238
+    }
+   },
+   {
+    "round": 2,
+    "index": 2,
+    "cand": {
+     "phi": [
+      {
+       "name": "run_v2",
+       "code": "def f(s, P):\n    r, c = s['taxi']\n    R, C = s['passengers'][P]['dest']\n    d = (R > r) - (R < r)\n    lim = min(abs(R - r), 2)\n    n = 0\n    if lim >= 1 and (r + d, c) in s['free']:\n        n = 1\n        if lim >= 2 and (r + 2 * d, c) in s['free']:\n            n = 2\n    return (d, n)"
+      },
+      {
+       "name": "run_h2",
+       "code": "def f(s, P):\n    r, c = s['taxi']\n    R, C = s['passengers'][P]['dest']\n    d = (C > c) - (C < c)\n    lim = min(abs(C - c), 2)\n    n = 0\n    if lim >= 1 and (r, c + d) in s['free']:\n        n = 1\n        if lim >= 2 and (r, c + 2 * d) in s['free']:\n            n = 2\n    return (d, n)"
+      },
+      {
+       "name": "free_neighbours",
+       "code": "def f(s, P):\n    r, c = s['taxi']\n    return ((r - 1, c) in s['free']) + ((r + 1, c) in s['free']) + ((r, c - 1) in s['free']) + ((r, c + 1) in s['free'])"
+      }
+     ],
+     "psi": [
+      {
+       "name": "move_dir",
+       "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        r, c = s['taxi']\n        return (a['to'][0] - r, a['to'][1] - c)\n    return (0, 0)"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 95,
+     "abstract_actions": 5,
+     "unsafe": 1,
+     "unsafe_share": 0.010526315789473684,
+     "uncovered_share": 0.004310344827586188,
+     "max_loss": 0.3955262716539085,
+     "mean_dev": 0.07935162050442872
+    }
+   },
+   {
+    "round": 1,
+    "index": 0,
+    "cand": {
+     "phi": [
+      {
+       "name": "sign_row_to_dest",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    dr, dc = s['passengers'][P]['dest']\n    return (dr > tr) - (dr < tr)"
+      },
+      {
+       "name": "sign_col_to_dest",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    dr, dc = s['passengers'][P]['dest']\n    return (dc > tc) - (dc < tc)"
+      },
+      {
+       "name": "at_dest",
+       "code": "def f(s, P):\n    return int(s['taxi'] == s['passengers'][P]['dest'])"
+      },
+      {
+       "name": "free_neighbours",
+       "code": "def f(s, P):\n    r, c = s['taxi']\n    free = s['free']\n    return ((r - 1, c) in free, (r + 1, c) in free, (r, c - 1) in free, (r, c + 1) in free)"
+      }
+     ],
+     "psi": [
+      {
+       "name": "move_direction",
+       "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0)\n    tr, tc = s['taxi']\n    r, c = a['to']\n    return (r - tr, c - tc)"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 78,
+     "abstract_actions": 5,
+     "unsafe": 3,
+     "unsafe_share": 0.038461538461538464,
+     "uncovered_share": 0.012931034482758674,
+     "max_loss": 0.40355705708999956,
+     "mean_dev": 0.12772796740481238
+    }
+   },
+   {
+    "round": 2,
+    "index": 3,
+    "cand": {
+     "phi": [
+      {
+       "name": "sign_r",
+       "code": "def f(s, P):\n    r, c = s['taxi']\n    tr, tc = s['passengers'][P]['dest']\n    return (tr > r) - (tr < r)"
+      },
+      {
+       "name": "sign_c",
+       "code": "def f(s, P):\n    r, c = s['taxi']\n    tr, tc = s['passengers'][P]['dest']\n    return (tc > c) - (tc < c)"
+      },
+      {
+       "name": "vert_run3",
+       "code": "def f(s, P):\n    r, c = s['taxi']\n    tr, tc = s['passengers'][P]['dest']\n    sr = (tr > r) - (tr < r)\n    if sr == 0:\n        return (0, 0)\n    free = s['free']\n    need = min(abs(tr - r), 3)\n    p1 = (r + sr, c) in free\n    p2 = p1 and (r + 2 * sr, c) in free\n    p3 = p2 and (r + 3 * sr, c) in free\n    run = int(p1) + int(p2) + int(p3)\n    return (need, min(run, need))"
+      },
+      {
+       "name": "horz_run3",
+       "code": "def f(s, P):\n    r, c = s['taxi']\n    tr, tc = s['passengers'][P]['dest']\n    sc = (tc > c) - (tc < c)\n    if sc == 0:\n        return (0, 0)\n    free = s['free']\n    need = min(abs(tc - c), 3)\n    p1 = (r, c + sc) in free\n    p2 = p1 and (r, c + 2 * sc) in free\n    p3 = p2 and (r, c + 3 * sc) in free\n    run = int(p1) + int(p2) + int(p3)\n    return (need, min(run, need))"
+      }
+     ],
+     "psi": [
+      {
+       "name": "move_dir",
+       "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0)\n    r, c = s['taxi']\n    qr, qc = a['to']\n    return (qr - r, qc - c)"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 105,
+     "abstract_actions": 5,
+     "unsafe": 0,
+     "unsafe_share": 0.0,
+     "uncovered_share": 0.0,
+     "max_loss": 0.0,
+     "mean_dev": 0.02757686275983626
+    }
+   },
+   {
+    "round": 3,
+    "index": 0,
+    "cand": {
+     "phi": [
+      {
+       "name": "delta_clamp2_free4",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    er, ec = s['passengers'][P]['dest']\n    dr = max(-2, min(2, er - tr))\n    dc = max(-2, min(2, ec - tc))\n    free = tuple([(tr + a, tc + b) in s['free'] for a, b in ((-1, 0), (1, 0), (0, 1), (0, -1))])\n    return (dr, dc, free)"
+      }
+     ],
+     "psi": [
+      {
+       "name": "move_dir",
+       "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0)\n    tr, tc = s['taxi']\n    tor, toc = a['to']\n    return (tor - tr, toc - tc)"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 126,
+     "abstract_actions": 5,
+     "unsafe": 0,
+     "unsafe_share": 0.0,
+     "uncovered_share": 0.0,
+     "max_loss": 0.0,
+     "mean_dev": 0.046039161514715224
+    }
+   }
+  ]
+ },
  "6": {
   "pickup": [
    {
@@ -831,6 +1239,454 @@
      "uncovered_share": 0.0,
      "max_loss": 0.0,
      "mean_dev": 0.06451406142161696
+    }
+   }
+  ]
+ },
+ "6_error": {
+  "pickup": [
+   {
+    "round": 3,
+    "index": 1,
+    "cand": {
+     "phi": [
+      {
+       "name": "dr_sign",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pr, pc = s['passengers'][P]['at']\n    return (pr > tr) - (pr < tr)"
+      },
+      {
+       "name": "dc_sign",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pr, pc = s['passengers'][P]['at']\n    return (pc > tc) - (pc < tc)"
+      },
+      {
+       "name": "near_r",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pr, pc = s['passengers'][P]['at']\n    return int(abs(pr - tr) <= 1)"
+      },
+      {
+       "name": "near_c",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pr, pc = s['passengers'][P]['at']\n    return int(abs(pc - tc) <= 1)"
+      },
+      {
+       "name": "at_target",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pr, pc = s['passengers'][P]['at']\n    return int(pr == tr and pc == tc)"
+      },
+      {
+       "name": "free_up",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    return int((tr - 1, tc) in s['free'])"
+      },
+      {
+       "name": "free_down",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    return int((tr + 1, tc) in s['free'])"
+      },
+      {
+       "name": "free_left",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    return int((tr, tc - 1) in s['free'])"
+      },
+      {
+       "name": "free_right",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    return int((tr, tc + 1) in s['free'])"
+      }
+     ],
+     "psi": [
+      {
+       "name": "move_step",
+       "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0)\n    tr, tc = s['taxi']\n    qr, qc = a['to']\n    return (qr - tr, qc - tc)"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 126,
+     "abstract_actions": 5,
+     "unsafe": 0,
+     "unsafe_share": 0.0,
+     "uncovered_share": 0.0,
+     "max_loss": 0.0,
+     "mean_dev": 0.046039161514715266
+    }
+   },
+   {
+    "round": 3,
+    "index": 2,
+    "cand": {
+     "phi": [
+      {
+       "name": "clipped_offset_sign_dom_nb",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    at = s['passengers'][P]['at']\n    if at is None:\n        return ('in_taxi',)\n    dr = at[0] - tr\n    dc = at[1] - tc\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    if abs(dr) > abs(dc):\n        dom = 'v'\n    elif abs(dc) > abs(dr):\n        dom = 'h'\n    else:\n        dom = 't'\n    free = s['free']\n    nb = ((tr - 1, tc) in free, (tr + 1, tc) in free, (tr, tc - 1) in free, (tr, tc + 1) in free)\n    return (min(abs(dr), 2), min(abs(dc), 2), sr, sc, nb)"
+      }
+     ],
+     "psi": [
+      {
+       "name": "move_delta",
+       "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return (0, 0)\n    tr, tc = s['taxi']\n    r2, c2 = a['to']\n    return (r2 - tr, c2 - tc)"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 126,
+     "abstract_actions": 5,
+     "unsafe": 0,
+     "unsafe_share": 0.0,
+     "uncovered_share": 0.0,
+     "max_loss": 0.0,
+     "mean_dev": 0.046039161514715266
+    }
+   },
+   {
+    "round": 6,
+    "index": 0,
+    "cand": {
+     "phi": [
+      {
+       "name": "row_sign",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    gr, gc = s['passengers'][P]['at']\n    return (gr > tr) - (gr < tr)"
+      },
+      {
+       "name": "col_sign",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    gr, gc = s['passengers'][P]['at']\n    return (gc > tc) - (gc < tc)"
+      },
+      {
+       "name": "near_row",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    gr, gc = s['passengers'][P]['at']\n    sr = (gr > tr) - (gr < tr)\n    if sr == 0:\n        return 2\n    return 1 if (tr + sr, tc) in s['free'] else 0"
+      },
+      {
+       "name": "near_col",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    gr, gc = s['passengers'][P]['at']\n    sc = (gc > tc) - (gc < tc)\n    if sc == 0:\n        return 2\n    return 1 if (tr, tc + sc) in s['free'] else 0"
+      },
+      {
+       "name": "near_diag",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    gr, gc = s['passengers'][P]['at']\n    sr = (gr > tr) - (gr < tr)\n    sc = (gc > tc) - (gc < tc)\n    if sr == 0 or sc == 0:\n        return 2\n    return 1 if (tr + sr, tc + sc) in s['free'] else 0"
+      },
+      {
+       "name": "dist_row",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    gr, gc = s['passengers'][P]['at']\n    return min(abs(gr - tr), 3)"
+      },
+      {
+       "name": "dist_col",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    gr, gc = s['passengers'][P]['at']\n    return min(abs(gc - tc), 3)"
+      }
+     ],
+     "psi": [
+      {
+       "name": "axis",
+       "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 2\n    return 0 if a['to'][0] != s['taxi'][0] else 1"
+      },
+      {
+       "name": "toward",
+       "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    tr, tc = s['taxi']\n    gr, gc = s['passengers'][P]['at']\n    mr, mc = a['to']\n    return 1 if abs(gr - mr) + abs(gc - mc) < abs(gr - tr) + abs(gc - tc) else 0"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 97,
+     "abstract_actions": 5,
+     "unsafe": 0,
+     "unsafe_share": 0.0,
+     "uncovered_share": 0.0,
+     "max_loss": 0.0,
+     "mean_dev": 0.02856409253925535
+    }
+   },
+   {
+    "round": 1,
+    "index": 2,
+    "cand": {
+     "phi": [
+      {
+       "name": "dir_row",
+       "code": "def f(s, P):\n    t = s[\"taxi\"]\n    a = s[\"passengers\"][P][\"at\"]\n    if a is None:\n        return 2\n    return (a[0] > t[0]) - (a[0] < t[0])"
+      },
+      {
+       "name": "dir_col",
+       "code": "def f(s, P):\n    t = s[\"taxi\"]\n    a = s[\"passengers\"][P][\"at\"]\n    if a is None:\n        return 2\n    return (a[1] > t[1]) - (a[1] < t[1])"
+      },
+      {
+       "name": "on_cell",
+       "code": "def f(s, P):\n    t = s[\"taxi\"]\n    a = s[\"passengers\"][P][\"at\"]\n    if a is None:\n        return 2\n    return 1 if (a[0] == t[0] and a[1] == t[1]) else 0"
+      },
+      {
+       "name": "free_nb",
+       "code": "def f(s, P):\n    r, c = s[\"taxi\"]\n    free = s[\"free\"]\n    return ((r - 1, c) in free, (r + 1, c) in free, (r, c - 1) in free, (r, c + 1) in free)"
+      },
+      {
+       "name": "dist_bucket",
+       "code": "def f(s, P):\n    r, c = s[\"taxi\"]\n    a = s[\"passengers\"][P][\"at\"]\n    if a is None:\n        return 4\n    return min(abs(a[0] - r) + abs(a[1] - c), 3)"
+      }
+     ],
+     "psi": [
+      {
+       "name": "step_dir",
+       "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return (2, 2)\n    r, c = s[\"taxi\"]\n    tr, tc = a[\"to\"]\n    return ((tr > r) - (tr < r), (tc > c) - (tc < c))"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 100,
+     "abstract_actions": 5,
+     "unsafe": 2,
+     "unsafe_share": 0.02,
+     "uncovered_share": 0.008620689655172376,
+     "max_loss": 0.40355705708999956,
+     "mean_dev": 0.07733600548306434
+    }
+   },
+   {
+    "round": 4,
+    "index": 3,
+    "cand": {
+     "phi": [
+      {
+       "name": "sdr",
+       "code": "def f(s, P):\n    r, c = s['taxi']\n    pr, pc = s['passengers'][P]['at']\n    d = pr - r\n    return (d > 0) - (d < 0)"
+      },
+      {
+       "name": "sdc",
+       "code": "def f(s, P):\n    r, c = s['taxi']\n    pr, pc = s['passengers'][P]['at']\n    d = pc - c\n    return (d > 0) - (d < 0)"
+      },
+      {
+       "name": "ar3",
+       "code": "def f(s, P):\n    r, c = s['taxi']\n    pr, pc = s['passengers'][P]['at']\n    return min(abs(pr - r), 3)"
+      },
+      {
+       "name": "ac3",
+       "code": "def f(s, P):\n    r, c = s['taxi']\n    pr, pc = s['passengers'][P]['at']\n    return min(abs(pc - c), 3)"
+      },
+      {
+       "name": "rstat",
+       "code": "def f(s, P):\n    r, c = s['taxi']\n    pr, pc = s['passengers'][P]['at']\n    d = pr - r\n    if d == 0:\n        return 0\n    sd = 1 if d > 0 else -1\n    return 1 if (r + sd, c) in s['free'] else 2"
+      },
+      {
+       "name": "cstat",
+       "code": "def f(s, P):\n    r, c = s['taxi']\n    pr, pc = s['passengers'][P]['at']\n    d = pc - c\n    if d == 0:\n        return 0\n    sd = 1 if d > 0 else -1\n    return 1 if (r, c + sd) in s['free'] else 2"
+      }
+     ],
+     "psi": [
+      {
+       "name": "move_dr",
+       "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    r, c = s['taxi']\n    return a['to'][0] - r"
+      },
+      {
+       "name": "move_dc",
+       "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    r, c = s['taxi']\n    return a['to'][1] - c"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 85,
+     "abstract_actions": 5,
+     "unsafe": 0,
+     "unsafe_share": 0.0,
+     "uncovered_share": 0.0,
+     "max_loss": 0.0,
+     "mean_dev": 0.04783771086712905
+    }
+   }
+  ],
+  "drop": [
+   {
+    "round": 6,
+    "index": 0,
+    "cand": {
+     "phi": [
+      {
+       "name": "goal_rel",
+       "code": "def f(s, P):\n    r, c = s['taxi']\n    tr, tc = s['passengers'][P]['dest']\n    dr = tr - r\n    dc = tc - c\n    if dr == 0 and dc == 0:\n        return 'done'\n    if dc == 0:\n        return 'same_col'\n    if dr == 0:\n        return 'same_row'\n    if abs(dr) > abs(dc):\n        return 'v_major'\n    if abs(dc) > abs(dr):\n        return 'h_major'\n    return 'tie'"
+      },
+      {
+       "name": "toward_free",
+       "code": "def f(s, P):\n    r, c = s['taxi']\n    tr, tc = s['passengers'][P]['dest']\n    dr = tr - r\n    dc = tc - c\n    free = s['free']\n    sv = (dr > 0) - (dr < 0)\n    sh = (dc > 0) - (dc < 0)\n    v = 'na' if dr == 0 else ((r + sv, c) in free)\n    h = 'na' if dc == 0 else ((r, c + sh) in free)\n    return (v, h)"
+      },
+      {
+       "name": "corner_free",
+       "code": "def f(s, P):\n    r, c = s['taxi']\n    tr, tc = s['passengers'][P]['dest']\n    dr = tr - r\n    dc = tc - c\n    if dr == 0 or dc == 0:\n        return 'na'\n    sv = (dr > 0) - (dr < 0)\n    sh = (dc > 0) - (dc < 0)\n    return (r + sv, c + sh) in s['free']"
+      },
+      {
+       "name": "detour_ok",
+       "code": "def f(s, P):\n    r, c = s['taxi']\n    tr, tc = s['passengers'][P]['dest']\n    dr = tr - r\n    dc = tc - c\n    free = s['free']\n    if dr == 0 and dc == 0:\n        return 'na'\n    if dr == 0:\n        sh = (dc > 0) - (dc < 0)\n        up = (r - 1, c) in free and (r - 1, c + sh) in free\n        dn = (r + 1, c) in free and (r + 1, c + sh) in free\n        return (up, dn)\n    if dc == 0:\n        sv = (dr > 0) - (dr < 0)\n        lf = (r, c - 1) in free and (r + sv, c - 1) in free\n        rt = (r, c + 1) in free and (r + sv, c + 1) in free\n        return (lf, rt)\n    return 'na'"
+      }
+     ],
+     "psi": [
+      {
+       "name": "move_kind",
+       "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return ('none',)\n    r, c = s['taxi']\n    tr, tc = s['passengers'][P]['dest']\n    mr, mc = a['to']\n    dr = tr - r\n    dc = tc - c\n    if mr != r:\n        if abs(tr - mr) < abs(dr):\n            return ('toward_V',)\n        return ('away_down',) if mr > r else ('away_up',)\n    if abs(tc - mc) < abs(dc):\n        return ('toward_H',)\n    return ('away_right',) if mc > c else ('away_left',)"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 26,
+     "abstract_actions": 7,
+     "unsafe": 0,
+     "unsafe_share": 0.0,
+     "uncovered_share": 0.0,
+     "max_loss": 0.0,
+     "mean_dev": 0.2007420898532407
+    }
+   },
+   {
+    "round": 5,
+    "index": 1,
+    "cand": {
+     "phi": [
+      {
+       "name": "sign_offset",
+       "code": "def f(s, P):\n    tr, tc = s[\"taxi\"]\n    dr, dc = s[\"passengers\"][P][\"dest\"]\n    return ((dr > tr) - (dr < tr), (dc > tc) - (dc < tc))"
+      },
+      {
+       "name": "toward_axis_free",
+       "code": "def f(s, P):\n    tr, tc = s[\"taxi\"]\n    dr, dc = s[\"passengers\"][P][\"dest\"]\n    sr = (dr > tr) - (dr < tr)\n    sc = (dc > tc) - (dc < tc)\n    free = s[\"free\"]\n    v1 = ((tr + sr, tc) in free) if sr != 0 else False\n    h1 = ((tr, tc + sc) in free) if sc != 0 else False\n    v2 = ((tr + 2 * sr, tc) in free) if sr != 0 else False\n    h2 = ((tr, tc + 2 * sc) in free) if sc != 0 else False\n    return (v1, h1, v2, h2)"
+      },
+      {
+       "name": "free_nb4",
+       "code": "def f(s, P):\n    tr, tc = s[\"taxi\"]\n    free = s[\"free\"]\n    return ((tr - 1, tc) in free, (tr + 1, tc) in free, (tr, tc - 1) in free, (tr, tc + 1) in free)"
+      }
+     ],
+     "psi": [
+      {
+       "name": "move_delta",
+       "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return (0, 0)\n    tr, tc = s[\"taxi\"]\n    r, c = a[\"to\"]\n    return (r - tr, c - tc)"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 136,
+     "abstract_actions": 5,
+     "unsafe": 0,
+     "unsafe_share": 0.0,
+     "uncovered_share": 0.0,
+     "max_loss": 0.0,
+     "mean_dev": 0.04240416952445419
+    }
+   },
+   {
+    "round": 4,
+    "index": 2,
+    "cand": {
+     "phi": [
+      {
+       "name": "sign_row_to_dest",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    dr, dc = s['passengers'][P]['dest']\n    return (dr > tr) - (dr < tr)"
+      },
+      {
+       "name": "sign_col_to_dest",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    dr, dc = s['passengers'][P]['dest']\n    return (dc > tc) - (dc < tc)"
+      },
+      {
+       "name": "at_dest",
+       "code": "def f(s, P):\n    return int(tuple(s['taxi']) == tuple(s['passengers'][P]['dest']))"
+      },
+      {
+       "name": "row_step_free",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    dr, dc = s['passengers'][P]['dest']\n    sr = (dr > tr) - (dr < tr)\n    if sr == 0:\n        return 2\n    return int((tr + sr, tc) in s['free'])"
+      },
+      {
+       "name": "col_step_free",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    dr, dc = s['passengers'][P]['dest']\n    sc = (dc > tc) - (dc < tc)\n    if sc == 0:\n        return 2\n    return int((tr, tc + sc) in s['free'])"
+      },
+      {
+       "name": "row_step2_free",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    dr, dc = s['passengers'][P]['dest']\n    sr = (dr > tr) - (dr < tr)\n    if sr == 0:\n        return 2\n    return int((tr + 2 * sr, tc) in s['free'])"
+      },
+      {
+       "name": "col_step2_free",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    dr, dc = s['passengers'][P]['dest']\n    sc = (dc > tc) - (dc < tc)\n    if sc == 0:\n        return 2\n    return int((tr, tc + 2 * sc) in s['free'])"
+      },
+      {
+       "name": "free_up",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    return int((tr - 1, tc) in s['free'])"
+      },
+      {
+       "name": "free_down",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    return int((tr + 1, tc) in s['free'])"
+      },
+      {
+       "name": "free_left",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    return int((tr, tc - 1) in s['free'])"
+      },
+      {
+       "name": "free_right",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    return int((tr, tc + 1) in s['free'])"
+      }
+     ],
+     "psi": [
+      {
+       "name": "move_delta",
+       "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        tr, tc = s['taxi']\n        r, c = a['to']\n        return (r - tr, c - tc)\n    return (0, 0)"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 136,
+     "abstract_actions": 5,
+     "unsafe": 0,
+     "unsafe_share": 0.0,
+     "uncovered_share": 0.0,
+     "max_loss": 0.0,
+     "mean_dev": 0.04240416952445419
+    }
+   },
+   {
+    "round": 2,
+    "index": 3,
+    "cand": {
+     "phi": [
+      {
+       "name": "sign_r",
+       "code": "def f(s, P):\n    r, c = s['taxi']\n    tr, tc = s['passengers'][P]['dest']\n    return (tr > r) - (tr < r)"
+      },
+      {
+       "name": "sign_c",
+       "code": "def f(s, P):\n    r, c = s['taxi']\n    tr, tc = s['passengers'][P]['dest']\n    return (tc > c) - (tc < c)"
+      },
+      {
+       "name": "vert_run3",
+       "code": "def f(s, P):\n    r, c = s['taxi']\n    tr, tc = s['passengers'][P]['dest']\n    sr = (tr > r) - (tr < r)\n    if sr == 0:\n        return (0, 0)\n    free = s['free']\n    need = min(abs(tr - r), 3)\n    p1 = (r + sr, c) in free\n    p2 = p1 and (r + 2 * sr, c) in free\n    p3 = p2 and (r + 3 * sr, c) in free\n    run = int(p1) + int(p2) + int(p3)\n    return (need, min(run, need))"
+      },
+      {
+       "name": "horz_run3",
+       "code": "def f(s, P):\n    r, c = s['taxi']\n    tr, tc = s['passengers'][P]['dest']\n    sc = (tc > c) - (tc < c)\n    if sc == 0:\n        return (0, 0)\n    free = s['free']\n    need = min(abs(tc - c), 3)\n    p1 = (r, c + sc) in free\n    p2 = p1 and (r, c + 2 * sc) in free\n    p3 = p2 and (r, c + 3 * sc) in free\n    run = int(p1) + int(p2) + int(p3)\n    return (need, min(run, need))"
+      }
+     ],
+     "psi": [
+      {
+       "name": "move_dir",
+       "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0)\n    r, c = s['taxi']\n    qr, qc = a['to']\n    return (qr - r, qc - c)"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 105,
+     "abstract_actions": 5,
+     "unsafe": 0,
+     "unsafe_share": 0.0,
+     "uncovered_share": 0.0,
+     "max_loss": 0.0,
+     "mean_dev": 0.02757686275983626
+    }
+   },
+   {
+    "round": 3,
+    "index": 0,
+    "cand": {
+     "phi": [
+      {
+       "name": "delta_clamp2_free4",
+       "code": "def f(s, P):\n    tr, tc = s['taxi']\n    er, ec = s['passengers'][P]['dest']\n    dr = max(-2, min(2, er - tr))\n    dc = max(-2, min(2, ec - tc))\n    free = tuple([(tr + a, tc + b) in s['free'] for a, b in ((-1, 0), (1, 0), (0, 1), (0, -1))])\n    return (dr, dc, free)"
+      }
+     ],
+     "psi": [
+      {
+       "name": "move_dir",
+       "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0)\n    tr, tc = s['taxi']\n    tor, toc = a['to']\n    return (tor - tr, toc - tc)"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 126,
+     "abstract_actions": 5,
+     "unsafe": 0,
+     "unsafe_share": 0.0,
+     "uncovered_share": 0.0,
+     "max_loss": 0.0,
+     "mean_dev": 0.046039161514715224
     }
    }
   ]

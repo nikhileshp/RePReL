@@ -364,7 +364,7 @@ def main(argv: list[str]) -> int:
         rc.save_recording(r)
         if not saved:  # the only copy of these numbers
             to_file = (tc.OUT if domain == "taxi" else be.OUT) / "runs/whole_task/proposal_runs"
-            to_file /= f"{ROUNDS}_rounds"
+            to_file /= f"{ROUNDS[0]}_rounds{ROUNDS[1:]}"
             to_file.mkdir(parents=True, exist_ok=True)
             (to_file / f"{rc.slug(s, name)}.json").write_text(json.dumps(
                 {"rounds": ROUNDS, "checkpoints": list(to.STEPS), **curves}, sort_keys=True))
