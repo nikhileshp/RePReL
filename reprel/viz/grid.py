@@ -106,6 +106,10 @@ def job(j: tuple) -> tuple:
     curves, out = {}, []
     modes = ("cold",) if method == "flat" else ("zero", "warm")
     for mode in modes:
+        for (m, _op), v in gt.VALUES.items():  # as in the process of its own that a mode had
+            if m == method:
+                v._pairs.clear()  # keyed by id(env), which the next task can reuse
+                v.ids = {k: i for k, i in v.ids.items() if i < v.seen}
         task = (gt.Flat if method == "flat" else gt.Task)(name, t)
         starts = [(task.enter(k, s), n) for k, s, n in gt.STARTS[t]]
         agents = gt._agents(method, mode, name, seed)
