@@ -3,18 +3,22 @@ with two kinds of feedback, both from the same saved first round.
 
     python -m reprel.rddl.grid_feedback run dungeon OUT [--rounds 3] [--jobs 5]
     python -m reprel.rddl.grid_feedback table dungeon OUT
+    GRID_SAMPLED=1 python -m reprel.rddl.grid_feedback test dungeon OUT [--jobs 3]
 
 ``old``: two merged states, whatever the cause (as in the saved runs). ``by_cause``: a state that no
 state feature can repair is shown alone, with the abstract actions that mix its optimal and other
 ground actions (``grid_propose._by_cause``). Only the examples in the prompt differ. ``old`` is run
 again because one more sample of the same prompt also changes the outcome. The model is asked as in
 ``propose_runs``. A round with scores is skipped, so an interrupted call can be repeated.
+``test``: the whole task on the test maps, zero-shot and few-shot, as in ``grid_task``; each run's
+candidate is picked again on the learned training Q-values, as for the saved runs.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import multiprocessing as mp
 import shutil
 import subprocess
 import tempfile
@@ -28,6 +32,8 @@ import numpy as np
 from . import grid_domains as gd
 from . import grid_methods as gm
 from . import grid_propose as gp
+from . import grid_run as gr
+from . import grid_task as gt
 from . import planning_features as pf
 from .propose_runs import ASK, parse
 
@@ -120,14 +126,46 @@ def table(dom: str, out: Path) -> None:
     print(*lines, sep="\n")
 
 
+def test(dom: str, out: Path, jobs: int) -> None:
+    gt.VALUES, gt.STARTS = {}, {t: gt.saved_starts(dom, t) for t in gd.grid(dom).tests}
+    picks: dict = {}
+    for op in gt.OPS[dom]:
+        train = gr.training(dom, op)
+        for kind in KINDS:
+            for n in range(5):
+                hist = [h for h in gp.history(out / kind / f"run{n}", f"{dom}_{op}")
+                        if "error" not in h["result"]]
+                res = [gp.score(train, h["cand"]) for h in hist]
+                i = min(range(len(hist)), key=lambda i: gp.rank(res[i]))
+                gt.VALUES[f"{kind}_{n}", op] = gr.Values(train, gp.candidate_code(hist[i]["cand"]))
+                picks[f"{op}/{kind}/run{n}"] = {
+                    "candidate": f"r{hist[i]['round']}c{hist[i]['index']}",
+                    **{k: v for k, v in res[i].items() if k != "examples"}}
+    f = out / "whole_task.json"
+    res = json.loads(f.read_text()) if f.exists() else {"methods": {}}
+    res["picks"] = picks
+    f.write_text(json.dumps(res))
+    todo = [(f"{kind}_{n}", dom, t, mode, sd) for mode in ("zero", "warm") for sd in gt.SEEDS
+            for t in gt.STARTS for n in range(5) for kind in KINDS
+            if str(sd) not in res["methods"].get(f"{kind}_{n}", {}).get(t, {}).get(mode, {})]
+    with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
+        for (n, _, t, mode, sd), r in pool.imap_unordered(gt._job, todo):  # noqa: SLF001
+            res["methods"].setdefault(n, {}).setdefault(t, {}).setdefault(mode, {})[str(sd)] = r
+            f.write_text(json.dumps(res))
+            print(n, t, mode, sd, r if mode == "zero" else r[-1], flush=True)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("cmd", choices=["run", "table"])
+    ap.add_argument("cmd", choices=["run", "table", "test"])
     ap.add_argument("dom", choices=[d for d in gd.NAMES if d != "goldminer"])
     ap.add_argument("out", type=Path)
     ap.add_argument("--rounds", type=int, default=3)
     ap.add_argument("--jobs", type=int, default=5)
     a = ap.parse_args(argv)
+    if a.cmd == "test":
+        test(a.dom, a.out, a.jobs)
+        return 0
     g = gd.grid(a.dom)
     for op in ops(a.dom):
         TRAIN[op] = gm.Train(gd.Env(g, op, g.instances(op, "train")))
