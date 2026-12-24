@@ -44,7 +44,8 @@ def pick(op: str, run: int, rounds: int, rows: tuple) -> dict:
 @functools.cache
 def picks(domain: str) -> dict:
     out = TAXI if domain == "taxi" else BW
-    return json.loads((out / "proposals/rule/picks.json").read_text())
+    got = json.loads((out / "proposals/rule/picks.json").read_text())
+    return {n: got["3"] | ops for n, ops in got.items()}  # pick_key was run for 3 rounds only
 
 
 def main() -> int:
