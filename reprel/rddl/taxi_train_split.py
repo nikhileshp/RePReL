@@ -19,6 +19,7 @@ import re
 import sys
 import textwrap
 from collections import defaultdict
+from collections.abc import Callable
 from statistics import mean
 
 import numpy as np
@@ -39,9 +40,16 @@ def flat(v) -> list:  # noqa: ANN001
     return [w for u in v for w in flat(u)] if isinstance(v, tuple | list) else [v]
 
 
-def tree(members: list[int], cols: list[tuple], q: np.ndarray) -> tuple | None:
+def agree(z: np.ndarray) -> bool:
+    """The Q-values of these members differ by at most TOL per abstract action."""
+    seen = ~np.isnan(z).all(0)
+    return (np.nanmax(z[:, seen], 0) - np.nanmin(z[:, seen], 0)).max() <= TOL
+
+
+def tree(members: list[int], cols: list[tuple], q: np.ndarray,
+         done: Callable[[np.ndarray], bool] = agree) -> tuple | None:
     """None: leaf. Else (function, position, value, yes, no). ``q``: a row per member, a column
-    per abstract action, nan where the action is not available."""
+    per abstract action, nan where the action is not available; ``done`` ends the splitting."""
     def error(ms: np.ndarray) -> float:
         z = q[ms]
         n = (~np.isnan(z)).sum(0)
@@ -49,9 +57,7 @@ def tree(members: list[int], cols: list[tuple], q: np.ndarray) -> tuple | None:
         return float((z0**2).sum() - (z0.sum(0)[n > 0] ** 2 / n[n > 0]).sum())
 
     ms = np.array(members)
-    z = q[ms]
-    seen = ~np.isnan(z).all(0)
-    if (np.nanmax(z[:, seen], 0) - np.nanmin(z[:, seen], 0)).max() <= TOL:
+    if done(q[ms]):
         return None
     best = None
     for j, part, col, values in cols:
@@ -66,10 +72,12 @@ def tree(members: list[int], cols: list[tuple], q: np.ndarray) -> tuple | None:
     if best is None or best[0] >= error(ms) - 1e-6:
         return None
     _e, j, part, v, hit = best
-    return (j, part, v, tree(ms[hit].tolist(), cols, q), tree(ms[~hit].tolist(), cols, q))
+    return (j, part, v, *(tree(ms[side].tolist(), cols, q, done) for side in (hit, ~hit)))
 
 
-def refine(op: str, run: int) -> dict:
+def refine(op: str, run: int, *, safe: bool = False) -> dict:
+    """``safe``: only the unsafe abstract states are split, until the members of each part share
+    an optimal abstract action (Nick, Dec 24: the fallback of a run without a safe candidate)."""
     rows, data = tp.load_rows(op)
     cand = picks("taxi")["6_least"][op][run]["cand"]
     hist = tp.history(folder(op) / op / f"run{run}", op, lambda h: (h["round"], h["index"]))
@@ -93,15 +101,18 @@ def refine(op: str, run: int) -> dict:
     acts = {b: n for n, b in enumerate(dict.fromkeys(bs))}
     total = np.zeros((len(states), len(acts)))
     count = np.zeros_like(total)
+    good = np.ones_like(total)
     members: dict = defaultdict(dict)
     for (i, _p, a, key), x, b in zip(rows, xs, bs, strict=True):
         n = at[key, i]
         total[n, acts[b]] += data["q"][key].q[i][a]
         count[n, acts[b]] += 1
+        good[n, acts[b]] *= data["q"][key].q[i][a] >= max(data["q"][key].q[i].values()) - 1e-6
         members[x][n] = None
     with np.errstate(invalid="ignore"):
         q = total / count
-    trees = {x: t for x, m in members.items() if (t := tree(list(m), cols, q)) is not None}
+    goal = (np.where(count > 0, good, 0), lambda z: z.all(0).any()) if safe else (q, agree)
+    trees = {x: t for x, m in members.items() if (t := tree(list(m), cols, *goal)) is not None}
     used = sorted({n[0] for t in trees.values() for n in nodes(t)})
     new = {"phi": [*cand["phi"], {"name": "split", "code": code(cand, codes, used, trees)}],
            "psi": cand["psi"]}
