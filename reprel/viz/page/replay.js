@@ -34,7 +34,8 @@ function menus() {
     return o;
   }));
   fill("version", versions(now.method).map(m => [m.version, m.version]), now.version);
-  $("version").parentElement.hidden = versions(now.method).length < 2;
+  const one = versions(now.method).length < 2;
+  $("version").parentElement.hidden = one; $("method").parentElement.classList.toggle("wide", one);
   const modes = Object.keys(now.success), row = el("div");
   if (!modes.includes(want.mode)) want.mode = modes[0];
   for (const m of modes) {

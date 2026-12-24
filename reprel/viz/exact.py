@@ -75,7 +75,7 @@ def layout(model, i: int) -> str:  # noqa: ANN001
     if hasattr(model, "bounds"):
         return next(n for lo, hi, n in model.bounds if lo <= i < hi)
     walls = sorted(str(a) for a in model.states[i].atoms_with("wall"))
-    cells = sorted(o.name for o in model.states[i].objects_of_type("location"))
+    cells = sorted(str(o) for o in model.states[i].objects_of_type("location"))
     return _taxi_layouts(id(model)).setdefault((tuple(walls), tuple(cells)), str(len(
         _taxi_layouts(id(model)))))
 
