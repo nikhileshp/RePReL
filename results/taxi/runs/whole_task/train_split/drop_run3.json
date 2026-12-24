@@ -1,0 +1,30 @@
+{
+ "cand": {
+  "phi": [
+   {
+    "name": "signs_capped_dist_ring8",
+    "code": "def f(s, P):\n    tr, tc = s['taxi']\n    dr, dc = s['passengers'][P]['dest']\n    sr = (dr > tr) - (dr < tr)\n    sc = (dc > tc) - (dc < tc)\n    dist_r = min(abs(dr - tr), 2)\n    dist_c = min(abs(dc - tc), 2)\n    free = s['free']\n    ring = tuple((tr + i, tc + j) in free for i, j in ((-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)))\n    return (sr, sc, dist_r, dist_c, ring)"
+   },
+   {
+    "name": "split",
+    "code": "def f(s, P, T={((1, 0, 2, 0, (False, False, False, True, False, True, True, False)),): (10, 0, 1, None, None), ((0, -1, 0, 2, (False, False, False, True, False, True, True, False)),): (11, 0, 1, None, None), ((0, 1, 0, 2, (False, True, True, False, True, False, False, False)),): (11, 0, 1, None, None), ((-1, 0, 2, 0, (False, True, True, False, True, False, False, False)),): (10, 0, 1, None, None), ((-1, -1, 1, 2, (True, True, False, True, False, True, True, False)),): (11, 0, 1, None, None), ((-1, -1, 2, 1, (True, True, True, True, True, False, False, False)),): (10, 0, 1, None, None)}):\n    def base0(s, P):\n        tr, tc = s['taxi']\n        dr, dc = s['passengers'][P]['dest']\n        sr = (dr > tr) - (dr < tr)\n        sc = (dc > tc) - (dc < tc)\n        dist_r = min(abs(dr - tr), 2)\n        dist_c = min(abs(dc - tc), 2)\n        free = s['free']\n        ring = tuple((tr + i, tc + j) in free for i, j in ((-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)))\n        return (sr, sc, dist_r, dist_c, ring)\n    def pool10(s, P):\n        r, c = s['taxi']\n        tr, tc = s['passengers'][P]['dest']\n        sr = (tr > r) - (tr < r)\n        if sr == 0:\n            return 0\n        one = (r + sr, c)\n        two = (r + 2 * sr, c)\n        dest = (tr, tc)\n        if one == dest:\n            return 1\n        if one not in s['free']:\n            return 3\n        if two in s['free'] or two == dest:\n            return 1\n        return 2\n    def pool11(s, P):\n        r, c = s['taxi']\n        tr, tc = s['passengers'][P]['dest']\n        sc = (tc > c) - (tc < c)\n        if sc == 0:\n            return 0\n        one = (r, c + sc)\n        two = (r, c + 2 * sc)\n        dest = (tr, tc)\n        if one == dest:\n            return 1\n        if one not in s['free']:\n            return 3\n        if two in s['free'] or two == dest:\n            return 1\n        return 2\n    pool = {10: pool10, 11: pool11}\n    def flat(v):\n        return [w for u in v for w in flat(u)] if isinstance(v, (tuple, list)) else [v]\n    node, path = T.get((base0(s, P), )), []\n    while node is not None:\n        j, part, v, yes, no = node\n        got = flat(pool[j](s, P))\n        got = got[part] if part < len(got) else None\n        hit = type(got) == type(v) and got == v\n        path.append(hit)\n        node = yes if hit else no\n    return tuple(path)\n"
+   }
+  ],
+  "psi": [
+   {
+    "name": "move_dir",
+    "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0)\n    tr, tc = s['taxi']\n    mr, mc = a['to']\n    return (mr - tr, mc - tc)"
+   }
+  ]
+ },
+ "before": {
+  "abstract_states": 172,
+  "unsafe": 0,
+  "mean_dev": 0.022985123884580082
+ },
+ "after": {
+  "abstract_states": 178,
+  "unsafe": 0,
+  "mean_dev": 0.006871080737979331
+ }
+}
