@@ -24,6 +24,14 @@ Fixed before the LLM was asked: the new loop helps if ``loop16_split`` is on the
 least .10 above ``loop4_split`` on average, and at least 4 of its 5 runs are above that average.
 Result: .77 against .82, with 4 of 5 runs above .82 and one at .10, so no (``table.md``). The new
 picks tell almost every cell of a test map apart, as Expert-written does.
+
+One more round or the fallback (Nick, Dec 24, decided before these maps were drawn): a run without a
+safe candidate after six rounds gets a seventh; if it still has none, its pick is split.
+
+  loop16_more        the pick after that; without a safe candidate only its unsafe states are split
+  loop16_more_split  the pick after that, split as ``loop16_split``
+
+Judged by the same two numbers, with ``loop16_more_split`` in the place of ``loop16_split``.
 """
 
 from __future__ import annotations
@@ -53,7 +61,9 @@ SIXTEEN = mm.FIRST + mm.ADDED
 ROUNDS = 6
 PROPOSALS = tx.OUT / "proposals/sixteen_maps"
 DIR = nm.DIR.parent / "loop16"
-KINDS = {"loop4_split": RUNS, "loop16": RUNS, "loop16_split": RUNS, "expert": (0,)}
+KINDS = {"loop4_split": RUNS, "loop16": RUNS, "loop16_split": RUNS, "loop16_more": RUNS,
+         "loop16_more_split": RUNS, "expert": (0,)}
+HISTORY = tp.history
 ROWS: dict = {}  # operator -> (rows, data); filled before the fork
 
 LAYOUTS = nm.layouts(MAPS, 25, tuple(nm.layouts().values()))
@@ -84,7 +94,9 @@ def score(job: tuple[str, dict]) -> dict:
 
 
 def chain(op: str, run: Path, pool) -> str:  # noqa: ANN001
-    for r in range(1, ROUNDS + 1):
+    for r in range(1, ROUNDS + 2):
+        if r > ROUNDS and pick(op, run, ROUNDS)["safe"]:
+            break
         rd = run / f"r{r}"
         if (rd / f"scores_{op}.json").exists():
             continue
@@ -128,8 +140,8 @@ def propose(jobs: int) -> int:
     return int(any("FAILED" in e for e in ends))
 
 
-def pick(op: str, run: int) -> dict:
-    hist = tp.history(PROPOSALS / op / f"run{run}", op, least_rank)
+def pick(op: str, run: Path, rounds: int) -> dict:
+    hist = [h for h in HISTORY(run, op, least_rank) if h["round"] <= rounds]
     return {**hist[0], "safe": sum("error" not in h["result"] and h["result"]["unsafe"] == 0
                                    for h in hist), "scored": len(hist)}
 
@@ -149,15 +161,17 @@ def one_split(job: tuple[str, int, str]) -> None:
         got = tp.score(op, cand, *mm.loader(SIXTEEN)(op))
         r = {"cand": cand, "after": {k: got[k] for k in keep}}
     else:
-        best = pick(op, run)
+        rounds = ROUNDS + ("more" in kind)
+        best = pick(op, PROPOSALS / op / f"run{run}", rounds)
         r = {"cand": best["cand"], "round": best["round"], "index": best["index"],
              "safe": best["safe"], "scored": best["scored"],
              "after": {k: best["result"][k] for k in keep}}
-        if kind == "loop16_split":
+        if kind.endswith("split") or (kind == "loop16_more" and not best["safe"]):
             tp.load_rows = mm.loader(SIXTEEN)
             ts.picks = lambda _domain: {"6_least": {op: {run: best}}}
             ts.folder = lambda _op: PROPOSALS
-            r |= ts.refine(op, run)
+            tp.history = lambda *a, all_=HISTORY: [h for h in all_(*a) if h["round"] <= rounds]
+            r |= ts.refine(op, run, safe=kind == "loop16_more")
     f.write_text(json.dumps(r, indent=1))
     print(kind, op, run, r["after"], flush=True)
 
