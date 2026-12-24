@@ -22,7 +22,8 @@ from .taxi_exact import OUT as TAXI
 
 OPS = {"pickup": TAXI, "drop": TAXI, "pick_key": BW, "unlock": BW}
 RUNS = range(5)
-# the picks used: those after 3 rounds; to compare, "6", and "3_error" or "6_error" (``error_rank``)
+# the picks used: those after 3 rounds; to compare, "6", and either with
+# "_error" (``error_rank``) or "_least" (``least_rank``)
 ROUNDS = os.environ.get("ROUNDS", "3")
 EXCLUDED: set[tuple[str, int, int, int]] = set()  # operator, run, round, index
 
@@ -36,6 +37,13 @@ def error_rank(h: dict) -> tuple:
     then the other safe ones, each by abstract states; without a safe one as ``plain_rank``."""
     tier, value = tp.plain_rank(h)
     return (tier, tier == 0 and h["result"]["mean_dev"] > tp.DEV_MAX, value)
+
+
+def least_rank(h: dict) -> tuple:
+    """Nick's rule of Dec 24: the safe candidate with the smallest mean Q* error, then the fewest
+    abstract states; without a safe one as ``plain_rank``."""
+    tier, value = tp.plain_rank(h)
+    return (tier, value) if tier else (tier, round(h["result"]["mean_dev"], 6), value)
 
 
 def pick(op: str, run: int, rounds: int, rows: tuple, rank: Callable = tp.plain_rank) -> dict:
@@ -66,7 +74,8 @@ def main() -> int:
             rows = (tp if out == TAXI else bp).load_rows(op)
             last = max(int(f.name[1:]) for f in (folder(op) / op / "run0").glob("r*"))
             for rounds in sorted({3, last}):
-                for name, rank in (("", tp.plain_rank), ("_error", error_rank)):
+                for name, rank in (("", tp.plain_rank), ("_error", error_rank),
+                                   ("_least", least_rank)):
                     got = [pick(op, n, rounds, rows, rank) for n in RUNS]
                     found.setdefault(f"{rounds}{name}", {})[op] = got
                     print(op, "after round", f"{rounds}{name}", *(
