@@ -29,6 +29,7 @@ from reprel.rddl import bw_overall as bw
 from reprel.rddl import taxi_cells as tc
 from reprel.rddl import taxi_overall as to
 from reprel.rddl.bw_d2l import feature_names
+from reprel.rddl.proposal_picks import ROUNDS, picks
 from reprel.rddl.taxi_d2l_select import OUT as TAXI_CHG
 from reprel.rddl.zeroshot_ties import fewest_steps
 
@@ -108,6 +109,10 @@ def taxi(s: str, only: list[str]) -> Iterator[tuple[str, dict, Policy]]:
     tc.tp.load_rows = functools.cache(tc.tp.load_rows)
     tc.test_rows = functools.cache(tc.test_rows)
     model = tc.test_rows("task", s)[1]["model"]
+    if only and all(n.startswith("haiku_") for n in only):
+        for name in only:
+            yield name, {}, taxi_policy(("pickup", "drop"), name.split(" / ")[0], s, model)
+        return
     for part, ops in (("with", ("pickup", "drop")), ("without", ("task",))):
         saved = json.loads((to.OUT / f"{s}_{part}.json").read_text())["methods"]
         for name, old in saved.items():
@@ -160,9 +165,12 @@ BW_NAMES = {
 def bw_features(op: str, method: str) -> dict[str, list[str]]:
     if method == "none":
         return {"phi": ["ground state"], "psi": ["ground action"]}
-    if method.startswith("ours"):
+    if method.startswith("haiku_"):
+        c = picks("boxworld")[ROUNDS][op][int(method[6:])]
+    elif method.startswith("ours"):
         c = bo.select(op) if method == "ours" else next(
             h for h in bo.candidates(op) if (h["round"], h["index"]) == bl.PICKS[method][op])
+    if method.startswith(("haiku_", "ours")):
         return {"phi": [f["name"] for f in c["cand"].get("phi", [])],
                 "psi": ["name", *(f["name"] for f in c["cand"].get("psi", []))]}
     if (method, op) in BW_NAMES:
@@ -185,6 +193,11 @@ def boxworld(s: str, only: list[str]) -> Iterator[tuple[str, dict, Policy]]:
     be.TESTS = [s]
     train, test = be.load(be.TRAIN), be.load(s)
     saved = json.loads((bw.OUT / f"{s}.json").read_text())["methods"]
+    if only and all(n.startswith("haiku_") for n in only):
+        for name, ms in bw.proposal_runs().items():
+            if name in only:
+                yield name, {}, bw_policy(name, ms, train, test)
+        return
     for name, ms in bw.methods(s).items():
         if name in saved and (not only or name in only):
             yield name, {"zero": saved[name]["zero_shot"]["success_random_per_seed"],
@@ -338,16 +351,23 @@ def main(argv: list[str]) -> int:
                     r.maps[n]["size"] = bx.LAYOUTS[n][1]
         todo = [(m, sd, ("policies", domain, rc.slug(s, name, f"s{sd}") + ".pkl.gz"))
                 for m in ("zero", "warm") for sd in to.SEEDS]
+        curves: dict = {}
         with mp.get_context("fork").Pool(jobs) as pool:
             for (m, sd, _), got, eps in pool.imap_unordered(_job, todo, chunksize=1):
-                same = got == saved[m][sd]
+                same = not saved or got == saved[m][sd]  # new runs have no saved numbers
                 r.success.setdefault(m, {})[sd] = got if m == "zero" else got[-1]
                 r.episodes += eps
+                curves.setdefault(rc.MODES[m], {})[sd] = got
                 if not same:
                     r.note += f"{rc.MODES[m]} seed {sd} differs from the saved numbers. "
                     print("DIFFERENT", s, name, m, sd, got, saved[m][sd], flush=True)
         rc.save_recording(r)
-        print(domain, s, name, "identical" if not r.note else r.note, flush=True)
+        if not saved:  # the only copy of these numbers
+            to_file = (tc.OUT if domain == "taxi" else be.OUT) / "runs/whole_task/proposal_runs"
+            to_file.mkdir(parents=True, exist_ok=True)
+            (to_file / f"{rc.slug(s, name)}.json").write_text(json.dumps(
+                {"rounds": ROUNDS, "checkpoints": list(to.STEPS), **curves}, sort_keys=True))
+        print(domain, s, name, r.note or ("identical" if saved else "new"), flush=True)
     return 0
 
 

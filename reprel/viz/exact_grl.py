@@ -6,7 +6,7 @@ GRL has no operators and no abstraction: a network gives the value of every grou
 repeats the runs of ``taxi_grl`` and ``bw_grl`` with ``--op task --train-steps 200000``, one random
 generator across the test sets of a run as there, so Box World's runs from an untrained network,
 which are not shown, are repeated too where another set follows them. Scores are taken only before
-and after learning.
+and after learning. The test sets are in memory one at a time.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ import json
 import multiprocessing as mp
 import random
 import sys
+from collections.abc import Callable
 
 import numpy as np
 
@@ -32,9 +33,9 @@ FOLDERS = {"taxi": {"grl_2p": ("walls_new_2p", "five_2p", "six_walls_2p", "six_o
            "boxworld": {"grl_new6": ("new6", "eight", "three"), "grl_four": ("four", "five"),
                         "grl_ten": ("ten",), "grl_twelve": ("twelve",)}}
 OUT = {"taxi": ex.to.OUT, "boxworld": ex.bw.OUT}
-SETS: dict[str, tuple] = {}  # test set -> MDP, keys, inputs; set before the fork
-TRAIN: tuple
-POLICY: dict[str, ex.Policy] = {}
+TRAIN: tuple  # MDP, keys, inputs of the training maps; set before the fork
+TEST: tuple  # the same for one test set
+POLICY: ex.Policy  # and its replay side
 
 
 class Inputs:
@@ -75,7 +76,8 @@ class Inputs:
         return X
 
 
-def prepare_taxi() -> None:
+def prepare_taxi() -> Callable[[str], None]:
+    """Load the training maps; returns what loads one test set."""
     global TRAIN
     d2.NO_BFS["on"] = True
     d = d2.GHN_TAXI / "rddl4x4_k9" / "task"
@@ -88,20 +90,23 @@ def prepare_taxi() -> None:
     mdp = tg.tf.TestMDP(tg.GROUND_TASK, rows, data)
     keys, X = tg.Encoder(d, vals, data, len(gcols), scale, keep).encode(mdp)
     init = tg.tf.train_values(tg.GROUND_TASK, rows, data)
-    mdp.default = float(np.mean(list(init.values())))
+    default = mdp.default = float(np.mean(list(init.values())))
     TRAIN = mdp, keys, X
-    for s in (s for folder in FOLDERS["taxi"].values() for s in folder):
+
+    def load(s: str) -> None:
+        global TEST, POLICY
         trows, tdata = tg.test_rows("task", s)
         m = tg.tf.TestMDP(tg.GROUND_TASK, trows, tdata)
-        m.default = mdp.default
+        m.default = default
         td = d2.GHN_TAXI / "rddl4x4_k9" / f"test_{s}" / "task"
         X = Inputs(tg.Encoder(td, np.load(td / "grl_values.npy").astype(np.float64), tdata,
                               len(gcols), scale, keep), m)
-        SETS[s] = m, X.keys, X
-        POLICY[s] = ex.taxi_policy(("task",), "none", s, tdata["model"])
+        TEST = m, X.keys, X
+        POLICY = ex.taxi_policy(("task",), "none", s, tdata["model"])
+    return load
 
 
-def prepare_boxworld() -> None:
+def prepare_boxworld() -> Callable[[str], None]:
     global TRAIN
     d = bg.GHN_BW / "task"
     names = bg.feature_names(d / bg.FEATURES)
@@ -109,13 +114,16 @@ def prepare_boxworld() -> None:
     mdp, inp = bg.OpMDP("task", data), bg.GRLInputs(d, len(names))
     scale = np.maximum(inp.vals.max(0), 1.0)
     TRAIN = mdp, *bg.encode(mdp, inp, scale)
-    mdp.default = float(np.mean([q for k, i in mdp.states for q in data["q"][k].q[i].values()]))
-    for s in (s for folder in FOLDERS["boxworld"].values() for s in folder):
+    default = mdp.default = float(np.mean(
+        [q for k, i in mdp.states for q in data["q"][k].q[i].values()]))
+
+    def load(s: str) -> None:
+        global TEST, POLICY
         m = bg.OpMDP("task", bg.load(s))
-        m.default = mdp.default
-        SETS[s] = m, *bg.encode(m, bg.GRLInputs(bg.GHN_BW / f"test_{s}" / "task", len(names)),
-                                scale)
-        POLICY[s] = next(p for n, _saved, p in ex.boxworld(s, ["none / no operators"]))
+        m.default = default
+        TEST = m, *bg.encode(m, bg.GRLInputs(bg.GHN_BW / f"test_{s}" / "task", len(names)), scale)
+        POLICY = next(p for n, _saved, p in ex.boxworld(s, ["none / no operators"]))
+    return load
 
 
 def network(g, weights: dict | None, size: int, seed: int):  # noqa: ANN001, ANN201
@@ -126,7 +134,7 @@ def network(g, weights: dict | None, size: int, seed: int):  # noqa: ANN001, ANN
 
 
 def episodes(s: str, Q: dict, mode: str, seed: int) -> list[rc.Episode]:
-    m, p, out = SETS[s][0], POLICY[s], []
+    m, p, out = TEST[0], POLICY, []
     if sorted(i for _key, i in m.starts) != sorted(p.starts):
         raise ValueError(f"{s}: GRL starts elsewhere")
     at = {i: (key, i) for key, i in m.starts}
@@ -152,7 +160,8 @@ def episodes(s: str, Q: dict, mode: str, seed: int) -> list[rc.Episode]:
     return out
 
 
-def job(j: tuple[str, int]) -> tuple:
+def train(j: tuple[str, int]) -> tuple:
+    """The network after the training maps and the state of the random generators."""
     domain, seed = j
     g = tg if domain == "taxi" else bg
     rng = np.random.default_rng(seed)
@@ -162,27 +171,31 @@ def job(j: tuple[str, int]) -> tuple:
     net = g.MLP(X.shape[1], rng)
     Q = g.GRLQ(net, keys, X)
     g.learn(mdp, Q, STEPS, rng)
-    trained = {k: [w.copy() for w in getattr(net, k)] for k in ("W", "b")}
-    state, last = (random.getstate(), rng.bit_generator.state), g_checkpoint(g)
     print(domain, "grl trained", seed, mdp.success(Q), flush=True)
-    res = {}
-    for folder in FOLDERS[domain].values():
-        random.setstate(state[0])
-        rng.bit_generator.state = state[1]
-        for s in folder:
-            m, tkeys, tX = SETS[s]
-            tQ = g.GRLQ(network(g, trained, tX.shape[1], seed), tkeys, tX)
-            zero, eps = m.success(tQ), episodes(s, tQ, "zero", seed)
-            g.learn(m, tQ, last, rng)
-            eps += episodes(s, tQ, "warm", seed)
-            res[s] = zero, m.success(tQ), m.optimal_share(tQ), eps
-            rc.save({"task": {"weights": (tQ.net.W, tQ.net.b), "trained on small maps": trained,
-                              "q": dict(tQ)}}, "policies", domain,
-                    rc.slug(s, "grl", f"s{seed}") + ".pkl.gz")
-            print(domain, "grl", s, seed, zero, res[s][1], flush=True)
-            if domain == "boxworld" and s != folder[-1]:
-                g.learn(m, g.GRLQ(network(g, None, tX.shape[1], seed), tkeys, tX), last, rng)
-    return seed, res
+    return (seed, {k: [w.copy() for w in getattr(net, k)] for k in ("W", "b")},
+            (random.getstate(), rng.bit_generator.state))
+
+
+def test(j: tuple) -> tuple:
+    """One seed on the test set in memory; the last flag says that another set follows it."""
+    domain, s, seed, trained, state, follows = j
+    g = tg if domain == "taxi" else bg
+    rng = np.random.default_rng(seed)
+    random.setstate(state[0])
+    rng.bit_generator.state = state[1]
+    last = g_checkpoint(g)
+    m, tkeys, tX = TEST
+    tQ = g.GRLQ(network(g, trained, tX.shape[1], seed), tkeys, tX)
+    zero, eps = m.success(tQ), episodes(s, tQ, "zero", seed)
+    g.learn(m, tQ, last, rng)
+    eps += episodes(s, tQ, "warm", seed)
+    res = zero, m.success(tQ), m.optimal_share(tQ), eps
+    rc.save({"task": {"weights": (tQ.net.W, tQ.net.b), "trained on small maps": trained,
+                      "q": dict(tQ)}},
+            "policies", domain, rc.slug(s, "grl", f"s{seed}") + ".pkl.gz")
+    if domain == "boxworld" and follows:
+        g.learn(m, g.GRLQ(network(g, None, tX.shape[1], seed), tkeys, tX), last, rng)
+    return seed, res, (random.getstate(), rng.bit_generator.state)
 
 
 def g_checkpoint(g) -> int:  # noqa: ANN001
@@ -190,37 +203,45 @@ def g_checkpoint(g) -> int:  # noqa: ANN001
 
 
 def main(argv: list[str]) -> int:
+    global TRAIN
     domain, jobs = argv[0], int(argv[1]) if len(argv) > 1 else 4
-    {"taxi": prepare_taxi, "boxworld": prepare_boxworld}[domain]()
-    print(domain, "grl inputs ready", flush=True)
-    recs = {}
-    for s, p in POLICY.items():
-        r = recs[s] = rc.Recording(domain, s, "grl / no operators", {"task": {
-            "phi": ["the network reads description-logic features of the state and the action, "
-                    "no abstraction"], "psi": ["ground action"]}})
-        for i in p.starts:
-            n = ex.layout(p.model, i)
-            if n not in r.maps:
-                r.maps[n] = rc.layout_map([p.model.states[i]])
-                if domain == "boxworld":
-                    r.maps[n]["size"] = bx.LAYOUTS[n][1]
-    folder = {s: f for f, ss in FOLDERS[domain].items() for s in ss}
-    with mp.get_context("fork").Pool(jobs) as pool:
-        for sd, res in pool.imap_unordered(job, [(domain, sd) for sd in range(5)], chunksize=1):
-            for s, (zero, warm, share, eps) in res.items():
-                old = json.loads((OUT[domain] / folder[s] / f"grl_task_s{sd}.json").read_text()
-                                 )["runs"][s]["transfer"]
-                r = recs[s]
-                r.success.setdefault("zero", {})[sd] = zero
-                r.success.setdefault("warm", {})[sd] = warm
-                r.episodes += eps
-                want = old["success"][0], old["success"][-1], old["optimal_share"][-1]
-                if (zero, warm, share) != want:
-                    r.note += f"seed {sd} differs from the saved numbers. "
-                    print("DIFFERENT", s, sd, (zero, warm, share), want, flush=True)
-    for r in recs.values():
-        rc.save_recording(r)
-        print(domain, "grl", r.set, r.note or "identical", flush=True)
+    fork = mp.get_context("fork")
+    load = {"taxi": prepare_taxi, "boxworld": prepare_boxworld}[domain]()
+    print(domain, "grl training maps ready", flush=True)
+    with fork.Pool(jobs) as pool:
+        nets = {sd: (w, st) for sd, w, st in pool.imap_unordered(
+            train, [(domain, sd) for sd in range(5)], chunksize=1)}
+    TRAIN = ()
+    for folder, sets in FOLDERS[domain].items():
+        if all(rc.recorded(domain, s, "grl / no operators") for s in sets):
+            continue
+        state = {sd: st for sd, (_, st) in nets.items()}
+        for s in sets:
+            load(s)
+            r = rc.Recording(domain, s, "grl / no operators", {"task": {
+                "phi": ["the network reads description-logic features of the state and the "
+                        "action, no abstraction"], "psi": ["ground action"]}})
+            for i in POLICY.starts:
+                n = ex.layout(POLICY.model, i)
+                if n not in r.maps:
+                    r.maps[n] = rc.layout_map([POLICY.model.states[i]])
+                    if domain == "boxworld":
+                        r.maps[n]["size"] = bx.LAYOUTS[n][1]
+            todo = [(domain, s, sd, nets[sd][0], state[sd], s != sets[-1]) for sd in nets]
+            with fork.Pool(jobs) as pool:
+                for sd, (zero, warm, share, eps), state[sd] in pool.imap_unordered(
+                        test, todo, chunksize=1):
+                    old = json.loads((OUT[domain] / folder / f"grl_task_s{sd}.json").read_text()
+                                     )["runs"][s]["transfer"]
+                    r.success.setdefault("zero", {})[sd] = zero
+                    r.success.setdefault("warm", {})[sd] = warm
+                    r.episodes += eps
+                    want = old["success"][0], old["success"][-1], old["optimal_share"][-1]
+                    if (zero, warm, share) != want:
+                        r.note += f"seed {sd} differs from the saved numbers. "
+                        print("DIFFERENT", s, sd, (zero, warm, share), want, flush=True)
+            rc.save_recording(r)
+            print(domain, "grl", s, r.note or "identical", flush=True)
     return 0
 
 

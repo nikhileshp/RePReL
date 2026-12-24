@@ -106,10 +106,13 @@ def candidate(domain: str, method: str, op: str) -> dict:
     name = method.split(" / ")[0]
     if domain == "taxi":
         from reprel.rddl import taxi_cells as tc
-        return tc.table_candidate(op, name) if name.startswith("ours") else {}
+        return tc.table_candidate(op, name) if name.startswith(("ours", "haiku")) else {}
     if domain == "boxworld":
         from reprel.rddl import bw_eval_ours as bo
         from reprel.rddl import bw_larger as bl
+        if name.startswith("haiku"):
+            from reprel.rddl.proposal_picks import ROUNDS, picks
+            return picks("boxworld")[ROUNDS][op][int(name[6:])]["cand"]
         if not name.startswith("ours"):
             return {}
         c = bo.select(op) if name == "ours" else next(

@@ -163,6 +163,15 @@ def methods(s: str) -> dict[str, dict[str, be.Method]]:
     return out
 
 
+def proposal_runs() -> dict[str, dict[str, be.Method]]:
+    """The picks of the five proposal runs."""
+    from .bw_eval_ours import ours
+    from .proposal_picks import ROUNDS, RUNS, picks
+
+    return {f"haiku_{n} / operators": {op: ours(op, picks("boxworld")[ROUNDS][op][n])
+                                       for op in be.OPS} for n in RUNS}
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--set", required=True)
