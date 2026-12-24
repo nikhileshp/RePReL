@@ -318,8 +318,8 @@ class Anything:
 
 
 class Optimal:
-    """Every operator in its fewest steps, ties at random: the most that operators which look only
-    at their own reward can reach."""
+    """Every operator in its fewest steps, ties at random. A reference, not an upper bound: a
+    learner that breaks ties in the same helpful way every time can do better."""
 
     def __init__(self, task: Task) -> None:
         self.task = task
