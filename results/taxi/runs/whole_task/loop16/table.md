@@ -8,12 +8,14 @@ Whole task on eight maps drawn for this comparison. Mean over the maps of a size
 | 5x5 | loop16_more | 0.015 | 0.41 | 0.987 | 1.00 1.00 1.00 0.94 1.00 |
 | 5x5 | loop16_more_split | 0.026 | 0.41 | 1.000 | 1.00 1.00 1.00 1.00 1.00 |
 | 5x5 | expert | 0.000 | 0.93 | 1.000 | 1.00 |
+| 5x5 | none | 0.000 | 1.00 | 0.000 | 0.00 |
 | 6x6 | loop4_split | 0.054 | 0.19 | 0.818 | 0.76 0.89 0.80 0.72 0.92 |
 | 6x6 | loop16 | 0.009 | 0.41 | 0.669 | 1.00 0.70 0.83 0.05 0.78 |
 | 6x6 | loop16_split | 0.007 | 0.41 | 0.767 | 1.00 0.86 0.91 0.10 0.97 |
 | 6x6 | loop16_more | 0.002 | 0.48 | 0.799 | 1.00 0.87 0.97 0.37 0.79 |
 | 6x6 | loop16_more_split | 0.001 | 0.48 | 0.887 | 1.00 0.98 0.95 0.53 0.97 |
 | 6x6 | expert | 0.000 | 0.94 | 0.999 | 1.00 |
+| 6x6 | none | 0.000 | 1.00 | 0.000 | 0.00 |
 
 On the sixteen training maps, per run:
 
@@ -31,3 +33,5 @@ On the sixteen training maps, per run:
 | loop16_more_split | drop | 800 676 800 549 539 | 0 0 0 1 1 | 0 0.000486 0 0.00682 0.00779 |
 | expert | pickup | 260 | 21 | 0.0962 |
 | expert | drop | 260 | 21 | 0.0958 |
+| none | pickup | 4.52e+04 | 0 | 0 |
+| none | drop | 2.58e+04 | 0 | 0 |

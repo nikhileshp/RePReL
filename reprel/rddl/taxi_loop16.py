@@ -19,6 +19,7 @@ task, 50,000 steps, five seeds. All start from the Q-values of the sixteen maps:
   loop16         the picks of the loop on sixteen maps
   loop16_split   the same, split on the sixteen maps with the features of their own run
   expert         Expert-written
+  none           No abstraction (with operators)
 
 Fixed before the LLM was asked: the new loop helps if ``loop16_split`` is on the 6 x 6 maps at
 least .10 above ``loop4_split`` on average, and at least 4 of its 5 runs are above that average.
@@ -63,7 +64,7 @@ ROUNDS = 6
 PROPOSALS = tx.OUT / "proposals/sixteen_maps"
 DIR = nm.DIR.parent / "loop16"
 KINDS = {"loop4_split": RUNS, "loop16": RUNS, "loop16_split": RUNS, "loop16_more": RUNS,
-         "loop16_more_split": RUNS, "expert": (0,)}
+         "loop16_more_split": RUNS, "expert": (0,), "none": (0,)}
 HISTORY = tp.history
 ROWS: dict = {}  # operator -> (rows, data); filled before the fork
 
@@ -157,8 +158,8 @@ def one_split(job: tuple[str, int, str]) -> None:
     if kind == "loop4_split":
         f.write_text((mm.DIR / "split_16" / f.name).read_text())
         return
-    if kind == "expert":
-        cand = ts.tc.table_candidate(op, "dfoci")
+    if kind in ("expert", "none"):
+        cand = ts.tc.table_candidate(op, "dfoci" if kind == "expert" else "none")
         got = tp.score(op, cand, *mm.loader(SIXTEEN)(op))
         r = {"cand": cand, "after": {k: got[k] for k in keep}}
     else:
