@@ -7,7 +7,8 @@ repeats the runs of ``taxi_grl`` and ``bw_grl`` with ``--op task --train-steps 2
 generator across the test sets of a run as there, so Box World's runs from an untrained network,
 which are not shown, are repeated too where another set follows them. Scores are taken only before
 and after learning. The test sets are in memory one at a time. The networks after the training maps
-are saved, so that a later start, or one process per folder of ``FOLDERS``, reads them.
+and the results of each seed are saved, so that a later start, or one process per folder of
+``FOLDERS``, reads them.
 """
 
 from __future__ import annotations
@@ -185,6 +186,9 @@ def train(j: tuple[str, int]) -> tuple:
 def test(j: tuple) -> tuple:
     """One seed on the test set in memory; the last flag says that another set follows it."""
     domain, s, seed, trained, state, follows = j
+    done = "partial", f"{domain}_{s}_s{seed}.pkl.gz"
+    if rc.STORE.joinpath(*done).exists():
+        return rc.load(rc.STORE.joinpath(*done))
     g = tg if domain == "taxi" else bg
     rng = np.random.default_rng(seed)
     random.setstate(state[0])
@@ -201,7 +205,9 @@ def test(j: tuple) -> tuple:
             "policies", domain, rc.slug(s, "grl", f"s{seed}") + ".pkl.gz")
     if domain == "boxworld" and follows:
         g.learn(m, g.GRLQ(network(g, None, tX.shape[1], seed), tkeys, tX), last, rng)
-    return seed, res, (random.getstate(), rng.bit_generator.state)
+    out = seed, res, (random.getstate(), rng.bit_generator.state)
+    rc.save(out, *done)
+    return out
 
 
 def g_checkpoint(g) -> int:  # noqa: ANN001

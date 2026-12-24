@@ -1,6 +1,7 @@
 """Do more training maps, with more walls, make split abstractions transfer? No new LLM calls.
 
     PYTHONHASHSEED=0 python -m reprel.rddl.taxi_more_maps learn [jobs]
+    PYTHONHASHSEED=0 python -m reprel.rddl.taxi_more_maps pick [jobs]
     PYTHONHASHSEED=0 python -m reprel.rddl.taxi_more_maps split [jobs]
     PYTHONHASHSEED=0 python -m reprel.rddl.taxi_more_maps run [jobs]
     python -m reprel.rddl.taxi_more_maps table
@@ -13,10 +14,14 @@ are used whose values do not lean on an action that was never tried (``sampled_s
   split_4    split on the four maps, as ``taxi_train_split`` does with exact Q-values
   as_is_16   not split; the starting Q-values come from all sixteen maps
   split_16   split on the sixteen maps
+  pick_16    picked again, by the same rule, with every saved candidate scored on the sixteen maps
+  pick_split_16  the same, then split on the sixteen maps
 
 Fixed before the runs: more maps help if ``split_16`` is at least .10 above the .62 that splitting
 on the four maps reaches on the 6 x 6 maps, and better in at least 4 of the 5 proposal runs.
 Result: .67, and better in 3 of 5 runs, so no. On the 5 x 5 maps .87 becomes .95 (``table.md``).
+``pick`` was added after that result and is judged by the same two numbers. None of the 236 saved
+candidates is safe on the sixteen maps, three of ten picks change, and .62 on 6 x 6 is no gain.
 """
 
 from __future__ import annotations
@@ -35,14 +40,15 @@ from . import taxi_exact as tx
 from . import taxi_new_maps as nm
 from . import taxi_propose as tp
 from . import taxi_train_split as ts
-from .proposal_picks import RUNS, picks
+from .proposal_picks import EXCLUDED, RUNS, folder, least_rank, picks
 from .sampled_select import sampled_rows, trusted_states
 
 STEPS, DEPTH = 1_250_000, 3  # per map; as many as in the 5 million steps on the four maps
 FIRST = ("four_open", "four_w0", "four_w1", "four_w2")
 WALLS = (3, 4, 5)
 ADDED = tuple(f"four_{w}walls{k}" for w in WALLS for k in range(4))
-KINDS = {"split_4": FIRST, "as_is_16": FIRST + ADDED, "split_16": FIRST + ADDED}
+KINDS = {"split_4": FIRST, "as_is_16": FIRST + ADDED, "split_16": FIRST + ADDED,
+         "pick_16": FIRST + ADDED, "pick_split_16": FIRST + ADDED}
 DIR = nm.DIR.parent / "more_maps"
 LEARNED = tx.OUT / "models/more_maps"
 
@@ -122,14 +128,43 @@ def loader(maps: tuple[str, ...]):  # noqa: ANN201
     return rows
 
 
+def one_pick(job: tuple) -> None:
+    op, run = job
+    f = DIR / "pick_16" / f"{op}_run{run}.json"
+    if f.exists():
+        return
+    rows, data = loader(KINDS["pick_16"])(op)
+    old = picks("taxi")["6_least"][op][run]
+    hist = [h for h in tp.history(folder(op) / op / f"run{run}", op, lambda h: (h["round"],))
+            if "error" not in h["result"] and (op, run, h["round"], h["index"]) not in EXCLUDED]
+    for h in hist:
+        h["result"] = tp.score(op, h["cand"], rows, data)
+    ok = [h for h in hist if "error" not in h["result"]]
+    best = min(ok, key=least_rank)
+    keep = ("abstract_states", "unsafe", "mean_dev", "uncovered_share")
+    at = {(h["round"], h["index"]): {k: h["result"][k] for k in keep} for h in ok}
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps({
+        "cand": best["cand"], "round": best["round"], "index": best["index"],
+        "before": at[old["round"], old["index"]], "after": at[best["round"], best["index"]],
+        "scored": len(ok), "failed": len(hist) - len(ok),
+        "safe": sum(v["unsafe"] == 0 for v in at.values())}, indent=1, default=list))
+    print(op, run, "old", (old["round"], old["index"]), "new", (best["round"], best["index"]),
+          at[old["round"], old["index"]], at[best["round"], best["index"]],
+          "safe", sum(v["unsafe"] == 0 for v in at.values()), "of", len(ok), flush=True)
+
+
 def one_split(job: tuple) -> None:
     op, run, kind = job
     f = DIR / kind / f"{op}_run{run}.json"
     if f.exists():
         return
     tp.load_rows = loader(KINDS[kind])
+    if kind == "pick_split_16":
+        new = json.loads((DIR / "pick_16" / f"{op}_run{run}.json").read_text())
+        ts.picks = lambda _domain: {"6_least": {op: {run: new}}}
     r = ts.refine(op, run)
-    if not kind.startswith("split"):
+    if kind == "as_is_16":
         r = {"cand": picks("taxi")["6_least"][op][run]["cand"], "before": r["before"],
              "after": r["before"]}
     f.parent.mkdir(parents=True, exist_ok=True)
@@ -137,8 +172,18 @@ def one_split(job: tuple) -> None:
     print(kind, op, run, r["before"], r["after"], flush=True)
 
 
+def cand_of(kind: str, op: str, run: int) -> dict:
+    return json.loads((DIR / kind / f"{op}_run{run}.json").read_text())["cand"]
+
+
 def one(job: tuple) -> None:
     kind, s, n = job
+    same = {"pick_16": "as_is_16", "pick_split_16": "split_16"}.get(kind)
+    if same and all(cand_of(kind, op, n) == cand_of(same, op, n) for op in ts.OPS):
+        f = DIR / kind / s / f"run{n}.json"  # the same abstractions, seeds and maps: not run twice
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text((DIR / same / s / f"run{n}.json").read_text())
+        return
     ts.DIR = DIR / kind
     nm._train = loader(KINDS[kind])  # noqa: SLF001
     ts.one((s, n))
@@ -190,9 +235,12 @@ def main(argv: list[str]) -> int:
         return 0
     do, jobs = {
         "learn": (learn, [*FIRST, *ADDED]),
-        "split": (one_split, [(op, n, k) for k in KINDS for op in ts.OPS for n in RUNS]),
-        "run": (one, [(k, s, n) for k in ("split_16", "split_4", "as_is_16") for s in nm.MAPS
-                      for n in RUNS])}[argv[0]]
+        "split": (one_split, [(op, n, k) for k in KINDS if k != "pick_16"
+                             for op in ts.OPS for n in RUNS]),
+        "pick": (one_pick, [(op, n) for op in ts.OPS for n in RUNS]),
+        "run": (one, [(k, s, n) for k in ("split_16", "split_4", "as_is_16",
+                                              "pick_split_16", "pick_16")
+                      for s in nm.MAPS for n in RUNS])}[argv[0]]
     DIR.mkdir(parents=True, exist_ok=True)
     (DIR / "maps.json").write_text(json.dumps(register(), indent=1))
     with mp.get_context("spawn").Pool(int(argv[1]) if len(argv) > 1 else 3) as pool:
