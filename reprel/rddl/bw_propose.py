@@ -28,6 +28,7 @@ from reprel.core.state import State
 from reprel.domains.boxworld import AGENT
 from reprel.domains.boxworld_planning import BOXWORLD_OPERATORS
 
+from . import taxi_propose as new
 from . import taxi_v1_propose as tp
 from .boxworld import INSTANCE_DIR
 from .bw_exact import OUT
@@ -176,7 +177,17 @@ class _boxworld_view:
 
 def score(op: str, cand: dict, rows: list[tuple], data: dict) -> dict:
     with _boxworld_view():
-        return tp.score(op, cand, rows, data)
+        out = tp.score(op, cand, rows, data)
+        if "error" not in out:
+            fs = [tp.compile_fn(f["code"]) for f in cand.get("phi", [])]
+            gs = [tp.compile_fn(f["code"]) for f in cand.get("psi", [])]
+            views = {i: view(data["model"].states[i]) for i, *_ in rows}
+            acts = {a: action_view(a) for _, _, a, _ in rows}
+            out["uncovered_share"] = new.uncovered_share(
+                rows, data["q"], [tuple(f(views[i], p) for f in fs) for i, p, *_ in rows],
+                [(acts[a]["name"], *(g(views[i], p, acts[a]) for g in gs))
+                 for i, p, a, _ in rows])
+    return out
 
 
 def baseline(op: str) -> dict:
@@ -185,7 +196,7 @@ def baseline(op: str) -> dict:
 
 
 def prompt_text(op: str, run: Path, rnd: int, k: int, code_feedback: bool = False,
-                rule: bool = False) -> str:
+                rule: bool = False, plain: bool = False) -> str:
     spec = next(s for s in BOXWORLD_OPERATORS if s.name == op)
     base = baseline(op)
     goal = ("collect key K (or the gem when K is the gem)" if op == "pick_key"
@@ -227,7 +238,7 @@ def prompt_text(op: str, run: Path, rnd: int, k: int, code_feedback: bool = Fals
         '{"phi": [{"name": ..., "code": "def f(s, P):\\n    ..."}], '
         '"psi": [{"name": ..., "code": "def g(s, P, a):\\n    ..."}]}.',
     ]
-    hist = tp.history(run, op)
+    hist = new.history(run, op, new.plain_rank if plain else tp.rank_key)
     if hist:
         lines += ["", "Earlier candidates, best first (unsafe = abstract states with no action "
                   "optimal for all members):"]
@@ -240,6 +251,7 @@ def prompt_text(op: str, run: Path, rnd: int, k: int, code_feedback: bool = Fals
                 f"- r{h['round']}c{h['index']}: state {[f['name'] for f in h['cand'].get('phi', [])]}, "
                 f"action {[f['name'] for f in h['cand'].get('psi', [])]}: "
                 f"{r['abstract_states']} states, unsafe {r['unsafe']} ({r['unsafe_share']:.0%}), "
+                f"{new._left(r) if plain else ''}"
                 f"max loss {r['max_loss']:.3g}, mean dev {r['mean_dev']:.3g}")
         if code_feedback:
             lines += ["", "Code of the 3 best candidates so far (build on them; keep what works, "
@@ -267,13 +279,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--code-feedback", action="store_true",
                     help="also show the code of the 3 best candidates (rounds 6+, Dec 21)")
     ap.add_argument("--rule", action="store_true", help="state RULE in the prompt (Dec 22)")
+    ap.add_argument("--plain", action="store_true", help="rank as the other domains do")
     a = ap.parse_args(argv)
     run = Path(a.dir)
     rd = run / f"r{a.round}"
     rd.mkdir(parents=True, exist_ok=True)
     if a.cmd == "prompt":
         (rd / f"prompt_{a.op}.txt").write_text(prompt_text(a.op, run, a.round, a.k,
-                                                           a.code_feedback, a.rule))
+                                                           a.code_feedback, a.rule, a.plain))
         print(rd / f"prompt_{a.op}.txt")
     elif a.cmd == "eval":
         rows, data = load_rows(a.op)
@@ -283,7 +296,7 @@ def main(argv: list[str] | None = None) -> int:
         for i, r in enumerate(res):
             print(i, {k: v for k, v in r.items() if k != "examples"})
     else:
-        hist = tp.history(run, a.op)
+        hist = new.history(run, a.op, new.plain_rank if a.plain else tp.rank_key)
         best = hist[0] if hist else None
         (run / f"selected_{a.op}.json").write_text(json.dumps(best, indent=1, default=list))
         print(json.dumps({k: v for k, v in (best or {}).items() if k != "cand"}, default=list,

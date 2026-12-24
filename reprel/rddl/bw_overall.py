@@ -92,8 +92,8 @@ class Run:
         return res
 
 
-def fewshot(run: Run, warm: bool, seed: int) -> list[float]:
-    """bw_eval.fewshot on whole-task episodes; one Q-table per operator."""
+def fewshot(run: Run, warm: bool, seed: int, learned: dict | None = None) -> list[float]:
+    """bw_eval.fewshot on whole-task episodes; one Q-table per operator, put in ``learned``."""
     rng = np.random.default_rng(seed)
     n = min(be.EVAL_STATES, len(run.starts))
     tests = [run.starts[k] for k in rng.choice(len(run.starts), n, replace=False)]
@@ -120,6 +120,8 @@ def fewshot(run: Run, warm: bool, seed: int) -> list[float]:
                     break
                 i = j
         curve.append(success(run, Q, tests))
+    if learned is not None:
+        learned.update(Q)
     return curve
 
 
@@ -159,6 +161,15 @@ def methods(s: str) -> dict[str, dict[str, be.Method]]:
         if all(n in chg[op] for op in be.OPS):
             out[f"{n} / operators"] = {op: chg[op][n] for op in be.OPS}
     return out
+
+
+def proposal_runs() -> dict[str, dict[str, be.Method]]:
+    """The picks of the five proposal runs."""
+    from .bw_eval_ours import ours
+    from .proposal_picks import ROUNDS, RUNS, picks
+
+    return {f"haiku_{n} / operators": {op: ours(op, picks("boxworld")[ROUNDS][op][n])
+                                       for op in be.OPS} for n in RUNS}
 
 
 def main(argv: list[str] | None = None) -> int:

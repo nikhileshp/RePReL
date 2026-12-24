@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "delta_clamp2_free4",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    er, ec = s['passengers'][P]['dest']\n    dr = max(-2, min(2, er - tr))\n    dc = max(-2, min(2, ec - tc))\n    free = tuple([(tr + a, tc + b) in s['free'] for a, b in ((-1, 0), (1, 0), (0, 1), (0, -1))])\n    return (dr, dc, free)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0)\n    tr, tc = s['taxi']\n    tor, toc = a['to']\n    return (tor - tr, toc - tc)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_quadrant_free4",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    er, ec = s['passengers'][P]['dest']\n    sr = (er > tr) - (er < tr)\n    sc = (ec > tc) - (ec < tc)\n    free = tuple([(tr + a, tc + b) in s['free'] for a, b in ((-1, 0), (1, 0), (0, 1), (0, -1))])\n    return (sr, sc, free)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0, False)\n    tr, tc = s['taxi']\n    er, ec = s['passengers'][P]['dest']\n    tor, toc = a['to']\n    closer = abs(er - tor) + abs(ec - toc) < abs(er - tr) + abs(ec - tc)\n    return (tor - tr, toc - tc, closer)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "delta_clamp2",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    er, ec = s['passengers'][P]['dest']\n    return (max(-2, min(2, er - tr)), max(-2, min(2, ec - tc)))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0, False)\n    tr, tc = s['taxi']\n    er, ec = s['passengers'][P]['dest']\n    tor, toc = a['to']\n    closer = abs(er - tor) + abs(ec - toc) < abs(er - tr) + abs(ec - tc)\n    return (tor - tr, toc - tc, closer)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_quadrant_closer_count",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    er, ec = s['passengers'][P]['dest']\n    sr = (er > tr) - (er < tr)\n    sc = (ec > tc) - (ec < tc)\n    d0 = abs(er - tr) + abs(ec - tc)\n    cnt = 0\n    for a, b in ((-1, 0), (1, 0), (0, 1), (0, -1)):\n        n = (tr + a, tc + b)\n        if n in s['free'] and abs(er - n[0]) + abs(ec - n[1]) < d0:\n            cnt += 1\n    return (sr, sc, min(cnt, 2))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0)\n    tr, tc = s['taxi']\n    tor, toc = a['to']\n    return (tor - tr, toc - tc)"
+    }
+   ]
+  }
+ ]
+}

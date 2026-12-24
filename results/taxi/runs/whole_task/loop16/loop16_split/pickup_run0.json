@@ -1,0 +1,46 @@
+{
+ "cand": {
+  "phi": [
+   {
+    "name": "sign_offset",
+    "code": "def f(s, P):\n    r, c = s['taxi']\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        return (0, 0)\n    dr = pa[0] - r\n    dc = pa[1] - c\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+   },
+   {
+    "name": "offset_capped_3",
+    "code": "def f(s, P):\n    r, c = s['taxi']\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        return (0, 0)\n    return (min(abs(pa[0] - r), 3), min(abs(pa[1] - c), 3))"
+   },
+   {
+    "name": "neighbourhood_free_3x3",
+    "code": "def f(s, P):\n    r, c = s['taxi']\n    free = s['free']\n    return tuple((r + dr, c + dc) in free for dr in (-1, 0, 1) for dc in (-1, 0, 1) if (dr, dc) != (0, 0))"
+   },
+   {
+    "name": "toward_free_2",
+    "code": "def f(s, P):\n    r, c = s['taxi']\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        return (False, False, False, False)\n    sr = (pa[0] > r) - (pa[0] < r)\n    sc = (pa[1] > c) - (pa[1] < c)\n    free = s['free']\n    row1 = sr != 0 and (r + sr, c) in free\n    col1 = sc != 0 and (r, c + sc) in free\n    row2 = sr != 0 and (r + 2 * sr, c) in free\n    col2 = sc != 0 and (r, c + 2 * sc) in free\n    return (row1, col1, row2, col2)"
+   },
+   {
+    "name": "split",
+    "code": "def f(s, P, T={((1, -1), (3, 1), (False, False, False, True, True, True, True, True), (True, True, True, False)): (30, 0, 5, None, None), ((1, 1), (3, 1), (False, False, False, True, True, True, True, True), (True, True, True, False)): (30, 0, 5, None, None), ((1, 1), (2, 3), (False, True, True, False, True, False, True, True), (True, True, True, True)): (30, 0, 8, None, None), ((-1, 1), (1, 3), (False, True, True, False, True, False, True, True), (True, True, False, True)): (30, 0, 5, None, None), ((-1, -1), (1, 3), (True, True, False, True, False, True, True, False), (True, True, False, True)): (30, 0, 5, None, None), ((1, 1), (1, 3), (False, True, True, False, True, False, True, True), (True, True, False, True)): (30, 0, 5, None, None), ((-1, -1), (3, 2), (True, True, True, True, True, False, False, False), (True, True, True, True)): (30, 0, 8, None, None), ((1, -1), (3, 3), (False, False, False, True, False, True, True, False), (True, True, False, True)): (30, 0, 5, None, None), ((-1, 1), (3, 3), (False, True, False, False, True, False, False, False), (True, True, True, True)): (30, 0, 4, None, (30, 0, 7, None, None)), ((-1, -1), (3, 2), (False, True, False, True, True, False, False, False), (True, True, True, True)): (5, 2, True, None, None), ((1, 1), (3, 1), (False, False, False, True, True, False, True, True), (True, True, True, False)): (30, 0, 5, None, None), ((-1, -1), (3, 1), (True, True, True, True, True, False, False, False), (True, True, False, False)): (5, 2, True, None, None), ((-1, 1), (3, 2), (True, True, False, True, True, False, False, False), (True, True, True, True)): (5, 2, True, None, None), ((-1, -1), (3, 1), (True, True, False, True, True, False, False, False), (True, True, True, False)): (5, 2, True, None, None), ((1, -1), (2, 3), (False, True, False, True, False, False, True, False), (True, True, True, True)): (5, 3, True, None, None), ((1, 1), (3, 3), (False, False, False, False, True, False, True, False), (True, True, True, True)): (30, 0, 6, None, None)}):\n    def base0(s, P):\n        r, c = s['taxi']\n        pa = s['passengers'][P]['at']\n        if pa is None:\n            return (0, 0)\n        dr = pa[0] - r\n        dc = pa[1] - c\n        return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))\n    def base1(s, P):\n        r, c = s['taxi']\n        pa = s['passengers'][P]['at']\n        if pa is None:\n            return (0, 0)\n        return (min(abs(pa[0] - r), 3), min(abs(pa[1] - c), 3))\n    def base2(s, P):\n        r, c = s['taxi']\n        free = s['free']\n        return tuple((r + dr, c + dc) in free for dr in (-1, 0, 1) for dc in (-1, 0, 1) if (dr, dc) != (0, 0))\n    def base3(s, P):\n        r, c = s['taxi']\n        pa = s['passengers'][P]['at']\n        if pa is None:\n            return (False, False, False, False)\n        sr = (pa[0] > r) - (pa[0] < r)\n        sc = (pa[1] > c) - (pa[1] < c)\n        free = s['free']\n        row1 = sr != 0 and (r + sr, c) in free\n        col1 = sc != 0 and (r, c + sc) in free\n        row2 = sr != 0 and (r + 2 * sr, c) in free\n        col2 = sc != 0 and (r, c + 2 * sc) in free\n        return (row1, col1, row2, col2)\n    def pool5(s, P):\n        tr, tc = s['taxi']\n        free = s['free']\n        pa = s['passengers'][P]['at']\n        if pa is None:\n            return (9, 9, 0, 0)\n        pr, pc = pa\n        sr = (pr > tr) - (pr < tr)\n        sc = (pc > tc) - (pc < tc)\n        vert_ok = (sr != 0) and ((tr + sr, tc) in free) and ((pr, tc) in free)\n        horz_ok = (sc != 0) and ((tr, tc + sc) in free) and ((tr, pc) in free)\n        return (sr, sc, vert_ok, horz_ok)\n    def pool30(s, P):\n        tr, tc = s['taxi']\n        free = s['free']\n        at = s['passengers'][P]['at']\n        if at is None:\n            return None\n        sr = (at[0] > tr) - (at[0] < tr)\n        sc = (at[1] > tc) - (at[1] < tc)\n        return sum(1 for i in (0, 1, 2) for j in (0, 1, 2) if (i, j) != (0, 0) and (tr + i * sr, tc + j * sc) in free)\n    pool = {5: pool5, 30: pool30}\n    def flat(v):\n        return [w for u in v for w in flat(u)] if isinstance(v, (tuple, list)) else [v]\n    node, path = T.get((base0(s, P), base1(s, P), base2(s, P), base3(s, P), )), []\n    while node is not None:\n        j, part, v, yes, no = node\n        got = flat(pool[j](s, P))\n        got = got[part] if part < len(got) else None\n        hit = type(got) == type(v) and got == v\n        path.append(hit)\n        node = yes if hit else no\n    return tuple(path)\n"
+   }
+  ],
+  "psi": [
+   {
+    "name": "move_delta",
+    "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0)\n    r, c = s['taxi']\n    return (a['to'][0] - r, a['to'][1] - c)"
+   }
+  ]
+ },
+ "round": 4,
+ "index": 0,
+ "safe": 0,
+ "scored": 24,
+ "after": {
+  "abstract_states": 593,
+  "unsafe": 2,
+  "mean_dev": 0.0063569382799881545
+ },
+ "before": {
+  "abstract_states": 576,
+  "unsafe": 3,
+  "mean_dev": 0.015139099017553503
+ }
+}

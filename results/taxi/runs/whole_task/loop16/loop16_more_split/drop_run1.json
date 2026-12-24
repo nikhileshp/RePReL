@@ -1,0 +1,42 @@
+{
+ "cand": {
+  "phi": [
+   {
+    "name": "row_sign",
+    "code": "def f(s, P):\n    t = s[\"taxi\"]\n    d = s[\"passengers\"][P][\"dest\"]\n    return (d[0] > t[0]) - (d[0] < t[0])"
+   },
+   {
+    "name": "col_sign",
+    "code": "def f(s, P):\n    t = s[\"taxi\"]\n    d = s[\"passengers\"][P][\"dest\"]\n    return (d[1] > t[1]) - (d[1] < t[1])"
+   },
+   {
+    "name": "quad_bits5",
+    "code": "def f(s, P):\n    t = s[\"taxi\"]\n    d = s[\"passengers\"][P][\"dest\"]\n    sr = (d[0] > t[0]) - (d[0] < t[0])\n    sc = (d[1] > t[1]) - (d[1] < t[1])\n    ri = [sr * k for k in range(5)] if sr else [-2, -1, 0, 1, 2]\n    ci = [sc * k for k in range(5)] if sc else [-2, -1, 0, 1, 2]\n    bits = []\n    for i in ri:\n        for j in ci:\n            if i or j:\n                bits.append((t[0] + i, t[1] + j) in s[\"free\"])\n    return tuple(bits)"
+   },
+   {
+    "name": "split",
+    "code": "def f(s, P, T={(1, 1, (True, False, False, False, False, False, False, False, False, True, False, False, False, False, True, True, False, False, False, False, False, False, False, False)): (11, 10, False, None, None), (-1, 1, (False, False, False, False, False, False, False, False, False, True, True, False, False, False, False, False, False, False, False, False, False, False, False, False)): (11, 8, False, None, None)}):\n    def base0(s, P):\n        t = s[\"taxi\"]\n        d = s[\"passengers\"][P][\"dest\"]\n        return (d[0] > t[0]) - (d[0] < t[0])\n    def base1(s, P):\n        t = s[\"taxi\"]\n        d = s[\"passengers\"][P][\"dest\"]\n        return (d[1] > t[1]) - (d[1] < t[1])\n    def base2(s, P):\n        t = s[\"taxi\"]\n        d = s[\"passengers\"][P][\"dest\"]\n        sr = (d[0] > t[0]) - (d[0] < t[0])\n        sc = (d[1] > t[1]) - (d[1] < t[1])\n        ri = [sr * k for k in range(5)] if sr else [-2, -1, 0, 1, 2]\n        ci = [sc * k for k in range(5)] if sc else [-2, -1, 0, 1, 2]\n        bits = []\n        for i in ri:\n            for j in ci:\n                if i or j:\n                    bits.append((t[0] + i, t[1] + j) in s[\"free\"])\n        return tuple(bits)\n    def pool11(s, P):\n        r, c = s['taxi']\n        offs = [(-1, 0), (1, 0), (0, -1), (0, 1), (-2, 0), (2, 0), (0, -2), (0, 2), (-1, -1), (-1, 1), (1, -1), (1, 1)]\n        return tuple([(r + a, c + b) in s['free'] for a, b in offs])\n    pool = {11: pool11}\n    def flat(v):\n        return [w for u in v for w in flat(u)] if isinstance(v, (tuple, list)) else [v]\n    node, path = T.get((base0(s, P), base1(s, P), base2(s, P), )), []\n    while node is not None:\n        j, part, v, yes, no = node\n        got = flat(pool[j](s, P))\n        got = got[part] if part < len(got) else None\n        hit = type(got) == type(v) and got == v\n        path.append(hit)\n        node = yes if hit else no\n    return tuple(path)\n"
+   }
+  ],
+  "psi": [
+   {
+    "name": "move_dir",
+    "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return \"none\"\n    t = s[\"taxi\"]\n    dr = a[\"to\"][0] - t[0]\n    dc = a[\"to\"][1] - t[1]\n    return {(-1, 0): \"up\", (1, 0): \"down\", (0, -1): \"left\", (0, 1): \"right\"}.get((dr, dc), \"none\")"
+   }
+  ]
+ },
+ "round": 7,
+ "index": 1,
+ "safe": 1,
+ "scored": 28,
+ "after": {
+  "abstract_states": 676,
+  "unsafe": 0,
+  "mean_dev": 0.0004861216746584345
+ },
+ "before": {
+  "abstract_states": 674,
+  "unsafe": 0,
+  "mean_dev": 0.0014632753439213489
+ }
+}

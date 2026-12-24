@@ -1,0 +1,176 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "held",
+     "code": "def f(s, P):\n    return int(s['key'][P['K']]['held'])"
+    },
+    {
+     "name": "goal_rel",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    ar, ac = s['agent']\n    if k['held']:\n        tr, tc = s['door']\n    else:\n        tr, tc = k['at'] if k['at'] is not None else s['door']\n    return (max(-2, min(2, tr - ar)), max(-2, min(2, tc - ac)))"
+    },
+    {
+     "name": "goal_dist",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    ar, ac = s['agent']\n    if k['held']:\n        tr, tc = s['door']\n    else:\n        tr, tc = k['at'] if k['at'] is not None else s['door']\n    return min(abs(tr - ar) + abs(tc - ac), 4)"
+    },
+    {
+     "name": "facing_goal",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    ar, ac = s['agent']\n    if k['held']:\n        tr, tc = s['door']\n    else:\n        tr, tc = k['at'] if k['at'] is not None else s['door']\n    dr, dc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return int((ar + dr, ac + dc) == (tr, tc))"
+    },
+    {
+     "name": "open_step",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    ar, ac = s['agent']\n    if k['held']:\n        tr, tc = s['door']\n    else:\n        tr, tc = k['at'] if k['at'] is not None else s['door']\n    sr = (tr > ar) - (tr < ar)\n    sc = (tc > ac) - (tc < ac)\n    return (int(sr != 0 and s['window'].get((sr, 0), False)), int(sc != 0 and s['window'].get((0, sc), False)))"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    n = 0\n    for e in s['enemy'].values():\n        if not e['dead'] and e['at'] is not None and abs(e['at'][0] - ar) + abs(e['at'][1] - ac) == 1:\n            n = n + (2 if e['agitated'] else 1)\n    return min(n, 3)"
+    },
+    {
+     "name": "hp_low",
+     "code": "def f(s, P):\n    return min(s['hp'], 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    ar, ac = s['agent']\n    if k['held']:\n        tr, tc = s['door']\n    else:\n        tr, tc = k['at'] if k['at'] is not None else s['door']\n    if a['name'] != 'move':\n        return 0\n    r, c = a['to']\n    return int(abs(tr - r) + abs(tc - c) < abs(tr - ar) + abs(tc - ac))"
+    },
+    {
+     "name": "axis",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    if a['name'] != 'move':\n        return 0\n    return int(a['to'][0] != ar)"
+    },
+    {
+     "name": "pickup_or_unlock",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return int(a['object'] == P['K'])\n    if a['name'] == 'unlock':\n        return 1\n    return 0"
+    },
+    {
+     "name": "attack_agitated",
+     "code": "def g(s, P, a):\n    if a['name'] != 'attack':\n        return 0\n    return int(s['enemy'][a['object']]['agitated'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "held",
+     "code": "def f(s, P):\n    return int(s['key'][P['K']]['held'])"
+    },
+    {
+     "name": "key_adj",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['held'] or k['at'] is None:\n        return 0\n    ar, ac = s['agent']\n    return int(abs(k['at'][0] - ar) + abs(k['at'][1] - ac) == 1)"
+    },
+    {
+     "name": "door_adj",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = s['door']\n    return int(abs(tr - ar) + abs(tc - ac) == 1)"
+    },
+    {
+     "name": "facing_key",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['held'] or k['at'] is None:\n        return 0\n    ar, ac = s['agent']\n    dr, dc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return int((ar + dr, ac + dc) == tuple(k['at']))"
+    },
+    {
+     "name": "facing_door",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    dr, dc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return int((ar + dr, ac + dc) == tuple(s['door']))"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    n = 0\n    for e in s['enemy'].values():\n        if not e['dead'] and e['at'] is not None and abs(e['at'][0] - ar) + abs(e['at'][1] - ac) == 1:\n            n = n + (2 if e['agitated'] else 1)\n    return min(n, 3)"
+    },
+    {
+     "name": "hp_low",
+     "code": "def f(s, P):\n    return min(s['hp'], 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    ar, ac = s['agent']\n    if k['held']:\n        tr, tc = s['door']\n    else:\n        tr, tc = k['at'] if k['at'] is not None else s['door']\n    if a['name'] != 'move':\n        return 0\n    r, c = a['to']\n    return int(abs(tr - r) + abs(tc - c) < abs(tr - ar) + abs(tc - ac))"
+    },
+    {
+     "name": "pickup_or_unlock",
+     "code": "def g(s, P, a):\n    return int(a['name'] in ('pickup', 'unlock'))"
+    },
+    {
+     "name": "attack_agitated",
+     "code": "def g(s, P, a):\n    if a['name'] != 'attack':\n        return 0\n    return int(s['enemy'][a['object']]['agitated'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "held",
+     "code": "def f(s, P):\n    return int(s['key'][P['K']]['held'])"
+    },
+    {
+     "name": "goal_dist",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    ar, ac = s['agent']\n    if k['held']:\n        tr, tc = s['door']\n    else:\n        tr, tc = k['at'] if k['at'] is not None else s['door']\n    return min(abs(tr - ar) + abs(tc - ac), 3)"
+    },
+    {
+     "name": "facing_goal",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    ar, ac = s['agent']\n    if k['held']:\n        tr, tc = s['door']\n    else:\n        tr, tc = k['at'] if k['at'] is not None else s['door']\n    dr, dc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return int((ar + dr, ac + dc) == (tr, tc))"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    n = 0\n    for e in s['enemy'].values():\n        if not e['dead'] and e['at'] is not None and abs(e['at'][0] - ar) + abs(e['at'][1] - ac) == 1:\n            n = n + (2 if e['agitated'] else 1)\n    return min(n, 3)"
+    },
+    {
+     "name": "hp_low",
+     "code": "def f(s, P):\n    return min(s['hp'], 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    ar, ac = s['agent']\n    if k['held']:\n        tr, tc = s['door']\n    else:\n        tr, tc = k['at'] if k['at'] is not None else s['door']\n    if a['name'] != 'move':\n        return 0\n    r, c = a['to']\n    return int(abs(tr - r) + abs(tc - c) < abs(tr - ar) + abs(tc - ac))"
+    },
+    {
+     "name": "attack_agitated",
+     "code": "def g(s, P, a):\n    if a['name'] != 'attack':\n        return 0\n    return int(s['enemy'][a['object']]['agitated'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "held",
+     "code": "def f(s, P):\n    return int(s['key'][P['K']]['held'])"
+    },
+    {
+     "name": "goal_sign",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    ar, ac = s['agent']\n    if k['held']:\n        tr, tc = s['door']\n    else:\n        tr, tc = k['at'] if k['at'] is not None else s['door']\n    return ((tr > ar) - (tr < ar), (tc > ac) - (tc < ac))"
+    },
+    {
+     "name": "open_step",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    ar, ac = s['agent']\n    if k['held']:\n        tr, tc = s['door']\n    else:\n        tr, tc = k['at'] if k['at'] is not None else s['door']\n    sr = (tr > ar) - (tr < ar)\n    sc = (tc > ac) - (tc < ac)\n    return (int(sr != 0 and s['window'].get((sr, 0), False)), int(sc != 0 and s['window'].get((0, sc), False)))"
+    },
+    {
+     "name": "facing_goal",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    ar, ac = s['agent']\n    if k['held']:\n        tr, tc = s['door']\n    else:\n        tr, tc = k['at'] if k['at'] is not None else s['door']\n    dr, dc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return int((ar + dr, ac + dc) == (tr, tc))"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    n = 0\n    for e in s['enemy'].values():\n        if not e['dead'] and e['at'] is not None and abs(e['at'][0] - ar) + abs(e['at'][1] - ac) == 1:\n            n = n + (2 if e['agitated'] else 1)\n    return min(n, 3)"
+    },
+    {
+     "name": "hp_low",
+     "code": "def f(s, P):\n    return min(s['hp'], 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    ar, ac = s['agent']\n    if k['held']:\n        tr, tc = s['door']\n    else:\n        tr, tc = k['at'] if k['at'] is not None else s['door']\n    if a['name'] != 'move':\n        return 0\n    r, c = a['to']\n    return int(abs(tr - r) + abs(tc - c) < abs(tr - ar) + abs(tc - ac))"
+    },
+    {
+     "name": "axis",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    if a['name'] != 'move':\n        return 0\n    return int(a['to'][0] != ar)"
+    },
+    {
+     "name": "attack_agitated",
+     "code": "def g(s, P, a):\n    if a['name'] != 'attack':\n        return 0\n    return int(s['enemy'][a['object']]['agitated'])"
+    }
+   ]
+  }
+ ]
+}

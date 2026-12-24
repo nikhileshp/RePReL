@@ -1,0 +1,30 @@
+{
+ "cand": {
+  "phi": [
+   {
+    "name": "dir_capped_dist_ring5",
+    "code": "def f(s, P):\n    tr, tc = s['taxi']\n    free = s['free']\n    at = s['passengers'][P]['at']\n    if at is None:\n        return (0, 0, 0, 0, ())\n    gr, gc = at\n    dr = (gr > tr) - (gr < tr)\n    dc = (gc > tc) - (gc < tc)\n    if dr == 0 and dc == 0:\n        return (0, 0, 0, 0, ())\n    sr = dr if dr != 0 else 1\n    sc = dc if dc != 0 else 1\n    offs = ((0, 1), (1, 0), (1, 1), (2, 1), (1, 2))\n    bits = tuple(1 if (tr + sr * a, tc + sc * b) in free else 0 for (a, b) in offs)\n    return (dr, dc, min(abs(gr - tr), 3), min(abs(gc - tc), 3), bits)"
+   },
+   {
+    "name": "split",
+    "code": "def f(s, P, T={((1, 0, 3, 0, (0, 1, 0, 0, 0)),): (25, 0, True, None, None), ((0, -1, 0, 3, (1, 1, 1, 1, 1)),): (26, 0, True, None, None), ((0, 1, 0, 3, (1, 0, 0, 0, 0)),): (26, 0, True, None, None)}):\n    def base0(s, P):\n        tr, tc = s['taxi']\n        free = s['free']\n        at = s['passengers'][P]['at']\n        if at is None:\n            return (0, 0, 0, 0, ())\n        gr, gc = at\n        dr = (gr > tr) - (gr < tr)\n        dc = (gc > tc) - (gc < tc)\n        if dr == 0 and dc == 0:\n            return (0, 0, 0, 0, ())\n        sr = dr if dr != 0 else 1\n        sc = dc if dc != 0 else 1\n        offs = ((0, 1), (1, 0), (1, 1), (2, 1), (1, 2))\n        bits = tuple(1 if (tr + sr * a, tc + sc * b) in free else 0 for (a, b) in offs)\n        return (dr, dc, min(abs(gr - tr), 3), min(abs(gc - tc), 3), bits)\n    def pool25(s, P):\n        r, c = s[\"taxi\"]\n        pr, pc = s[\"passengers\"][P][\"at\"]\n        d = pr - r\n        if d == 0:\n            return True\n        sd = (d > 0) - (d < 0)\n        return (r + 2 * sd, c) in s[\"free\"]\n    def pool26(s, P):\n        r, c = s[\"taxi\"]\n        pr, pc = s[\"passengers\"][P][\"at\"]\n        d = pc - c\n        if d == 0:\n            return True\n        sd = (d > 0) - (d < 0)\n        return (r, c + 2 * sd) in s[\"free\"]\n    pool = {25: pool25, 26: pool26}\n    def flat(v):\n        return [w for u in v for w in flat(u)] if isinstance(v, (tuple, list)) else [v]\n    node, path = T.get((base0(s, P), )), []\n    while node is not None:\n        j, part, v, yes, no = node\n        got = flat(pool[j](s, P))\n        got = got[part] if part < len(got) else None\n        hit = type(got) == type(v) and got == v\n        path.append(hit)\n        node = yes if hit else no\n    return tuple(path)\n"
+   }
+  ],
+  "psi": [
+   {
+    "name": "move_direction",
+    "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return (0, 0)\n    tr, tc = s['taxi']\n    r, c = a['to']\n    return ((r > tr) - (r < tr), (c > tc) - (c < tc))"
+   }
+  ]
+ },
+ "before": {
+  "abstract_states": 141,
+  "unsafe": 0,
+  "mean_dev": 0.007539119267094203
+ },
+ "after": {
+  "abstract_states": 144,
+  "unsafe": 0,
+  "mean_dev": 3.769917244160922e-16
+ }
+}

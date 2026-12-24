@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "sign_progress_neighbours",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pos = s['passengers'][P]['at']\n    if pos is None:\n        return ('carried',)\n    pr, pc = pos\n    dr = (pr > tr) - (pr < tr)\n    dc = (pc > tc) - (pc < tc)\n    free = s['free']\n    nb = tuple((tr + a, tc + b) in free for a, b in ((-1, 0), (1, 0), (0, -1), (0, 1)))\n    return (dr, dc, nb)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_progress",
+     "code": "def g(s, P, a):\n    tr, tc = s['taxi']\n    if a['name'] != 'move':\n        return (0, 0, 0)\n    r, c = a['to']\n    dr, dc = r - tr, c - tc\n    pos = s['passengers'][P]['at']\n    prog = 0\n    if pos is not None:\n        pr, pc = pos\n        before = abs(pr - tr) + abs(pc - tc)\n        after = abs(pr - r) + abs(pc - c)\n        prog = 1 if after < before else 0\n    return (dr, dc, prog)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_ring8",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pos = s['passengers'][P]['at']\n    if pos is None:\n        return ('carried',)\n    pr, pc = pos\n    dr = (pr > tr) - (pr < tr)\n    dc = (pc > tc) - (pc < tc)\n    free = s['free']\n    ring = tuple((tr + a, tc + b) in free for a in (-1, 0, 1) for b in (-1, 0, 1) if (a, b) != (0, 0))\n    return (dr, dc, ring)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    tr, tc = s['taxi']\n    if a['name'] != 'move':\n        return (0, 0)\n    r, c = a['to']\n    return (r - tr, c - tc)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_blocked_axes_dist",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pos = s['passengers'][P]['at']\n    if pos is None:\n        return ('carried',)\n    pr, pc = pos\n    dr = (pr > tr) - (pr < tr)\n    dc = (pc > tc) - (pc < tc)\n    free = s['free']\n    rowok = ((tr + dr, tc) in free) if dr != 0 else None\n    colok = ((tr, tc + dc) in free) if dc != 0 else None\n    dist = min(abs(pr - tr) + abs(pc - tc), 2)\n    return (dr, dc, rowok, colok, dist)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_progress",
+     "code": "def g(s, P, a):\n    tr, tc = s['taxi']\n    if a['name'] != 'move':\n        return (0, 0, 0)\n    r, c = a['to']\n    dr, dc = r - tr, c - tc\n    pos = s['passengers'][P]['at']\n    prog = 0\n    if pos is not None:\n        pr, pc = pos\n        before = abs(pr - tr) + abs(pc - tc)\n        after = abs(pr - r) + abs(pc - c)\n        prog = 1 if after < before else 0\n    return (dr, dc, prog)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "aligned_free4_dist",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pos = s['passengers'][P]['at']\n    if pos is None:\n        return ('carried',)\n    pr, pc = pos\n    free = s['free']\n    nfree = sum(1 for a, b in ((-1, 0), (1, 0), (0, -1), (0, 1)) if (tr + a, tc + b) in free)\n    dist = min(abs(pr - tr) + abs(pc - tc), 3)\n    return (pr == tr, pc == tc, nfree, dist)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    tr, tc = s['taxi']\n    if a['name'] != 'move':\n        return (0, 0)\n    r, c = a['to']\n    return (r - tr, c - tc)"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "target_core",
+     "code": "def f(s, P):\n    e = s[\"enemy\"][P[\"E\"]]\n    if e[\"dead\"] or e[\"at\"] is None:\n        return (False, False, False, False, False, False)\n    ar, ac = s[\"agent\"]\n    dr, dc = e[\"at\"][0] - ar, e[\"at\"][1] - ac\n    adj = abs(dr) + abs(dc) == 1\n    facing = (dr, dc) == ((-1, 0) if s[\"facing\"] == \"up\" else (1, 0) if s[\"facing\"] == \"down\" else (0, -1) if s[\"facing\"] == \"left\" else (0, 1))\n    others = False\n    for k, x in s[\"enemy\"].items():\n        if k != P[\"E\"] and not x[\"dead\"] and x[\"at\"] is not None and x[\"agitated\"]:\n            if abs(x[\"at\"][0] - ar) + abs(x[\"at\"][1] - ac) == 1:\n                others = True\n    return (adj, facing, e[\"agitated\"], adj and e[\"agitated\"], e[\"hp\"] == 1, others)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_core",
+     "code": "def g(s, P, a):\n    ar, ac = s[\"agent\"]\n    e = s[\"enemy\"][P[\"E\"]]\n    tat = e[\"at\"] if e[\"at\"] is not None else (ar, ac)\n    name = a[\"name\"]\n    obj = a.get(\"object\")\n    move = name == \"move\"\n    to = a[\"to\"] if move else (ar, ac)\n    off = (to[0] - ar, to[1] - ac)\n    into_target = move and to == tat\n    free = bool(move and not into_target and s[\"window\"].get(off, False))\n    d_before = abs(tat[0] - ar) + abs(tat[1] - ac)\n    d_after = abs(tat[0] - to[0]) + abs(tat[1] - to[1])\n    closer = bool(move and not into_target and d_after < d_before)\n    if abs(tat[0] - ar) >= abs(tat[1] - ac):\n        major = bool(move and off[0] * (tat[0] - ar) > 0)\n    else:\n        major = bool(move and off[1] * (tat[1] - ac) > 0)\n    is_target = name == \"attack\" and obj == P[\"E\"]\n    kills_other = False\n    if name == \"attack\" and obj in s[\"enemy\"] and obj != P[\"E\"]:\n        kills_other = s[\"enemy\"][obj][\"hp\"] == 1 and s[\"enemy\"][obj][\"agitated\"]\n    exposed = False\n    if move and not into_target:\n        for x in s[\"enemy\"].values():\n            if x[\"agitated\"] and not x[\"dead\"] and x[\"at\"] is not None:\n                if abs(x[\"at\"][0] - to[0]) + abs(x[\"at\"][1] - to[1]) == 1:\n                    exposed = True\n    return (into_target, free, closer, major, is_target, kills_other, exposed)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target_dist",
+     "code": "def f(s, P):\n    e = s[\"enemy\"][P[\"E\"]]\n    if e[\"dead\"] or e[\"at\"] is None:\n        return (False, False, False, False, False, False, 3)\n    ar, ac = s[\"agent\"]\n    dr, dc = e[\"at\"][0] - ar, e[\"at\"][1] - ac\n    adj = abs(dr) + abs(dc) == 1\n    facing = (dr, dc) == ((-1, 0) if s[\"facing\"] == \"up\" else (1, 0) if s[\"facing\"] == \"down\" else (0, -1) if s[\"facing\"] == \"left\" else (0, 1))\n    others = False\n    for k, x in s[\"enemy\"].items():\n        if k != P[\"E\"] and not x[\"dead\"] and x[\"at\"] is not None and x[\"agitated\"]:\n            if abs(x[\"at\"][0] - ar) + abs(x[\"at\"][1] - ac) == 1:\n                others = True\n    return (adj, facing, e[\"agitated\"], adj and e[\"agitated\"], e[\"hp\"] == 1, others, min(abs(dr) + abs(dc), 3))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_core",
+     "code": "def g(s, P, a):\n    ar, ac = s[\"agent\"]\n    e = s[\"enemy\"][P[\"E\"]]\n    tat = e[\"at\"] if e[\"at\"] is not None else (ar, ac)\n    name = a[\"name\"]\n    obj = a.get(\"object\")\n    move = name == \"move\"\n    to = a[\"to\"] if move else (ar, ac)\n    off = (to[0] - ar, to[1] - ac)\n    into_target = move and to == tat\n    free = bool(move and not into_target and s[\"window\"].get(off, False))\n    d_before = abs(tat[0] - ar) + abs(tat[1] - ac)\n    d_after = abs(tat[0] - to[0]) + abs(tat[1] - to[1])\n    closer = bool(move and not into_target and d_after < d_before)\n    if abs(tat[0] - ar) >= abs(tat[1] - ac):\n        major = bool(move and off[0] * (tat[0] - ar) > 0)\n    else:\n        major = bool(move and off[1] * (tat[1] - ac) > 0)\n    is_target = name == \"attack\" and obj == P[\"E\"]\n    kills_other = False\n    if name == \"attack\" and obj in s[\"enemy\"] and obj != P[\"E\"]:\n        kills_other = s[\"enemy\"][obj][\"hp\"] == 1 and s[\"enemy\"][obj][\"agitated\"]\n    exposed = False\n    if move and not into_target:\n        for x in s[\"enemy\"].values():\n            if x[\"agitated\"] and not x[\"dead\"] and x[\"at\"] is not None:\n                if abs(x[\"at\"][0] - to[0]) + abs(x[\"at\"][1] - to[1]) == 1:\n                    exposed = True\n    return (into_target, free, closer, major, is_target, kills_other, exposed)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target_hp",
+     "code": "def f(s, P):\n    e = s[\"enemy\"][P[\"E\"]]\n    if e[\"dead\"] or e[\"at\"] is None:\n        return (False, False, False, False, False, False, 0)\n    ar, ac = s[\"agent\"]\n    dr, dc = e[\"at\"][0] - ar, e[\"at\"][1] - ac\n    adj = abs(dr) + abs(dc) == 1\n    facing = (dr, dc) == ((-1, 0) if s[\"facing\"] == \"up\" else (1, 0) if s[\"facing\"] == \"down\" else (0, -1) if s[\"facing\"] == \"left\" else (0, 1))\n    others = False\n    for k, x in s[\"enemy\"].items():\n        if k != P[\"E\"] and not x[\"dead\"] and x[\"at\"] is not None and x[\"agitated\"]:\n            if abs(x[\"at\"][0] - ar) + abs(x[\"at\"][1] - ac) == 1:\n                others = True\n    return (adj, facing, e[\"agitated\"], adj and e[\"agitated\"], e[\"hp\"] == 1, others, min(e[\"hp\"], 3))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_core",
+     "code": "def g(s, P, a):\n    ar, ac = s[\"agent\"]\n    e = s[\"enemy\"][P[\"E\"]]\n    tat = e[\"at\"] if e[\"at\"] is not None else (ar, ac)\n    name = a[\"name\"]\n    obj = a.get(\"object\")\n    move = name == \"move\"\n    to = a[\"to\"] if move else (ar, ac)\n    off = (to[0] - ar, to[1] - ac)\n    into_target = move and to == tat\n    free = bool(move and not into_target and s[\"window\"].get(off, False))\n    d_before = abs(tat[0] - ar) + abs(tat[1] - ac)\n    d_after = abs(tat[0] - to[0]) + abs(tat[1] - to[1])\n    closer = bool(move and not into_target and d_after < d_before)\n    if abs(tat[0] - ar) >= abs(tat[1] - ac):\n        major = bool(move and off[0] * (tat[0] - ar) > 0)\n    else:\n        major = bool(move and off[1] * (tat[1] - ac) > 0)\n    is_target = name == \"attack\" and obj == P[\"E\"]\n    kills_other = False\n    if name == \"attack\" and obj in s[\"enemy\"] and obj != P[\"E\"]:\n        kills_other = s[\"enemy\"][obj][\"hp\"] == 1 and s[\"enemy\"][obj][\"agitated\"]\n    exposed = False\n    if move and not into_target:\n        for x in s[\"enemy\"].values():\n            if x[\"agitated\"] and not x[\"dead\"] and x[\"at\"] is not None:\n                if abs(x[\"at\"][0] - to[0]) + abs(x[\"at\"][1] - to[1]) == 1:\n                    exposed = True\n    return (into_target, free, closer, major, is_target, kills_other, exposed)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target_core_lean",
+     "code": "def f(s, P):\n    e = s[\"enemy\"][P[\"E\"]]\n    if e[\"dead\"] or e[\"at\"] is None:\n        return (False, False, False, False, False, False)\n    ar, ac = s[\"agent\"]\n    dr, dc = e[\"at\"][0] - ar, e[\"at\"][1] - ac\n    adj = abs(dr) + abs(dc) == 1\n    facing = (dr, dc) == ((-1, 0) if s[\"facing\"] == \"up\" else (1, 0) if s[\"facing\"] == \"down\" else (0, -1) if s[\"facing\"] == \"left\" else (0, 1))\n    others = False\n    for k, x in s[\"enemy\"].items():\n        if k != P[\"E\"] and not x[\"dead\"] and x[\"at\"] is not None and x[\"agitated\"]:\n            if abs(x[\"at\"][0] - ar) + abs(x[\"at\"][1] - ac) == 1:\n                others = True\n    return (adj, facing, e[\"agitated\"], adj and e[\"agitated\"], e[\"hp\"] == 1, others)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_lean",
+     "code": "def g(s, P, a):\n    ar, ac = s[\"agent\"]\n    e = s[\"enemy\"][P[\"E\"]]\n    tat = e[\"at\"] if e[\"at\"] is not None else (ar, ac)\n    name = a[\"name\"]\n    obj = a.get(\"object\")\n    move = name == \"move\"\n    to = a[\"to\"] if move else (ar, ac)\n    into_target = move and to == tat\n    d_before = abs(tat[0] - ar) + abs(tat[1] - ac)\n    d_after = abs(tat[0] - to[0]) + abs(tat[1] - to[1])\n    closer = bool(move and not into_target and d_after < d_before)\n    is_target = name == \"attack\" and obj == P[\"E\"]\n    kills_other = False\n    if name == \"attack\" and obj in s[\"enemy\"] and obj != P[\"E\"]:\n        kills_other = s[\"enemy\"][obj][\"hp\"] == 1 and s[\"enemy\"][obj][\"agitated\"]\n    exposed = False\n    if move and not into_target:\n        for x in s[\"enemy\"].values():\n            if x[\"agitated\"] and not x[\"dead\"] and x[\"at\"] is not None:\n                if abs(x[\"at\"][0] - to[0]) + abs(x[\"at\"][1] - to[1]) == 1:\n                    exposed = True\n    return (into_target, closer, is_target, kills_other, exposed)"
+    }
+   ]
+  }
+ ]
+}
