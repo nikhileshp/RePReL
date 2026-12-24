@@ -29,7 +29,8 @@ import json
 import pickle
 import re
 import statistics
-from collections import defaultdict
+from collections import Counter, defaultdict
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +44,10 @@ from .taxi_exact import OUT, TERMINAL_REWARD, task_q
 from .taxi_exact import four_wall_layouts as _register
 
 DEV_MAX = 0.05
+# Nick, Dec 22: "features should not solve problem"
+RULE = ("Features must not compute the optimal move or plan: no search, no repeating a route check "
+        "from neighbouring cells, no loops that simulate moves. One fixed check from the taxi's "
+        "own cell is allowed.")
 SET = "four_walls_2p"
 ACTIONS_KEPT = {  # after pruning never-optimal abstract actions (stages.json, prune+refine)
     "pickup": lambda a, p: a.pred == "move" or (a.pred == "pickup" and a.args[0] == p),
@@ -150,6 +155,21 @@ def load_rows(op: str) -> tuple[list[tuple], dict]:
     return rows, {"model": model, "q": qs}
 
 
+def uncovered_share(rows: list[tuple], qs: dict, x_of: list, b_of: list) -> float:
+    """Share of the (state, grounding) members outside the largest group of their abstract state
+    with one optimal abstract action (all its ground actions optimal): planning_features.failing."""
+    ok: dict[tuple, bool] = {}
+    x_m = {}
+    for (i, _p, a, key), x, b in zip(rows, x_of, b_of, strict=True):
+        q = qs[key].q[i]
+        x_m[key, i] = x
+        ok[key, i, b] = ok.get((key, i, b), True) and q[a] >= max(q.values()) - 1e-6
+    best = Counter()
+    for (x, _b), n in Counter((x_m[k, i], b) for (k, i, b), good in ok.items() if good).items():
+        best[x] = max(best[x], n)
+    return 1 - sum(best.values()) / len(x_m)
+
+
 def score(op: str, cand: dict, rows: list[tuple], data: dict) -> dict:
     model, qs = data["model"], data["q"]
     try:
@@ -200,6 +220,7 @@ def score(op: str, cand: dict, rows: list[tuple], data: dict) -> dict:
     return {
         "abstract_states": len(members), "abstract_actions": len({b for b in b_of}),
         "unsafe": unsafe, "unsafe_share": unsafe / max(len(members), 1),
+        "uncovered_share": uncovered_share(rows, qs, x_of, b_of),
         "max_loss": max(losses) if losses else 0.0,
         "mean_dev": statistics.fmean(per_state.values()), "examples": examples,
     }
@@ -236,7 +257,7 @@ def baseline(op: str) -> dict:
     return st["prune+refine"]
 
 
-def prompt_text(op: str, run: Path, rnd: int, k: int) -> str:
+def prompt_text(op: str, run: Path, rnd: int, k: int, rule: bool = False) -> str:
     spec = next(s for s in TAXI_OPERATORS if s.name == op)
     base = baseline(op)
     goal = ("pick up passenger P (it boards the taxi)" if op == "pickup"
@@ -267,7 +288,8 @@ def prompt_text(op: str, run: Path, rnd: int, k: int) -> str:
         "tuple of state features; the abstract action is (a['name'],) + the tuple of action "
         "features. Rules: no search or path planning (no BFS, no shortest paths, no loops "
         "over cells to find routes); only the given builtins (abs, min, max, len, sum, "
-        "sorted, set, tuple, range, any, all, ...); no imports; small hashable return values.",
+        "sorted, set, tuple, range, any, all, ...); no imports; small hashable return values."
+        + (f" {RULE}" if rule else ""),
         "Goal: in every abstract state some abstract action must be optimal for all states "
         "in it (checked against exact Q*), with as few abstract states as possible.",
         "",
@@ -275,7 +297,7 @@ def prompt_text(op: str, run: Path, rnd: int, k: int) -> str:
         '{"phi": [{"name": ..., "code": "def f(s, P):\\n    ..."}], '
         '"psi": [{"name": ..., "code": "def g(s, P, a):\\n    ..."}]}.',
     ]
-    hist = history(run, op)
+    hist = history(run, op, plain_rank if rule else rank_key)
     if hist:
         lines += ["", "Earlier candidates, best first (unsafe = abstract states with no "
                   "action optimal for all members):"]
@@ -288,7 +310,7 @@ def prompt_text(op: str, run: Path, rnd: int, k: int) -> str:
                 f"- r{h['round']}c{h['index']}: state {[f['name'] for f in h['cand'].get('phi', [])]}, "
                 f"action {[f['name'] for f in h['cand'].get('psi', [])]}: "
                 f"{r['abstract_states']} states, unsafe {r['unsafe']} "
-                f"({r['unsafe_share']:.0%}), max loss {r['max_loss']:.3g}, mean dev "
+                f"({r['unsafe_share']:.0%}), {_left(r)}max loss {r['max_loss']:.3g}, mean dev "
                 f"{r['mean_dev']:.3g}")
         top = next((h for h in hist if "error" not in h["result"] and h["result"]["unsafe"]), None)
         if top:
@@ -299,14 +321,20 @@ def prompt_text(op: str, run: Path, rnd: int, k: int) -> str:
     return "\n".join(lines) + "\n"
 
 
-def history(run: Path, op: str) -> list[dict]:
+def _left(r: dict) -> str:
+    if "uncovered_share" not in r:
+        return ""
+    return f"{r['uncovered_share']:.1%} of the training states without a shared optimal action, "
+
+
+def history(run: Path, op: str, key: Callable[[dict], tuple] | None = None) -> list[dict]:
     out = []
     for f in sorted(run.glob(f"r*/scores_{op}.json")):
         rnd = int(f.parent.name[1:])
         ans = json.loads((f.parent / f"answer_{op}.json").read_text())["candidates"]
         for i, r in enumerate(json.loads(f.read_text())):
             out.append({"round": rnd, "index": i, "cand": ans[i], "result": r})
-    return sorted(out, key=rank_key)
+    return sorted(out, key=key or rank_key)
 
 
 def rank_key(h: dict) -> tuple:
@@ -319,6 +347,15 @@ def rank_key(h: dict) -> tuple:
             r["mean_dev"])
 
 
+def plain_rank(h: dict) -> tuple:
+    """The rule of the other domains (``grid_propose.rank``): safe candidates by abstract states,
+    then the others by the share of training states without a shared optimal action."""
+    r = h["result"]
+    if "error" in r:
+        return (9,)
+    return (0, r["abstract_states"]) if r["unsafe"] == 0 else (1, r["uncovered_share"])
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("cmd", choices=["prompt", "eval", "select"])
@@ -326,12 +363,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dir", required=True)
     ap.add_argument("--round", type=int, default=1)
     ap.add_argument("--k", type=int, default=4)
+    ap.add_argument("--rule", action="store_true",
+                    help="state RULE in the prompt and rank as the other domains do")
     a = ap.parse_args(argv)
     run = Path(a.dir)
     rd = run / f"r{a.round}"
     rd.mkdir(parents=True, exist_ok=True)
     if a.cmd == "prompt":
-        (rd / f"prompt_{a.op}.txt").write_text(prompt_text(a.op, run, a.round, a.k))
+        (rd / f"prompt_{a.op}.txt").write_text(prompt_text(a.op, run, a.round, a.k, a.rule))
         print(rd / f"prompt_{a.op}.txt")
     elif a.cmd == "eval":
         rows, data = load_rows(a.op)
@@ -341,7 +380,7 @@ def main(argv: list[str] | None = None) -> int:
         for i, r in enumerate(res):
             print(i, {k: v for k, v in r.items() if k != "examples"})
     else:
-        hist = history(run, a.op)
+        hist = history(run, a.op, plain_rank if a.rule else rank_key)
         best = hist[0] if hist else None
         (run / f"selected_{a.op}.json").write_text(json.dumps(best, indent=1, default=list))
         print(json.dumps({k: v for k, v in (best or {}).items() if k != "cand"}, default=list,
