@@ -1,0 +1,39 @@
+You design a compact abstraction for one subtask of a grid Taxi domain: pickup(P), pick up passenger P (it boards the taxi).
+Precondition: at(taxi,L0), at(P,L), not in(Q,taxi), not delivered(P). Termination: in(P,taxi).
+Reward per step -0.1; +11 when the subtask terminates; discount 0.99.
+Actions available to the learner: move(to an adjacent free cell), pickup(P). Other actions were already removed (never optimal).
+
+Training data: 4 maps of 4x4 with 0 or 2 wall cells, 2 passengers. Test: larger maps, other walls, more passengers. So features must NOT name cells, passengers or maps, and must have a fixed number of values whatever the map size or the number of passengers.
+Current abstraction (exact but map-specific): state = ['at(P,Location)', 'at(taxi,Location)', 'wall(Location,Dir)'], 232 abstract states; action = name + direction of the move.
+
+State view given to your code:
+s = {
+  # (r, c) = (ROW(l), COL(l)): the grid embedding declared as RDDL non-fluents
+  "size": (rows, cols),                      # grid size
+  "taxi": (r, c),                            # taxi's cell
+  "free": set of (r, c),                     # cells the taxi can be on (others are walls)
+  "passengers": {p: {"at": (r, c) or None,   # None while in the taxi
+                     "dest": (r, c),
+                     "in_taxi": bool,
+                     "delivered": bool}},
+}
+a = {"name": "move", "to": (r, c)}           # an adjacent free cell
+  | {"name": "pickup", "passenger": p} | {"name": "drop", "passenger": p}
+
+Write state features f(s, P) and action features g(s, P, a). The abstract state is the tuple of state features; the abstract action is (a['name'],) + the tuple of action features. Rules: no search or path planning (no BFS, no shortest paths, no loops over cells to find routes); only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports; small hashable return values. Features must not compute the optimal move or plan: no search, no repeating a route check from neighbouring cells, no loops that simulate moves. One fixed check from the taxi's own cell is allowed.
+Goal: in every abstract state some abstract action must be optimal for all states in it (checked against exact Q*), with as few abstract states as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"phi": [{"name": ..., "code": "def f(s, P):\n    ..."}], "psi": [{"name": ..., "code": "def g(s, P, a):\n    ..."}]}.
+
+Earlier candidates, best first (unsafe = abstract states with no action optimal for all members):
+- r3c1: state ['row_sign', 'col_sign', 'cell_10', 'cell_01', 'cell_11', 'dist_row', 'dist_col'], action ['axis', 'toward']: 62 states, unsafe 0 (0%), 0.0% of the training states without a shared optimal action, max loss 0, mean dev 0.0976
+- r4c0: state ['row_sign', 'col_sign', 'rel_row1', 'rel_col1', 'rel_diag', 'dcap_row2', 'dcap_col2'], action ['dir']: 62 states, unsafe 0 (0%), 0.0% of the training states without a shared optimal action, max loss 0, mean dev 0.0976
+- r3c0: state ['row_sign', 'col_sign', 'cell_10', 'cell_01', 'cell_11', 'cell_20', 'cell_02'], action ['axis', 'toward']: 63 states, unsafe 0 (0%), 0.0% of the training states without a shared optimal action, max loss 0, mean dev 0.126
+- r4c1: state ['row_sign', 'col_sign', 'rel_row1', 'rel_col1', 'rel_diag', 'rel_row2', 'rel_col2'], action ['dir']: 63 states, unsafe 0 (0%), 0.0% of the training states without a shared optimal action, max loss 0, mean dev 0.126
+- r3c2: state ['row_sign', 'col_sign', 'cell_10', 'cell_01', 'cell_11', 'cell_20', 'cell_02', 'cell_21', 'cell_12'], action ['axis', 'toward']: 85 states, unsafe 0 (0%), 0.0% of the training states without a shared optimal action, max loss 0, mean dev 0.0981
+- r3c3: state ['row_sign', 'col_sign', 'cell_10', 'cell_01', 'cell_11', 'cell_20', 'cell_02', 'cell_21', 'cell_12', 'cell_22'], action ['axis', 'toward']: 90 states, unsafe 0 (0%), 0.0% of the training states without a shared optimal action, max loss 0, mean dev 0.0916
+- r1c3: state ['row_sign', 'col_sign', 'free_up', 'free_down', 'free_left', 'free_right', 'manhattan_cap4'], action ['move_row', 'move_col']: 110 states, unsafe 1 (1%), 0.4% of the training states without a shared optimal action, max loss 0.404, mean dev 0.0603
+- r2c0: state ['row_sign', 'col_sign', 'row_step_free', 'row_step2_free', 'col_step_free', 'col_step2_free'], action ['move_row_axis', 'move_toward']: 49 states, unsafe 2 (4%), 0.9% of the training states without a shared optimal action, max loss 0.396, mean dev 0.146
+
+Failures of the best unsafe candidate (two states merged by its state features, with their optimal actions):
+{"phi": {"row_sign": 1, "col_sign": 1, "free_up": 1, "free_down": 1, "free_left": 1, "free_right": 1, "manhattan_cap4": 3}, "states": [{"P": "p1", "taxi": [1, 2], "passengers": {"p1": {"at": [3, 3], "dest": [0, 3], "in_taxi": false, "delivered": false}, "p2": {"at": [3, 3], "dest": [0, 3], "in_taxi": false, "delivered": false}}, "walls": [[2, 1], [2, 3]], "optimal": ["move(l_2_2)"]}, {"P": "p1", "taxi": [2, 1], "passengers": {"p1": {"at": [3, 3], "dest": [0, 3], "in_taxi": false, "delivered": false}, "p2": {"at": [3, 3], "dest": [0, 3], "in_taxi": false, "delivered": false}}, "walls": [[0, 1], [3, 2]], "optimal": ["move(l_2_2)"]}]}

@@ -1,0 +1,650 @@
+{
+ "3": {
+  "pick_key": [
+   {
+    "round": 3,
+    "index": 1,
+    "cand": {
+     "phi": [
+      {
+       "name": "signs_ring8_dist",
+       "code": "def f(s, P):\n    r, c = s['agent']\n    kr, kc = s['keys'][P]['at']\n    dr, dc = kr - r, kc - c\n    sr = int(dr > 0) - int(dr < 0)\n    sc = int(dc > 0) - int(dc < 0)\n    rows, cols = s['size']\n    def cl(p):\n        pr, pc = p\n        if pr < 0 or pc < 0 or pr >= rows or pc >= cols:\n            return 0\n        for k, d in s['keys'].items():\n            if d['at'] is not None and tuple(d['at']) == (pr, pc):\n                if d['locked']:\n                    return 0\n                return 3 if k == P else 1\n        for l, d in s['locks'].items():\n            if d['at'] is not None and not d['open'] and tuple(d['at']) == (pr, pc):\n                return 2 if d['colour'] == s['owned'] else 0\n        return 1\n    ring = tuple(cl((r + a, c + b)) for a, b in ((-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)))\n    return (sr, sc, ring, min(abs(dr), 2), min(abs(dc), 2))"
+      }
+     ],
+     "psi": [
+      {
+       "name": "move_dir_target_class",
+       "code": "def g(s, P, a):\n    r, c = s['agent']\n    tr, tc = a['to']\n    rows, cols = s['size']\n    def cl(p):\n        pr, pc = p\n        if pr < 0 or pc < 0 or pr >= rows or pc >= cols:\n            return 0\n        for k, d in s['keys'].items():\n            if d['at'] is not None and tuple(d['at']) == (pr, pc):\n                if d['locked']:\n                    return 0\n                return 3 if k == P else 1\n        for l, d in s['locks'].items():\n            if d['at'] is not None and not d['open'] and tuple(d['at']) == (pr, pc):\n                return 2 if d['colour'] == s['owned'] else 0\n        return 1\n    return (int(tr > r) - int(tr < r), int(tc > c) - int(tc < c), cl((tr, tc)))"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 575,
+     "abstract_actions": 12,
+     "unsafe": 1,
+     "unsafe_share": 0.0017391304347826088,
+     "max_loss": 0.3837787458595159,
+     "mean_dev": 0.17015730731878845,
+     "eps_a_star": 1.377663732315984,
+     "mean_eps_a_star": 0.31452585107648345,
+     "a_star_states": 235,
+     "uncovered_share": 0.0002436647173489348
+    }
+   },
+   {
+    "round": 3,
+    "index": 3,
+    "cand": {
+     "phi": [
+      {
+       "name": "target_sign",
+       "code": "def f(s, P):\n    k = s['keys'][P]\n    if k['at'] is None or k['own']:\n        return 'done'\n    r, c = s['agent']\n    tr, tc = k['at']\n    return ((tr > r) - (tr < r), (tc > c) - (tc < c))"
+      },
+      {
+       "name": "adjacent_free",
+       "code": "def f(s, P):\n    k = s['keys'][P]\n    if k['at'] is None or k['own']:\n        return 'done'\n    R, C = s['size']\n    r, c = s['agent']\n    obs = set()\n    for q in s['keys'].values():\n        if q['at'] is not None and q['locked']:\n            obs.add(tuple(q['at']))\n    for l in s['locks'].values():\n        if l['at'] is not None and not l['open'] and l['colour'] != s['owned']:\n            obs.add(tuple(l['at']))\n    out = []\n    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        x, y = r + dr, c + dc\n        out.append(0 <= x < R and 0 <= y < C and (x, y) not in obs)\n    return tuple(out)"
+      },
+      {
+       "name": "box_obstacle_any",
+       "code": "def f(s, P):\n    k = s['keys'][P]\n    if k['at'] is None or k['own']:\n        return 'done'\n    r, c = s['agent']\n    tr, tc = k['at']\n    obs = set()\n    for q in s['keys'].values():\n        if q['at'] is not None and q['locked']:\n            obs.add(tuple(q['at']))\n    for l in s['locks'].values():\n        if l['at'] is not None and not l['open'] and l['colour'] != s['owned']:\n            obs.add(tuple(l['at']))\n    n = 0\n    for x, y in obs:\n        if min(r, tr) <= x <= max(r, tr) and min(c, tc) <= y <= max(c, tc):\n            n += 1\n    return min(n, 1)"
+      },
+      {
+       "name": "dist_clamped",
+       "code": "def f(s, P):\n    k = s['keys'][P]\n    if k['at'] is None or k['own']:\n        return 'done'\n    r, c = s['agent']\n    tr, tc = k['at']\n    return (min(abs(tr - r), 2), min(abs(tc - c), 2))"
+      }
+     ],
+     "psi": [
+      {
+       "name": "move_delta",
+       "code": "def g(s, P, a):\n    r, c = s['agent']\n    tr, tc = a['to']\n    return (tr - r, tc - c)"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 306,
+     "abstract_actions": 4,
+     "unsafe": 10,
+     "unsafe_share": 0.032679738562091505,
+     "max_loss": 0.40279249100000136,
+     "mean_dev": 0.16649649488886917,
+     "eps_a_star": 1.1867386275919038,
+     "mean_eps_a_star": 0.40441533688668846,
+     "a_star_states": 88,
+     "uncovered_share": 0.006578947368421018
+    }
+   },
+   {
+    "round": 2,
+    "index": 2,
+    "cand": {
+     "phi": [
+      {
+       "name": "dir_to_key",
+       "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = s['keys'][P]['at']\n    return ((tr > ar) - (tr < ar), (tc > ac) - (tc < ac))"
+      },
+      {
+       "name": "lpath_clear",
+       "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = s['keys'][P]['at']\n    rows, cols = s['size']\n    blocked = set()\n    for k in s['keys'].values():\n        if k['locked'] and k['at'] is not None:\n            blocked.add(tuple(k['at']))\n    for l in s['locks'].values():\n        if l['at'] is not None and not l['open'] and l['colour'] != s['owned']:\n            blocked.add(tuple(l['at']))\n    dr, dc = tr - ar, tc - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    rf = [(ar + sr * i, ac) for i in range(1, abs(dr) + 1)] + [(tr, ac + sc * j) for j in range(1, abs(dc) + 1)]\n    cf = [(ar, ac + sc * j) for j in range(1, abs(dc) + 1)] + [(ar + sr * i, tc) for i in range(1, abs(dr) + 1)]\n    def clear(path):\n        return all(0 <= r < rows and 0 <= c < cols and (r, c) not in blocked for r, c in path)\n    return (int(clear(rf)), int(clear(cf)))"
+      },
+      {
+       "name": "passable_dirs",
+       "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = s['keys'][P]['at']\n    tgt = (tr - ar, tc - ac)\n    out = []\n    for d in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        t = s['window'].get(d, 'off')\n        out.append(int(t in ('empty', 'lock_match') or d == tgt))\n    return tuple(out)"
+      }
+     ],
+     "psi": [
+      {
+       "name": "move_dir",
+       "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return ((tr > ar) - (tr < ar), (tc > ac) - (tc < ac))"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 180,
+     "abstract_actions": 4,
+     "unsafe": 7,
+     "unsafe_share": 0.03888888888888889,
+     "max_loss": 0.40279249100000136,
+     "mean_dev": 0.23988939629404576,
+     "eps_a_star": 1.5825046323159828,
+     "mean_eps_a_star": 0.7041046667397828,
+     "a_star_states": 22,
+     "uncovered_share": 0.005604288499025389
+    }
+   },
+   {
+    "round": 3,
+    "index": 0,
+    "cand": {
+     "phi": [
+      {
+       "name": "sign_dr",
+       "code": "def f(s, P):\n    k = s['keys'][P]\n    if k['at'] is None:\n        return 9\n    d = k['at'][0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+      },
+      {
+       "name": "sign_dc",
+       "code": "def f(s, P):\n    k = s['keys'][P]\n    if k['at'] is None:\n        return 9\n    d = k['at'][1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+      },
+      {
+       "name": "lpath",
+       "code": "def f(s, P):\n    k = s['keys'][P]\n    if k['at'] is None:\n        return 9\n    b = set()\n    for x in s['keys'].values():\n        if x['at'] is not None and x['locked']:\n            b.add(tuple(x['at']))\n    for l in s['locks'].values():\n        if l['at'] is not None and not l['open'] and l['colour'] != s['owned']:\n            b.add(tuple(l['at']))\n    r, c = s['agent']\n    kr, kc = k['at']\n    vr = list(range(min(r, kr), max(r, kr) + 1))\n    hc = list(range(min(c, kc), max(c, kc) + 1))\n    v_path = [(x, c) for x in vr] + [(kr, y) for y in hc]\n    h_path = [(r, y) for y in hc] + [(x, kc) for x in vr]\n    v_ok = not any(z in b for z in v_path)\n    h_ok = not any(z in b for z in h_path)\n    return (1 if v_ok else 0) + (2 if h_ok else 0)"
+      },
+      {
+       "name": "nbr_free",
+       "code": "def f(s, P):\n    r, c = s['agent']\n    R, C = s['size']\n    b = set()\n    for k in s['keys'].values():\n        if k['at'] is not None and k['locked']:\n            b.add(tuple(k['at']))\n    for l in s['locks'].values():\n        if l['at'] is not None and not l['open'] and l['colour'] != s['owned']:\n            b.add(tuple(l['at']))\n    out = []\n    for d in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        x, y = r + d[0], c + d[1]\n        out.append(1 if (0 <= x < R and 0 <= y < C and (x, y) not in b) else 0)\n    return tuple(out)"
+      }
+     ],
+     "psi": [
+      {
+       "name": "dr",
+       "code": "def g(s, P, a):\n    return a['to'][0] - s['agent'][0]"
+      },
+      {
+       "name": "dc",
+       "code": "def g(s, P, a):\n    return a['to'][1] - s['agent'][1]"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 180,
+     "abstract_actions": 4,
+     "unsafe": 7,
+     "unsafe_share": 0.03888888888888889,
+     "max_loss": 0.40279249100000136,
+     "mean_dev": 0.23988939629404576,
+     "eps_a_star": 1.5825046323159828,
+     "mean_eps_a_star": 0.7041046667397828,
+     "a_star_states": 22,
+     "uncovered_share": 0.005604288499025389
+    }
+   },
+   {
+    "round": 2,
+    "index": 0,
+    "cand": {
+     "phi": [
+      {
+       "name": "row_sign",
+       "code": "def f(s, P):\n    kr, kc = s['keys'][P]['at']\n    ar, ac = s['agent']\n    return (kr > ar) - (kr < ar)"
+      },
+      {
+       "name": "col_sign",
+       "code": "def f(s, P):\n    kr, kc = s['keys'][P]['at']\n    ar, ac = s['agent']\n    return (kc > ac) - (kc < ac)"
+      },
+      {
+       "name": "rect_n",
+       "code": "def f(s, P):\n    ar, ac = s['agent']\n    kr, kc = s['keys'][P]['at']\n    b = set()\n    for k in s['keys'].values():\n        if k['at'] is not None and k['locked']:\n            b.add(tuple(k['at']))\n    for l in s['locks'].values():\n        if l['at'] is not None and not l['open'] and l['colour'] != s['owned']:\n            b.add(tuple(l['at']))\n    n = 0\n    for r, c in b:\n        if min(ar, kr) <= r <= max(ar, kr) and min(ac, kc) <= c <= max(ac, kc):\n            n += 1\n    return min(n, 2)"
+      },
+      {
+       "name": "row_state",
+       "code": "def f(s, P):\n    ar, ac = s['agent']\n    kr, kc = s['keys'][P]['at']\n    sr = (kr > ar) - (kr < ar)\n    if sr == 0:\n        return 3\n    b = set()\n    for k in s['keys'].values():\n        if k['at'] is not None and k['locked']:\n            b.add(tuple(k['at']))\n    for l in s['locks'].values():\n        if l['at'] is not None and not l['open'] and l['colour'] != s['owned']:\n            b.add(tuple(l['at']))\n    if (ar + sr, ac) in b:\n        return 2\n    for r, c in b:\n        if (c == ac and min(ar, kr) <= r <= max(ar, kr)) or (r == kr and min(ac, kc) <= c <= max(ac, kc)):\n            return 1\n    return 0"
+      },
+      {
+       "name": "col_state",
+       "code": "def f(s, P):\n    ar, ac = s['agent']\n    kr, kc = s['keys'][P]['at']\n    sc = (kc > ac) - (kc < ac)\n    if sc == 0:\n        return 3\n    b = set()\n    for k in s['keys'].values():\n        if k['at'] is not None and k['locked']:\n            b.add(tuple(k['at']))\n    for l in s['locks'].values():\n        if l['at'] is not None and not l['open'] and l['colour'] != s['owned']:\n            b.add(tuple(l['at']))\n    if (ar, ac + sc) in b:\n        return 2\n    for r, c in b:\n        if (r == ar and min(ac, kc) <= c <= max(ac, kc)) or (c == kc and min(ar, kr) <= r <= max(ar, kr)):\n            return 1\n    return 0"
+      }
+     ],
+     "psi": [
+      {
+       "name": "dr",
+       "code": "def g(s, P, a):\n    return a['to'][0] - s['agent'][0]"
+      },
+      {
+       "name": "dc",
+       "code": "def g(s, P, a):\n    return a['to'][1] - s['agent'][1]"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 66,
+     "abstract_actions": 4,
+     "unsafe": 8,
+     "unsafe_share": 0.12121212121212122,
+     "max_loss": 0.40279249100000136,
+     "mean_dev": 0.25365712917029504,
+     "eps_a_star": 1.4056358864564675,
+     "mean_eps_a_star": 0.8904452740181146,
+     "a_star_states": 2,
+     "uncovered_share": 0.008528265107212496
+    }
+   }
+  ],
+  "unlock": [
+   {
+    "round": 3,
+    "index": 1,
+    "cand": {
+     "phi": [
+      {
+       "name": "row_side",
+       "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    r = s['agent'][0]\n    return int(t[0] > r) - int(t[0] < r)"
+      },
+      {
+       "name": "col_side",
+       "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    c = s['agent'][1]\n    return int(t[1] > c) - int(t[1] < c)"
+      },
+      {
+       "name": "row_blocked",
+       "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    r = s['agent'][0]\n    d = int(t[0] > r) - int(t[0] < r)\n    if d == 0:\n        return 0\n    return int(s['window'].get((d, 0), 'off') in ('locked_key', 'lock_other', 'off'))"
+      },
+      {
+       "name": "col_blocked",
+       "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    c = s['agent'][1]\n    d = int(t[1] > c) - int(t[1] < c)\n    if d == 0:\n        return 0\n    return int(s['window'].get((0, d), 'off') in ('locked_key', 'lock_other', 'off'))"
+      },
+      {
+       "name": "adjacent",
+       "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    r, c = s['agent']\n    return int(abs(t[0] - r) + abs(t[1] - c) == 1)"
+      }
+     ],
+     "psi": [
+      {
+       "name": "axis",
+       "code": "def g(s, P, a):\n    return int(a['to'][0] != s['agent'][0])"
+      },
+      {
+       "name": "closer",
+       "code": "def g(s, P, a):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    r, c = s['agent']\n    cur = abs(t[0] - r) + abs(t[1] - c)\n    new = abs(t[0] - a['to'][0]) + abs(t[1] - a['to'][1])\n    return int(new < cur)"
+      },
+      {
+       "name": "bump",
+       "code": "def g(s, P, a):\n    r, c = s['agent']\n    tag = s['window'].get((a['to'][0] - r, a['to'][1] - c), 'off')\n    return int(tag in ('locked_key', 'lock_other'))"
+      },
+      {
+       "name": "hits",
+       "code": "def g(s, P, a):\n    t = s['locks'][P]['at']\n    return int(t is not None and tuple(a['to']) == tuple(t))"
+      },
+      {
+       "name": "hazard",
+       "code": "def g(s, P, a):\n    t = s['locks'][P]['at']\n    if t is not None and tuple(a['to']) == tuple(t):\n        return 0\n    r, c = s['agent']\n    tag = s['window'].get((a['to'][0] - r, a['to'][1] - c), 'off')\n    return int(tag in ('key', 'lock_match'))"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 17,
+     "abstract_actions": 10,
+     "unsafe": 2,
+     "unsafe_share": 0.11764705882352941,
+     "max_loss": 0.40279249100000136,
+     "mean_dev": 0.2727069623877759,
+     "eps_a_star": 1.2108342287439076,
+     "mean_eps_a_star": 0.43831819778444026,
+     "a_star_states": 7,
+     "uncovered_share": 0.018939393939393923
+    }
+   },
+   {
+    "round": 3,
+    "index": 3,
+    "cand": {
+     "phi": [
+      {
+       "name": "sign_row",
+       "code": "def f(s, P):\n    dr = s['locks'][P]['at'][0] - s['agent'][0]\n    return (dr > 0) - (dr < 0)\n"
+      },
+      {
+       "name": "sign_col",
+       "code": "def f(s, P):\n    dc = s['locks'][P]['at'][1] - s['agent'][1]\n    return (dc > 0) - (dc < 0)\n"
+      },
+      {
+       "name": "dom",
+       "code": "def f(s, P):\n    (r, c), (tr, tc) = s['agent'], s['locks'][P]['at']\n    ar, ac = abs(tr - r), abs(tc - c)\n    return 'row' if ar > ac else ('col' if ac > ar else 'tie')\n"
+      },
+      {
+       "name": "nb4_status",
+       "code": "def f(s, P):\n    r, c = s['agent']\n    def st(cell):\n        R, C = s['size']\n        if s['locks'][P]['at'] == cell:\n            return 'target'\n        if not (0 <= cell[0] < R and 0 <= cell[1] < C):\n            return 'off'\n        for v in s['keys'].values():\n            if v['at'] == cell:\n                if v['locked']:\n                    return 'blocked'\n                if v['gem'] or v['colour'] != s['owned']:\n                    return 'hazard'\n                return 'free'\n        for v in s['locks'].values():\n            if v['at'] == cell and not v['open']:\n                return 'free' if v['colour'] == s['owned'] else 'blocked'\n        return 'free'\n    return tuple(st((r + i, c + j)) for i, j in ((-1, 0), (1, 0), (0, -1), (0, 1)))\n"
+      }
+     ],
+     "psi": [
+      {
+       "name": "dir_row",
+       "code": "def g(s, P, a):\n    return a['to'][0] - s['agent'][0]\n"
+      },
+      {
+       "name": "dir_col",
+       "code": "def g(s, P, a):\n    return a['to'][1] - s['agent'][1]\n"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 99,
+     "abstract_actions": 4,
+     "unsafe": 0,
+     "unsafe_share": 0.0,
+     "max_loss": 0.0,
+     "mean_dev": 0.15294332481658932,
+     "eps_a_star": 0.9839461365919036,
+     "mean_eps_a_star": 0.23636806684556827,
+     "a_star_states": 54,
+     "uncovered_share": 0.0
+    }
+   },
+   {
+    "round": 3,
+    "index": 1,
+    "cand": {
+     "phi": [
+      {
+       "name": "lock_dir",
+       "code": "def f(s, P):\n    lk = s['locks'][P]\n    if lk['at'] is None:\n        return ('done',)\n    ar, ac = s['agent']\n    lr, lc = lk['at']\n    return ((lr > ar) - (lr < ar), (lc > ac) - (lc < ac))"
+      },
+      {
+       "name": "axis",
+       "code": "def f(s, P):\n    lk = s['locks'][P]\n    if lk['at'] is None:\n        return 'done'\n    ar, ac = s['agent']\n    lr, lc = lk['at']\n    dr, dc = abs(lr - ar), abs(lc - ac)\n    return 0 if dr > dc else (1 if dc > dr else 2)"
+      },
+      {
+       "name": "nbr",
+       "code": "def f(s, P):\n    lk = s['locks'][P]\n    ar, ac = s['agent']\n    out = []\n    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        t = s['window'].get((dr, dc), 'off')\n        ok = t == 'empty' or (t == 'lock_match' and lk['at'] == (ar + dr, ac + dc))\n        out.append(1 if ok else 0)\n    return tuple(out)"
+      }
+     ],
+     "psi": [
+      {
+       "name": "dir",
+       "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return ((tr > ar) - (tr < ar), (tc > ac) - (tc < ac))"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 84,
+     "abstract_actions": 4,
+     "unsafe": 0,
+     "unsafe_share": 0.0,
+     "max_loss": 0.0,
+     "mean_dev": 0.17669478981290876,
+     "eps_a_star": 0.9839461365919036,
+     "mean_eps_a_star": 0.3030395777606102,
+     "a_star_states": 36,
+     "uncovered_share": 0.0
+    }
+   },
+   {
+    "round": 1,
+    "index": 3,
+    "cand": {
+     "phi": [
+      {
+       "name": "rel_lock_sign_neighbour_classes_dist",
+       "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['locks'][P]['at']\n    if at is None:\n        return (0, 0, (), 0)\n    lr, lc = at\n    sr = (lr > ar) - (lr < ar)\n    sc = (lc > ac) - (lc < ac)\n    cls = {'off': 'X', 'locked_key': 'X', 'lock_other': 'X', 'key': 'K', 'empty': 'E', 'lock_match': 'M', 'gem': 'G'}\n    nb = []\n    for d in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        if (ar + d[0], ac + d[1]) == (lr, lc):\n            nb.append('P')\n        else:\n            nb.append(cls.get(s['window'].get(d, 'off'), 'X'))\n    dist = min(abs(lr - ar) + abs(lc - ac), 4)\n    return (sr, sc, tuple(nb), dist)"
+      }
+     ],
+     "psi": [
+      {
+       "name": "step_tag_hit_keycolour",
+       "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    to = tuple(a['to'])\n    dr = to[0] - ar\n    dc = to[1] - ac\n    t = s['window'].get((dr, dc), 'off')\n    at = s['locks'][P]['at']\n    hit = at is not None and to == tuple(at)\n    col = s['locks'][P]['colour']\n    bad = False\n    if t == 'key':\n        for k in s['keys'].values():\n            if k['at'] is not None and tuple(k['at']) == to and k['colour'] != col:\n                bad = True\n    return (dr, dc, t, hit, bad)"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 102,
+     "abstract_actions": 16,
+     "unsafe": 0,
+     "unsafe_share": 0.0,
+     "max_loss": 0.0,
+     "mean_dev": 0.11384519781776622,
+     "eps_a_star": 0.7990833287439081,
+     "mean_eps_a_star": 0.09936249128097582,
+     "a_star_states": 82,
+     "uncovered_share": 0.0
+    }
+   },
+   {
+    "round": 2,
+    "index": 3,
+    "cand": {
+     "phi": [
+      {
+       "name": "lock_sign_dom",
+       "code": "def f(s, P):\n    at = s[\"locks\"][P][\"at\"]\n    if at is None:\n        return (\"open\",)\n    ar, ac = s[\"agent\"]\n    dr, dc = at[0] - ar, at[1] - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    dom = \"row\" if abs(dr) > abs(dc) else (\"col\" if abs(dc) > abs(dr) else \"tie\")\n    return (sr, sc, dom)"
+      },
+      {
+       "name": "nb_safe",
+       "code": "def f(s, P):\n    out = []\n    for d in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        t = s[\"window\"].get(d, \"off\")\n        out.append(1 if t in (\"empty\", \"lock_match\") else 0)\n    return tuple(out)"
+      }
+     ],
+     "psi": [
+      {
+       "name": "move_disp",
+       "code": "def g(s, P, a):\n    ar, ac = s[\"agent\"]\n    return (a[\"to\"][0] - ar, a[\"to\"][1] - ac)"
+      },
+      {
+       "name": "dest_safety",
+       "code": "def g(s, P, a):\n    ar, ac = s[\"agent\"]\n    t = s[\"window\"].get((a[\"to\"][0] - ar, a[\"to\"][1] - ac), \"off\")\n    return 1 if t in (\"empty\", \"lock_match\") else 0"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 84,
+     "abstract_actions": 8,
+     "unsafe": 0,
+     "unsafe_share": 0.0,
+     "max_loss": 0.0,
+     "mean_dev": 0.17669478981290876,
+     "eps_a_star": 0.9839461365919036,
+     "mean_eps_a_star": 0.3030395777606102,
+     "a_star_states": 36,
+     "uncovered_share": 0.0
+    }
+   }
+  ]
+ },
+ "6": {
+  "unlock": [
+   {
+    "round": 5,
+    "index": 3,
+    "cand": {
+     "phi": [
+      {
+       "name": "sign_r",
+       "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    dr = t[0] - s['agent'][0]\n    return (dr > 0) - (dr < 0)"
+      },
+      {
+       "name": "sign_c",
+       "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    dc = t[1] - s['agent'][1]\n    return (dc > 0) - (dc < 0)"
+      },
+      {
+       "name": "row_ok",
+       "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 3\n    dr = t[0] - s['agent'][0]\n    if dr == 0:\n        return 3\n    tag = s['window'].get((1 if dr > 0 else -1, 0), 'off')\n    if tag in ('empty', 'gem', 'lock_match'):\n        return 1\n    if tag == 'key':\n        return 2\n    return 0"
+      },
+      {
+       "name": "col_ok",
+       "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 3\n    dc = t[1] - s['agent'][1]\n    if dc == 0:\n        return 3\n    tag = s['window'].get((0, 1 if dc > 0 else -1), 'off')\n    if tag in ('empty', 'gem', 'lock_match'):\n        return 1\n    if tag == 'key':\n        return 2\n    return 0"
+      },
+      {
+       "name": "far_row",
+       "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    return min(abs(t[0] - s['agent'][0]), 2)"
+      },
+      {
+       "name": "far_col",
+       "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    return min(abs(t[1] - s['agent'][1]), 2)"
+      }
+     ],
+     "psi": [
+      {
+       "name": "axis",
+       "code": "def g(s, P, a):\n    return 0 if a['to'][0] != s['agent'][0] else 1"
+      },
+      {
+       "name": "toward",
+       "code": "def g(s, P, a):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    ar, ac = s['agent']\n    d0 = abs(t[0] - ar) + abs(t[1] - ac)\n    d1 = abs(t[0] - a['to'][0]) + abs(t[1] - a['to'][1])\n    return 1 if d1 < d0 else 0"
+      },
+      {
+       "name": "bump",
+       "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tag = s['window'].get((a['to'][0] - ar, a['to'][1] - ac), 'off')\n    return 1 if tag in ('locked_key', 'lock_other', 'off') else 0"
+      },
+      {
+       "name": "open",
+       "code": "def g(s, P, a):\n    t = s['locks'][P]['at']\n    return 1 if t is not None and tuple(a['to']) == tuple(t) else 0"
+      },
+      {
+       "name": "hazard",
+       "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    return 1 if s['window'].get((a['to'][0] - ar, a['to'][1] - ac), 'off') == 'key' else 0"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 31,
+     "abstract_actions": 10,
+     "unsafe": 2,
+     "unsafe_share": 0.06451612903225806,
+     "max_loss": 0.3987569204291006,
+     "mean_dev": 0.17307155343721578,
+     "eps_a_star": 0.9938849864564681,
+     "mean_eps_a_star": 0.3108259327308776,
+     "a_star_states": 15,
+     "uncovered_share": 0.007575757575757569
+    }
+   },
+   {
+    "round": 5,
+    "index": 0,
+    "cand": {
+     "phi": [
+      {
+       "name": "sign_row",
+       "code": "def f(s, P):\n    lk = s['locks'][P]['at']\n    if lk is None:\n        return 0\n    d = lk[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+      },
+      {
+       "name": "sign_col",
+       "code": "def f(s, P):\n    lk = s['locks'][P]['at']\n    if lk is None:\n        return 0\n    d = lk[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+      },
+      {
+       "name": "dom",
+       "code": "def f(s, P):\n    lk = s['locks'][P]['at']\n    if lk is None:\n        return 'done'\n    dr = abs(lk[0] - s['agent'][0])\n    dc = abs(lk[1] - s['agent'][1])\n    if dr == 0 and dc == 0:\n        return 'at'\n    if dr > dc:\n        return 'row'\n    if dc > dr:\n        return 'col'\n    return 'tie'"
+      },
+      {
+       "name": "nb4_free",
+       "code": "def f(s, P):\n    out = []\n    for d in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        t = s['window'].get(d, 'off')\n        out.append(1 if t in ('empty', 'lock_match') else 0)\n    return tuple(out)"
+      }
+     ],
+     "psi": [
+      {
+       "name": "dir_row",
+       "code": "def g(s, P, a):\n    return a['to'][0] - s['agent'][0]"
+      },
+      {
+       "name": "dir_col",
+       "code": "def g(s, P, a):\n    return a['to'][1] - s['agent'][1]"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 84,
+     "abstract_actions": 4,
+     "unsafe": 0,
+     "unsafe_share": 0.0,
+     "max_loss": 0.0,
+     "mean_dev": 0.17669478981290876,
+     "eps_a_star": 0.9839461365919036,
+     "mean_eps_a_star": 0.3030395777606102,
+     "a_star_states": 36,
+     "uncovered_share": 0.0
+    }
+   },
+   {
+    "round": 3,
+    "index": 1,
+    "cand": {
+     "phi": [
+      {
+       "name": "lock_dir",
+       "code": "def f(s, P):\n    lk = s['locks'][P]\n    if lk['at'] is None:\n        return ('done',)\n    ar, ac = s['agent']\n    lr, lc = lk['at']\n    return ((lr > ar) - (lr < ar), (lc > ac) - (lc < ac))"
+      },
+      {
+       "name": "axis",
+       "code": "def f(s, P):\n    lk = s['locks'][P]\n    if lk['at'] is None:\n        return 'done'\n    ar, ac = s['agent']\n    lr, lc = lk['at']\n    dr, dc = abs(lr - ar), abs(lc - ac)\n    return 0 if dr > dc else (1 if dc > dr else 2)"
+      },
+      {
+       "name": "nbr",
+       "code": "def f(s, P):\n    lk = s['locks'][P]\n    ar, ac = s['agent']\n    out = []\n    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        t = s['window'].get((dr, dc), 'off')\n        ok = t == 'empty' or (t == 'lock_match' and lk['at'] == (ar + dr, ac + dc))\n        out.append(1 if ok else 0)\n    return tuple(out)"
+      }
+     ],
+     "psi": [
+      {
+       "name": "dir",
+       "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return ((tr > ar) - (tr < ar), (tc > ac) - (tc < ac))"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 84,
+     "abstract_actions": 4,
+     "unsafe": 0,
+     "unsafe_share": 0.0,
+     "max_loss": 0.0,
+     "mean_dev": 0.17669478981290876,
+     "eps_a_star": 0.9839461365919036,
+     "mean_eps_a_star": 0.3030395777606102,
+     "a_star_states": 36,
+     "uncovered_share": 0.0
+    }
+   },
+   {
+    "round": 1,
+    "index": 3,
+    "cand": {
+     "phi": [
+      {
+       "name": "rel_lock_sign_neighbour_classes_dist",
+       "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['locks'][P]['at']\n    if at is None:\n        return (0, 0, (), 0)\n    lr, lc = at\n    sr = (lr > ar) - (lr < ar)\n    sc = (lc > ac) - (lc < ac)\n    cls = {'off': 'X', 'locked_key': 'X', 'lock_other': 'X', 'key': 'K', 'empty': 'E', 'lock_match': 'M', 'gem': 'G'}\n    nb = []\n    for d in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        if (ar + d[0], ac + d[1]) == (lr, lc):\n            nb.append('P')\n        else:\n            nb.append(cls.get(s['window'].get(d, 'off'), 'X'))\n    dist = min(abs(lr - ar) + abs(lc - ac), 4)\n    return (sr, sc, tuple(nb), dist)"
+      }
+     ],
+     "psi": [
+      {
+       "name": "step_tag_hit_keycolour",
+       "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    to = tuple(a['to'])\n    dr = to[0] - ar\n    dc = to[1] - ac\n    t = s['window'].get((dr, dc), 'off')\n    at = s['locks'][P]['at']\n    hit = at is not None and to == tuple(at)\n    col = s['locks'][P]['colour']\n    bad = False\n    if t == 'key':\n        for k in s['keys'].values():\n            if k['at'] is not None and tuple(k['at']) == to and k['colour'] != col:\n                bad = True\n    return (dr, dc, t, hit, bad)"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 102,
+     "abstract_actions": 16,
+     "unsafe": 0,
+     "unsafe_share": 0.0,
+     "max_loss": 0.0,
+     "mean_dev": 0.11384519781776622,
+     "eps_a_star": 0.7990833287439081,
+     "mean_eps_a_star": 0.09936249128097582,
+     "a_star_states": 82,
+     "uncovered_share": 0.0
+    }
+   },
+   {
+    "round": 4,
+    "index": 1,
+    "cand": {
+     "phi": [
+      {
+       "name": "lock_sign_dom",
+       "code": "def f(s, P):\n    r, c = s[\"agent\"]\n    lk = s[\"locks\"][P][\"at\"]\n    if lk is None:\n        return (0, 0)\n    dr, dc = lk[0] - r, lk[1] - c\n    if abs(dr) > abs(dc):\n        return (1 if dr > 0 else -1, 0)\n    if abs(dc) > abs(dr):\n        return (0, 1 if dc > 0 else -1)\n    return (1 if dr > 0 else (-1 if dr < 0 else 0), 1 if dc > 0 else (-1 if dc < 0 else 0))"
+      },
+      {
+       "name": "nb_safe_bin",
+       "code": "def f(s, P):\n    r, c = s[\"agent\"]\n    lk = s[\"locks\"][P][\"at\"]\n    out = []\n    for d in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        t = s[\"window\"].get(d, \"off\")\n        ok = t == \"empty\" or (t == \"lock_match\" and lk is not None and (r + d[0], c + d[1]) == tuple(lk))\n        out.append(1 if ok else 0)\n    return tuple(out)"
+      }
+     ],
+     "psi": [
+      {
+       "name": "move_disp",
+       "code": "def g(s, P, a):\n    r, c = s[\"agent\"]\n    return (a[\"to\"][0] - r, a[\"to\"][1] - c)"
+      },
+      {
+       "name": "dest_bin",
+       "code": "def g(s, P, a):\n    r, c = s[\"agent\"]\n    d = (a[\"to\"][0] - r, a[\"to\"][1] - c)\n    lk = s[\"locks\"][P][\"at\"]\n    t = s[\"window\"].get(d, \"off\")\n    ok = t == \"empty\" or (t == \"lock_match\" and lk is not None and tuple(a[\"to\"]) == tuple(lk))\n    return 1 if ok else 0"
+      }
+     ]
+    },
+    "result": {
+     "abstract_states": 54,
+     "abstract_actions": 8,
+     "unsafe": 0,
+     "unsafe_share": 0.0,
+     "max_loss": 0.0,
+     "mean_dev": 0.29827024220972703,
+     "eps_a_star": 1.198725886456467,
+     "mean_eps_a_star": 0.38325134734005495,
+     "a_star_states": 19,
+     "uncovered_share": 0.0
+    }
+   }
+  ]
+ }
+}
