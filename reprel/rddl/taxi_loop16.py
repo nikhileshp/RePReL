@@ -22,6 +22,8 @@ task, 50,000 steps, five seeds. All start from the Q-values of the sixteen maps:
 
 Fixed before the LLM was asked: the new loop helps if ``loop16_split`` is on the 6 x 6 maps at
 least .10 above ``loop4_split`` on average, and at least 4 of its 5 runs are above that average.
+Result: .77 against .82, with 4 of 5 runs above .82 and one at .10, so no (``table.md``). The new
+picks tell almost every cell of a test map apart, as Expert-written does.
 """
 
 from __future__ import annotations
