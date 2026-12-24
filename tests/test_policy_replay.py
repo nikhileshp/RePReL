@@ -39,7 +39,12 @@ def test_d2l_actions_list_only_the_features_that_change() -> None:
     assert p["acts"] == [("move", "-2", "+3"), ("move",)]
 
 
-def test_every_method_has_a_name() -> None:
-    assert pk.label("haiku_0")[1:] == ("Ours, proposal run 1", True)
-    assert pk.label("d2l_maxsat_k9")[1:] == ("D2L MaxSAT k=9", True)
-    assert pk.label("none / no operators")[1:] == ("No abstraction", False)
+def test_every_domain_has_the_same_methods() -> None:
+    assert pk.label("minigrid", "haiku_0")[1:] == ("Ours", "proposal run 1")
+    assert pk.label("taxi", "maxsat_qual / operators")[1:] == ("D2L MaxSAT", "K = 12")
+    assert pk.label("hanoi", "d2l_maxsat_k9")[1:] == ("D2L MaxSAT", "K = 9")
+    assert pk.label("hanoi", "d2l_maxsat_k5") is None
+    assert pk.label("hanoi", "expert") is None
+    assert pk.label("office", "rules") is None
+    assert pk.label("boxworld", "none / no operators")[2] == "without operators"
+    assert pk.label("office", "flat")[1:] == ("No abstraction", "without operators")

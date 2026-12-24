@@ -9,14 +9,17 @@ const CARRY = {holding: "Holding", carrying: "Carrying", own: "Has", with: "Carr
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
 
 let index, rec, episode, step = 0, timer = 0, asked = 0, held = {};
-let want = {domain: "boxworld", set: "6x6, new layouts", method: "Ours, chosen on held-out maps", ops: true, mode: "zero", seed: 0, start: 0};
+let want = {domain: "boxworld", set: "6x6, new layouts", method: "Ours", version: "", mode: "zero", seed: 0, start: 0};
 try { want = {...want, ...JSON.parse(localStorage[KEEP] || "{}")}; } catch { /* storage is optional */ }
 const remember = () => { try { localStorage[KEEP] = JSON.stringify(want); } catch { /* optional */ } };
 
 const domain = () => index.domains.find(d => d.id === want.domain) || index.domains[0];
 const set = () => domain().sets.find(s => s.title === want.set) || domain().sets[0];
-const method = () => set().methods.find(m => m.label === want.method && m.operators === want.ops)
-  || set().methods.find(m => m.label === want.method) || set().methods[0];
+const versions = name => set().methods.filter(m => m.method === name);
+const method = () => {
+  const mine = versions(want.method), all = mine.length ? mine : set().methods;
+  return all.find(m => m.version === want.version) || all[0];
+};
 
 function menus() {
   const fill = (id, items, value) => $(id).replaceChildren(...items.map(([v, t]) => { const o = el("option", t); o.value = v; o.selected = v === value; return o; }));
@@ -24,11 +27,14 @@ function menus() {
   fill("set", domain().sets.map(s => [s.title, s.title]), set().title);
   $("set-name").textContent = ["blocksworld", "hanoi", "logistics"].includes(domain().id) ? "Operator and test set" : "Test map";
   const now = method();
-  $("method").replaceChildren(...[[true, "With operators"], [false, "Without operators, whole task"]].map(([ops, name]) => {
-    const g = el("optgroup"); g.label = name;
-    set().methods.forEach((m, i) => { if (m.operators === ops) { const o = el("option", m.label); o.value = i; o.selected = m === now; g.append(o); } });
-    return g;
-  }).filter(g => g.children.length));
+  $("method").replaceChildren(...index.methods.map(name => {
+    const mine = versions(name), one = mine.length === 1 && mine[0].version;
+    const o = el("option", one ? `${name}, ${one}` : mine.length ? name : `${name} (${domain().missing.includes(name) ? "not defined yet" : "being added"})`);
+    o.value = name; o.disabled = !versions(name).length; o.selected = name === now.method;
+    return o;
+  }));
+  fill("version", versions(now.method).map(m => [m.version, m.version]), now.version);
+  $("version").parentElement.hidden = versions(now.method).length < 2;
   const modes = Object.keys(now.success), row = el("div");
   if (!modes.includes(want.mode)) want.mode = modes[0];
   for (const m of modes) {
@@ -183,7 +189,8 @@ function play() {
 
 $("domain").onchange = e => { want.domain = e.target.value; load(); };
 $("set").onchange = e => { want.set = e.target.value; load(); };
-$("method").onchange = e => { const m = set().methods[e.target.value]; want.method = m.label; want.ops = m.operators; load(); };
+$("method").onchange = e => { want.method = e.target.value; want.version = ""; load(); };
+$("version").onchange = e => { want.version = e.target.value; load(); };
 $("pick").onsubmit = e => e.preventDefault();
 $("play").onclick = play;
 $("back").onclick = () => { stop(); go(step - 1); };

@@ -35,31 +35,41 @@ SETS = {
                  "four": "4 boxes", "five": "5 boxes", "ten": "10x10", "twelve": "12x12"}}
 WORDS = {"blocks6": "6 blocks", "disks6": "6 disks", "disks7": "7 disks",
          "c4b3": "4 cities, 3 boxes", "c6b4": "6 cities, 4 boxes"}
-LABELS = [  # in the order of the menu
-    (r"ours", "Ours, deviation at most 0.05"), (r"ours_safe", "Ours, smallest safe"),
-    (r"ours_heldout", "Ours, chosen on held-out maps"),
-    (r"haiku_(\d)", "Ours, proposal run {}"),
-    (r"haiku_named_(\d)", "Ours, proposal run {}"),
-    (r"haiku_disguised_(\d)", "Ours, names hidden, proposal run {}"),
-    (r"dfoci|expert", "Expert-written"), (r"refined", "PDDL and refinement"),
-    (r"pddl|initial", "PDDL only"), (r"rules", "Fixed feature rules"),
-    (r"maxsat_qual", "D2L MaxSAT k=12"), (r"maxsat_num", "D2L MaxSAT k=12, exact values"),
-    (r"(?:maxsat_chg|d2l_maxsat)_k(\d+)", "D2L MaxSAT k={}"),
-    (r"(?:greedy_chg|d2l_greedy)_k(\d+)", "D2L greedy k={}"),
-    (r"d2l_k(\d+)_greedy", "D2L greedy k={}, exact values"),
-    (r"d2l_k(\d+)", "All D2L features k={}"),
-    (r"dl_static_k(\d+)", "D2L k={}, features of the action's objects"),
-    (r"none", "No abstraction"), (r"grl", "GRL"), (r"flat", "No abstraction")]
+# the same methods in the same order for every domain; where one has versions, a second menu
+METHODS = ("Ours", "Expert-written", "PDDL with refinement", "D2L MaxSAT", "GRL", "No abstraction")
+# the K of D2L MaxSAT with the most success after few-shot (the mean over the domain's test sets of
+# the whole task, or of the operators); on a tie the best zero-shot, then K = 9
+BEST_K = dict.fromkeys(DOMAINS, 9) | {"taxi": 12, "blocksworld": 5}
+ONE = {"ours": "one chosen candidate", "dfoci": "", "expert": "", "refined": "",
+       "maxsat_qual": "K = 12", "grl": "K = 9", "none": "with operators",
+       "flat": "without operators"}
+GROUP = {"ours": "Ours", "haiku": "Ours", "dfoci": "Expert-written", "expert": "Expert-written",
+         "refined": "PDDL with refinement", "maxsat": "D2L MaxSAT", "grl": "GRL",
+         "none": "No abstraction", "flat": "No abstraction"}
+# no published abstraction exists for the first three, and none is defined yet for the others
+MISSING = {"Expert-written": ("minigrid", "dungeon", "goldminer",
+                              "blocksworld", "hanoi", "logistics")}
 
 
-def label(method: str) -> tuple[int, str, bool]:
-    """Place in the menu, name, and whether the method uses the operators."""
+def label(domain: str, method: str) -> tuple[tuple, str, str] | None:
+    """Place in the menus, method and version, or None for a recording the page leaves out."""
     name, _, kind = method.partition(" / ")
-    for i, (pattern, words) in enumerate(LABELS):
-        if m := re.fullmatch(pattern, name):
-            n = [int(g) + 1 if "run" in words else int(g) for g in m.groups()]
-            return i * 100 + sum(n), words.format(*n), kind != "no operators" and name != "flat"
-    raise KeyError(method)
+    alone = kind == "no operators"
+    if m := re.fullmatch(r"haiku_(?:named_)?(\d)", name):
+        group, version = "Ours", f"proposal run {int(m[1]) + 1}"
+    elif m := re.fullmatch(r"(?:maxsat_chg|d2l_maxsat)_k(\d+)", name):
+        group, version = "D2L MaxSAT", f"K = {m[1]}"
+    elif name in ONE:
+        group, version = GROUP[name.partition("_")[0]], ONE[name]
+    else:
+        return None
+    if domain in MISSING.get(group, ()):
+        return None
+    if group == "D2L MaxSAT" and (alone or version != f"K = {BEST_K[domain]}"):
+        return None
+    if alone:
+        version = "without operators" if name == "none" else f"{version}, without operators"
+    return (METHODS.index(group), "without" in version, version), group, version
 
 
 def set_title(domain: str, s: str) -> str:
@@ -246,22 +256,25 @@ def main(argv: list[str]) -> int:
         sets: dict[str, list] = {}
         for f in sorted((rc.STORE / "raw" / domain).glob("*.pkl.gz")):
             r = rc.load(f)
-            place, words, ops = label(r.method)
-            sets.setdefault(r.set, []).append((not ops, place, {
-                "label": words, "operators": ops, "success": {
+            if (named := label(domain, r.method)) is None:
+                continue
+            place, group, version = named
+            sets.setdefault(r.set, []).append((place, {
+                "method": group, "version": version, "success": {
                     m: round(sum(v.values()) / len(v), 3)
                     for m, v in sorted(r.success.items(), reverse=True)}}, packed(f, domain)))
         entries = []
         for s in [s for s in SETS.get(domain, sets) if s in sets]:
-            rows = sorted(sets[s], key=lambda x: x[:2])
+            rows = sorted(sets[s], key=lambda x: x[0])
             name = "episodes/" + re.sub(r"[^a-z0-9]+", "-", f"{domain} {s}".lower()) + ".json"
             (out / name).write_text("[\n" + ",\n".join(t for *_, t in rows) + "]\n")
             entries.append({"title": set_title(domain, s), "file": name,
-                            "methods": [m for *_, m, _ in rows]})
+                            "methods": [m for _, m, _ in rows]})
         if entries:
-            index.append({"id": domain, "title": title, "sets": entries})
+            index.append({"id": domain, "title": title, "sets": entries,
+                          "missing": [m for m, where in MISSING.items() if domain in where]})
         print(domain, {e["title"]: len(e["methods"]) for e in entries}, flush=True)
-    (out / "index.json").write_text(_lines({"domains": index}))
+    (out / "index.json").write_text(_lines({"methods": METHODS, "domains": index}))
     for f in PAGE.iterdir():
         shutil.copy(f, out / f.name)
     return 0
