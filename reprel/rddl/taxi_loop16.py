@@ -32,6 +32,7 @@ safe candidate after six rounds gets a seventh; if it still has none, its pick i
   loop16_more_split  the pick after that, split as ``loop16_split``
 
 Judged by the same two numbers, with ``loop16_more_split`` in the place of ``loop16_split``.
+Result: .89 against .82, with 4 of 5 runs above .82, so again below the bar; zero-shot is 0.
 """
 
 from __future__ import annotations

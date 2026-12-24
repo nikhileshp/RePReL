@@ -1,0 +1,38 @@
+{
+ "cand": {
+  "phi": [
+   {
+    "name": "sign_to_passenger",
+    "code": "def f(s, P):\n    at = s['passengers'][P]['at']\n    if at is None:\n        return (0, 0)\n    r, c = s['taxi']\n    dr = at[0] - r\n    dc = at[1] - c\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+   },
+   {
+    "name": "nbr8_free",
+    "code": "def f(s, P):\n    r, c = s['taxi']\n    fr = s['free']\n    offs = ((-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1))\n    return tuple(int((r + dr, c + dc) in fr) for dr, dc in offs)"
+   },
+   {
+    "name": "split",
+    "code": "def f(s, P, T={((-1, 1), (0, 1, 0, 0, 1, 0, 0, 0)): (8, 1, 1, None, None), ((-1, -1), (0, 0, 1, 1, 1, 1, 1, 1)): (8, 1, 1, None, None), ((-1, -1), (0, 1, 1, 1, 1, 1, 1, 1)): (8, 0, 1, None, None), ((1, -1), (0, 0, 0, 1, 0, 0, 1, 0)): (8, 0, 1, None, None), ((-1, 1), (0, 1, 0, 0, 0, 0, 1, 1)): (8, 0, 1, (8, 1, 1, None, None), None), ((-1, -1), (1, 1, 0, 0, 0, 1, 1, 0)): (8, 0, 1, None, None), ((1, -1), (0, 0, 0, 1, 0, 0, 1, 1)): (8, 0, 1, None, None), ((-1, 1), (1, 1, 0, 0, 1, 1, 1, 0)): (8, 0, 1, None, None), ((-1, 0), (0, 1, 0, 1, 0, 0, 0, 0)): (8, 0, 1, None, None), ((1, 1), (0, 1, 1, 0, 0, 0, 1, 0)): (8, 1, 1, None, None), ((1, 1), (0, 1, 0, 0, 0, 0, 1, 0)): (8, 0, 1, None, None), ((-1, 1), (0, 1, 0, 0, 0, 0, 1, 0)): (8, 0, 1, None, None), ((-1, 1), (0, 1, 0, 0, 1, 0, 1, 0)): (8, 0, 1, None, None), ((1, 1), (0, 0, 1, 0, 1, 0, 1, 0)): (8, 0, 1, None, None)}):\n    def base0(s, P):\n        at = s['passengers'][P]['at']\n        if at is None:\n            return (0, 0)\n        r, c = s['taxi']\n        dr = at[0] - r\n        dc = at[1] - c\n        return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))\n    def base1(s, P):\n        r, c = s['taxi']\n        fr = s['free']\n        offs = ((-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1))\n        return tuple(int((r + dr, c + dc) in fr) for dr, dc in offs)\n    def pool8(s, P):\n        at = s['passengers'][P]['at']\n        if at is None:\n            return (2, 2)\n        r, c = s['taxi']\n        fr = s['free']\n        dr = at[0] - r\n        dc = at[1] - c\n        sr = (dr > 0) - (dr < 0)\n        sc = (dc > 0) - (dc < 0)\n        ra = 2 if sr == 0 else int((r + 2 * sr, c) in fr)\n        rb = 2 if sc == 0 else int((r, c + 2 * sc) in fr)\n        return (ra, rb)\n    pool = {8: pool8}\n    def flat(v):\n        return [w for u in v for w in flat(u)] if isinstance(v, (tuple, list)) else [v]\n    node, path = T.get((base0(s, P), base1(s, P), )), []\n    while node is not None:\n        j, part, v, yes, no = node\n        got = flat(pool[j](s, P))\n        got = got[part] if part < len(got) else None\n        hit = type(got) == type(v) and got == v\n        path.append(hit)\n        node = yes if hit else no\n    return tuple(path)\n"
+   }
+  ],
+  "psi": [
+   {
+    "name": "move_dir",
+    "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0)\n    r, c = s['taxi']\n    return (a['to'][0] - r, a['to'][1] - c)"
+   }
+  ]
+ },
+ "round": 2,
+ "index": 1,
+ "safe": 0,
+ "scored": 28,
+ "after": {
+  "abstract_states": 397,
+  "unsafe": 3,
+  "mean_dev": 0.074204636670955
+ },
+ "before": {
+  "abstract_states": 382,
+  "unsafe": 16,
+  "mean_dev": 0.08747828340137899
+ }
+}

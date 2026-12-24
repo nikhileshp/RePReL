@@ -1,0 +1,34 @@
+{
+ "cand": {
+  "phi": [
+   {
+    "name": "sign_ring8",
+    "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pos = s['passengers'][P]['at']\n    if pos is None:\n        return ('carried',)\n    pr, pc = pos\n    dr = (pr > tr) - (pr < tr)\n    dc = (pc > tc) - (pc < tc)\n    free = s['free']\n    ring = tuple((tr + a, tc + b) in free for a in (-1, 0, 1) for b in (-1, 0, 1) if (a, b) != (0, 0))\n    return (dr, dc, ring)"
+   },
+   {
+    "name": "split",
+    "code": "def f(s, P, T={((-1, 1, (False, True, False, False, True, False, False, False)),): (3, 8, 0, None, None), ((-1, -1, (False, False, True, True, True, True, True, True)),): (3, 8, 0, None, None), ((-1, -1, (False, True, True, True, True, True, True, True)),): (3, 6, 0, None, None), ((1, -1, (False, False, False, True, False, False, True, False)),): (3, 6, 0, None, None), ((-1, 1, (False, True, False, False, False, False, True, True)),): (3, 6, 0, None, (3, 9, 1, None, None)), ((-1, -1, (True, True, False, False, False, True, True, False)),): (3, 6, 0, None, None), ((1, -1, (False, False, False, True, False, False, True, True)),): (3, 6, 0, None, None), ((-1, 1, (True, True, False, False, True, True, True, False)),): (3, 6, 0, None, None), ((-1, 0, (False, True, False, True, False, False, False, False)),): (3, 6, 0, None, None), ((1, 1, (False, True, True, False, False, False, True, False)),): (3, 9, 1, None, None), ((1, 1, (False, True, False, False, False, False, True, False)),): (3, 6, 0, None, None), ((-1, 1, (False, True, False, False, False, False, True, False)),): (3, 6, 0, None, None), ((-1, 1, (False, True, False, False, True, False, True, False)),): (3, 6, 0, None, None), ((1, 1, (False, False, True, False, True, False, True, False)),): (3, 6, 0, None, None)}):\n    def base0(s, P):\n        tr, tc = s['taxi']\n        pos = s['passengers'][P]['at']\n        if pos is None:\n            return ('carried',)\n        pr, pc = pos\n        dr = (pr > tr) - (pr < tr)\n        dc = (pc > tc) - (pc < tc)\n        free = s['free']\n        ring = tuple((tr + a, tc + b) in free for a in (-1, 0, 1) for b in (-1, 0, 1) if (a, b) != (0, 0))\n        return (dr, dc, ring)\n    def pool3(s, P):\n        p = s['passengers'][P]\n        if p['at'] is None or p['in_taxi']:\n            return ('done',)\n        tr, tc = s['taxi']\n        pr, pc = p['at']\n        free = s['free']\n        nb = tuple(int((tr + dr, tc + dc) in free) for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)))\n        nb2 = tuple(int((tr + 2 * dr, tc + 2 * dc) in free) for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)))\n        return ((pr > tr) - (pr < tr), (pc > tc) - (pc < tc)) + nb + nb2\n    pool = {3: pool3}\n    def flat(v):\n        return [w for u in v for w in flat(u)] if isinstance(v, (tuple, list)) else [v]\n    node, path = T.get((base0(s, P), )), []\n    while node is not None:\n        j, part, v, yes, no = node\n        got = flat(pool[j](s, P))\n        got = got[part] if part < len(got) else None\n        hit = type(got) == type(v) and got == v\n        path.append(hit)\n        node = yes if hit else no\n    return tuple(path)\n"
+   }
+  ],
+  "psi": [
+   {
+    "name": "move_dir",
+    "code": "def g(s, P, a):\n    tr, tc = s['taxi']\n    if a['name'] != 'move':\n        return (0, 0)\n    r, c = a['to']\n    return (r - tr, c - tc)"
+   }
+  ]
+ },
+ "round": 5,
+ "index": 1,
+ "safe": 0,
+ "scored": 28,
+ "after": {
+  "abstract_states": 397,
+  "unsafe": 3,
+  "mean_dev": 0.074204636670955
+ },
+ "before": {
+  "abstract_states": 382,
+  "unsafe": 16,
+  "mean_dev": 0.08747828340137899
+ }
+}
