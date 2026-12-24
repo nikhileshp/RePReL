@@ -31,12 +31,13 @@ RULES = ("3", "3_error", "3_least", "6", "6_error", "6_least")
 DIR = tx.OUT / "runs/whole_task/new_maps"
 
 
-def layouts() -> dict[str, str]:
-    """name -> ASCII map, registered in ``taxi_layouts``."""
+def layouts(maps: dict[str, tuple[int, int]] = MAPS, seed: int = 24,
+            other: tuple[str, ...] = ()) -> dict[str, str]:
+    """name -> ASCII map, registered in ``taxi_layouts``; none of them is one of ``other``."""
     from reprel.domains.taxi_layouts import LAYOUTS, parse_layout
 
-    rng, out = np.random.default_rng(24), {}
-    for name, (n, walls) in MAPS.items():
+    rng, out = np.random.default_rng(seed), {}
+    for name, (n, walls) in maps.items():
         label = {(0, 0): "R", (0, n - 1): "G", (n - 1, 0): "Y", (n - 1, n - 1): "B"}
         inner = [(r, c) for r in range(n) for c in range(n) if (r, c) not in label]
         while True:
@@ -51,7 +52,7 @@ def layouts() -> dict[str, str]:
             text = "\n".join(["w" * (n + 2), *("w" + "".join(
                 "w" if (r, c) in wall else label.get((r, c), " ") for c in range(n)) + "w"
                 for r in range(n)), "w" * (n + 2)]) + "\n"
-            if reach == free and text not in out.values():
+            if reach == free and text not in out.values() and text not in other:
                 break
         out[name], LAYOUTS[name] = text, parse_layout(text)
     return out
