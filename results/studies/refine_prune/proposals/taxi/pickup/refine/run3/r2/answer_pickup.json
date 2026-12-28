@@ -1,0 +1,124 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "on_p",
+     "code": "def f(s, P):\n    info = s['passengers'][P]\n    return int(info['at'] is not None and tuple(info['at']) == tuple(s['taxi']))"
+    },
+    {
+     "name": "p_in_taxi",
+     "code": "def f(s, P):\n    return int(bool(s['passengers'][P]['in_taxi']))"
+    },
+    {
+     "name": "dir_row",
+     "code": "def f(s, P):\n    info = s['passengers'][P]\n    if info['at'] is None:\n        return 0\n    pr = info['at'][0]\n    r = s['taxi'][0]\n    return int(pr > r) - int(pr < r)"
+    },
+    {
+     "name": "dir_col",
+     "code": "def f(s, P):\n    info = s['passengers'][P]\n    if info['at'] is None:\n        return 0\n    pc = info['at'][1]\n    c = s['taxi'][1]\n    return int(pc > c) - int(pc < c)"
+    },
+    {
+     "name": "nbr_free",
+     "code": "def f(s, P):\n    r, c = s['taxi']\n    free = s['free']\n    return tuple([int((r - 1, c) in free), int((r + 1, c) in free), int((r, c - 1) in free), int((r, c + 1) in free)])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0, int(a.get('passenger') == P))\n    r, c = s['taxi']\n    tr, tc = a['to']\n    info = s['passengers'][P]\n    toward = 0\n    if info['at'] is not None:\n        pr, pc = info['at']\n        toward = int(abs(pr - tr) + abs(pc - tc) < abs(pr - r) + abs(pc - c))\n    return (tr - r, tc - c, toward)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "on_p",
+     "code": "def f(s, P):\n    info = s['passengers'][P]\n    return int(info['at'] is not None and tuple(info['at']) == tuple(s['taxi']))"
+    },
+    {
+     "name": "p_in_taxi",
+     "code": "def f(s, P):\n    return int(bool(s['passengers'][P]['in_taxi']))"
+    },
+    {
+     "name": "dir_row",
+     "code": "def f(s, P):\n    info = s['passengers'][P]\n    if info['at'] is None:\n        return 0\n    pr = info['at'][0]\n    r = s['taxi'][0]\n    return int(pr > r) - int(pr < r)"
+    },
+    {
+     "name": "dir_col",
+     "code": "def f(s, P):\n    info = s['passengers'][P]\n    if info['at'] is None:\n        return 0\n    pc = info['at'][1]\n    c = s['taxi'][1]\n    return int(pc > c) - int(pc < c)"
+    },
+    {
+     "name": "toward_free",
+     "code": "def f(s, P):\n    r, c = s['taxi']\n    info = s['passengers'][P]\n    if info['at'] is None:\n        return (0, 0)\n    pr, pc = info['at']\n    free = s['free']\n    sr = int(pr > r) - int(pr < r)\n    sc = int(pc > c) - int(pc < c)\n    row_ok = int(sr != 0 and (r + sr, c) in free)\n    col_ok = int(sc != 0 and (r, c + sc) in free)\n    return (row_ok, col_ok)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, int(a.get('passenger') == P))\n    r, c = s['taxi']\n    tr, tc = a['to']\n    info = s['passengers'][P]\n    if info['at'] is None:\n        return (0, 0)\n    pr, pc = info['at']\n    toward = int(abs(pr - tr) + abs(pc - tc) < abs(pr - r) + abs(pc - c))\n    return (toward, 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "on_p",
+     "code": "def f(s, P):\n    info = s['passengers'][P]\n    return int(info['at'] is not None and tuple(info['at']) == tuple(s['taxi']))"
+    },
+    {
+     "name": "p_in_taxi",
+     "code": "def f(s, P):\n    return int(bool(s['passengers'][P]['in_taxi']))"
+    },
+    {
+     "name": "dir_row",
+     "code": "def f(s, P):\n    info = s['passengers'][P]\n    if info['at'] is None:\n        return 0\n    pr = info['at'][0]\n    r = s['taxi'][0]\n    return int(pr > r) - int(pr < r)"
+    },
+    {
+     "name": "dir_col",
+     "code": "def f(s, P):\n    info = s['passengers'][P]\n    if info['at'] is None:\n        return 0\n    pc = info['at'][1]\n    c = s['taxi'][1]\n    return int(pc > c) - int(pc < c)"
+    },
+    {
+     "name": "nfree_count",
+     "code": "def f(s, P):\n    r, c = s['taxi']\n    free = s['free']\n    return sum([int((r + dr, c + dc) in free) for dr, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]])"
+    },
+    {
+     "name": "toward_free",
+     "code": "def f(s, P):\n    r, c = s['taxi']\n    info = s['passengers'][P]\n    if info['at'] is None:\n        return (0, 0)\n    pr, pc = info['at']\n    free = s['free']\n    sr = int(pr > r) - int(pr < r)\n    sc = int(pc > c) - int(pc < c)\n    row_ok = int(sr != 0 and (r + sr, c) in free)\n    col_ok = int(sc != 0 and (r, c + sc) in free)\n    return (row_ok, col_ok)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, int(a.get('passenger') == P))\n    r, c = s['taxi']\n    tr, tc = a['to']\n    info = s['passengers'][P]\n    if info['at'] is None:\n        return (0, 0)\n    pr, pc = info['at']\n    toward = int(abs(pr - tr) + abs(pc - tc) < abs(pr - r) + abs(pc - c))\n    return (toward, 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "on_p",
+     "code": "def f(s, P):\n    info = s['passengers'][P]\n    return int(info['at'] is not None and tuple(info['at']) == tuple(s['taxi']))"
+    },
+    {
+     "name": "p_in_taxi",
+     "code": "def f(s, P):\n    return int(bool(s['passengers'][P]['in_taxi']))"
+    },
+    {
+     "name": "dist_bucket",
+     "code": "def f(s, P):\n    info = s['passengers'][P]\n    if info['at'] is None:\n        return 4\n    r, c = s['taxi']\n    pr, pc = info['at']\n    return min(abs(pr - r) + abs(pc - c), 3)"
+    },
+    {
+     "name": "nbr_free",
+     "code": "def f(s, P):\n    r, c = s['taxi']\n    free = s['free']\n    return tuple([int((r - 1, c) in free), int((r + 1, c) in free), int((r, c - 1) in free), int((r, c + 1) in free)])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0, int(a.get('passenger') == P))\n    r, c = s['taxi']\n    tr, tc = a['to']\n    info = s['passengers'][P]\n    toward = 0\n    if info['at'] is not None:\n        pr, pc = info['at']\n        toward = int(abs(pr - tr) + abs(pc - tc) < abs(pr - r) + abs(pc - c))\n    return (tr - r, tc - c, toward)"
+    }
+   ]
+  }
+ ]
+}

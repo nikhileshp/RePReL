@@ -1,0 +1,188 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hp_E",
+     "code": "def f(s, P):\n    return min(s['enemy'][P['E']]['hp'], 3)"
+    },
+    {
+     "name": "agitated_E",
+     "code": "def f(s, P):\n    return bool(s['enemy'][P['E']]['agitated'])"
+    },
+    {
+     "name": "adjacent_E",
+     "code": "def f(s, P):\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return False\n    r, c = s['agent']\n    return abs(at[0] - r) + abs(at[1] - c) == 1"
+    },
+    {
+     "name": "facing_E",
+     "code": "def f(s, P):\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return False\n    r, c = s['agent']\n    v = (at[0] - r, at[1] - c)\n    d = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return abs(v[0]) + abs(v[1]) == 1 and v == d"
+    },
+    {
+     "name": "margin",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    incoming = 0\n    for e in s['enemy']:\n        o = s['enemy'][e]\n        at = o['at']\n        if o['dead'] or at is None or not o['agitated']:\n            continue\n        if abs(at[0] - r) + abs(at[1] - c) == 1:\n            incoming += dmg.get(o['kind'], 3)\n    return min(max(s['hp'] - incoming, 0), 2)"
+    },
+    {
+     "name": "sign_row",
+     "code": "def f(s, P):\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return 0\n    d = at[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "sign_col",
+     "code": "def f(s, P):\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return 0\n    d = at[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "free_row",
+     "code": "def f(s, P):\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return False\n    d = at[0] - s['agent'][0]\n    if d == 0:\n        return True\n    return bool(s['window'].get((1 if d > 0 else -1, 0), False))"
+    },
+    {
+     "name": "free_col",
+     "code": "def f(s, P):\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return False\n    d = at[1] - s['agent'][1]\n    if d == 0:\n        return True\n    return bool(s['window'].get((0, 1 if d > 0 else -1), False))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_rel_E",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return 0\n    r, c = s['agent']\n    tr, tc = a['to']\n    if (tr, tc) == tuple(at):\n        return 1\n    d0 = abs(at[0] - r) + abs(at[1] - c)\n    d1 = abs(at[0] - tr) + abs(at[1] - tc)\n    return 2 if d1 < d0 else 3"
+    },
+    {
+     "name": "targets_E",
+     "code": "def g(s, P, a):\n    if a['name'] == 'attack' and a.get('object') == P['E']:\n        return 1\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hp_E",
+     "code": "def f(s, P):\n    return min(s['enemy'][P['E']]['hp'], 3)"
+    },
+    {
+     "name": "agitated_E",
+     "code": "def f(s, P):\n    return bool(s['enemy'][P['E']]['agitated'])"
+    },
+    {
+     "name": "adjacent_E",
+     "code": "def f(s, P):\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return False\n    r, c = s['agent']\n    return abs(at[0] - r) + abs(at[1] - c) == 1"
+    },
+    {
+     "name": "facing_E",
+     "code": "def f(s, P):\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return False\n    r, c = s['agent']\n    v = (at[0] - r, at[1] - c)\n    d = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return abs(v[0]) + abs(v[1]) == 1 and v == d"
+    },
+    {
+     "name": "margin",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    incoming = 0\n    for e in s['enemy']:\n        o = s['enemy'][e]\n        at = o['at']\n        if o['dead'] or at is None or not o['agitated']:\n            continue\n        if abs(at[0] - r) + abs(at[1] - c) == 1:\n            incoming += dmg.get(o['kind'], 3)\n    return min(max(s['hp'] - incoming, 0), 2)"
+    },
+    {
+     "name": "sign_row",
+     "code": "def f(s, P):\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return 0\n    d = at[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "sign_col",
+     "code": "def f(s, P):\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return 0\n    d = at[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_rel_E",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return 0\n    r, c = s['agent']\n    tr, tc = a['to']\n    if (tr, tc) == tuple(at):\n        return 1\n    d0 = abs(at[0] - r) + abs(at[1] - c)\n    d1 = abs(at[0] - tr) + abs(at[1] - tc)\n    return 2 if d1 < d0 else 3"
+    },
+    {
+     "name": "targets_E",
+     "code": "def g(s, P, a):\n    if a['name'] == 'attack' and a.get('object') == P['E']:\n        return 1\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hp_E",
+     "code": "def f(s, P):\n    return min(s['enemy'][P['E']]['hp'], 3)"
+    },
+    {
+     "name": "agitated_E",
+     "code": "def f(s, P):\n    return bool(s['enemy'][P['E']]['agitated'])"
+    },
+    {
+     "name": "adjacent_E",
+     "code": "def f(s, P):\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return False\n    r, c = s['agent']\n    return abs(at[0] - r) + abs(at[1] - c) == 1"
+    },
+    {
+     "name": "facing_E",
+     "code": "def f(s, P):\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return False\n    r, c = s['agent']\n    v = (at[0] - r, at[1] - c)\n    d = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return abs(v[0]) + abs(v[1]) == 1 and v == d"
+    },
+    {
+     "name": "margin",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    incoming = 0\n    for e in s['enemy']:\n        o = s['enemy'][e]\n        at = o['at']\n        if o['dead'] or at is None or not o['agitated']:\n            continue\n        if abs(at[0] - r) + abs(at[1] - c) == 1:\n            incoming += dmg.get(o['kind'], 3)\n    return min(max(s['hp'] - incoming, 0), 2)"
+    },
+    {
+     "name": "sign_row",
+     "code": "def f(s, P):\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return 0\n    d = at[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "sign_col",
+     "code": "def f(s, P):\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return 0\n    d = at[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "free_row",
+     "code": "def f(s, P):\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return False\n    d = at[0] - s['agent'][0]\n    if d == 0:\n        return True\n    return bool(s['window'].get((1 if d > 0 else -1, 0), False))"
+    },
+    {
+     "name": "free_col",
+     "code": "def f(s, P):\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return False\n    d = at[1] - s['agent'][1]\n    if d == 0:\n        return True\n    return bool(s['window'].get((0, 1 if d > 0 else -1), False))"
+    },
+    {
+     "name": "others_near",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    n = 0\n    for e in s['enemy']:\n        if e == P['E']:\n            continue\n        o = s['enemy'][e]\n        at = o['at']\n        if o['dead'] or at is None:\n            continue\n        if abs(at[0] - r) + abs(at[1] - c) <= 2:\n            n += 1\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_rel_E",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return 0\n    r, c = s['agent']\n    tr, tc = a['to']\n    if (tr, tc) == tuple(at):\n        return 1\n    d0 = abs(at[0] - r) + abs(at[1] - c)\n    d1 = abs(at[0] - tr) + abs(at[1] - tc)\n    return 2 if d1 < d0 else 3"
+    },
+    {
+     "name": "targets_E",
+     "code": "def g(s, P, a):\n    if a['name'] == 'attack' and a.get('object') == P['E']:\n        return 1\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hp_E",
+     "code": "def f(s, P):\n    return min(s['enemy'][P['E']]['hp'], 3)"
+    },
+    {
+     "name": "agitated_E",
+     "code": "def f(s, P):\n    return bool(s['enemy'][P['E']]['agitated'])"
+    },
+    {
+     "name": "facing_E",
+     "code": "def f(s, P):\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return False\n    r, c = s['agent']\n    v = (at[0] - r, at[1] - c)\n    d = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return abs(v[0]) + abs(v[1]) == 1 and v == d"
+    },
+    {
+     "name": "margin",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    incoming = 0\n    for e in s['enemy']:\n        o = s['enemy'][e]\n        at = o['at']\n        if o['dead'] or at is None or not o['agitated']:\n            continue\n        if abs(at[0] - r) + abs(at[1] - c) == 1:\n            incoming += dmg.get(o['kind'], 3)\n    return min(max(s['hp'] - incoming, 0), 2)"
+    },
+    {
+     "name": "sign_row",
+     "code": "def f(s, P):\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return 0\n    d = at[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "sign_col",
+     "code": "def f(s, P):\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return 0\n    d = at[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_rel_E",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    at = s['enemy'][P['E']]['at']\n    if at is None:\n        return 0\n    r, c = s['agent']\n    tr, tc = a['to']\n    if (tr, tc) == tuple(at):\n        return 1\n    d0 = abs(at[0] - r) + abs(at[1] - c)\n    d1 = abs(at[0] - tr) + abs(at[1] - tc)\n    return 2 if d1 < d0 else 3"
+    },
+    {
+     "name": "targets_E",
+     "code": "def g(s, P, a):\n    if a['name'] == 'attack' and a.get('object') == P['E']:\n        return 1\n    return 0"
+    }
+   ]
+  }
+ ]
+}

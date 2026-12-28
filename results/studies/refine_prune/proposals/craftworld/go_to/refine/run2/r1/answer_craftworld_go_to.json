@@ -1,0 +1,156 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "dr_sign",
+     "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    a = s['agent']\n    if t is None:\n        return 0\n    d = t[0] - a[0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "dc_sign",
+     "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    a = s['agent']\n    if t is None:\n        return 0\n    d = t[1] - a[1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "open_north",
+     "code": "def f(s, P):\n    return bool(s['window'].get((-1, 0), False))"
+    },
+    {
+     "name": "open_south",
+     "code": "def f(s, P):\n    return bool(s['window'].get((1, 0), False))"
+    },
+    {
+     "name": "open_west",
+     "code": "def f(s, P):\n    return bool(s['window'].get((0, -1), False))"
+    },
+    {
+     "name": "open_east",
+     "code": "def f(s, P):\n    return bool(s['window'].get((0, 1), False))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dr",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][0] - s['agent'][0]"
+    },
+    {
+     "name": "move_dc",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][1] - s['agent'][1]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dr_cap3",
+     "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    a = s['agent']\n    if t is None:\n        return 0\n    return max(-3, min(3, t[0] - a[0]))"
+    },
+    {
+     "name": "dc_cap3",
+     "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    a = s['agent']\n    if t is None:\n        return 0\n    return max(-3, min(3, t[1] - a[1]))"
+    },
+    {
+     "name": "open_adjacent_bits",
+     "code": "def f(s, P):\n    w = s['window']\n    cells = [(-1, 0), (1, 0), (0, -1), (0, 1)]\n    return sum(1 << i for i, d in enumerate(cells) if w.get(d, False))"
+    },
+    {
+     "name": "open_diag_bits",
+     "code": "def f(s, P):\n    w = s['window']\n    cells = [(-1, -1), (-1, 1), (1, -1), (1, 1)]\n    return sum(1 << i for i, d in enumerate(cells) if w.get(d, False))"
+    },
+    {
+     "name": "open_two_step_bits",
+     "code": "def f(s, P):\n    w = s['window']\n    cells = [(-2, 0), (2, 0), (0, -2), (0, 2)]\n    return sum(1 << i for i, d in enumerate(cells) if w.get(d, False))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dr",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][0] - s['agent'][0]"
+    },
+    {
+     "name": "move_dc",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][1] - s['agent'][1]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dr_cap2",
+     "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    a = s['agent']\n    if t is None:\n        return 0\n    return max(-2, min(2, t[0] - a[0]))"
+    },
+    {
+     "name": "dc_cap2",
+     "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    a = s['agent']\n    if t is None:\n        return 0\n    return max(-2, min(2, t[1] - a[1]))"
+    },
+    {
+     "name": "toward_open",
+     "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    a = s['agent']\n    if t is None:\n        return (1, 1)\n    w = s['window']\n    sr = (t[0] > a[0]) - (t[0] < a[0])\n    sc = (t[1] > a[1]) - (t[1] < a[1])\n    ok_r = 1 if sr == 0 else int(bool(w.get((sr, 0), False)))\n    ok_c = 1 if sc == 0 else int(bool(w.get((0, sc), False)))\n    return (ok_r, ok_c)"
+    },
+    {
+     "name": "local_free",
+     "code": "def f(s, P):\n    w = s['window']\n    return sum(1 for d1 in (-1, 0, 1) for d2 in (-1, 0, 1) if w.get((d1, d2), False))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dr",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][0] - s['agent'][0]"
+    },
+    {
+     "name": "move_dc",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][1] - s['agent'][1]"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    p = s['agent']\n    q = a['to']\n    before = abs(t[0] - p[0]) + abs(t[1] - p[1])\n    after = abs(t[0] - q[0]) + abs(t[1] - q[1])\n    return (after < before) - (after > before)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "manhattan_cap4",
+     "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    a = s['agent']\n    if t is None:\n        return 0\n    return min(4, abs(t[0] - a[0]) + abs(t[1] - a[1]))"
+    },
+    {
+     "name": "dr_sign",
+     "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    a = s['agent']\n    if t is None:\n        return 0\n    d = t[0] - a[0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "dc_sign",
+     "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    a = s['agent']\n    if t is None:\n        return 0\n    d = t[1] - a[1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "toward_row_open",
+     "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    a = s['agent']\n    if t is None:\n        return 1\n    sr = (t[0] > a[0]) - (t[0] < a[0])\n    if sr == 0:\n        return 1\n    return 1 if s['window'].get((sr, 0), False) else 0"
+    },
+    {
+     "name": "toward_col_open",
+     "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    a = s['agent']\n    if t is None:\n        return 1\n    sc = (t[1] > a[1]) - (t[1] < a[1])\n    if sc == 0:\n        return 1\n    return 1 if s['window'].get((0, sc), False) else 0"
+    },
+    {
+     "name": "two_step_row_open",
+     "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    a = s['agent']\n    if t is None:\n        return 0\n    d = t[0] - a[0]\n    if abs(d) < 2:\n        return 0\n    sr = 1 if d > 0 else -1\n    return 1 if s['window'].get((2 * sr, 0), False) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dr",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][0] - s['agent'][0]"
+    },
+    {
+     "name": "move_dc",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][1] - s['agent'][1]"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    p = s['agent']\n    q = a['to']\n    before = abs(t[0] - p[0]) + abs(t[1] - p[1])\n    after = abs(t[0] - q[0]) + abs(t[1] - q[1])\n    return (after < before) - (after > before)"
+    },
+    {
+     "name": "enters_target",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    t = s['object'][P['P']]['at']\n    return 1 if a['to'] == t else 0"
+    }
+   ]
+  }
+ ]
+}

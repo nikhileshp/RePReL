@@ -430,7 +430,10 @@ def lifted_nodes(env: Env, states: list[State]) -> tuple[NodeSet, frozenset[Obj]
     return build_node_sets(sig, [spec], states=[every, *states])[spec.name], objects
 
 
-def lifted_methods(train: Train, log=print) -> dict[str, tuple[dict, CodeFn]]:  # noqa: ANN001
+def lifted_methods(train: Train, log=print,  # noqa: ANN001
+                   unpruned: bool = False) -> dict[str, tuple[dict, CodeFn]]:
+    """The pairs "initial" and "refined" (Refine, then Prune); with ``unpruned`` only the pair with
+    no action removed and every other step the same."""
     env = train.env
     spec = env.dom.operators[env.op]
     rng = np.random.default_rng(0)
@@ -500,6 +503,9 @@ def lifted_methods(train: Train, log=print) -> dict[str, tuple[dict, CodeFn]]:  
     out = {"initial": method(phi0, ["name"], {
         "conflicts": ab.n_conflicting(rows, phi0, ["name"], by_instance=True)})}
     phi1, psi1, _ = ab.refine(rows, clean, phi0, ["name"], max_steps=12, log=log, by_instance=True)
+    if unpruned:
+        phi, _ = ab.pi_refine(rows, qs, clean, phi1, psi1, key, log=log)
+        return {"unpruned": method(phi, psi1, {"pruned": []})}
     pruned = ab.never_optimal(rows, qs, psi1, key)
     bs = ab.keys(rows, psi1)
     sub = ab.restrict(rows, [k for k in range(len(rows)) if bs[k] not in pruned])

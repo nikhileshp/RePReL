@@ -5,6 +5,8 @@ the prompt; everything else is the same (results/studies/refine_prune/PLAN.md).
     python -m reprel.rddl.prompt_ablation run OUT [--runs 0-4] [--rounds 3] [--jobs 12]
     python -m reprel.rddl.prompt_ablation table OUT
 
+    ... prepare --refine-only, run OUT --refine-only, compare OUT  # PLAN_PRUNE.md
+
 ``run`` asks the model as ``propose_runs`` does. A round with scores is skipped, so an interrupted
 call can be repeated. It needs the training models of Taxi and Box World (``taxi_exact
 --wall-layouts 3 --passengers 2``, ``bw_exact --set train``) and Gold Miner's sampled data
@@ -43,6 +45,7 @@ from .propose_runs import ASK, parse
 HOME = Path("results/studies/refine_prune")
 KINDS = ("with", "without")
 REMOVED = "removed"  # Taxi only: as "with", and the never-optimal actions are gone from the data
+REFINE = "refine"  # the prompt shows the abstraction of Refine alone (PLAN_PRUNE.md)
 OPS = [("taxi", "pickup"), ("taxi", "drop"), ("boxworld", "pick_key"), ("boxworld", "unlock"),
        ("blocksworld", "clear"), ("blocksworld", "put_on"), ("hanoi", "move_disk"),
        *((n, getattr(o, "name", o)) for n in gd.NAMES for o in gd.grid(n).operators)]
@@ -85,15 +88,23 @@ def score(dom: str, op: str, cand: dict, kind: str = "with") -> dict:
 
 
 # ------------------------------------------------------------------ Refine and Prune
-def refined(dom: str, op: str) -> dict:
-    """phi, psi, the never-optimal abstract actions and the size of Refine and Prune's pair."""
+def refined(dom: str, op: str, prune: bool = True) -> dict:
+    """phi, psi, the never-optimal abstract actions and the size of Refine and Prune's pair, or
+    of the pair of Refine alone."""
+    if dom in ("taxi", "boxworld") and not prune:
+        out = json.loads(((tp if dom == "taxi" else bp).OUT / "models" / (
+            tp if dom == "taxi" else bp).SET / "stages.json").read_text())
+        s = out["operators"][op]["stages"]["refine"]
+        return {"phi": s["phi"], "psi": s["psi"], "states": s["abstract_states"],
+                "unsafe": s["unsafe_abstract_states"], "pruned": []}
     if dom in ("taxi", "boxworld"):
         s = (tp if dom == "taxi" else bp).baseline(op)
         return {"phi": s["phi"], "psi": s["psi"], "states": s["abstract_states"],
                 "unsafe": s["unsafe_abstract_states"], "pruned": [
                     [b["name"], b.get("role(0)")] for b in s.get("pruned", [])]}
     if dom not in DOMS:
-        meta, code = gm.lifted_methods(load(dom, op), log=lambda s: None)["refined"]
+        meta, code = gm.lifted_methods(load(dom, op), log=lambda s: None, unpruned=not prune)[
+            "refined" if prune else "unpruned"]
         _, states, unsafe = load(dom, op).score(code)
         return {"phi": meta["phi"], "psi": meta["psi"], "states": int(states),
                 "unsafe": int(unsafe), "pruned": meta["pruned"]}
@@ -103,13 +114,15 @@ def refined(dom: str, op: str) -> dict:
     cols, phi0, psi0 = pe.columns(d, op, insts)
     rows, qs = pe.ab_rows(d, op, insts, cols, keep)
     quiet = lambda s: None  # noqa: E731
-    _, psi, _ = pe.refine(rows, cols, phi0, psi0, log=quiet)
+    phi, psi, _ = pe.refine(rows, cols, phi0, psi0, log=quiet)
     key = {tuple(b.values()): f"{b['_inst']}:{op}(" + ",".join(
         v for r, v in b.items() if r != "_inst") + ")" for b in rows.bindings}
-    pruned = ab.never_optimal(rows, qs, psi, lambda b: key[tuple(b.values())])
-    bs = ab.keys(rows, psi)
-    sub = ab.restrict(rows, [k for k in range(len(rows)) if bs[k] not in pruned])
-    phi, psi, _ = pe.refine(sub, cols, phi0, psi, log=quiet)
+    pruned = {}
+    if prune:
+        pruned = ab.never_optimal(rows, qs, psi, lambda b: key[tuple(b.values())])
+        bs = ab.keys(rows, psi)
+        sub = ab.restrict(rows, [k for k in range(len(rows)) if bs[k] not in pruned])
+        phi, psi, _ = pe.refine(sub, cols, phi0, psi, log=quiet)
     ids = lambda v: np.unique([repr(x) for x in v], return_inverse=True)[1]  # noqa: E731
     x = ids(ab.keys(rows, phi))[np.searchsorted(data.row_m, np.arange(data.n))]
     _, states, unsafe = pf.failing(x, pf.pairs(data, ids(ab.keys(rows, psi))))
@@ -127,15 +140,22 @@ def readable(column: str) -> str:
     return READ[column]
 
 
-def paragraph(dom: str, op: str) -> str:
-    r = json.loads((HOME / "abstractions.json").read_text())[f"{dom}/{op}"]
+def acts(dom: str, op: str) -> bool:
+    """Whether Prune removes an action of this operator."""
+    return bool(json.loads((HOME / "abstractions.json").read_text())[f"{dom}/{op}"]["pruned"])
+
+
+def paragraph(dom: str, op: str, kind: str = "with") -> str:
+    f = "abstractions_refine.json" if kind == REFINE else "abstractions.json"
+    r = json.loads((HOME / f).read_text())[f"{dom}/{op}"]
     pruned = "; ".join(" ".join(str(x) for x in (literal_eval(p) if isinstance(p, str) else p)
                                 if x is not None) for p in r["pruned"])
     holds = "the values of its other arguments (Location, Q, ...) for which it holds" + (
         ", or the number of objects Q for which it holds" if dom in DOMS else "")
+    then = "" if kind == REFINE else ", then pruned to what the optimal actions need"
     return (
         "Abstraction already found by selecting among the domain's own predicates (refined with "
-        "counterexamples, then pruned to what the optimal actions need): state = "
+        f"counterexamples{then}): state = "
         f"{r['phi']}, where a predicate stands for {holds}; action = "
         f"[{', '.join(readable(c) for c in r['psi'])}]. It has {r['states']} abstract states on "
         f"the training data, {r['unsafe']} of them unsafe. "
@@ -165,7 +185,7 @@ def prompt(dom: str, op: str, run: Path, kind: str) -> str:
     if len(at) != 1:
         raise ValueError(f"{dom} {op}: no single line on the training data")
     if kind != "without":
-        lines.insert(at[0] + 1, paragraph(dom, op))
+        lines.insert(at[0] + 1, paragraph(dom, op, kind))
     return "\n".join(lines)
 
 
@@ -278,31 +298,74 @@ def table(out: Path) -> dict:
     return rows
 
 
-def _prepare(job: tuple[str, str]) -> tuple[str, dict]:
+def compare(out: Path) -> None:
+    """Refine alone against Refine and Prune and against neither, on the operators where Prune
+    removes an action: rounds until the first safe candidate (4: none in three), and the pick."""
+    sides = ("with", REFINE, "without")
+    found: dict = {}
+    for dom, op in (o for o in OPS if acts(*o)):
+        for kind in sides:
+            got = found.setdefault(f"{dom}/{op}", {}).setdefault(kind, [])
+            for n in range(10):
+                hist = history(out, dom, op, kind, n)
+                if not hist or max(h["round"] for h in hist) < 3:
+                    continue
+                r = min(hist, key=lambda h: least(h["result"]))["result"]
+                got.append({"rounds": min((h["round"] for h in hist if "error" not in h["result"]
+                                           and h["result"]["unsafe"] == 0), default=4),
+                            "safe": float(r["unsafe"] == 0), "uncovered": r["uncovered_share"],
+                            "states": r["abstract_states"]})
+    lines = ["| operator | rounds, Refine and Prune / Refine / neither | safe | uncovered | "
+             "states | runs |", "|---|---|---|---|---|---|"]
+    for o, v in found.items():
+        cell = lambda k: " / ".join(f"{np.mean([r[k] for r in v[s]]):.3g}" for s in sides)  # noqa: B023, E731
+        lines.append(f"| {o} | {cell('rounds')} | {cell('safe')} | {cell('uncovered')} | "
+                     f"{cell('states')} | {' / '.join(str(len(v[s])) for s in sides)} |")
+    lines.append("")
+    diffs = {}
+    for a, b in (("with", REFINE), (REFINE, "without"), ("with", "without")):
+        for k in ("rounds", "safe", "uncovered"):
+            d = interval([([r[k] for r in v[a]], [r[k] for r in v[b]]) for v in found.values()])
+            diffs[f"{a} - {b}, {k}"] = d
+            lines.append(f"{k}, {a} - {b}: {d[0]:+.3f}, 97.5% interval [{d[1]:+.3f}, {d[2]:+.3f}]")
+    (out / "table_prune.md").write_text("\n".join(lines) + "\n")
+    (out / "table_prune.json").write_text(json.dumps({"runs": found, "differences": diffs},
+                                                     indent=1))
+    print(*lines, sep="\n")
+
+
+def _prepare(job: tuple) -> tuple[str, dict]:
     t0 = time.time()
     r = refined(*job)
     print(f"[{time.time() - t0:.0f}s]", *job, r, flush=True)
-    return "/".join(job), r
+    return "/".join(job[:2]), r
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("cmd", choices=["prepare", "run", "table"])
+    ap.add_argument("cmd", choices=["prepare", "run", "table", "compare"])
     ap.add_argument("out", type=Path, nargs="?", default=HOME / "proposals")
     ap.add_argument("--runs", default="0-4")
     ap.add_argument("--rounds", type=int, default=3)
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--only", default="", help="domains, comma separated")
+    ap.add_argument("--refine-only", action="store_true", help="the side of Refine alone")
     a = ap.parse_args(argv)
     ops = [o for o in OPS if not a.only or o[0] in a.only.split(",")]
+    if a.refine_only:
+        ops = [o for o in ops if acts(*o)]
     fork = mp.get_context("fork")
     if a.cmd == "table":
         table(a.out)
         return 0
+    if a.cmd == "compare":
+        compare(a.out)
+        return 0
     if a.cmd == "prepare":
-        f = HOME / "abstractions.json"
+        f = HOME / ("abstractions_refine.json" if a.refine_only else "abstractions.json")
         with fork.Pool(a.jobs, maxtasksperchild=1) as pool:
-            found = dict(pool.imap_unordered(_prepare, ops))
+            found = dict(pool.imap_unordered(
+                _prepare, [(*o, not a.refine_only) for o in ops]))
         found = (json.loads(f.read_text()) if f.exists() else {}) | found
         f.write_text(json.dumps({"/".join(o): found["/".join(o)] for o in OPS
                                  if "/".join(o) in found}, indent=1))
@@ -313,7 +376,8 @@ def main(argv: list[str] | None = None) -> int:
     first, last = (int(x) for x in a.runs.split("-"))
     jobs = [(*o, kind, n, a.out.resolve(), a.rounds)
             for n in range(first, last + 1) for o in ops
-            for kind in (*KINDS, *([REMOVED] if o[0] == "taxi" else []))]
+            for kind in ([REFINE] if a.refine_only else [
+                *KINDS, *([REMOVED] if o[0] == "taxi" else [])])]
     bad = 0
     with fork.Pool(a.jobs) as pool:
         for i, end in enumerate(pool.imap_unordered(chain, jobs), 1):

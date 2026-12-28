@@ -1,0 +1,148 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "on_p",
+     "code": "def f(s, P):\n    return int(s['passengers'][P]['at'] == s['taxi'])"
+    },
+    {
+     "name": "p_in_taxi",
+     "code": "def f(s, P):\n    return int(s['passengers'][P]['in_taxi'])"
+    },
+    {
+     "name": "sign_row",
+     "code": "def f(s, P):\n    q = s['passengers'][P]['at']\n    if q is None:\n        return 0\n    return (q[0] > s['taxi'][0]) - (q[0] < s['taxi'][0])"
+    },
+    {
+     "name": "sign_col",
+     "code": "def f(s, P):\n    q = s['passengers'][P]['at']\n    if q is None:\n        return 0\n    return (q[1] > s['taxi'][1]) - (q[1] < s['taxi'][1])"
+    },
+    {
+     "name": "walls",
+     "code": "def f(s, P):\n    r, c = s['taxi']\n    return tuple(int((r + dr, c + dc) not in s['free']) for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)))"
+    },
+    {
+     "name": "other_here",
+     "code": "def f(s, P):\n    t = s['taxi']\n    return int(any(q['at'] == t for k, q in s['passengers'].items() if k != P))"
+    },
+    {
+     "name": "other_in_taxi",
+     "code": "def f(s, P):\n    return int(any(q['in_taxi'] for k, q in s['passengers'].items() if k != P))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_direction_or_pickup_P",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        t = s['taxi']\n        return (0, a['to'][0] - t[0], a['to'][1] - t[1])\n    return (int(a.get('passenger') == P), 0, 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "on_p",
+     "code": "def f(s, P):\n    return int(s['passengers'][P]['at'] == s['taxi'])"
+    },
+    {
+     "name": "p_in_taxi",
+     "code": "def f(s, P):\n    return int(s['passengers'][P]['in_taxi'])"
+    },
+    {
+     "name": "toward_free",
+     "code": "def f(s, P):\n    t = s['taxi']\n    q = s['passengers'][P]['at']\n    if q is None:\n        return (0, 0, 0, 0)\n    d0 = abs(t[0] - q[0]) + abs(t[1] - q[1])\n    out = []\n    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        n = (t[0] + dr, t[1] + dc)\n        out.append(int(n in s['free'] and abs(n[0] - q[0]) + abs(n[1] - q[1]) < d0))\n    return tuple(out)"
+    },
+    {
+     "name": "other_here",
+     "code": "def f(s, P):\n    t = s['taxi']\n    return int(any(q['at'] == t for k, q in s['passengers'].items() if k != P))"
+    },
+    {
+     "name": "other_in_taxi",
+     "code": "def f(s, P):\n    return int(any(q['in_taxi'] for k, q in s['passengers'].items() if k != P))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_or_pickup_P",
+     "code": "def g(s, P, a):\n    q = s['passengers'][P]['at']\n    if a['name'] != 'move':\n        return (int(a.get('passenger') == P), 0)\n    if q is None:\n        return (0, 0)\n    t = s['taxi']\n    d0 = abs(t[0] - q[0]) + abs(t[1] - q[1])\n    d1 = abs(a['to'][0] - q[0]) + abs(a['to'][1] - q[1])\n    return (0, int(d1 < d0))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "on_p",
+     "code": "def f(s, P):\n    return int(s['passengers'][P]['at'] == s['taxi'])"
+    },
+    {
+     "name": "p_in_taxi",
+     "code": "def f(s, P):\n    return int(s['passengers'][P]['in_taxi'])"
+    },
+    {
+     "name": "sign_row",
+     "code": "def f(s, P):\n    q = s['passengers'][P]['at']\n    if q is None:\n        return 0\n    return (q[0] > s['taxi'][0]) - (q[0] < s['taxi'][0])"
+    },
+    {
+     "name": "sign_col",
+     "code": "def f(s, P):\n    q = s['passengers'][P]['at']\n    if q is None:\n        return 0\n    return (q[1] > s['taxi'][1]) - (q[1] < s['taxi'][1])"
+    },
+    {
+     "name": "blocked_row",
+     "code": "def f(s, P):\n    t = s['taxi']\n    q = s['passengers'][P]['at']\n    if q is None or q[0] == t[0]:\n        return 0\n    sr = (q[0] > t[0]) - (q[0] < t[0])\n    return int((t[0] + sr, t[1]) not in s['free'])"
+    },
+    {
+     "name": "blocked_col",
+     "code": "def f(s, P):\n    t = s['taxi']\n    q = s['passengers'][P]['at']\n    if q is None or q[1] == t[1]:\n        return 0\n    sc = (q[1] > t[1]) - (q[1] < t[1])\n    return int((t[0], t[1] + sc) not in s['free'])"
+    },
+    {
+     "name": "other_here",
+     "code": "def f(s, P):\n    t = s['taxi']\n    return int(any(q['at'] == t for k, q in s['passengers'].items() if k != P))"
+    },
+    {
+     "name": "other_in_taxi",
+     "code": "def f(s, P):\n    return int(any(q['in_taxi'] for k, q in s['passengers'].items() if k != P))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_direction_or_pickup_P",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        t = s['taxi']\n        return (0, a['to'][0] - t[0], a['to'][1] - t[1])\n    return (int(a.get('passenger') == P), 0, 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "on_p",
+     "code": "def f(s, P):\n    return int(s['passengers'][P]['at'] == s['taxi'])"
+    },
+    {
+     "name": "p_in_taxi",
+     "code": "def f(s, P):\n    return int(s['passengers'][P]['in_taxi'])"
+    },
+    {
+     "name": "dist_bucket",
+     "code": "def f(s, P):\n    t = s['taxi']\n    q = s['passengers'][P]['at']\n    if q is None:\n        return 0\n    return min(abs(t[0] - q[0]) + abs(t[1] - q[1]), 3)"
+    },
+    {
+     "name": "walls",
+     "code": "def f(s, P):\n    r, c = s['taxi']\n    return tuple(int((r + dr, c + dc) not in s['free']) for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)))"
+    },
+    {
+     "name": "other_here",
+     "code": "def f(s, P):\n    t = s['taxi']\n    return int(any(q['at'] == t for k, q in s['passengers'].items() if k != P))"
+    },
+    {
+     "name": "other_in_taxi",
+     "code": "def f(s, P):\n    return int(any(q['in_taxi'] for k, q in s['passengers'].items() if k != P))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_or_pickup_P",
+     "code": "def g(s, P, a):\n    q = s['passengers'][P]['at']\n    if a['name'] != 'move':\n        return (int(a.get('passenger') == P), 0)\n    if q is None:\n        return (0, 0)\n    t = s['taxi']\n    d0 = abs(t[0] - q[0]) + abs(t[1] - q[1])\n    d1 = abs(a['to'][0] - q[0]) + abs(a['to'][1] - q[1])\n    return (0, int(d1 < d0))"
+    }
+   ]
+  }
+ ]
+}

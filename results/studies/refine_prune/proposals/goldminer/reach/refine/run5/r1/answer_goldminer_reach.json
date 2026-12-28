@@ -1,0 +1,144 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_rel",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return ('held',)\n    a = s['agent']\n    dr = g[0] - a[0]\n    dc = g[1] - a[1]\n    return (max(-1, min(1, dr)), max(0, min(2, dc)))"
+    },
+    {
+     "name": "toward_rock",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'none'\n    a = s['agent']\n    dr = g[0] - a[0]\n    dc = g[1] - a[1]\n    if dc > 0:\n        d = (0, 1)\n    elif dr > 0:\n        d = (1, 0)\n    elif dr < 0:\n        d = (-1, 0)\n    else:\n        d = (0, -1)\n    return s['rock'].get(d, 'outside')"
+    }
+   ],
+   "psi": [
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'na'"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'na'\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return s['rock'].get((tr - ar, tc - ac), 'outside')"
+    },
+    {
+     "name": "to_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return False\n    gp = s['object'][P['G']]['at']\n    return a['to'] == gp"
+    },
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 'na'\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    before = abs(gp[0] - ar) + abs(gp[1] - ac)\n    after = abs(gp[0] - tr) + abs(gp[1] - tc)\n    return 'closer' if after < before else 'away'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "adj_gold",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return False\n    a = s['agent']\n    return abs(g[0] - a[0]) + abs(g[1] - a[1]) == 1"
+    },
+    {
+     "name": "laser_here",
+     "code": "def f(s, P):\n    a = s['agent']\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'laser':\n            return s['object'][o]['at'] == a\n    return False"
+    },
+    {
+     "name": "toward_rock",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'none'\n    a = s['agent']\n    dr = g[0] - a[0]\n    dc = g[1] - a[1]\n    if dc > 0:\n        d = (0, 1)\n    elif dr > 0:\n        d = (1, 0)\n    elif dr < 0:\n        d = (-1, 0)\n    else:\n        d = (0, -1)\n    return s['rock'].get(d, 'outside')"
+    }
+   ],
+   "psi": [
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'na'"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'na'\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return s['rock'].get((tr - ar, tc - ac), 'outside')"
+    },
+    {
+     "name": "to_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return False\n    gp = s['object'][P['G']]['at']\n    return a['to'] == gp"
+    },
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 'na'\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    before = abs(gp[0] - ar) + abs(gp[1] - ac)\n    after = abs(gp[0] - tr) + abs(gp[1] - tc)\n    return 'closer' if after < before else 'away'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "adj_gold",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return False\n    a = s['agent']\n    return abs(g[0] - a[0]) + abs(g[1] - a[1]) == 1"
+    },
+    {
+     "name": "laser_here",
+     "code": "def f(s, P):\n    a = s['agent']\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'laser':\n            return s['object'][o]['at'] == a\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'na'"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'na'\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return s['rock'].get((tr - ar, tc - ac), 'outside')"
+    },
+    {
+     "name": "to_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return False\n    gp = s['object'][P['G']]['at']\n    return a['to'] == gp"
+    },
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 'na'\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    before = abs(gp[0] - ar) + abs(gp[1] - ac)\n    after = abs(gp[0] - tr) + abs(gp[1] - tc)\n    return 'closer' if after < before else 'away'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "laser_here",
+     "code": "def f(s, P):\n    a = s['agent']\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'laser':\n            return s['object'][o]['at'] == a\n    return False"
+    },
+    {
+     "name": "dr_sign",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 0\n    return max(-1, min(1, g[0] - s['agent'][0]))"
+    },
+    {
+     "name": "toward_rock",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'none'\n    a = s['agent']\n    dr = g[0] - a[0]\n    dc = g[1] - a[1]\n    if dc > 0:\n        d = (0, 1)\n    elif dr > 0:\n        d = (1, 0)\n    elif dr < 0:\n        d = (-1, 0)\n    else:\n        d = (0, -1)\n    return s['rock'].get(d, 'outside')"
+    }
+   ],
+   "psi": [
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'na'"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'na'\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return s['rock'].get((tr - ar, tc - ac), 'outside')"
+    },
+    {
+     "name": "to_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return False\n    gp = s['object'][P['G']]['at']\n    return a['to'] == gp"
+    }
+   ]
+  }
+ ]
+}

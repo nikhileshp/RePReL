@@ -55,3 +55,59 @@ Every run: `proposals/test/summary.json`. Per operator: `proposals/table.md`.
 - Hanoi has no whole-task test and Office is 0 for every method, so neither enters the success rows.
   Logistics is left out because every earlier run is safe there.
 - Five runs per side leave wide intervals for success.
+
+# Pruning alone
+
+Plan: `PLAN_PRUNE.md`, fixed before the runs. The new side shows the LLM the abstraction of Refine
+without the removal of never-optimal actions. Ten operators where Prune removes an action, nine runs
+each, against the five saved runs of the other sides. Mean difference and 97.5% interval:
+
+| comparison | rounds to the first safe candidate (none in 3 = 4) | runs with a safe pick | training states without a shared optimal action |
+|---|---|---|---|
+| Refine and Prune - Refine | -.02 [-.34, +.31] | +.01 [-.11, +.13] | -.006 [-.014, +.004] |
+| Refine - neither | -.58 [-.78, -.37] | +.19 [+.10, +.27] | -.016 [-.028, -.003] |
+| Refine and Prune - neither | -.60 [-.88, -.31] | +.20 [+.08, +.32] | -.021 [-.033, -.009] |
+
+**Pruning is not shown to save or cost rounds, or to make picks safe more often.** The gain over a
+prompt without an abstraction is already there with Refine alone. An effect of about a third of a
+round in either direction is not ruled out.
+
+Per operator: `proposals/table_prune.md`. Four of the ten operators (MiniGrid unlock, Dungeon World
+attack_enemy, Gold Miner get and mine) never give a safe candidate on any side, so they cannot show a
+difference in rounds. Success on the whole task was not measured for Refine alone. The runs of
+Refine alone were made about two hours after the others, with the same Haiku version.
+
+# Why success is not higher when safety is
+
+No new LLM calls. Scripts: `failures.py`, `failures_exact.py`, `failures_relation.py`; decided after
+the results were known, so this explains them and is not a separate test.
+
+Zero-shot episodes, share that succeed | stop in an abstract state never seen in training | do not
+finish within twice the fewest steps:
+
+| domain | with the abstraction | without |
+|---|---|---|
+| Blocksworld | .64 / .16 / .20 | .67 / .08 / .25 |
+| Craft World | .24 / .73 / .03 | .24 / .74 / .02 |
+| Dungeon World | .27 / .45 / .28 | .10 / .61 / .29 |
+| Gold Miner | .00 / 1.00 / .00 | .13 / .88 / .00 |
+| MiniGrid | .73 / .28 / .00 | .83 / .17 / .00 |
+| Taxi | .32 / .66 / .03 | .48 / .40 / .12 |
+| Box World | .33 / .64 / .03 | .57 / .31 / .12 |
+
+In Taxi and Box World the last share is any other failure, within their step limits.
+
+Over the 69 runs of seven domains, compared within a domain and side (rank correlation, permutation
+p-value): zero-shot success goes down with the number of abstract states (-.58, p < .001) and is not
+related to the number of safe operators of the run (-.10, p = .48). Few-shot: -.24 (p = .09) and -.12
+(p = .41).
+
+Difference with - without in a linear model with one level per domain, 97.5% bootstrap interval:
+
+| | side only | side and log number of abstract states |
+|---|---|---|
+| zero-shot | -.071 [-.164, +.020] | +.027 [-.041, +.101] |
+| few-shot | -.027 [-.106, +.054] | +.037 [-.040, +.116] |
+
+Gold Miner: with the abstraction, the picks for reach stop at unseen states in every test episode in
+four of five runs, and those for mine in all five.

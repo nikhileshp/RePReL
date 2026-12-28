@@ -1,0 +1,128 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "sign_to_target",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    tx, ty = dx - 1 - ax, dy - ay\n    return ((tx > 0) - (tx < 0), (ty > 0) - (ty < 0))"
+    },
+    {
+     "name": "facing_progress",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    tx, ty = dx - 1 - ax, dy - ay\n    prog = [d for d, c in (('east', tx > 0), ('west', tx < 0), ('south', ty > 0), ('north', ty < 0)) if c] or ['east']\n    fa = s['facing']\n    if fa in prog:\n        return 0\n    horiz = ('east', 'west')\n    if any((fa in horiz) != (p in horiz) for p in prog):\n        return 1\n    return 2"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return 0\n    if a == 'empty' or a == 'goal':\n        return 1\n    if a == P['D']:\n        return 2\n    return 3"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    if a['name'] == 'turn':\n        return {'east': 0, 'south': 1, 'west': 2, 'north': 3}[a['to']]\n    if a['name'] == 'move':\n        ax, ay = s['agent']\n        return {(1, 0): 0, (0, 1): 1, (-1, 0): 2, (0, -1): 3}.get((a['to'][0] - ax, a['to'][1] - ay), -1)\n    return -1"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    tx, ty = dx - 1, dy\n    if a['name'] == 'move':\n        x, y = a['to']\n        d0 = abs(tx - ax) + abs(ty - ay)\n        d1 = abs(tx - x) + abs(ty - y)\n        return (d1 < d0) - (d1 > d0)\n    if a['name'] == 'turn':\n        prog = [d for d, c in (('east', tx > ax), ('west', tx < ax), ('south', ty > ay), ('north', ty < ay)) if c] or ['east']\n        return 1 if a['to'] in prog else 0\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_to_target",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    tx, ty = dx - 1 - ax, dy - ay\n    return ((tx > 0) - (tx < 0), (ty > 0) - (ty < 0))"
+    },
+    {
+     "name": "facing_progress",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    tx, ty = dx - 1 - ax, dy - ay\n    prog = [d for d, c in (('east', tx > 0), ('west', tx < 0), ('south', ty > 0), ('north', ty < 0)) if c] or ['east']\n    fa = s['facing']\n    if fa in prog:\n        return 0\n    horiz = ('east', 'west')\n    if any((fa in horiz) != (p in horiz) for p in prog):\n        return 1\n    return 2"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return 0\n    if a == 'empty' or a == 'goal':\n        return 1\n    if a == P['D']:\n        return 2\n    return 3"
+    },
+    {
+     "name": "line_blocked",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    tx = dx - 1\n    hit = 0\n    for o, p in s['at'].items():\n        if p is None or o in ('goal', 'door', P['D']):\n            continue\n        if ay == dy and p[1] == ay and min(ax, tx) < p[0] <= max(ax, tx):\n            hit = 1\n        if ax == tx and p[0] == ax and min(ay, dy) < p[1] <= max(ay, dy):\n            hit = 1\n    return hit"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    if a['name'] == 'turn':\n        return {'east': 0, 'south': 1, 'west': 2, 'north': 3}[a['to']]\n    if a['name'] == 'move':\n        ax, ay = s['agent']\n        return {(1, 0): 0, (0, 1): 1, (-1, 0): 2, (0, -1): 3}.get((a['to'][0] - ax, a['to'][1] - ay), -1)\n    return -1"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    tx, ty = dx - 1, dy\n    if a['name'] == 'move':\n        x, y = a['to']\n        d0 = abs(tx - ax) + abs(ty - ay)\n        d1 = abs(tx - x) + abs(ty - y)\n        return (d1 < d0) - (d1 > d0)\n    if a['name'] == 'turn':\n        prog = [d for d, c in (('east', tx > ax), ('west', tx < ax), ('south', ty > ay), ('north', ty < ay)) if c] or ['east']\n        return 1 if a['to'] in prog else 0\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "cap_to_target",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    tx, ty = dx - 1 - ax, dy - ay\n    return (max(-2, min(2, tx)), max(-2, min(2, ty)))"
+    },
+    {
+     "name": "facing_progress",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    tx, ty = dx - 1 - ax, dy - ay\n    prog = [d for d, c in (('east', tx > 0), ('west', tx < 0), ('south', ty > 0), ('north', ty < 0)) if c] or ['east']\n    fa = s['facing']\n    if fa in prog:\n        return 0\n    horiz = ('east', 'west')\n    if any((fa in horiz) != (p in horiz) for p in prog):\n        return 1\n    return 2"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return 0\n    if a == 'empty' or a == 'goal':\n        return 1\n    if a == P['D']:\n        return 2\n    return 3"
+    },
+    {
+     "name": "line_blocked",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    tx = dx - 1\n    hit = 0\n    for o, p in s['at'].items():\n        if p is None or o in ('goal', 'door', P['D']):\n            continue\n        if ay == dy and p[1] == ay and min(ax, tx) < p[0] <= max(ax, tx):\n            hit = 1\n        if ax == tx and p[0] == ax and min(ay, dy) < p[1] <= max(ay, dy):\n            hit = 1\n    return hit"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    if a['name'] == 'turn':\n        return {'east': 0, 'south': 1, 'west': 2, 'north': 3}[a['to']]\n    if a['name'] == 'move':\n        ax, ay = s['agent']\n        return {(1, 0): 0, (0, 1): 1, (-1, 0): 2, (0, -1): 3}.get((a['to'][0] - ax, a['to'][1] - ay), -1)\n    return -1"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    tx, ty = dx - 1, dy\n    if a['name'] == 'move':\n        x, y = a['to']\n        d0 = abs(tx - ax) + abs(ty - ay)\n        d1 = abs(tx - x) + abs(ty - y)\n        return (d1 < d0) - (d1 > d0)\n    if a['name'] == 'turn':\n        prog = [d for d, c in (('east', tx > ax), ('west', tx < ax), ('south', ty > ay), ('north', ty < ay)) if c] or ['east']\n        return 1 if a['to'] in prog else 0\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_to_target",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    tx, ty = dx - 1 - ax, dy - ay\n    return ((tx > 0) - (tx < 0), (ty > 0) - (ty < 0))"
+    },
+    {
+     "name": "facing_progress",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    tx, ty = dx - 1 - ax, dy - ay\n    prog = [d for d, c in (('east', tx > 0), ('west', tx < 0), ('south', ty > 0), ('north', ty < 0)) if c] or ['east']\n    fa = s['facing']\n    if fa in prog:\n        return 0\n    horiz = ('east', 'west')\n    if any((fa in horiz) != (p in horiz) for p in prog):\n        return 1\n    return 2"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return 0\n    if a == 'empty' or a == 'goal':\n        return 1\n    if a == P['D']:\n        return 2\n    return 3"
+    },
+    {
+     "name": "line_blocked",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    tx = dx - 1\n    hit = 0\n    for o, p in s['at'].items():\n        if p is None or o in ('goal', 'door', P['D']):\n            continue\n        if ay == dy and p[1] == ay and min(ax, tx) < p[0] <= max(ax, tx):\n            hit = 1\n        if ax == tx and p[0] == ax and min(ay, dy) < p[1] <= max(ay, dy):\n            hit = 1\n    return hit"
+    },
+    {
+     "name": "side_free",
+     "code": "def f(s, P):\n    w = s['window']\n    return (w.get((0, -1), False), w.get((1, 0), False), w.get((0, 1), False), w.get((-1, 0), False))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    if a['name'] == 'turn':\n        return {'east': 0, 'south': 1, 'west': 2, 'north': 3}[a['to']]\n    if a['name'] == 'move':\n        ax, ay = s['agent']\n        return {(1, 0): 0, (0, 1): 1, (-1, 0): 2, (0, -1): 3}.get((a['to'][0] - ax, a['to'][1] - ay), -1)\n    return -1"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    tx, ty = dx - 1, dy\n    if a['name'] == 'move':\n        x, y = a['to']\n        d0 = abs(tx - ax) + abs(ty - ay)\n        d1 = abs(tx - x) + abs(ty - y)\n        return (d1 < d0) - (d1 > d0)\n    if a['name'] == 'turn':\n        prog = [d for d, c in (('east', tx > ax), ('west', tx < ax), ('south', ty > ay), ('north', ty < ay)) if c] or ['east']\n        return 1 if a['to'] in prog else 0\n    return 0"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'toggle' and a.get('object') == P['D'] else 0"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,200 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hd_cap2",
+     "code": "def f(s, P):\n    D = P['D']\n    dx = s['at'][D][0] - s['agent'][0]\n    return min(abs(dx), 2)"
+    },
+    {
+     "name": "dy_sign",
+     "code": "def f(s, P):\n    D = P['D']\n    dy = s['at'][D][1] - s['agent'][1]\n    return 1 if dy > 0 else (-1 if dy < 0 else 0)"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    D = P['D']\n    dx = s['at'][D][0] - s['agent'][0]\n    dy = s['at'][D][1] - s['agent'][1]\n    V = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = V[s['facing']]\n    hx = 1 if dx > 0 else -1\n    vy = 1 if dy > 0 else (-1 if dy < 0 else 0)\n    if fy == 0 and fx == hx:\n        return 'h'\n    if fy == 0 and fx == -hx:\n        return 'back'\n    if fx == 0 and vy != 0 and fy == vy:\n        return 'v'\n    return 'side'"
+    },
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    return s['ahead'] == P['D']"
+    },
+    {
+     "name": "key_ready",
+     "code": "def f(s, P):\n    D = P['D']\n    k = s['holding']\n    return k is not None and s['color'].get(k) == s['color'].get(D)"
+    },
+    {
+     "name": "door_open",
+     "code": "def f(s, P):\n    return s['open']"
+    },
+    {
+     "name": "h_step",
+     "code": "def f(s, P):\n    D = P['D']\n    dx = s['at'][D][0] - s['agent'][0]\n    if abs(dx) == 1:\n        return 'adj'\n    sx = 1 if dx > 0 else -1\n    return 'free' if s['window'][(sx, 0)] else 'blocked'"
+    },
+    {
+     "name": "v_step",
+     "code": "def f(s, P):\n    D = P['D']\n    dy = s['at'][D][1] - s['agent'][1]\n    if dy == 0:\n        return 'none'\n    sy = 1 if dy > 0 else -1\n    return 'free' if s['window'][(0, sy)] else 'blocked'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_class",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'na'\n    D = P['D']\n    dx = s['at'][D][0] - s['agent'][0]\n    dy = s['at'][D][1] - s['agent'][1]\n    hx = 1 if dx > 0 else -1\n    V = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    tx, ty = V[a['to']]\n    if ty == 0 and tx == hx:\n        return 'h'\n    if ty == 0 and tx == -hx:\n        return 'back'\n    if tx == 0 and dy != 0 and ty == (1 if dy > 0 else -1):\n        return 'v'\n    return 'other'"
+    },
+    {
+     "name": "move_class",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    D = P['D']\n    ax, ay = s['agent']\n    dx = s['at'][D][0] - ax\n    dy = s['at'][D][1] - ay\n    tx, ty = a['to']\n    before = abs(dx) + abs(dy)\n    after = abs(s['at'][D][0] - tx) + abs(s['at'][D][1] - ty)\n    axis = 'h' if ty == ay else 'v'\n    if after < before:\n        rel = 'closer'\n    elif after > before:\n        rel = 'farther'\n    else:\n        rel = 'same'\n    return (rel, axis)"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    if a['name'] != 'toggle':\n        return 'na'\n    return a['object'] == P['D']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hd_cap2",
+     "code": "def f(s, P):\n    D = P['D']\n    dx = s['at'][D][0] - s['agent'][0]\n    return min(abs(dx), 2)"
+    },
+    {
+     "name": "side",
+     "code": "def f(s, P):\n    D = P['D']\n    dx = s['at'][D][0] - s['agent'][0]\n    return 1 if dx > 0 else (-1 if dx < 0 else 0)"
+    },
+    {
+     "name": "dy_sign",
+     "code": "def f(s, P):\n    D = P['D']\n    dy = s['at'][D][1] - s['agent'][1]\n    return 1 if dy > 0 else (-1 if dy < 0 else 0)"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    D = P['D']\n    dx = s['at'][D][0] - s['agent'][0]\n    dy = s['at'][D][1] - s['agent'][1]\n    V = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = V[s['facing']]\n    hx = 1 if dx > 0 else -1\n    vy = 1 if dy > 0 else (-1 if dy < 0 else 0)\n    if fy == 0 and fx == hx:\n        return 'h'\n    if fy == 0 and fx == -hx:\n        return 'back'\n    if fx == 0 and vy != 0 and fy == vy:\n        return 'v'\n    return 'side'"
+    },
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    return s['ahead'] == P['D']"
+    },
+    {
+     "name": "key_ready",
+     "code": "def f(s, P):\n    D = P['D']\n    k = s['holding']\n    return k is not None and s['color'].get(k) == s['color'].get(D)"
+    },
+    {
+     "name": "door_open",
+     "code": "def f(s, P):\n    return s['open']"
+    },
+    {
+     "name": "h_step",
+     "code": "def f(s, P):\n    D = P['D']\n    dx = s['at'][D][0] - s['agent'][0]\n    if abs(dx) == 1:\n        return 'adj'\n    sx = 1 if dx > 0 else -1\n    return 'free' if s['window'][(sx, 0)] else 'blocked'"
+    },
+    {
+     "name": "v_step",
+     "code": "def f(s, P):\n    D = P['D']\n    dy = s['at'][D][1] - s['agent'][1]\n    if dy == 0:\n        return 'none'\n    sy = 1 if dy > 0 else -1\n    return 'free' if s['window'][(0, sy)] else 'blocked'"
+    },
+    {
+     "name": "v_next",
+     "code": "def f(s, P):\n    D = P['D']\n    dy = s['at'][D][1] - s['agent'][1]\n    if abs(dy) < 2:\n        return 'none'\n    sy = 1 if dy > 0 else -1\n    return 'free2' if s['window'][(0, 2 * sy)] else 'blocked2'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_class",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'na'\n    D = P['D']\n    dx = s['at'][D][0] - s['agent'][0]\n    dy = s['at'][D][1] - s['agent'][1]\n    hx = 1 if dx > 0 else -1\n    V = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    tx, ty = V[a['to']]\n    if ty == 0 and tx == hx:\n        return 'h'\n    if ty == 0 and tx == -hx:\n        return 'back'\n    if tx == 0 and dy != 0 and ty == (1 if dy > 0 else -1):\n        return 'v'\n    return 'other'"
+    },
+    {
+     "name": "move_class",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    D = P['D']\n    ax, ay = s['agent']\n    dx = s['at'][D][0] - ax\n    dy = s['at'][D][1] - ay\n    tx, ty = a['to']\n    before = abs(dx) + abs(dy)\n    after = abs(s['at'][D][0] - tx) + abs(s['at'][D][1] - ty)\n    axis = 'h' if ty == ay else 'v'\n    if after < before:\n        rel = 'closer'\n    elif after > before:\n        rel = 'farther'\n    else:\n        rel = 'same'\n    return (rel, axis)"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    if a['name'] != 'toggle':\n        return 'na'\n    return a['object'] == P['D']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    return s['ahead'] == P['D']"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    D = P['D']\n    dx = s['at'][D][0] - s['agent'][0]\n    dy = s['at'][D][1] - s['agent'][1]\n    V = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = V[s['facing']]\n    hx = 1 if dx > 0 else -1\n    vy = 1 if dy > 0 else (-1 if dy < 0 else 0)\n    if fy == 0 and fx == hx:\n        return 'h'\n    if fy == 0 and fx == -hx:\n        return 'back'\n    if fx == 0 and vy != 0 and fy == vy:\n        return 'v'\n    return 'side'"
+    },
+    {
+     "name": "key_ready",
+     "code": "def f(s, P):\n    D = P['D']\n    k = s['holding']\n    return k is not None and s['color'].get(k) == s['color'].get(D)"
+    },
+    {
+     "name": "door_open",
+     "code": "def f(s, P):\n    return s['open']"
+    },
+    {
+     "name": "h_step",
+     "code": "def f(s, P):\n    D = P['D']\n    dx = s['at'][D][0] - s['agent'][0]\n    if abs(dx) == 1:\n        return 'adj'\n    sx = 1 if dx > 0 else -1\n    return 'free' if s['window'][(sx, 0)] else 'blocked'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_class",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'na'\n    D = P['D']\n    dx = s['at'][D][0] - s['agent'][0]\n    dy = s['at'][D][1] - s['agent'][1]\n    hx = 1 if dx > 0 else -1\n    V = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    tx, ty = V[a['to']]\n    if ty == 0 and tx == hx:\n        return 'h'\n    if ty == 0 and tx == -hx:\n        return 'back'\n    if tx == 0 and dy != 0 and ty == (1 if dy > 0 else -1):\n        return 'v'\n    return 'other'"
+    },
+    {
+     "name": "move_coarse",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    D = P['D']\n    ax, ay = s['agent']\n    tx, ty = a['to']\n    before = abs(s['at'][D][0] - ax) + abs(s['at'][D][1] - ay)\n    after = abs(s['at'][D][0] - tx) + abs(s['at'][D][1] - ty)\n    return 'closer' if after < before else 'not_closer'"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    if a['name'] != 'toggle':\n        return 'na'\n    return a['object'] == P['D']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hd_cap2",
+     "code": "def f(s, P):\n    D = P['D']\n    dx = s['at'][D][0] - s['agent'][0]\n    return min(abs(dx), 2)"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    D = P['D']\n    dx = s['at'][D][0] - s['agent'][0]\n    dy = s['at'][D][1] - s['agent'][1]\n    V = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = V[s['facing']]\n    hx = 1 if dx > 0 else -1\n    vy = 1 if dy > 0 else (-1 if dy < 0 else 0)\n    if fy == 0 and fx == hx:\n        return 'h'\n    if fy == 0 and fx == -hx:\n        return 'back'\n    if fx == 0 and vy != 0 and fy == vy:\n        return 'v'\n    return 'side'"
+    },
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    return s['ahead'] == P['D']"
+    },
+    {
+     "name": "key_ready",
+     "code": "def f(s, P):\n    D = P['D']\n    k = s['holding']\n    return k is not None and s['color'].get(k) == s['color'].get(D)"
+    },
+    {
+     "name": "door_open",
+     "code": "def f(s, P):\n    return s['open']"
+    },
+    {
+     "name": "h_step",
+     "code": "def f(s, P):\n    D = P['D']\n    dx = s['at'][D][0] - s['agent'][0]\n    if abs(dx) == 1:\n        return 'adj'\n    sx = 1 if dx > 0 else -1\n    return 'free' if s['window'][(sx, 0)] else 'blocked'"
+    },
+    {
+     "name": "v_step",
+     "code": "def f(s, P):\n    D = P['D']\n    dy = s['at'][D][1] - s['agent'][1]\n    if dy == 0:\n        return 'none'\n    sy = 1 if dy > 0 else -1\n    return 'free' if s['window'][(0, sy)] else 'blocked'"
+    },
+    {
+     "name": "v_next",
+     "code": "def f(s, P):\n    D = P['D']\n    dy = s['at'][D][1] - s['agent'][1]\n    if abs(dy) < 2:\n        return 'none'\n    sy = 1 if dy > 0 else -1\n    return 'free2' if s['window'][(0, 2 * sy)] else 'blocked2'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_class",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'na'\n    D = P['D']\n    dx = s['at'][D][0] - s['agent'][0]\n    dy = s['at'][D][1] - s['agent'][1]\n    hx = 1 if dx > 0 else -1\n    V = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    tx, ty = V[a['to']]\n    if ty == 0 and tx == hx:\n        return 'h'\n    if ty == 0 and tx == -hx:\n        return 'back'\n    if tx == 0 and dy != 0 and ty == (1 if dy > 0 else -1):\n        return 'v'\n    return 'other'"
+    },
+    {
+     "name": "move_class",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    D = P['D']\n    ax, ay = s['agent']\n    dx = s['at'][D][0] - ax\n    dy = s['at'][D][1] - ay\n    tx, ty = a['to']\n    before = abs(dx) + abs(dy)\n    after = abs(s['at'][D][0] - tx) + abs(s['at'][D][1] - ty)\n    axis = 'h' if ty == ay else 'v'\n    if after < before:\n        rel = 'closer'\n    elif after > before:\n        rel = 'farther'\n    else:\n        rel = 'same'\n    return (rel, axis)"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    if a['name'] != 'toggle':\n        return 'na'\n    return a['object'] == P['D']"
+    }
+   ]
+  }
+ ]
+}

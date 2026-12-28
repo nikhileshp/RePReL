@@ -1,0 +1,144 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "gold_dr_capped",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    return max(-2, min(2, g[0] - s['agent'][0]))"
+    },
+    {
+     "name": "gold_dc_capped",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    return max(-2, min(2, g[1] - s['agent'][1]))"
+    },
+    {
+     "name": "block_v",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    dr = g[0] - s['agent'][0]\n    if dr == 0:\n        return 2\n    return 0 if s['rock'][(1, 0) if dr > 0 else (-1, 0)] == 'none' else 1"
+    },
+    {
+     "name": "block_h",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    dc = g[1] - s['agent'][1]\n    if dc == 0:\n        return 2\n    return 0 if s['rock'][(0, 1) if dc > 0 else (0, -1)] == 'none' else 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "productive",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 2\n    ar = s['agent']\n    gp = s['object'][P['G']]['at']\n    return 1 if (a['to'][0] - ar[0]) * (gp[0] - ar[0]) + (a['to'][1] - ar[1]) * (gp[1] - ar[1]) > 0 else 0"
+    },
+    {
+     "name": "targets_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 0\n    return 1 if tuple(a['to']) == tuple(s['object'][P['G']]['at']) else 0"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'putdown'):\n        return -1\n    k = s['object'][a['object']]['kind']\n    return 0 if k == 'laser' else (1 if k == 'bomb' else 2)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "gold_dr_capped",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    return max(-2, min(2, g[0] - s['agent'][0]))"
+    },
+    {
+     "name": "gold_dc_capped",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    return max(-2, min(2, g[1] - s['agent'][1]))"
+    },
+    {
+     "name": "rock_north",
+     "code": "def f(s, P):\n    v = s['rock'][(-1, 0)]\n    return 0 if v == 'none' else (2 if v == 'outside' else 1)"
+    },
+    {
+     "name": "rock_south",
+     "code": "def f(s, P):\n    v = s['rock'][(1, 0)]\n    return 0 if v == 'none' else (2 if v == 'outside' else 1)"
+    },
+    {
+     "name": "rock_west",
+     "code": "def f(s, P):\n    v = s['rock'][(0, -1)]\n    return 0 if v == 'none' else (2 if v == 'outside' else 1)"
+    },
+    {
+     "name": "rock_east",
+     "code": "def f(s, P):\n    v = s['rock'][(0, 1)]\n    return 0 if v == 'none' else (2 if v == 'outside' else 1)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "productive",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 2\n    ar = s['agent']\n    gp = s['object'][P['G']]['at']\n    return 1 if (a['to'][0] - ar[0]) * (gp[0] - ar[0]) + (a['to'][1] - ar[1]) * (gp[1] - ar[1]) > 0 else 0"
+    },
+    {
+     "name": "targets_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 0\n    return 1 if tuple(a['to']) == tuple(s['object'][P['G']]['at']) else 0"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'putdown'):\n        return -1\n    k = s['object'][a['object']]['kind']\n    return 0 if k == 'laser' else (1 if k == 'bomb' else 2)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "adjacent_to_gold",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    return 1 if abs(g[0] - s['agent'][0]) + abs(g[1] - s['agent'][1]) == 1 else 0"
+    },
+    {
+     "name": "gold_sign_r",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    d = g[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "gold_sign_c",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    d = g[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "free_productive_count",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    dr = g[0] - s['agent'][0]\n    dc = g[1] - s['agent'][1]\n    n = 0\n    if dr != 0 and s['rock'][(1 if dr > 0 else -1, 0)] == 'none':\n        n += 1\n    if dc != 0 and s['rock'][(0, 1 if dc > 0 else -1)] == 'none':\n        n += 1\n    return n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "productive",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 2\n    ar = s['agent']\n    gp = s['object'][P['G']]['at']\n    return 1 if (a['to'][0] - ar[0]) * (gp[0] - ar[0]) + (a['to'][1] - ar[1]) * (gp[1] - ar[1]) > 0 else 0"
+    },
+    {
+     "name": "targets_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 0\n    return 1 if tuple(a['to']) == tuple(s['object'][P['G']]['at']) else 0"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'putdown'):\n        return -1\n    k = s['object'][a['object']]['kind']\n    return 0 if k == 'laser' else (1 if k == 'bomb' else 2)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "adjacent_to_gold",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    return 1 if abs(g[0] - s['agent'][0]) + abs(g[1] - s['agent'][1]) == 1 else 0"
+    },
+    {
+     "name": "block_v",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    dr = g[0] - s['agent'][0]\n    if dr == 0:\n        return 2\n    return 0 if s['rock'][(1, 0) if dr > 0 else (-1, 0)] == 'none' else 1"
+    },
+    {
+     "name": "block_h",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    dc = g[1] - s['agent'][1]\n    if dc == 0:\n        return 2\n    return 0 if s['rock'][(0, 1) if dc > 0 else (0, -1)] == 'none' else 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "productive",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 2\n    ar = s['agent']\n    gp = s['object'][P['G']]['at']\n    return 1 if (a['to'][0] - ar[0]) * (gp[0] - ar[0]) + (a['to'][1] - ar[1]) * (gp[1] - ar[1]) > 0 else 0"
+    },
+    {
+     "name": "targets_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 0\n    return 1 if tuple(a['to']) == tuple(s['object'][P['G']]['at']) else 0"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'putdown'):\n        return -1\n    k = s['object'][a['object']]['kind']\n    return 0 if k == 'laser' else (1 if k == 'bomb' else 2)"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,116 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    D = P['D']\n    dx = s['at'][D][0] - s['agent'][0]\n    dy = s['at'][D][1] - s['agent'][1]\n    hd = (dx > 0) - (dx < 0)\n    vd = (dy > 0) - (dy < 0)\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    if fy == 0 and fx == hd:\n        return 0\n    if fy == 0 and fx == -hd:\n        return 1\n    if dy != 0 and fx == 0 and fy == vd:\n        return 2\n    if dy != 0 and fx == 0 and fy == -vd:\n        return 3\n    return 4"
+    },
+    {
+     "name": "need_h",
+     "code": "def f(s, P):\n    dx = s['at'][P['D']][0] - s['agent'][0]\n    return 1 if abs(dx) > 1 else 0"
+    },
+    {
+     "name": "need_v",
+     "code": "def f(s, P):\n    dy = s['at'][P['D']][1] - s['agent'][1]\n    return 1 if dy != 0 else 0"
+    },
+    {
+     "name": "ahead3",
+     "code": "def f(s, P):\n    if s['ahead'] == 'empty':\n        return 0\n    if s['ahead'] == P['D']:\n        return 1\n    return 2"
+    }
+   ],
+   "psi": [
+    {
+     "name": "useful",
+     "code": "def g(s, P, a):\n    D = P['D']\n    dx = s['at'][D][0] - s['agent'][0]\n    dy = s['at'][D][1] - s['agent'][1]\n    hd = (dx > 0) - (dx < 0)\n    vd = (dy > 0) - (dy < 0)\n    need_h = abs(dx) > 1\n    need_v = dy != 0\n    dirs = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dirs[s['facing']]\n    if a['name'] == 'move':\n        ok = (fx == hd and fy == 0 and need_h) or (fx == 0 and fy == vd and need_v)\n        return 1 if (ok and s['ahead'] == 'empty') else 0\n    if a['name'] == 'toggle':\n        return 1 if (a['object'] == D and s['ahead'] == D) else 0\n    if a['name'] != 'turn':\n        return 0\n    tx, ty = dirs[a['to']]\n    if fy == 0 and fx == hd:\n        u = need_v and tx == 0 and ty == vd\n    elif fy == 0 and fx == -hd:\n        u = (tx == 0 and ty == vd) if need_v else tx == 0\n    elif need_v and fx == 0 and fy == vd:\n        u = False\n    elif need_v and fx == 0 and fy == -vd:\n        u = ty == 0\n    else:\n        u = tx == hd and ty == 0\n    return 1 if u else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    D = P['D']\n    dx = s['at'][D][0] - s['agent'][0]\n    dy = s['at'][D][1] - s['agent'][1]\n    hd = (dx > 0) - (dx < 0)\n    vd = (dy > 0) - (dy < 0)\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    if fy == 0 and fx == hd:\n        return 0\n    if fy == 0 and fx == -hd:\n        return 1\n    if dy != 0 and fx == 0 and fy == vd:\n        return 2\n    if dy != 0 and fx == 0 and fy == -vd:\n        return 3\n    return 4"
+    },
+    {
+     "name": "need_h",
+     "code": "def f(s, P):\n    dx = s['at'][P['D']][0] - s['agent'][0]\n    return 1 if abs(dx) > 1 else 0"
+    },
+    {
+     "name": "need_v",
+     "code": "def f(s, P):\n    dy = s['at'][P['D']][1] - s['agent'][1]\n    return 1 if dy != 0 else 0"
+    },
+    {
+     "name": "ahead4",
+     "code": "def f(s, P):\n    if s['ahead'] == 'empty':\n        return 0\n    if s['ahead'] == P['D']:\n        return 1\n    if s['ahead'] == 'wall':\n        return 2\n    return 3"
+    },
+    {
+     "name": "vert_free",
+     "code": "def f(s, P):\n    D = P['D']\n    dy = s['at'][D][1] - s['agent'][1]\n    if dy == 0:\n        return 1\n    vd = 1 if dy > 0 else -1\n    w = s['window']\n    v = w.get((0, vd), w.get(str((0, vd)), True))\n    return 1 if v else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "useful",
+     "code": "def g(s, P, a):\n    D = P['D']\n    dx = s['at'][D][0] - s['agent'][0]\n    dy = s['at'][D][1] - s['agent'][1]\n    hd = (dx > 0) - (dx < 0)\n    vd = (dy > 0) - (dy < 0)\n    need_h = abs(dx) > 1\n    need_v = dy != 0\n    dirs = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dirs[s['facing']]\n    if a['name'] == 'move':\n        ok = (fx == hd and fy == 0 and need_h) or (fx == 0 and fy == vd and need_v)\n        return 1 if (ok and s['ahead'] == 'empty') else 0\n    if a['name'] == 'toggle':\n        return 1 if (a['object'] == D and s['ahead'] == D) else 0\n    if a['name'] != 'turn':\n        return 0\n    tx, ty = dirs[a['to']]\n    if fy == 0 and fx == hd:\n        u = need_v and tx == 0 and ty == vd\n    elif fy == 0 and fx == -hd:\n        u = (tx == 0 and ty == vd) if need_v else tx == 0\n    elif need_v and fx == 0 and fy == vd:\n        u = False\n    elif need_v and fx == 0 and fy == -vd:\n        u = ty == 0\n    else:\n        u = tx == hd and ty == 0\n    return 1 if u else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    D = P['D']\n    dx = s['at'][D][0] - s['agent'][0]\n    dy = s['at'][D][1] - s['agent'][1]\n    hd = (dx > 0) - (dx < 0)\n    vd = (dy > 0) - (dy < 0)\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    if fy == 0 and fx == hd:\n        return 0\n    if fy == 0 and fx == -hd:\n        return 1\n    if dy != 0 and fx == 0 and fy == vd:\n        return 2\n    if dy != 0 and fx == 0 and fy == -vd:\n        return 3\n    return 4"
+    },
+    {
+     "name": "need_h",
+     "code": "def f(s, P):\n    dx = s['at'][P['D']][0] - s['agent'][0]\n    return 1 if abs(dx) > 1 else 0"
+    },
+    {
+     "name": "need_v",
+     "code": "def f(s, P):\n    dy = s['at'][P['D']][1] - s['agent'][1]\n    return 1 if dy != 0 else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "useful",
+     "code": "def g(s, P, a):\n    D = P['D']\n    dx = s['at'][D][0] - s['agent'][0]\n    dy = s['at'][D][1] - s['agent'][1]\n    hd = (dx > 0) - (dx < 0)\n    vd = (dy > 0) - (dy < 0)\n    need_h = abs(dx) > 1\n    need_v = dy != 0\n    dirs = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dirs[s['facing']]\n    if a['name'] == 'move':\n        ok = (fx == hd and fy == 0 and need_h) or (fx == 0 and fy == vd and need_v)\n        return 1 if (ok and s['ahead'] == 'empty') else 0\n    if a['name'] == 'toggle':\n        return 1 if (a['object'] == D and s['ahead'] == D) else 0\n    if a['name'] != 'turn':\n        return 0\n    tx, ty = dirs[a['to']]\n    if fy == 0 and fx == hd:\n        u = need_v and tx == 0 and ty == vd\n    elif fy == 0 and fx == -hd:\n        u = (tx == 0 and ty == vd) if need_v else tx == 0\n    elif need_v and fx == 0 and fy == vd:\n        u = False\n    elif need_v and fx == 0 and fy == -vd:\n        u = ty == 0\n    else:\n        u = tx == hd and ty == 0\n    return 1 if u else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    D = P['D']\n    dx = s['at'][D][0] - s['agent'][0]\n    dy = s['at'][D][1] - s['agent'][1]\n    hd = (dx > 0) - (dx < 0)\n    vd = (dy > 0) - (dy < 0)\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    if fy == 0 and fx == hd:\n        return 0\n    if fy == 0 and fx == -hd:\n        return 1\n    if dy != 0 and fx == 0 and fy == vd:\n        return 2\n    if dy != 0 and fx == 0 and fy == -vd:\n        return 3\n    return 4"
+    },
+    {
+     "name": "need_h",
+     "code": "def f(s, P):\n    dx = s['at'][P['D']][0] - s['agent'][0]\n    return 1 if abs(dx) > 1 else 0"
+    },
+    {
+     "name": "need_v",
+     "code": "def f(s, P):\n    dy = s['at'][P['D']][1] - s['agent'][1]\n    return 1 if dy != 0 else 0"
+    },
+    {
+     "name": "ahead3",
+     "code": "def f(s, P):\n    if s['ahead'] == 'empty':\n        return 0\n    if s['ahead'] == P['D']:\n        return 1\n    return 2"
+    },
+    {
+     "name": "holds_right_key",
+     "code": "def f(s, P):\n    k = s['holding']\n    if k is None:\n        return 0\n    return 1 if s['color'][k] == s['color'][P['D']] else 0"
+    },
+    {
+     "name": "vert_free",
+     "code": "def f(s, P):\n    D = P['D']\n    dy = s['at'][D][1] - s['agent'][1]\n    if dy == 0:\n        return 1\n    vd = 1 if dy > 0 else -1\n    w = s['window']\n    v = w.get((0, vd), w.get(str((0, vd)), True))\n    return 1 if v else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "useful",
+     "code": "def g(s, P, a):\n    D = P['D']\n    dx = s['at'][D][0] - s['agent'][0]\n    dy = s['at'][D][1] - s['agent'][1]\n    hd = (dx > 0) - (dx < 0)\n    vd = (dy > 0) - (dy < 0)\n    need_h = abs(dx) > 1\n    need_v = dy != 0\n    dirs = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dirs[s['facing']]\n    if a['name'] == 'move':\n        ok = (fx == hd and fy == 0 and need_h) or (fx == 0 and fy == vd and need_v)\n        return 1 if (ok and s['ahead'] == 'empty') else 0\n    if a['name'] == 'toggle':\n        return 1 if (a['object'] == D and s['ahead'] == D) else 0\n    if a['name'] != 'turn':\n        return 0\n    tx, ty = dirs[a['to']]\n    if fy == 0 and fx == hd:\n        u = need_v and tx == 0 and ty == vd\n    elif fy == 0 and fx == -hd:\n        u = (tx == 0 and ty == vd) if need_v else tx == 0\n    elif need_v and fx == 0 and fy == vd:\n        u = False\n    elif need_v and fx == 0 and fy == -vd:\n        u = ty == 0\n    else:\n        u = tx == hd and ty == 0\n    return 1 if u else 0"
+    }
+   ]
+  }
+ ]
+}

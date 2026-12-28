@@ -1,0 +1,144 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "row_dir",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return (pr > ar) - (pr < ar)"
+    },
+    {
+     "name": "col_dir",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return (pc > ac) - (pc < ac)"
+    },
+    {
+     "name": "row_step",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    sr = (pr > ar) - (pr < ar)\n    if sr == 0:\n        return 0\n    return 1 if s['window'].get((sr, 0), False) else 2"
+    },
+    {
+     "name": "col_step",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    sc = (pc > ac) - (pc < ac)\n    if sc == 0:\n        return 0\n    return 1 if s['window'].get((0, sc), False) else 2"
+    },
+    {
+     "name": "diag_step",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    sr = (pr > ar) - (pr < ar)\n    sc = (pc > ac) - (pc < ac)\n    if sr == 0 or sc == 0:\n        return 0\n    return 1 if s['window'].get((sr, sc), False) else 2"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_step_and_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0, 0, 0, 0)\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    dr = (tr > ar) - (tr < ar)\n    dc = (tc > ac) - (tc < ac)\n    d_now = abs(pr - ar) + abs(pc - ac)\n    d_next = abs(pr - tr) + abs(pc - tc)\n    ok = 0\n    for er, ec in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n        nr, nc = tr + er, tc + ec\n        if s['window'].get((nr - ar, nc - ac), False) and abs(pr - nr) + abs(pc - nc) < d_next:\n            ok = 1\n    return (dr, dc, int((tr, tc) == (pr, pc)), int(d_next < d_now), ok)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "row_dir",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return (pr > ar) - (pr < ar)"
+    },
+    {
+     "name": "col_dir",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return (pc > ac) - (pc < ac)"
+    },
+    {
+     "name": "row_step",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    sr = (pr > ar) - (pr < ar)\n    if sr == 0:\n        return 0\n    return 1 if s['window'].get((sr, 0), False) else 2"
+    },
+    {
+     "name": "col_step",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    sc = (pc > ac) - (pc < ac)\n    if sc == 0:\n        return 0\n    return 1 if s['window'].get((0, sc), False) else 2"
+    },
+    {
+     "name": "row_step2",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    sr = (pr > ar) - (pr < ar)\n    if sr == 0:\n        return 0\n    return 1 if s['window'].get((2 * sr, 0), False) else 2"
+    },
+    {
+     "name": "col_step2",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    sc = (pc > ac) - (pc < ac)\n    if sc == 0:\n        return 0\n    return 1 if s['window'].get((0, 2 * sc), False) else 2"
+    },
+    {
+     "name": "holds_hammer",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 1 if h is not None and s['object'][h]['kind'] == 'hammer' else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0, 0, 0, 0, 0)\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    dr = (tr > ar) - (tr < ar)\n    dc = (tc > ac) - (tc < ac)\n    d_now = abs(pr - ar) + abs(pc - ac)\n    d_next = abs(pr - tr) + abs(pc - tc)\n    ok = 0\n    for er, ec in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n        nr, nc = tr + er, tc + ec\n        if s['window'].get((nr - ar, nc - ac), False) and abs(pr - nr) + abs(pc - nc) < d_next:\n            ok = 1\n    kind = 0\n    for o in s['object'].values():\n        if o['at'] == (tr, tc):\n            if o['kind'] == 'tree' and o['used']:\n                kind = 5\n            else:\n                kind = {'rock': 1, 'tree': 2, 'sticks': 3}.get(o['kind'], 4)\n    return (dr, dc, int((tr, tc) == (pr, pc)), int(d_next < d_now), ok, kind)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "row_dir",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return (pr > ar) - (pr < ar)"
+    },
+    {
+     "name": "col_dir",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return (pc > ac) - (pc < ac)"
+    },
+    {
+     "name": "row_step",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    sr = (pr > ar) - (pr < ar)\n    if sr == 0:\n        return 0\n    return 1 if s['window'].get((sr, 0), False) else 2"
+    },
+    {
+     "name": "col_step",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    sc = (pc > ac) - (pc < ac)\n    if sc == 0:\n        return 0\n    return 1 if s['window'].get((0, sc), False) else 2"
+    },
+    {
+     "name": "diag_step",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    sr = (pr > ar) - (pr < ar)\n    sc = (pc > ac) - (pc < ac)\n    if sr == 0 or sc == 0:\n        return 0\n    return 1 if s['window'].get((sr, sc), False) else 2"
+    },
+    {
+     "name": "detour_count",
+     "code": "def f(s, P):\n    w = s['window']\n    return sum(1 for d in ((1, 0), (-1, 0), (0, 1), (0, -1)) if w.get(d, False))"
+    },
+    {
+     "name": "dist_capped",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return min(abs(pr - ar) + abs(pc - ac), 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_step_and_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0, 0, 0, 0)\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    dr = (tr > ar) - (tr < ar)\n    dc = (tc > ac) - (tc < ac)\n    d_now = abs(pr - ar) + abs(pc - ac)\n    d_next = abs(pr - tr) + abs(pc - tc)\n    ok = 0\n    for er, ec in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n        nr, nc = tr + er, tc + ec\n        if s['window'].get((nr - ar, nc - ac), False) and abs(pr - nr) + abs(pc - nc) < d_next:\n            ok = 1\n    return (dr, dc, int((tr, tc) == (pr, pc)), int(d_next < d_now), ok)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "row_dir",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return (pr > ar) - (pr < ar)"
+    },
+    {
+     "name": "col_dir",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return (pc > ac) - (pc < ac)"
+    },
+    {
+     "name": "row_step",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    sr = (pr > ar) - (pr < ar)\n    if sr == 0:\n        return 0\n    return 1 if s['window'].get((sr, 0), False) else 2"
+    },
+    {
+     "name": "col_step",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    sc = (pc > ac) - (pc < ac)\n    if sc == 0:\n        return 0\n    return 1 if s['window'].get((0, sc), False) else 2"
+    },
+    {
+     "name": "row_gap",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return min(abs(pr - ar), 2)"
+    },
+    {
+     "name": "col_gap",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return min(abs(pc - ac), 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0, 0, 0)\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    dr = (tr > ar) - (tr < ar)\n    dc = (tc > ac) - (tc < ac)\n    d_now = abs(pr - ar) + abs(pc - ac)\n    d_next = abs(pr - tr) + abs(pc - tc)\n    return (dr, dc, int((tr, tc) == (pr, pc)), int(d_next < d_now))"
+    }
+   ]
+  }
+ ]
+}

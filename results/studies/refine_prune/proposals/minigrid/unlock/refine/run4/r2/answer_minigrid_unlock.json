@@ -1,0 +1,120 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "approach_sign",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    side = 1 if ax > dx else -1\n    ox = dx + side - ax\n    oy = dy - ay\n    return ((ox > 0) - (ox < 0), (oy > 0) - (oy < 0))"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    side = 1 if ax > dx else -1\n    ox = dx + side - ax\n    oy = dy - ay\n    nd = []\n    if ox > 0:\n        nd.append('east')\n    if ox < 0:\n        nd.append('west')\n    if oy > 0:\n        nd.append('south')\n    if oy < 0:\n        nd.append('north')\n    if not nd:\n        nd.append('east' if side == -1 else 'west')\n    fc = s['facing']\n    if fc in nd:\n        return 'fwd'\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    if len(nd) == 1 and opp[nd[0]] == fc:\n        return 'back'\n    return 'side'"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == P['D']:\n        return 'door'\n    if a == 'empty':\n        return 'free'\n    return 'blocked'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_label",
+     "code": "def g(s, P, a):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    side = 1 if ax > dx else -1\n    ox = dx + side - ax\n    oy = dy - ay\n    nd = []\n    if ox > 0:\n        nd.append('east')\n    if ox < 0:\n        nd.append('west')\n    if oy > 0:\n        nd.append('south')\n    if oy < 0:\n        nd.append('north')\n    if not nd:\n        nd.append('east' if side == -1 else 'west')\n    fc = s['facing']\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    vec = {'east': (1, 0), 'west': (-1, 0), 'south': (0, 1), 'north': (0, -1)}\n    if a['name'] == 'move':\n        return ('fwd_good',) if fc in nd else ('fwd_bad',)\n    if a['name'] == 'turn':\n        to = a['to']\n        if to in nd:\n            return ('turn_good',) if fc not in nd else ('turn_alt',)\n        if len(nd) == 1 and opp[nd[0]] == fc:\n            return ('turn_good',) if s['window'].get(vec[to], False) else ('turn_dead',)\n        return ('turn_bad',)\n    if a['name'] == 'toggle':\n        return ('toggle_door',) if a['object'] == D else ('toggle_other',)\n    return ('hand',)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "approach_sign",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    side = 1 if ax > dx else -1\n    ox = dx + side - ax\n    oy = dy - ay\n    return ((ox > 0) - (ox < 0), (oy > 0) - (oy < 0))"
+    },
+    {
+     "name": "facing",
+     "code": "def f(s, P):\n    return s['facing']"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == P['D']:\n        return 'door'\n    if a == 'empty':\n        return 'free'\n    return 'blocked'"
+    },
+    {
+     "name": "col_tx_blocked",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    side = 1 if ax > dx else -1\n    tx = dx + side\n    lo, hi = min(ay, dy), max(ay, dy)\n    for k, p in s['at'].items():\n        if k in (D, 'goal') or p is None:\n            continue\n        if p[0] == tx and lo <= p[1] <= hi:\n            return True\n    return False"
+    },
+    {
+     "name": "row_ay_blocked",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    side = 1 if ax > dx else -1\n    tx = dx + side\n    lo, hi = min(ax, tx), max(ax, tx)\n    for k, p in s['at'].items():\n        if k in (D, 'goal') or p is None:\n            continue\n        if p[1] == ay and lo <= p[0] <= hi:\n            return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_label",
+     "code": "def g(s, P, a):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    side = 1 if ax > dx else -1\n    ox = dx + side - ax\n    oy = dy - ay\n    nd = []\n    if ox > 0:\n        nd.append('east')\n    if ox < 0:\n        nd.append('west')\n    if oy > 0:\n        nd.append('south')\n    if oy < 0:\n        nd.append('north')\n    if not nd:\n        nd.append('east' if side == -1 else 'west')\n    fc = s['facing']\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    vec = {'east': (1, 0), 'west': (-1, 0), 'south': (0, 1), 'north': (0, -1)}\n    if a['name'] == 'move':\n        return ('fwd_good',) if fc in nd else ('fwd_bad',)\n    if a['name'] == 'turn':\n        to = a['to']\n        if to in nd:\n            return ('turn_good',) if fc not in nd else ('turn_alt',)\n        if len(nd) == 1 and opp[nd[0]] == fc:\n            return ('turn_good',) if s['window'].get(vec[to], False) else ('turn_dead',)\n        return ('turn_bad',)\n    if a['name'] == 'toggle':\n        return ('toggle_door',) if a['object'] == D else ('toggle_other',)\n    return ('hand',)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "approach_sign",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    side = 1 if ax > dx else -1\n    ox = dx + side - ax\n    oy = dy - ay\n    return ((ox > 0) - (ox < 0), (oy > 0) - (oy < 0))"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    side = 1 if ax > dx else -1\n    ox = dx + side - ax\n    oy = dy - ay\n    nd = []\n    if ox > 0:\n        nd.append('east')\n    if ox < 0:\n        nd.append('west')\n    if oy > 0:\n        nd.append('south')\n    if oy < 0:\n        nd.append('north')\n    if not nd:\n        nd.append('east' if side == -1 else 'west')\n    fc = s['facing']\n    if fc in nd:\n        return 'fwd'\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    if len(nd) == 1 and opp[nd[0]] == fc:\n        return 'back'\n    return 'side'"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == P['D']:\n        return 'door'\n    if a == 'empty':\n        return 'free'\n    return 'blocked'"
+    },
+    {
+     "name": "col_tx_blocked",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    side = 1 if ax > dx else -1\n    tx = dx + side\n    lo, hi = min(ay, dy), max(ay, dy)\n    for k, p in s['at'].items():\n        if k in (D, 'goal') or p is None:\n            continue\n        if p[0] == tx and lo <= p[1] <= hi:\n            return True\n    return False"
+    },
+    {
+     "name": "row_ay_blocked",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    side = 1 if ax > dx else -1\n    tx = dx + side\n    lo, hi = min(ax, tx), max(ax, tx)\n    for k, p in s['at'].items():\n        if k in (D, 'goal') or p is None:\n            continue\n        if p[1] == ay and lo <= p[0] <= hi:\n            return True\n    return False"
+    },
+    {
+     "name": "window_needed",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    side = 1 if ax > dx else -1\n    ox = dx + side - ax\n    oy = dy - ay\n    w = s['window']\n    out = []\n    if ox > 0:\n        out.append(w.get((1, 0), False))\n    if ox < 0:\n        out.append(w.get((-1, 0), False))\n    if oy > 0:\n        out.append(w.get((0, 1), False))\n    if oy < 0:\n        out.append(w.get((0, -1), False))\n    return tuple(sorted(out))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_label",
+     "code": "def g(s, P, a):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    side = 1 if ax > dx else -1\n    ox = dx + side - ax\n    oy = dy - ay\n    nd = []\n    if ox > 0:\n        nd.append('east')\n    if ox < 0:\n        nd.append('west')\n    if oy > 0:\n        nd.append('south')\n    if oy < 0:\n        nd.append('north')\n    if not nd:\n        nd.append('east' if side == -1 else 'west')\n    fc = s['facing']\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    vec = {'east': (1, 0), 'west': (-1, 0), 'south': (0, 1), 'north': (0, -1)}\n    if a['name'] == 'move':\n        return ('fwd_good',) if fc in nd else ('fwd_bad',)\n    if a['name'] == 'turn':\n        to = a['to']\n        if to in nd:\n            return ('turn_good',) if fc not in nd else ('turn_alt',)\n        if len(nd) == 1 and opp[nd[0]] == fc:\n            return ('turn_good',) if s['window'].get(vec[to], False) else ('turn_dead',)\n        return ('turn_bad',)\n    if a['name'] == 'toggle':\n        return ('toggle_door',) if a['object'] == D else ('toggle_other',)\n    return ('hand',)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "approach_cap2",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    side = 1 if ax > dx else -1\n    ox = dx + side - ax\n    oy = dy - ay\n    return (max(-2, min(2, ox)), max(-2, min(2, oy)))"
+    },
+    {
+     "name": "facing",
+     "code": "def f(s, P):\n    return s['facing']"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == P['D']:\n        return 'door'\n    if a == 'empty':\n        return 'free'\n    return 'blocked'"
+    },
+    {
+     "name": "col_tx_blocked",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    side = 1 if ax > dx else -1\n    tx = dx + side\n    lo, hi = min(ay, dy), max(ay, dy)\n    for k, p in s['at'].items():\n        if k in (D, 'goal') or p is None:\n            continue\n        if p[0] == tx and lo <= p[1] <= hi:\n            return True\n    return False"
+    },
+    {
+     "name": "row_ay_blocked",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    side = 1 if ax > dx else -1\n    tx = dx + side\n    lo, hi = min(ax, tx), max(ax, tx)\n    for k, p in s['at'].items():\n        if k in (D, 'goal') or p is None:\n            continue\n        if p[1] == ay and lo <= p[0] <= hi:\n            return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "good_bad",
+     "code": "def g(s, P, a):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    side = 1 if ax > dx else -1\n    ox = dx + side - ax\n    oy = dy - ay\n    nd = []\n    if ox > 0:\n        nd.append('east')\n    if ox < 0:\n        nd.append('west')\n    if oy > 0:\n        nd.append('south')\n    if oy < 0:\n        nd.append('north')\n    if not nd:\n        nd.append('east' if side == -1 else 'west')\n    fc = s['facing']\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    vec = {'east': (1, 0), 'west': (-1, 0), 'south': (0, 1), 'north': (0, -1)}\n    ok = False\n    if a['name'] == 'move':\n        ok = fc in nd\n    elif a['name'] == 'turn':\n        to = a['to']\n        if to in nd:\n            ok = True\n        elif len(nd) == 1 and opp[nd[0]] == fc:\n            ok = bool(s['window'].get(vec[to], False))\n    elif a['name'] == 'toggle':\n        ok = a['object'] == D\n    return ('good',) if ok else ('bad',)"
+    }
+   ]
+  }
+ ]
+}

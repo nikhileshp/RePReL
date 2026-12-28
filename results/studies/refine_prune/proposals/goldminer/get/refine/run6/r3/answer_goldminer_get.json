@@ -1,0 +1,152 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if h == P['X']:\n        return 'target'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "target_here",
+     "code": "def f(s, P):\n    t = s['object'][P['X']]['at']\n    return int(t is not None and t == s['agent'])"
+    },
+    {
+     "name": "step_row",
+     "code": "def f(s, P):\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return 'held'\n    dr = (t[0] > s['agent'][0]) - (t[0] < s['agent'][0])\n    if dr == 0:\n        return 'aligned'\n    return s['rock'][(dr, 0)]"
+    },
+    {
+     "name": "step_col",
+     "code": "def f(s, P):\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return 'held'\n    dc = (t[1] > s['agent'][1]) - (t[1] < s['agent'][1])\n    if dc == 0:\n        return 'aligned'\n    return s['rock'][(0, dc)]"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return 0\n    p = s['agent']\n    b = a['to']\n    d0 = abs(t[0] - p[0]) + abs(t[1] - p[1])\n    d1 = abs(t[0] - b[0]) + abs(t[1] - b[1])\n    return int(d1 < d0)"
+    },
+    {
+     "name": "obj_role",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    return 'target' if a['object'] == P['X'] else 'other'"
+    },
+    {
+     "name": "rock_kind",
+     "code": "def g(s, P, a):\n    if 'to' not in a or a['name'] == 'move':\n        return 'none'\n    p = s['agent']\n    b = a['to']\n    return s['rock'][(b[0] - p[0], b[1] - p[1])]"
+    },
+    {
+     "name": "gold_hit",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire':\n        return 0\n    b = a['to']\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] == b:\n            return 1\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if h == P['X']:\n        return 'target'\n    return 'other'"
+    },
+    {
+     "name": "blocked",
+     "code": "def f(s, P):\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return 'held'\n    p = s['agent']\n    if t == p:\n        return 'here'\n    kinds = []\n    if t[0] != p[0]:\n        kinds.append(s['rock'][((t[0] > p[0]) - (t[0] < p[0]), 0)])\n    if t[1] != p[1]:\n        kinds.append(s['rock'][(0, (t[1] > p[1]) - (t[1] < p[1]))])\n    if 'none' in kinds:\n        return 'open'\n    if 'soft' in kinds:\n        return 'soft'\n    return 'hard'"
+    },
+    {
+     "name": "target_kind",
+     "code": "def f(s, P):\n    return s['object'][P['X']]['kind']"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return 0\n    p = s['agent']\n    b = a['to']\n    d0 = abs(t[0] - p[0]) + abs(t[1] - p[1])\n    d1 = abs(t[0] - b[0]) + abs(t[1] - b[1])\n    return int(d1 < d0)"
+    },
+    {
+     "name": "obj_role",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    return 'target' if a['object'] == P['X'] else 'other'"
+    },
+    {
+     "name": "rock_kind",
+     "code": "def g(s, P, a):\n    if 'to' not in a or a['name'] == 'move':\n        return 'none'\n    p = s['agent']\n    b = a['to']\n    return s['rock'][(b[0] - p[0], b[1] - p[1])]"
+    },
+    {
+     "name": "gold_hit",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire':\n        return 0\n    b = a['to']\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] == b:\n            return 1\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if h == P['X']:\n        return 'target'\n    return 'other'"
+    },
+    {
+     "name": "dist_capped",
+     "code": "def f(s, P):\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return 0\n    p = s['agent']\n    return min(abs(t[0] - p[0]) + abs(t[1] - p[1]), 3)"
+    },
+    {
+     "name": "step_row",
+     "code": "def f(s, P):\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return 'held'\n    dr = (t[0] > s['agent'][0]) - (t[0] < s['agent'][0])\n    if dr == 0:\n        return 'aligned'\n    return s['rock'][(dr, 0)]"
+    },
+    {
+     "name": "step_col",
+     "code": "def f(s, P):\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return 'held'\n    dc = (t[1] > s['agent'][1]) - (t[1] < s['agent'][1])\n    if dc == 0:\n        return 'aligned'\n    return s['rock'][(0, dc)]"
+    },
+    {
+     "name": "gold_adj",
+     "code": "def f(s, P):\n    p = s['agent']\n    for o in s['object']:\n        obj = s['object'][o]\n        if obj['kind'] == 'gold' and obj['at'] is not None and abs(obj['at'][0] - p[0]) + abs(obj['at'][1] - p[1]) == 1:\n            return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return 0\n    p = s['agent']\n    b = a['to']\n    d0 = abs(t[0] - p[0]) + abs(t[1] - p[1])\n    d1 = abs(t[0] - b[0]) + abs(t[1] - b[1])\n    return int(d1 < d0)"
+    },
+    {
+     "name": "obj_role",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    return 'target' if a['object'] == P['X'] else 'other'"
+    },
+    {
+     "name": "rock_kind",
+     "code": "def g(s, P, a):\n    if 'to' not in a or a['name'] == 'move':\n        return 'none'\n    p = s['agent']\n    b = a['to']\n    return s['rock'][(b[0] - p[0], b[1] - p[1])]"
+    },
+    {
+     "name": "gold_hit",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire':\n        return 0\n    b = a['to']\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] == b:\n            return 1\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if h == P['X']:\n        return 'target'\n    return 'other'"
+    },
+    {
+     "name": "blocked",
+     "code": "def f(s, P):\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return 'held'\n    p = s['agent']\n    if t == p:\n        return 'here'\n    kinds = []\n    if t[0] != p[0]:\n        kinds.append(s['rock'][((t[0] > p[0]) - (t[0] < p[0]), 0)])\n    if t[1] != p[1]:\n        kinds.append(s['rock'][(0, (t[1] > p[1]) - (t[1] < p[1]))])\n    if 'none' in kinds:\n        return 'open'\n    if 'soft' in kinds:\n        return 'soft'\n    return 'hard'"
+    },
+    {
+     "name": "gold_adj",
+     "code": "def f(s, P):\n    p = s['agent']\n    for o in s['object']:\n        obj = s['object'][o]\n        if obj['kind'] == 'gold' and obj['at'] is not None and abs(obj['at'][0] - p[0]) + abs(obj['at'][1] - p[1]) == 1:\n            return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "axis",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return 'none'\n    p = s['agent']\n    b = a['to']\n    dr = (t[0] > p[0]) - (t[0] < p[0])\n    dc = (t[1] > p[1]) - (t[1] < p[1])\n    mr = b[0] - p[0]\n    mc = b[1] - p[1]\n    if dr != 0 and mr == dr and mc == 0:\n        return 'row'\n    if dc != 0 and mc == dc and mr == 0:\n        return 'col'\n    return 'away'"
+    },
+    {
+     "name": "obj_role",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    return 'target' if a['object'] == P['X'] else 'other'"
+    },
+    {
+     "name": "rock_kind",
+     "code": "def g(s, P, a):\n    if 'to' not in a or a['name'] == 'move':\n        return 'none'\n    p = s['agent']\n    b = a['to']\n    return s['rock'][(b[0] - p[0], b[1] - p[1])]"
+    },
+    {
+     "name": "gold_hit",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire':\n        return 0\n    b = a['to']\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] == b:\n            return 1\n    return 0"
+    }
+   ]
+  }
+ ]
+}

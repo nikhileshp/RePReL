@@ -1,0 +1,136 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_dir",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['object'][P['G']]['at']\n    if at is None:\n        return ('gone',)\n    dr = at[0] - ar\n    dc = at[1] - ac\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0), min(abs(dr), 2), min(abs(dc), 2))"
+    },
+    {
+     "name": "toward_rock",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['object'][P['G']]['at']\n    if at is None:\n        return ('gone',)\n    dr = at[0] - ar\n    dc = at[1] - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    v = s['rock'].get((sr, 0), 'outside') if dr != 0 else 'na'\n    h = s['rock'].get((0, sc), 'outside') if dc != 0 else 'na'\n    return (v, h)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    ar, ac = s['agent']\n    return s['rock'].get((a['to'][0] - ar, a['to'][1] - ac), 'outside')"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    at = s['object'][P['G']]['at']\n    if 'to' not in a or at is None:\n        return False\n    return tuple(a['to']) == tuple(at)"
+    },
+    {
+     "name": "closer_to_gold",
+     "code": "def g(s, P, a):\n    at = s['object'][P['G']]['at']\n    if 'to' not in a or at is None:\n        return 'na'\n    ar, ac = s['agent']\n    before = abs(at[0] - ar) + abs(at[1] - ac)\n    after = abs(at[0] - a['to'][0]) + abs(at[1] - a['to'][1])\n    if after < before:\n        return 'closer'\n    if after == before:\n        return 'same'\n    return 'away'"
+    },
+    {
+     "name": "target_dir",
+     "code": "def g(s, P, a):\n    at = s['object'][P['G']]['at']\n    if 'to' not in a or at is None:\n        return 'na'\n    ar, ac = s['agent']\n    dr = a['to'][0] - ar\n    dc = a['to'][1] - ac\n    gr = (at[0] > ar) - (at[0] < ar)\n    gc = (at[1] > ac) - (at[1] < ac)\n    if dr != 0 and dr == gr:\n        return 'toward_v'\n    if dc != 0 and dc == gc:\n        return 'toward_h'\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_dir",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['object'][P['G']]['at']\n    if at is None:\n        return ('gone',)\n    dr = at[0] - ar\n    dc = at[1] - ac\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0), min(abs(dr), 2), min(abs(dc), 2))"
+    },
+    {
+     "name": "lshape_rock",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['object'][P['G']]['at']\n    if at is None:\n        return (0, 0)\n    dr = at[0] - ar\n    dc = at[1] - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    rk = s['rock']\n    v = 0\n    for k in range(1, min(abs(dr), 2) + 1):\n        if rk.get((sr * k, 0), 'outside') in ('soft', 'hard'):\n            v += 1\n    for k in range(1, min(abs(dc), 3)):\n        if rk.get((dr, sc * k), 'outside') in ('soft', 'hard'):\n            v += 1\n    h = 0\n    for k in range(1, min(abs(dc), 2) + 1):\n        if rk.get((0, sc * k), 'outside') in ('soft', 'hard'):\n            h += 1\n    for k in range(1, min(abs(dr), 3)):\n        if rk.get((sr * k, dc), 'outside') in ('soft', 'hard'):\n            h += 1\n    return (min(v, 3), min(h, 3))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    ar, ac = s['agent']\n    return s['rock'].get((a['to'][0] - ar, a['to'][1] - ac), 'outside')"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    at = s['object'][P['G']]['at']\n    if 'to' not in a or at is None:\n        return False\n    return tuple(a['to']) == tuple(at)"
+    },
+    {
+     "name": "target_dir",
+     "code": "def g(s, P, a):\n    at = s['object'][P['G']]['at']\n    if 'to' not in a or at is None:\n        return 'na'\n    ar, ac = s['agent']\n    dr = a['to'][0] - ar\n    dc = a['to'][1] - ac\n    gr = (at[0] > ar) - (at[0] < ar)\n    gc = (at[1] > ac) - (at[1] < ac)\n    if dr != 0 and dr == gr:\n        return 'toward_v'\n    if dc != 0 and dc == gc:\n        return 'toward_h'\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_dir",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['object'][P['G']]['at']\n    if at is None:\n        return ('gone',)\n    dr = at[0] - ar\n    dc = at[1] - ac\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0), min(abs(dr), 2), min(abs(dc), 2))"
+    },
+    {
+     "name": "gold_access",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['object'][P['G']]['at']\n    if at is None:\n        return (0, 0)\n    dr = at[0] - ar\n    dc = at[1] - ac\n    clear = 0\n    rocky = 0\n    for er, ec in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        t = s['rock'].get((dr + er, dc + ec), 'outside')\n        if t == 'none':\n            clear += 1\n        elif t in ('soft', 'hard'):\n            rocky += 1\n    return (min(clear, 2), min(rocky, 3))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    ar, ac = s['agent']\n    return s['rock'].get((a['to'][0] - ar, a['to'][1] - ac), 'outside')"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    at = s['object'][P['G']]['at']\n    if 'to' not in a or at is None:\n        return False\n    return tuple(a['to']) == tuple(at)"
+    },
+    {
+     "name": "target_adj_gold",
+     "code": "def g(s, P, a):\n    at = s['object'][P['G']]['at']\n    if 'to' not in a or at is None:\n        return False\n    return abs(at[0] - a['to'][0]) + abs(at[1] - a['to'][1]) == 1"
+    },
+    {
+     "name": "target_dir",
+     "code": "def g(s, P, a):\n    at = s['object'][P['G']]['at']\n    if 'to' not in a or at is None:\n        return 'na'\n    ar, ac = s['agent']\n    dr = a['to'][0] - ar\n    dc = a['to'][1] - ac\n    gr = (at[0] > ar) - (at[0] < ar)\n    gc = (at[1] > ac) - (at[1] < ac)\n    if dr != 0 and dr == gr:\n        return 'toward_v'\n    if dc != 0 and dc == gc:\n        return 'toward_h'\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['object'][P['G']]['at']\n    if at is None:\n        return ('gone',)\n    dr = at[0] - ar\n    dc = at[1] - ac\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "lshape_rock",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['object'][P['G']]['at']\n    if at is None:\n        return (0, 0)\n    dr = at[0] - ar\n    dc = at[1] - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    rk = s['rock']\n    v = 0\n    for k in range(1, min(abs(dr), 2) + 1):\n        if rk.get((sr * k, 0), 'outside') in ('soft', 'hard'):\n            v += 1\n    for k in range(1, min(abs(dc), 3)):\n        if rk.get((dr, sc * k), 'outside') in ('soft', 'hard'):\n            v += 1\n    h = 0\n    for k in range(1, min(abs(dc), 2) + 1):\n        if rk.get((0, sc * k), 'outside') in ('soft', 'hard'):\n            h += 1\n    for k in range(1, min(abs(dr), 3)):\n        if rk.get((sr * k, dc), 'outside') in ('soft', 'hard'):\n            h += 1\n    return (min(v, 3), min(h, 3))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    ar, ac = s['agent']\n    return s['rock'].get((a['to'][0] - ar, a['to'][1] - ac), 'outside')"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    at = s['object'][P['G']]['at']\n    if 'to' not in a or at is None:\n        return False\n    return tuple(a['to']) == tuple(at)"
+    },
+    {
+     "name": "closer_to_gold",
+     "code": "def g(s, P, a):\n    at = s['object'][P['G']]['at']\n    if 'to' not in a or at is None:\n        return 'na'\n    ar, ac = s['agent']\n    before = abs(at[0] - ar) + abs(at[1] - ac)\n    after = abs(at[0] - a['to'][0]) + abs(at[1] - a['to'][1])\n    if after < before:\n        return 'closer'\n    if after == before:\n        return 'same'\n    return 'away'"
+    },
+    {
+     "name": "target_dir",
+     "code": "def g(s, P, a):\n    at = s['object'][P['G']]['at']\n    if 'to' not in a or at is None:\n        return 'na'\n    ar, ac = s['agent']\n    dr = a['to'][0] - ar\n    dc = a['to'][1] - ac\n    gr = (at[0] > ar) - (at[0] < ar)\n    gc = (at[1] > ac) - (at[1] < ac)\n    if dr != 0 and dr == gr:\n        return 'toward_v'\n    if dc != 0 and dc == gc:\n        return 'toward_h'\n    return 'other'"
+    }
+   ]
+  }
+ ]
+}

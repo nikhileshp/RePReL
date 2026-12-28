@@ -1,0 +1,160 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "holding_status",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if h == P['X']:\n        return 'target'\n    return 'other'"
+    },
+    {
+     "name": "target_here",
+     "code": "def f(s, P):\n    x = s['object'][P['X']]\n    if x['at'] is None:\n        return 'held'\n    if tuple(x['at']) == tuple(s['agent']):\n        return 'here'\n    return 'away'"
+    },
+    {
+     "name": "toward_rock",
+     "code": "def f(s, P):\n    x = s['object'][P['X']]\n    if x['at'] is None:\n        return ('held', 'held')\n    dr = x['at'][0] - s['agent'][0]\n    dc = x['at'][1] - s['agent'][1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    v = s['rock'].get((sr, 0), 'outside') if sr != 0 else 'na'\n    h = s['rock'].get((0, sc), 'outside') if sc != 0 else 'na'\n    return (v, h)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    x = s['object'][P['X']]\n    if x['at'] is None:\n        return 0\n    t = x['at']\n    ag = s['agent']\n    to = a['to']\n    d0 = abs(t[0] - ag[0]) + abs(t[1] - ag[1])\n    d1 = abs(t[0] - to[0]) + abs(t[1] - to[1])\n    return (d0 > d1) - (d0 < d1)"
+    },
+    {
+     "name": "is_target_object",
+     "code": "def g(s, P, a):\n    return int(a.get('object') == P['X'])"
+    },
+    {
+     "name": "hit_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'na'\n    off = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    return s['rock'].get(off, 'outside')"
+    },
+    {
+     "name": "hits_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 0\n    to = tuple(a['to'])\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] is not None and tuple(s['object'][o]['at']) == to:\n            return 1\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "target_kind",
+     "code": "def f(s, P):\n    return s['object'][P['X']]['kind']"
+    },
+    {
+     "name": "target_here",
+     "code": "def f(s, P):\n    x = s['object'][P['X']]\n    if x['at'] is None:\n        return 'held'\n    if tuple(x['at']) == tuple(s['agent']):\n        return 'here'\n    return 'away'"
+    },
+    {
+     "name": "other_here",
+     "code": "def f(s, P):\n    a = tuple(s['agent'])\n    n = 0\n    for o in s['object']:\n        p = s['object'][o]['at']\n        if o != P['X'] and p is not None and tuple(p) == a:\n            n += 1\n    return min(n, 1)"
+    },
+    {
+     "name": "toward_rock",
+     "code": "def f(s, P):\n    x = s['object'][P['X']]\n    if x['at'] is None:\n        return ('held', 'held')\n    dr = x['at'][0] - s['agent'][0]\n    dc = x['at'][1] - s['agent'][1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    v = s['rock'].get((sr, 0), 'outside') if sr != 0 else 'na'\n    h = s['rock'].get((0, sc), 'outside') if sc != 0 else 'na'\n    return (v, h)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    x = s['object'][P['X']]\n    if x['at'] is None:\n        return 0\n    t = x['at']\n    ag = s['agent']\n    to = a['to']\n    d0 = abs(t[0] - ag[0]) + abs(t[1] - ag[1])\n    d1 = abs(t[0] - to[0]) + abs(t[1] - to[1])\n    return (d0 > d1) - (d0 < d1)"
+    },
+    {
+     "name": "is_target_object",
+     "code": "def g(s, P, a):\n    return int(a.get('object') == P['X'])"
+    },
+    {
+     "name": "hit_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'na'\n    off = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    return s['rock'].get(off, 'outside')"
+    },
+    {
+     "name": "hits_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 0\n    to = tuple(a['to'])\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] is not None and tuple(s['object'][o]['at']) == to:\n            return 1\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_status",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if h == P['X']:\n        return 'target'\n    return 'other'"
+    },
+    {
+     "name": "target_here",
+     "code": "def f(s, P):\n    x = s['object'][P['X']]\n    if x['at'] is None:\n        return 'held'\n    if tuple(x['at']) == tuple(s['agent']):\n        return 'here'\n    return 'away'"
+    },
+    {
+     "name": "toward_signs",
+     "code": "def f(s, P):\n    x = s['object'][P['X']]\n    if x['at'] is None:\n        return (0, 0)\n    dr = x['at'][0] - s['agent'][0]\n    dc = x['at'][1] - s['agent'][1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "dist_capped",
+     "code": "def f(s, P):\n    x = s['object'][P['X']]\n    if x['at'] is None:\n        return 0\n    d = abs(x['at'][0] - s['agent'][0]) + abs(x['at'][1] - s['agent'][1])\n    return min(d, 2)"
+    },
+    {
+     "name": "toward_rock",
+     "code": "def f(s, P):\n    x = s['object'][P['X']]\n    if x['at'] is None:\n        return ('held', 'held')\n    dr = x['at'][0] - s['agent'][0]\n    dc = x['at'][1] - s['agent'][1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    v = s['rock'].get((sr, 0), 'outside') if sr != 0 else 'na'\n    h = s['rock'].get((0, sc), 'outside') if sc != 0 else 'na'\n    return (v, h)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    x = s['object'][P['X']]\n    if x['at'] is None:\n        return 0\n    t = x['at']\n    ag = s['agent']\n    to = a['to']\n    d0 = abs(t[0] - ag[0]) + abs(t[1] - ag[1])\n    d1 = abs(t[0] - to[0]) + abs(t[1] - to[1])\n    return (d0 > d1) - (d0 < d1)"
+    },
+    {
+     "name": "is_target_object",
+     "code": "def g(s, P, a):\n    return int(a.get('object') == P['X'])"
+    },
+    {
+     "name": "hit_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'na'\n    off = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    return s['rock'].get(off, 'outside')"
+    },
+    {
+     "name": "hits_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 0\n    to = tuple(a['to'])\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] is not None and tuple(s['object'][o]['at']) == to:\n            return 1\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_status",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if h == P['X']:\n        return 'target'\n    return 'other'"
+    },
+    {
+     "name": "target_here",
+     "code": "def f(s, P):\n    x = s['object'][P['X']]\n    if x['at'] is None:\n        return 'held'\n    if tuple(x['at']) == tuple(s['agent']):\n        return 'here'\n    return 'away'"
+    },
+    {
+     "name": "rock_blocked",
+     "code": "def f(s, P):\n    x = s['object'][P['X']]\n    if x['at'] is None:\n        return 0\n    dr = x['at'][0] - s['agent'][0]\n    dc = x['at'][1] - s['agent'][1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    n = 0\n    if sr != 0 and s['rock'].get((sr, 0), 'outside') in ('soft', 'hard'):\n        n += 1\n    if sc != 0 and s['rock'].get((0, sc), 'outside') in ('soft', 'hard'):\n        n += 1\n    return n"
+    },
+    {
+     "name": "hand_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    return s['object'][h]['kind']"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    x = s['object'][P['X']]\n    if x['at'] is None:\n        return 0\n    t = x['at']\n    ag = s['agent']\n    to = a['to']\n    d0 = abs(t[0] - ag[0]) + abs(t[1] - ag[1])\n    d1 = abs(t[0] - to[0]) + abs(t[1] - to[1])\n    return (d0 > d1) - (d0 < d1)"
+    },
+    {
+     "name": "is_target_object",
+     "code": "def g(s, P, a):\n    return int(a.get('object') == P['X'])"
+    },
+    {
+     "name": "hit_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'na'\n    off = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    return s['rock'].get(off, 'outside')"
+    },
+    {
+     "name": "hits_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 0\n    to = tuple(a['to'])\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] is not None and tuple(s['object'][o]['at']) == to:\n            return 1\n    return 0"
+    }
+   ]
+  }
+ ]
+}
