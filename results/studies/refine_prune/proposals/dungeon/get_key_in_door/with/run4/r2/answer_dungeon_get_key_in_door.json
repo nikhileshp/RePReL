@@ -1,0 +1,156 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    if key['in_door']:\n        return 3\n    if key['held']:\n        return 2\n    if key['at'] is not None:\n        return 1\n    return 0"
+    },
+    {
+     "name": "target_dir",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    if key['in_door']:\n        return (0, 0)\n    if key['held']:\n        t = s['door']\n    elif key['at'] is not None:\n        t = key['at']\n    else:\n        t = s['enemy'][key['enemy']]['at']\n    if t is None:\n        return (0, 0)\n    a = s['agent']\n    return (max(-1, min(1, t[0] - a[0])), max(-1, min(1, t[1] - a[1])))"
+    },
+    {
+     "name": "dist",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    if key['in_door']:\n        return 0\n    if key['held']:\n        t = s['door']\n    elif key['at'] is not None:\n        t = key['at']\n    else:\n        t = s['enemy'][key['enemy']]['at']\n    if t is None:\n        return 0\n    a = s['agent']\n    return min(abs(t[0] - a[0]) + abs(t[1] - a[1]), 3)"
+    },
+    {
+     "name": "axis",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    if key['in_door']:\n        return 'x'\n    if key['held']:\n        t = s['door']\n    elif key['at'] is not None:\n        t = key['at']\n    else:\n        t = s['enemy'][key['enemy']]['at']\n    if t is None:\n        return 'x'\n    a = s['agent']\n    dr = t[0] - a[0]\n    dc = t[1] - a[1]\n    if dr == 0 and dc == 0:\n        return 'x'\n    if dr != 0 and (dc == 0 or abs(dr) <= abs(dc)):\n        return 'v'\n    return 'h'"
+    },
+    {
+     "name": "facing_ok",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    if key['in_door']:\n        return False\n    if key['held']:\n        t = s['door']\n    elif key['at'] is not None:\n        t = key['at']\n    else:\n        t = s['enemy'][key['enemy']]['at']\n    if t is None:\n        return False\n    a = s['agent']\n    dr = t[0] - a[0]\n    dc = t[1] - a[1]\n    if dr == 0 and dc == 0:\n        return False\n    if dr != 0 and (dc == 0 or abs(dr) <= abs(dc)):\n        req = 'down' if dr > 0 else 'up'\n    else:\n        req = 'right' if dc > 0 else 'left'\n    return s['facing'] == req"
+    },
+    {
+     "name": "free_axis",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    if key['in_door']:\n        return False\n    if key['held']:\n        t = s['door']\n    elif key['at'] is not None:\n        t = key['at']\n    else:\n        t = s['enemy'][key['enemy']]['at']\n    if t is None:\n        return False\n    a = s['agent']\n    dr = t[0] - a[0]\n    dc = t[1] - a[1]\n    if dr == 0 and dc == 0:\n        return False\n    if dr != 0 and (dc == 0 or abs(dr) <= abs(dc)):\n        step = (1 if dr > 0 else -1, 0)\n    else:\n        step = (0, 1 if dc > 0 else -1)\n    return bool(s['window'].get(step, False))"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    a = s['agent']\n    n = 0\n    ag = 0\n    for e in s['enemy']:\n        en = s['enemy'][e]\n        if en['dead'] or en['at'] is None:\n            continue\n        if abs(en['at'][0] - a[0]) + abs(en['at'][1] - a[1]) == 1:\n            n += 1\n        if en['agitated']:\n            ag = 1\n    return min(n, 2) * 2 + ag"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_role",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return ('-', False, False)\n    key = s['key'][P['K']]\n    if key['in_door']:\n        t = None\n    elif key['held']:\n        t = s['door']\n    elif key['at'] is not None:\n        t = key['at']\n    else:\n        t = s['enemy'][key['enemy']]['at']\n    ag = s['agent']\n    to = a['to']\n    d = (to[0] - ag[0], to[1] - ag[1])\n    names = {(-1, 0): 'up', (1, 0): 'down', (0, -1): 'left', (0, 1): 'right'}\n    turn = s['facing'] != names.get(d, '')\n    enter = bool(s['window'].get(d, False))\n    if t is None:\n        return ('other', enter, turn)\n    dr = t[0] - ag[0]\n    dc = t[1] - ag[1]\n    if dr == 0 and dc == 0:\n        return ('other', enter, turn)\n    if dr != 0 and (dc == 0 or abs(dr) <= abs(dc)):\n        step = (1 if dr > 0 else -1, 0)\n    else:\n        step = (0, 1 if dc > 0 else -1)\n    if d == step:\n        role = 'axis'\n    elif abs(dr - d[0]) + abs(dc - d[1]) < abs(dr) + abs(dc):\n        role = 'side'\n    else:\n        role = 'away'\n    return (role, enter, turn)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    if key['in_door']:\n        return 3\n    if key['held']:\n        return 2\n    if key['at'] is not None:\n        return 1\n    return 0"
+    },
+    {
+     "name": "dist",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    if key['in_door']:\n        return 0\n    if key['held']:\n        t = s['door']\n    elif key['at'] is not None:\n        t = key['at']\n    else:\n        t = s['enemy'][key['enemy']]['at']\n    if t is None:\n        return 0\n    a = s['agent']\n    return min(abs(t[0] - a[0]) + abs(t[1] - a[1]), 3)"
+    },
+    {
+     "name": "axis",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    if key['in_door']:\n        return 'x'\n    if key['held']:\n        t = s['door']\n    elif key['at'] is not None:\n        t = key['at']\n    else:\n        t = s['enemy'][key['enemy']]['at']\n    if t is None:\n        return 'x'\n    a = s['agent']\n    dr = t[0] - a[0]\n    dc = t[1] - a[1]\n    if dr == 0 and dc == 0:\n        return 'x'\n    if dr != 0 and (dc == 0 or abs(dr) <= abs(dc)):\n        return 'v'\n    return 'h'"
+    },
+    {
+     "name": "facing_ok",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    if key['in_door']:\n        return False\n    if key['held']:\n        t = s['door']\n    elif key['at'] is not None:\n        t = key['at']\n    else:\n        t = s['enemy'][key['enemy']]['at']\n    if t is None:\n        return False\n    a = s['agent']\n    dr = t[0] - a[0]\n    dc = t[1] - a[1]\n    if dr == 0 and dc == 0:\n        return False\n    if dr != 0 and (dc == 0 or abs(dr) <= abs(dc)):\n        req = 'down' if dr > 0 else 'up'\n    else:\n        req = 'right' if dc > 0 else 'left'\n    return s['facing'] == req"
+    },
+    {
+     "name": "free_axis",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    if key['in_door']:\n        return False\n    if key['held']:\n        t = s['door']\n    elif key['at'] is not None:\n        t = key['at']\n    else:\n        t = s['enemy'][key['enemy']]['at']\n    if t is None:\n        return False\n    a = s['agent']\n    dr = t[0] - a[0]\n    dc = t[1] - a[1]\n    if dr == 0 and dc == 0:\n        return False\n    if dr != 0 and (dc == 0 or abs(dr) <= abs(dc)):\n        step = (1 if dr > 0 else -1, 0)\n    else:\n        step = (0, 1 if dc > 0 else -1)\n    return bool(s['window'].get(step, False))"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    a = s['agent']\n    n = 0\n    ag = 0\n    for e in s['enemy']:\n        en = s['enemy'][e]\n        if en['dead'] or en['at'] is None:\n            continue\n        if abs(en['at'][0] - a[0]) + abs(en['at'][1] - a[1]) == 1:\n            n += 1\n        if en['agitated']:\n            ag = 1\n    return min(n, 2) * 2 + ag"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_role_turn",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return ('-', False)\n    key = s['key'][P['K']]\n    if key['in_door']:\n        t = None\n    elif key['held']:\n        t = s['door']\n    elif key['at'] is not None:\n        t = key['at']\n    else:\n        t = s['enemy'][key['enemy']]['at']\n    ag = s['agent']\n    to = a['to']\n    d = (to[0] - ag[0], to[1] - ag[1])\n    names = {(-1, 0): 'up', (1, 0): 'down', (0, -1): 'left', (0, 1): 'right'}\n    turn = s['facing'] != names.get(d, '')\n    if t is None:\n        return ('other', turn)\n    dr = t[0] - ag[0]\n    dc = t[1] - ag[1]\n    if dr == 0 and dc == 0:\n        return ('other', turn)\n    if dr != 0 and (dc == 0 or abs(dr) <= abs(dc)):\n        step = (1 if dr > 0 else -1, 0)\n    else:\n        step = (0, 1 if dc > 0 else -1)\n    if d == step:\n        role = 'axis'\n    elif abs(dr - d[0]) + abs(dc - d[1]) < abs(dr) + abs(dc):\n        role = 'side'\n    else:\n        role = 'away'\n    return (role, turn)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    if key['in_door']:\n        return 3\n    if key['held']:\n        return 2\n    if key['at'] is not None:\n        return 1\n    return 0"
+    },
+    {
+     "name": "target_dir",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    if key['in_door']:\n        return (0, 0)\n    if key['held']:\n        t = s['door']\n    elif key['at'] is not None:\n        t = key['at']\n    else:\n        t = s['enemy'][key['enemy']]['at']\n    if t is None:\n        return (0, 0)\n    a = s['agent']\n    return (max(-1, min(1, t[0] - a[0])), max(-1, min(1, t[1] - a[1])))"
+    },
+    {
+     "name": "adjacent",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    if key['in_door']:\n        return 0\n    if key['held']:\n        t = s['door']\n    elif key['at'] is not None:\n        t = key['at']\n    else:\n        t = s['enemy'][key['enemy']]['at']\n    if t is None:\n        return 0\n    a = s['agent']\n    d = abs(t[0] - a[0]) + abs(t[1] - a[1])\n    return int(d == 1)"
+    },
+    {
+     "name": "axis",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    if key['in_door']:\n        return 'x'\n    if key['held']:\n        t = s['door']\n    elif key['at'] is not None:\n        t = key['at']\n    else:\n        t = s['enemy'][key['enemy']]['at']\n    if t is None:\n        return 'x'\n    a = s['agent']\n    dr = t[0] - a[0]\n    dc = t[1] - a[1]\n    if dr == 0 and dc == 0:\n        return 'x'\n    if dr != 0 and (dc == 0 or abs(dr) <= abs(dc)):\n        return 'v'\n    return 'h'"
+    },
+    {
+     "name": "facing_ok",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    if key['in_door']:\n        return False\n    if key['held']:\n        t = s['door']\n    elif key['at'] is not None:\n        t = key['at']\n    else:\n        t = s['enemy'][key['enemy']]['at']\n    if t is None:\n        return False\n    a = s['agent']\n    dr = t[0] - a[0]\n    dc = t[1] - a[1]\n    if dr == 0 and dc == 0:\n        return False\n    if dr != 0 and (dc == 0 or abs(dr) <= abs(dc)):\n        req = 'down' if dr > 0 else 'up'\n    else:\n        req = 'right' if dc > 0 else 'left'\n    return s['facing'] == req"
+    },
+    {
+     "name": "free_axis",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    if key['in_door']:\n        return False\n    if key['held']:\n        t = s['door']\n    elif key['at'] is not None:\n        t = key['at']\n    else:\n        t = s['enemy'][key['enemy']]['at']\n    if t is None:\n        return False\n    a = s['agent']\n    dr = t[0] - a[0]\n    dc = t[1] - a[1]\n    if dr == 0 and dc == 0:\n        return False\n    if dr != 0 and (dc == 0 or abs(dr) <= abs(dc)):\n        step = (1 if dr > 0 else -1, 0)\n    else:\n        step = (0, 1 if dc > 0 else -1)\n    return bool(s['window'].get(step, False))"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    a = s['agent']\n    n = 0\n    ag = 0\n    for e in s['enemy']:\n        en = s['enemy'][e]\n        if en['dead'] or en['at'] is None:\n            continue\n        if abs(en['at'][0] - a[0]) + abs(en['at'][1] - a[1]) == 1:\n            n += 1\n        if en['agitated']:\n            ag = 1\n    return min(n, 2) * 2 + ag"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_role_enter",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return ('-', False)\n    key = s['key'][P['K']]\n    if key['in_door']:\n        t = None\n    elif key['held']:\n        t = s['door']\n    elif key['at'] is not None:\n        t = key['at']\n    else:\n        t = s['enemy'][key['enemy']]['at']\n    ag = s['agent']\n    to = a['to']\n    d = (to[0] - ag[0], to[1] - ag[1])\n    enter = bool(s['window'].get(d, False))\n    if t is None:\n        return ('other', enter)\n    dr = t[0] - ag[0]\n    dc = t[1] - ag[1]\n    if dr == 0 and dc == 0:\n        return ('other', enter)\n    if dr != 0 and (dc == 0 or abs(dr) <= abs(dc)):\n        step = (1 if dr > 0 else -1, 0)\n    else:\n        step = (0, 1 if dc > 0 else -1)\n    if d == step:\n        role = 'axis'\n    elif abs(dr - d[0]) + abs(dc - d[1]) < abs(dr) + abs(dc):\n        role = 'side'\n    else:\n        role = 'away'\n    return (role, enter)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    if key['in_door']:\n        return 3\n    if key['held']:\n        return 2\n    if key['at'] is not None:\n        return 1\n    return 0"
+    },
+    {
+     "name": "target_dir",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    if key['in_door']:\n        return (0, 0)\n    if key['held']:\n        t = s['door']\n    elif key['at'] is not None:\n        t = key['at']\n    else:\n        t = s['enemy'][key['enemy']]['at']\n    if t is None:\n        return (0, 0)\n    a = s['agent']\n    return (max(-1, min(1, t[0] - a[0])), max(-1, min(1, t[1] - a[1])))"
+    },
+    {
+     "name": "dist",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    if key['in_door']:\n        return 0\n    if key['held']:\n        t = s['door']\n    elif key['at'] is not None:\n        t = key['at']\n    else:\n        t = s['enemy'][key['enemy']]['at']\n    if t is None:\n        return 0\n    a = s['agent']\n    return min(abs(t[0] - a[0]) + abs(t[1] - a[1]), 3)"
+    },
+    {
+     "name": "axis",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    if key['in_door']:\n        return 'x'\n    if key['held']:\n        t = s['door']\n    elif key['at'] is not None:\n        t = key['at']\n    else:\n        t = s['enemy'][key['enemy']]['at']\n    if t is None:\n        return 'x'\n    a = s['agent']\n    dr = t[0] - a[0]\n    dc = t[1] - a[1]\n    if dr == 0 and dc == 0:\n        return 'x'\n    if dr != 0 and (dc == 0 or abs(dr) <= abs(dc)):\n        return 'v'\n    return 'h'"
+    },
+    {
+     "name": "facing_ok",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    if key['in_door']:\n        return False\n    if key['held']:\n        t = s['door']\n    elif key['at'] is not None:\n        t = key['at']\n    else:\n        t = s['enemy'][key['enemy']]['at']\n    if t is None:\n        return False\n    a = s['agent']\n    dr = t[0] - a[0]\n    dc = t[1] - a[1]\n    if dr == 0 and dc == 0:\n        return False\n    if dr != 0 and (dc == 0 or abs(dr) <= abs(dc)):\n        req = 'down' if dr > 0 else 'up'\n    else:\n        req = 'right' if dc > 0 else 'left'\n    return s['facing'] == req"
+    },
+    {
+     "name": "free_axis",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    if key['in_door']:\n        return False\n    if key['held']:\n        t = s['door']\n    elif key['at'] is not None:\n        t = key['at']\n    else:\n        t = s['enemy'][key['enemy']]['at']\n    if t is None:\n        return False\n    a = s['agent']\n    dr = t[0] - a[0]\n    dc = t[1] - a[1]\n    if dr == 0 and dc == 0:\n        return False\n    if dr != 0 and (dc == 0 or abs(dr) <= abs(dc)):\n        step = (1 if dr > 0 else -1, 0)\n    else:\n        step = (0, 1 if dc > 0 else -1)\n    return bool(s['window'].get(step, False))"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    a = s['agent']\n    n = 0\n    ag = 0\n    for e in s['enemy']:\n        en = s['enemy'][e]\n        if en['dead'] or en['at'] is None:\n            continue\n        if abs(en['at'][0] - a[0]) + abs(en['at'][1] - a[1]) == 1:\n            n += 1\n        if en['agitated']:\n            ag = 1\n    return min(n, 2) * 2 + ag"
+    },
+    {
+     "name": "enemy_hp",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    en = s['enemy'][key['enemy']]\n    return min(en['hp'], 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_role_full",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return ('-', False, False)\n    key = s['key'][P['K']]\n    if key['in_door']:\n        t = None\n    elif key['held']:\n        t = s['door']\n    elif key['at'] is not None:\n        t = key['at']\n    else:\n        t = s['enemy'][key['enemy']]['at']\n    ag = s['agent']\n    to = a['to']\n    d = (to[0] - ag[0], to[1] - ag[1])\n    names = {(-1, 0): 'up', (1, 0): 'down', (0, -1): 'left', (0, 1): 'right'}\n    turn = s['facing'] != names.get(d, '')\n    enter = bool(s['window'].get(d, False))\n    if t is None:\n        return ('other', enter, turn)\n    dr = t[0] - ag[0]\n    dc = t[1] - ag[1]\n    if dr == 0 and dc == 0:\n        return ('other', enter, turn)\n    if dr != 0 and (dc == 0 or abs(dr) <= abs(dc)):\n        step = (1 if dr > 0 else -1, 0)\n    else:\n        step = (0, 1 if dc > 0 else -1)\n    if d == step:\n        role = 'axis'\n    elif abs(dr - d[0]) + abs(dc - d[1]) < abs(dr) + abs(dc):\n        role = 'side'\n    else:\n        role = 'away'\n    return (role, enter, turn)"
+    }
+   ]
+  }
+ ]
+}

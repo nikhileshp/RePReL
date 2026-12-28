@@ -144,7 +144,9 @@ def boxworld(dom: str, cands: dict, sets: list[str]) -> list[tuple]:
         m, t, _, _ = j
         be.TESTS = [t]
         test = tests.get(t) or tests.setdefault(t, be.load(t))
-        run = bo.Run({op: eo.ours(op, {"cand": cands[m][op]}) for op in be.OPS}, train, test)
+        # round and index only name the candidate in a label
+        run = bo.Run({op: eo.ours(op, {"cand": cands[m][op], "round": 0, "index": 0})
+                      for op in be.OPS}, train, test)
         return j, {"zero": run.zero_shot()["success_random_per_seed"],
                    "few": [bo.fewshot(run, True, s)[-1] for s in SEEDS]}
     JOB[:] = [job]

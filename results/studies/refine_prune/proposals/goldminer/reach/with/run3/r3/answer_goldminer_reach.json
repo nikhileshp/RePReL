@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "gold_offset_laser_status_neighbour_rock",
+     "code": "def f(s, P):\n    ar, ac = tuple(s['agent'])\n    gr, gc = tuple(s['object'][P['G']]['at'])\n    lz = [o for o in s['object'] if s['object'][o]['kind'] == 'laser'][0]\n    if s['holding'] == lz:\n        status = 'held'\n    elif tuple(s['object'][lz]['at']) == (ar, ac):\n        status = 'here'\n    else:\n        status = 'away'\n    kinds = []\n    for d in [(-1, 0), (1, 0), (0, 1), (0, -1)]:\n        v = s['rock'][d]\n        kinds.append('edge' if v == 'outside' else ('free' if v == 'none' else 'rock'))\n    return (max(-2, min(2, gr - ar)), max(-2, min(2, gc - ac)), status, tuple(kinds))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_closer_and_target_kind",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return ('na', 'na', False, 'na')\n    ar, ac = tuple(s['agent'])\n    gr, gc = tuple(s['object'][P['G']]['at'])\n    tr, tc = tuple(a['to'])\n    dr, dc = tr - ar, tc - ac\n    closer = abs(gr - tr) + abs(gc - tc) < abs(gr - ar) + abs(gc - ac)\n    if (tr, tc) == (gr, gc):\n        k = 'gold'\n    else:\n        v = s['rock'][(dr, dc)]\n        k = 'edge' if v == 'outside' else ('free' if v == 'none' else 'rock')\n    return (dr, dc, closer, k)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "gold_offset_laser_status_run_toward_gold",
+     "code": "def f(s, P):\n    ar, ac = tuple(s['agent'])\n    gr, gc = tuple(s['object'][P['G']]['at'])\n    lz = [o for o in s['object'] if s['object'][o]['kind'] == 'laser'][0]\n    if s['holding'] == lz:\n        status = 'held'\n    elif tuple(s['object'][lz]['at']) == (ar, ac):\n        status = 'here'\n    else:\n        status = 'away'\n    sr = (gr > ar) - (gr < ar)\n    sc = (gc > ac) - (gc < ac)\n    def busy(d):\n        return 1 if s['rock'][d] in ('soft', 'hard') else 0\n    east_run = min(2, busy((0, sc)) + busy((0, 2 * sc)))\n    vert_run = min(2, busy((sr, 0)) + busy((2 * sr, 0)))\n    return (max(-2, min(2, gr - ar)), max(-2, min(2, gc - ac)), status, east_run, vert_run)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_direction_and_target_kind",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return ('na', 'na', 'na')\n    ar, ac = tuple(s['agent'])\n    gr, gc = tuple(s['object'][P['G']]['at'])\n    tr, tc = tuple(a['to'])\n    dr, dc = tr - ar, tc - ac\n    if (tr, tc) == (gr, gc):\n        k = 'gold'\n    else:\n        v = s['rock'][(dr, dc)]\n        k = 'edge' if v == 'outside' else ('free' if v == 'none' else 'rock')\n    return (dr, dc, k)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "gold_distance_laser_status_rock_near",
+     "code": "def f(s, P):\n    ar, ac = tuple(s['agent'])\n    gr, gc = tuple(s['object'][P['G']]['at'])\n    lz = [o for o in s['object'] if s['object'][o]['kind'] == 'laser'][0]\n    if s['holding'] == lz:\n        status = 'held'\n    elif tuple(s['object'][lz]['at']) == (ar, ac):\n        status = 'here'\n    else:\n        status = 'away'\n    near = sum(1 for x in (-1, 0, 1) for y in (-1, 0, 1) if s['rock'][(x, y)] in ('soft', 'hard'))\n    return (min(3, abs(gc - ac)), gr == ar, (gr > ar) - (gr < ar), status, min(3, near))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_closer_and_target_kind",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return ('na', 'na', False, 'na')\n    ar, ac = tuple(s['agent'])\n    gr, gc = tuple(s['object'][P['G']]['at'])\n    tr, tc = tuple(a['to'])\n    dr, dc = tr - ar, tc - ac\n    closer = abs(gr - tr) + abs(gc - tc) < abs(gr - ar) + abs(gc - ac)\n    if (tr, tc) == (gr, gc):\n        k = 'gold'\n    else:\n        v = s['rock'][(dr, dc)]\n        k = 'edge' if v == 'outside' else ('free' if v == 'none' else 'rock')\n    return (dr, dc, closer, k)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "gold_offset_laser_status_rock_near",
+     "code": "def f(s, P):\n    ar, ac = tuple(s['agent'])\n    gr, gc = tuple(s['object'][P['G']]['at'])\n    lz = [o for o in s['object'] if s['object'][o]['kind'] == 'laser'][0]\n    if s['holding'] == lz:\n        status = 'held'\n    elif tuple(s['object'][lz]['at']) == (ar, ac):\n        status = 'here'\n    else:\n        status = 'away'\n    near = sum(1 for x in (-1, 0, 1) for y in (-1, 0, 1) if s['rock'][(x, y)] in ('soft', 'hard'))\n    return (max(-2, min(2, gr - ar)), max(-2, min(2, gc - ac)), status, min(3, near))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_direction_and_target_kind",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return ('na', 'na', 'na')\n    ar, ac = tuple(s['agent'])\n    gr, gc = tuple(s['object'][P['G']]['at'])\n    tr, tc = tuple(a['to'])\n    dr, dc = tr - ar, tc - ac\n    if (tr, tc) == (gr, gc):\n        k = 'gold'\n    else:\n        v = s['rock'][(dr, dc)]\n        k = 'edge' if v == 'outside' else ('free' if v == 'none' else 'rock')\n    return (dr, dc, k)"
+    }
+   ]
+  }
+ ]
+}

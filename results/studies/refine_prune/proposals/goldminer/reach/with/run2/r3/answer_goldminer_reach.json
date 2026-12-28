@@ -1,0 +1,176 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return ((g[0] > ar) - (g[0] < ar), (g[1] > ac) - (g[1] < ac))"
+    },
+    {
+     "name": "major",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    dr, dc = abs(g[0] - ar), abs(g[1] - ac)\n    return 'row' if dr > dc else ('col' if dc > dr else 'tie')"
+    },
+    {
+     "name": "gap",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return min(abs(g[0] - ar) + abs(g[1] - ac), 3)"
+    },
+    {
+     "name": "row_rock",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    sr = (g[0] > ar) - (g[0] < ar)\n    return s['rock'].get((sr, 0), 'outside') if sr else 'none'"
+    },
+    {
+     "name": "col_rock",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    sc = (g[1] > ac) - (g[1] < ac)\n    return s['rock'].get((0, sc), 'outside') if sc else 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "axis",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return 'na'\n    return 'row' if to[0] != s['agent'][0] else 'col'"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return 'na'\n    ar, ac = s['agent']\n    gr, gc = s['object'][P['G']]['at']\n    now = abs(gr - ar) + abs(gc - ac)\n    nxt = abs(gr - to[0]) + abs(gc - to[1])\n    return 'toward' if nxt < now else 'away'"
+    },
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return 'na'\n    ar, ac = s['agent']\n    return s['rock'].get((to[0] - ar, to[1] - ac), 'outside')"
+    },
+    {
+     "name": "on_gold",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return 'na'\n    return 'gold' if tuple(to) == tuple(s['object'][P['G']]['at']) else 'no'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "major",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    dr, dc = abs(g[0] - ar), abs(g[1] - ac)\n    return 'row' if dr > dc else ('col' if dc > dr else 'tie')"
+    },
+    {
+     "name": "major_rock",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    dr, dc = g[0] - ar, g[1] - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    if abs(dc) > abs(dr):\n        return s['rock'].get((0, sc), 'outside')\n    return s['rock'].get((sr, 0), 'outside')"
+    },
+    {
+     "name": "minor_rock",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    dr, dc = g[0] - ar, g[1] - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    if abs(dc) > abs(dr):\n        return s['rock'].get((sr, 0), 'outside') if sr else 'none'\n    return s['rock'].get((0, sc), 'outside') if sc else 'none'"
+    },
+    {
+     "name": "gap",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return min(abs(g[0] - ar) + abs(g[1] - ac), 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "along",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return 'na'\n    ar, ac = s['agent']\n    gr, gc = s['object'][P['G']]['at']\n    axis = 'row' if to[0] != ar else 'col'\n    major = 'row' if abs(gr - ar) >= abs(gc - ac) else 'col'\n    return 'major' if axis == major else 'minor'"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return 'na'\n    ar, ac = s['agent']\n    gr, gc = s['object'][P['G']]['at']\n    now = abs(gr - ar) + abs(gc - ac)\n    nxt = abs(gr - to[0]) + abs(gc - to[1])\n    return 'toward' if nxt < now else 'away'"
+    },
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return 'na'\n    ar, ac = s['agent']\n    return s['rock'].get((to[0] - ar, to[1] - ac), 'outside')"
+    },
+    {
+     "name": "on_gold",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return 'na'\n    return 'gold' if tuple(to) == tuple(s['object'][P['G']]['at']) else 'no'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return ((g[0] > ar) - (g[0] < ar), (g[1] > ac) - (g[1] < ac))"
+    },
+    {
+     "name": "fwd_block",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    sr = (g[0] > ar) - (g[0] < ar)\n    sc = (g[1] > ac) - (g[1] < ac)\n    n = 0\n    if sr and s['rock'].get((sr, 0), 'outside') != 'none':\n        n += 1\n    if sc and s['rock'].get((0, sc), 'outside') != 'none':\n        n += 1\n    return n"
+    },
+    {
+     "name": "diag_rock",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    sr = (g[0] > ar) - (g[0] < ar)\n    sc = (g[1] > ac) - (g[1] < ac)\n    if not sr or not sc:\n        return 'na'\n    return s['rock'].get((sr, sc), 'outside')"
+    },
+    {
+     "name": "gap4",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return min(abs(g[0] - ar) + abs(g[1] - ac), 4)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "axis",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return 'na'\n    return 'row' if to[0] != s['agent'][0] else 'col'"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return 'na'\n    ar, ac = s['agent']\n    gr, gc = s['object'][P['G']]['at']\n    now = abs(gr - ar) + abs(gc - ac)\n    nxt = abs(gr - to[0]) + abs(gc - to[1])\n    return 'toward' if nxt < now else 'away'"
+    },
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return 'na'\n    ar, ac = s['agent']\n    return s['rock'].get((to[0] - ar, to[1] - ac), 'outside')"
+    },
+    {
+     "name": "on_gold",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return 'na'\n    return 'gold' if tuple(to) == tuple(s['object'][P['G']]['at']) else 'no'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return ((g[0] > ar) - (g[0] < ar), (g[1] > ac) - (g[1] < ac))"
+    },
+    {
+     "name": "major",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    dr, dc = abs(g[0] - ar), abs(g[1] - ac)\n    return 'row' if dr > dc else ('col' if dc > dr else 'tie')"
+    },
+    {
+     "name": "gap",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return min(abs(g[0] - ar) + abs(g[1] - ac), 2)"
+    },
+    {
+     "name": "clear",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    sr = (g[0] > ar) - (g[0] < ar)\n    sc = (g[1] > ac) - (g[1] < ac)\n    cells = [s['rock'].get((sr, 0), 'none') if sr else 'none', s['rock'].get((0, sc), 'none') if sc else 'none']\n    return 'open' if all(x == 'none' for x in cells) else 'blocked'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "axis",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return 'na'\n    return 'row' if to[0] != s['agent'][0] else 'col'"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return 'na'\n    ar, ac = s['agent']\n    gr, gc = s['object'][P['G']]['at']\n    now = abs(gr - ar) + abs(gc - ac)\n    nxt = abs(gr - to[0]) + abs(gc - to[1])\n    return 'toward' if nxt < now else 'away'"
+    },
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return 'na'\n    ar, ac = s['agent']\n    return s['rock'].get((to[0] - ar, to[1] - ac), 'outside')"
+    },
+    {
+     "name": "on_gold",
+     "code": "def g(s, P, a):\n    to = a.get('to')\n    if to is None:\n        return 'na'\n    return 'gold' if tuple(to) == tuple(s['object'][P['G']]['at']) else 'no'"
+    }
+   ]
+  }
+ ]
+}

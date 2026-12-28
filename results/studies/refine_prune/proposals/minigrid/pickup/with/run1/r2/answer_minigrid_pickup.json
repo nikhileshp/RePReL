@@ -1,0 +1,136 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'X' if h == P['X'] else 'other'"
+    },
+    {
+     "name": "key_rel_capped2",
+     "code": "def f(s, P):\n    loc = s['at'].get(P['X'])\n    if loc is None:\n        return 'held' if s['holding'] == P['X'] else 'gone'\n    dx = loc[0] - s['agent'][0]\n    dy = loc[1] - s['agent'][1]\n    return (max(-2, min(2, dx)), max(-2, min(2, dy)))"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall' or a == 'empty':\n        return a\n    return 'X' if a == P['X'] else 'other'"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    loc = s['at'].get(P['X'])\n    if loc is None:\n        return 'none'\n    D = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = D[s['facing']]\n    dx = loc[0] - s['agent'][0]\n    dy = loc[1] - s['agent'][1]\n    towards = [(u, v) for u, v in ((max(-1, min(1, dx)), 0), (0, max(-1, min(1, dy)))) if u or v]\n    if (fx, fy) in towards:\n        return 'toward'\n    if (-fx, -fy) in towards:\n        return 'back'\n    return 'side' if towards else 'none'"
+    },
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    return 'locked' if s['locked'] else 'closed'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_relation",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        loc = s['at'].get(P['X'])\n        if loc is None:\n            return ('none', 'none')\n        ax, ay = s['agent']\n        tx, ty = a['to']\n        kx, ky = loc\n        closer = abs(kx - tx) + abs(ky - ty) < abs(kx - ax) + abs(ky - ay)\n        return ('closer' if closer else 'farther', 'none')\n    if a['name'] == 'turn':\n        loc = s['at'].get(P['X'])\n        if loc is None:\n            return ('none', 'none')\n        D = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n        fx, fy = D[a['to']]\n        dx = loc[0] - s['agent'][0]\n        dy = loc[1] - s['agent'][1]\n        towards = [(u, v) for u, v in ((max(-1, min(1, dx)), 0), (0, max(-1, min(1, dy)))) if u or v]\n        if (fx, fy) in towards:\n            return ('toward', 'none')\n        if (-fx, -fy) in towards:\n            return ('back', 'none')\n        return ('side', 'none')\n    obj = a.get('object')\n    if obj == P['X']:\n        return ('none', 'X')\n    return ('none', 'door' if obj == 'door' else 'other')"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'X' if h == P['X'] else 'other'"
+    },
+    {
+     "name": "key_rel_capped3",
+     "code": "def f(s, P):\n    loc = s['at'].get(P['X'])\n    if loc is None:\n        return 'held' if s['holding'] == P['X'] else 'gone'\n    dx = loc[0] - s['agent'][0]\n    dy = loc[1] - s['agent'][1]\n    return (max(-3, min(3, dx)), max(-3, min(3, dy)))"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall' or a == 'empty':\n        return a\n    return 'X' if a == P['X'] else 'other'"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    loc = s['at'].get(P['X'])\n    if loc is None:\n        return 'none'\n    D = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = D[s['facing']]\n    dx = loc[0] - s['agent'][0]\n    dy = loc[1] - s['agent'][1]\n    towards = [(u, v) for u, v in ((max(-1, min(1, dx)), 0), (0, max(-1, min(1, dy)))) if u or v]\n    if (fx, fy) in towards:\n        return 'toward'\n    if (-fx, -fy) in towards:\n        return 'back'\n    return 'side' if towards else 'none'"
+    },
+    {
+     "name": "forward_free",
+     "code": "def f(s, P):\n    D = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = D[s['facing']]\n    w = s['window']\n    return int(bool(w.get((fx, fy), w.get(str((fx, fy)), False))))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_relation",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        loc = s['at'].get(P['X'])\n        if loc is None:\n            return ('none', 'none')\n        ax, ay = s['agent']\n        tx, ty = a['to']\n        kx, ky = loc\n        closer = abs(kx - tx) + abs(ky - ty) < abs(kx - ax) + abs(ky - ay)\n        return ('closer' if closer else 'farther', 'none')\n    if a['name'] == 'turn':\n        loc = s['at'].get(P['X'])\n        if loc is None:\n            return ('none', 'none')\n        D = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n        fx, fy = D[a['to']]\n        dx = loc[0] - s['agent'][0]\n        dy = loc[1] - s['agent'][1]\n        towards = [(u, v) for u, v in ((max(-1, min(1, dx)), 0), (0, max(-1, min(1, dy)))) if u or v]\n        if (fx, fy) in towards:\n            return ('toward', 'none')\n        if (-fx, -fy) in towards:\n            return ('back', 'none')\n        return ('side', 'none')\n    obj = a.get('object')\n    if obj == P['X']:\n        return ('none', 'X')\n    return ('none', 'door' if obj == 'door' else 'other')"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'X' if h == P['X'] else 'other'"
+    },
+    {
+     "name": "key_rel_capped2",
+     "code": "def f(s, P):\n    loc = s['at'].get(P['X'])\n    if loc is None:\n        return 'held' if s['holding'] == P['X'] else 'gone'\n    dx = loc[0] - s['agent'][0]\n    dy = loc[1] - s['agent'][1]\n    return (max(-2, min(2, dx)), max(-2, min(2, dy)))"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall' or a == 'empty':\n        return a\n    return 'X' if a == P['X'] else 'other'"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    loc = s['at'].get(P['X'])\n    if loc is None:\n        return 'none'\n    D = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = D[s['facing']]\n    dx = loc[0] - s['agent'][0]\n    dy = loc[1] - s['agent'][1]\n    towards = [(u, v) for u, v in ((max(-1, min(1, dx)), 0), (0, max(-1, min(1, dy)))) if u or v]\n    if (fx, fy) in towards:\n        return 'toward'\n    if (-fx, -fy) in towards:\n        return 'back'\n    return 'side' if towards else 'none'"
+    },
+    {
+     "name": "toward_free",
+     "code": "def f(s, P):\n    loc = s['at'].get(P['X'])\n    if loc is None:\n        return 'none'\n    dx = loc[0] - s['agent'][0]\n    dy = loc[1] - s['agent'][1]\n    w = s['window']\n    vals = []\n    for u, v in ((max(-1, min(1, dx)), 0), (0, max(-1, min(1, dy)))):\n        if u or v:\n            vals.append(w.get((u, v), w.get(str((u, v)), False)))\n    if not vals:\n        return 'none'\n    return 'free' if any(vals) else 'blocked'"
+    },
+    {
+     "name": "key_across_door",
+     "code": "def f(s, P):\n    loc = s['at'].get(P['X'])\n    if loc is None:\n        return 0\n    d0 = s['at']['door'][0]\n    return int((loc[0] - d0) * (s['agent'][0] - d0) < 0)"
+    },
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    return 'locked' if s['locked'] else 'closed'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_relation",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        loc = s['at'].get(P['X'])\n        if loc is None:\n            return ('none', 'none')\n        ax, ay = s['agent']\n        tx, ty = a['to']\n        kx, ky = loc\n        closer = abs(kx - tx) + abs(ky - ty) < abs(kx - ax) + abs(ky - ay)\n        return ('closer' if closer else 'farther', 'none')\n    if a['name'] == 'turn':\n        loc = s['at'].get(P['X'])\n        if loc is None:\n            return ('none', 'none')\n        D = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n        fx, fy = D[a['to']]\n        dx = loc[0] - s['agent'][0]\n        dy = loc[1] - s['agent'][1]\n        towards = [(u, v) for u, v in ((max(-1, min(1, dx)), 0), (0, max(-1, min(1, dy)))) if u or v]\n        if (fx, fy) in towards:\n            return ('toward', 'none')\n        if (-fx, -fy) in towards:\n            return ('back', 'none')\n        return ('side', 'none')\n    obj = a.get('object')\n    if obj == P['X']:\n        return ('none', 'X')\n    return ('none', 'door' if obj == 'door' else 'other')"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'X' if h == P['X'] else 'other'"
+    },
+    {
+     "name": "key_rel_sign",
+     "code": "def f(s, P):\n    loc = s['at'].get(P['X'])\n    if loc is None:\n        return 'held' if s['holding'] == P['X'] else 'gone'\n    dx = loc[0] - s['agent'][0]\n    dy = loc[1] - s['agent'][1]\n    return ((dx > 0) - (dx < 0), (dy > 0) - (dy < 0))"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall' or a == 'empty':\n        return a\n    return 'X' if a == P['X'] else 'other'"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    loc = s['at'].get(P['X'])\n    if loc is None:\n        return 'none'\n    D = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = D[s['facing']]\n    dx = loc[0] - s['agent'][0]\n    dy = loc[1] - s['agent'][1]\n    towards = [(u, v) for u, v in ((max(-1, min(1, dx)), 0), (0, max(-1, min(1, dy)))) if u or v]\n    if (fx, fy) in towards:\n        return 'toward'\n    if (-fx, -fy) in towards:\n        return 'back'\n    return 'side' if towards else 'none'"
+    },
+    {
+     "name": "toward_free",
+     "code": "def f(s, P):\n    loc = s['at'].get(P['X'])\n    if loc is None:\n        return 'none'\n    dx = loc[0] - s['agent'][0]\n    dy = loc[1] - s['agent'][1]\n    w = s['window']\n    vals = []\n    for u, v in ((max(-1, min(1, dx)), 0), (0, max(-1, min(1, dy)))):\n        if u or v:\n            vals.append(w.get((u, v), w.get(str((u, v)), False)))\n    if not vals:\n        return 'none'\n    return 'free' if any(vals) else 'blocked'"
+    },
+    {
+     "name": "door_matches_key",
+     "code": "def f(s, P):\n    return 1 if s['color']['door'] == s['color'].get(P['X']) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_relation",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        loc = s['at'].get(P['X'])\n        if loc is None:\n            return ('none', 'none')\n        ax, ay = s['agent']\n        tx, ty = a['to']\n        kx, ky = loc\n        closer = abs(kx - tx) + abs(ky - ty) < abs(kx - ax) + abs(ky - ay)\n        return ('closer' if closer else 'farther', 'none')\n    if a['name'] == 'turn':\n        loc = s['at'].get(P['X'])\n        if loc is None:\n            return ('none', 'none')\n        D = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n        fx, fy = D[a['to']]\n        dx = loc[0] - s['agent'][0]\n        dy = loc[1] - s['agent'][1]\n        towards = [(u, v) for u, v in ((max(-1, min(1, dx)), 0), (0, max(-1, min(1, dy)))) if u or v]\n        if (fx, fy) in towards:\n            return ('toward', 'none')\n        if (-fx, -fy) in towards:\n            return ('back', 'none')\n        return ('side', 'none')\n    obj = a.get('object')\n    if obj == P['X']:\n        return ('none', 'X')\n    return ('none', 'door' if obj == 'door' else 'other')"
+    }
+   ]
+  }
+ ]
+}

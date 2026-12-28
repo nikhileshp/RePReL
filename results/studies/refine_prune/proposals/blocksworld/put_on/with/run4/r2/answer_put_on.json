@@ -1,0 +1,140 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h == P['X']:\n        return 'X'\n    if h == P['Y']:\n        return 'Y'\n    return 'other'"
+    },
+    {
+     "name": "X_status",
+     "code": "def f(s, P):\n    X = P['X']\n    h = s['holding']\n    if h == X:\n        return 'held'\n    if h is not None:\n        return 'busy'\n    if X in s['clear']:\n        return 'table' if s['below'][X] == 'table' else 'block'\n    return 'covered'"
+    },
+    {
+     "name": "Y_status",
+     "code": "def f(s, P):\n    Y = P['Y']\n    h = s['holding']\n    if h == Y:\n        return 'held'\n    if h is not None and h != P['X']:\n        return 'busy'\n    if Y in s['clear']:\n        return 'clear'\n    return 'covered'"
+    },
+    {
+     "name": "rel_XY",
+     "code": "def f(s, P):\n    if s['holding'] is not None:\n        return 'arm'\n    below = s['below']\n    def reaches(b, t):\n        cur = b\n        for _ in range(len(below)):\n            cur = below.get(cur)\n            if cur is None or cur == 'table':\n                return False\n            if cur == t:\n                return True\n        return False\n    if reaches(P['X'], P['Y']):\n        return 'X_over_Y'\n    if reaches(P['Y'], P['X']):\n        return 'Y_over_X'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "arg1_role",
+     "code": "def g(s, P, a):\n    X = P['X']\n    Y = P['Y']\n    below = s['below']\n    def above(c):\n        out = set()\n        cur = c\n        for _ in range(len(below)):\n            nxt = None\n            for k in below:\n                if below[k] == cur:\n                    nxt = k\n                    break\n            if nxt is None:\n                break\n            out.add(nxt)\n            cur = nxt\n        return out\n    AX = above(X)\n    AY = above(Y)\n    def role(c):\n        if c == 'table':\n            return 'table'\n        if c == X:\n            return 'X'\n        if c == Y:\n            return 'Y'\n        if c in AX and c in AY:\n            return 'Xup' if X in AY else 'Yup'\n        if c in AX:\n            return 'Xup'\n        if c in AY:\n            return 'Yup'\n        return 'other'\n    return role(a['args'][0])"
+    },
+    {
+     "name": "arg2_role_collapsed",
+     "code": "def g(s, P, a):\n    X = P['X']\n    Y = P['Y']\n    below = s['below']\n    def above(c):\n        out = set()\n        cur = c\n        for _ in range(len(below)):\n            nxt = None\n            for k in below:\n                if below[k] == cur:\n                    nxt = k\n                    break\n            if nxt is None:\n                break\n            out.add(nxt)\n            cur = nxt\n        return out\n    AX = above(X)\n    AY = above(Y)\n    def role(c):\n        if c == 'table':\n            return 'table'\n        if c == X:\n            return 'X'\n        if c == Y:\n            return 'Y'\n        if c in AX and c in AY:\n            return 'Xup' if X in AY else 'Yup'\n        if c in AX:\n            return 'Xup'\n        if c in AY:\n            return 'Yup'\n        return 'other'\n    if len(a['args']) < 2:\n        return 'none'\n    r = role(a['args'][1])\n    return {'X': 'Xc', 'Xup': 'Xc', 'Y': 'Yc', 'Yup': 'Yc'}.get(r, r)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h == P['X']:\n        return 'X'\n    if h == P['Y']:\n        return 'Y'\n    return 'other'"
+    },
+    {
+     "name": "X_status",
+     "code": "def f(s, P):\n    X = P['X']\n    h = s['holding']\n    if h == X:\n        return 'held'\n    if h is not None:\n        return 'busy'\n    if X in s['clear']:\n        return 'table' if s['below'][X] == 'table' else 'block'\n    return 'covered'"
+    },
+    {
+     "name": "Y_status",
+     "code": "def f(s, P):\n    Y = P['Y']\n    h = s['holding']\n    if h == Y:\n        return 'held'\n    if h is not None and h != P['X']:\n        return 'busy'\n    if Y in s['clear']:\n        return 'clear'\n    return 'covered'"
+    },
+    {
+     "name": "rel_XY",
+     "code": "def f(s, P):\n    if s['holding'] is not None:\n        return 'arm'\n    below = s['below']\n    def reaches(b, t):\n        cur = b\n        for _ in range(len(below)):\n            cur = below.get(cur)\n            if cur is None or cur == 'table':\n                return False\n            if cur == t:\n                return True\n        return False\n    if reaches(P['X'], P['Y']):\n        return 'X_over_Y'\n    if reaches(P['Y'], P['X']):\n        return 'Y_over_X'\n    return 'none'"
+    },
+    {
+     "name": "depth_X",
+     "code": "def f(s, P):\n    if s['holding'] is not None:\n        return 0\n    below = s['below']\n    cur = P['X']\n    n = 0\n    for _ in range(len(below)):\n        nxt = None\n        for k in below:\n            if below[k] == cur:\n                nxt = k\n                break\n        if nxt is None:\n            break\n        n += 1\n        cur = nxt\n    return min(n, 2)"
+    },
+    {
+     "name": "depth_Y",
+     "code": "def f(s, P):\n    if s['holding'] is not None:\n        return 0\n    below = s['below']\n    cur = P['Y']\n    n = 0\n    for _ in range(len(below)):\n        nxt = None\n        for k in below:\n            if below[k] == cur:\n                nxt = k\n                break\n        if nxt is None:\n            break\n        n += 1\n        cur = nxt\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "arg1_role",
+     "code": "def g(s, P, a):\n    X = P['X']\n    Y = P['Y']\n    below = s['below']\n    def above(c):\n        out = set()\n        cur = c\n        for _ in range(len(below)):\n            nxt = None\n            for k in below:\n                if below[k] == cur:\n                    nxt = k\n                    break\n            if nxt is None:\n                break\n            out.add(nxt)\n            cur = nxt\n        return out\n    AX = above(X)\n    AY = above(Y)\n    def role(c):\n        if c == 'table':\n            return 'table'\n        if c == X:\n            return 'X'\n        if c == Y:\n            return 'Y'\n        if c in AX and c in AY:\n            return 'Xup' if X in AY else 'Yup'\n        if c in AX:\n            return 'Xup'\n        if c in AY:\n            return 'Yup'\n        return 'other'\n    return role(a['args'][0])"
+    },
+    {
+     "name": "arg2_role",
+     "code": "def g(s, P, a):\n    X = P['X']\n    Y = P['Y']\n    below = s['below']\n    def above(c):\n        out = set()\n        cur = c\n        for _ in range(len(below)):\n            nxt = None\n            for k in below:\n                if below[k] == cur:\n                    nxt = k\n                    break\n            if nxt is None:\n                break\n            out.add(nxt)\n            cur = nxt\n        return out\n    AX = above(X)\n    AY = above(Y)\n    def role(c):\n        if c == 'table':\n            return 'table'\n        if c == X:\n            return 'X'\n        if c == Y:\n            return 'Y'\n        if c in AX and c in AY:\n            return 'Xup' if X in AY else 'Yup'\n        if c in AX:\n            return 'Xup'\n        if c in AY:\n            return 'Yup'\n        return 'other'\n    if len(a['args']) < 2:\n        return 'none'\n    return role(a['args'][1])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h == P['X']:\n        return 'X'\n    if h == P['Y']:\n        return 'Y'\n    return 'other'"
+    },
+    {
+     "name": "X_status",
+     "code": "def f(s, P):\n    X = P['X']\n    h = s['holding']\n    if h == X:\n        return 'held'\n    if h is not None:\n        return 'busy'\n    if X in s['clear']:\n        return 'table' if s['below'][X] == 'table' else 'block'\n    return 'covered'"
+    },
+    {
+     "name": "Y_status",
+     "code": "def f(s, P):\n    Y = P['Y']\n    h = s['holding']\n    if h == Y:\n        return 'held'\n    if h is not None and h != P['X']:\n        return 'busy'\n    if Y in s['clear']:\n        return 'clear'\n    return 'covered'"
+    },
+    {
+     "name": "rel_XY",
+     "code": "def f(s, P):\n    if s['holding'] is not None:\n        return 'arm'\n    below = s['below']\n    def reaches(b, t):\n        cur = b\n        for _ in range(len(below)):\n            cur = below.get(cur)\n            if cur is None or cur == 'table':\n                return False\n            if cur == t:\n                return True\n        return False\n    if reaches(P['X'], P['Y']):\n        return 'X_over_Y'\n    if reaches(P['Y'], P['X']):\n        return 'Y_over_X'\n    return 'none'"
+    },
+    {
+     "name": "depth_X",
+     "code": "def f(s, P):\n    if s['holding'] is not None:\n        return 0\n    below = s['below']\n    cur = P['X']\n    n = 0\n    for _ in range(len(below)):\n        nxt = None\n        for k in below:\n            if below[k] == cur:\n                nxt = k\n                break\n        if nxt is None:\n            break\n        n += 1\n        cur = nxt\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "arg1_role",
+     "code": "def g(s, P, a):\n    X = P['X']\n    Y = P['Y']\n    below = s['below']\n    def above(c):\n        out = set()\n        cur = c\n        for _ in range(len(below)):\n            nxt = None\n            for k in below:\n                if below[k] == cur:\n                    nxt = k\n                    break\n            if nxt is None:\n                break\n            out.add(nxt)\n            cur = nxt\n        return out\n    AX = above(X)\n    AY = above(Y)\n    def role(c):\n        if c == 'table':\n            return 'table'\n        if c == X:\n            return 'X'\n        if c == Y:\n            return 'Y'\n        if c in AX and c in AY:\n            return 'Xup' if X in AY else 'Yup'\n        if c in AX:\n            return 'Xup'\n        if c in AY:\n            return 'Yup'\n        return 'other'\n    return role(a['args'][0])"
+    },
+    {
+     "name": "arg2_role_collapsed",
+     "code": "def g(s, P, a):\n    X = P['X']\n    Y = P['Y']\n    below = s['below']\n    def above(c):\n        out = set()\n        cur = c\n        for _ in range(len(below)):\n            nxt = None\n            for k in below:\n                if below[k] == cur:\n                    nxt = k\n                    break\n            if nxt is None:\n                break\n            out.add(nxt)\n            cur = nxt\n        return out\n    AX = above(X)\n    AY = above(Y)\n    def role(c):\n        if c == 'table':\n            return 'table'\n        if c == X:\n            return 'X'\n        if c == Y:\n            return 'Y'\n        if c in AX and c in AY:\n            return 'Xup' if X in AY else 'Yup'\n        if c in AX:\n            return 'Xup'\n        if c in AY:\n            return 'Yup'\n        return 'other'\n    if len(a['args']) < 2:\n        return 'none'\n    r = role(a['args'][1])\n    return {'X': 'Xc', 'Xup': 'Xc', 'Y': 'Yc', 'Yup': 'Yc'}.get(r, r)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h == P['X']:\n        return 'X'\n    if h == P['Y']:\n        return 'Y'\n    return 'other'"
+    },
+    {
+     "name": "X_status",
+     "code": "def f(s, P):\n    X = P['X']\n    h = s['holding']\n    if h == X:\n        return 'held'\n    if h is not None:\n        return 'busy'\n    if X in s['clear']:\n        return 'table' if s['below'][X] == 'table' else 'block'\n    return 'covered'"
+    },
+    {
+     "name": "Y_status",
+     "code": "def f(s, P):\n    Y = P['Y']\n    h = s['holding']\n    if h == Y:\n        return 'held'\n    if h is not None and h != P['X']:\n        return 'busy'\n    if Y in s['clear']:\n        return 'clear'\n    return 'covered'"
+    },
+    {
+     "name": "rel_XY",
+     "code": "def f(s, P):\n    if s['holding'] is not None:\n        return 'arm'\n    below = s['below']\n    def reaches(b, t):\n        cur = b\n        for _ in range(len(below)):\n            cur = below.get(cur)\n            if cur is None or cur == 'table':\n                return False\n            if cur == t:\n                return True\n        return False\n    if reaches(P['X'], P['Y']):\n        return 'X_over_Y'\n    if reaches(P['Y'], P['X']):\n        return 'Y_over_X'\n    return 'none'"
+    },
+    {
+     "name": "depth_Y",
+     "code": "def f(s, P):\n    if s['holding'] is not None:\n        return 0\n    below = s['below']\n    cur = P['Y']\n    n = 0\n    for _ in range(len(below)):\n        nxt = None\n        for k in below:\n            if below[k] == cur:\n                nxt = k\n                break\n        if nxt is None:\n            break\n        n += 1\n        cur = nxt\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "arg1_role",
+     "code": "def g(s, P, a):\n    X = P['X']\n    Y = P['Y']\n    below = s['below']\n    def above(c):\n        out = set()\n        cur = c\n        for _ in range(len(below)):\n            nxt = None\n            for k in below:\n                if below[k] == cur:\n                    nxt = k\n                    break\n            if nxt is None:\n                break\n            out.add(nxt)\n            cur = nxt\n        return out\n    AX = above(X)\n    AY = above(Y)\n    def role(c):\n        if c == 'table':\n            return 'table'\n        if c == X:\n            return 'X'\n        if c == Y:\n            return 'Y'\n        if c in AX and c in AY:\n            return 'Xup' if X in AY else 'Yup'\n        if c in AX:\n            return 'Xup'\n        if c in AY:\n            return 'Yup'\n        return 'other'\n    return role(a['args'][0])"
+    },
+    {
+     "name": "arg2_role_collapsed",
+     "code": "def g(s, P, a):\n    X = P['X']\n    Y = P['Y']\n    below = s['below']\n    def above(c):\n        out = set()\n        cur = c\n        for _ in range(len(below)):\n            nxt = None\n            for k in below:\n                if below[k] == cur:\n                    nxt = k\n                    break\n            if nxt is None:\n                break\n            out.add(nxt)\n            cur = nxt\n        return out\n    AX = above(X)\n    AY = above(Y)\n    def role(c):\n        if c == 'table':\n            return 'table'\n        if c == X:\n            return 'X'\n        if c == Y:\n            return 'Y'\n        if c in AX and c in AY:\n            return 'Xup' if X in AY else 'Yup'\n        if c in AX:\n            return 'Xup'\n        if c in AY:\n            return 'Yup'\n        return 'other'\n    if len(a['args']) < 2:\n        return 'none'\n    r = role(a['args'][1])\n    return {'X': 'Xc', 'Xup': 'Xc', 'Y': 'Yc', 'Yup': 'Yc'}.get(r, r)"
+    }
+   ]
+  }
+ ]
+}

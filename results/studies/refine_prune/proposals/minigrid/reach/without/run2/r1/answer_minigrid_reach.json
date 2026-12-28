@@ -1,0 +1,132 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "goal_dir",
+     "code": "def f(s, P):\n    gx, gy = s[\"at\"][P[\"G\"]]\n    ax, ay = s[\"agent\"]\n    return ((gx > ax) - (gx < ax), (gy > ay) - (gy < ay))"
+    },
+    {
+     "name": "facing_vs_goal",
+     "code": "def f(s, P):\n    gx, gy = s[\"at\"][P[\"G\"]]\n    ax, ay = s[\"agent\"]\n    fx, fy = {\"east\": (1, 0), \"south\": (0, 1), \"west\": (-1, 0), \"north\": (0, -1)}[s[\"facing\"]]\n    dot = fx * ((gx > ax) - (gx < ax)) + fy * ((gy > ay) - (gy < ay))\n    return (dot > 0, dot < 0)"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s[\"ahead\"]\n    return a if a in (\"wall\", \"empty\") else \"object\""
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    ax, ay = s[\"agent\"]\n    if a[\"name\"] == \"move\":\n        tx, ty = a[\"to\"]\n        return ((tx > ax) - (tx < ax), (ty > ay) - (ty < ay))\n    return None"
+    },
+    {
+     "name": "turn_dir",
+     "code": "def g(s, P, a):\n    if a[\"name\"] == \"turn\":\n        return a[\"to\"]\n    return None"
+    },
+    {
+     "name": "closer_to_goal",
+     "code": "def g(s, P, a):\n    gx, gy = s[\"at\"][P[\"G\"]]\n    ax, ay = s[\"agent\"]\n    if a[\"name\"] == \"move\":\n        tx, ty = a[\"to\"]\n        return abs(gx - tx) + abs(gy - ty) < abs(gx - ax) + abs(gy - ay)\n    if a[\"name\"] == \"turn\":\n        fx, fy = {\"east\": (1, 0), \"south\": (0, 1), \"west\": (-1, 0), \"north\": (0, -1)}[a[\"to\"]]\n        return fx * ((gx > ax) - (gx < ax)) + fy * ((gy > ay) - (gy < ay)) > 0\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target_dir",
+     "code": "def f(s, P):\n    gx, gy = s[\"at\"][P[\"G\"]]\n    ax, ay = s[\"agent\"]\n    dX, dY = s[\"at\"][\"door\"]\n    tx, ty = (dX, dY) if (ax < dX and gx > dX) else (gx, gy)\n    return ((tx > ax) - (tx < ax), (ty > ay) - (ty < ay))"
+    },
+    {
+     "name": "facing_vs_target",
+     "code": "def f(s, P):\n    gx, gy = s[\"at\"][P[\"G\"]]\n    ax, ay = s[\"agent\"]\n    dX, dY = s[\"at\"][\"door\"]\n    tx, ty = (dX, dY) if (ax < dX and gx > dX) else (gx, gy)\n    fx, fy = {\"east\": (1, 0), \"south\": (0, 1), \"west\": (-1, 0), \"north\": (0, -1)}[s[\"facing\"]]\n    dot = fx * ((tx > ax) - (tx < ax)) + fy * ((ty > ay) - (ty < ay))\n    return (dot > 0, dot < 0)"
+    },
+    {
+     "name": "door_side",
+     "code": "def f(s, P):\n    gx, gy = s[\"at\"][P[\"G\"]]\n    ax, ay = s[\"agent\"]\n    dX, dY = s[\"at\"][\"door\"]\n    return ((ax > dX) - (ax < dX), (gx > dX) - (gx < dX))"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s[\"ahead\"]\n    return a if a in (\"wall\", \"empty\") else \"object\""
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    ax, ay = s[\"agent\"]\n    if a[\"name\"] == \"move\":\n        tx, ty = a[\"to\"]\n        return ((tx > ax) - (tx < ax), (ty > ay) - (ty < ay))\n    return None"
+    },
+    {
+     "name": "turn_dir",
+     "code": "def g(s, P, a):\n    if a[\"name\"] == \"turn\":\n        return a[\"to\"]\n    return None"
+    },
+    {
+     "name": "closer_to_target",
+     "code": "def g(s, P, a):\n    gx, gy = s[\"at\"][P[\"G\"]]\n    ax, ay = s[\"agent\"]\n    dX, dY = s[\"at\"][\"door\"]\n    tx0, ty0 = (dX, dY) if (ax < dX and gx > dX) else (gx, gy)\n    if a[\"name\"] == \"move\":\n        tx, ty = a[\"to\"]\n        return abs(tx0 - tx) + abs(ty0 - ty) < abs(tx0 - ax) + abs(ty0 - ay)\n    if a[\"name\"] == \"turn\":\n        fx, fy = {\"east\": (1, 0), \"south\": (0, 1), \"west\": (-1, 0), \"north\": (0, -1)}[a[\"to\"]]\n        return fx * ((tx0 > ax) - (tx0 < ax)) + fy * ((ty0 > ay) - (ty0 < ay)) > 0\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "goal_dir",
+     "code": "def f(s, P):\n    gx, gy = s[\"at\"][P[\"G\"]]\n    ax, ay = s[\"agent\"]\n    return ((gx > ax) - (gx < ax), (gy > ay) - (gy < ay))"
+    },
+    {
+     "name": "facing",
+     "code": "def f(s, P):\n    return s[\"facing\"]"
+    },
+    {
+     "name": "window_all",
+     "code": "def f(s, P):\n    w = s[\"window\"]\n    return tuple(w[k] for k in sorted(w))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    ax, ay = s[\"agent\"]\n    if a[\"name\"] == \"move\":\n        tx, ty = a[\"to\"]\n        return ((tx > ax) - (tx < ax), (ty > ay) - (ty < ay))\n    return None"
+    },
+    {
+     "name": "turn_dir",
+     "code": "def g(s, P, a):\n    if a[\"name\"] == \"turn\":\n        return a[\"to\"]\n    return None"
+    },
+    {
+     "name": "closer_to_goal",
+     "code": "def g(s, P, a):\n    gx, gy = s[\"at\"][P[\"G\"]]\n    ax, ay = s[\"agent\"]\n    if a[\"name\"] == \"move\":\n        tx, ty = a[\"to\"]\n        return abs(gx - tx) + abs(gy - ty) < abs(gx - ax) + abs(gy - ay)\n    if a[\"name\"] == \"turn\":\n        fx, fy = {\"east\": (1, 0), \"south\": (0, 1), \"west\": (-1, 0), \"north\": (0, -1)}[a[\"to\"]]\n        return fx * ((gx > ax) - (gx < ax)) + fy * ((gy > ay) - (gy < ay)) > 0\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target_dir",
+     "code": "def f(s, P):\n    gx, gy = s[\"at\"][P[\"G\"]]\n    ax, ay = s[\"agent\"]\n    dX, dY = s[\"at\"][\"door\"]\n    tx, ty = (dX, dY) if (ax < dX and gx > dX) else (gx, gy)\n    return ((tx > ax) - (tx < ax), (ty > ay) - (ty < ay))"
+    },
+    {
+     "name": "facing",
+     "code": "def f(s, P):\n    return s[\"facing\"]"
+    },
+    {
+     "name": "neighbors",
+     "code": "def f(s, P):\n    w = s[\"window\"]\n    return (w.get((1, 0), False), w.get((0, 1), False), w.get((-1, 0), False), w.get((0, -1), False))"
+    },
+    {
+     "name": "door_side",
+     "code": "def f(s, P):\n    gx, gy = s[\"at\"][P[\"G\"]]\n    ax, ay = s[\"agent\"]\n    dX, dY = s[\"at\"][\"door\"]\n    return ((ax > dX) - (ax < dX), (gx > dX) - (gx < dX))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    ax, ay = s[\"agent\"]\n    if a[\"name\"] == \"move\":\n        tx, ty = a[\"to\"]\n        return ((tx > ax) - (tx < ax), (ty > ay) - (ty < ay))\n    return None"
+    },
+    {
+     "name": "turn_dir",
+     "code": "def g(s, P, a):\n    if a[\"name\"] == \"turn\":\n        return a[\"to\"]\n    return None"
+    },
+    {
+     "name": "closer_to_target",
+     "code": "def g(s, P, a):\n    gx, gy = s[\"at\"][P[\"G\"]]\n    ax, ay = s[\"agent\"]\n    dX, dY = s[\"at\"][\"door\"]\n    tx0, ty0 = (dX, dY) if (ax < dX and gx > dX) else (gx, gy)\n    if a[\"name\"] == \"move\":\n        tx, ty = a[\"to\"]\n        return abs(tx0 - tx) + abs(ty0 - ty) < abs(tx0 - ax) + abs(ty0 - ay)\n    if a[\"name\"] == \"turn\":\n        fx, fy = {\"east\": (1, 0), \"south\": (0, 1), \"west\": (-1, 0), \"north\": (0, -1)}[a[\"to\"]]\n        return fx * ((tx0 > ax) - (tx0 < ax)) + fy * ((ty0 > ay) - (ty0 < ay)) > 0\n    return False"
+    }
+   ]
+  }
+ ]
+}

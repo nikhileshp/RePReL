@@ -1,0 +1,72 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "key_rel",
+     "code": "def f(s, P):\n    k = s['keys'][P]\n    if k['at'] is None:\n        return (9, 9)\n    ar, ac = s['agent']\n    kr, kc = k['at']\n    return ((kr > ar) - (kr < ar), (kc > ac) - (kc < ac))"
+    },
+    {
+     "name": "dir_lookahead",
+     "code": "def f(s, P):\n    k = s['keys'][P]\n    if k['at'] is None:\n        return ('done',)\n    ar, ac = s['agent']\n    kr, kc = k['at']\n    sr = (kr > ar) - (kr < ar)\n    sc = (kc > ac) - (kc < ac)\n    w = s['window']\n    out = [(sr, sc)]\n    for d in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        t = w.get(d, 'off')\n        if t == 'off':\n            st = 'off'\n        elif t in ('locked_key', 'lock_other'):\n            st = 'blocked'\n        elif (d[0] != 0 and d[0] == sr) or (d[1] != 0 and d[1] == sc):\n            st = 'useful'\n        else:\n            st = 'open'\n        t2 = w.get((2 * d[0], 2 * d[1]), 'off')\n        if t2 == 'off':\n            ahead = 'off'\n        elif t2 in ('locked_key', 'lock_other'):\n            ahead = 'blocked'\n        else:\n            ahead = 'free'\n        out.append((st, ahead))\n    return tuple(out)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return (tr - ar, tc - ac)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dir_status",
+     "code": "def f(s, P):\n    k = s['keys'][P]\n    if k['at'] is None:\n        return ('done',)\n    ar, ac = s['agent']\n    kr, kc = k['at']\n    sr = (kr > ar) - (kr < ar)\n    sc = (kc > ac) - (kc < ac)\n    w = s['window']\n    out = []\n    for d in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        t = w.get(d, 'off')\n        if t == 'off':\n            out.append('off')\n        elif t in ('locked_key', 'lock_other'):\n            out.append('blocked')\n        elif (d[0] != 0 and d[0] == sr) or (d[1] != 0 and d[1] == sc):\n            out.append('useful')\n        else:\n            out.append('open')\n    return (sr, sc) + tuple(out)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return (tr - ar, tc - ac)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dir_status",
+     "code": "def f(s, P):\n    k = s['keys'][P]\n    if k['at'] is None:\n        return ('done',)\n    ar, ac = s['agent']\n    kr, kc = k['at']\n    sr = (kr > ar) - (kr < ar)\n    sc = (kc > ac) - (kc < ac)\n    w = s['window']\n    out = []\n    for d in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        t = w.get(d, 'off')\n        if t == 'off':\n            out.append('off')\n        elif t in ('locked_key', 'lock_other'):\n            out.append('blocked')\n        elif (d[0] != 0 and d[0] == sr) or (d[1] != 0 and d[1] == sc):\n            out.append('useful')\n        else:\n            out.append('open')\n    return (sr, sc) + tuple(out)"
+    },
+    {
+     "name": "dist_bucket",
+     "code": "def f(s, P):\n    k = s['keys'][P]\n    if k['at'] is None:\n        return 9\n    ar, ac = s['agent']\n    kr, kc = k['at']\n    return min(abs(kr - ar) + abs(kc - ac), 4)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return (tr - ar, tc - ac)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "key_rel",
+     "code": "def f(s, P):\n    k = s['keys'][P]\n    if k['at'] is None:\n        return (9, 9)\n    ar, ac = s['agent']\n    kr, kc = k['at']\n    return ((kr > ar) - (kr < ar), (kc > ac) - (kc < ac))"
+    },
+    {
+     "name": "useful_mask",
+     "code": "def f(s, P):\n    k = s['keys'][P]\n    if k['at'] is None:\n        return (0, 0, 0, 0)\n    ar, ac = s['agent']\n    kr, kc = k['at']\n    sr = (kr > ar) - (kr < ar)\n    sc = (kc > ac) - (kc < ac)\n    w = s['window']\n    out = []\n    for d in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        t = w.get(d, 'off')\n        ok = t in ('empty', 'key', 'gem', 'lock_match')\n        useful = (d[0] != 0 and d[0] == sr) or (d[1] != 0 and d[1] == sc)\n        out.append(1 if (ok and useful) else 0)\n    return tuple(out)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return (tr - ar, tc - ac)"
+    }
+   ]
+  }
+ ]
+}

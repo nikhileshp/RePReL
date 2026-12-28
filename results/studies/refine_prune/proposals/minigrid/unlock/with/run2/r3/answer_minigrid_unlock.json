@@ -1,0 +1,124 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "need_h",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    return 1 if abs(dx - ax) > 1 else 0"
+    },
+    {
+     "name": "need_v",
+     "code": "def f(s, P):\n    return 1 if s['at'][P['D']][1] != s['agent'][1] else 0"
+    },
+    {
+     "name": "heading_class",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    ex, ey = dx - ax, dy - ay\n    hd = 1 if ex >= 0 else -1\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    if fy == 0:\n        return 0 if fx == hd else 1\n    if ey == 0:\n        return 4\n    return 2 if fy == (1 if ey > 0 else -1) else 3"
+    },
+    {
+     "name": "forward_free",
+     "code": "def f(s, P):\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return 1 if s['window'].get((fx, fy), False) else 0"
+    },
+    {
+     "name": "lateral_pattern",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    ex, ey = dx - ax, dy - ay\n    hd = 1 if ex >= 0 else -1\n    vd = (ey > 0) - (ey < 0)\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    w = s['window']\n    if fy == 0:\n        if ey != 0:\n            a, b = w.get((0, vd), False), w.get((0, -vd), False)\n        else:\n            a, b = w.get((0, 1), False), w.get((0, -1), False)\n    else:\n        a, b = w.get((hd, 0), False), w.get((-hd, 0), False)\n    return 2 * int(a) + int(b)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_label",
+     "code": "def g(s, P, a):\n    if a['name'] == 'toggle':\n        return 'toggle'\n    if a['name'] not in ('move', 'turn'):\n        return 'other'\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    ex, ey = dx - ax, dy - ay\n    hd = 1 if ex >= 0 else -1\n    vd = (ey > 0) - (ey < 0)\n    dirs = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dirs[s['facing']]\n    w = s['window']\n    if a['name'] == 'move':\n        mx, my = a['to'][0] - ax, a['to'][1] - ay\n        if (mx, my) == (hd, 0) or (vd != 0 and (mx, my) == (0, vd)):\n            return 'mv_prog'\n        return 'mv_other'\n    tx, ty = dirs[a['to']]\n    if ty == 0:\n        if fy != 0 and ey != 0 and fy != vd:\n            return 'tn_h'\n        return 'tn_door' if tx == hd else 'tn_away'\n    if ey != 0:\n        return 'tn_vtow' if ty == vd else 'tn_vopp'\n    return 'tn_side_free' if w.get((0, ty), False) else 'tn_side_blk'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "need_h",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    return 1 if abs(dx - ax) > 1 else 0"
+    },
+    {
+     "name": "need_v",
+     "code": "def f(s, P):\n    return 1 if s['at'][P['D']][1] != s['agent'][1] else 0"
+    },
+    {
+     "name": "heading_class",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    ex, ey = dx - ax, dy - ay\n    hd = 1 if ex >= 0 else -1\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    if fy == 0:\n        return 0 if fx == hd else 1\n    if ey == 0:\n        return 4\n    return 2 if fy == (1 if ey > 0 else -1) else 3"
+    },
+    {
+     "name": "forward_free",
+     "code": "def f(s, P):\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return 1 if s['window'].get((fx, fy), False) else 0"
+    },
+    {
+     "name": "forward2_free",
+     "code": "def f(s, P):\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return 1 if s['window'].get((2 * fx, 2 * fy), False) else 0"
+    },
+    {
+     "name": "lateral_pattern",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    ex, ey = dx - ax, dy - ay\n    hd = 1 if ex >= 0 else -1\n    vd = (ey > 0) - (ey < 0)\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    w = s['window']\n    if fy == 0:\n        if ey != 0:\n            a, b = w.get((0, vd), False), w.get((0, -vd), False)\n        else:\n            a, b = w.get((0, 1), False), w.get((0, -1), False)\n    else:\n        a, b = w.get((hd, 0), False), w.get((-hd, 0), False)\n    return 2 * int(a) + int(b)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_label",
+     "code": "def g(s, P, a):\n    if a['name'] == 'toggle':\n        return 'toggle'\n    if a['name'] not in ('move', 'turn'):\n        return 'other'\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    ex, ey = dx - ax, dy - ay\n    hd = 1 if ex >= 0 else -1\n    vd = (ey > 0) - (ey < 0)\n    dirs = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dirs[s['facing']]\n    w = s['window']\n    if a['name'] == 'move':\n        mx, my = a['to'][0] - ax, a['to'][1] - ay\n        if (mx, my) == (hd, 0) or (vd != 0 and (mx, my) == (0, vd)):\n            return 'mv_prog'\n        return 'mv_other'\n    tx, ty = dirs[a['to']]\n    if ty == 0:\n        if fy != 0 and ey != 0 and fy != vd:\n            return 'tn_h'\n        return 'tn_door' if tx == hd else 'tn_away'\n    if ey != 0:\n        return 'tn_vtow' if ty == vd else 'tn_vopp'\n    return 'tn_side_free' if w.get((0, ty), False) else 'tn_side_blk'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "need_h",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    return 1 if abs(dx - ax) > 1 else 0"
+    },
+    {
+     "name": "need_v",
+     "code": "def f(s, P):\n    return 1 if s['at'][P['D']][1] != s['agent'][1] else 0"
+    },
+    {
+     "name": "heading_class",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    ex, ey = dx - ax, dy - ay\n    hd = 1 if ex >= 0 else -1\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    if fy == 0:\n        return 0 if fx == hd else 1\n    if ey == 0:\n        return 4\n    return 2 if fy == (1 if ey > 0 else -1) else 3"
+    },
+    {
+     "name": "forward_free",
+     "code": "def f(s, P):\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return 1 if s['window'].get((fx, fy), False) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_label",
+     "code": "def g(s, P, a):\n    if a['name'] == 'toggle':\n        return 'toggle'\n    if a['name'] not in ('move', 'turn'):\n        return 'other'\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    ex, ey = dx - ax, dy - ay\n    hd = 1 if ex >= 0 else -1\n    vd = (ey > 0) - (ey < 0)\n    dirs = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dirs[s['facing']]\n    w = s['window']\n    if a['name'] == 'move':\n        mx, my = a['to'][0] - ax, a['to'][1] - ay\n        if (mx, my) == (hd, 0) or (vd != 0 and (mx, my) == (0, vd)):\n            return 'mv_prog'\n        return 'mv_other'\n    tx, ty = dirs[a['to']]\n    if ty == 0:\n        if fy != 0 and ey != 0 and fy != vd:\n            return 'tn_h'\n        return 'tn_door' if tx == hd else 'tn_away'\n    if ey != 0:\n        return 'tn_vtow' if ty == vd else 'tn_vopp'\n    return 'tn_side_free' if w.get((0, ty), False) else 'tn_side_blk'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "u_cap",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    return min(max(abs(dx - ax) - 1, 0), 2)"
+    },
+    {
+     "name": "ey_cap",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dy = s['at'][P['D']][1]\n    return max(-2, min(2, dy - ay))"
+    },
+    {
+     "name": "heading_class",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    ex, ey = dx - ax, dy - ay\n    hd = 1 if ex >= 0 else -1\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    if fy == 0:\n        return 0 if fx == hd else 1\n    if ey == 0:\n        return 4\n    return 2 if fy == (1 if ey > 0 else -1) else 3"
+    },
+    {
+     "name": "forward_free",
+     "code": "def f(s, P):\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return 1 if s['window'].get((fx, fy), False) else 0"
+    },
+    {
+     "name": "lateral_pattern",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    ex, ey = dx - ax, dy - ay\n    hd = 1 if ex >= 0 else -1\n    vd = (ey > 0) - (ey < 0)\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    w = s['window']\n    if fy == 0:\n        if ey != 0:\n            a, b = w.get((0, vd), False), w.get((0, -vd), False)\n        else:\n            a, b = w.get((0, 1), False), w.get((0, -1), False)\n    else:\n        a, b = w.get((hd, 0), False), w.get((-hd, 0), False)\n    return 2 * int(a) + int(b)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_label",
+     "code": "def g(s, P, a):\n    if a['name'] == 'toggle':\n        return 'toggle'\n    if a['name'] not in ('move', 'turn'):\n        return 'other'\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    ex, ey = dx - ax, dy - ay\n    hd = 1 if ex >= 0 else -1\n    vd = (ey > 0) - (ey < 0)\n    dirs = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    fx, fy = dirs[s['facing']]\n    w = s['window']\n    if a['name'] == 'move':\n        mx, my = a['to'][0] - ax, a['to'][1] - ay\n        if (mx, my) == (hd, 0) or (vd != 0 and (mx, my) == (0, vd)):\n            return 'mv_prog'\n        return 'mv_other'\n    tx, ty = dirs[a['to']]\n    if ty == 0:\n        if fy != 0 and ey != 0 and fy != vd:\n            return 'tn_h'\n        return 'tn_door' if tx == hd else 'tn_away'\n    if ey != 0:\n        return 'tn_vtow' if ty == vd else 'tn_vopp'\n    return 'tn_side_free' if w.get((0, ty), False) else 'tn_side_blk'"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,168 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if h == P['X']:\n        return 'target'\n    return 'other'"
+    },
+    {
+     "name": "tgt_dr",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    d = at[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "tgt_dc",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    d = at[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "row_rock",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    r, c = s['agent']\n    if at is None or at[0] == r:\n        return 'na'\n    return s['rock'][((at[0] > r) - (at[0] < r), 0)]"
+    },
+    {
+     "name": "col_rock",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    r, c = s['agent']\n    if at is None or at[1] == c:\n        return 'na'\n    return s['rock'][(0, (at[1] > c) - (at[1] < c))]"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    r, c = s['agent']\n    p = (at[0] - r) * (a['to'][0] - r) + (at[1] - c) * (a['to'][1] - c)\n    return (p > 0) - (p < 0)"
+    },
+    {
+     "name": "obj_is_X",
+     "code": "def g(s, P, a):\n    return int(a.get('object') == P['X'])"
+    },
+    {
+     "name": "to_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    r, c = s['agent']\n    return s['rock'][(a['to'][0] - r, a['to'][1] - c)]"
+    },
+    {
+     "name": "to_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    t = tuple(a['to'])\n    return int(any(s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] is not None and tuple(s['object'][o]['at']) == t for o in s['object']))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if h == P['X']:\n        return 'target'\n    return 'other'"
+    },
+    {
+     "name": "tgt_dr",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    d = at[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "tgt_dc",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    d = at[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "blocked",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    r, c = s['agent']\n    dr = (at[0] > r) - (at[0] < r)\n    dc = (at[1] > c) - (at[1] < c)\n    kinds = []\n    if dr != 0:\n        kinds.append(s['rock'][(dr, 0)])\n    if dc != 0:\n        kinds.append(s['rock'][(0, dc)])\n    return int(any(k in ('soft', 'hard') for k in kinds))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    r, c = s['agent']\n    p = (at[0] - r) * (a['to'][0] - r) + (at[1] - c) * (a['to'][1] - c)\n    return (p > 0) - (p < 0)"
+    },
+    {
+     "name": "obj_is_X",
+     "code": "def g(s, P, a):\n    return int(a.get('object') == P['X'])"
+    },
+    {
+     "name": "to_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    r, c = s['agent']\n    return s['rock'][(a['to'][0] - r, a['to'][1] - c)]"
+    },
+    {
+     "name": "to_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    t = tuple(a['to'])\n    return int(any(s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] is not None and tuple(s['object'][o]['at']) == t for o in s['object']))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if h == P['X']:\n        return 'target'\n    return 'other'"
+    },
+    {
+     "name": "dist",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    r, c = s['agent']\n    return min(abs(at[0] - r) + abs(at[1] - c), 3)"
+    },
+    {
+     "name": "row_rock",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    r, c = s['agent']\n    if at is None or at[0] == r:\n        return 'na'\n    return s['rock'][((at[0] > r) - (at[0] < r), 0)]"
+    },
+    {
+     "name": "col_rock",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    r, c = s['agent']\n    if at is None or at[1] == c:\n        return 'na'\n    return s['rock'][(0, (at[1] > c) - (at[1] < c))]"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    r, c = s['agent']\n    p = (at[0] - r) * (a['to'][0] - r) + (at[1] - c) * (a['to'][1] - c)\n    return (p > 0) - (p < 0)"
+    },
+    {
+     "name": "obj_is_X",
+     "code": "def g(s, P, a):\n    return int(a.get('object') == P['X'])"
+    },
+    {
+     "name": "to_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    r, c = s['agent']\n    return s['rock'][(a['to'][0] - r, a['to'][1] - c)]"
+    },
+    {
+     "name": "to_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    t = tuple(a['to'])\n    return int(any(s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] is not None and tuple(s['object'][o]['at']) == t for o in s['object']))"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'na'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if h == P['X']:\n        return 'target'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "tgt_dr",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    d = at[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "tgt_dc",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    d = at[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "row_rock",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    r, c = s['agent']\n    if at is None or at[0] == r:\n        return 'na'\n    return s['rock'][((at[0] > r) - (at[0] < r), 0)]"
+    },
+    {
+     "name": "col_rock",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    r, c = s['agent']\n    if at is None or at[1] == c:\n        return 'na'\n    return s['rock'][(0, (at[1] > c) - (at[1] < c))]"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    r, c = s['agent']\n    p = (at[0] - r) * (a['to'][0] - r) + (at[1] - c) * (a['to'][1] - c)\n    return (p > 0) - (p < 0)"
+    },
+    {
+     "name": "obj_is_X",
+     "code": "def g(s, P, a):\n    return int(a.get('object') == P['X'])"
+    },
+    {
+     "name": "to_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    r, c = s['agent']\n    return s['rock'][(a['to'][0] - r, a['to'][1] - c)]"
+    },
+    {
+     "name": "to_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    t = tuple(a['to'])\n    return int(any(s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] is not None and tuple(s['object'][o]['at']) == t for o in s['object']))"
+    }
+   ]
+  }
+ ]
+}

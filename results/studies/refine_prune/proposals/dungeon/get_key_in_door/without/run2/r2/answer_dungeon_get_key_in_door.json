@@ -1,0 +1,164 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 3\n    if k['held']:\n        return 2\n    if s['enemy'][k['enemy']]['dead']:\n        return 1\n    return 0"
+    },
+    {
+     "name": "hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    },
+    {
+     "name": "dist_goal",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['held'] or k['in_door']:\n        g = s['door']\n    elif e['dead']:\n        g = k['at']\n    else:\n        g = e['at']\n    return min(abs(g[0] - s['agent'][0]) + abs(g[1] - s['agent'][1]), 4)"
+    },
+    {
+     "name": "dir_goal",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['held'] or k['in_door']:\n        g = s['door']\n    elif e['dead']:\n        g = k['at']\n    else:\n        g = e['at']\n    dr = g[0] - s['agent'][0]\n    dc = g[1] - s['agent'][1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    return 3 * (sr + 1) + (sc + 1)"
+    },
+    {
+     "name": "facing_goal",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['held'] or k['in_door']:\n        g = s['door']\n    elif e['dead']:\n        g = k['at']\n    else:\n        g = e['at']\n    v = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return int((s['agent'][0] + v[0], s['agent'][1] + v[1]) == tuple(g))"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    a = s['agent']\n    n = 0\n    for e in s['enemy'].values():\n        if e['agitated'] and not e['dead'] and e['at'] is not None and abs(e['at'][0] - a[0]) + abs(e['at'][1] - a[1]) == 1:\n            n += 1\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['held'] or k['in_door']:\n        t = s['door']\n    elif e['dead']:\n        t = k['at']\n    else:\n        t = e['at']\n    ag = s['agent']\n    to = a['to']\n    old = abs(t[0] - ag[0]) + abs(t[1] - ag[1])\n    new = abs(t[0] - to[0]) + abs(t[1] - to[1])\n    return int(new < old)"
+    },
+    {
+     "name": "on_target",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    e = k['enemy']\n    if a['name'] == 'attack' and not s['enemy'][e]['dead']:\n        return int(a['object'] == e)\n    if a['name'] == 'pickup':\n        return int(a['object'] == P['K'])\n    if a['name'] == 'unlock':\n        return int(k['held'])\n    return 0"
+    },
+    {
+     "name": "to_free",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ag = s['agent']\n    to = a['to']\n    return int(s['window'].get((to[0] - ag[0], to[1] - ag[1]), False))"
+    },
+    {
+     "name": "faces_goal_after",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['held'] or k['in_door']:\n        t = s['door']\n    elif e['dead']:\n        t = k['at']\n    else:\n        t = e['at']\n    ag = s['agent']\n    if a['name'] == 'move':\n        to = a['to']\n        d = (to[0] - ag[0], to[1] - ag[1])\n        after = (to[0] + d[0], to[1] + d[1])\n    else:\n        v = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n        after = (ag[0] + v[0], ag[1] + v[1])\n    return int(after == tuple(t))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 3\n    if k['held']:\n        return 2\n    if s['enemy'][k['enemy']]['dead']:\n        return 1\n    return 0"
+    },
+    {
+     "name": "hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    },
+    {
+     "name": "dist_goal",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['held'] or k['in_door']:\n        g = s['door']\n    elif e['dead']:\n        g = k['at']\n    else:\n        g = e['at']\n    return min(abs(g[0] - s['agent'][0]) + abs(g[1] - s['agent'][1]), 4)"
+    },
+    {
+     "name": "facing_goal",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['held'] or k['in_door']:\n        g = s['door']\n    elif e['dead']:\n        g = k['at']\n    else:\n        g = e['at']\n    v = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return int((s['agent'][0] + v[0], s['agent'][1] + v[1]) == tuple(g))"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    a = s['agent']\n    n = 0\n    for e in s['enemy'].values():\n        if e['agitated'] and not e['dead'] and e['at'] is not None and abs(e['at'][0] - a[0]) + abs(e['at'][1] - a[1]) == 1:\n            n += 1\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['held'] or k['in_door']:\n        t = s['door']\n    elif e['dead']:\n        t = k['at']\n    else:\n        t = e['at']\n    ag = s['agent']\n    to = a['to']\n    old = abs(t[0] - ag[0]) + abs(t[1] - ag[1])\n    new = abs(t[0] - to[0]) + abs(t[1] - to[1])\n    return int(new < old)"
+    },
+    {
+     "name": "on_target",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    e = k['enemy']\n    if a['name'] == 'attack' and not s['enemy'][e]['dead']:\n        return int(a['object'] == e)\n    if a['name'] == 'pickup':\n        return int(a['object'] == P['K'])\n    if a['name'] == 'unlock':\n        return int(k['held'])\n    return 0"
+    },
+    {
+     "name": "faces_goal_after",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['held'] or k['in_door']:\n        t = s['door']\n    elif e['dead']:\n        t = k['at']\n    else:\n        t = e['at']\n    ag = s['agent']\n    if a['name'] == 'move':\n        to = a['to']\n        d = (to[0] - ag[0], to[1] - ag[1])\n        after = (to[0] + d[0], to[1] + d[1])\n    else:\n        v = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n        after = (ag[0] + v[0], ag[1] + v[1])\n    return int(after == tuple(t))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 3\n    if k['held']:\n        return 2\n    if s['enemy'][k['enemy']]['dead']:\n        return 1\n    return 0"
+    },
+    {
+     "name": "hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    },
+    {
+     "name": "dir_goal",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['held'] or k['in_door']:\n        g = s['door']\n    elif e['dead']:\n        g = k['at']\n    else:\n        g = e['at']\n    dr = g[0] - s['agent'][0]\n    dc = g[1] - s['agent'][1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    return 3 * (sr + 1) + (sc + 1)"
+    },
+    {
+     "name": "facing_goal",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['held'] or k['in_door']:\n        g = s['door']\n    elif e['dead']:\n        g = k['at']\n    else:\n        g = e['at']\n    v = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return int((s['agent'][0] + v[0], s['agent'][1] + v[1]) == tuple(g))"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    a = s['agent']\n    n = 0\n    for e in s['enemy'].values():\n        if e['agitated'] and not e['dead'] and e['at'] is not None and abs(e['at'][0] - a[0]) + abs(e['at'][1] - a[1]) == 1:\n            n += 1\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['held'] or k['in_door']:\n        t = s['door']\n    elif e['dead']:\n        t = k['at']\n    else:\n        t = e['at']\n    ag = s['agent']\n    to = a['to']\n    old = abs(t[0] - ag[0]) + abs(t[1] - ag[1])\n    new = abs(t[0] - to[0]) + abs(t[1] - to[1])\n    return int(new < old)"
+    },
+    {
+     "name": "on_target",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    e = k['enemy']\n    if a['name'] == 'attack' and not s['enemy'][e]['dead']:\n        return int(a['object'] == e)\n    if a['name'] == 'pickup':\n        return int(a['object'] == P['K'])\n    if a['name'] == 'unlock':\n        return int(k['held'])\n    return 0"
+    },
+    {
+     "name": "to_free",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ag = s['agent']\n    to = a['to']\n    return int(s['window'].get((to[0] - ag[0], to[1] - ag[1]), False))"
+    },
+    {
+     "name": "faces_goal_after",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['held'] or k['in_door']:\n        t = s['door']\n    elif e['dead']:\n        t = k['at']\n    else:\n        t = e['at']\n    ag = s['agent']\n    if a['name'] == 'move':\n        to = a['to']\n        d = (to[0] - ag[0], to[1] - ag[1])\n        after = (to[0] + d[0], to[1] + d[1])\n    else:\n        v = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n        after = (ag[0] + v[0], ag[1] + v[1])\n    return int(after == tuple(t))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 3\n    if k['held']:\n        return 2\n    if s['enemy'][k['enemy']]['dead']:\n        return 1\n    return 0"
+    },
+    {
+     "name": "dist_goal2",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['held'] or k['in_door']:\n        g = s['door']\n    elif e['dead']:\n        g = k['at']\n    else:\n        g = e['at']\n    return min(abs(g[0] - s['agent'][0]) + abs(g[1] - s['agent'][1]), 2)"
+    },
+    {
+     "name": "facing_goal",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['held'] or k['in_door']:\n        g = s['door']\n    elif e['dead']:\n        g = k['at']\n    else:\n        g = e['at']\n    v = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return int((s['agent'][0] + v[0], s['agent'][1] + v[1]) == tuple(g))"
+    },
+    {
+     "name": "enemy_agitated",
+     "code": "def f(s, P):\n    e = s['enemy'][s['key'][P['K']]['enemy']]\n    return int(e['agitated'] and not e['dead'])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['held'] or k['in_door']:\n        t = s['door']\n    elif e['dead']:\n        t = k['at']\n    else:\n        t = e['at']\n    ag = s['agent']\n    to = a['to']\n    old = abs(t[0] - ag[0]) + abs(t[1] - ag[1])\n    new = abs(t[0] - to[0]) + abs(t[1] - to[1])\n    return int(new < old)"
+    },
+    {
+     "name": "on_target",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    e = k['enemy']\n    if a['name'] == 'attack' and not s['enemy'][e]['dead']:\n        return int(a['object'] == e)\n    if a['name'] == 'pickup':\n        return int(a['object'] == P['K'])\n    if a['name'] == 'unlock':\n        return int(k['held'])\n    return 0"
+    },
+    {
+     "name": "faces_goal_after",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['held'] or k['in_door']:\n        t = s['door']\n    elif e['dead']:\n        t = k['at']\n    else:\n        t = e['at']\n    ag = s['agent']\n    if a['name'] == 'move':\n        to = a['to']\n        d = (to[0] - ag[0], to[1] - ag[1])\n        after = (to[0] + d[0], to[1] + d[1])\n    else:\n        v = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n        after = (ag[0] + v[0], ag[1] + v[1])\n    return int(after == tuple(t))"
+    }
+   ]
+  }
+ ]
+}

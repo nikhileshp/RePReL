@@ -1,0 +1,27 @@
+You design a compact abstraction for one subtask, put_on(X, Y): get block X directly onto block Y.
+Blocksworld: blocks stand on the table or on another block (at most one block directly on each block), and one arm holds at most one block. A block is clear when nothing is on it and it is not held. Actions: pickup(x) takes a clear block from the table (arm empty); putdown(x) puts the held block on the table; stack(x, y) puts the held block on a clear block y; unstack(x, y) takes a clear block x off y (arm empty).
+The subtask ends when on(X,Y); it fails if its precondition (not on(X,Y)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: 4 and 5 blocks. Test: 6 and 7 blocks. So features must NOT name objects, except through P, and must have a fixed number of values whatever the number of objects.
+Abstraction already found by selecting among the domain's own predicates (refined with counterexamples, then pruned to what the optimal actions need): state = ['on(Q1,Q2)', 'clear(Q)', 'on(X,Q)', 'on(Q,Y)', 'on(Q,X)', 'on(Y,Q)', 'clear(X)', 'on-table(Y)', 'holding(Q)'], where a predicate stands for the values of its other arguments (Location, Q, ...) for which it holds, or the number of objects Q for which it holds; action = [the action's name, argument 1, as the subtask's parameter or by name]. It has 153 abstract states on the training data, 88 of them unsafe. Abstract actions that are never optimal: pickup Y; pickup b3; pickup b4; pickup b5. It is not the answer: it depends on concrete cells or objects, or is not safe. Start from the information that it keeps.
+
+State and action given to your code (P is a dict from the subtask's parameters ['X', 'Y'] to objects):
+s = {"below": {block: block or "table" or None},   # what it stands on; None while held
+     "clear": [blocks], "holding": block or None}
+a = {"name": "pickup" | "putdown" | "stack" | "unstack", "args": [x] or [x, y]}
+
+Write state features f(s, P) and action features g(s, P, a). The abstract state is the tuple of state features; the abstract action is (a['name'],) + the tuple of action features. Rules: features describe the state or the action; no search or planning (do not simulate moves, and do not compute which action is best); only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports; small hashable return values.
+Goal: in every abstract state some abstract action must be optimal for all states in it (checked against exact Q*), with as few abstract states as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"phi": [{"name": ..., "code": "def f(s, P):\n    ..."}], "psi": [{"name": ..., "code": "def g(s, P, a):\n    ..."}]}.
+
+Earlier candidates, best first (unsafe = abstract states with no action optimal for all members):
+- r1c3: state ['holding_role', 'X_clear', 'Y_clear', 'X_location', 'Y_location', 'depth_above_Y', 'depth_above_X'], action ['arg1_role', 'arg2_role']: 66 states, unsafe 4, mean dev 0.0992
+- r1c2: state ['holding_role', 'X_clear', 'Y_clear', 'X_location', 'Y_location', 'depth_above_Y'], action ['arg1_role', 'arg2_role']: 53 states, unsafe 7, mean dev 0.148
+- r1c1: state ['holding_role', 'X_clear', 'Y_clear', 'X_location', 'Y_location'], action ['arg1_role']: 40 states, unsafe 9, mean dev 0.259
+- r1c0: state ['holding_role', 'X_clear', 'Y_clear', 'X_on_table'], action ['arg1_role']: 22 states, unsafe 6, mean dev 0.273
+
+Failures of the best unsafe candidate (states merged by its state features; no abstract action has only optimal ground actions in all):
+{"phi": {"holding_role": "none", "X_clear": false, "Y_clear": true, "X_location": "block", "Y_location": "block", "depth_above_Y": 0, "depth_above_X": 1}, "states": [{"P": {"X": "b1", "Y": "b2"}, "s": {"below": {"b1": "b3", "b2": "b1", "b3": "table", "b4": "table"}, "clear": ["b2", "b4"], "holding": null}, "optimal": ["unstack(b2,b1)"], "not optimal": ["pickup(b4)"]}, {"P": {"X": "b1", "Y": "b2"}, "s": {"below": {"b1": "b3", "b2": "b4", "b3": "table", "b4": "table", "b5": "b1"}, "clear": ["b2", "b5"], "holding": null}, "optimal": ["unstack(b5,b1)"], "not optimal": ["unstack(b2,b4)"]}]}
+{"phi": {"holding_role": "none", "X_clear": false, "Y_clear": true, "X_location": "table", "Y_location": "block", "depth_above_Y": 0, "depth_above_X": 2}, "states": [{"P": {"X": "b1", "Y": "b2"}, "s": {"below": {"b1": "table", "b2": "b3", "b3": "b1", "b4": "table"}, "clear": ["b2", "b4"], "holding": null}, "optimal": ["unstack(b2,b3)"], "not optimal": ["pickup(b4)"]}, {"P": {"X": "b1", "Y": "b2"}, "s": {"below": {"b1": "table", "b2": "b3", "b3": "table", "b4": "b1", "b5": "b4"}, "clear": ["b2", "b5"], "holding": null}, "optimal": ["unstack(b5,b4)"], "not optimal": ["unstack(b2,b3)"]}]}
+{"phi": {"holding_role": "none", "X_clear": true, "Y_clear": false, "X_location": "block", "Y_location": "table", "depth_above_Y": 2, "depth_above_X": 0}, "states": [{"P": {"X": "b1", "Y": "b2"}, "s": {"below": {"b1": "b3", "b2": "table", "b3": "b2", "b4": "table"}, "clear": ["b1", "b4"], "holding": null}, "optimal": ["unstack(b1,b3)"], "not optimal": ["pickup(b4)"]}, {"P": {"X": "b1", "Y": "b2"}, "s": {"below": {"b1": "b3", "b2": "table", "b3": "table", "b4": "b2", "b5": "b4"}, "clear": ["b1", "b5"], "holding": null}, "optimal": ["unstack(b5,b4)"], "not optimal": ["unstack(b1,b3)"]}]}

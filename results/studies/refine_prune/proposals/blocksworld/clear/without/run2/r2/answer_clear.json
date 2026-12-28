@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "arm_depth_cap2",
+     "code": "def f(s, P):\n    X = P['X']\n    below = s['below']\n    Q = None\n    for b in below:\n        if below[b] == X:\n            Q = b\n    if Q is None:\n        return (2, 0)\n    arm = 0 if s['holding'] is None else 1\n    depth = 0\n    cur = Q\n    for _ in range(3):\n        nxt = None\n        for b in below:\n            if below[b] == cur:\n                nxt = b\n        if nxt is None:\n            break\n        depth += 1\n        cur = nxt\n    return (arm, min(depth, 2))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "goal_tower_place",
+     "code": "def g(s, P, a):\n    X = P['X']\n    below = s['below']\n    Q = None\n    for b in below:\n        if below[b] == X:\n            Q = b\n    name = a['name']\n    args = a['args']\n    tower = set()\n    if Q is not None:\n        tower.add(Q)\n        for _ in range(len(below)):\n            for b in below:\n                if below[b] in tower:\n                    tower.add(b)\n    is_goal = 1 if (name == 'unstack' and len(args) == 2 and args[0] == Q and args[1] == X) else 0\n    tower_rm = 1 if (name == 'unstack' and len(args) == 2 and args[1] in tower and args[0] != Q) else 0\n    on_tower = 1 if (name == 'stack' and len(args) == 2 and (args[1] in tower or args[1] == X)) else 0\n    return (is_goal, tower_rm, on_tower, 1 if name == 'putdown' else 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "arm_depth_cap3",
+     "code": "def f(s, P):\n    X = P['X']\n    below = s['below']\n    Q = None\n    for b in below:\n        if below[b] == X:\n            Q = b\n    if Q is None:\n        return (2, 0)\n    arm = 0 if s['holding'] is None else 1\n    depth = 0\n    cur = Q\n    for _ in range(4):\n        nxt = None\n        for b in below:\n            if below[b] == cur:\n                nxt = b\n        if nxt is None:\n            break\n        depth += 1\n        cur = nxt\n    return (arm, min(depth, 3))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "goal_tower_place",
+     "code": "def g(s, P, a):\n    X = P['X']\n    below = s['below']\n    Q = None\n    for b in below:\n        if below[b] == X:\n            Q = b\n    name = a['name']\n    args = a['args']\n    tower = set()\n    if Q is not None:\n        tower.add(Q)\n        for _ in range(len(below)):\n            for b in below:\n                if below[b] in tower:\n                    tower.add(b)\n    is_goal = 1 if (name == 'unstack' and len(args) == 2 and args[0] == Q and args[1] == X) else 0\n    tower_rm = 1 if (name == 'unstack' and len(args) == 2 and args[1] in tower and args[0] != Q) else 0\n    on_tower = 1 if (name == 'stack' and len(args) == 2 and (args[1] in tower or args[1] == X)) else 0\n    return (is_goal, tower_rm, on_tower, 1 if name == 'putdown' else 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "arm_q_clear",
+     "code": "def f(s, P):\n    X = P['X']\n    below = s['below']\n    Q = None\n    for b in below:\n        if below[b] == X:\n            Q = b\n    if Q is None:\n        return (2, 0)\n    arm = 0 if s['holding'] is None else 1\n    q_clear = 1 if Q in s['clear'] else 0\n    return (arm, q_clear)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "goal_tower_place",
+     "code": "def g(s, P, a):\n    X = P['X']\n    below = s['below']\n    Q = None\n    for b in below:\n        if below[b] == X:\n            Q = b\n    name = a['name']\n    args = a['args']\n    tower = set()\n    if Q is not None:\n        tower.add(Q)\n        for _ in range(len(below)):\n            for b in below:\n                if below[b] in tower:\n                    tower.add(b)\n    is_goal = 1 if (name == 'unstack' and len(args) == 2 and args[0] == Q and args[1] == X) else 0\n    tower_rm = 1 if (name == 'unstack' and len(args) == 2 and args[1] in tower and args[0] != Q) else 0\n    on_tower = 1 if (name == 'stack' and len(args) == 2 and (args[1] in tower or args[1] == X)) else 0\n    return (is_goal, tower_rm, on_tower, 1 if name == 'putdown' else 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "arm_depth_cap2_table_clear",
+     "code": "def f(s, P):\n    X = P['X']\n    below = s['below']\n    Q = None\n    for b in below:\n        if below[b] == X:\n            Q = b\n    if Q is None:\n        return (2, 0, 0)\n    arm = 0 if s['holding'] is None else 1\n    depth = 0\n    cur = Q\n    for _ in range(3):\n        nxt = None\n        for b in below:\n            if below[b] == cur:\n                nxt = b\n        if nxt is None:\n            break\n        depth += 1\n        cur = nxt\n    tc = 0\n    for b in s['clear']:\n        if below.get(b) == 'table':\n            tc += 1\n    return (arm, min(depth, 2), min(tc, 2))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "goal_tower_place",
+     "code": "def g(s, P, a):\n    X = P['X']\n    below = s['below']\n    Q = None\n    for b in below:\n        if below[b] == X:\n            Q = b\n    name = a['name']\n    args = a['args']\n    tower = set()\n    if Q is not None:\n        tower.add(Q)\n        for _ in range(len(below)):\n            for b in below:\n                if below[b] in tower:\n                    tower.add(b)\n    is_goal = 1 if (name == 'unstack' and len(args) == 2 and args[0] == Q and args[1] == X) else 0\n    tower_rm = 1 if (name == 'unstack' and len(args) == 2 and args[1] in tower and args[0] != Q) else 0\n    on_tower = 1 if (name == 'stack' and len(args) == 2 and (args[1] in tower or args[1] == X)) else 0\n    return (is_goal, tower_rm, on_tower, 1 if name == 'putdown' else 0)"
+    }
+   ]
+  }
+ ]
+}

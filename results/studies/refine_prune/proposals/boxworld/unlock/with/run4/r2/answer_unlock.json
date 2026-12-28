@@ -1,0 +1,92 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "sign",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    lk = s['locks'][P]['at']\n    if lk is None:\n        return ('done',)\n    dr = lk[0] - ar\n    dc = lk[1] - ac\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "major",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    lk = s['locks'][P]['at']\n    if lk is None:\n        return 'done'\n    dr = abs(lk[0] - ar)\n    dc = abs(lk[1] - ac)\n    if dr > dc:\n        return 'r'\n    if dc > dr:\n        return 'c'\n    return 't'"
+    },
+    {
+     "name": "row_clear",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    lk = s['locks'][P]['at']\n    if lk is None:\n        return ('done',)\n    sr = (lk[0] > ar) - (lk[0] < ar)\n    if sr == 0:\n        return ('na', 'na')\n    cl = lambda t: 'ok' if t in ('empty', 'gem', 'lock_match') else ('trap' if t == 'key' else 'block')\n    w = s['window']\n    return (cl(w.get((sr, 0), 'off')), cl(w.get((2 * sr, 0), 'off')))"
+    },
+    {
+     "name": "col_clear",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    lk = s['locks'][P]['at']\n    if lk is None:\n        return ('done',)\n    sc = (lk[1] > ac) - (lk[1] < ac)\n    if sc == 0:\n        return ('na', 'na')\n    cl = lambda t: 'ok' if t in ('empty', 'gem', 'lock_match') else ('trap' if t == 'key' else 'block')\n    w = s['window']\n    return (cl(w.get((0, sc), 'off')), cl(w.get((0, 2 * sc), 'off')))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir_kind",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    t = s['window'].get((tr - ar, tc - ac), 'off')\n    if t == 'lock_match':\n        kind = 'goal'\n    elif t in ('empty', 'gem'):\n        kind = 'ok'\n    elif t == 'key':\n        kind = 'trap'\n    else:\n        kind = 'block'\n    return ((tr > ar) - (tr < ar), (tc > ac) - (tc < ac), kind)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    lk = s['locks'][P]['at']\n    if lk is None:\n        return ('done',)\n    dr = lk[0] - ar\n    dc = lk[1] - ac\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "major",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    lk = s['locks'][P]['at']\n    if lk is None:\n        return 'done'\n    dr = abs(lk[0] - ar)\n    dc = abs(lk[1] - ac)\n    if dr > dc:\n        return 'r'\n    if dc > dr:\n        return 'c'\n    return 't'"
+    },
+    {
+     "name": "near1",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    lk = s['locks'][P]['at']\n    if lk is None:\n        return ('done',)\n    sr = (lk[0] > ar) - (lk[0] < ar)\n    sc = (lk[1] > ac) - (lk[1] < ac)\n    cl = lambda t: 'ok' if t in ('empty', 'gem', 'lock_match') else ('trap' if t == 'key' else 'block')\n    w = s['window']\n    a1 = cl(w.get((sr, 0), 'off')) if sr else 'na'\n    b1 = cl(w.get((0, sc), 'off')) if sc else 'na'\n    return (a1, b1)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir_kind",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    t = s['window'].get((tr - ar, tc - ac), 'off')\n    if t == 'lock_match':\n        kind = 'goal'\n    elif t in ('empty', 'gem'):\n        kind = 'ok'\n    elif t == 'key':\n        kind = 'trap'\n    else:\n        kind = 'block'\n    return ((tr > ar) - (tr < ar), (tc > ac) - (tc < ac), kind)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    lk = s['locks'][P]['at']\n    if lk is None:\n        return ('done',)\n    dr = lk[0] - ar\n    dc = lk[1] - ac\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "major_path",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    lk = s['locks'][P]['at']\n    if lk is None:\n        return ('done',)\n    dr = lk[0] - ar\n    dc = lk[1] - ac\n    cl = lambda t: 'ok' if t in ('empty', 'gem', 'lock_match') else ('trap' if t == 'key' else 'block')\n    w = s['window']\n    if abs(dr) > abs(dc):\n        sr = 1 if dr > 0 else -1\n        return ('r', cl(w.get((sr, 0), 'off')), cl(w.get((2 * sr, 0), 'off')))\n    if abs(dc) > abs(dr):\n        sc = 1 if dc > 0 else -1\n        return ('c', cl(w.get((0, sc), 'off')), cl(w.get((0, 2 * sc), 'off')))\n    return ('t',)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir_kind",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    t = s['window'].get((tr - ar, tc - ac), 'off')\n    if t == 'lock_match':\n        kind = 'goal'\n    elif t in ('empty', 'gem'):\n        kind = 'ok'\n    elif t == 'key':\n        kind = 'trap'\n    else:\n        kind = 'block'\n    return ((tr > ar) - (tr < ar), (tc > ac) - (tc < ac), kind)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "clip_offset",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    lk = s['locks'][P]['at']\n    if lk is None:\n        return ('done',)\n    dr = lk[0] - ar\n    dc = lk[1] - ac\n    return (max(-2, min(2, dr)), max(-2, min(2, dc)))"
+    },
+    {
+     "name": "row_clear",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    lk = s['locks'][P]['at']\n    if lk is None:\n        return ('done',)\n    sr = (lk[0] > ar) - (lk[0] < ar)\n    if sr == 0:\n        return ('na', 'na')\n    cl = lambda t: 'ok' if t in ('empty', 'gem', 'lock_match') else ('trap' if t == 'key' else 'block')\n    w = s['window']\n    return (cl(w.get((sr, 0), 'off')), cl(w.get((2 * sr, 0), 'off')))"
+    },
+    {
+     "name": "col_clear",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    lk = s['locks'][P]['at']\n    if lk is None:\n        return ('done',)\n    sc = (lk[1] > ac) - (lk[1] < ac)\n    if sc == 0:\n        return ('na', 'na')\n    cl = lambda t: 'ok' if t in ('empty', 'gem', 'lock_match') else ('trap' if t == 'key' else 'block')\n    w = s['window']\n    return (cl(w.get((0, sc), 'off')), cl(w.get((0, 2 * sc), 'off')))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir_kind",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    t = s['window'].get((tr - ar, tc - ac), 'off')\n    if t == 'lock_match':\n        kind = 'goal'\n    elif t in ('empty', 'gem'):\n        kind = 'ok'\n    elif t == 'key':\n        kind = 'trap'\n    else:\n        kind = 'block'\n    return ((tr > ar) - (tr < ar), (tc > ac) - (tc < ac), kind)"
+    }
+   ]
+  }
+ ]
+}

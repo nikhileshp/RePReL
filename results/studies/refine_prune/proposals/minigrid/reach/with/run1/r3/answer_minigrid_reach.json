@@ -1,0 +1,144 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "goal_sign",
+     "code": "def f(s, P):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    return ((gx > ax) - (gx < ax), (gy > ay) - (gy < ay))"
+    },
+    {
+     "name": "facing_align",
+     "code": "def f(s, P):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    sx = (gx > ax) - (gx < ax)\n    sy = (gy > ay) - (gy < ay)\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return fx * sx + fy * sy"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a in ('wall', 'empty', 'door'):\n        return a\n    if a == P['G']:\n        return 'goal'\n    if 'key' in str(a):\n        return 'key'\n    return 'other'"
+    },
+    {
+     "name": "free_toward",
+     "code": "def f(s, P):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    sx = (gx > ax) - (gx < ax)\n    sy = (gy > ay) - (gy < ay)\n    w = s['window']\n    def wk(dx, dy):\n        return bool(w.get((dx, dy), w.get(str((dx, dy)), False)))\n    ok_x = wk(sx, 0) if sx != 0 else False\n    ok_y = wk(0, sy) if sy != 0 else False\n    return (ok_x, ok_y)"
+    },
+    {
+     "name": "holding",
+     "code": "def f(s, P):\n    return s['holding'] is not None"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir_dot",
+     "code": "def g(s, P, a):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    sx = (gx > ax) - (gx < ax)\n    sy = (gy > ay) - (gy < ay)\n    if a['name'] == 'turn':\n        vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    elif a['name'] == 'move':\n        tx, ty = a['to']\n        vx = (tx > ax) - (tx < ax)\n        vy = (ty > ay) - (ty < ay)\n    else:\n        return 0\n    return vx * sx + vy * sy"
+    },
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    if a['name'] != 'move':\n        return 0\n    tx, ty = a['to']\n    old = abs(gx - ax) + abs(gy - ay)\n    new = abs(gx - tx) + abs(gy - ty)\n    return (new < old) - (new > old)"
+    },
+    {
+     "name": "enters_goal",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return int(tuple(a['to']) == tuple(s['at'][P['G']]))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "goal_sign",
+     "code": "def f(s, P):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    return ((gx > ax) - (gx < ax), (gy > ay) - (gy < ay))"
+    },
+    {
+     "name": "facing_align",
+     "code": "def f(s, P):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    sx = (gx > ax) - (gx < ax)\n    sy = (gy > ay) - (gy < ay)\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return fx * sx + fy * sy"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a in ('wall', 'empty', 'door'):\n        return a\n    if a == P['G']:\n        return 'goal'\n    if 'key' in str(a):\n        return 'key'\n    return 'other'"
+    },
+    {
+     "name": "free_toward",
+     "code": "def f(s, P):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    sx = (gx > ax) - (gx < ax)\n    sy = (gy > ay) - (gy < ay)\n    w = s['window']\n    def wk(dx, dy):\n        return bool(w.get((dx, dy), w.get(str((dx, dy)), False)))\n    ok_x = wk(sx, 0) if sx != 0 else False\n    ok_y = wk(0, sy) if sy != 0 else False\n    return (ok_x, ok_y)"
+    },
+    {
+     "name": "dist",
+     "code": "def f(s, P):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    return (min(abs(gx - ax), 2), min(abs(gy - ay), 2))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir_dot",
+     "code": "def g(s, P, a):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    sx = (gx > ax) - (gx < ax)\n    sy = (gy > ay) - (gy < ay)\n    if a['name'] == 'turn':\n        vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    elif a['name'] == 'move':\n        tx, ty = a['to']\n        vx = (tx > ax) - (tx < ax)\n        vy = (ty > ay) - (ty < ay)\n    else:\n        return 0\n    return vx * sx + vy * sy"
+    },
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    if a['name'] != 'move':\n        return 0\n    tx, ty = a['to']\n    old = abs(gx - ax) + abs(gy - ay)\n    new = abs(gx - tx) + abs(gy - ty)\n    return (new < old) - (new > old)"
+    },
+    {
+     "name": "enters_goal",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return int(tuple(a['to']) == tuple(s['at'][P['G']]))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "goal_sign",
+     "code": "def f(s, P):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    return ((gx > ax) - (gx < ax), (gy > ay) - (gy < ay))"
+    },
+    {
+     "name": "facing_align",
+     "code": "def f(s, P):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    sx = (gx > ax) - (gx < ax)\n    sy = (gy > ay) - (gy < ay)\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return fx * sx + fy * sy"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a in ('wall', 'empty', 'door'):\n        return a\n    if a == P['G']:\n        return 'goal'\n    if 'key' in str(a):\n        return 'key'\n    return 'other'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir_dot",
+     "code": "def g(s, P, a):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    sx = (gx > ax) - (gx < ax)\n    sy = (gy > ay) - (gy < ay)\n    if a['name'] == 'turn':\n        vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    elif a['name'] == 'move':\n        tx, ty = a['to']\n        vx = (tx > ax) - (tx < ax)\n        vy = (ty > ay) - (ty < ay)\n    else:\n        return 0\n    return vx * sx + vy * sy"
+    },
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    if a['name'] != 'move':\n        return 0\n    tx, ty = a['to']\n    old = abs(gx - ax) + abs(gy - ay)\n    new = abs(gx - tx) + abs(gy - ty)\n    return (new < old) - (new > old)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "goal_sign",
+     "code": "def f(s, P):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    return ((gx > ax) - (gx < ax), (gy > ay) - (gy < ay))"
+    },
+    {
+     "name": "facing_align",
+     "code": "def f(s, P):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    sx = (gx > ax) - (gx < ax)\n    sy = (gy > ay) - (gy < ay)\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return fx * sx + fy * sy"
+    },
+    {
+     "name": "free_toward",
+     "code": "def f(s, P):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    sx = (gx > ax) - (gx < ax)\n    sy = (gy > ay) - (gy < ay)\n    w = s['window']\n    def wk(dx, dy):\n        return bool(w.get((dx, dy), w.get(str((dx, dy)), False)))\n    ok_x = wk(sx, 0) if sx != 0 else False\n    ok_y = wk(0, sy) if sy != 0 else False\n    return (ok_x, ok_y)"
+    },
+    {
+     "name": "dist",
+     "code": "def f(s, P):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    return (min(abs(gx - ax), 2), min(abs(gy - ay), 2))"
+    },
+    {
+     "name": "holding",
+     "code": "def f(s, P):\n    return s['holding'] is not None"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir_dot",
+     "code": "def g(s, P, a):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    sx = (gx > ax) - (gx < ax)\n    sy = (gy > ay) - (gy < ay)\n    if a['name'] == 'turn':\n        vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    elif a['name'] == 'move':\n        tx, ty = a['to']\n        vx = (tx > ax) - (tx < ax)\n        vy = (ty > ay) - (ty < ay)\n    else:\n        return 0\n    return vx * sx + vy * sy"
+    },
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    if a['name'] != 'move':\n        return 0\n    tx, ty = a['to']\n    old = abs(gx - ax) + abs(gy - ay)\n    new = abs(gx - tx) + abs(gy - ty)\n    return (new < old) - (new > old)"
+    },
+    {
+     "name": "enters_goal",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return int(tuple(a['to']) == tuple(s['at'][P['G']]))"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,208 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "sgn_dx",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    return (ix > ax) - (ix < ax)\n"
+    },
+    {
+     "name": "sgn_dy",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    return (iy > ay) - (iy < ay)\n"
+    },
+    {
+     "name": "block_x",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    B = s['blocked']\n    if ix == ax:\n        return 0\n    d = 'right' if ix > ax else 'left'\n    o = 'left' if d == 'right' else 'right'\n    n = (1 if d == 'right' else -1, 0)\n    return int(d in B.get((0, 0), []) or o in B.get(n, []))\n"
+    },
+    {
+     "name": "block_y",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    B = s['blocked']\n    if iy == ay:\n        return 0\n    d = 'up' if iy > ay else 'down'\n    o = 'down' if d == 'up' else 'up'\n    n = (0, 1 if d == 'up' else -1)\n    return int(d in B.get((0, 0), []) or o in B.get(n, []))\n"
+    },
+    {
+     "name": "dist_cap4",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    return min(abs(ix - ax) + abs(iy - ay), 4)\n"
+    },
+    {
+     "name": "open4",
+     "code": "def f(s, P):\n    B = s['blocked']\n    V = {'up': (0, 1), 'down': (0, -1), 'left': (-1, 0), 'right': (1, 0)}\n    O = {'up': 'down', 'down': 'up', 'left': 'right', 'right': 'left'}\n    out = []\n    for d in ['up', 'down', 'left', 'right']:\n        n = V[d]\n        out.append(int(d not in B.get((0, 0), []) and O[d] not in B.get(n, [])))\n    return tuple(out)\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "mx",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    return a['to'][0] - ax\n"
+    },
+    {
+     "name": "my",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    return a['to'][1] - ay\n"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    tx, ty = a['to']\n    return int(abs(ix - tx) + abs(iy - ty) < abs(ix - ax) + abs(iy - ay))\n"
+    },
+    {
+     "name": "enter",
+     "code": "def g(s, P, a):\n    ix, iy = s['item'][P['X']][0]\n    return int(tuple(a['to']) == (ix, iy))\n"
+    },
+    {
+     "name": "dest_fwd",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    tx, ty = a['to']\n    B = s['blocked']\n    V = {'up': (0, 1), 'down': (0, -1), 'left': (-1, 0), 'right': (1, 0)}\n    O = {'up': 'down', 'down': 'up', 'left': 'right', 'right': 'left'}\n    c = (tx - ax, ty - ay)\n    def op(c, d):\n        n = (c[0] + V[d][0], c[1] + V[d][1])\n        return d not in B.get(c, []) and O[d] not in B.get(n, [])\n    dirs = []\n    if ix > tx:\n        dirs.append('right')\n    if ix < tx:\n        dirs.append('left')\n    if iy > ty:\n        dirs.append('up')\n    if iy < ty:\n        dirs.append('down')\n    return sum(1 for d in dirs if op(c, d))\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sgn_dx",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    return (ix > ax) - (ix < ax)\n"
+    },
+    {
+     "name": "sgn_dy",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    return (iy > ay) - (iy < ay)\n"
+    },
+    {
+     "name": "block_x",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    B = s['blocked']\n    if ix == ax:\n        return 0\n    d = 'right' if ix > ax else 'left'\n    o = 'left' if d == 'right' else 'right'\n    n = (1 if d == 'right' else -1, 0)\n    return int(d in B.get((0, 0), []) or o in B.get(n, []))\n"
+    },
+    {
+     "name": "block_y",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    B = s['blocked']\n    if iy == ay:\n        return 0\n    d = 'up' if iy > ay else 'down'\n    o = 'down' if d == 'up' else 'up'\n    n = (0, 1 if d == 'up' else -1)\n    return int(d in B.get((0, 0), []) or o in B.get(n, []))\n"
+    },
+    {
+     "name": "dist_cap4",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    return min(abs(ix - ax) + abs(iy - ay), 4)\n"
+    },
+    {
+     "name": "open4",
+     "code": "def f(s, P):\n    B = s['blocked']\n    V = {'up': (0, 1), 'down': (0, -1), 'left': (-1, 0), 'right': (1, 0)}\n    O = {'up': 'down', 'down': 'up', 'left': 'right', 'right': 'left'}\n    out = []\n    for d in ['up', 'down', 'left', 'right']:\n        n = V[d]\n        out.append(int(d not in B.get((0, 0), []) and O[d] not in B.get(n, [])))\n    return tuple(out)\n"
+    },
+    {
+     "name": "exits_nb",
+     "code": "def f(s, P):\n    B = s['blocked']\n    V = {'up': (0, 1), 'down': (0, -1), 'left': (-1, 0), 'right': (1, 0)}\n    O = {'up': 'down', 'down': 'up', 'left': 'right', 'right': 'left'}\n    def op(c, d):\n        n = (c[0] + V[d][0], c[1] + V[d][1])\n        return d not in B.get(c, []) and O[d] not in B.get(n, [])\n    out = []\n    for d in ['up', 'down', 'left', 'right']:\n        if op((0, 0), d):\n            out.append(sum(1 for e in ['up', 'down', 'left', 'right'] if op(V[d], e)))\n        else:\n            out.append(-1)\n    return tuple(out)\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "mx",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    return a['to'][0] - ax\n"
+    },
+    {
+     "name": "my",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    return a['to'][1] - ay\n"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    tx, ty = a['to']\n    return int(abs(ix - tx) + abs(iy - ty) < abs(ix - ax) + abs(iy - ay))\n"
+    },
+    {
+     "name": "enter",
+     "code": "def g(s, P, a):\n    ix, iy = s['item'][P['X']][0]\n    return int(tuple(a['to']) == (ix, iy))\n"
+    },
+    {
+     "name": "dest_fwd",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    tx, ty = a['to']\n    B = s['blocked']\n    V = {'up': (0, 1), 'down': (0, -1), 'left': (-1, 0), 'right': (1, 0)}\n    O = {'up': 'down', 'down': 'up', 'left': 'right', 'right': 'left'}\n    c = (tx - ax, ty - ay)\n    def op(c, d):\n        n = (c[0] + V[d][0], c[1] + V[d][1])\n        return d not in B.get(c, []) and O[d] not in B.get(n, [])\n    dirs = []\n    if ix > tx:\n        dirs.append('right')\n    if ix < tx:\n        dirs.append('left')\n    if iy > ty:\n        dirs.append('up')\n    if iy < ty:\n        dirs.append('down')\n    return sum(1 for d in dirs if op(c, d))\n"
+    },
+    {
+     "name": "dest_exits",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    tx, ty = a['to']\n    B = s['blocked']\n    V = {'up': (0, 1), 'down': (0, -1), 'left': (-1, 0), 'right': (1, 0)}\n    O = {'up': 'down', 'down': 'up', 'left': 'right', 'right': 'left'}\n    c = (tx - ax, ty - ay)\n    def op(c, d):\n        n = (c[0] + V[d][0], c[1] + V[d][1])\n        return d not in B.get(c, []) and O[d] not in B.get(n, [])\n    return sum(1 for d in ['up', 'down', 'left', 'right'] if op(c, d))\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sgn_dx",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    return (ix > ax) - (ix < ax)\n"
+    },
+    {
+     "name": "sgn_dy",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    return (iy > ay) - (iy < ay)\n"
+    },
+    {
+     "name": "block_x",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    B = s['blocked']\n    if ix == ax:\n        return 0\n    d = 'right' if ix > ax else 'left'\n    o = 'left' if d == 'right' else 'right'\n    n = (1 if d == 'right' else -1, 0)\n    return int(d in B.get((0, 0), []) or o in B.get(n, []))\n"
+    },
+    {
+     "name": "block_y",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    B = s['blocked']\n    if iy == ay:\n        return 0\n    d = 'up' if iy > ay else 'down'\n    o = 'down' if d == 'up' else 'up'\n    n = (0, 1 if d == 'up' else -1)\n    return int(d in B.get((0, 0), []) or o in B.get(n, []))\n"
+    },
+    {
+     "name": "dist_cap3",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    return min(abs(ix - ax) + abs(iy - ay), 3)\n"
+    },
+    {
+     "name": "open4",
+     "code": "def f(s, P):\n    B = s['blocked']\n    V = {'up': (0, 1), 'down': (0, -1), 'left': (-1, 0), 'right': (1, 0)}\n    O = {'up': 'down', 'down': 'up', 'left': 'right', 'right': 'left'}\n    out = []\n    for d in ['up', 'down', 'left', 'right']:\n        n = V[d]\n        out.append(int(d not in B.get((0, 0), []) and O[d] not in B.get(n, [])))\n    return tuple(out)\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "mx",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    return a['to'][0] - ax\n"
+    },
+    {
+     "name": "my",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    return a['to'][1] - ay\n"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    tx, ty = a['to']\n    return int(abs(ix - tx) + abs(iy - ty) < abs(ix - ax) + abs(iy - ay))\n"
+    },
+    {
+     "name": "enter",
+     "code": "def g(s, P, a):\n    ix, iy = s['item'][P['X']][0]\n    return int(tuple(a['to']) == (ix, iy))\n"
+    },
+    {
+     "name": "dest_fwd",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    tx, ty = a['to']\n    B = s['blocked']\n    V = {'up': (0, 1), 'down': (0, -1), 'left': (-1, 0), 'right': (1, 0)}\n    O = {'up': 'down', 'down': 'up', 'left': 'right', 'right': 'left'}\n    c = (tx - ax, ty - ay)\n    def op(c, d):\n        n = (c[0] + V[d][0], c[1] + V[d][1])\n        return d not in B.get(c, []) and O[d] not in B.get(n, [])\n    dirs = []\n    if ix > tx:\n        dirs.append('right')\n    if ix < tx:\n        dirs.append('left')\n    if iy > ty:\n        dirs.append('up')\n    if iy < ty:\n        dirs.append('down')\n    return sum(1 for d in dirs if op(c, d))\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sgn_dx",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    return (ix > ax) - (ix < ax)\n"
+    },
+    {
+     "name": "sgn_dy",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    return (iy > ay) - (iy < ay)\n"
+    },
+    {
+     "name": "block_x",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    B = s['blocked']\n    if ix == ax:\n        return 0\n    d = 'right' if ix > ax else 'left'\n    o = 'left' if d == 'right' else 'right'\n    n = (1 if d == 'right' else -1, 0)\n    return int(d in B.get((0, 0), []) or o in B.get(n, []))\n"
+    },
+    {
+     "name": "block_y",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    B = s['blocked']\n    if iy == ay:\n        return 0\n    d = 'up' if iy > ay else 'down'\n    o = 'down' if d == 'up' else 'up'\n    n = (0, 1 if d == 'up' else -1)\n    return int(d in B.get((0, 0), []) or o in B.get(n, []))\n"
+    },
+    {
+     "name": "open4",
+     "code": "def f(s, P):\n    B = s['blocked']\n    V = {'up': (0, 1), 'down': (0, -1), 'left': (-1, 0), 'right': (1, 0)}\n    O = {'up': 'down', 'down': 'up', 'left': 'right', 'right': 'left'}\n    out = []\n    for d in ['up', 'down', 'left', 'right']:\n        n = V[d]\n        out.append(int(d not in B.get((0, 0), []) and O[d] not in B.get(n, [])))\n    return tuple(out)\n"
+    },
+    {
+     "name": "exits_nb",
+     "code": "def f(s, P):\n    B = s['blocked']\n    V = {'up': (0, 1), 'down': (0, -1), 'left': (-1, 0), 'right': (1, 0)}\n    O = {'up': 'down', 'down': 'up', 'left': 'right', 'right': 'left'}\n    def op(c, d):\n        n = (c[0] + V[d][0], c[1] + V[d][1])\n        return d not in B.get(c, []) and O[d] not in B.get(n, [])\n    out = []\n    for d in ['up', 'down', 'left', 'right']:\n        if op((0, 0), d):\n            out.append(sum(1 for e in ['up', 'down', 'left', 'right'] if op(V[d], e)))\n        else:\n            out.append(-1)\n    return tuple(out)\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "mx",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    return a['to'][0] - ax\n"
+    },
+    {
+     "name": "my",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    return a['to'][1] - ay\n"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    ix, iy = s['item'][P['X']][0]\n    tx, ty = a['to']\n    return int(abs(ix - tx) + abs(iy - ty) < abs(ix - ax) + abs(iy - ay))\n"
+    },
+    {
+     "name": "enter",
+     "code": "def g(s, P, a):\n    ix, iy = s['item'][P['X']][0]\n    return int(tuple(a['to']) == (ix, iy))\n"
+    }
+   ]
+  }
+ ]
+}

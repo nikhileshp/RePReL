@@ -1,0 +1,168 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    if s['holding'] is None:\n        return 0\n    return 1 if s['holding'] == P['X'] else 2"
+    },
+    {
+     "name": "sign_x",
+     "code": "def f(s, P):\n    p = s['at'].get(P['X'])\n    if p is None:\n        return 0\n    dx = p[0] - s['agent'][0]\n    return (dx > 0) - (dx < 0)"
+    },
+    {
+     "name": "sign_y",
+     "code": "def f(s, P):\n    p = s['at'].get(P['X'])\n    if p is None:\n        return 0\n    dy = p[1] - s['agent'][1]\n    return (dy > 0) - (dy < 0)"
+    },
+    {
+     "name": "dist_capped",
+     "code": "def f(s, P):\n    p = s['at'].get(P['X'])\n    if p is None:\n        return 0\n    return min(abs(p[0] - s['agent'][0]) + abs(p[1] - s['agent'][1]), 3)"
+    },
+    {
+     "name": "facing_toward",
+     "code": "def f(s, P):\n    D = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    p = s['at'].get(P['X'])\n    if p is None:\n        return 0\n    fx, fy = D[s['facing']]\n    d = fx * (p[0] - s['agent'][0]) + fy * (p[1] - s['agent'][1])\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "ahead_is_X",
+     "code": "def f(s, P):\n    return int(s['ahead'] == P['X'])"
+    },
+    {
+     "name": "free_x",
+     "code": "def f(s, P):\n    p = s['at'].get(P['X'])\n    if p is None:\n        return 2\n    sx = (p[0] - s['agent'][0] > 0) - (p[0] - s['agent'][0] < 0)\n    if sx == 0:\n        return 2\n    c = (sx, 0)\n    return int(bool(s['window'].get(c, s['window'].get(str(c), False))))"
+    },
+    {
+     "name": "free_y",
+     "code": "def f(s, P):\n    p = s['at'].get(P['X'])\n    if p is None:\n        return 2\n    sy = (p[1] - s['agent'][1] > 0) - (p[1] - s['agent'][1] < 0)\n    if sy == 0:\n        return 2\n    c = (0, sy)\n    return int(bool(s['window'].get(c, s['window'].get(str(c), False))))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    n = a['name']\n    if n == 'pickup':\n        return 0 if a['object'] == P['X'] else 4\n    if n != 'turn' and n != 'move':\n        return 5\n    p = s['at'].get(P['X'])\n    if p is None:\n        return 6\n    ax, ay = s['agent']\n    if n == 'turn':\n        D = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n        vx, vy = D[a['to']]\n        d = vx * (p[0] - ax) + vy * (p[1] - ay)\n        return 1 if d > 0 else (2 if d == 0 else 3)\n    tx, ty = a['to'][0], a['to'][1]\n    old = abs(p[0] - ax) + abs(p[1] - ay)\n    new = abs(p[0] - tx) + abs(p[1] - ty)\n    return 1 if new < old else (2 if new == old else 3)"
+    },
+    {
+     "name": "along_major",
+     "code": "def g(s, P, a):\n    n = a['name']\n    p = s['at'].get(P['X'])\n    if n not in ('turn', 'move') or p is None:\n        return 0\n    ax, ay = s['agent']\n    dx = p[0] - ax\n    dy = p[1] - ay\n    if n == 'turn':\n        D = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n        v = D[a['to']]\n    else:\n        v = (a['to'][0] - ax, a['to'][1] - ay)\n    m = ((dx > 0) - (dx < 0), 0) if abs(dx) >= abs(dy) else (0, (dy > 0) - (dy < 0))\n    return int(tuple(v) == m)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    if s['holding'] is None:\n        return 0\n    return 1 if s['holding'] == P['X'] else 2"
+    },
+    {
+     "name": "sign_x",
+     "code": "def f(s, P):\n    p = s['at'].get(P['X'])\n    if p is None:\n        return 0\n    dx = p[0] - s['agent'][0]\n    return (dx > 0) - (dx < 0)"
+    },
+    {
+     "name": "sign_y",
+     "code": "def f(s, P):\n    p = s['at'].get(P['X'])\n    if p is None:\n        return 0\n    dy = p[1] - s['agent'][1]\n    return (dy > 0) - (dy < 0)"
+    },
+    {
+     "name": "facing_toward",
+     "code": "def f(s, P):\n    D = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    p = s['at'].get(P['X'])\n    if p is None:\n        return 0\n    fx, fy = D[s['facing']]\n    d = fx * (p[0] - s['agent'][0]) + fy * (p[1] - s['agent'][1])\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "ahead_is_X",
+     "code": "def f(s, P):\n    return int(s['ahead'] == P['X'])"
+    },
+    {
+     "name": "free_fwd",
+     "code": "def f(s, P):\n    D = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    c = D[s['facing']]\n    return int(bool(s['window'].get(c, s['window'].get(str(c), False))))"
+    },
+    {
+     "name": "free_diag",
+     "code": "def f(s, P):\n    p = s['at'].get(P['X'])\n    if p is None:\n        return 2\n    sx = (p[0] - s['agent'][0] > 0) - (p[0] - s['agent'][0] < 0)\n    sy = (p[1] - s['agent'][1] > 0) - (p[1] - s['agent'][1] < 0)\n    if sx == 0 or sy == 0:\n        return 2\n    c = (sx, sy)\n    return int(bool(s['window'].get(c, s['window'].get(str(c), False))))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    n = a['name']\n    if n == 'pickup':\n        return 0 if a['object'] == P['X'] else 4\n    if n != 'turn' and n != 'move':\n        return 5\n    p = s['at'].get(P['X'])\n    if p is None:\n        return 6\n    ax, ay = s['agent']\n    if n == 'turn':\n        D = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n        vx, vy = D[a['to']]\n        d = vx * (p[0] - ax) + vy * (p[1] - ay)\n        return 1 if d > 0 else (2 if d == 0 else 3)\n    tx, ty = a['to'][0], a['to'][1]\n    old = abs(p[0] - ax) + abs(p[1] - ay)\n    new = abs(p[0] - tx) + abs(p[1] - ty)\n    return 1 if new < old else (2 if new == old else 3)"
+    },
+    {
+     "name": "along_major",
+     "code": "def g(s, P, a):\n    n = a['name']\n    p = s['at'].get(P['X'])\n    if n not in ('turn', 'move') or p is None:\n        return 0\n    ax, ay = s['agent']\n    dx = p[0] - ax\n    dy = p[1] - ay\n    if n == 'turn':\n        D = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n        v = D[a['to']]\n    else:\n        v = (a['to'][0] - ax, a['to'][1] - ay)\n    m = ((dx > 0) - (dx < 0), 0) if abs(dx) >= abs(dy) else (0, (dy > 0) - (dy < 0))\n    return int(tuple(v) == m)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    if s['holding'] is None:\n        return 0\n    return 1 if s['holding'] == P['X'] else 2"
+    },
+    {
+     "name": "facing_toward",
+     "code": "def f(s, P):\n    D = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    p = s['at'].get(P['X'])\n    if p is None:\n        return 0\n    fx, fy = D[s['facing']]\n    d = fx * (p[0] - s['agent'][0]) + fy * (p[1] - s['agent'][1])\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "ahead_is_X",
+     "code": "def f(s, P):\n    return int(s['ahead'] == P['X'])"
+    },
+    {
+     "name": "free_fwd",
+     "code": "def f(s, P):\n    D = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    c = D[s['facing']]\n    return int(bool(s['window'].get(c, s['window'].get(str(c), False))))"
+    },
+    {
+     "name": "major_free",
+     "code": "def f(s, P):\n    p = s['at'].get(P['X'])\n    if p is None:\n        return 2\n    dx = p[0] - s['agent'][0]\n    dy = p[1] - s['agent'][1]\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    c = (sx, 0) if abs(dx) >= abs(dy) else (0, sy)\n    if c == (0, 0):\n        return 2\n    return int(bool(s['window'].get(c, s['window'].get(str(c), False))))"
+    },
+    {
+     "name": "minor_free",
+     "code": "def f(s, P):\n    p = s['at'].get(P['X'])\n    if p is None:\n        return 2\n    dx = p[0] - s['agent'][0]\n    dy = p[1] - s['agent'][1]\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    c = (0, sy) if abs(dx) >= abs(dy) else (sx, 0)\n    if c == (0, 0):\n        return 2\n    return int(bool(s['window'].get(c, s['window'].get(str(c), False))))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    n = a['name']\n    if n == 'pickup':\n        return 0 if a['object'] == P['X'] else 4\n    if n != 'turn' and n != 'move':\n        return 5\n    p = s['at'].get(P['X'])\n    if p is None:\n        return 6\n    ax, ay = s['agent']\n    if n == 'turn':\n        D = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n        vx, vy = D[a['to']]\n        d = vx * (p[0] - ax) + vy * (p[1] - ay)\n        return 1 if d > 0 else (2 if d == 0 else 3)\n    tx, ty = a['to'][0], a['to'][1]\n    old = abs(p[0] - ax) + abs(p[1] - ay)\n    new = abs(p[0] - tx) + abs(p[1] - ty)\n    return 1 if new < old else (2 if new == old else 3)"
+    },
+    {
+     "name": "along_major",
+     "code": "def g(s, P, a):\n    n = a['name']\n    p = s['at'].get(P['X'])\n    if n not in ('turn', 'move') or p is None:\n        return 0\n    ax, ay = s['agent']\n    dx = p[0] - ax\n    dy = p[1] - ay\n    if n == 'turn':\n        D = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n        v = D[a['to']]\n    else:\n        v = (a['to'][0] - ax, a['to'][1] - ay)\n    m = ((dx > 0) - (dx < 0), 0) if abs(dx) >= abs(dy) else (0, (dy > 0) - (dy < 0))\n    return int(tuple(v) == m)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    if s['holding'] is None:\n        return 0\n    return 1 if s['holding'] == P['X'] else 2"
+    },
+    {
+     "name": "sign_x",
+     "code": "def f(s, P):\n    p = s['at'].get(P['X'])\n    if p is None:\n        return 0\n    dx = p[0] - s['agent'][0]\n    return (dx > 0) - (dx < 0)"
+    },
+    {
+     "name": "sign_y",
+     "code": "def f(s, P):\n    p = s['at'].get(P['X'])\n    if p is None:\n        return 0\n    dy = p[1] - s['agent'][1]\n    return (dy > 0) - (dy < 0)"
+    },
+    {
+     "name": "dist_capped",
+     "code": "def f(s, P):\n    p = s['at'].get(P['X'])\n    if p is None:\n        return 0\n    return min(abs(p[0] - s['agent'][0]) + abs(p[1] - s['agent'][1]), 3)"
+    },
+    {
+     "name": "facing_toward",
+     "code": "def f(s, P):\n    D = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    p = s['at'].get(P['X'])\n    if p is None:\n        return 0\n    fx, fy = D[s['facing']]\n    d = fx * (p[0] - s['agent'][0]) + fy * (p[1] - s['agent'][1])\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "ahead_is_X",
+     "code": "def f(s, P):\n    return int(s['ahead'] == P['X'])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    n = a['name']\n    if n == 'pickup':\n        return 0 if a['object'] == P['X'] else 4\n    if n != 'turn' and n != 'move':\n        return 5\n    p = s['at'].get(P['X'])\n    if p is None:\n        return 6\n    ax, ay = s['agent']\n    if n == 'turn':\n        D = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n        vx, vy = D[a['to']]\n        d = vx * (p[0] - ax) + vy * (p[1] - ay)\n        return 1 if d > 0 else (2 if d == 0 else 3)\n    tx, ty = a['to'][0], a['to'][1]\n    old = abs(p[0] - ax) + abs(p[1] - ay)\n    new = abs(p[0] - tx) + abs(p[1] - ty)\n    return 1 if new < old else (2 if new == old else 3)"
+    },
+    {
+     "name": "along_major",
+     "code": "def g(s, P, a):\n    n = a['name']\n    p = s['at'].get(P['X'])\n    if n not in ('turn', 'move') or p is None:\n        return 0\n    ax, ay = s['agent']\n    dx = p[0] - ax\n    dy = p[1] - ay\n    if n == 'turn':\n        D = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n        v = D[a['to']]\n    else:\n        v = (a['to'][0] - ax, a['to'][1] - ay)\n    m = ((dx > 0) - (dx < 0), 0) if abs(dx) >= abs(dy) else (0, (dy > 0) - (dy < 0))\n    return int(tuple(v) == m)"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,120 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "x_status",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 'held'\n    if X in s['clear']:\n        return 'clear'\n    return 'covered'"
+    },
+    {
+     "name": "arm",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    return 'X' if h == P['X'] else 'other'"
+    },
+    {
+     "name": "above_status",
+     "code": "def f(s, P):\n    X = P['X']\n    above = [b for b in s['below'] if s['below'][b] == X]\n    if not above:\n        return 'none'\n    return 'clear' if above[0] in s['clear'] else 'blocked'"
+    },
+    {
+     "name": "tower_n",
+     "code": "def f(s, P):\n    X = P['X']\n    below = s['below']\n    n = 0\n    for b in below:\n        cur = b\n        for _ in range(len(below)):\n            nxt = below.get(cur)\n            if nxt is None or nxt == 'table':\n                break\n            if nxt == X:\n                n += 1\n                break\n            cur = nxt\n    return min(n, 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "arg0_rel",
+     "code": "def g(s, P, a):\n    X = P['X']\n    x = a['args'][0]\n    below = s['below']\n    if x == X:\n        return 'X'\n    if below.get(x) == X:\n        return 'above'\n    cur = x\n    for _ in range(len(below)):\n        nxt = below.get(cur)\n        if nxt is None or nxt == 'table':\n            break\n        if nxt == X:\n            return 'tower'\n        cur = nxt\n    return 'other'"
+    },
+    {
+     "name": "arg1_rel",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if len(a['args']) < 2:\n        return 'none'\n    y = a['args'][1]\n    if y == X:\n        return 'X'\n    if y == 'table':\n        return 'table'\n    below = s['below']\n    cur = y\n    for _ in range(len(below)):\n        nxt = below.get(cur)\n        if nxt is None or nxt == 'table':\n            break\n        if nxt == X:\n            return 'tower'\n        cur = nxt\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "x_status",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 'held'\n    if X in s['clear']:\n        return 'clear'\n    return 'covered'"
+    },
+    {
+     "name": "arm",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    return 'X' if h == P['X'] else 'other'"
+    },
+    {
+     "name": "above_status",
+     "code": "def f(s, P):\n    X = P['X']\n    above = [b for b in s['below'] if s['below'][b] == X]\n    if not above:\n        return 'none'\n    return 'clear' if above[0] in s['clear'] else 'blocked'"
+    },
+    {
+     "name": "free_clear",
+     "code": "def f(s, P):\n    X = P['X']\n    below = s['below']\n    tw = set()\n    for b in below:\n        cur = b\n        for _ in range(len(below)):\n            nxt = below.get(cur)\n            if nxt is None or nxt == 'table':\n                break\n            if nxt == X:\n                tw.add(b)\n                break\n            cur = nxt\n    free = [y for y in s['clear'] if y != X and y not in tw]\n    return min(len(free), 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "arg0_rel",
+     "code": "def g(s, P, a):\n    X = P['X']\n    x = a['args'][0]\n    below = s['below']\n    if x == X:\n        return 'X'\n    if below.get(x) == X:\n        return 'above'\n    cur = x\n    for _ in range(len(below)):\n        nxt = below.get(cur)\n        if nxt is None or nxt == 'table':\n            break\n        if nxt == X:\n            return 'tower'\n        cur = nxt\n    return 'other'"
+    },
+    {
+     "name": "arg1_rel",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if len(a['args']) < 2:\n        return 'none'\n    y = a['args'][1]\n    if y == X:\n        return 'X'\n    if y == 'table':\n        return 'table'\n    below = s['below']\n    cur = y\n    for _ in range(len(below)):\n        nxt = below.get(cur)\n        if nxt is None or nxt == 'table':\n            break\n        if nxt == X:\n            return 'tower'\n        cur = nxt\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "x_status",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 'held'\n    if X in s['clear']:\n        return 'clear'\n    return 'covered'"
+    },
+    {
+     "name": "tower_n",
+     "code": "def f(s, P):\n    X = P['X']\n    below = s['below']\n    n = 0\n    for b in below:\n        cur = b\n        for _ in range(len(below)):\n            nxt = below.get(cur)\n            if nxt is None or nxt == 'table':\n                break\n            if nxt == X:\n                n += 1\n                break\n            cur = nxt\n    return min(n, 3)"
+    },
+    {
+     "name": "x_base",
+     "code": "def f(s, P):\n    b = s['below'].get(P['X'])\n    if b is None:\n        return 'held'\n    return 'table' if b == 'table' else 'block'"
+    },
+    {
+     "name": "arm",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    return 'X' if h == P['X'] else 'other'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "arg0_rel",
+     "code": "def g(s, P, a):\n    X = P['X']\n    x = a['args'][0]\n    below = s['below']\n    if x == X:\n        return 'X'\n    if below.get(x) == X:\n        return 'above'\n    cur = x\n    for _ in range(len(below)):\n        nxt = below.get(cur)\n        if nxt is None or nxt == 'table':\n            break\n        if nxt == X:\n            return 'tower'\n        cur = nxt\n    return 'other'"
+    },
+    {
+     "name": "arg1_rel",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if len(a['args']) < 2:\n        return 'none'\n    y = a['args'][1]\n    if y == X:\n        return 'X'\n    if y == 'table':\n        return 'table'\n    below = s['below']\n    cur = y\n    for _ in range(len(below)):\n        nxt = below.get(cur)\n        if nxt is None or nxt == 'table':\n            break\n        if nxt == X:\n            return 'tower'\n        cur = nxt\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "x_status",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 'held'\n    if X in s['clear']:\n        return 'clear'\n    return 'covered'"
+    },
+    {
+     "name": "above_status",
+     "code": "def f(s, P):\n    X = P['X']\n    above = [b for b in s['below'] if s['below'][b] == X]\n    if not above:\n        return 'none'\n    return 'clear' if above[0] in s['clear'] else 'blocked'"
+    },
+    {
+     "name": "tower_n",
+     "code": "def f(s, P):\n    X = P['X']\n    below = s['below']\n    n = 0\n    for b in below:\n        cur = b\n        for _ in range(len(below)):\n            nxt = below.get(cur)\n            if nxt is None or nxt == 'table':\n                break\n            if nxt == X:\n                n += 1\n                break\n            cur = nxt\n    return min(n, 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "arg0_rel",
+     "code": "def g(s, P, a):\n    X = P['X']\n    x = a['args'][0]\n    below = s['below']\n    if x == X:\n        return 'X'\n    if below.get(x) == X:\n        return 'above'\n    cur = x\n    for _ in range(len(below)):\n        nxt = below.get(cur)\n        if nxt is None or nxt == 'table':\n            break\n        if nxt == X:\n            return 'tower'\n        cur = nxt\n    return 'other'"
+    },
+    {
+     "name": "arg1_rel",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if len(a['args']) < 2:\n        return 'none'\n    y = a['args'][1]\n    if y == X:\n        return 'X'\n    if y == 'table':\n        return 'table'\n    below = s['below']\n    cur = y\n    for _ in range(len(below)):\n        nxt = below.get(cur)\n        if nxt is None or nxt == 'table':\n            break\n        if nxt == X:\n            return 'tower'\n        cur = nxt\n    return 'other'"
+    }
+   ]
+  }
+ ]
+}

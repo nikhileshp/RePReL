@@ -1,0 +1,144 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "owned_match",
+     "code": "def f(s, P):\n    return int(s['owned'] == s['locks'][P]['colour'])"
+    },
+    {
+     "name": "lock_open",
+     "code": "def f(s, P):\n    return int(s['locks'][P]['open'])"
+    },
+    {
+     "name": "lock_adjacent",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    r, c = s['agent']\n    return int(abs(at[0] - r) + abs(at[1] - c) == 1)"
+    },
+    {
+     "name": "reduce_count",
+     "code": "def f(s, P):\n    def ok(d):\n        t = s['window'].get(d, 'off')\n        if t in ('empty', 'lock_match'):\n            return True\n        if t == 'key':\n            cell = (s['agent'][0] + d[0], s['agent'][1] + d[1])\n            return any(k['at'] == cell and k['colour'] == s['owned'] for k in s['keys'].values())\n        return False\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    r, c = s['agent']\n    dist = abs(at[0] - r) + abs(at[1] - c)\n    n = 0\n    for d in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        if abs(at[0] - r - d[0]) + abs(at[1] - c - d[1]) < dist and ok(d):\n            n += 1\n    return n"
+    },
+    {
+     "name": "lock_sign",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return (0, 0)\n    r, c = s['agent']\n    dr = at[0] - r\n    dc = at[1] - c\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "to_goal",
+     "code": "def g(s, P, a):\n    at = s['locks'][P]['at']\n    return int(at is not None and tuple(a['to']) == tuple(at))"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    r, c = s['agent']\n    to = a['to']\n    if tuple(to) == tuple(at):\n        return 0\n    return int(abs(at[0] - to[0]) + abs(at[1] - to[1]) < abs(at[0] - r) + abs(at[1] - c))"
+    },
+    {
+     "name": "safe",
+     "code": "def g(s, P, a):\n    r, c = s['agent']\n    to = tuple(a['to'])\n    d = (to[0] - r, to[1] - c)\n    t = s['window'].get(d, 'off')\n    if t in ('empty', 'lock_match'):\n        return 1\n    if t == 'key':\n        return int(any(k['at'] == to and k['colour'] == s['owned'] for k in s['keys'].values()))\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "owned_match",
+     "code": "def f(s, P):\n    return int(s['owned'] == s['locks'][P]['colour'])"
+    },
+    {
+     "name": "lock_open",
+     "code": "def f(s, P):\n    return int(s['locks'][P]['open'])"
+    },
+    {
+     "name": "lock_adjacent",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    r, c = s['agent']\n    return int(abs(at[0] - r) + abs(at[1] - c) == 1)"
+    },
+    {
+     "name": "reduce_ok",
+     "code": "def f(s, P):\n    def ok(d):\n        t = s['window'].get(d, 'off')\n        if t in ('empty', 'lock_match'):\n            return True\n        if t == 'key':\n            cell = (s['agent'][0] + d[0], s['agent'][1] + d[1])\n            return any(k['at'] == cell and k['colour'] == s['owned'] for k in s['keys'].values())\n        return False\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    r, c = s['agent']\n    dist = abs(at[0] - r) + abs(at[1] - c)\n    for d in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        if abs(at[0] - r - d[0]) + abs(at[1] - c - d[1]) < dist and ok(d):\n            return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "to_goal",
+     "code": "def g(s, P, a):\n    at = s['locks'][P]['at']\n    return int(at is not None and tuple(a['to']) == tuple(at))"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    r, c = s['agent']\n    to = a['to']\n    if tuple(to) == tuple(at):\n        return 0\n    return int(abs(at[0] - to[0]) + abs(at[1] - to[1]) < abs(at[0] - r) + abs(at[1] - c))"
+    },
+    {
+     "name": "safe",
+     "code": "def g(s, P, a):\n    r, c = s['agent']\n    to = tuple(a['to'])\n    d = (to[0] - r, to[1] - c)\n    t = s['window'].get(d, 'off')\n    if t in ('empty', 'lock_match'):\n        return 1\n    if t == 'key':\n        return int(any(k['at'] == to and k['colour'] == s['owned'] for k in s['keys'].values()))\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "owned_match",
+     "code": "def f(s, P):\n    return int(s['owned'] == s['locks'][P]['colour'])"
+    },
+    {
+     "name": "lock_open",
+     "code": "def f(s, P):\n    return int(s['locks'][P]['open'])"
+    },
+    {
+     "name": "lock_adjacent",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    r, c = s['agent']\n    return int(abs(at[0] - r) + abs(at[1] - c) == 1)"
+    },
+    {
+     "name": "reduce_ok",
+     "code": "def f(s, P):\n    def ok(d):\n        t = s['window'].get(d, 'off')\n        if t in ('empty', 'lock_match'):\n            return True\n        if t == 'key':\n            cell = (s['agent'][0] + d[0], s['agent'][1] + d[1])\n            return any(k['at'] == cell and k['colour'] == s['owned'] for k in s['keys'].values())\n        return False\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    r, c = s['agent']\n    dist = abs(at[0] - r) + abs(at[1] - c)\n    for d in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        if abs(at[0] - r - d[0]) + abs(at[1] - c - d[1]) < dist and ok(d):\n            return 1\n    return 0"
+    },
+    {
+     "name": "any_free",
+     "code": "def f(s, P):\n    def ok(d):\n        t = s['window'].get(d, 'off')\n        if t in ('empty', 'lock_match'):\n            return True\n        if t == 'key':\n            cell = (s['agent'][0] + d[0], s['agent'][1] + d[1])\n            return any(k['at'] == cell and k['colour'] == s['owned'] for k in s['keys'].values())\n        return False\n    return int(any(ok(d) for d in ((-1, 0), (1, 0), (0, -1), (0, 1))))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "to_goal",
+     "code": "def g(s, P, a):\n    at = s['locks'][P]['at']\n    return int(at is not None and tuple(a['to']) == tuple(at))"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    r, c = s['agent']\n    to = a['to']\n    if tuple(to) == tuple(at):\n        return 0\n    return int(abs(at[0] - to[0]) + abs(at[1] - to[1]) < abs(at[0] - r) + abs(at[1] - c))"
+    },
+    {
+     "name": "safe",
+     "code": "def g(s, P, a):\n    r, c = s['agent']\n    to = tuple(a['to'])\n    d = (to[0] - r, to[1] - c)\n    t = s['window'].get(d, 'off')\n    if t in ('empty', 'lock_match'):\n        return 1\n    if t == 'key':\n        return int(any(k['at'] == to and k['colour'] == s['owned'] for k in s['keys'].values()))\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "owned_match",
+     "code": "def f(s, P):\n    return int(s['owned'] == s['locks'][P]['colour'])"
+    },
+    {
+     "name": "lock_open",
+     "code": "def f(s, P):\n    return int(s['locks'][P]['open'])"
+    },
+    {
+     "name": "reduce_count",
+     "code": "def f(s, P):\n    def ok(d):\n        t = s['window'].get(d, 'off')\n        if t in ('empty', 'lock_match'):\n            return True\n        if t == 'key':\n            cell = (s['agent'][0] + d[0], s['agent'][1] + d[1])\n            return any(k['at'] == cell and k['colour'] == s['owned'] for k in s['keys'].values())\n        return False\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    r, c = s['agent']\n    dist = abs(at[0] - r) + abs(at[1] - c)\n    n = 0\n    for d in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        if abs(at[0] - r - d[0]) + abs(at[1] - c - d[1]) < dist and ok(d):\n            n += 1\n    return n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "to_goal",
+     "code": "def g(s, P, a):\n    at = s['locks'][P]['at']\n    return int(at is not None and tuple(a['to']) == tuple(at))"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    r, c = s['agent']\n    to = a['to']\n    if tuple(to) == tuple(at):\n        return 0\n    return int(abs(at[0] - to[0]) + abs(at[1] - to[1]) < abs(at[0] - r) + abs(at[1] - c))"
+    },
+    {
+     "name": "safe",
+     "code": "def g(s, P, a):\n    r, c = s['agent']\n    to = tuple(a['to'])\n    d = (to[0] - r, to[1] - c)\n    t = s['window'].get(d, 'off')\n    if t in ('empty', 'lock_match'):\n        return 1\n    if t == 'key':\n        return int(any(k['at'] == to and k['colour'] == s['owned'] for k in s['keys'].values()))\n    return 0"
+    }
+   ]
+  }
+ ]
+}

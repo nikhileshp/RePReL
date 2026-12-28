@@ -1,0 +1,188 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "row_sign",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    dr = at[0] - s['agent'][0]\n    return (dr > 0) - (dr < 0)"
+    },
+    {
+     "name": "col_sign",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    dc = at[1] - s['agent'][1]\n    return (dc > 0) - (dc < 0)"
+    },
+    {
+     "name": "dominant_axis",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    dr = abs(at[0] - s['agent'][0])\n    dc = abs(at[1] - s['agent'][1])\n    return (dr > dc) - (dr < dc)"
+    },
+    {
+     "name": "adjacent",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    d = abs(at[0] - s['agent'][0]) + abs(at[1] - s['agent'][1])\n    return int(d == 1)"
+    },
+    {
+     "name": "blocked_toward",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    ar, ac = s['agent']\n    w = s['window']\n    dirs = []\n    if at[0] != ar:\n        dirs.append((1 if at[0] > ar else -1, 0))\n    if at[1] != ac:\n        dirs.append((0, 1 if at[1] > ac else -1))\n    return sum(1 for d in dirs if w.get(d, 'off') in ('off', 'locked_key', 'lock_other'))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress_row",
+     "code": "def g(s, P, a):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    ar = s['agent'][0]\n    before = abs(at[0] - ar)\n    after = abs(at[0] - a['to'][0])\n    return (before > after) - (before < after)"
+    },
+    {
+     "name": "progress_col",
+     "code": "def g(s, P, a):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    ac = s['agent'][1]\n    before = abs(at[1] - ac)\n    after = abs(at[1] - a['to'][1])\n    return (before > after) - (before < after)"
+    },
+    {
+     "name": "reaches_lock",
+     "code": "def g(s, P, a):\n    at = s['locks'][P]['at']\n    return int(at is not None and tuple(a['to']) == tuple(at))"
+    },
+    {
+     "name": "bump",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    d = (a['to'][0] - ar, a['to'][1] - ac)\n    return int(s['window'].get(d, 'off') in ('off', 'locked_key', 'lock_other'))"
+    },
+    {
+     "name": "cell_risk",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    d = (a['to'][0] - ar, a['to'][1] - ac)\n    return int(s['window'].get(d, 'off') == 'key')"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "row_sign",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    dr = at[0] - s['agent'][0]\n    return (dr > 0) - (dr < 0)"
+    },
+    {
+     "name": "col_sign",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    dc = at[1] - s['agent'][1]\n    return (dc > 0) - (dc < 0)"
+    },
+    {
+     "name": "dominant_axis",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    dr = abs(at[0] - s['agent'][0])\n    dc = abs(at[1] - s['agent'][1])\n    return (dr > dc) - (dr < dc)"
+    },
+    {
+     "name": "adjacent",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    d = abs(at[0] - s['agent'][0]) + abs(at[1] - s['agent'][1])\n    return int(d == 1)"
+    },
+    {
+     "name": "blocked_toward",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    ar, ac = s['agent']\n    w = s['window']\n    dirs = []\n    if at[0] != ar:\n        dirs.append((1 if at[0] > ar else -1, 0))\n    if at[1] != ac:\n        dirs.append((0, 1 if at[1] > ac else -1))\n    return sum(1 for d in dirs if w.get(d, 'off') in ('off', 'locked_key', 'lock_other'))"
+    },
+    {
+     "name": "free_key_neighbour",
+     "code": "def f(s, P):\n    w = s['window']\n    return int(any(w.get(d) == 'key' for d in ((1, 0), (-1, 0), (0, 1), (0, -1))))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress_row",
+     "code": "def g(s, P, a):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    ar = s['agent'][0]\n    before = abs(at[0] - ar)\n    after = abs(at[0] - a['to'][0])\n    return (before > after) - (before < after)"
+    },
+    {
+     "name": "progress_col",
+     "code": "def g(s, P, a):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    ac = s['agent'][1]\n    before = abs(at[1] - ac)\n    after = abs(at[1] - a['to'][1])\n    return (before > after) - (before < after)"
+    },
+    {
+     "name": "reaches_lock",
+     "code": "def g(s, P, a):\n    at = s['locks'][P]['at']\n    return int(at is not None and tuple(a['to']) == tuple(at))"
+    },
+    {
+     "name": "bump",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    d = (a['to'][0] - ar, a['to'][1] - ac)\n    return int(s['window'].get(d, 'off') in ('off', 'locked_key', 'lock_other'))"
+    },
+    {
+     "name": "cell_risk",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    d = (a['to'][0] - ar, a['to'][1] - ac)\n    return int(s['window'].get(d, 'off') == 'key')"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "row_sign",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    dr = at[0] - s['agent'][0]\n    return (dr > 0) - (dr < 0)"
+    },
+    {
+     "name": "col_sign",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    dc = at[1] - s['agent'][1]\n    return (dc > 0) - (dc < 0)"
+    },
+    {
+     "name": "adjacent",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    d = abs(at[0] - s['agent'][0]) + abs(at[1] - s['agent'][1])\n    return int(d == 1)"
+    },
+    {
+     "name": "blocked_toward",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    ar, ac = s['agent']\n    w = s['window']\n    dirs = []\n    if at[0] != ar:\n        dirs.append((1 if at[0] > ar else -1, 0))\n    if at[1] != ac:\n        dirs.append((0, 1 if at[1] > ac else -1))\n    return sum(1 for d in dirs if w.get(d, 'off') in ('off', 'locked_key', 'lock_other'))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress_row",
+     "code": "def g(s, P, a):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    ar = s['agent'][0]\n    before = abs(at[0] - ar)\n    after = abs(at[0] - a['to'][0])\n    return (before > after) - (before < after)"
+    },
+    {
+     "name": "progress_col",
+     "code": "def g(s, P, a):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    ac = s['agent'][1]\n    before = abs(at[1] - ac)\n    after = abs(at[1] - a['to'][1])\n    return (before > after) - (before < after)"
+    },
+    {
+     "name": "reaches_lock",
+     "code": "def g(s, P, a):\n    at = s['locks'][P]['at']\n    return int(at is not None and tuple(a['to']) == tuple(at))"
+    },
+    {
+     "name": "bump",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    d = (a['to'][0] - ar, a['to'][1] - ac)\n    return int(s['window'].get(d, 'off') in ('off', 'locked_key', 'lock_other'))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "row_sign",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    dr = at[0] - s['agent'][0]\n    return (dr > 0) - (dr < 0)"
+    },
+    {
+     "name": "col_sign",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    dc = at[1] - s['agent'][1]\n    return (dc > 0) - (dc < 0)"
+    },
+    {
+     "name": "dominant_axis",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    dr = abs(at[0] - s['agent'][0])\n    dc = abs(at[1] - s['agent'][1])\n    return (dr > dc) - (dr < dc)"
+    },
+    {
+     "name": "adjacent",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    d = abs(at[0] - s['agent'][0]) + abs(at[1] - s['agent'][1])\n    return int(d == 1)"
+    },
+    {
+     "name": "blocked_toward",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    ar, ac = s['agent']\n    w = s['window']\n    dirs = []\n    if at[0] != ar:\n        dirs.append((1 if at[0] > ar else -1, 0))\n    if at[1] != ac:\n        dirs.append((0, 1 if at[1] > ac else -1))\n    return sum(1 for d in dirs if w.get(d, 'off') in ('off', 'locked_key', 'lock_other'))"
+    },
+    {
+     "name": "free_side_cells",
+     "code": "def f(s, P):\n    w = s['window']\n    n = sum(1 for d in ((1, 0), (-1, 0), (0, 1), (0, -1)) if w.get(d) == 'empty')\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress_row",
+     "code": "def g(s, P, a):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    ar = s['agent'][0]\n    before = abs(at[0] - ar)\n    after = abs(at[0] - a['to'][0])\n    return (before > after) - (before < after)"
+    },
+    {
+     "name": "progress_col",
+     "code": "def g(s, P, a):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    ac = s['agent'][1]\n    before = abs(at[1] - ac)\n    after = abs(at[1] - a['to'][1])\n    return (before > after) - (before < after)"
+    },
+    {
+     "name": "reaches_lock",
+     "code": "def g(s, P, a):\n    at = s['locks'][P]['at']\n    return int(at is not None and tuple(a['to']) == tuple(at))"
+    },
+    {
+     "name": "bump",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    d = (a['to'][0] - ar, a['to'][1] - ac)\n    return int(s['window'].get(d, 'off') in ('off', 'locked_key', 'lock_other'))"
+    },
+    {
+     "name": "cell_risk",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    d = (a['to'][0] - ar, a['to'][1] - ac)\n    return int(s['window'].get(d, 'off') == 'key')"
+    }
+   ]
+  }
+ ]
+}

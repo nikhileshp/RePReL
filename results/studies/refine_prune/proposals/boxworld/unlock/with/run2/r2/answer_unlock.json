@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "dom_sign",
+     "code": "def f(s, P):\n    at = s[\"locks\"][P][\"at\"]\n    if at is None:\n        return (\"done\",)\n    dr = at[0] - s[\"agent\"][0]\n    dc = at[1] - s[\"agent\"][1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    dom = \"r\" if abs(dr) > abs(dc) else (\"c\" if abs(dc) > abs(dr) else \"t\")\n    return (sr, sc, dom)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    ar, ac = s[\"agent\"]\n    tr, tc = a[\"to\"]\n    return (tr - ar, tc - ac)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dom_sign_ok",
+     "code": "def f(s, P):\n    at = s[\"locks\"][P][\"at\"]\n    if at is None:\n        return (\"done\",)\n    dr = at[0] - s[\"agent\"][0]\n    dc = at[1] - s[\"agent\"][1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    dom = \"r\" if abs(dr) > abs(dc) else (\"c\" if abs(dc) > abs(dr) else \"t\")\n    w = s[\"window\"]\n    okr = int(w.get((sr, 0), \"off\") in (\"empty\", \"lock_match\")) if sr != 0 else -1\n    okc = int(w.get((0, sc), \"off\") in (\"empty\", \"lock_match\")) if sc != 0 else -1\n    return (sr, sc, dom, okr, okc)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    ar, ac = s[\"agent\"]\n    tr, tc = a[\"to\"]\n    return (tr - ar, tc - ac)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_ok",
+     "code": "def f(s, P):\n    at = s[\"locks\"][P][\"at\"]\n    if at is None:\n        return (\"done\",)\n    dr = at[0] - s[\"agent\"][0]\n    dc = at[1] - s[\"agent\"][1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    w = s[\"window\"]\n    okr = int(w.get((sr, 0), \"off\") in (\"empty\", \"lock_match\")) if sr != 0 else -1\n    okc = int(w.get((0, sc), \"off\") in (\"empty\", \"lock_match\")) if sc != 0 else -1\n    return (sr, sc, okr, okc)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir_prog",
+     "code": "def g(s, P, a):\n    ar, ac = s[\"agent\"]\n    tr, tc = a[\"to\"]\n    at = s[\"locks\"][P][\"at\"]\n    prog = 0\n    if at is not None:\n        prog = int(abs(at[0] - tr) + abs(at[1] - tc) < abs(at[0] - ar) + abs(at[1] - ac))\n    return (tr - ar, tc - ac, prog)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dom_ok",
+     "code": "def f(s, P):\n    at = s[\"locks\"][P][\"at\"]\n    if at is None:\n        return (\"done\",)\n    dr = at[0] - s[\"agent\"][0]\n    dc = at[1] - s[\"agent\"][1]\n    w = s[\"window\"]\n    if abs(dr) > abs(dc):\n        step = ((1 if dr > 0 else -1), 0)\n        ok = int(w.get(step, \"off\") in (\"empty\", \"lock_match\"))\n        return (\"r\", ok)\n    if abs(dc) > abs(dr):\n        step = (0, (1 if dc > 0 else -1))\n        ok = int(w.get(step, \"off\") in (\"empty\", \"lock_match\"))\n        return (\"c\", ok)\n    return (\"t\", -1)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir_prog",
+     "code": "def g(s, P, a):\n    ar, ac = s[\"agent\"]\n    tr, tc = a[\"to\"]\n    at = s[\"locks\"][P][\"at\"]\n    prog = 0\n    if at is not None:\n        prog = int(abs(at[0] - tr) + abs(at[1] - tc) < abs(at[0] - ar) + abs(at[1] - ac))\n    return (tr - ar, tc - ac, prog)"
+    }
+   ]
+  }
+ ]
+}

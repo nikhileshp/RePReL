@@ -1,0 +1,144 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "target_dir",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return None\n    return ((t[0] > r) - (t[0] < r), (t[1] > c) - (t[1] < c))"
+    },
+    {
+     "name": "dist_cap",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return min(abs(t[0] - r) + abs(t[1] - c), 4)"
+    },
+    {
+     "name": "enter_v",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 'none'\n    dr = (t[0] > r) - (t[0] < r)\n    if dr == 0:\n        return 'none'\n    return s['window'].get((dr, 0), False)"
+    },
+    {
+     "name": "enter_h",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 'none'\n    dc = (t[1] > c) - (t[1] < c)\n    if dc == 0:\n        return 'none'\n    return s['window'].get((0, dc), False)"
+    },
+    {
+     "name": "block_v",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 'none'\n    dr = (t[0] > r) - (t[0] < r)\n    if dr == 0:\n        return 'none'\n    for o in s['object'].values():\n        if o['at'] == (r + dr, c):\n            if o['kind'] == 'tree' and o['used']:\n                return 'free'\n            return o['kind']\n    return 'free'"
+    },
+    {
+     "name": "block_h",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 'none'\n    dc = (t[1] > c) - (t[1] < c)\n    if dc == 0:\n        return 'none'\n    for o in s['object'].values():\n        if o['at'] == (r, c + dc):\n            if o['kind'] == 'tree' and o['used']:\n                return 'free'\n            return o['kind']\n    return 'free'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    r, c = s['agent']\n    nr, nc = a['to']\n    old = abs(t[0] - r) + abs(t[1] - c)\n    new = abs(t[0] - nr) + abs(t[1] - nc)\n    return (new > old) - (new < old)"
+    },
+    {
+     "name": "dest_kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return 'target' if a['object'] == P['P'] else 'other'\n    if a['name'] == 'drop':\n        return 'drop'\n    for o in s['object'].values():\n        if o['at'] == a['to']:\n            if o['kind'] == 'tree' and o['used']:\n                return 'free'\n            return o['kind']\n    return 'free'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "target_dir",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return None\n    return ((t[0] > r) - (t[0] < r), (t[1] > c) - (t[1] < c))"
+    },
+    {
+     "name": "enter_v",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 'none'\n    dr = (t[0] > r) - (t[0] < r)\n    if dr == 0:\n        return 'none'\n    return s['window'].get((dr, 0), False)"
+    },
+    {
+     "name": "enter_h",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 'none'\n    dc = (t[1] > c) - (t[1] < c)\n    if dc == 0:\n        return 'none'\n    return s['window'].get((0, dc), False)"
+    },
+    {
+     "name": "block_v",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 'none'\n    dr = (t[0] > r) - (t[0] < r)\n    if dr == 0:\n        return 'none'\n    for o in s['object'].values():\n        if o['at'] == (r + dr, c):\n            if o['kind'] == 'tree' and o['used']:\n                return 'free'\n            return o['kind']\n    return 'free'"
+    },
+    {
+     "name": "block_h",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 'none'\n    dc = (t[1] > c) - (t[1] < c)\n    if dc == 0:\n        return 'none'\n    for o in s['object'].values():\n        if o['at'] == (r, c + dc):\n            if o['kind'] == 'tree' and o['used']:\n                return 'free'\n            return o['kind']\n    return 'free'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    r, c = s['agent']\n    nr, nc = a['to']\n    old = abs(t[0] - r) + abs(t[1] - c)\n    new = abs(t[0] - nr) + abs(t[1] - nc)\n    return (new > old) - (new < old)"
+    },
+    {
+     "name": "dest_kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return 'target' if a['object'] == P['P'] else 'other'\n    if a['name'] == 'drop':\n        return 'drop'\n    for o in s['object'].values():\n        if o['at'] == a['to']:\n            if o['kind'] == 'tree' and o['used']:\n                return 'free'\n            return o['kind']\n    return 'free'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "target_dir",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return None\n    return ((t[0] > r) - (t[0] < r), (t[1] > c) - (t[1] < c))"
+    },
+    {
+     "name": "dist_cap",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return min(abs(t[0] - r) + abs(t[1] - c), 4)"
+    },
+    {
+     "name": "enter_v",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 'none'\n    dr = (t[0] > r) - (t[0] < r)\n    if dr == 0:\n        return 'none'\n    return s['window'].get((dr, 0), False)"
+    },
+    {
+     "name": "enter_h",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 'none'\n    dc = (t[1] > c) - (t[1] < c)\n    if dc == 0:\n        return 'none'\n    return s['window'].get((0, dc), False)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    r, c = s['agent']\n    nr, nc = a['to']\n    old = abs(t[0] - r) + abs(t[1] - c)\n    new = abs(t[0] - nr) + abs(t[1] - nc)\n    return (new > old) - (new < old)"
+    },
+    {
+     "name": "dest_kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return 'target' if a['object'] == P['P'] else 'other'\n    if a['name'] == 'drop':\n        return 'drop'\n    for o in s['object'].values():\n        if o['at'] == a['to']:\n            if o['kind'] == 'tree' and o['used']:\n                return 'free'\n            return o['kind']\n    return 'free'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target_dir",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return None\n    return ((t[0] > r) - (t[0] < r), (t[1] > c) - (t[1] < c))"
+    },
+    {
+     "name": "hand_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "dist_cap",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return min(abs(t[0] - r) + abs(t[1] - c), 4)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    r, c = s['agent']\n    nr, nc = a['to']\n    old = abs(t[0] - r) + abs(t[1] - c)\n    new = abs(t[0] - nr) + abs(t[1] - nc)\n    return (new > old) - (new < old)"
+    },
+    {
+     "name": "pick_target",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return a['object'] == P['P']\n    return False"
+    }
+   ]
+  }
+ ]
+}

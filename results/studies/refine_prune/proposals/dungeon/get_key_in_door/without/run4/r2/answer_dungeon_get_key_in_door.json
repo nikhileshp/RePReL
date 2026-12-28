@@ -1,0 +1,204 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "key_status",
+     "code": "def f(s, P):\n    k = s[\"key\"][P[\"K\"]]\n    if k[\"in_door\"]:\n        return 3\n    if k[\"held\"]:\n        return 2\n    if k[\"at\"] is not None:\n        return 1\n    return 0"
+    },
+    {
+     "name": "facing_key",
+     "code": "def f(s, P):\n    k = s[\"key\"][P[\"K\"]]\n    if k[\"at\"] is None or k[\"held\"] or k[\"in_door\"]:\n        return False\n    d = {\"up\": (-1, 0), \"down\": (1, 0), \"left\": (0, -1), \"right\": (0, 1)}[s[\"facing\"]]\n    return (s[\"agent\"][0] + d[0], s[\"agent\"][1] + d[1]) == tuple(k[\"at\"])"
+    },
+    {
+     "name": "facing_door",
+     "code": "def f(s, P):\n    d = {\"up\": (-1, 0), \"down\": (1, 0), \"left\": (0, -1), \"right\": (0, 1)}[s[\"facing\"]]\n    return (s[\"agent\"][0] + d[0], s[\"agent\"][1] + d[1]) == tuple(s[\"door\"])"
+    },
+    {
+     "name": "key_dir",
+     "code": "def f(s, P):\n    k = s[\"key\"][P[\"K\"]]\n    if k[\"at\"] is None or k[\"held\"] or k[\"in_door\"]:\n        return (0, 0)\n    dr = k[\"at\"][0] - s[\"agent\"][0]\n    dc = k[\"at\"][1] - s[\"agent\"][1]\n    return (min(max(dr, -1), 1), min(max(dc, -1), 1))"
+    },
+    {
+     "name": "door_dir_cap2",
+     "code": "def f(s, P):\n    dr = s[\"door\"][0] - s[\"agent\"][0]\n    dc = s[\"door\"][1] - s[\"agent\"][1]\n    return (min(max(dr, -2), 2), min(max(dc, -2), 2))"
+    },
+    {
+     "name": "enterable4",
+     "code": "def f(s, P):\n    return tuple(bool(s[\"window\"].get(d, False)) for d in [(-1, 0), (1, 0), (0, -1), (0, 1)])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return 0\n    k = s[\"key\"][P[\"K\"]]\n    if k[\"held\"] or k[\"in_door\"] or k[\"at\"] is None:\n        t = s[\"door\"]\n    else:\n        t = k[\"at\"]\n    r, c = s[\"agent\"]\n    before = abs(t[0] - r) + abs(t[1] - c)\n    nr, nc = a[\"to\"]\n    after = abs(t[0] - nr) + abs(t[1] - nc)\n    return min(max(before - after, -1), 1)"
+    },
+    {
+     "name": "turn_to_key",
+     "code": "def g(s, P, a):\n    k = s[\"key\"][P[\"K\"]]\n    return a[\"name\"] == \"move\" and k[\"at\"] is not None and tuple(a[\"to\"]) == tuple(k[\"at\"])"
+    },
+    {
+     "name": "enterable",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return False\n    r, c = s[\"agent\"]\n    d = (a[\"to\"][0] - r, a[\"to\"][1] - c)\n    return bool(s[\"window\"].get(d, False))"
+    },
+    {
+     "name": "object_is_key",
+     "code": "def g(s, P, a):\n    return a.get(\"object\") == P[\"K\"]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "key_status",
+     "code": "def f(s, P):\n    k = s[\"key\"][P[\"K\"]]\n    if k[\"in_door\"]:\n        return 3\n    if k[\"held\"]:\n        return 2\n    if k[\"at\"] is not None:\n        return 1\n    return 0"
+    },
+    {
+     "name": "facing_key",
+     "code": "def f(s, P):\n    k = s[\"key\"][P[\"K\"]]\n    if k[\"at\"] is None or k[\"held\"] or k[\"in_door\"]:\n        return False\n    d = {\"up\": (-1, 0), \"down\": (1, 0), \"left\": (0, -1), \"right\": (0, 1)}[s[\"facing\"]]\n    return (s[\"agent\"][0] + d[0], s[\"agent\"][1] + d[1]) == tuple(k[\"at\"])"
+    },
+    {
+     "name": "facing_door",
+     "code": "def f(s, P):\n    d = {\"up\": (-1, 0), \"down\": (1, 0), \"left\": (0, -1), \"right\": (0, 1)}[s[\"facing\"]]\n    return (s[\"agent\"][0] + d[0], s[\"agent\"][1] + d[1]) == tuple(s[\"door\"])"
+    },
+    {
+     "name": "key_dir",
+     "code": "def f(s, P):\n    k = s[\"key\"][P[\"K\"]]\n    if k[\"at\"] is None or k[\"held\"] or k[\"in_door\"]:\n        return (0, 0)\n    dr = k[\"at\"][0] - s[\"agent\"][0]\n    dc = k[\"at\"][1] - s[\"agent\"][1]\n    return (min(max(dr, -1), 1), min(max(dc, -1), 1))"
+    },
+    {
+     "name": "door_dir_cap2",
+     "code": "def f(s, P):\n    dr = s[\"door\"][0] - s[\"agent\"][0]\n    dc = s[\"door\"][1] - s[\"agent\"][1]\n    return (min(max(dr, -2), 2), min(max(dc, -2), 2))"
+    },
+    {
+     "name": "door_dist",
+     "code": "def f(s, P):\n    dr = abs(s[\"door\"][0] - s[\"agent\"][0])\n    dc = abs(s[\"door\"][1] - s[\"agent\"][1])\n    return min(dr + dc, 4)"
+    },
+    {
+     "name": "enterable4",
+     "code": "def f(s, P):\n    return tuple(bool(s[\"window\"].get(d, False)) for d in [(-1, 0), (1, 0), (0, -1), (0, 1)])"
+    },
+    {
+     "name": "adjacent_alive",
+     "code": "def f(s, P):\n    r, c = s[\"agent\"]\n    n = 0\n    for e in s[\"enemy\"].values():\n        if e[\"dead\"] or e[\"at\"] is None:\n            continue\n        if abs(e[\"at\"][0] - r) + abs(e[\"at\"][1] - c) == 1:\n            n += 1\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return 0\n    k = s[\"key\"][P[\"K\"]]\n    if k[\"held\"] or k[\"in_door\"] or k[\"at\"] is None:\n        t = s[\"door\"]\n    else:\n        t = k[\"at\"]\n    r, c = s[\"agent\"]\n    before = abs(t[0] - r) + abs(t[1] - c)\n    nr, nc = a[\"to\"]\n    after = abs(t[0] - nr) + abs(t[1] - nc)\n    return min(max(before - after, -1), 1)"
+    },
+    {
+     "name": "turn_to_key",
+     "code": "def g(s, P, a):\n    k = s[\"key\"][P[\"K\"]]\n    return a[\"name\"] == \"move\" and k[\"at\"] is not None and tuple(a[\"to\"]) == tuple(k[\"at\"])"
+    },
+    {
+     "name": "enterable",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return False\n    r, c = s[\"agent\"]\n    d = (a[\"to\"][0] - r, a[\"to\"][1] - c)\n    return bool(s[\"window\"].get(d, False))"
+    },
+    {
+     "name": "object_is_key",
+     "code": "def g(s, P, a):\n    return a.get(\"object\") == P[\"K\"]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "key_status",
+     "code": "def f(s, P):\n    k = s[\"key\"][P[\"K\"]]\n    if k[\"in_door\"]:\n        return 3\n    if k[\"held\"]:\n        return 2\n    if k[\"at\"] is not None:\n        return 1\n    return 0"
+    },
+    {
+     "name": "facing_key",
+     "code": "def f(s, P):\n    k = s[\"key\"][P[\"K\"]]\n    if k[\"at\"] is None or k[\"held\"] or k[\"in_door\"]:\n        return False\n    d = {\"up\": (-1, 0), \"down\": (1, 0), \"left\": (0, -1), \"right\": (0, 1)}[s[\"facing\"]]\n    return (s[\"agent\"][0] + d[0], s[\"agent\"][1] + d[1]) == tuple(k[\"at\"])"
+    },
+    {
+     "name": "facing_door",
+     "code": "def f(s, P):\n    d = {\"up\": (-1, 0), \"down\": (1, 0), \"left\": (0, -1), \"right\": (0, 1)}[s[\"facing\"]]\n    return (s[\"agent\"][0] + d[0], s[\"agent\"][1] + d[1]) == tuple(s[\"door\"])"
+    },
+    {
+     "name": "key_dir",
+     "code": "def f(s, P):\n    k = s[\"key\"][P[\"K\"]]\n    if k[\"at\"] is None or k[\"held\"] or k[\"in_door\"]:\n        return (0, 0)\n    dr = k[\"at\"][0] - s[\"agent\"][0]\n    dc = k[\"at\"][1] - s[\"agent\"][1]\n    return (min(max(dr, -1), 1), min(max(dc, -1), 1))"
+    },
+    {
+     "name": "door_dir",
+     "code": "def f(s, P):\n    dr = s[\"door\"][0] - s[\"agent\"][0]\n    dc = s[\"door\"][1] - s[\"agent\"][1]\n    return (min(max(dr, -1), 1), min(max(dc, -1), 1))"
+    },
+    {
+     "name": "enterable4",
+     "code": "def f(s, P):\n    return tuple(bool(s[\"window\"].get(d, False)) for d in [(-1, 0), (1, 0), (0, -1), (0, 1)])"
+    },
+    {
+     "name": "adjacent_alive",
+     "code": "def f(s, P):\n    r, c = s[\"agent\"]\n    n = 0\n    for e in s[\"enemy\"].values():\n        if e[\"dead\"] or e[\"at\"] is None:\n            continue\n        if abs(e[\"at\"][0] - r) + abs(e[\"at\"][1] - c) == 1:\n            n += 1\n    return min(n, 2)"
+    },
+    {
+     "name": "hp",
+     "code": "def f(s, P):\n    return min(s[\"hp\"], 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return 0\n    k = s[\"key\"][P[\"K\"]]\n    if k[\"held\"] or k[\"in_door\"] or k[\"at\"] is None:\n        t = s[\"door\"]\n    else:\n        t = k[\"at\"]\n    r, c = s[\"agent\"]\n    before = abs(t[0] - r) + abs(t[1] - c)\n    nr, nc = a[\"to\"]\n    after = abs(t[0] - nr) + abs(t[1] - nc)\n    return min(max(before - after, -1), 1)"
+    },
+    {
+     "name": "turn_to_key",
+     "code": "def g(s, P, a):\n    k = s[\"key\"][P[\"K\"]]\n    return a[\"name\"] == \"move\" and k[\"at\"] is not None and tuple(a[\"to\"]) == tuple(k[\"at\"])"
+    },
+    {
+     "name": "enterable",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return False\n    r, c = s[\"agent\"]\n    d = (a[\"to\"][0] - r, a[\"to\"][1] - c)\n    return bool(s[\"window\"].get(d, False))"
+    },
+    {
+     "name": "object_is_key",
+     "code": "def g(s, P, a):\n    return a.get(\"object\") == P[\"K\"]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "key_status",
+     "code": "def f(s, P):\n    k = s[\"key\"][P[\"K\"]]\n    if k[\"in_door\"]:\n        return 3\n    if k[\"held\"]:\n        return 2\n    if k[\"at\"] is not None:\n        return 1\n    return 0"
+    },
+    {
+     "name": "facing_key",
+     "code": "def f(s, P):\n    k = s[\"key\"][P[\"K\"]]\n    if k[\"at\"] is None or k[\"held\"] or k[\"in_door\"]:\n        return False\n    d = {\"up\": (-1, 0), \"down\": (1, 0), \"left\": (0, -1), \"right\": (0, 1)}[s[\"facing\"]]\n    return (s[\"agent\"][0] + d[0], s[\"agent\"][1] + d[1]) == tuple(k[\"at\"])"
+    },
+    {
+     "name": "facing_door",
+     "code": "def f(s, P):\n    d = {\"up\": (-1, 0), \"down\": (1, 0), \"left\": (0, -1), \"right\": (0, 1)}[s[\"facing\"]]\n    return (s[\"agent\"][0] + d[0], s[\"agent\"][1] + d[1]) == tuple(s[\"door\"])"
+    },
+    {
+     "name": "key_dir",
+     "code": "def f(s, P):\n    k = s[\"key\"][P[\"K\"]]\n    if k[\"at\"] is None or k[\"held\"] or k[\"in_door\"]:\n        return (0, 0)\n    dr = k[\"at\"][0] - s[\"agent\"][0]\n    dc = k[\"at\"][1] - s[\"agent\"][1]\n    return (min(max(dr, -1), 1), min(max(dc, -1), 1))"
+    },
+    {
+     "name": "door_dir_cap2",
+     "code": "def f(s, P):\n    dr = s[\"door\"][0] - s[\"agent\"][0]\n    dc = s[\"door\"][1] - s[\"agent\"][1]\n    return (min(max(dr, -2), 2), min(max(dc, -2), 2))"
+    },
+    {
+     "name": "door_dist",
+     "code": "def f(s, P):\n    dr = abs(s[\"door\"][0] - s[\"agent\"][0])\n    dc = abs(s[\"door\"][1] - s[\"agent\"][1])\n    return min(dr + dc, 4)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return 0\n    k = s[\"key\"][P[\"K\"]]\n    if k[\"held\"] or k[\"in_door\"] or k[\"at\"] is None:\n        t = s[\"door\"]\n    else:\n        t = k[\"at\"]\n    r, c = s[\"agent\"]\n    before = abs(t[0] - r) + abs(t[1] - c)\n    nr, nc = a[\"to\"]\n    after = abs(t[0] - nr) + abs(t[1] - nc)\n    return min(max(before - after, -1), 1)"
+    },
+    {
+     "name": "turn_to_key",
+     "code": "def g(s, P, a):\n    k = s[\"key\"][P[\"K\"]]\n    return a[\"name\"] == \"move\" and k[\"at\"] is not None and tuple(a[\"to\"]) == tuple(k[\"at\"])"
+    },
+    {
+     "name": "enterable",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return False\n    r, c = s[\"agent\"]\n    d = (a[\"to\"][0] - r, a[\"to\"][1] - c)\n    return bool(s[\"window\"].get(d, False))"
+    },
+    {
+     "name": "object_is_key",
+     "code": "def g(s, P, a):\n    return a.get(\"object\") == P[\"K\"]"
+    }
+   ]
+  }
+ ]
+}

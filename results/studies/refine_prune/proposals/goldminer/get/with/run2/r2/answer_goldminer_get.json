@@ -1,0 +1,152 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    if h == P['X']:\n        return 1\n    return 2"
+    },
+    {
+     "name": "x_sign",
+     "code": "def f(s, P):\n    o = s['object'][P['X']]\n    if o['at'] is None:\n        return (0, 0, 1)\n    ar, ac = s['agent']\n    xr, xc = o['at']\n    return (int(xr > ar) - int(xr < ar), int(xc > ac) - int(xc < ac), 0)"
+    },
+    {
+     "name": "rock_toward_x",
+     "code": "def f(s, P):\n    o = s['object'][P['X']]\n    if o['at'] is None:\n        return 'held'\n    ar, ac = s['agent']\n    xr, xc = o['at']\n    dr = int(xr > ar) - int(xr < ar)\n    dc = int(xc > ac) - int(xc < ac)\n    if dr != 0:\n        return s['rock'][(dr, 0)]\n    if dc != 0:\n        return s['rock'][(0, dc)]\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return (0, 0)\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return (tr - ar, tc - ac)"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    return 'X' if a['object'] == P['X'] else 'other'"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return s['rock'][(tr - ar, tc - ac)]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    if h == P['X']:\n        return 1\n    return 2"
+    },
+    {
+     "name": "x_sign",
+     "code": "def f(s, P):\n    o = s['object'][P['X']]\n    if o['at'] is None:\n        return (0, 0, 1)\n    ar, ac = s['agent']\n    xr, xc = o['at']\n    return (int(xr > ar) - int(xr < ar), int(xc > ac) - int(xc < ac), 0)"
+    },
+    {
+     "name": "rock_toward_x",
+     "code": "def f(s, P):\n    o = s['object'][P['X']]\n    if o['at'] is None:\n        return 'held'\n    ar, ac = s['agent']\n    xr, xc = o['at']\n    dr = int(xr > ar) - int(xr < ar)\n    dc = int(xc > ac) - int(xc < ac)\n    if dr != 0:\n        return s['rock'][(dr, 0)]\n    if dc != 0:\n        return s['rock'][(0, dc)]\n    return 'none'"
+    },
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    for o in s['object'].values():\n        if o['kind'] == 'gold' and o['at'] is not None:\n            gr, gc = o['at']\n            return (int(gr > ar) - int(gr < ar), int(gc > ac) - int(gc < ac))\n    return (0, 0)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return (0, 0)\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return (tr - ar, tc - ac)"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    return 'X' if a['object'] == P['X'] else 'other'"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return s['rock'][(tr - ar, tc - ac)]"
+    },
+    {
+     "name": "toward_x",
+     "code": "def g(s, P, a):\n    o = s['object'][P['X']]\n    if o['at'] is None or 'to' not in a:\n        return 0\n    ar, ac = s['agent']\n    xr, xc = o['at']\n    tr, tc = a['to']\n    d0 = abs(xr - ar) + abs(xc - ac)\n    d1 = abs(xr - tr) + abs(xc - tc)\n    return int(d1 < d0) - int(d1 > d0)"
+    },
+    {
+     "name": "gold_at_target",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    for o in s['object'].values():\n        if o['kind'] == 'gold' and o['at'] is not None and tuple(o['at']) == tuple(a['to']):\n            return 1\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    if h == P['X']:\n        return 1\n    return 2"
+    },
+    {
+     "name": "x_sign",
+     "code": "def f(s, P):\n    o = s['object'][P['X']]\n    if o['at'] is None:\n        return (0, 0, 1)\n    ar, ac = s['agent']\n    xr, xc = o['at']\n    return (int(xr > ar) - int(xr < ar), int(xc > ac) - int(xc < ac), 0)"
+    },
+    {
+     "name": "neighbor_rock",
+     "code": "def f(s, P):\n    return (s['rock'][(-1, 0)], s['rock'][(1, 0)], s['rock'][(0, -1)], s['rock'][(0, 1)])"
+    },
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    for o in s['object'].values():\n        if o['kind'] == 'gold' and o['at'] is not None:\n            gr, gc = o['at']\n            return (int(gr > ar) - int(gr < ar), int(gc > ac) - int(gc < ac))\n    return (0, 0)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return (0, 0)\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return (tr - ar, tc - ac)"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    return 'X' if a['object'] == P['X'] else 'other'"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return s['rock'][(tr - ar, tc - ac)]"
+    },
+    {
+     "name": "toward_x",
+     "code": "def g(s, P, a):\n    o = s['object'][P['X']]\n    if o['at'] is None or 'to' not in a:\n        return 0\n    ar, ac = s['agent']\n    xr, xc = o['at']\n    tr, tc = a['to']\n    d0 = abs(xr - ar) + abs(xc - ac)\n    d1 = abs(xr - tr) + abs(xc - tc)\n    return int(d1 < d0) - int(d1 > d0)"
+    },
+    {
+     "name": "gold_at_target",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    for o in s['object'].values():\n        if o['kind'] == 'gold' and o['at'] is not None and tuple(o['at']) == tuple(a['to']):\n            return 1\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    if h == P['X']:\n        return 1\n    return 2"
+    },
+    {
+     "name": "x_distance",
+     "code": "def f(s, P):\n    o = s['object'][P['X']]\n    if o['at'] is None:\n        return 0\n    ar, ac = s['agent']\n    xr, xc = o['at']\n    return min(abs(xr - ar) + abs(xc - ac), 3)"
+    },
+    {
+     "name": "rock_toward_x",
+     "code": "def f(s, P):\n    o = s['object'][P['X']]\n    if o['at'] is None:\n        return 'held'\n    ar, ac = s['agent']\n    xr, xc = o['at']\n    dr = int(xr > ar) - int(xr < ar)\n    dc = int(xc > ac) - int(xc < ac)\n    if dr != 0:\n        return s['rock'][(dr, 0)]\n    if dc != 0:\n        return s['rock'][(0, dc)]\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return (0, 0)\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return (tr - ar, tc - ac)"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    return 'X' if a['object'] == P['X'] else 'other'"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return s['rock'][(tr - ar, tc - ac)]"
+    },
+    {
+     "name": "toward_x",
+     "code": "def g(s, P, a):\n    o = s['object'][P['X']]\n    if o['at'] is None or 'to' not in a:\n        return 0\n    ar, ac = s['agent']\n    xr, xc = o['at']\n    tr, tc = a['to']\n    d0 = abs(xr - ar) + abs(xc - ac)\n    d1 = abs(xr - tr) + abs(xc - tc)\n    return int(d1 < d0) - int(d1 > d0)"
+    }
+   ]
+  }
+ ]
+}

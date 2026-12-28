@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand_and_direction",
+     "code": "def f(s, P):\n    x = P['X']\n    ar, ac = s['agent']\n    tgt = s['object'][x]['at']\n    if tgt is None:\n        return ('held', 0, 0)\n    dr = tgt[0] - ar\n    dc = tgt[1] - ac\n    h = s['holding']\n    hk = 'none' if h is None else s['object'][h]['kind']\n    return (hk, (dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_and_object",
+     "code": "def g(s, P, a):\n    x = P['X']\n    ar, ac = s['agent']\n    n = a['name']\n    if n == 'move':\n        tgt = s['object'][x]['at']\n        if tgt is None:\n            return ('na',)\n        to = a['to']\n        d_now = abs(tgt[0] - ar) + abs(tgt[1] - ac)\n        d_new = abs(tgt[0] - to[0]) + abs(tgt[1] - to[1])\n        return ('toward' if d_new < d_now else 'away',)\n    if n in ('pickup', 'putdown'):\n        return ('obj_X' if a['object'] == x else 'obj_other',)\n    to = a['to']\n    return ('rk_' + s['rock'].get((to[0] - ar, to[1] - ac), 'outside'),)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_direction_blocked",
+     "code": "def f(s, P):\n    x = P['X']\n    ar, ac = s['agent']\n    tgt = s['object'][x]['at']\n    if tgt is None:\n        return ('held', 0, 0, 'na', 'na')\n    dr = tgt[0] - ar\n    dc = tgt[1] - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    h = s['holding']\n    hk = 'none' if h is None else s['object'][h]['kind']\n    rr = 'na' if sr == 0 else ('free' if s['rock'].get((sr, 0), 'outside') == 'none' else 'blk')\n    cc = 'na' if sc == 0 else ('free' if s['rock'].get((0, sc), 'outside') == 'none' else 'blk')\n    return (hk, sr, sc, rr, cc)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_and_object",
+     "code": "def g(s, P, a):\n    x = P['X']\n    ar, ac = s['agent']\n    n = a['name']\n    if n == 'move':\n        tgt = s['object'][x]['at']\n        if tgt is None:\n            return ('na',)\n        to = a['to']\n        d_now = abs(tgt[0] - ar) + abs(tgt[1] - ac)\n        d_new = abs(tgt[0] - to[0]) + abs(tgt[1] - to[1])\n        return ('toward' if d_new < d_now else 'away',)\n    if n in ('pickup', 'putdown'):\n        return ('obj_X' if a['object'] == x else 'obj_other',)\n    to = a['to']\n    return ('rk_' + s['rock'].get((to[0] - ar, to[1] - ac), 'outside'),)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_capped_offset_blocked",
+     "code": "def f(s, P):\n    x = P['X']\n    ar, ac = s['agent']\n    tgt = s['object'][x]['at']\n    if tgt is None:\n        return ('held', 0, 0, 'na', 'na')\n    dr = tgt[0] - ar\n    dc = tgt[1] - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    h = s['holding']\n    hk = 'none' if h is None else s['object'][h]['kind']\n    rr = 'na' if sr == 0 else ('free' if s['rock'].get((sr, 0), 'outside') == 'none' else 'blk')\n    cc = 'na' if sc == 0 else ('free' if s['rock'].get((0, sc), 'outside') == 'none' else 'blk')\n    return (hk, max(-2, min(2, dr)), max(-2, min(2, dc)), rr, cc)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_and_object",
+     "code": "def g(s, P, a):\n    x = P['X']\n    ar, ac = s['agent']\n    n = a['name']\n    if n == 'move':\n        tgt = s['object'][x]['at']\n        if tgt is None:\n            return ('na',)\n        to = a['to']\n        d_now = abs(tgt[0] - ar) + abs(tgt[1] - ac)\n        d_new = abs(tgt[0] - to[0]) + abs(tgt[1] - to[1])\n        return ('toward' if d_new < d_now else 'away',)\n    if n in ('pickup', 'putdown'):\n        return ('obj_X' if a['object'] == x else 'obj_other',)\n    to = a['to']\n    return ('rk_' + s['rock'].get((to[0] - ar, to[1] - ac), 'outside'),)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_direction_detour",
+     "code": "def f(s, P):\n    x = P['X']\n    ar, ac = s['agent']\n    tgt = s['object'][x]['at']\n    if tgt is None:\n        return ('held', 0, 0, False)\n    dr = tgt[0] - ar\n    dc = tgt[1] - ac\n    h = s['holding']\n    hk = 'none' if h is None else s['object'][h]['kind']\n    ok = any(s['rock'].get((d1, d2), 'outside') == 'none' and abs(dr - d1) + abs(dc - d2) < abs(dr) + abs(dc) for (d1, d2) in [(-1, 0), (1, 0), (0, -1), (0, 1)])\n    return (hk, (dr > 0) - (dr < 0), (dc > 0) - (dc < 0), ok)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_and_object",
+     "code": "def g(s, P, a):\n    x = P['X']\n    ar, ac = s['agent']\n    n = a['name']\n    if n == 'move':\n        tgt = s['object'][x]['at']\n        if tgt is None:\n            return ('na',)\n        to = a['to']\n        d_now = abs(tgt[0] - ar) + abs(tgt[1] - ac)\n        d_new = abs(tgt[0] - to[0]) + abs(tgt[1] - to[1])\n        return ('toward' if d_new < d_now else 'away',)\n    if n in ('pickup', 'putdown'):\n        return ('obj_X' if a['object'] == x else 'obj_other',)\n    to = a['to']\n    return ('rk_' + s['rock'].get((to[0] - ar, to[1] - ac), 'outside'),)"
+    }
+   ]
+  }
+ ]
+}

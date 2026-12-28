@@ -1,0 +1,120 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "kdir",
+     "code": "def f(s, P):\n    a = tuple(s['agent']); t = tuple(s['keys'][P]['at'])\n    return ((t[0] > a[0]) - (t[0] < a[0]), (t[1] > a[1]) - (t[1] < a[1]))"
+    },
+    {
+     "name": "nbr",
+     "code": "def f(s, P):\n    B = set()\n    for k in s['keys'].values():\n        if k['locked'] and k['at'] is not None:\n            B.add(tuple(k['at']))\n    for l in s['locks'].values():\n        if (not l['open']) and l['colour'] != s['owned'] and l['at'] is not None:\n            B.add(tuple(l['at']))\n    a = tuple(s['agent']); t = tuple(s['keys'][P]['at'])\n    sr = (t[0] > a[0]) - (t[0] < a[0])\n    sc = (t[1] > a[1]) - (t[1] < a[1])\n    def st(c):\n        return 'key' if c == t else ('blk' if c in B else 'open')\n    nv = 'na' if sr == 0 else st((a[0] + sr, a[1]))\n    nh = 'na' if sc == 0 else st((a[0], a[1] + sc))\n    return (nv, nh)"
+    },
+    {
+     "name": "lclear",
+     "code": "def f(s, P):\n    B = set()\n    for k in s['keys'].values():\n        if k['locked'] and k['at'] is not None:\n            B.add(tuple(k['at']))\n    for l in s['locks'].values():\n        if (not l['open']) and l['colour'] != s['owned'] and l['at'] is not None:\n            B.add(tuple(l['at']))\n    a = tuple(s['agent']); t = tuple(s['keys'][P]['at'])\n    dr = t[0] - a[0]; dc = t[1] - a[1]\n    sr = (dr > 0) - (dr < 0); sc = (dc > 0) - (dc < 0)\n    v1 = [(a[0] + i * sr, a[1]) for i in range(1, abs(dr) + 1)] + [(t[0], a[1] + j * sc) for j in range(1, abs(dc) + 1)]\n    v2 = [(a[0], a[1] + j * sc) for j in range(1, abs(dc) + 1)] + [(a[0] + i * sr, t[1]) for i in range(1, abs(dr) + 1)]\n    return (not any(c in B for c in v1), not any(c in B for c in v2))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    ag = tuple(s['agent']); to = tuple(a['to'])\n    return (to[0] - ag[0], to[1] - ag[1])"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    ag = tuple(s['agent']); t = tuple(s['keys'][P]['at']); to = tuple(a['to'])\n    return abs(t[0] - to[0]) + abs(t[1] - to[1]) < abs(t[0] - ag[0]) + abs(t[1] - ag[1])"
+    },
+    {
+     "name": "bump",
+     "code": "def g(s, P, a):\n    B = set()\n    for k in s['keys'].values():\n        if k['locked'] and k['at'] is not None:\n            B.add(tuple(k['at']))\n    for l in s['locks'].values():\n        if (not l['open']) and l['colour'] != s['owned'] and l['at'] is not None:\n            B.add(tuple(l['at']))\n    return tuple(a['to']) in B"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "kdir",
+     "code": "def f(s, P):\n    a = tuple(s['agent']); t = tuple(s['keys'][P]['at'])\n    return ((t[0] > a[0]) - (t[0] < a[0]), (t[1] > a[1]) - (t[1] < a[1]))"
+    },
+    {
+     "name": "lclear",
+     "code": "def f(s, P):\n    B = set()\n    for k in s['keys'].values():\n        if k['locked'] and k['at'] is not None:\n            B.add(tuple(k['at']))\n    for l in s['locks'].values():\n        if (not l['open']) and l['colour'] != s['owned'] and l['at'] is not None:\n            B.add(tuple(l['at']))\n    a = tuple(s['agent']); t = tuple(s['keys'][P]['at'])\n    dr = t[0] - a[0]; dc = t[1] - a[1]\n    sr = (dr > 0) - (dr < 0); sc = (dc > 0) - (dc < 0)\n    v1 = [(a[0] + i * sr, a[1]) for i in range(1, abs(dr) + 1)] + [(t[0], a[1] + j * sc) for j in range(1, abs(dc) + 1)]\n    v2 = [(a[0], a[1] + j * sc) for j in range(1, abs(dc) + 1)] + [(a[0] + i * sr, t[1]) for i in range(1, abs(dr) + 1)]\n    return (not any(c in B for c in v1), not any(c in B for c in v2))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    ag = tuple(s['agent']); to = tuple(a['to'])\n    return (to[0] - ag[0], to[1] - ag[1])"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    ag = tuple(s['agent']); t = tuple(s['keys'][P]['at']); to = tuple(a['to'])\n    return abs(t[0] - to[0]) + abs(t[1] - to[1]) < abs(t[0] - ag[0]) + abs(t[1] - ag[1])"
+    },
+    {
+     "name": "bump",
+     "code": "def g(s, P, a):\n    B = set()\n    for k in s['keys'].values():\n        if k['locked'] and k['at'] is not None:\n            B.add(tuple(k['at']))\n    for l in s['locks'].values():\n        if (not l['open']) and l['colour'] != s['owned'] and l['at'] is not None:\n            B.add(tuple(l['at']))\n    return tuple(a['to']) in B"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "kdir",
+     "code": "def f(s, P):\n    a = tuple(s['agent']); t = tuple(s['keys'][P]['at'])\n    return ((t[0] > a[0]) - (t[0] < a[0]), (t[1] > a[1]) - (t[1] < a[1]))"
+    },
+    {
+     "name": "nbr",
+     "code": "def f(s, P):\n    B = set()\n    for k in s['keys'].values():\n        if k['locked'] and k['at'] is not None:\n            B.add(tuple(k['at']))\n    for l in s['locks'].values():\n        if (not l['open']) and l['colour'] != s['owned'] and l['at'] is not None:\n            B.add(tuple(l['at']))\n    a = tuple(s['agent']); t = tuple(s['keys'][P]['at'])\n    sr = (t[0] > a[0]) - (t[0] < a[0])\n    sc = (t[1] > a[1]) - (t[1] < a[1])\n    def st(c):\n        return 'key' if c == t else ('blk' if c in B else 'open')\n    nv = 'na' if sr == 0 else st((a[0] + sr, a[1]))\n    nh = 'na' if sc == 0 else st((a[0], a[1] + sc))\n    return (nv, nh)"
+    },
+    {
+     "name": "bbox",
+     "code": "def f(s, P):\n    B = set()\n    for k in s['keys'].values():\n        if k['locked'] and k['at'] is not None:\n            B.add(tuple(k['at']))\n    for l in s['locks'].values():\n        if (not l['open']) and l['colour'] != s['owned'] and l['at'] is not None:\n            B.add(tuple(l['at']))\n    a = tuple(s['agent']); t = tuple(s['keys'][P]['at'])\n    lo_r, hi_r = min(a[0], t[0]), max(a[0], t[0])\n    lo_c, hi_c = min(a[1], t[1]), max(a[1], t[1])\n    return min(2, sum(1 for c in B if lo_r <= c[0] <= hi_r and lo_c <= c[1] <= hi_c))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    ag = tuple(s['agent']); to = tuple(a['to'])\n    return (to[0] - ag[0], to[1] - ag[1])"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    ag = tuple(s['agent']); t = tuple(s['keys'][P]['at']); to = tuple(a['to'])\n    return abs(t[0] - to[0]) + abs(t[1] - to[1]) < abs(t[0] - ag[0]) + abs(t[1] - ag[1])"
+    },
+    {
+     "name": "bump",
+     "code": "def g(s, P, a):\n    B = set()\n    for k in s['keys'].values():\n        if k['locked'] and k['at'] is not None:\n            B.add(tuple(k['at']))\n    for l in s['locks'].values():\n        if (not l['open']) and l['colour'] != s['owned'] and l['at'] is not None:\n            B.add(tuple(l['at']))\n    return tuple(a['to']) in B"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "kdir",
+     "code": "def f(s, P):\n    a = tuple(s['agent']); t = tuple(s['keys'][P]['at'])\n    return ((t[0] > a[0]) - (t[0] < a[0]), (t[1] > a[1]) - (t[1] < a[1]))"
+    },
+    {
+     "name": "lclear",
+     "code": "def f(s, P):\n    B = set()\n    for k in s['keys'].values():\n        if k['locked'] and k['at'] is not None:\n            B.add(tuple(k['at']))\n    for l in s['locks'].values():\n        if (not l['open']) and l['colour'] != s['owned'] and l['at'] is not None:\n            B.add(tuple(l['at']))\n    a = tuple(s['agent']); t = tuple(s['keys'][P]['at'])\n    dr = t[0] - a[0]; dc = t[1] - a[1]\n    sr = (dr > 0) - (dr < 0); sc = (dc > 0) - (dc < 0)\n    v1 = [(a[0] + i * sr, a[1]) for i in range(1, abs(dr) + 1)] + [(t[0], a[1] + j * sc) for j in range(1, abs(dc) + 1)]\n    v2 = [(a[0], a[1] + j * sc) for j in range(1, abs(dc) + 1)] + [(a[0] + i * sr, t[1]) for i in range(1, abs(dr) + 1)]\n    return (not any(c in B for c in v1), not any(c in B for c in v2))"
+    },
+    {
+     "name": "bbox",
+     "code": "def f(s, P):\n    B = set()\n    for k in s['keys'].values():\n        if k['locked'] and k['at'] is not None:\n            B.add(tuple(k['at']))\n    for l in s['locks'].values():\n        if (not l['open']) and l['colour'] != s['owned'] and l['at'] is not None:\n            B.add(tuple(l['at']))\n    a = tuple(s['agent']); t = tuple(s['keys'][P]['at'])\n    lo_r, hi_r = min(a[0], t[0]), max(a[0], t[0])\n    lo_c, hi_c = min(a[1], t[1]), max(a[1], t[1])\n    return min(2, sum(1 for c in B if lo_r <= c[0] <= hi_r and lo_c <= c[1] <= hi_c))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    ag = tuple(s['agent']); to = tuple(a['to'])\n    return (to[0] - ag[0], to[1] - ag[1])"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    ag = tuple(s['agent']); t = tuple(s['keys'][P]['at']); to = tuple(a['to'])\n    return abs(t[0] - to[0]) + abs(t[1] - to[1]) < abs(t[0] - ag[0]) + abs(t[1] - ag[1])"
+    },
+    {
+     "name": "bump",
+     "code": "def g(s, P, a):\n    B = set()\n    for k in s['keys'].values():\n        if k['locked'] and k['at'] is not None:\n            B.add(tuple(k['at']))\n    for l in s['locks'].values():\n        if (not l['open']) and l['colour'] != s['owned'] and l['at'] is not None:\n            B.add(tuple(l['at']))\n    return tuple(a['to']) in B"
+    }
+   ]
+  }
+ ]
+}

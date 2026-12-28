@@ -1,0 +1,116 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "target_geometry",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        cells = s['item'].get(X, [])\n        if not cells:\n            return (0, 0, 0, 0)\n        tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    dx, dy = tx - ax, ty - ay\n    return (int(X in s['with']), (dx > 0) - (dx < 0), (dy > 0) - (dy < 0), min(abs(dx) + abs(dy), 3))"
+    },
+    {
+     "name": "blocked_toward",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        cells = s['item'].get(X, [])\n        if not cells:\n            return (0, 0)\n        tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    dx, dy = tx - ax, ty - ay\n    b = s['blocked'].get((0, 0), s['blocked'].get('(0, 0)', []))\n    bx = 2 if dx == 0 else int(('right' if dx > 0 else 'left') in b)\n    by = 2 if dy == 0 else int(('up' if dy > 0 else 'down') in b)\n    return (bx, by)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    cx, cy = a['to']\n    return (cx - ax, cy - ay)"
+    },
+    {
+     "name": "progress_arrive",
+     "code": "def g(s, P, a):\n    X = P['X']\n    ax, ay = s['agent']\n    cx, cy = a['to']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        cells = s['item'].get(X, [])\n        if not cells:\n            return (0, 0)\n        tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    prog = abs(tx - cx) + abs(ty - cy) < abs(tx - ax) + abs(ty - ay)\n    return (int(prog), int((cx, cy) == (tx, ty)))"
+    },
+    {
+     "name": "dest_blocked",
+     "code": "def g(s, P, a):\n    X = P['X']\n    ax, ay = s['agent']\n    cx, cy = a['to']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        cells = s['item'].get(X, [])\n        if not cells:\n            return (0, 0)\n        tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    rel = (cx - ax, cy - ay)\n    b = s['blocked'].get(rel, s['blocked'].get(str(rel), []))\n    ex, ey = (tx > cx) - (tx < cx), (ty > cy) - (ty < cy)\n    bx = 2 if ex == 0 else int(('right' if ex > 0 else 'left') in b)\n    by = 2 if ey == 0 else int(('up' if ey > 0 else 'down') in b)\n    return (bx, by)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "held_signs",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        cells = s['item'].get(X, [])\n        if not cells:\n            return (0, 0, 0)\n        tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    dx, dy = tx - ax, ty - ay\n    return (int(X in s['with']), (dx > 0) - (dx < 0), (dy > 0) - (dy < 0))"
+    },
+    {
+     "name": "blocked_toward",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        cells = s['item'].get(X, [])\n        if not cells:\n            return (0, 0)\n        tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    dx, dy = tx - ax, ty - ay\n    b = s['blocked'].get((0, 0), s['blocked'].get('(0, 0)', []))\n    bx = 2 if dx == 0 else int(('right' if dx > 0 else 'left') in b)\n    by = 2 if dy == 0 else int(('up' if dy > 0 else 'down') in b)\n    return (bx, by)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    cx, cy = a['to']\n    return (cx - ax, cy - ay)"
+    },
+    {
+     "name": "progress_arrive",
+     "code": "def g(s, P, a):\n    X = P['X']\n    ax, ay = s['agent']\n    cx, cy = a['to']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        cells = s['item'].get(X, [])\n        if not cells:\n            return (0, 0)\n        tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    prog = abs(tx - cx) + abs(ty - cy) < abs(tx - ax) + abs(ty - ay)\n    return (int(prog), int((cx, cy) == (tx, ty)))"
+    },
+    {
+     "name": "dest_blocked",
+     "code": "def g(s, P, a):\n    X = P['X']\n    ax, ay = s['agent']\n    cx, cy = a['to']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        cells = s['item'].get(X, [])\n        if not cells:\n            return (0, 0)\n        tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    rel = (cx - ax, cy - ay)\n    b = s['blocked'].get(rel, s['blocked'].get(str(rel), []))\n    ex, ey = (tx > cx) - (tx < cx), (ty > cy) - (ty < cy)\n    bx = 2 if ex == 0 else int(('right' if ex > 0 else 'left') in b)\n    by = 2 if ey == 0 else int(('up' if ey > 0 else 'down') in b)\n    return (bx, by)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target_geometry",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        cells = s['item'].get(X, [])\n        if not cells:\n            return (0, 0, 0, 0)\n        tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    dx, dy = tx - ax, ty - ay\n    return (int(X in s['with']), (dx > 0) - (dx < 0), (dy > 0) - (dy < 0), min(abs(dx) + abs(dy), 3))"
+    },
+    {
+     "name": "blocked_toward",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        cells = s['item'].get(X, [])\n        if not cells:\n            return (0, 0)\n        tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    dx, dy = tx - ax, ty - ay\n    b = s['blocked'].get((0, 0), s['blocked'].get('(0, 0)', []))\n    bx = 2 if dx == 0 else int(('right' if dx > 0 else 'left') in b)\n    by = 2 if dy == 0 else int(('up' if dy > 0 else 'down') in b)\n    return (bx, by)"
+    },
+    {
+     "name": "open_count",
+     "code": "def f(s, P):\n    b = s['blocked'].get((0, 0), s['blocked'].get('(0, 0)', []))\n    return 4 - len(b)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    cx, cy = a['to']\n    return (cx - ax, cy - ay)"
+    },
+    {
+     "name": "progress_arrive",
+     "code": "def g(s, P, a):\n    X = P['X']\n    ax, ay = s['agent']\n    cx, cy = a['to']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        cells = s['item'].get(X, [])\n        if not cells:\n            return (0, 0)\n        tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    prog = abs(tx - cx) + abs(ty - cy) < abs(tx - ax) + abs(ty - ay)\n    return (int(prog), int((cx, cy) == (tx, ty)))"
+    },
+    {
+     "name": "dest_blocked",
+     "code": "def g(s, P, a):\n    X = P['X']\n    ax, ay = s['agent']\n    cx, cy = a['to']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        cells = s['item'].get(X, [])\n        if not cells:\n            return (0, 0)\n        tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    rel = (cx - ax, cy - ay)\n    b = s['blocked'].get(rel, s['blocked'].get(str(rel), []))\n    ex, ey = (tx > cx) - (tx < cx), (ty > cy) - (ty < cy)\n    bx = 2 if ex == 0 else int(('right' if ex > 0 else 'left') in b)\n    by = 2 if ey == 0 else int(('up' if ey > 0 else 'down') in b)\n    return (bx, by)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target_geometry",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        cells = s['item'].get(X, [])\n        if not cells:\n            return (0, 0, 0, 0)\n        tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    dx, dy = tx - ax, ty - ay\n    return (int(X in s['with']), (dx > 0) - (dx < 0), (dy > 0) - (dy < 0), min(abs(dx) + abs(dy), 3))"
+    },
+    {
+     "name": "blocked_toward",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        cells = s['item'].get(X, [])\n        if not cells:\n            return (0, 0)\n        tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    dx, dy = tx - ax, ty - ay\n    b = s['blocked'].get((0, 0), s['blocked'].get('(0, 0)', []))\n    bx = 2 if dx == 0 else int(('right' if dx > 0 else 'left') in b)\n    by = 2 if dy == 0 else int(('up' if dy > 0 else 'down') in b)\n    return (bx, by)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    cx, cy = a['to']\n    return (cx - ax, cy - ay)"
+    },
+    {
+     "name": "progress_arrive",
+     "code": "def g(s, P, a):\n    X = P['X']\n    ax, ay = s['agent']\n    cx, cy = a['to']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        cells = s['item'].get(X, [])\n        if not cells:\n            return (0, 0)\n        tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    prog = abs(tx - cx) + abs(ty - cy) < abs(tx - ax) + abs(ty - ay)\n    return (int(prog), int((cx, cy) == (tx, ty)))"
+    },
+    {
+     "name": "dest_blocked",
+     "code": "def g(s, P, a):\n    X = P['X']\n    ax, ay = s['agent']\n    cx, cy = a['to']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        cells = s['item'].get(X, [])\n        if not cells:\n            return (0, 0)\n        tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    rel = (cx - ax, cy - ay)\n    b = s['blocked'].get(rel, s['blocked'].get(str(rel), []))\n    ex, ey = (tx > cx) - (tx < cx), (ty > cy) - (ty < cy)\n    bx = 2 if ex == 0 else int(('right' if ex > 0 else 'left') in b)\n    by = 2 if ey == 0 else int(('up' if ey > 0 else 'down') in b)\n    return (bx, by)"
+    },
+    {
+     "name": "dest_dist",
+     "code": "def g(s, P, a):\n    X = P['X']\n    ax, ay = s['agent']\n    cx, cy = a['to']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        cells = s['item'].get(X, [])\n        if not cells:\n            return 0\n        tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    return min(abs(tx - cx) + abs(ty - cy), 3)"
+    }
+   ]
+  }
+ ]
+}
