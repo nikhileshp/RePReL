@@ -18,3 +18,16 @@ Numbers in table.md, rule and criteria in PLAN.md.
 
 Not done: Blocksworld again with this wording; Taxi and Box World (the Box World picks already
 succeed from 90 to 98 % of the training starts).
+
+## MiniGrid 16x16 with 200,000 few-shot steps (Dec 28)
+
+Asked by Nick: does few-shot have too few samples? minigrid_16x16_200k.json, success every 10,000
+steps; five proposal runs, five seeds.
+
+| Steps | 0 | 10,000 | 50,000 | 100,000 | 200,000 |
+|---|---|---|---|---|---|
+| Current picks | .69 | .11 | .53 | .73 | .75 |
+| Training success | .85 | .24 | .83 | .96 | .93 |
+
+More steps bring the current picks of runs 1 to 3 to 1.00. Runs 4 and 5 stay at .30 and .45 and
+keep going up and down, so samples are not the whole reason there.
