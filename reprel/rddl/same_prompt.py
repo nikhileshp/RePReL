@@ -37,6 +37,8 @@ ABSTRACTIONS = Path("results/studies/action_predicates/abstractions.json")
 ONE_VERSION = {"office"}  # walls are its only obstacles, so both versions are the same
 ONE_SIZE = {"office", "dungeon"}  # one training map size: no share of new states
 ROUNDS, NEAR = 3, 2
+_WAYS = {"north": (-1, 0), "south": (1, 0), "west": (0, -1), "east": (0, 1)}
+PLANAR = {"taxi": _WAYS, "boxworld": _WAYS}
 
 
 # ------------------------------------------------------------------ the state given to the code
@@ -78,16 +80,20 @@ def _names(cells: frozenset) -> dict:
 
 @functools.lru_cache(4096)
 def _graph(name: str, cells: frozenset, walls: frozenset) -> tuple[dict, dict]:
-    """(cell -> direction -> cell, cell -> cells from which one step leads to it)."""
-    s = State(walls, cells)
-    call = _names(frozenset(gd.cell(o.name) for o in cells))
+    """(cell -> direction -> cell, cell -> cells from which one step leads to it). For Taxi and Box
+    World (``same_planar``) ``cells`` are (row, column) pairs without the walls."""
+    if name in PLANAR:
+        call = _names(cells)
+        pairs = [(d, c, (c[0] + u, c[1] + v)) for c in sorted(cells)
+                 for d, (u, v) in PLANAR[name].items() if (c[0] + u, c[1] + v) in cells]
+    else:
+        call = _names(frozenset(gd.cell(o.name) for o in cells))
+        pairs = sf.neighbors(gd.grid(name), State(walls, cells))
     to: dict = {n: {} for n in call.values()}
-    for d, c, n in sf.neighbors(gd.grid(name), s):
-        to[call[c]][d] = call[n]
     back: dict = {}
-    for c, ds in to.items():
-        for n in ds.values():
-            back.setdefault(n, []).append(c)
+    for d, c, n in pairs:
+        to[call[c]][d] = call[n]
+        back.setdefault(call[n], []).append(call[c])
     return to, back
 
 

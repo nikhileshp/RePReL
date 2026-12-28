@@ -48,7 +48,7 @@ MiniGrid's neighbor facts linked wall cells. They no longer do.
   "PDDL with refinement" is repeated in MiniGrid only if the neighbor fix changes its states.
 - The prompt says that test maps are larger, without sizes and without the advice on capped
   differences. The share of new abstract states on the largest training maps is shown as feedback
-  (not in Dungeon World and Office, which train on one map size). It is the same for both versions.
+  (not in Dungeon World, Office, Taxi and Box World, which train on one map size). It is the same for both versions.
 
 ## Measures, fixed now
 
