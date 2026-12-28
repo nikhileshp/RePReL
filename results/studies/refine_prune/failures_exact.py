@@ -41,12 +41,17 @@ def run_of(m: str, t: str):  # noqa: ANN201
         from reprel.rddl import bw_eval as be
         from reprel.rddl import bw_eval_ours as eo
         from reprel.rddl import bw_overall as bo
+
         be.TESTS = [t]
-        return bo.Run({op: eo.ours(op, {"cand": CANDS[m][op], "round": 0, "index": 0})
-                       for op in be.OPS}, be.load(be.TRAIN), be.load(t))
+        return bo.Run(
+            {op: eo.ours(op, {"cand": CANDS[m][op], "round": 0, "index": 0}) for op in be.OPS},
+            be.load(be.TRAIN),
+            be.load(t),
+        )
     from reprel.rddl import taxi_cells as tc
     from reprel.rddl import taxi_generalize as tg
     from reprel.rddl import taxi_overall as to
+
     tc.table_candidate = lambda op, method: CANDS[method][op]
     if not m.startswith(pa.REMOVED):
         tg.ACTIONS_KEPT.update({"pickup": lambda a, p: True, "drop": lambda a, p: True})
@@ -67,8 +72,9 @@ def job(j: tuple[str, str]) -> list:
 if __name__ == "__main__":
     todo = [(m, t) for t in pt.SETS[DOM] for m in CANDS]
     (OUT / "failures").mkdir(exist_ok=True)
-    with mp.get_context("fork").Pool(int(sys.argv[2]) if len(sys.argv) > 2 else 2,
-                                     maxtasksperchild=1) as pool:
+    with mp.get_context("fork").Pool(
+        int(sys.argv[2]) if len(sys.argv) > 2 else 2, maxtasksperchild=1
+    ) as pool:
         res = pool.map(job, todo, chunksize=1)
     saved = json.loads((OUT / "test" / f"{DOM}.json").read_text())
     for m, t, r in res:  # the same episodes as in the test

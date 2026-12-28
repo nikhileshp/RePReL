@@ -76,3 +76,34 @@ Per operator: `proposals/table_prune.md`. Four of the ten operators (MiniGrid un
 attack_enemy, Gold Miner get and mine) never give a safe candidate on any side, so they cannot show a
 difference in rounds. Success on the whole task was not measured for Refine alone. The runs of
 Refine alone were made about two hours after the others, with the same Haiku version.
+
+# Why success is not higher when safety is
+
+No new LLM calls. Scripts: `failures.py`, `failures_exact.py`, `failures_relation.py`; decided after
+the results were known, so this explains them and is not a separate test.
+
+Zero-shot episodes, share that succeed | stop in an abstract state never seen in training | do not
+finish within twice the fewest steps:
+
+| domain | with the abstraction | without |
+|---|---|---|
+| Blocksworld | .64 / .16 / .20 | .67 / .08 / .25 |
+| Craft World | .24 / .73 / .03 | .24 / .74 / .02 |
+| Dungeon World | .27 / .45 / .28 | .10 / .61 / .29 |
+| Gold Miner | .00 / 1.00 / .00 | .13 / .88 / .00 |
+| MiniGrid | .73 / .28 / .00 | .83 / .17 / .00 |
+
+Over the 69 runs of seven domains, compared within a domain and side (rank correlation, permutation
+p-value): zero-shot success goes down with the number of abstract states (-.58, p < .001) and is not
+related to the number of safe operators of the run (-.10, p = .48). Few-shot: -.24 (p = .09) and -.12
+(p = .41).
+
+Difference with - without in a linear model with one level per domain, 97.5% bootstrap interval:
+
+| | side only | side and log number of abstract states |
+|---|---|---|
+| zero-shot | -.071 [-.164, +.020] | +.027 [-.041, +.101] |
+| few-shot | -.027 [-.106, +.054] | +.037 [-.040, +.116] |
+
+Gold Miner: with the abstraction, the picks for reach stop at unseen states in every test episode in
+four of five runs, and those for mine in all five.
