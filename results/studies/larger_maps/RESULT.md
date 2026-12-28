@@ -5,7 +5,7 @@ per side; difference = larger - exact with a 97.5% interval from resampling runs
 
 | pick | measure | exact sizes | larger maps | difference | 97.5% interval |
 |---|---|---|---|---|---|
-| rule so far | zero-shot success | .139 | .406 | +.268 | [+.012, +.507] |
+| rule so far | zero-shot success | .138 | .406 | +.268 | [+.012, +.507] |
 | rule so far | few-shot success | .417 | .648 | +.231 | [+.015, +.427] |
 | rule so far | unseen states on test maps | .304 | .108 | -.196 | [-.290, -.101] |
 | smallest share of new states | zero-shot success | .672 | .774 | +.102 | [-.206, +.391] |
