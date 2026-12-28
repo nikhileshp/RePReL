@@ -3,6 +3,7 @@
     export GRID_SAMPLED=1 PYTHONHASHSEED=0
     python -m reprel.rddl.prompt_ablation_test run <domain> OUT [jobs] [set ...]
     python -m reprel.rddl.prompt_ablation_test table OUT
+    python -m reprel.rddl.prompt_ablation_test curves <domain> OUT [jobs]
 
 The tests of the paper's tables, unchanged: ``grid_task``, ``planning_task``, ``taxi_overall`` and
 ``bw_overall`` (50,000 steps, five seeds, training Q-values as there). Run n of one operator is
@@ -10,6 +11,9 @@ paired with run n of the others. The picks are those of ``prompt_ablation.table`
 training data. In Taxi every legal action is available on the sides ``with`` and ``without``. A
 feature that raises an error in a test state gives that state a value never seen in training.
 Results: OUT/test/<domain>.json, method -> set -> {"zero", "few"} -> one value per seed.
+
+``curves`` runs the side ``with`` again on every test set of the domain and keeps the whole few-shot
+curve, for the figures: OUT/curves/<domain>.json, in the format of runs/whole_task/<domain>.json.
 """
 
 from __future__ import annotations
@@ -179,6 +183,30 @@ def run(dom: str, out: Path, jobs: int, sets: list[str]) -> None:
             print(f"{i}/{len(todo)}", m, t, mode, s, r, flush=True)
 
 
+def curves(dom: str, out: Path, jobs: int) -> None:
+    f = out / "curves" / f"{dom}.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    cands = {m: c for m, c in picks(out, dom).items() if m.startswith("with_")}
+    if dom == "blocksworld":
+        from . import planning_task as pt
+        blocks(dom, cands, [*SETS[dom], "blocks20"])
+        steps, sets, one = list(range(0, pt.STEPS + 1, pt.EVERY)), list(pt.STARTS), pt._job  # noqa: SLF001
+    else:
+        from . import grid_run as gr
+        from . import grid_task as gt
+        grids(dom, cands, [])
+        steps, sets, one = list(range(0, gr.STEPS + 1, gr.EVERY)), list(gt.STARTS), gt._job  # noqa: SLF001
+    res: dict = {"domain": dom, "steps": steps, "methods": {}}
+    JOB[:] = [one]
+    todo = [(m, dom, t, mode, s) for mode in ("zero", "warm") for s in SEEDS for t in sets
+            for m in cands]
+    with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
+        for i, ((m, _, t, mode, s), r) in enumerate(pool.imap_unordered(_call, todo), 1):
+            res["methods"].setdefault(m, {}).setdefault(t, {}).setdefault(mode, {})[str(s)] = r
+            print(f"{i}/{len(todo)}", m, t, mode, s, flush=True)
+    f.write_text(json.dumps(res))
+
+
 def table(out: Path) -> None:
     per: dict = {}  # domain -> mode -> side -> one mean per run
     lines = ["| domain | zero-shot, with / without | few-shot, with / without |", "|---|---|---|"]
@@ -207,6 +235,9 @@ def table(out: Path) -> None:
 if __name__ == "__main__":
     if sys.argv[1] == "table":
         table(Path(sys.argv[2]))
+    elif sys.argv[1] == "curves":
+        curves(sys.argv[2], Path(sys.argv[3]).resolve(),
+               int(sys.argv[4]) if len(sys.argv) > 4 else os.cpu_count() or 1)
     else:
         run(sys.argv[2], Path(sys.argv[3]).resolve(),
             int(sys.argv[4]) if len(sys.argv) > 4 else os.cpu_count() or 1, sys.argv[5:])
