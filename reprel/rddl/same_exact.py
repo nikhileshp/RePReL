@@ -8,8 +8,8 @@ features, selection and networks, on the exact training models that ``same_plana
     python -m reprel.rddl.same_exact score DOMAIN VERSION SET [jobs] [all|tables|grl]
 
 SET is a test set of ``taxi_generalize`` or ``bw_exact``, whose models must exist. The learners
-are the grid domains' (``grid_task``). Among equal ground actions one is drawn at random, before and after
-learning; the older ``taxi_overall`` and ``bw_overall`` take the first one after learning.
+are the grid domains' (``grid_task``). Among equal ground actions one is drawn at random, before
+and after learning; the older ``taxi_overall`` and ``bw_overall`` take the first after learning.
 """
 
 from __future__ import annotations
