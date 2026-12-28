@@ -9,7 +9,8 @@ every tabular abstraction on the larger instances.
 Expert-written: the atoms an expert would list for the operator as D-FOCI statements (Kokel et al.,
 ICAPS 2021), in the form used for Taxi: atoms about the operator's parameters and the objects next
 to them, with cities and rods by name (as Taxi's cells are). Published statements do not exist for
-these domains; these were written by Claude on Dec 22, 2026, after the no-LLM and Haiku results.
+these domains; these were not written by a domain expert, and were written on Dec 22, 2026, after the
+no-LLM and Haiku results were known.
 
 Few-shot is the protocol of ``taxi_fewshot``: tabular Q-learning over (abstract state, abstract
 action) on the larger instance, epsilon 0.1, alpha 0.1, gamma 0.99, episodes from where the operator
