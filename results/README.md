@@ -31,6 +31,8 @@ A domain has only the folders it has results for.
 | Per operator: Blocksworld, Hanoi, Logistics | `studies/planning/few_shot_table.md` | `python -m reprel.rddl.planning_practice table` |
 | Blocksworld, Hanoi, Logistics: Haiku's five runs | `studies/planning/haiku/table.md` | `python -m reprel.rddl.planning_haiku_table` |
 
+One figure per domain from these files: `python -m reprel.scripts.plot_domains <folder>` (needs matplotlib).
+
 **Exact Q\*, not learned:** `<domain>/runs/few_shot/exact_q/` holds the only per-operator numbers for MiniGrid, Dungeon, CraftWorld and Office. They were trained on every reachable state with exact values, not on sampled transitions. `studies/planning/zero_shot_table.md` and `summary/` for Taxi and Box World were also trained that way; `studies/sampled_q/` checks that the selected features there stay the same with sampled transitions.
 
 ## Studies
