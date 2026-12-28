@@ -75,6 +75,11 @@ From the saved picks of `refine_prune` (ten per operator), on the same test task
   | smallest share of new abstract states | .89 / .80 | .64 / not run yet |
   | fewest abstract states | .85 / .73 | .53 / not run yet |
 
+  *Correction, December 28, 2026, after the runs:* CraftWorld's "fewest abstract states" is .88 / .77
+  (.879 / .768) by the rule as stated. In one saved run (`with`, run 3) several candidates have
+  equally few states. The numbers above took the first one proposed; the rule breaks ties by the
+  rule so far.
+
   Random actions reach 0 in both domains. MiniGrid has not been looked at: `repick minigrid` is the
   test of rule 2 on a domain that did not suggest it. Dungeon World trains on one room size, so rule
   2 cannot be computed there.
