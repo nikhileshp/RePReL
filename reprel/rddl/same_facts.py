@@ -118,7 +118,7 @@ class DL(gm.DL):
 
     def __init__(self, train: gm.Train, version: str) -> None:
         facts = gm.Facts
-        gm.Facts = lambda t: Facts(t, version)  # type: ignore[assignment,misc]
+        gm.Facts = lambda t: getattr(t.env, "Facts", Facts)(t, version)  # type: ignore[assignment,misc]
         try:
             super().__init__(train)
         finally:

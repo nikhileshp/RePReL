@@ -93,7 +93,7 @@ def _inputs(name: str, op: str, version: str) -> tuple[gr.Inputs, gm.Train]:
 
 
 def train_nets(name: str, op: str, version: str, jobs: int) -> None:
-    use(version, ForGRL)
+    """After ``use(version, ForGRL)``."""
     gt.GRL_TRAIN = _inputs(name, op, version)
     with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
         got = dict(pool.imap_unordered(gt._net, gr.SEEDS))  # noqa: SLF001
@@ -163,6 +163,7 @@ def main(argv: list[str]) -> int:
         gr.select(name, op, K, float(a[2]) if len(a) > 2 else 600)
     elif cmd == "grl":
         op, version = a[:2]
+        use(version, ForGRL)
         train_nets(name, op, version, int(a[2]) if len(a) > 2 else 5)
     elif cmd == "score":
         score(name, a[0], int(a[1]) if len(a) > 1 else 4, tuple(a[2:3]) or ("zero", "warm"))

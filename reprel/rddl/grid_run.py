@@ -438,7 +438,7 @@ def grl_learn(inp: Inputs, env: gd.Env, net: grl.MLP, seed: int,
         r = rng.randrange(len(v)) if rng.random() < EPSILON else max(range(len(v)),
                                                                      key=v.__getitem__)
         j = env.outcome(env.rows(s)[r][1])
-        target = gd.STEP_REWARD + (TERMINAL_REWARD if j == gd.SUCCESS else
+        target = env.reward(s, r) + (TERMINAL_REWARD if j == gd.SUCCESS else
                                    -TERMINAL_REWARD if j == gd.FAILURE else GAMMA * max(q(j)))
         v[r] += ALPHA * (target - v[r])
         table.pop((s, r), None)

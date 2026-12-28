@@ -497,6 +497,10 @@ class Env:
             self._rows[m] = r
         return r
 
+    def reward(self, m: int, r: int) -> float:  # noqa: ARG002
+        """The environment's reward of row ``r`` of member ``m``."""
+        return STEP_REWARD
+
     def outcome(self, j: int) -> int:
         """``j``, or FAILURE if no action applies in member ``j``: CraftWorld's agent can hold a
         tool that opens none of its neighbour cells, on a cell where it cannot be dropped."""

@@ -34,3 +34,24 @@ def test_moves_follow_the_facts(name, op):
             assert steps(dom, s, "around") <= steps(dom, s, "through")
             differs |= steps(dom, s, "around") != steps(dom, s, "through")
     assert differs == (name != "office")
+
+
+@pytest.mark.parametrize("version", sf.VERSIONS)
+def test_one_distance_is_the_same_for_the_llm_and_d2l_in_box_world(version):
+    from reprel.rddl import bw_eval
+    if not (bw_eval.OUT / "models/train/model.pkl").exists():
+        pytest.skip("needs bw_exact --set train")
+    pytest.importorskip("dlplan")
+    from reprel.rddl import same_exact as se
+    from reprel.rddl import same_run as sr
+
+    se.use(version)
+    train = se.training("boxworld", "unlock")
+    rule = {"phi": [{"name": "at", "code": "def f(s, P):\n    return dist(s, s['agent'], "
+                     "s['locks'][P]['at']).zero"}],
+            "psi": [{"name": "d", "code": "def g(s, P, a):\n    return change(lambda t: dist("
+                     "t, t['agent'], t['locks'][P]['at']), s, a)"}]}
+    feature = ("n_concept_distance(c_primitive(agent-at,0),r_primitive(step,0,1),"
+               "c_some(r_inverse(r_primitive(at,0,1)),c_primitive(p-L,0)))")
+    assert train.score(se.llm_code("boxworld", rule)) == train.score(
+        sr.d2l_code(train, version, [feature]))

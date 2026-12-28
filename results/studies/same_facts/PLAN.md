@@ -63,6 +63,14 @@ of new abstract states, and the fewest abstract states. Which one the paper uses
 **Main version for the paper: through**, because it is GRL's definition. This is fixed before the
 results; "around" is reported next to it whatever comes out.
 
+**Taxi and Box World** (`same_exact.py`, added before any of their runs). Exact training models, as
+the LLM is scored on. Test sets: Taxi 5x5, 4x4 with 3 passengers, 6x6 open and 6x6 with walls; Box
+World 8x8, 10x10 and 12x12 with 2 boxes, and 3, 4 and 5 boxes. 400 start states, the same for every
+method. Among equal actions one is drawn at random before and after learning, as in the grid
+domains. The older Taxi and Box World numbers took the first one after learning, so No abstraction,
+PDDL with refinement and Expert-written must be scored again this way before they share a table with
+the new runs. The gem is a predicate for D2L and GRL because the LLM is shown it.
+
 ## Known before the runs
 
 - A hand-written rule on one distance (`studies/distances`) already reaches .88 and .92 (through) or
