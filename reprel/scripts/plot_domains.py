@@ -1,6 +1,6 @@
 """One figure per domain from the saved results: zero-shot and few-shot success of every method.
 
-    python -m reprel.scripts.plot_domains <output folder> [domain ...]
+    python -m reprel.scripts.plot_domains <output folder> [--pruned-prompt] [domain ...]
 
 Writes a PDF for the paper and a PNG of the same figure, at the width of one column (two panels) or
 of the page. Every panel is one test set, on the whole task or on one operator. The curves are
@@ -12,11 +12,16 @@ Ours is the mean of five proposal runs, five seeds each; its error is over the f
 other errors are over the five seeds. Per-operator results of MiniGrid, Dungeon World, CraftWorld
 and Office are not drawn (exact Q*, old proposals), nor those of Taxi and Box World (one selected
 candidate instead of five proposal runs).
+
+With ``--pruned-prompt``, Ours comes from the proposal runs whose prompt shows the abstraction after
+Refine and Prune (``results/studies/refine_prune``, selected by the smallest Q-value error among the
+safe candidates). They exist only for the whole task of the six domains of ``PRUNED``.
 """
 
 from __future__ import annotations
 
 import csv
+import functools
 import json
 import sys
 from collections.abc import Callable
@@ -39,6 +44,13 @@ METHODS = (("ours", "Ours", "#D55E00", "o", 1.6),
            ("none", "No abstraction", "#000000", "x", 1.0))
 BEST_K = {"taxi": 12, "blocksworld": 5}  # 9 elsewhere; most success after few-shot
 NO_EXPERT = ("minigrid", "dungeon", "goldminer", "blocksworld", "hanoi", "logistics")
+PRUNED = {  # domain -> title and test sets, whole task only
+    "craftworld": ("CraftWorld", {"8x8": "8×8", "10x10": "10×10"}),
+    "minigrid": ("MiniGrid", {"3 extra keys": "3 extra keys", "16x16": "16×16"}),
+    "dungeon": ("Dungeon World", {"large room": "Large room", "3 enemies": "3 enemies"}),
+    "office": ("Office", {"new places": "New places", "6 items": "6 items"}),
+    "goldminer": ("Gold Miner", {"6x6": "6×6", "8x8": "8×8"}),
+    "blocksworld": ("Blocksworld", {f"blocks{n}": f"{n} blocks" for n in (6, 7, 10, 20)})}
 LIMIT = "within the limit of {}"
 TWICE = "within twice the fewest steps"
 
@@ -130,15 +142,22 @@ def exact(domain: str, sets: dict[str, str]) -> list[Panel]:
 
 
 # ----------------------------------------------------------- whole task of the other domains
-def whole(domain: str, sets: dict[str, str]) -> list[Panel]:
+def whole(domain: str, sets: dict[str, str], pruned: bool = False) -> list[Panel]:
     saved = load(ROOT / domain / "runs/whole_task" / f"{domain}.json")
+    ours = "haiku"
+    if pruned:
+        new = load(ROOT / "studies/refine_prune/proposals/curves" / f"{domain}.json")
+        if new["steps"] != saved["steps"]:
+            raise ValueError(f"{domain}: the steps of the two files differ")
+        saved["methods"] |= new["methods"]
+        ours = "with"
     out = []
     for s, title in sets.items():
         def of(name: str, s: str = s) -> Curve:
             d = saved["methods"][name][s]
             return Curve(np.array(saved["steps"]), seeds(d["warm"]),
                          float(np.mean([z["done"] for z in d["zero"].values()])))
-        out.append(collect(domain, title, of, [f"haiku_{i}" for i in range(5)]))
+        out.append(collect(domain, title, of, [f"{ours}_{i}" for i in range(5)]))
     return out
 
 
@@ -234,8 +253,13 @@ def place(cols: int, rows: int, legend: float) -> tuple[plt.Figure, plt.GridSpec
     return fig, grid, width, height
 
 
-def draw(domain: str, out: Path) -> list[str]:
-    title, measure, cols, make = domains()[domain]
+def draw(domain: str, out: Path, pruned: bool = False) -> list[str]:
+    if pruned:
+        name, sets = PRUNED[domain]
+        title, measure, cols = f"{name}, whole task", TWICE, len(sets)
+        make = functools.partial(whole, domain, sets, pruned=True)
+    else:
+        title, measure, cols, make = domains()[domain]
     panels = make()
     rows = -(-len(panels) // cols)
     empty = [i for i in range(rows * cols) if i >= len(panels) or panels[i] is None]
@@ -291,19 +315,24 @@ def draw(domain: str, out: Path) -> list[str]:
 
 
 def main() -> None:
-    out = Path(sys.argv[1])
+    args = sys.argv[1:]
+    pruned = "--pruned-prompt" in args
+    out, *names = [a for a in args if a != "--pruned-prompt"]
+    out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     plt.rcParams.update({"font.family": "STIXGeneral", "mathtext.fontset": "stix",
                          "pdf.fonttype": 42, "axes.linewidth": .6, "xtick.labelsize": 7,
                          "ytick.labelsize": 7, "xtick.major.width": .6, "ytick.major.width": .6,
                          "xtick.major.size": 2.5, "ytick.major.size": 2.5})
-    chosen = sys.argv[2:] or list(domains())
+    chosen = names or list(PRUNED if pruned else domains())
     text = ["Values behind the figures. Zero-shot: an abstract state that never occurred in "
             "training counts as a failure. Step 0: the agent may still act there. Ours: five "
             "proposal runs × five seeds, error over the run means; others: five seeds.", ""]
+    if pruned:
+        text[:0] = ["Ours: the runs whose prompt shows the abstraction after Refine and Prune.", ""]
     for d in chosen:
-        text += draw(d, out)
-    if not sys.argv[2:]:
+        text += draw(d, out, pruned)
+    if not names:
         (out / "numbers.md").write_text("\n".join(text))
 
 
