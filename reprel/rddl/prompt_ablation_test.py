@@ -161,13 +161,14 @@ def _call(j: tuple) -> tuple:
     return JOB[0](j)
 
 
-def run(dom: str, out: Path, jobs: int, sets: list[str]) -> None:
+def run(dom: str, out: Path, jobs: int, sets: list[str], cands: dict | None = None) -> None:
+    """``cands``: method -> operator -> candidate, instead of ``picks``."""
     f = out / "test" / f"{dom}.json"
     f.parent.mkdir(parents=True, exist_ok=True)
     res = json.loads(f.read_text()) if f.exists() else {}
     family = grids if dom in GRIDS else {"blocksworld": blocks, "taxi": taxi,
                                          "boxworld": boxworld}[dom]
-    todo = family(dom, picks(out, dom), sets)
+    todo = family(dom, cands or picks(out, dom), sets)
     have = lambda m, t, mode, s: (  # noqa: E731
         "few" in res.get(m, {}).get(t, {}) if mode == "both"
         else str(s) in res.get(m, {}).get(t, {}).get(mode, {}))
