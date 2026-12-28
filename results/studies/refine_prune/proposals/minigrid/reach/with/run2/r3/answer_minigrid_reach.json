@@ -1,0 +1,140 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "wp_need_door",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx_, dy_ = s['at']['door']\n    sa = (ax > dx_) - (ax < dx_)\n    sg = (gx > dx_) - (gx < dx_)\n    return sa != sg and sa != 0"
+    },
+    {
+     "name": "wp_dir",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx_, dy_ = s['at']['door']\n    sa = (ax > dx_) - (ax < dx_)\n    sg = (gx > dx_) - (gx < dx_)\n    if sa != sg and sa != 0:\n        tx, ty = dx_, dy_\n    else:\n        tx, ty = gx, gy\n    return ((tx > ax) - (tx < ax), (ty > ay) - (ty < ay))"
+    },
+    {
+     "name": "wp_dist",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx_, dy_ = s['at']['door']\n    sa = (ax > dx_) - (ax < dx_)\n    sg = (gx > dx_) - (gx < dx_)\n    if sa != sg and sa != 0:\n        tx, ty = dx_, dy_\n    else:\n        tx, ty = gx, gy\n    return min(abs(tx - ax) + abs(ty - ay), 4)"
+    },
+    {
+     "name": "open",
+     "code": "def f(s, P):\n    return bool(s['open'])"
+    },
+    {
+     "name": "key_ready",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and s['color'][h] == s['color']['door']"
+    },
+    {
+     "name": "wp_facing_dot",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx_, dy_ = s['at']['door']\n    sa = (ax > dx_) - (ax < dx_)\n    sg = (gx > dx_) - (gx < dx_)\n    if sa != sg and sa != 0:\n        tx, ty = dx_, dy_\n    else:\n        tx, ty = gx, gy\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return fx * ((tx > ax) - (tx < ax)) + fy * ((ty > ay) - (ty < ay))"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return 0\n    if a == 'empty':\n        return 1\n    if a == 'door':\n        return 2\n    if a == P['G']:\n        return 3\n    if str(a).startswith('key'):\n        return 4\n    return 5"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx_, dy_ = s['at']['door']\n    sa = (ax > dx_) - (ax < dx_)\n    sg = (gx > dx_) - (gx < dx_)\n    if sa != sg and sa != 0:\n        tx, ty = dx_, dy_\n    else:\n        tx, ty = gx, gy\n    if a['name'] == 'move':\n        vx, vy = a['to'][0] - ax, a['to'][1] - ay\n    elif a['name'] == 'turn':\n        vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    else:\n        return 2\n    d = vx * ((tx > ax) - (tx < ax)) + vy * ((ty > ay) - (ty < ay))\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "enters_wp",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx_, dy_ = s['at']['door']\n    sa = (ax > dx_) - (ax < dx_)\n    sg = (gx > dx_) - (gx < dx_)\n    if sa != sg and sa != 0:\n        tx, ty = dx_, dy_\n    else:\n        tx, ty = gx, gy\n    return a['name'] == 'move' and tuple(a['to']) == (tx, ty)"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    if o is None:\n        return 0\n    if o == 'door':\n        return 1\n    return 2"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx_, dy_ = s['at']['door']\n    dc = s['color']['door']\n    kr = s['holding'] is not None and s['color'][s['holding']] == dc\n    kp = None\n    for k in s['color']:\n        if k != 'door' and s['color'][k] == dc and s['at'].get(k) is not None:\n            kp = s['at'][k]\n    sa = (ax > dx_) - (ax < dx_)\n    sg = (gx > dx_) - (gx < dx_)\n    if not s['open'] and not kr and kp is not None:\n        kind = 2\n        tx, ty = kp\n    elif sa != sg and sa != 0:\n        kind = 1\n        tx, ty = dx_, dy_\n    else:\n        kind = 0\n        tx, ty = gx, gy\n    return (kind, (tx > ax) - (tx < ax), (ty > ay) - (ty < ay))"
+    },
+    {
+     "name": "dist",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx_, dy_ = s['at']['door']\n    dc = s['color']['door']\n    kr = s['holding'] is not None and s['color'][s['holding']] == dc\n    kp = None\n    for k in s['color']:\n        if k != 'door' and s['color'][k] == dc and s['at'].get(k) is not None:\n            kp = s['at'][k]\n    sa = (ax > dx_) - (ax < dx_)\n    sg = (gx > dx_) - (gx < dx_)\n    if not s['open'] and not kr and kp is not None:\n        kind = 2\n        tx, ty = kp\n    elif sa != sg and sa != 0:\n        kind = 1\n        tx, ty = dx_, dy_\n    else:\n        kind = 0\n        tx, ty = gx, gy\n    return min(abs(tx - ax) + abs(ty - ay), 4)"
+    },
+    {
+     "name": "facing_dot",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx_, dy_ = s['at']['door']\n    dc = s['color']['door']\n    kr = s['holding'] is not None and s['color'][s['holding']] == dc\n    kp = None\n    for k in s['color']:\n        if k != 'door' and s['color'][k] == dc and s['at'].get(k) is not None:\n            kp = s['at'][k]\n    sa = (ax > dx_) - (ax < dx_)\n    sg = (gx > dx_) - (gx < dx_)\n    if not s['open'] and not kr and kp is not None:\n        kind = 2\n        tx, ty = kp\n    elif sa != sg and sa != 0:\n        kind = 1\n        tx, ty = dx_, dy_\n    else:\n        kind = 0\n        tx, ty = gx, gy\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return fx * ((tx > ax) - (tx < ax)) + fy * ((ty > ay) - (ty < ay))"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return 0\n    if a == 'empty':\n        return 1\n    if a == 'door':\n        return 2\n    if a == P['G']:\n        return 3\n    if str(a).startswith('key'):\n        return 4\n    return 5"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx_, dy_ = s['at']['door']\n    dc = s['color']['door']\n    kr = s['holding'] is not None and s['color'][s['holding']] == dc\n    kp = None\n    for k in s['color']:\n        if k != 'door' and s['color'][k] == dc and s['at'].get(k) is not None:\n            kp = s['at'][k]\n    sa = (ax > dx_) - (ax < dx_)\n    sg = (gx > dx_) - (gx < dx_)\n    if not s['open'] and not kr and kp is not None:\n        kind = 2\n        tx, ty = kp\n    elif sa != sg and sa != 0:\n        kind = 1\n        tx, ty = dx_, dy_\n    else:\n        kind = 0\n        tx, ty = gx, gy\n    if a['name'] == 'move':\n        vx, vy = a['to'][0] - ax, a['to'][1] - ay\n    elif a['name'] == 'turn':\n        vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    else:\n        return 2\n    d = vx * ((tx > ax) - (tx < ax)) + vy * ((ty > ay) - (ty < ay))\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "enters_target",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx_, dy_ = s['at']['door']\n    dc = s['color']['door']\n    kr = s['holding'] is not None and s['color'][s['holding']] == dc\n    kp = None\n    for k in s['color']:\n        if k != 'door' and s['color'][k] == dc and s['at'].get(k) is not None:\n            kp = s['at'][k]\n    sa = (ax > dx_) - (ax < dx_)\n    sg = (gx > dx_) - (gx < dx_)\n    if not s['open'] and not kr and kp is not None:\n        kind = 2\n        tx, ty = kp\n    elif sa != sg and sa != 0:\n        kind = 1\n        tx, ty = dx_, dy_\n    else:\n        kind = 0\n        tx, ty = gx, gy\n    return a['name'] == 'move' and tuple(a['to']) == (tx, ty)"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    if o is None:\n        return 0\n    if o == 'door':\n        return 1\n    return 2"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx_, dy_ = s['at']['door']\n    dc = s['color']['door']\n    kr = s['holding'] is not None and s['color'][s['holding']] == dc\n    kp = None\n    for k in s['color']:\n        if k != 'door' and s['color'][k] == dc and s['at'].get(k) is not None:\n            kp = s['at'][k]\n    sa = (ax > dx_) - (ax < dx_)\n    sg = (gx > dx_) - (gx < dx_)\n    if not s['open'] and not kr and kp is not None:\n        kind = 2\n        tx, ty = kp\n    elif sa != sg and sa != 0:\n        kind = 1\n        tx, ty = dx_, dy_\n    else:\n        kind = 0\n        tx, ty = gx, gy\n    return (kind, (tx > ax) - (tx < ax), (ty > ay) - (ty < ay))"
+    },
+    {
+     "name": "facing_dot",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx_, dy_ = s['at']['door']\n    dc = s['color']['door']\n    kr = s['holding'] is not None and s['color'][s['holding']] == dc\n    kp = None\n    for k in s['color']:\n        if k != 'door' and s['color'][k] == dc and s['at'].get(k) is not None:\n            kp = s['at'][k]\n    sa = (ax > dx_) - (ax < dx_)\n    sg = (gx > dx_) - (gx < dx_)\n    if not s['open'] and not kr and kp is not None:\n        kind = 2\n        tx, ty = kp\n    elif sa != sg and sa != 0:\n        kind = 1\n        tx, ty = dx_, dy_\n    else:\n        kind = 0\n        tx, ty = gx, gy\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return fx * ((tx > ax) - (tx < ax)) + fy * ((ty > ay) - (ty < ay))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx_, dy_ = s['at']['door']\n    dc = s['color']['door']\n    kr = s['holding'] is not None and s['color'][s['holding']] == dc\n    kp = None\n    for k in s['color']:\n        if k != 'door' and s['color'][k] == dc and s['at'].get(k) is not None:\n            kp = s['at'][k]\n    sa = (ax > dx_) - (ax < dx_)\n    sg = (gx > dx_) - (gx < dx_)\n    if not s['open'] and not kr and kp is not None:\n        kind = 2\n        tx, ty = kp\n    elif sa != sg and sa != 0:\n        kind = 1\n        tx, ty = dx_, dy_\n    else:\n        kind = 0\n        tx, ty = gx, gy\n    if a['name'] == 'move':\n        vx, vy = a['to'][0] - ax, a['to'][1] - ay\n    elif a['name'] == 'turn':\n        vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    else:\n        return 2\n    d = vx * ((tx > ax) - (tx < ax)) + vy * ((ty > ay) - (ty < ay))\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "enters_target",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx_, dy_ = s['at']['door']\n    dc = s['color']['door']\n    kr = s['holding'] is not None and s['color'][s['holding']] == dc\n    kp = None\n    for k in s['color']:\n        if k != 'door' and s['color'][k] == dc and s['at'].get(k) is not None:\n            kp = s['at'][k]\n    sa = (ax > dx_) - (ax < dx_)\n    sg = (gx > dx_) - (gx < dx_)\n    if not s['open'] and not kr and kp is not None:\n        kind = 2\n        tx, ty = kp\n    elif sa != sg and sa != 0:\n        kind = 1\n        tx, ty = dx_, dy_\n    else:\n        kind = 0\n        tx, ty = gx, gy\n    return a['name'] == 'move' and tuple(a['to']) == (tx, ty)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx_, dy_ = s['at']['door']\n    dc = s['color']['door']\n    kr = s['holding'] is not None and s['color'][s['holding']] == dc\n    kp = None\n    for k in s['color']:\n        if k != 'door' and s['color'][k] == dc and s['at'].get(k) is not None:\n            kp = s['at'][k]\n    sa = (ax > dx_) - (ax < dx_)\n    sg = (gx > dx_) - (gx < dx_)\n    if not s['open'] and not kr and kp is not None:\n        kind = 2\n        tx, ty = kp\n    elif sa != sg and sa != 0:\n        kind = 1\n        tx, ty = dx_, dy_\n    else:\n        kind = 0\n        tx, ty = gx, gy\n    return (kind, (tx > ax) - (tx < ax), (ty > ay) - (ty < ay))"
+    },
+    {
+     "name": "dist",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx_, dy_ = s['at']['door']\n    dc = s['color']['door']\n    kr = s['holding'] is not None and s['color'][s['holding']] == dc\n    kp = None\n    for k in s['color']:\n        if k != 'door' and s['color'][k] == dc and s['at'].get(k) is not None:\n            kp = s['at'][k]\n    sa = (ax > dx_) - (ax < dx_)\n    sg = (gx > dx_) - (gx < dx_)\n    if not s['open'] and not kr and kp is not None:\n        kind = 2\n        tx, ty = kp\n    elif sa != sg and sa != 0:\n        kind = 1\n        tx, ty = dx_, dy_\n    else:\n        kind = 0\n        tx, ty = gx, gy\n    return min(abs(tx - ax) + abs(ty - ay), 4)"
+    },
+    {
+     "name": "facing_dot",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx_, dy_ = s['at']['door']\n    dc = s['color']['door']\n    kr = s['holding'] is not None and s['color'][s['holding']] == dc\n    kp = None\n    for k in s['color']:\n        if k != 'door' and s['color'][k] == dc and s['at'].get(k) is not None:\n            kp = s['at'][k]\n    sa = (ax > dx_) - (ax < dx_)\n    sg = (gx > dx_) - (gx < dx_)\n    if not s['open'] and not kr and kp is not None:\n        kind = 2\n        tx, ty = kp\n    elif sa != sg and sa != 0:\n        kind = 1\n        tx, ty = dx_, dy_\n    else:\n        kind = 0\n        tx, ty = gx, gy\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return fx * ((tx > ax) - (tx < ax)) + fy * ((ty > ay) - (ty < ay))"
+    },
+    {
+     "name": "window_axes",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx_, dy_ = s['at']['door']\n    dc = s['color']['door']\n    kr = s['holding'] is not None and s['color'][s['holding']] == dc\n    kp = None\n    for k in s['color']:\n        if k != 'door' and s['color'][k] == dc and s['at'].get(k) is not None:\n            kp = s['at'][k]\n    sa = (ax > dx_) - (ax < dx_)\n    sg = (gx > dx_) - (gx < dx_)\n    if not s['open'] and not kr and kp is not None:\n        kind = 2\n        tx, ty = kp\n    elif sa != sg and sa != 0:\n        kind = 1\n        tx, ty = dx_, dy_\n    else:\n        kind = 0\n        tx, ty = gx, gy\n    sx = (tx > ax) - (tx < ax)\n    sy = (ty > ay) - (ty < ay)\n    w = s['window']\n    wx = 0 if sx == 0 else (1 if w.get((sx, 0), False) else 2)\n    wy = 0 if sy == 0 else (1 if w.get((0, sy), False) else 2)\n    return (wx, wy)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx_, dy_ = s['at']['door']\n    dc = s['color']['door']\n    kr = s['holding'] is not None and s['color'][s['holding']] == dc\n    kp = None\n    for k in s['color']:\n        if k != 'door' and s['color'][k] == dc and s['at'].get(k) is not None:\n            kp = s['at'][k]\n    sa = (ax > dx_) - (ax < dx_)\n    sg = (gx > dx_) - (gx < dx_)\n    if not s['open'] and not kr and kp is not None:\n        kind = 2\n        tx, ty = kp\n    elif sa != sg and sa != 0:\n        kind = 1\n        tx, ty = dx_, dy_\n    else:\n        kind = 0\n        tx, ty = gx, gy\n    if a['name'] == 'move':\n        vx, vy = a['to'][0] - ax, a['to'][1] - ay\n    elif a['name'] == 'turn':\n        vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    else:\n        return 2\n    d = vx * ((tx > ax) - (tx < ax)) + vy * ((ty > ay) - (ty < ay))\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "enters_target",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx_, dy_ = s['at']['door']\n    dc = s['color']['door']\n    kr = s['holding'] is not None and s['color'][s['holding']] == dc\n    kp = None\n    for k in s['color']:\n        if k != 'door' and s['color'][k] == dc and s['at'].get(k) is not None:\n            kp = s['at'][k]\n    sa = (ax > dx_) - (ax < dx_)\n    sg = (gx > dx_) - (gx < dx_)\n    if not s['open'] and not kr and kp is not None:\n        kind = 2\n        tx, ty = kp\n    elif sa != sg and sa != 0:\n        kind = 1\n        tx, ty = dx_, dy_\n    else:\n        kind = 0\n        tx, ty = gx, gy\n    return a['name'] == 'move' and tuple(a['to']) == (tx, ty)"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    if o is None:\n        return 0\n    if o == 'door':\n        return 1\n    return 2"
+    }
+   ]
+  }
+ ]
+}

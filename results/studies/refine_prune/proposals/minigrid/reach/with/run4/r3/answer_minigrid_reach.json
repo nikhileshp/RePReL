@@ -1,0 +1,164 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "target_rel",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    door = None\n    for k, v in s['at'].items():\n        if k != P['G'] and not str(k).startswith('key') and v is not None:\n            door = v\n    tx, ty = (door[0], door[1]) if ax < door[0] else (gx, gy)\n    return (max(-2, min(2, tx - ax)), max(-2, min(2, ty - ay)))\n"
+    },
+    {
+     "name": "side",
+     "code": "def f(s, P):\n    door = None\n    for k, v in s['at'].items():\n        if k != P['G'] and not str(k).startswith('key') and v is not None:\n            door = v\n    ax = s['agent'][0]\n    return (ax > door[0]) - (ax < door[0])\n"
+    },
+    {
+     "name": "free_toward",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    door = None\n    for k, v in s['at'].items():\n        if k != P['G'] and not str(k).startswith('key') and v is not None:\n            door = v\n    tx, ty = (door[0], door[1]) if ax < door[0] else (gx, gy)\n    sx = (tx > ax) - (tx < ax)\n    sy = (ty > ay) - (ty < ay)\n    w = s['window']\n    return (w.get((sx, 0), False) if sx else None, w.get((0, sy), False) if sy else None)\n"
+    },
+    {
+     "name": "facing",
+     "code": "def f(s, P):\n    return s['facing']\n"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a in ('wall', 'empty'):\n        return a\n    if a == P['G']:\n        return 'goal'\n    if str(a).startswith('key'):\n        return 'key'\n    return 'door'\n"
+    },
+    {
+     "name": "open",
+     "code": "def f(s, P):\n    return bool(s['open'])\n"
+    },
+    {
+     "name": "holding",
+     "code": "def f(s, P):\n    return s['holding'] is not None\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "vec",
+     "code": "def g(s, P, a):\n    if a['name'] == 'turn':\n        return {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    if a['name'] == 'move':\n        ax, ay = s['agent']\n        cx, cy = a['to']\n        return (cx - ax, cy - ay)\n    return (0, 0)\n"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    door = None\n    for k, v in s['at'].items():\n        if k != P['G'] and not str(k).startswith('key') and v is not None:\n            door = v\n    tx, ty = (door[0], door[1]) if ax < door[0] else (gx, gy)\n    if a['name'] == 'turn':\n        vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    elif a['name'] == 'move':\n        vx, vy = a['to'][0] - ax, a['to'][1] - ay\n    else:\n        return 0\n    dot = vx * (tx - ax) + vy * (ty - ay)\n    return (dot > 0) - (dot < 0)\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target_sign",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    door = None\n    for k, v in s['at'].items():\n        if k != P['G'] and not str(k).startswith('key') and v is not None:\n            door = v\n    tx, ty = (door[0], door[1]) if ax < door[0] else (gx, gy)\n    return ((tx > ax) - (tx < ax), (ty > ay) - (ty < ay))\n"
+    },
+    {
+     "name": "side",
+     "code": "def f(s, P):\n    door = None\n    for k, v in s['at'].items():\n        if k != P['G'] and not str(k).startswith('key') and v is not None:\n            door = v\n    ax = s['agent'][0]\n    return (ax > door[0]) - (ax < door[0])\n"
+    },
+    {
+     "name": "facing",
+     "code": "def f(s, P):\n    return s['facing']\n"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a in ('wall', 'empty'):\n        return a\n    if a == P['G']:\n        return 'goal'\n    if str(a).startswith('key'):\n        return 'key'\n    return 'door'\n"
+    },
+    {
+     "name": "open",
+     "code": "def f(s, P):\n    return bool(s['open'])\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "vec",
+     "code": "def g(s, P, a):\n    if a['name'] == 'turn':\n        return {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    if a['name'] == 'move':\n        ax, ay = s['agent']\n        cx, cy = a['to']\n        return (cx - ax, cy - ay)\n    return (0, 0)\n"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    door = None\n    for k, v in s['at'].items():\n        if k != P['G'] and not str(k).startswith('key') and v is not None:\n            door = v\n    tx, ty = (door[0], door[1]) if ax < door[0] else (gx, gy)\n    if a['name'] == 'turn':\n        vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    elif a['name'] == 'move':\n        vx, vy = a['to'][0] - ax, a['to'][1] - ay\n    else:\n        return 0\n    dot = vx * (tx - ax) + vy * (ty - ay)\n    return (dot > 0) - (dot < 0)\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target_rel3",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    door = None\n    for k, v in s['at'].items():\n        if k != P['G'] and not str(k).startswith('key') and v is not None:\n            door = v\n    tx, ty = (door[0], door[1]) if ax < door[0] else (gx, gy)\n    return (max(-3, min(3, tx - ax)), max(-3, min(3, ty - ay)))\n"
+    },
+    {
+     "name": "side",
+     "code": "def f(s, P):\n    door = None\n    for k, v in s['at'].items():\n        if k != P['G'] and not str(k).startswith('key') and v is not None:\n            door = v\n    ax = s['agent'][0]\n    return (ax > door[0]) - (ax < door[0])\n"
+    },
+    {
+     "name": "free_neighbours",
+     "code": "def f(s, P):\n    w = s['window']\n    return (w.get((0, -1), False), w.get((1, 0), False), w.get((0, 1), False), w.get((-1, 0), False))\n"
+    },
+    {
+     "name": "facing",
+     "code": "def f(s, P):\n    return s['facing']\n"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a in ('wall', 'empty'):\n        return a\n    if a == P['G']:\n        return 'goal'\n    if str(a).startswith('key'):\n        return 'key'\n    return 'door'\n"
+    },
+    {
+     "name": "open",
+     "code": "def f(s, P):\n    return bool(s['open'])\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "vec",
+     "code": "def g(s, P, a):\n    if a['name'] == 'turn':\n        return {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    if a['name'] == 'move':\n        ax, ay = s['agent']\n        cx, cy = a['to']\n        return (cx - ax, cy - ay)\n    return (0, 0)\n"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    door = None\n    for k, v in s['at'].items():\n        if k != P['G'] and not str(k).startswith('key') and v is not None:\n            door = v\n    tx, ty = (door[0], door[1]) if ax < door[0] else (gx, gy)\n    if a['name'] == 'turn':\n        vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    elif a['name'] == 'move':\n        vx, vy = a['to'][0] - ax, a['to'][1] - ay\n    else:\n        return 0\n    dot = vx * (tx - ax) + vy * (ty - ay)\n    return (dot > 0) - (dot < 0)\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target_rel",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    door = None\n    for k, v in s['at'].items():\n        if k != P['G'] and not str(k).startswith('key') and v is not None:\n            door = v\n    tx, ty = (door[0], door[1]) if ax < door[0] else (gx, gy)\n    return (max(-2, min(2, tx - ax)), max(-2, min(2, ty - ay)))\n"
+    },
+    {
+     "name": "side",
+     "code": "def f(s, P):\n    door = None\n    for k, v in s['at'].items():\n        if k != P['G'] and not str(k).startswith('key') and v is not None:\n            door = v\n    ax = s['agent'][0]\n    return (ax > door[0]) - (ax < door[0])\n"
+    },
+    {
+     "name": "free_toward",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    door = None\n    for k, v in s['at'].items():\n        if k != P['G'] and not str(k).startswith('key') and v is not None:\n            door = v\n    tx, ty = (door[0], door[1]) if ax < door[0] else (gx, gy)\n    sx = (tx > ax) - (tx < ax)\n    sy = (ty > ay) - (ty < ay)\n    w = s['window']\n    return (w.get((sx, 0), False) if sx else None, w.get((0, sy), False) if sy else None)\n"
+    },
+    {
+     "name": "facing",
+     "code": "def f(s, P):\n    return s['facing']\n"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a in ('wall', 'empty'):\n        return a\n    if a == P['G']:\n        return 'goal'\n    if str(a).startswith('key'):\n        return 'key'\n    return 'door'\n"
+    },
+    {
+     "name": "open",
+     "code": "def f(s, P):\n    return bool(s['open'])\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "vec",
+     "code": "def g(s, P, a):\n    if a['name'] == 'turn':\n        return {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    if a['name'] == 'move':\n        ax, ay = s['agent']\n        cx, cy = a['to']\n        return (cx - ax, cy - ay)\n    return (0, 0)\n"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    door = None\n    for k, v in s['at'].items():\n        if k != P['G'] and not str(k).startswith('key') and v is not None:\n            door = v\n    tx, ty = (door[0], door[1]) if ax < door[0] else (gx, gy)\n    if a['name'] == 'turn':\n        vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    elif a['name'] == 'move':\n        vx, vy = a['to'][0] - ax, a['to'][1] - ay\n    else:\n        return 0\n    dot = vx * (tx - ax) + vy * (ty - ay)\n    return (dot > 0) - (dot < 0)\n"
+    },
+    {
+     "name": "crosses_door",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    door = None\n    for k, v in s['at'].items():\n        if k != P['G'] and not str(k).startswith('key') and v is not None:\n            door = v\n    return tuple(a['to']) == tuple(door)\n"
+    },
+    {
+     "name": "enters_goal",
+     "code": "def g(s, P, a):\n    return a['name'] == 'move' and tuple(a['to']) == tuple(s['at'][P['G']])\n"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,168 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "door_open",
+     "code": "def f(s, P):\n    return bool(s['open'])"
+    },
+    {
+     "name": "side_of_door",
+     "code": "def f(s, P):\n    a = s['agent']\n    d = s['at']['door']\n    return (a[0] > d[0]) - (a[0] < d[0])"
+    },
+    {
+     "name": "target_kind",
+     "code": "def f(s, P):\n    a = s['agent']\n    d = s['at']['door']\n    if a[0] >= d[0]:\n        return 'goal'\n    if s['open']:\n        return 'door'\n    h = s['holding']\n    col = s['color']['door']\n    if h is not None and s['color'].get(h) == col:\n        return 'door'\n    if any(s['at'][k] is not None and s['color'].get(k) == col for k in s['at'] if k not in ('door', 'goal')):\n        return 'key'\n    return 'none'"
+    },
+    {
+     "name": "dir_status",
+     "code": "def f(s, P):\n    a = s['agent']\n    d = s['at']['door']\n    col = s['color']['door']\n    h = s['holding']\n    if a[0] >= d[0]:\n        T = s['at']['goal']\n    elif s['open'] or (h is not None and s['color'].get(h) == col):\n        T = d\n    else:\n        ks = [s['at'][k] for k in s['at'] if k not in ('door', 'goal') and s['at'][k] is not None and s['color'].get(k) == col]\n        T = min(ks, key=lambda c: abs(c[0] - a[0]) + abs(c[1] - a[1])) if ks else d\n    dist = abs(T[0] - a[0]) + abs(T[1] - a[1])\n    out = []\n    for dx, dy in ((0, -1), (1, 0), (0, 1), (-1, 0)):\n        if not s['window'].get(str((dx, dy)), False):\n            out.append(0)\n        elif abs(T[0] - a[0] - dx) + abs(T[1] - a[1] - dy) < dist:\n            out.append(2)\n        else:\n            out.append(1)\n    return tuple(out)"
+    },
+    {
+     "name": "facing",
+     "code": "def f(s, P):\n    return s['facing']"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    h = s['ahead']\n    if h in ('wall', 'empty', 'door', 'goal'):\n        return h\n    return 'key'"
+    },
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'match' if s['color'].get(h) == s['color']['door'] else 'wrong'"
+    },
+    {
+     "name": "ahead_target_key",
+     "code": "def f(s, P):\n    h = s['ahead']\n    return h not in ('wall', 'empty', 'door', 'goal') and s['holding'] is None and s['color'].get(h) == s['color']['door']"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    if a['name'] == 'turn':\n        return a['to']\n    if a['name'] == 'move':\n        ax, ay = s['agent']\n        tx, ty = a['to']\n        return {(1, 0): 'east', (0, 1): 'south', (-1, 0): 'west', (0, -1): 'north'}.get((tx - ax, ty - ay), 'none')\n    return 'key' if a['object'] != 'door' else 'door'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_open",
+     "code": "def f(s, P):\n    return bool(s['open'])"
+    },
+    {
+     "name": "side_of_door",
+     "code": "def f(s, P):\n    a = s['agent']\n    d = s['at']['door']\n    return (a[0] > d[0]) - (a[0] < d[0])"
+    },
+    {
+     "name": "target_kind",
+     "code": "def f(s, P):\n    a = s['agent']\n    d = s['at']['door']\n    if a[0] >= d[0]:\n        return 'goal'\n    if s['open']:\n        return 'door'\n    h = s['holding']\n    col = s['color']['door']\n    if h is not None and s['color'].get(h) == col:\n        return 'door'\n    if any(s['at'][k] is not None and s['color'].get(k) == col for k in s['at'] if k not in ('door', 'goal')):\n        return 'key'\n    return 'none'"
+    },
+    {
+     "name": "dir_status",
+     "code": "def f(s, P):\n    a = s['agent']\n    d = s['at']['door']\n    if a[0] >= d[0]:\n        T = s['at']['goal']\n    else:\n        T = d\n    dist = abs(T[0] - a[0]) + abs(T[1] - a[1])\n    out = []\n    for dx, dy in ((0, -1), (1, 0), (0, 1), (-1, 0)):\n        if not s['window'].get(str((dx, dy)), False):\n            out.append(0)\n        elif abs(T[0] - a[0] - dx) + abs(T[1] - a[1] - dy) < dist:\n            out.append(2)\n        else:\n            out.append(1)\n    return tuple(out)"
+    },
+    {
+     "name": "facing",
+     "code": "def f(s, P):\n    return s['facing']"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    h = s['ahead']\n    if h in ('wall', 'empty', 'door', 'goal'):\n        return h\n    return 'key'"
+    },
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'match' if s['color'].get(h) == s['color']['door'] else 'wrong'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    if a['name'] == 'turn':\n        return a['to']\n    if a['name'] == 'move':\n        ax, ay = s['agent']\n        tx, ty = a['to']\n        return {(1, 0): 'east', (0, 1): 'south', (-1, 0): 'west', (0, -1): 'north'}.get((tx - ax, ty - ay), 'none')\n    return 'key' if a['object'] != 'door' else 'door'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_open",
+     "code": "def f(s, P):\n    return bool(s['open'])"
+    },
+    {
+     "name": "side_of_door",
+     "code": "def f(s, P):\n    a = s['agent']\n    d = s['at']['door']\n    return (a[0] > d[0]) - (a[0] < d[0])"
+    },
+    {
+     "name": "target_kind",
+     "code": "def f(s, P):\n    a = s['agent']\n    d = s['at']['door']\n    if a[0] >= d[0]:\n        return 'goal'\n    if s['open']:\n        return 'door'\n    h = s['holding']\n    col = s['color']['door']\n    if h is not None and s['color'].get(h) == col:\n        return 'door'\n    if any(s['at'][k] is not None and s['color'].get(k) == col for k in s['at'] if k not in ('door', 'goal')):\n        return 'key'\n    return 'none'"
+    },
+    {
+     "name": "dir_status",
+     "code": "def f(s, P):\n    a = s['agent']\n    d = s['at']['door']\n    col = s['color']['door']\n    h = s['holding']\n    if a[0] >= d[0]:\n        T = s['at']['goal']\n    elif s['open'] or (h is not None and s['color'].get(h) == col):\n        T = d\n    else:\n        ks = [s['at'][k] for k in s['at'] if k not in ('door', 'goal') and s['at'][k] is not None and s['color'].get(k) == col]\n        T = min(ks, key=lambda c: abs(c[0] - a[0]) + abs(c[1] - a[1])) if ks else d\n    dist = abs(T[0] - a[0]) + abs(T[1] - a[1])\n    out = []\n    for dx, dy in ((0, -1), (1, 0), (0, 1), (-1, 0)):\n        if not s['window'].get(str((dx, dy)), False):\n            out.append(0)\n        elif abs(T[0] - a[0] - dx) + abs(T[1] - a[1] - dy) < dist:\n            out.append(2)\n        else:\n            out.append(1)\n    return tuple(out)"
+    },
+    {
+     "name": "facing",
+     "code": "def f(s, P):\n    return s['facing']"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    h = s['ahead']\n    if h in ('wall', 'empty', 'door', 'goal'):\n        return h\n    return 'key'"
+    },
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'match' if s['color'].get(h) == s['color']['door'] else 'wrong'"
+    },
+    {
+     "name": "ahead_target_key",
+     "code": "def f(s, P):\n    h = s['ahead']\n    return h not in ('wall', 'empty', 'door', 'goal') and s['holding'] is None and s['color'].get(h) == s['color']['door']"
+    },
+    {
+     "name": "goal_dist",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['at']['goal']\n    return min(2, abs(g[0] - a[0]) + abs(g[1] - a[1]))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    if a['name'] == 'turn':\n        return a['to']\n    if a['name'] == 'move':\n        ax, ay = s['agent']\n        tx, ty = a['to']\n        return {(1, 0): 'east', (0, 1): 'south', (-1, 0): 'west', (0, -1): 'north'}.get((tx - ax, ty - ay), 'none')\n    return 'key' if a['object'] != 'door' else 'door'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_open",
+     "code": "def f(s, P):\n    return bool(s['open'])"
+    },
+    {
+     "name": "side_of_door",
+     "code": "def f(s, P):\n    a = s['agent']\n    d = s['at']['door']\n    return (a[0] > d[0]) - (a[0] < d[0])"
+    },
+    {
+     "name": "target_kind",
+     "code": "def f(s, P):\n    a = s['agent']\n    d = s['at']['door']\n    if a[0] >= d[0]:\n        return 'goal'\n    if s['open']:\n        return 'door'\n    h = s['holding']\n    col = s['color']['door']\n    if h is not None and s['color'].get(h) == col:\n        return 'door'\n    if any(s['at'][k] is not None and s['color'].get(k) == col for k in s['at'] if k not in ('door', 'goal')):\n        return 'key'\n    return 'none'"
+    },
+    {
+     "name": "dir_status",
+     "code": "def f(s, P):\n    a = s['agent']\n    d = s['at']['door']\n    col = s['color']['door']\n    h = s['holding']\n    if a[0] >= d[0]:\n        T = s['at']['goal']\n    elif s['open'] or (h is not None and s['color'].get(h) == col):\n        T = d\n    else:\n        ks = [s['at'][k] for k in s['at'] if k not in ('door', 'goal') and s['at'][k] is not None and s['color'].get(k) == col]\n        T = min(ks, key=lambda c: abs(c[0] - a[0]) + abs(c[1] - a[1])) if ks else d\n    dist = abs(T[0] - a[0]) + abs(T[1] - a[1])\n    out = []\n    for dx, dy in ((0, -1), (1, 0), (0, 1), (-1, 0)):\n        if not s['window'].get(str((dx, dy)), False):\n            out.append(0)\n        elif abs(T[0] - a[0] - dx) + abs(T[1] - a[1] - dy) < dist:\n            out.append(2)\n        else:\n            out.append(1)\n    return tuple(out)"
+    },
+    {
+     "name": "facing",
+     "code": "def f(s, P):\n    return s['facing']"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    h = s['ahead']\n    if h in ('wall', 'empty', 'door', 'goal'):\n        return h\n    return 'key'"
+    },
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'match' if s['color'].get(h) == s['color']['door'] else 'wrong'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    if a['name'] == 'turn':\n        return a['to']\n    if a['name'] == 'move':\n        ax, ay = s['agent']\n        tx, ty = a['to']\n        return {(1, 0): 'east', (0, 1): 'south', (-1, 0): 'west', (0, -1): 'north'}.get((tx - ax, ty - ay), 'none')\n    return 'key' if a['object'] != 'door' else 'door'"
+    }
+   ]
+  }
+ ]
+}

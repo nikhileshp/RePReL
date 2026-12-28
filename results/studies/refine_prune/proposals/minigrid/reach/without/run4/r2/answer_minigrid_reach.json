@@ -1,0 +1,148 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    return 2 if s['open'] else (0 if s['locked'] else 1)"
+    },
+    {
+     "name": "goal_dir",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    return ((gx > ax) - (gx < ax), (gy > ay) - (gy < ay))"
+    },
+    {
+     "name": "door_side",
+     "code": "def f(s, P):\n    ax = s['agent'][0]\n    dx = s['at']['door'][0]\n    return (ax > dx) - (ax < dx)"
+    },
+    {
+     "name": "door_rel",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at']['door']\n    return (max(-2, min(2, dx - ax)), max(-2, min(2, dy - ay)))"
+    },
+    {
+     "name": "key_side",
+     "code": "def f(s, P):\n    ax = s['agent'][0]\n    dx = s['at']['door'][0]\n    sa = (ax > dx) - (ax < dx)\n    return any(((p[0] > dx) - (p[0] < dx)) == sa for k, p in s['at'].items() if k not in ('door', 'goal') and p is not None)"
+    },
+    {
+     "name": "holding_match",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and s['color'][h] == s['color']['door']"
+    },
+    {
+     "name": "ahead_class",
+     "code": "def f(s, P):\n    a = s['ahead']\n    return a if a in ('wall', 'empty', 'door', 'goal') else 'key'"
+    },
+    {
+     "name": "progress_free",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    sx = (gx > ax) - (gx < ax)\n    sy = (gy > ay) - (gy < ay)\n    w = s['window']\n    return any(w[c] for c in ((sx, 0), (0, sy)) if c != (0, 0))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress_to_target",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx, dy = s['at']['door']\n    sa = (ax > dx) - (ax < dx)\n    sg = (gx > dx) - (gx < dx)\n    if sa == 0 or sa == sg:\n        tx, ty = gx, gy\n    else:\n        tx, ty = dx, dy\n    name = a['name']\n    if name == 'move':\n        cx, cy = a['to']\n        closer = abs(tx - cx) + abs(ty - cy) < abs(tx - ax) + abs(ty - ay)\n        return (closer, (cx, cy) == (dx, dy), (cx, cy) == (gx, gy), False)\n    if name == 'turn':\n        vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n        return (vx * (tx - ax) + vy * (ty - ay) > 0, False, False, False)\n    obj = a.get('object')\n    if name == 'pickup':\n        return (False, False, False, obj in s['color'] and s['color'][obj] == s['color']['door'])\n    return (False, obj == 'door', False, False)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    return 2 if s['open'] else (0 if s['locked'] else 1)"
+    },
+    {
+     "name": "goal_dir",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    return ((gx > ax) - (gx < ax), (gy > ay) - (gy < ay))"
+    },
+    {
+     "name": "door_side",
+     "code": "def f(s, P):\n    ax = s['agent'][0]\n    dx = s['at']['door'][0]\n    return (ax > dx) - (ax < dx)"
+    },
+    {
+     "name": "door_rel",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at']['door']\n    return (max(-2, min(2, dx - ax)), max(-2, min(2, dy - ay)))"
+    },
+    {
+     "name": "holding_match",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and s['color'][h] == s['color']['door']"
+    },
+    {
+     "name": "ahead_class",
+     "code": "def f(s, P):\n    a = s['ahead']\n    return a if a in ('wall', 'empty', 'door', 'goal') else 'key'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress_to_target",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx, dy = s['at']['door']\n    sa = (ax > dx) - (ax < dx)\n    sg = (gx > dx) - (gx < dx)\n    if sa == 0 or sa == sg:\n        tx, ty = gx, gy\n    else:\n        tx, ty = dx, dy\n    name = a['name']\n    if name == 'move':\n        cx, cy = a['to']\n        closer = abs(tx - cx) + abs(ty - cy) < abs(tx - ax) + abs(ty - ay)\n        return (closer, (cx, cy) == (dx, dy), (cx, cy) == (gx, gy), False)\n    if name == 'turn':\n        vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n        return (vx * (tx - ax) + vy * (ty - ay) > 0, False, False, False)\n    obj = a.get('object')\n    if name == 'pickup':\n        return (False, False, False, obj in s['color'] and s['color'][obj] == s['color']['door'])\n    return (False, obj == 'door', False, False)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    return 2 if s['open'] else (0 if s['locked'] else 1)"
+    },
+    {
+     "name": "goal_dir",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    return ((gx > ax) - (gx < ax), (gy > ay) - (gy < ay))"
+    },
+    {
+     "name": "door_side",
+     "code": "def f(s, P):\n    ax = s['agent'][0]\n    dx = s['at']['door'][0]\n    return (ax > dx) - (ax < dx)"
+    },
+    {
+     "name": "key_side",
+     "code": "def f(s, P):\n    ax = s['agent'][0]\n    dx = s['at']['door'][0]\n    sa = (ax > dx) - (ax < dx)\n    return any(((p[0] > dx) - (p[0] < dx)) == sa for k, p in s['at'].items() if k not in ('door', 'goal') and p is not None)"
+    },
+    {
+     "name": "holding_match",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and s['color'][h] == s['color']['door']"
+    },
+    {
+     "name": "progress_free",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    sx = (gx > ax) - (gx < ax)\n    sy = (gy > ay) - (gy < ay)\n    w = s['window']\n    return any(w[c] for c in ((sx, 0), (0, sy)) if c != (0, 0))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress_to_target",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx, dy = s['at']['door']\n    sa = (ax > dx) - (ax < dx)\n    sg = (gx > dx) - (gx < dx)\n    if sa == 0 or sa == sg:\n        tx, ty = gx, gy\n    else:\n        tx, ty = dx, dy\n    name = a['name']\n    if name == 'move':\n        cx, cy = a['to']\n        return (abs(tx - cx) + abs(ty - cy) < abs(tx - ax) + abs(ty - ay), (cx, cy) == (dx, dy))\n    if name == 'turn':\n        vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n        return (vx * (tx - ax) + vy * (ty - ay) > 0, False)\n    obj = a.get('object')\n    if name == 'pickup':\n        return (False, obj in s['color'] and s['color'][obj] == s['color']['door'])\n    return (False, obj == 'door')"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    return 2 if s['open'] else (0 if s['locked'] else 1)"
+    },
+    {
+     "name": "goal_dir",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    return ((gx > ax) - (gx < ax), (gy > ay) - (gy < ay))"
+    },
+    {
+     "name": "door_side",
+     "code": "def f(s, P):\n    ax = s['agent'][0]\n    dx = s['at']['door'][0]\n    return (ax > dx) - (ax < dx)"
+    },
+    {
+     "name": "door_rel",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at']['door']\n    return (max(-2, min(2, dx - ax)), max(-2, min(2, dy - ay)))"
+    },
+    {
+     "name": "key_side",
+     "code": "def f(s, P):\n    ax = s['agent'][0]\n    dx = s['at']['door'][0]\n    sa = (ax > dx) - (ax < dx)\n    return any(((p[0] > dx) - (p[0] < dx)) == sa for k, p in s['at'].items() if k not in ('door', 'goal') and p is not None)"
+    },
+    {
+     "name": "ahead_class",
+     "code": "def f(s, P):\n    a = s['ahead']\n    return a if a in ('wall', 'empty', 'door', 'goal') else 'key'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress_to_target",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    dx, dy = s['at']['door']\n    sa = (ax > dx) - (ax < dx)\n    sg = (gx > dx) - (gx < dx)\n    if sa == 0 or sa == sg:\n        tx, ty = gx, gy\n    else:\n        tx, ty = dx, dy\n    name = a['name']\n    if name == 'move':\n        cx, cy = a['to']\n        closer = abs(tx - cx) + abs(ty - cy) < abs(tx - ax) + abs(ty - ay)\n        return (closer, (cx, cy) == (dx, dy), (cx, cy) == (gx, gy), False)\n    if name == 'turn':\n        vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n        return (vx * (tx - ax) + vy * (ty - ay) > 0, False, False, False)\n    obj = a.get('object')\n    if name == 'pickup':\n        return (False, False, False, obj in s['color'] and s['color'][obj] == s['color']['door'])\n    return (False, obj == 'door', False, False)"
+    }
+   ]
+  }
+ ]
+}

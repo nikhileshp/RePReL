@@ -1,0 +1,300 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "goal_reached",
+     "code": "def f(s, P):\n    return int(tuple(s['at'][P['G']]) == tuple(s['agent']))"
+    },
+    {
+     "name": "goal_dx",
+     "code": "def f(s, P):\n    d = s['at'][P['G']][0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "goal_dy",
+     "code": "def f(s, P):\n    d = s['at'][P['G']][1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "facing_toward_goal",
+     "code": "def f(s, P):\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    gx = s['at'][P['G']][0] - s['agent'][0]\n    gy = s['at'][P['G']][1] - s['agent'][1]\n    dot = fx * gx + fy * gy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "facing_toward_door",
+     "code": "def f(s, P):\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    gx = s['at']['door'][0] - s['agent'][0]\n    gy = s['at']['door'][1] - s['agent'][1]\n    dot = fx * gx + fy * gy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return 0\n    if a == 'door':\n        return 2\n    if a == 'empty' or a == P['G']:\n        return 1\n    return 3"
+    },
+    {
+     "name": "door_open",
+     "code": "def f(s, P):\n    return int(s['open'])"
+    },
+    {
+     "name": "door_locked",
+     "code": "def f(s, P):\n    return int(s['locked'])"
+    },
+    {
+     "name": "holding_door_key",
+     "code": "def f(s, P):\n    h = s['holding']\n    return int(h is not None and s['color'][h] == s['color']['door'])"
+    },
+    {
+     "name": "holding_other_key",
+     "code": "def f(s, P):\n    h = s['holding']\n    return int(h is not None and s['color'][h] != s['color']['door'])"
+    },
+    {
+     "name": "door_key_on_floor",
+     "code": "def f(s, P):\n    return int(any(k.startswith('key') and s['at'][k] is not None and s['color'][k] == s['color']['door'] for k in s['at']))"
+    },
+    {
+     "name": "side_relation",
+     "code": "def f(s, P):\n    w = s['at']['door'][0]\n    a = s['agent'][0] - w\n    g = s['at'][P['G']][0] - w\n    return ((a > 0) - (a < 0)) * ((g > 0) - (g < 0))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_goalward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    tx, ty = a['to']\n    dot = (tx - ax) * (gx - ax) + (ty - ay) * (gy - ay)\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "move_into_door",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'move' and tuple(a['to']) == tuple(s['at']['door']))"
+    },
+    {
+     "name": "move_into_goal",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'move' and tuple(a['to']) == tuple(s['at'][P['G']]))"
+    },
+    {
+     "name": "turn_toward_goal",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    gx = s['at'][P['G']][0] - s['agent'][0]\n    gy = s['at'][P['G']][1] - s['agent'][1]\n    dot = fx * gx + fy * gy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "turn_toward_door",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    gx = s['at']['door'][0] - s['agent'][0]\n    gy = s['at']['door'][1] - s['agent'][1]\n    dot = fx * gx + fy * gy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "key_matches_door",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'drop'):\n        return 0\n    return int(s['color'][a['object']] == s['color']['door'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "goal_reached",
+     "code": "def f(s, P):\n    return int(tuple(s['at'][P['G']]) == tuple(s['agent']))"
+    },
+    {
+     "name": "goal_dist",
+     "code": "def f(s, P):\n    g = s['at'][P['G']]\n    d = abs(g[0] - s['agent'][0]) + abs(g[1] - s['agent'][1])\n    return min(d, 3)"
+    },
+    {
+     "name": "door_dist",
+     "code": "def f(s, P):\n    g = s['at']['door']\n    d = abs(g[0] - s['agent'][0]) + abs(g[1] - s['agent'][1])\n    return min(d, 3)"
+    },
+    {
+     "name": "side_relation",
+     "code": "def f(s, P):\n    w = s['at']['door'][0]\n    a = s['agent'][0] - w\n    g = s['at'][P['G']][0] - w\n    return ((a > 0) - (a < 0)) * ((g > 0) - (g < 0))"
+    },
+    {
+     "name": "facing_toward_goal",
+     "code": "def f(s, P):\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    gx = s['at'][P['G']][0] - s['agent'][0]\n    gy = s['at'][P['G']][1] - s['agent'][1]\n    dot = fx * gx + fy * gy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "facing_toward_door",
+     "code": "def f(s, P):\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    gx = s['at']['door'][0] - s['agent'][0]\n    gy = s['at']['door'][1] - s['agent'][1]\n    dot = fx * gx + fy * gy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return 0\n    if a == 'door':\n        return 2\n    if a == 'empty' or a == P['G']:\n        return 1\n    return 3"
+    },
+    {
+     "name": "door_open",
+     "code": "def f(s, P):\n    return int(s['open'])"
+    },
+    {
+     "name": "holding_door_key",
+     "code": "def f(s, P):\n    h = s['holding']\n    return int(h is not None and s['color'][h] == s['color']['door'])"
+    },
+    {
+     "name": "holding_other_key",
+     "code": "def f(s, P):\n    h = s['holding']\n    return int(h is not None and s['color'][h] != s['color']['door'])"
+    },
+    {
+     "name": "door_key_on_floor",
+     "code": "def f(s, P):\n    return int(any(k.startswith('key') and s['at'][k] is not None and s['color'][k] == s['color']['door'] for k in s['at']))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_goalward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    tx, ty = a['to']\n    dot = (tx - ax) * (gx - ax) + (ty - ay) * (gy - ay)\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "move_into_door",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'move' and tuple(a['to']) == tuple(s['at']['door']))"
+    },
+    {
+     "name": "move_into_goal",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'move' and tuple(a['to']) == tuple(s['at'][P['G']]))"
+    },
+    {
+     "name": "turn_toward_goal",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    gx = s['at'][P['G']][0] - s['agent'][0]\n    gy = s['at'][P['G']][1] - s['agent'][1]\n    dot = fx * gx + fy * gy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "turn_toward_door",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    gx = s['at']['door'][0] - s['agent'][0]\n    gy = s['at']['door'][1] - s['agent'][1]\n    dot = fx * gx + fy * gy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "key_matches_door",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'drop'):\n        return 0\n    return int(s['color'][a['object']] == s['color']['door'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "goal_reached",
+     "code": "def f(s, P):\n    return int(tuple(s['at'][P['G']]) == tuple(s['agent']))"
+    },
+    {
+     "name": "side_relation",
+     "code": "def f(s, P):\n    w = s['at']['door'][0]\n    a = s['agent'][0] - w\n    g = s['at'][P['G']][0] - w\n    return ((a > 0) - (a < 0)) * ((g > 0) - (g < 0))"
+    },
+    {
+     "name": "facing_toward_goal",
+     "code": "def f(s, P):\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    gx = s['at'][P['G']][0] - s['agent'][0]\n    gy = s['at'][P['G']][1] - s['agent'][1]\n    dot = fx * gx + fy * gy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "facing_toward_door",
+     "code": "def f(s, P):\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    gx = s['at']['door'][0] - s['agent'][0]\n    gy = s['at']['door'][1] - s['agent'][1]\n    dot = fx * gx + fy * gy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return 0\n    if a == 'door':\n        return 2\n    if a == 'empty' or a == P['G']:\n        return 1\n    return 3"
+    },
+    {
+     "name": "door_open",
+     "code": "def f(s, P):\n    return int(s['open'])"
+    },
+    {
+     "name": "holding_door_key",
+     "code": "def f(s, P):\n    h = s['holding']\n    return int(h is not None and s['color'][h] == s['color']['door'])"
+    },
+    {
+     "name": "door_key_on_floor",
+     "code": "def f(s, P):\n    return int(any(k.startswith('key') and s['at'][k] is not None and s['color'][k] == s['color']['door'] for k in s['at']))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_goalward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    tx, ty = a['to']\n    dot = (tx - ax) * (gx - ax) + (ty - ay) * (gy - ay)\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "move_into_door",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'move' and tuple(a['to']) == tuple(s['at']['door']))"
+    },
+    {
+     "name": "move_into_goal",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'move' and tuple(a['to']) == tuple(s['at'][P['G']]))"
+    },
+    {
+     "name": "turn_toward_goal",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    gx = s['at'][P['G']][0] - s['agent'][0]\n    gy = s['at'][P['G']][1] - s['agent'][1]\n    dot = fx * gx + fy * gy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "turn_toward_door",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    gx = s['at']['door'][0] - s['agent'][0]\n    gy = s['at']['door'][1] - s['agent'][1]\n    dot = fx * gx + fy * gy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "key_matches_door",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'drop'):\n        return 0\n    return int(s['color'][a['object']] == s['color']['door'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "goal_reached",
+     "code": "def f(s, P):\n    return int(tuple(s['at'][P['G']]) == tuple(s['agent']))"
+    },
+    {
+     "name": "goal_dx",
+     "code": "def f(s, P):\n    d = s['at'][P['G']][0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "goal_dy",
+     "code": "def f(s, P):\n    d = s['at'][P['G']][1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "goal_dist",
+     "code": "def f(s, P):\n    g = s['at'][P['G']]\n    d = abs(g[0] - s['agent'][0]) + abs(g[1] - s['agent'][1])\n    return min(d, 3)"
+    },
+    {
+     "name": "side_relation",
+     "code": "def f(s, P):\n    w = s['at']['door'][0]\n    a = s['agent'][0] - w\n    g = s['at'][P['G']][0] - w\n    return ((a > 0) - (a < 0)) * ((g > 0) - (g < 0))"
+    },
+    {
+     "name": "facing_toward_goal",
+     "code": "def f(s, P):\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    gx = s['at'][P['G']][0] - s['agent'][0]\n    gy = s['at'][P['G']][1] - s['agent'][1]\n    dot = fx * gx + fy * gy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "facing_toward_door",
+     "code": "def f(s, P):\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    gx = s['at']['door'][0] - s['agent'][0]\n    gy = s['at']['door'][1] - s['agent'][1]\n    dot = fx * gx + fy * gy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return 0\n    if a == 'door':\n        return 2\n    if a == 'empty' or a == P['G']:\n        return 1\n    return 3"
+    },
+    {
+     "name": "door_open",
+     "code": "def f(s, P):\n    return int(s['open'])"
+    },
+    {
+     "name": "door_locked",
+     "code": "def f(s, P):\n    return int(s['locked'])"
+    },
+    {
+     "name": "holding_door_key",
+     "code": "def f(s, P):\n    h = s['holding']\n    return int(h is not None and s['color'][h] == s['color']['door'])"
+    },
+    {
+     "name": "holding_other_key",
+     "code": "def f(s, P):\n    h = s['holding']\n    return int(h is not None and s['color'][h] != s['color']['door'])"
+    },
+    {
+     "name": "door_key_on_floor",
+     "code": "def f(s, P):\n    return int(any(k.startswith('key') and s['at'][k] is not None and s['color'][k] == s['color']['door'] for k in s['at']))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_goalward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    tx, ty = a['to']\n    dot = (tx - ax) * (gx - ax) + (ty - ay) * (gy - ay)\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "move_into_door",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'move' and tuple(a['to']) == tuple(s['at']['door']))"
+    },
+    {
+     "name": "move_into_goal",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'move' and tuple(a['to']) == tuple(s['at'][P['G']]))"
+    },
+    {
+     "name": "turn_toward_goal",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    gx = s['at'][P['G']][0] - s['agent'][0]\n    gy = s['at'][P['G']][1] - s['agent'][1]\n    dot = fx * gx + fy * gy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "turn_toward_door",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    gx = s['at']['door'][0] - s['agent'][0]\n    gy = s['at']['door'][1] - s['agent'][1]\n    dot = fx * gx + fy * gy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "key_matches_door",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'drop'):\n        return 0\n    return int(s['color'][a['object']] == s['color']['door'])"
+    }
+   ]
+  }
+ ]
+}

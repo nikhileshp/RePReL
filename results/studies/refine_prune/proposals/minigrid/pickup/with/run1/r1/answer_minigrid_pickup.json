@@ -1,0 +1,108 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "x_rel_sign",
+     "code": "def f(s, P):\n    X = P['X']\n    loc = s['at'].get(X)\n    if loc is None:\n        return ('held',)\n    ax, ay = s['agent']\n    dx = loc[0] - ax\n    dy = loc[1] - ay\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    fwd = dx * fx + dy * fy\n    rgt = -dy * fx + dx * fy\n    return ((fwd > 0) - (fwd < 0), (rgt > 0) - (rgt < 0))"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall' or a == 'empty':\n        return a\n    if a == P['X']:\n        return 'X'\n    if a == 'door':\n        return 'door'\n    return 'other'"
+    },
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h == P['X']:\n        return 'X'\n    return 'other'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_detail",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if a['name'] == 'turn':\n        order = ['east', 'south', 'west', 'north']\n        return ((order.index(a['to']) - order.index(s['facing'])) % 4,)\n    if a['name'] == 'move':\n        loc = s['at'].get(X)\n        if loc is None:\n            return (0,)\n        ax, ay = s['agent']\n        tx, ty = a['to']\n        old = abs(loc[0] - ax) + abs(loc[1] - ay)\n        new = abs(loc[0] - tx) + abs(loc[1] - ty)\n        return ((old > new) - (old < new),)\n    o = a['object']\n    if o == X:\n        return ('X',)\n    if o == 'door':\n        return ('door',)\n    return ('other',)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "x_rel_capped2",
+     "code": "def f(s, P):\n    X = P['X']\n    loc = s['at'].get(X)\n    if loc is None:\n        return ('held',)\n    ax, ay = s['agent']\n    dx = loc[0] - ax\n    dy = loc[1] - ay\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    fwd = max(-2, min(2, dx * fx + dy * fy))\n    rgt = max(-2, min(2, -dy * fx + dx * fy))\n    return (fwd, rgt)"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall' or a == 'empty':\n        return a\n    if a == P['X']:\n        return 'X'\n    if a == 'door':\n        return 'door'\n    return 'other'"
+    },
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h == P['X']:\n        return 'X'\n    return 'other'"
+    },
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    return (s['open'], s['locked'])"
+    },
+    {
+     "name": "forward_free",
+     "code": "def f(s, P):\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return bool(s['window'].get((fx, fy), False))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_detail",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if a['name'] == 'turn':\n        order = ['east', 'south', 'west', 'north']\n        return ((order.index(a['to']) - order.index(s['facing'])) % 4,)\n    if a['name'] == 'move':\n        loc = s['at'].get(X)\n        if loc is None:\n            return (0,)\n        ax, ay = s['agent']\n        tx, ty = a['to']\n        old = abs(loc[0] - ax) + abs(loc[1] - ay)\n        new = abs(loc[0] - tx) + abs(loc[1] - ty)\n        return ((old > new) - (old < new),)\n    o = a['object']\n    if o == X:\n        return ('X',)\n    if o == 'door':\n        return ('door',)\n    return ('other',)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "x_rel_capped3",
+     "code": "def f(s, P):\n    X = P['X']\n    loc = s['at'].get(X)\n    if loc is None:\n        return ('held',)\n    ax, ay = s['agent']\n    dx = loc[0] - ax\n    dy = loc[1] - ay\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    fwd = max(-3, min(3, dx * fx + dy * fy))\n    rgt = max(-3, min(3, -dy * fx + dx * fy))\n    return (fwd, rgt)"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall' or a == 'empty':\n        return a\n    if a == P['X']:\n        return 'X'\n    if a == 'door':\n        return 'door'\n    return 'other'"
+    },
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h == P['X']:\n        return 'X'\n    return 'other'"
+    },
+    {
+     "name": "door_rel_sign",
+     "code": "def f(s, P):\n    d = s['at'].get('door')\n    if d is None:\n        return ('none',)\n    ax, ay = s['agent']\n    dx = d[0] - ax\n    dy = d[1] - ay\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    fwd = dx * fx + dy * fy\n    rgt = -dy * fx + dx * fy\n    return ((fwd > 0) - (fwd < 0), (rgt > 0) - (rgt < 0))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_toward_and_detail",
+     "code": "def g(s, P, a):\n    X = P['X']\n    dirs = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    order = ['east', 'south', 'west', 'north']\n    if a['name'] == 'turn':\n        rot = (order.index(a['to']) - order.index(s['facing'])) % 4\n        loc = s['at'].get(X)\n        if loc is None:\n            return (rot, 0)\n        ax, ay = s['agent']\n        nx, ny = dirs[a['to']]\n        dot = (loc[0] - ax) * nx + (loc[1] - ay) * ny\n        return (rot, (dot > 0) - (dot < 0))\n    if a['name'] == 'move':\n        loc = s['at'].get(X)\n        if loc is None:\n            return (0,)\n        ax, ay = s['agent']\n        tx, ty = a['to']\n        old = abs(loc[0] - ax) + abs(loc[1] - ay)\n        new = abs(loc[0] - tx) + abs(loc[1] - ty)\n        return ((old > new) - (old < new),)\n    o = a['object']\n    if o == X:\n        return ('X',)\n    if o == 'door':\n        return ('door',)\n    return ('other',)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "x_rel_sign",
+     "code": "def f(s, P):\n    X = P['X']\n    loc = s['at'].get(X)\n    if loc is None:\n        return ('held',)\n    ax, ay = s['agent']\n    dx = loc[0] - ax\n    dy = loc[1] - ay\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    fwd = dx * fx + dy * fy\n    rgt = -dy * fx + dx * fy\n    return ((fwd > 0) - (fwd < 0), (rgt > 0) - (rgt < 0))"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall' or a == 'empty':\n        return a\n    if a == P['X']:\n        return 'X'\n    if a == 'door':\n        return 'door'\n    return 'other'"
+    },
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h == P['X']:\n        return 'X'\n    return 'other'"
+    },
+    {
+     "name": "step_enterable",
+     "code": "def f(s, P):\n    X = P['X']\n    loc = s['at'].get(X)\n    if loc is None:\n        return ('held',)\n    ax, ay = s['agent']\n    dx = loc[0] - ax\n    dy = loc[1] - ay\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    ok_x = bool(s['window'].get((sx, 0), False)) if sx != 0 else False\n    ok_y = bool(s['window'].get((0, sy), False)) if sy != 0 else False\n    return (ok_x, ok_y)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_detail",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if a['name'] == 'turn':\n        order = ['east', 'south', 'west', 'north']\n        return ((order.index(a['to']) - order.index(s['facing'])) % 4,)\n    if a['name'] == 'move':\n        loc = s['at'].get(X)\n        if loc is None:\n            return (0,)\n        ax, ay = s['agent']\n        tx, ty = a['to']\n        old = abs(loc[0] - ax) + abs(loc[1] - ay)\n        new = abs(loc[0] - tx) + abs(loc[1] - ty)\n        return ((old > new) - (old < new),)\n    o = a['object']\n    if o == X:\n        return ('X',)\n    if o == 'door':\n        return ('door',)\n    return ('other',)"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,192 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    k = s['object'][h]['kind']\n    return k if k in ('hammer', 'axe') else 'other'"
+    },
+    {
+     "name": "sign_row",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return (tr > ar) - (tr < ar)"
+    },
+    {
+     "name": "sign_col",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return (tc > ac) - (tc < ac)"
+    },
+    {
+     "name": "free_row",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    sr = (tr > ar) - (tr < ar)\n    if sr == 0:\n        return 2\n    return 1 if s['window'].get((sr, 0), False) else 0"
+    },
+    {
+     "name": "free_col",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    sc = (tc > ac) - (tc < ac)\n    if sc == 0:\n        return 2\n    return 1 if s['window'].get((0, sc), False) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_row",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][0] - s['agent'][0]"
+    },
+    {
+     "name": "step_col",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][1] - s['agent'][1]"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 2\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    nr, nc = a['to']\n    before = abs(tr - ar) + abs(tc - ac)\n    after = abs(tr - nr) + abs(tc - nc)\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 2\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    nr, nc = a['to']\n    ox, oy = nr - ar, nc - ac\n    dr, dc = tr - nr, tc - nc\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    if sr != 0 and s['window'].get((ox + sr, oy), False):\n        return 1\n    if sc != 0 and s['window'].get((ox, oy + sc), False):\n        return 1\n    return 0"
+    },
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        cell = tuple(a['to'])\n        for o in s['object'].values():\n            if o['at'] is not None and tuple(o['at']) == cell:\n                return o['kind']\n        return 'empty'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    k = s['object'][h]['kind']\n    return k if k in ('hammer', 'axe') else 'other'"
+    },
+    {
+     "name": "sign_row",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return (tr > ar) - (tr < ar)"
+    },
+    {
+     "name": "sign_col",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return (tc > ac) - (tc < ac)"
+    },
+    {
+     "name": "free_row",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    sr = (tr > ar) - (tr < ar)\n    if sr == 0:\n        return 2\n    return 1 if s['window'].get((sr, 0), False) else 0"
+    },
+    {
+     "name": "free_col",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    sc = (tc > ac) - (tc < ac)\n    if sc == 0:\n        return 2\n    return 1 if s['window'].get((0, sc), False) else 0"
+    },
+    {
+     "name": "detour",
+     "code": "def f(s, P):\n    w = s['window']\n    return sum(1 for d in ((-1, 0), (1, 0), (0, -1), (0, 1)) if w.get(d, False))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_row",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][0] - s['agent'][0]"
+    },
+    {
+     "name": "step_col",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][1] - s['agent'][1]"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 2\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    nr, nc = a['to']\n    before = abs(tr - ar) + abs(tc - ac)\n    after = abs(tr - nr) + abs(tc - nc)\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 2\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    nr, nc = a['to']\n    ox, oy = nr - ar, nc - ac\n    dr, dc = tr - nr, tc - nc\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    if sr != 0 and s['window'].get((ox + sr, oy), False):\n        return 1\n    if sc != 0 and s['window'].get((ox, oy + sc), False):\n        return 1\n    return 0"
+    },
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        cell = tuple(a['to'])\n        for o in s['object'].values():\n            if o['at'] is not None and tuple(o['at']) == cell:\n                return o['kind']\n        return 'empty'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    k = s['object'][h]['kind']\n    return k if k in ('hammer', 'axe') else 'other'"
+    },
+    {
+     "name": "sign_row",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return (tr > ar) - (tr < ar)"
+    },
+    {
+     "name": "sign_col",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return (tc > ac) - (tc < ac)"
+    },
+    {
+     "name": "free_row",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    sr = (tr > ar) - (tr < ar)\n    if sr == 0:\n        return 2\n    return 1 if s['window'].get((sr, 0), False) else 0"
+    },
+    {
+     "name": "free_col",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    sc = (tc > ac) - (tc < ac)\n    if sc == 0:\n        return 2\n    return 1 if s['window'].get((0, sc), False) else 0"
+    },
+    {
+     "name": "axe_dist",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    best = 3\n    for o in s['object'].values():\n        if o['kind'] == 'axe' and o['at'] is not None:\n            d = abs(o['at'][0] - ar) + abs(o['at'][1] - ac)\n            if d < best:\n                best = d\n    return best"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_row",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][0] - s['agent'][0]"
+    },
+    {
+     "name": "step_col",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][1] - s['agent'][1]"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 2\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    nr, nc = a['to']\n    before = abs(tr - ar) + abs(tc - ac)\n    after = abs(tr - nr) + abs(tc - nc)\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 2\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    nr, nc = a['to']\n    ox, oy = nr - ar, nc - ac\n    dr, dc = tr - nr, tc - nc\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    if sr != 0 and s['window'].get((ox + sr, oy), False):\n        return 1\n    if sc != 0 and s['window'].get((ox, oy + sc), False):\n        return 1\n    return 0"
+    },
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        cell = tuple(a['to'])\n        for o in s['object'].values():\n            if o['at'] is not None and tuple(o['at']) == cell:\n                return o['kind']\n        return 'empty'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    k = s['object'][h]['kind']\n    return k if k in ('hammer', 'axe') else 'other'"
+    },
+    {
+     "name": "free_row",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    sr = (tr > ar) - (tr < ar)\n    if sr == 0:\n        return 2\n    return 1 if s['window'].get((sr, 0), False) else 0"
+    },
+    {
+     "name": "free_col",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    sc = (tc > ac) - (tc < ac)\n    if sc == 0:\n        return 2\n    return 1 if s['window'].get((0, sc), False) else 0"
+    },
+    {
+     "name": "adjacent",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return 1 if abs(tr - ar) + abs(tc - ac) == 1 else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_row",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][0] - s['agent'][0]"
+    },
+    {
+     "name": "step_col",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][1] - s['agent'][1]"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 2\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    nr, nc = a['to']\n    before = abs(tr - ar) + abs(tc - ac)\n    after = abs(tr - nr) + abs(tc - nc)\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 2\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    nr, nc = a['to']\n    ox, oy = nr - ar, nc - ac\n    dr, dc = tr - nr, tc - nc\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    if sr != 0 and s['window'].get((ox + sr, oy), False):\n        return 1\n    if sc != 0 and s['window'].get((ox, oy + sc), False):\n        return 1\n    return 0"
+    },
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        cell = tuple(a['to'])\n        for o in s['object'].values():\n            if o['at'] is not None and tuple(o['at']) == cell:\n                return o['kind']\n        return 'empty'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  }
+ ]
+}

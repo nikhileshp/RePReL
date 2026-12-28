@@ -1,0 +1,148 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_offset_capped",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    a = s['agent']\n    if g is None:\n        return ('held', 0)\n    return (max(-2, min(2, g[0] - a[0])), max(-2, min(2, g[1] - a[1])))"
+    },
+    {
+     "name": "gold_cell_rock",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    a = s['agent']\n    if g is None:\n        return 'held'\n    return s['rock'].get((g[0] - a[0], g[1] - a[1]), 'far')"
+    },
+    {
+     "name": "gold_toward_rock",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    a = s['agent']\n    if g is None:\n        return ('held', 'held')\n    dr = g[0] - a[0]\n    dc = g[1] - a[1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    v = s['rock'].get((sr, 0), 'outside') if sr != 0 else 'na'\n    h = s['rock'].get((0, sc), 'outside') if sc != 0 else 'na'\n    return (v, h)"
+    },
+    {
+     "name": "neighbor_rock_counts",
+     "code": "def f(s, P):\n    ks = [(0, 1), (0, -1), (1, 0), (-1, 0)]\n    soft = sum(1 for k in ks if s['rock'].get(k) == 'soft')\n    hard = sum(1 for k in ks if s['rock'].get(k) == 'hard')\n    return (soft, hard)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'na'\n    ar, ac = s['agent']\n    t = a['to']\n    return s['rock'].get((t[0] - ar, t[1] - ac), 'outside')"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return False\n    return a['to'] == s['object'][P['G']]['at']"
+    },
+    {
+     "name": "toward_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'na'\n    gold = s['object'][P['G']]['at']\n    if gold is None:\n        return 'na'\n    ar, ac = s['agent']\n    t = a['to']\n    now = abs(gold[0] - ar) + abs(gold[1] - ac)\n    nxt = abs(gold[0] - t[0]) + abs(gold[1] - t[1])\n    return (nxt > now) - (nxt < now)"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'putdown'):\n        return 'na'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    a = s['agent']\n    if g is None:\n        return ('held', 'held')\n    return ((g[0] > a[0]) - (g[0] < a[0]), (g[1] > a[1]) - (g[1] < a[1]))"
+    },
+    {
+     "name": "gold_cell_rock",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    a = s['agent']\n    if g is None:\n        return 'held'\n    return s['rock'].get((g[0] - a[0], g[1] - a[1]), 'far')"
+    },
+    {
+     "name": "neighbor_rock_counts",
+     "code": "def f(s, P):\n    ks = [(0, 1), (0, -1), (1, 0), (-1, 0)]\n    soft = sum(1 for k in ks if s['rock'].get(k) == 'soft')\n    hard = sum(1 for k in ks if s['rock'].get(k) == 'hard')\n    return (soft, hard)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'na'\n    ar, ac = s['agent']\n    t = a['to']\n    return s['rock'].get((t[0] - ar, t[1] - ac), 'outside')"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return False\n    return a['to'] == s['object'][P['G']]['at']"
+    },
+    {
+     "name": "toward_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'na'\n    gold = s['object'][P['G']]['at']\n    if gold is None:\n        return 'na'\n    ar, ac = s['agent']\n    t = a['to']\n    now = abs(gold[0] - ar) + abs(gold[1] - ac)\n    nxt = abs(gold[0] - t[0]) + abs(gold[1] - t[1])\n    return (nxt > now) - (nxt < now)"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'putdown'):\n        return 'na'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_dist_capped",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    a = s['agent']\n    if g is None:\n        return 9\n    return min(4, abs(g[0] - a[0]) + abs(g[1] - a[1]))"
+    },
+    {
+     "name": "gold_cell_rock",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    a = s['agent']\n    if g is None:\n        return 'held'\n    return s['rock'].get((g[0] - a[0], g[1] - a[1]), 'far')"
+    },
+    {
+     "name": "gold_toward_rock",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    a = s['agent']\n    if g is None:\n        return ('held', 'held')\n    dr = g[0] - a[0]\n    dc = g[1] - a[1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    v = s['rock'].get((sr, 0), 'outside') if sr != 0 else 'na'\n    h = s['rock'].get((0, sc), 'outside') if sc != 0 else 'na'\n    return (v, h)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'na'\n    ar, ac = s['agent']\n    t = a['to']\n    return s['rock'].get((t[0] - ar, t[1] - ac), 'outside')"
+    },
+    {
+     "name": "toward_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'na'\n    gold = s['object'][P['G']]['at']\n    if gold is None:\n        return 'na'\n    ar, ac = s['agent']\n    t = a['to']\n    now = abs(gold[0] - ar) + abs(gold[1] - ac)\n    nxt = abs(gold[0] - t[0]) + abs(gold[1] - t[1])\n    return (nxt > now) - (nxt < now)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_offset_capped",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    a = s['agent']\n    if g is None:\n        return ('held', 0)\n    return (max(-2, min(2, g[0] - a[0])), max(-2, min(2, g[1] - a[1])))"
+    },
+    {
+     "name": "gold_cell_rock",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    a = s['agent']\n    if g is None:\n        return 'held'\n    return s['rock'].get((g[0] - a[0], g[1] - a[1]), 'far')"
+    },
+    {
+     "name": "laser_offset",
+     "code": "def f(s, P):\n    a = s['agent']\n    ls = [o['at'] for o in s['object'].values() if o['kind'] == 'laser' and o['at'] is not None]\n    if not ls:\n        return 'none'\n    l = ls[0]\n    return (max(-2, min(2, l[0] - a[0])), max(-2, min(2, l[1] - a[1])))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'na'\n    ar, ac = s['agent']\n    t = a['to']\n    return s['rock'].get((t[0] - ar, t[1] - ac), 'outside')"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return False\n    return a['to'] == s['object'][P['G']]['at']"
+    },
+    {
+     "name": "toward_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'na'\n    gold = s['object'][P['G']]['at']\n    if gold is None:\n        return 'na'\n    ar, ac = s['agent']\n    t = a['to']\n    now = abs(gold[0] - ar) + abs(gold[1] - ac)\n    nxt = abs(gold[0] - t[0]) + abs(gold[1] - t[1])\n    return (nxt > now) - (nxt < now)"
+    }
+   ]
+  }
+ ]
+}

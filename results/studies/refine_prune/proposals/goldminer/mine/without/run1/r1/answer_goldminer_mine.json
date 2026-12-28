@@ -1,0 +1,112 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return {'bomb': 1, 'laser': 2, 'gold': 3}[s['object'][h]['kind']]"
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 0\n    a = s['agent']\n    return min(abs(gp[0] - a[0]) + abs(gp[1] - a[1]), 3)"
+    },
+    {
+     "name": "gold_rock",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 0\n    a = s['agent']\n    dr = gp[0] - a[0]\n    dc = gp[1] - a[1]\n    if abs(dr) > 2 or abs(dc) > 2:\n        return 4\n    return {'none': 1, 'soft': 2, 'hard': 3}.get(s['rock'].get((dr, dc), 'outside'), 5)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    ag = s['agent']\n    gp = s['object'][P['G']]['at']\n    rk = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    if a['name'] in ('pickup', 'putdown'):\n        ki = {'laser': 1, 'bomb': 2, 'gold': 3}[s['object'][a['object']]['kind']]\n        on = 1 if gp is not None and gp == ag else 0\n        return (ki, on, 0)\n    t = a['to']\n    if gp is None:\n        cl = 0\n        isg = 0\n    else:\n        d0 = abs(gp[0] - ag[0]) + abs(gp[1] - ag[1])\n        d1 = abs(gp[0] - t[0]) + abs(gp[1] - t[1])\n        cl = (d1 > d0) - (d1 < d0)\n        isg = 1 if gp == t else 0\n    return (cl, isg, rk.get(s['rock'].get((t[0] - ag[0], t[1] - ag[1]), 'outside'), 3))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return {'bomb': 1, 'laser': 2, 'gold': 3}[s['object'][h]['kind']]"
+    },
+    {
+     "name": "gold_dist2",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 0\n    a = s['agent']\n    return min(abs(gp[0] - a[0]) + abs(gp[1] - a[1]), 2)"
+    },
+    {
+     "name": "gold_rock",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 0\n    a = s['agent']\n    dr = gp[0] - a[0]\n    dc = gp[1] - a[1]\n    if abs(dr) > 2 or abs(dc) > 2:\n        return 4\n    return {'none': 1, 'soft': 2, 'hard': 3}.get(s['rock'].get((dr, dc), 'outside'), 5)"
+    },
+    {
+     "name": "hard_adj",
+     "code": "def f(s, P):\n    n = 0\n    for d in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        if s['rock'].get(d, 'outside') == 'hard':\n            n += 1\n    return n"
+    },
+    {
+     "name": "laser_dist",
+     "code": "def f(s, P):\n    a = s['agent']\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'laser':\n            lp = s['object'][o]['at']\n            if lp is None:\n                return 0\n            if lp == a:\n                return 1\n            return 2 if abs(lp[0] - a[0]) + abs(lp[1] - a[1]) <= 2 else 3\n    return 4"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    ag = s['agent']\n    gp = s['object'][P['G']]['at']\n    rk = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    if a['name'] in ('pickup', 'putdown'):\n        ki = {'laser': 1, 'bomb': 2, 'gold': 3}[s['object'][a['object']]['kind']]\n        on = 1 if gp is not None and gp == ag else 0\n        return (ki, on, 0)\n    t = a['to']\n    if gp is None:\n        cl = 0\n        isg = 0\n    else:\n        d0 = abs(gp[0] - ag[0]) + abs(gp[1] - ag[1])\n        d1 = abs(gp[0] - t[0]) + abs(gp[1] - t[1])\n        cl = (d1 > d0) - (d1 < d0)\n        isg = 1 if gp == t else 0\n    return (cl, isg, rk.get(s['rock'].get((t[0] - ag[0], t[1] - ag[1]), 'outside'), 3))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return {'bomb': 1, 'laser': 2, 'gold': 3}[s['object'][h]['kind']]"
+    },
+    {
+     "name": "gold_row",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 3\n    d = gp[0] - s['agent'][0]\n    return (d > 0) - (d < 0) + 1"
+    },
+    {
+     "name": "gold_col",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 3\n    d = gp[1] - s['agent'][1]\n    return (d > 0) - (d < 0) + 1"
+    },
+    {
+     "name": "gold_rock",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 0\n    a = s['agent']\n    dr = gp[0] - a[0]\n    dc = gp[1] - a[1]\n    if abs(dr) > 2 or abs(dc) > 2:\n        return 4\n    return {'none': 1, 'soft': 2, 'hard': 3}.get(s['rock'].get((dr, dc), 'outside'), 5)"
+    },
+    {
+     "name": "soft_adj",
+     "code": "def f(s, P):\n    n = 0\n    for d in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        if s['rock'].get(d, 'outside') == 'soft':\n            n += 1\n    return n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    ag = s['agent']\n    gp = s['object'][P['G']]['at']\n    rk = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    if a['name'] in ('pickup', 'putdown'):\n        ki = {'laser': 1, 'bomb': 2, 'gold': 3}[s['object'][a['object']]['kind']]\n        on = 1 if gp is not None and gp == ag else 0\n        return (ki, on, 0)\n    t = a['to']\n    if gp is None:\n        cl = 0\n        isg = 0\n    else:\n        d0 = abs(gp[0] - ag[0]) + abs(gp[1] - ag[1])\n        d1 = abs(gp[0] - t[0]) + abs(gp[1] - t[1])\n        cl = (d1 > d0) - (d1 < d0)\n        isg = 1 if gp == t else 0\n    return (cl, isg, rk.get(s['rock'].get((t[0] - ag[0], t[1] - ag[1]), 'outside'), 3))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return {'bomb': 1, 'laser': 2, 'gold': 3}[s['object'][h]['kind']]"
+    },
+    {
+     "name": "gold_dist4",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 0\n    a = s['agent']\n    return min(abs(gp[0] - a[0]) + abs(gp[1] - a[1]), 4)"
+    },
+    {
+     "name": "gold_rock",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 0\n    a = s['agent']\n    dr = gp[0] - a[0]\n    dc = gp[1] - a[1]\n    if abs(dr) > 2 or abs(dc) > 2:\n        return 4\n    return {'none': 1, 'soft': 2, 'hard': 3}.get(s['rock'].get((dr, dc), 'outside'), 5)"
+    },
+    {
+     "name": "rock_adj",
+     "code": "def f(s, P):\n    n = 0\n    for d in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        if s['rock'].get(d, 'outside') in ('soft', 'hard'):\n            n += 1\n    return n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    ag = s['agent']\n    gp = s['object'][P['G']]['at']\n    rk = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    if a['name'] in ('pickup', 'putdown'):\n        ki = {'laser': 1, 'bomb': 2, 'gold': 3}[s['object'][a['object']]['kind']]\n        on = 1 if gp is not None and gp == ag else 0\n        return (ki, on, 0)\n    t = a['to']\n    if gp is None:\n        cl = 0\n        isg = 0\n    else:\n        d0 = abs(gp[0] - ag[0]) + abs(gp[1] - ag[1])\n        d1 = abs(gp[0] - t[0]) + abs(gp[1] - t[1])\n        cl = (d1 > d0) - (d1 < d0)\n        isg = 1 if gp == t else 0\n    return (cl, isg, rk.get(s['rock'].get((t[0] - ag[0], t[1] - ag[1]), 'outside'), 3))"
+    }
+   ]
+  }
+ ]
+}

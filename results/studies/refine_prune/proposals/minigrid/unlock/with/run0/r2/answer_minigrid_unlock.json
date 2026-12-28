@@ -1,0 +1,144 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    if s['ahead'] == P['D']:\n        return 'door'\n    if s['ahead'] == 'wall':\n        return 'wall'\n    if s['ahead'] == 'empty':\n        return 'free'\n    return 'obj'"
+    },
+    {
+     "name": "sgn_dx",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    side = 1 if ax < door[0] else -1\n    dx = (door[0] - side) - ax\n    return (dx > 0) - (dx < 0)"
+    },
+    {
+     "name": "sgn_dy",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ay = s['agent'][1]\n    dy = door[1] - ay\n    return (dy > 0) - (dy < 0)"
+    },
+    {
+     "name": "face_need",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    side = 1 if ax < door[0] else -1\n    tx, ty = door[0] - side, door[1]\n    dx, dy = tx - ax, ty - ay\n    if dx != 0:\n        target = 'east' if dx > 0 else 'west'\n    elif dy != 0:\n        target = 'south' if dy > 0 else 'north'\n    else:\n        target = 'east' if side == 1 else 'west'\n    order = ['east', 'south', 'west', 'north']\n    diff = (order.index(target) - order.index(s['facing'])) % 4\n    return 0 if diff == 0 else (2 if diff == 2 else 1)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    side = 1 if ax < door[0] else -1\n    tx, ty = door[0] - side, door[1]\n    cx, cy = a['to']\n    cur = abs(tx - ax) + abs(ty - ay)\n    new = abs(tx - cx) + abs(ty - cy)\n    return 1 if new < cur else 0"
+    },
+    {
+     "name": "turn_helps",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    side = 1 if ax < door[0] else -1\n    tx, ty = door[0] - side, door[1]\n    dx, dy = tx - ax, ty - ay\n    if dx != 0:\n        target = 'east' if dx > 0 else 'west'\n    elif dy != 0:\n        target = 'south' if dy > 0 else 'north'\n    else:\n        target = 'east' if side == 1 else 'west'\n    order = ['east', 'south', 'west', 'north']\n    fi = order.index(s['facing'])\n    ti = order.index(a['to'])\n    diff = (order.index(target) - fi) % 4\n    if a['to'] == target:\n        return 1\n    if diff == 2 and (ti - fi) % 2 == 1:\n        return 1\n    return 0"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'toggle' and a['object'] == P['D'] else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    if s['ahead'] == P['D']:\n        return 'door'\n    if s['ahead'] == 'wall':\n        return 'wall'\n    if s['ahead'] == 'empty':\n        return 'free'\n    return 'obj'"
+    },
+    {
+     "name": "sgn_dx",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    side = 1 if ax < door[0] else -1\n    dx = (door[0] - side) - ax\n    return (dx > 0) - (dx < 0)"
+    },
+    {
+     "name": "sgn_dy",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ay = s['agent'][1]\n    dy = door[1] - ay\n    return (dy > 0) - (dy < 0)"
+    },
+    {
+     "name": "face_need",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    side = 1 if ax < door[0] else -1\n    tx, ty = door[0] - side, door[1]\n    dx, dy = tx - ax, ty - ay\n    if dx != 0:\n        target = 'east' if dx > 0 else 'west'\n    elif dy != 0:\n        target = 'south' if dy > 0 else 'north'\n    else:\n        target = 'east' if side == 1 else 'west'\n    order = ['east', 'south', 'west', 'north']\n    diff = (order.index(target) - order.index(s['facing'])) % 4\n    return 0 if diff == 0 else (2 if diff == 2 else 1)"
+    },
+    {
+     "name": "open_step",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    side = 1 if ax < door[0] else -1\n    dx = (door[0] - side) - ax\n    dy = door[1] - ay\n    if dx != 0:\n        v = (1 if dx > 0 else -1, 0)\n    elif dy != 0:\n        v = (0, 1 if dy > 0 else -1)\n    else:\n        return 2\n    return 1 if s['window'].get(v, False) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    side = 1 if ax < door[0] else -1\n    tx, ty = door[0] - side, door[1]\n    cx, cy = a['to']\n    cur = abs(tx - ax) + abs(ty - ay)\n    new = abs(tx - cx) + abs(ty - cy)\n    return 1 if new < cur else 0"
+    },
+    {
+     "name": "turn_helps",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    side = 1 if ax < door[0] else -1\n    tx, ty = door[0] - side, door[1]\n    dx, dy = tx - ax, ty - ay\n    if dx != 0:\n        target = 'east' if dx > 0 else 'west'\n    elif dy != 0:\n        target = 'south' if dy > 0 else 'north'\n    else:\n        target = 'east' if side == 1 else 'west'\n    order = ['east', 'south', 'west', 'north']\n    fi = order.index(s['facing'])\n    ti = order.index(a['to'])\n    diff = (order.index(target) - fi) % 4\n    if a['to'] == target:\n        return 1\n    if diff == 2 and (ti - fi) % 2 == 1:\n        return 1\n    return 0"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'toggle' and a['object'] == P['D'] else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    if s['ahead'] == P['D']:\n        return 'door'\n    if s['ahead'] == 'wall':\n        return 'wall'\n    if s['ahead'] == 'empty':\n        return 'free'\n    return 'obj'"
+    },
+    {
+     "name": "clamp_dx",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    side = 1 if ax < door[0] else -1\n    dx = (door[0] - side) - ax\n    return max(-2, min(2, dx))"
+    },
+    {
+     "name": "clamp_dy",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ay = s['agent'][1]\n    dy = door[1] - ay\n    return max(-2, min(2, dy))"
+    },
+    {
+     "name": "face_need",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    side = 1 if ax < door[0] else -1\n    tx, ty = door[0] - side, door[1]\n    dx, dy = tx - ax, ty - ay\n    if dx != 0:\n        target = 'east' if dx > 0 else 'west'\n    elif dy != 0:\n        target = 'south' if dy > 0 else 'north'\n    else:\n        target = 'east' if side == 1 else 'west'\n    order = ['east', 'south', 'west', 'north']\n    diff = (order.index(target) - order.index(s['facing'])) % 4\n    return 0 if diff == 0 else (2 if diff == 2 else 1)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    side = 1 if ax < door[0] else -1\n    tx, ty = door[0] - side, door[1]\n    cx, cy = a['to']\n    cur = abs(tx - ax) + abs(ty - ay)\n    new = abs(tx - cx) + abs(ty - cy)\n    return 1 if new < cur else 0"
+    },
+    {
+     "name": "turn_helps",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    side = 1 if ax < door[0] else -1\n    tx, ty = door[0] - side, door[1]\n    dx, dy = tx - ax, ty - ay\n    if dx != 0:\n        target = 'east' if dx > 0 else 'west'\n    elif dy != 0:\n        target = 'south' if dy > 0 else 'north'\n    else:\n        target = 'east' if side == 1 else 'west'\n    order = ['east', 'south', 'west', 'north']\n    fi = order.index(s['facing'])\n    ti = order.index(a['to'])\n    diff = (order.index(target) - fi) % 4\n    if a['to'] == target:\n        return 1\n    if diff == 2 and (ti - fi) % 2 == 1:\n        return 1\n    return 0"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'toggle' and a['object'] == P['D'] else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    if s['ahead'] == P['D']:\n        return 'door'\n    if s['ahead'] == 'wall':\n        return 'wall'\n    if s['ahead'] == 'empty':\n        return 'free'\n    return 'obj'"
+    },
+    {
+     "name": "face_need",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    side = 1 if ax < door[0] else -1\n    tx, ty = door[0] - side, door[1]\n    dx, dy = tx - ax, ty - ay\n    if dx != 0:\n        target = 'east' if dx > 0 else 'west'\n    elif dy != 0:\n        target = 'south' if dy > 0 else 'north'\n    else:\n        target = 'east' if side == 1 else 'west'\n    order = ['east', 'south', 'west', 'north']\n    diff = (order.index(target) - order.index(s['facing'])) % 4\n    return 0 if diff == 0 else (2 if diff == 2 else 1)"
+    },
+    {
+     "name": "open_step",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    side = 1 if ax < door[0] else -1\n    dx = (door[0] - side) - ax\n    dy = door[1] - ay\n    if dx != 0:\n        v = (1 if dx > 0 else -1, 0)\n    elif dy != 0:\n        v = (0, 1 if dy > 0 else -1)\n    else:\n        return 2\n    return 1 if s['window'].get(v, False) else 0"
+    },
+    {
+     "name": "dist_class",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    side = 1 if ax < door[0] else -1\n    dx = (door[0] - side) - ax\n    dy = door[1] - ay\n    return min(abs(dx) + abs(dy), 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    side = 1 if ax < door[0] else -1\n    tx, ty = door[0] - side, door[1]\n    cx, cy = a['to']\n    cur = abs(tx - ax) + abs(ty - ay)\n    new = abs(tx - cx) + abs(ty - cy)\n    return 1 if new < cur else 0"
+    },
+    {
+     "name": "turn_helps",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    door = s['at'][P['D']]\n    ax, ay = s['agent']\n    side = 1 if ax < door[0] else -1\n    tx, ty = door[0] - side, door[1]\n    dx, dy = tx - ax, ty - ay\n    if dx != 0:\n        target = 'east' if dx > 0 else 'west'\n    elif dy != 0:\n        target = 'south' if dy > 0 else 'north'\n    else:\n        target = 'east' if side == 1 else 'west'\n    order = ['east', 'south', 'west', 'north']\n    fi = order.index(s['facing'])\n    ti = order.index(a['to'])\n    diff = (order.index(target) - fi) % 4\n    if a['to'] == target:\n        return 1\n    if diff == 2 and (ti - fi) % 2 == 1:\n        return 1\n    return 0"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'toggle' and a['object'] == P['D'] else 0"
+    }
+   ]
+  }
+ ]
+}

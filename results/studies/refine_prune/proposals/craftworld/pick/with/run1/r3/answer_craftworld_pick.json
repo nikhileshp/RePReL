@@ -1,0 +1,120 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    k = s['object'][h]['kind']\n    return k if k in ('axe', 'hammer') else 'other'"
+    },
+    {
+     "name": "tdir",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return ((tr > ar) - (tr < ar), (tc > ac) - (tc < ac))"
+    },
+    {
+     "name": "dist2",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return min(abs(tr - ar) + abs(tc - ac), 2)"
+    },
+    {
+     "name": "v_app",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    if tr == ar:\n        return 'na'\n    d = 1 if tr > ar else -1\n    if s['window'].get((d, 0), False):\n        return 'open'\n    for o in s['object'].values():\n        if o['at'] is not None and tuple(o['at']) == (ar + d, ac):\n            return o['kind'] if o['kind'] in ('rock', 'tree') else 'wall'\n    return 'wall'"
+    },
+    {
+     "name": "h_app",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    if tc == ac:\n        return 'na'\n    d = 1 if tc > ac else -1\n    if s['window'].get((0, d), False):\n        return 'open'\n    for o in s['object'].values():\n        if o['at'] is not None and tuple(o['at']) == (ar, ac + d):\n            return o['kind'] if o['kind'] in ('rock', 'tree') else 'wall'\n    return 'wall'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = s['object'][P['P']]['at']\n    if a['name'] == 'pickup':\n        return ('pick', 'none', 0, 'target' if a['object'] == P['P'] else 'other')\n    if a['name'] == 'drop':\n        return ('drop', 'none', 0, 'free')\n    r, c = a['to']\n    d0 = abs(tr - ar) + abs(tc - ac)\n    d1 = abs(tr - r) + abs(tc - c)\n    prog = 'closer' if d1 < d0 else 'away'\n    axis = 'v' if r != ar else 'h'\n    dest = 'free'\n    for o in s['object'].values():\n        if o['at'] is not None and tuple(o['at']) == (r, c):\n            dest = o['kind'] if o['kind'] in ('sticks', 'tree', 'rock') else 'other'\n            break\n    if (r, c) == (tr, tc):\n        dest = 'target'\n    ra, cb = r - ar, c - ac\n    Tr, Tc = tr - ar, tc - ac\n    on = 0\n    if ra != Tr:\n        on += s['window'].get((ra + (1 if Tr > ra else -1), cb), False)\n    if cb != Tc:\n        on += s['window'].get((ra, cb + (1 if Tc > cb else -1)), False)\n    return (prog, axis, min(on, 2), dest)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    k = s['object'][h]['kind']\n    return k if k in ('axe', 'hammer') else 'other'"
+    },
+    {
+     "name": "tdir",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return ((tr > ar) - (tr < ar), (tc > ac) - (tc < ac))"
+    },
+    {
+     "name": "dist2",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return min(abs(tr - ar) + abs(tc - ac), 2)"
+    },
+    {
+     "name": "v_app",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    if tr == ar:\n        return 'na'\n    d = 1 if tr > ar else -1\n    if s['window'].get((d, 0), False):\n        return 'open'\n    for o in s['object'].values():\n        if o['at'] is not None and tuple(o['at']) == (ar + d, ac):\n            return o['kind'] if o['kind'] in ('rock', 'tree') else 'wall'\n    return 'wall'"
+    },
+    {
+     "name": "h_app",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    if tc == ac:\n        return 'na'\n    d = 1 if tc > ac else -1\n    if s['window'].get((0, d), False):\n        return 'open'\n    for o in s['object'].values():\n        if o['at'] is not None and tuple(o['at']) == (ar, ac + d):\n            return o['kind'] if o['kind'] in ('rock', 'tree') else 'wall'\n    return 'wall'"
+    },
+    {
+     "name": "box",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    r0, r1 = min(tr, ar), max(tr, ar)\n    c0, c1 = min(tc, ac), max(tc, ac)\n    n = 0\n    for o in s['object'].values():\n        if o['at'] is not None and o['kind'] in ('rock', 'tree'):\n            r, c = o['at']\n            if r0 <= r <= r1 and c0 <= c <= c1:\n                n += 1\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = s['object'][P['P']]['at']\n    if a['name'] == 'pickup':\n        return ('pick', 'none', 0, 'target' if a['object'] == P['P'] else 'other')\n    if a['name'] == 'drop':\n        return ('drop', 'none', 0, 'free')\n    r, c = a['to']\n    d0 = abs(tr - ar) + abs(tc - ac)\n    d1 = abs(tr - r) + abs(tc - c)\n    prog = 'closer' if d1 < d0 else 'away'\n    axis = 'v' if r != ar else 'h'\n    dest = 'free'\n    for o in s['object'].values():\n        if o['at'] is not None and tuple(o['at']) == (r, c):\n            dest = o['kind'] if o['kind'] in ('sticks', 'tree', 'rock') else 'other'\n            break\n    if (r, c) == (tr, tc):\n        dest = 'target'\n    ra, cb = r - ar, c - ac\n    Tr, Tc = tr - ar, tc - ac\n    on = 0\n    if ra != Tr:\n        on += s['window'].get((ra + (1 if Tr > ra else -1), cb), False)\n    if cb != Tc:\n        on += s['window'].get((ra, cb + (1 if Tc > cb else -1)), False)\n    return (prog, axis, min(on, 2), dest)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    k = s['object'][h]['kind']\n    return k if k in ('axe', 'hammer') else 'other'"
+    },
+    {
+     "name": "tdir",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return ((tr > ar) - (tr < ar), (tc > ac) - (tc < ac))"
+    },
+    {
+     "name": "v_app",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    if tr == ar:\n        return 'na'\n    d = 1 if tr > ar else -1\n    if s['window'].get((d, 0), False):\n        return 'open'\n    for o in s['object'].values():\n        if o['at'] is not None and tuple(o['at']) == (ar + d, ac):\n            return o['kind'] if o['kind'] in ('rock', 'tree') else 'wall'\n    return 'wall'"
+    },
+    {
+     "name": "h_app",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    if tc == ac:\n        return 'na'\n    d = 1 if tc > ac else -1\n    if s['window'].get((0, d), False):\n        return 'open'\n    for o in s['object'].values():\n        if o['at'] is not None and tuple(o['at']) == (ar, ac + d):\n            return o['kind'] if o['kind'] in ('rock', 'tree') else 'wall'\n    return 'wall'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = s['object'][P['P']]['at']\n    if a['name'] == 'pickup':\n        return ('pick', 'none', 0, 'target' if a['object'] == P['P'] else 'other')\n    if a['name'] == 'drop':\n        return ('drop', 'none', 0, 'free')\n    r, c = a['to']\n    d0 = abs(tr - ar) + abs(tc - ac)\n    d1 = abs(tr - r) + abs(tc - c)\n    prog = 'closer' if d1 < d0 else 'away'\n    axis = 'v' if r != ar else 'h'\n    dest = 'free'\n    for o in s['object'].values():\n        if o['at'] is not None and tuple(o['at']) == (r, c):\n            dest = o['kind'] if o['kind'] in ('sticks', 'tree', 'rock') else 'other'\n            break\n    if (r, c) == (tr, tc):\n        dest = 'target'\n    ra, cb = r - ar, c - ac\n    Tr, Tc = tr - ar, tc - ac\n    on = 0\n    if ra != Tr:\n        on += s['window'].get((ra + (1 if Tr > ra else -1), cb), False)\n    if cb != Tc:\n        on += s['window'].get((ra, cb + (1 if Tc > cb else -1)), False)\n    return (prog, axis, min(on, 2), dest)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    k = s['object'][h]['kind']\n    return k if k in ('axe', 'hammer') else 'other'"
+    },
+    {
+     "name": "tdir",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return ((tr > ar) - (tr < ar), (tc > ac) - (tc < ac))"
+    },
+    {
+     "name": "dist2",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    return min(abs(tr - ar) + abs(tc - ac), 2)"
+    },
+    {
+     "name": "box",
+     "code": "def f(s, P):\n    tr, tc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    r0, r1 = min(tr, ar), max(tr, ar)\n    c0, c1 = min(tc, ac), max(tc, ac)\n    n = 0\n    for o in s['object'].values():\n        if o['at'] is not None and o['kind'] in ('rock', 'tree'):\n            r, c = o['at']\n            if r0 <= r <= r1 and c0 <= c <= c1:\n                n += 1\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = s['object'][P['P']]['at']\n    if a['name'] == 'pickup':\n        return ('pick', 'none', 0, 'target' if a['object'] == P['P'] else 'other')\n    if a['name'] == 'drop':\n        return ('drop', 'none', 0, 'free')\n    r, c = a['to']\n    d0 = abs(tr - ar) + abs(tc - ac)\n    d1 = abs(tr - r) + abs(tc - c)\n    prog = 'closer' if d1 < d0 else 'away'\n    axis = 'v' if r != ar else 'h'\n    dest = 'free'\n    for o in s['object'].values():\n        if o['at'] is not None and tuple(o['at']) == (r, c):\n            dest = o['kind'] if o['kind'] in ('sticks', 'tree', 'rock') else 'other'\n            break\n    if (r, c) == (tr, tc):\n        dest = 'target'\n    ra, cb = r - ar, c - ac\n    Tr, Tc = tr - ar, tc - ac\n    on = 0\n    if ra != Tr:\n        on += s['window'].get((ra + (1 if Tr > ra else -1), cb), False)\n    if cb != Tc:\n        on += s['window'].get((ra, cb + (1 if Tc > cb else -1)), False)\n    return (prog, axis, min(on, 2), dest)"
+    }
+   ]
+  }
+ ]
+}

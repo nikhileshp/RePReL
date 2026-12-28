@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "sgn_blk_toward",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ox, oy = s['office']\n    sx = (ox > ax) - (ox < ax)\n    sy = (oy > ay) - (oy < ay)\n    blk = s['blocked'].get((0, 0), [])\n    bx = 1 if ((sx > 0 and 'right' in blk) or (sx < 0 and 'left' in blk)) else 0\n    by = 1 if ((sy > 0 and 'up' in blk) or (sy < 0 and 'down' in blk)) else 0\n    near = 1 if abs(ox - ax) + abs(oy - ay) <= 2 else 0\n    return (sx, sy, bx, by, near)\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_toward",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    tx, ty = a['to']\n    ox, oy = s['office']\n    mx = tx - ax\n    my = ty - ay\n    enter = (tx, ty) == (ox, oy)\n    toward = abs(ox - tx) + abs(oy - ty) < abs(ox - ax) + abs(oy - ay)\n    return (mx, my, enter, toward)\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sgn_ring_walls",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ox, oy = s['office']\n    sx = (ox > ax) - (ox < ax)\n    sy = (oy > ay) - (oy < ay)\n    blk = s['blocked']\n    n = 0\n    for k in blk:\n        if abs(k[0]) <= 1 and abs(k[1]) <= 1:\n            n += len(blk[k])\n    return (sx, sy, min(n // 4, 2))\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_dest_walls",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    tx, ty = a['to']\n    ox, oy = s['office']\n    mx = tx - ax\n    my = ty - ay\n    enter = (tx, ty) == (ox, oy)\n    dw = min(len(s['blocked'].get((mx, my), [])), 2)\n    toward = abs(ox - tx) + abs(oy - ty) < abs(ox - ax) + abs(oy - ay)\n    return (mx, my, enter, toward, dw)\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sgn_open_dirs",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ox, oy = s['office']\n    sx = (ox > ax) - (ox < ax)\n    sy = (oy > ay) - (oy < ay)\n    blk = s['blocked'].get((0, 0), [])\n    return (sx, sy, 'right' not in blk, 'left' not in blk, 'up' not in blk, 'down' not in blk)\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    tx, ty = a['to']\n    ox, oy = s['office']\n    mx = tx - ax\n    my = ty - ay\n    enter = (tx, ty) == (ox, oy)\n    return (mx, my, enter)\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sgn_far",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ox, oy = s['office']\n    sx = (ox > ax) - (ox < ax)\n    sy = (oy > ay) - (oy < ay)\n    return (sx, sy, min(abs(ox - ax) + abs(oy - ay), 3))\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir_enter",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    tx, ty = a['to']\n    ox, oy = s['office']\n    return (tx - ax, ty - ay, (tx, ty) == (ox, oy))\n"
+    }
+   ]
+  }
+ ]
+}

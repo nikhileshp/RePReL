@@ -1,0 +1,228 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "goal_dx",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['at'][P['G']]\n    return max(-2, min(2, g[0] - a[0]))"
+    },
+    {
+     "name": "goal_dy",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['at'][P['G']]\n    return max(-2, min(2, g[1] - a[1]))"
+    },
+    {
+     "name": "facing",
+     "code": "def f(s, P):\n    return s['facing']"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    ah = s['ahead']\n    if ah == 'wall' or ah == 'empty':\n        return ah\n    if ah == 'door':\n        return 'door'\n    if 'key' in str(ah):\n        return 'key'\n    return 'other'"
+    },
+    {
+     "name": "door_side",
+     "code": "def f(s, P):\n    a = s['agent']\n    d = s['at']['door']\n    return (a[0] > d[0]) - (a[0] < d[0])"
+    },
+    {
+     "name": "door_dy",
+     "code": "def f(s, P):\n    a = s['agent']\n    d = s['at']['door']\n    return max(-2, min(2, d[1] - a[1]))"
+    },
+    {
+     "name": "door_open",
+     "code": "def f(s, P):\n    return bool(s['open'])"
+    },
+    {
+     "name": "holding",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if s['color'][h] == s['color']['door']:\n        return 'match'\n    return 'other'"
+    },
+    {
+     "name": "goal_free_x",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['at'][P['G']]\n    dx = g[0] - a[0]\n    sx = (dx > 0) - (dx < 0)\n    w = s['window']\n    return bool(w.get((sx, 0), w.get(str((sx, 0)), False)))"
+    },
+    {
+     "name": "goal_free_y",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['at'][P['G']]\n    dy = g[1] - a[1]\n    sy = (dy > 0) - (dy < 0)\n    w = s['window']\n    return bool(w.get((0, sy), w.get(str((0, sy)), False)))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dx",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    p = s['agent']\n    t = a['to']\n    return (t[0] > p[0]) - (t[0] < p[0])"
+    },
+    {
+     "name": "move_dy",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    p = s['agent']\n    t = a['to']\n    return (t[1] > p[1]) - (t[1] < p[1])"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    p = s['agent']\n    t = a['to']\n    g0 = s['at'][P['G']]\n    before = abs(g0[0] - p[0]) + abs(g0[1] - p[1])\n    after = abs(g0[0] - t[0]) + abs(g0[1] - t[1])\n    return after < before"
+    },
+    {
+     "name": "turn_to",
+     "code": "def g(s, P, a):\n    if a['name'] == 'turn':\n        return a['to']\n    return 'none'"
+    },
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'drop', 'toggle'):\n        return 'none'\n    o = a['object']\n    if o == 'door':\n        return 'door'\n    if s['color'][o] == s['color']['door']:\n        return 'match'\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "goal_sx",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['at'][P['G']]\n    return (g[0] > a[0]) - (g[0] < a[0])"
+    },
+    {
+     "name": "goal_sy",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['at'][P['G']]\n    return (g[1] > a[1]) - (g[1] < a[1])"
+    },
+    {
+     "name": "facing",
+     "code": "def f(s, P):\n    return s['facing']"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    ah = s['ahead']\n    if ah == 'wall' or ah == 'empty':\n        return ah\n    if ah == 'door':\n        return 'door'\n    if 'key' in str(ah):\n        return 'key'\n    return 'other'"
+    },
+    {
+     "name": "door_side",
+     "code": "def f(s, P):\n    a = s['agent']\n    d = s['at']['door']\n    return (a[0] > d[0]) - (a[0] < d[0])"
+    },
+    {
+     "name": "door_open",
+     "code": "def f(s, P):\n    return bool(s['open'])"
+    },
+    {
+     "name": "holding",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if s['color'][h] == s['color']['door']:\n        return 'match'\n    return 'other'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dx",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    p = s['agent']\n    t = a['to']\n    return (t[0] > p[0]) - (t[0] < p[0])"
+    },
+    {
+     "name": "move_dy",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    p = s['agent']\n    t = a['to']\n    return (t[1] > p[1]) - (t[1] < p[1])"
+    },
+    {
+     "name": "turn_to",
+     "code": "def g(s, P, a):\n    if a['name'] == 'turn':\n        return a['to']\n    return 'none'"
+    },
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'drop', 'toggle'):\n        return 'none'\n    o = a['object']\n    if o == 'door':\n        return 'door'\n    if s['color'][o] == s['color']['door']:\n        return 'match'\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dist_goal",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['at'][P['G']]\n    return min(6, abs(g[0] - a[0]) + abs(g[1] - a[1]))"
+    },
+    {
+     "name": "door_dist",
+     "code": "def f(s, P):\n    a = s['agent']\n    d = s['at']['door']\n    return min(4, abs(d[0] - a[0]) + abs(d[1] - a[1]))"
+    },
+    {
+     "name": "door_side",
+     "code": "def f(s, P):\n    a = s['agent']\n    d = s['at']['door']\n    return (a[0] > d[0]) - (a[0] < d[0])"
+    },
+    {
+     "name": "door_open",
+     "code": "def f(s, P):\n    return bool(s['open'])"
+    },
+    {
+     "name": "holding",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if s['color'][h] == s['color']['door']:\n        return 'match'\n    return 'other'"
+    },
+    {
+     "name": "facing",
+     "code": "def f(s, P):\n    return s['facing']"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    ah = s['ahead']\n    if ah == 'wall' or ah == 'empty':\n        return ah\n    if ah == 'door':\n        return 'door'\n    if 'key' in str(ah):\n        return 'key'\n    return 'other'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dx",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    p = s['agent']\n    t = a['to']\n    return (t[0] > p[0]) - (t[0] < p[0])"
+    },
+    {
+     "name": "move_dy",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    p = s['agent']\n    t = a['to']\n    return (t[1] > p[1]) - (t[1] < p[1])"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    p = s['agent']\n    t = a['to']\n    g0 = s['at'][P['G']]\n    before = abs(g0[0] - p[0]) + abs(g0[1] - p[1])\n    after = abs(g0[0] - t[0]) + abs(g0[1] - t[1])\n    return after < before"
+    },
+    {
+     "name": "turn_to",
+     "code": "def g(s, P, a):\n    if a['name'] == 'turn':\n        return a['to']\n    return 'none'"
+    },
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'drop', 'toggle'):\n        return 'none'\n    o = a['object']\n    if o == 'door':\n        return 'door'\n    if s['color'][o] == s['color']['door']:\n        return 'match'\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_side",
+     "code": "def f(s, P):\n    a = s['agent']\n    d = s['at']['door']\n    return (a[0] > d[0]) - (a[0] < d[0])"
+    },
+    {
+     "name": "door_dy",
+     "code": "def f(s, P):\n    a = s['agent']\n    d = s['at']['door']\n    return max(-2, min(2, d[1] - a[1]))"
+    },
+    {
+     "name": "door_open",
+     "code": "def f(s, P):\n    return bool(s['open'])"
+    },
+    {
+     "name": "holding",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if s['color'][h] == s['color']['door']:\n        return 'match'\n    return 'other'"
+    },
+    {
+     "name": "facing",
+     "code": "def f(s, P):\n    return s['facing']"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    ah = s['ahead']\n    if ah == 'wall' or ah == 'empty':\n        return ah\n    if ah == 'door':\n        return 'door'\n    if 'key' in str(ah):\n        return 'key'\n    return 'other'"
+    },
+    {
+     "name": "goal_sx",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['at'][P['G']]\n    return (g[0] > a[0]) - (g[0] < a[0])"
+    },
+    {
+     "name": "goal_sy",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['at'][P['G']]\n    return (g[1] > a[1]) - (g[1] < a[1])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dx",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    p = s['agent']\n    t = a['to']\n    return (t[0] > p[0]) - (t[0] < p[0])"
+    },
+    {
+     "name": "move_dy",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    p = s['agent']\n    t = a['to']\n    return (t[1] > p[1]) - (t[1] < p[1])"
+    },
+    {
+     "name": "turn_to",
+     "code": "def g(s, P, a):\n    if a['name'] == 'turn':\n        return a['to']\n    return 'none'"
+    },
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'drop', 'toggle'):\n        return 'none'\n    o = a['object']\n    if o == 'door':\n        return 'door'\n    if s['color'][o] == s['color']['door']:\n        return 'match'\n    return 'other'"
+    }
+   ]
+  }
+ ]
+}

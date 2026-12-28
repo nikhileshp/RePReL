@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "state_fine",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    holding_X = s['holding'] == X\n    hand_free = s['holding'] is None\n    k = s['at'].get(X)\n    if k is None:\n        return (holding_X, hand_free, False, 0, 0, False, False)\n    dx, dy = k[0] - ax, k[1] - ay\n    fwd = min(max(dx * fx + dy * fy, -2), 2)\n    side = min(max(dx * fy - dy * fx, -2), 2)\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    step = (sx, 0) if abs(dx) >= abs(dy) else (0, sy)\n    key_ahead = s['ahead'] == X\n    front_free = s['ahead'] == 'empty'\n    toward_free = s['window'].get(step, False)\n    return (holding_X, hand_free, key_ahead, fwd, side, front_free, toward_free)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_dominant",
+     "code": "def g(s, P, a):\n    X = P['X']\n    ax, ay = s['agent']\n    k = s['at'].get(X)\n    turn_dom = False\n    move_closer = False\n    if k is not None:\n        dx, dy = k[0] - ax, k[1] - ay\n        sx = (dx > 0) - (dx < 0)\n        sy = (dy > 0) - (dy < 0)\n        dom = (sx, 0) if abs(dx) >= abs(dy) else (0, sy)\n        dom_name = {(1, 0): 'east', (0, 1): 'south', (-1, 0): 'west', (0, -1): 'north'}.get(dom)\n        if a['name'] == 'turn':\n            turn_dom = a['to'] == dom_name\n        elif a['name'] == 'move':\n            cx, cy = a['to']\n            move_closer = abs(k[0] - cx) + abs(k[1] - cy) < abs(dx) + abs(dy)\n    return (turn_dom, move_closer)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "state_coarse",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    holding_X = s['holding'] == X\n    hand_free = s['holding'] is None\n    k = s['at'].get(X)\n    if k is None:\n        return (holding_X, hand_free, False, 0, 0, False)\n    dx, dy = k[0] - ax, k[1] - ay\n    fwd = dx * fx + dy * fy\n    side = dx * fy - dy * fx\n    fwd_sign = (fwd > 0) - (fwd < 0)\n    side_sign = (side > 0) - (side < 0)\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    step = (sx, 0) if abs(dx) >= abs(dy) else (0, sy)\n    toward_free = s['window'].get(step, False)\n    return (holding_X, hand_free, s['ahead'] == X, fwd_sign, side_sign, toward_free)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_dominant",
+     "code": "def g(s, P, a):\n    X = P['X']\n    ax, ay = s['agent']\n    k = s['at'].get(X)\n    turn_dom = False\n    move_closer = False\n    if k is not None:\n        dx, dy = k[0] - ax, k[1] - ay\n        sx = (dx > 0) - (dx < 0)\n        sy = (dy > 0) - (dy < 0)\n        dom = (sx, 0) if abs(dx) >= abs(dy) else (0, sy)\n        dom_name = {(1, 0): 'east', (0, 1): 'south', (-1, 0): 'west', (0, -1): 'north'}.get(dom)\n        if a['name'] == 'turn':\n            turn_dom = a['to'] == dom_name\n        elif a['name'] == 'move':\n            cx, cy = a['to']\n            move_closer = abs(k[0] - cx) + abs(k[1] - cy) < abs(dx) + abs(dy)\n    return (turn_dom, move_closer)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "state_axis",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    holding_X = s['holding'] == X\n    hand_free = s['holding'] is None\n    k = s['at'].get(X)\n    if k is None:\n        return (holding_X, hand_free, False, 0, 0, False, False, False)\n    dx, dy = k[0] - ax, k[1] - ay\n    fwd = min(max(dx * fx + dy * fy, -2), 2)\n    side = min(max(dx * fy - dy * fx, -2), 2)\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    dom_x = abs(dx) >= abs(dy)\n    step = (sx, 0) if dom_x else (0, sy)\n    key_ahead = s['ahead'] == X\n    front_free = s['ahead'] == 'empty'\n    toward_free = s['window'].get(step, False)\n    return (holding_X, hand_free, key_ahead, fwd, side, front_free, toward_free, dom_x)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_dominant_back",
+     "code": "def g(s, P, a):\n    X = P['X']\n    ax, ay = s['agent']\n    k = s['at'].get(X)\n    turn_dom = False\n    turn_back = False\n    move_closer = False\n    if k is not None:\n        dx, dy = k[0] - ax, k[1] - ay\n        sx = (dx > 0) - (dx < 0)\n        sy = (dy > 0) - (dy < 0)\n        dom = (sx, 0) if abs(dx) >= abs(dy) else (0, sy)\n        dom_name = {(1, 0): 'east', (0, 1): 'south', (-1, 0): 'west', (0, -1): 'north'}.get(dom)\n        back_name = {(1, 0): 'west', (0, 1): 'north', (-1, 0): 'east', (0, -1): 'south'}.get(dom)\n        if a['name'] == 'turn':\n            turn_dom = a['to'] == dom_name\n            turn_back = a['to'] == back_name\n        elif a['name'] == 'move':\n            cx, cy = a['to']\n            move_closer = abs(k[0] - cx) + abs(k[1] - cy) < abs(dx) + abs(dy)\n    return (turn_dom, turn_back, move_closer)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "state_distance",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    holding_X = s['holding'] == X\n    hand_free = s['holding'] is None\n    k = s['at'].get(X)\n    if k is None:\n        return (holding_X, hand_free, False, 0, False, False, False)\n    dx, dy = k[0] - ax, k[1] - ay\n    dist = min(abs(dx) + abs(dy), 4)\n    side_sign = ((dx > 0) - (dx < 0)) if abs(dx) < abs(dy) else ((dy > 0) - (dy < 0))\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    step = (sx, 0) if abs(dx) >= abs(dy) else (0, sy)\n    key_ahead = s['ahead'] == X\n    front_free = s['ahead'] == 'empty'\n    toward_free = s['window'].get(step, False)\n    return (holding_X, hand_free, key_ahead, dist, side_sign, front_free, toward_free)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_dominant_secondary",
+     "code": "def g(s, P, a):\n    X = P['X']\n    ax, ay = s['agent']\n    k = s['at'].get(X)\n    turn_dom = False\n    turn_sec = False\n    move_closer = False\n    if k is not None:\n        dx, dy = k[0] - ax, k[1] - ay\n        sx = (dx > 0) - (dx < 0)\n        sy = (dy > 0) - (dy < 0)\n        dom = (sx, 0) if abs(dx) >= abs(dy) else (0, sy)\n        sec = (0, sy) if abs(dx) >= abs(dy) else (sx, 0)\n        names = {(1, 0): 'east', (0, 1): 'south', (-1, 0): 'west', (0, -1): 'north'}\n        if a['name'] == 'turn':\n            turn_dom = a['to'] == names.get(dom)\n            turn_sec = a['to'] == names.get(sec)\n        elif a['name'] == 'move':\n            cx, cy = a['to']\n            move_closer = abs(k[0] - cx) + abs(k[1] - cy) < abs(dx) + abs(dy)\n    return (turn_dom, turn_sec, move_closer)"
+    }
+   ]
+  }
+ ]
+}

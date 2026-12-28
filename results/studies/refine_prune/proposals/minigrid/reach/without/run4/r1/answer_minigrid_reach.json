@@ -1,0 +1,144 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    if s['open']:\n        return 0\n    if not s['locked']:\n        return 1\n    h = s['holding']\n    if h is not None and s['color'].get(h) == s['color'].get('door'):\n        return 2\n    return 3"
+    },
+    {
+     "name": "goal_dir",
+     "code": "def f(s, P):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    return ((gx > ax) - (gx < ax), (gy > ay) - (gy < ay))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_or_turn_progress",
+     "code": "def g(s, P, a):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    if a['name'] == 'move':\n        tx, ty = a['to']\n        d0 = abs(gx - ax) + abs(gy - ay)\n        d1 = abs(gx - tx) + abs(gy - ty)\n        return (d1 < d0) - (d1 > d0)\n    if a['name'] == 'turn':\n        v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n        dot = (gx - ax) * v[0] + (gy - ay) * v[1]\n        return (dot > 0) - (dot < 0)\n    return 0"
+    },
+    {
+     "name": "target_ahead",
+     "code": "def g(s, P, a):\n    return s['ahead'] == a.get('object')"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    if s['open']:\n        return 0\n    if not s['locked']:\n        return 1\n    h = s['holding']\n    if h is not None and s['color'].get(h) == s['color'].get('door'):\n        return 2\n    return 3"
+    },
+    {
+     "name": "goal_dir",
+     "code": "def f(s, P):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    return ((gx > ax) - (gx < ax), (gy > ay) - (gy < ay))"
+    },
+    {
+     "name": "holding_match",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and s['color'].get(h) == s['color'].get('door')"
+    },
+    {
+     "name": "ahead_class",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall' or a == 'empty':\n        return a\n    if a == P['G']:\n        return 'goal'\n    return 'obj'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_or_turn_progress",
+     "code": "def g(s, P, a):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    if a['name'] == 'move':\n        tx, ty = a['to']\n        d0 = abs(gx - ax) + abs(gy - ay)\n        d1 = abs(gx - tx) + abs(gy - ty)\n        return (d1 < d0) - (d1 > d0)\n    if a['name'] == 'turn':\n        v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n        dot = (gx - ax) * v[0] + (gy - ay) * v[1]\n        return (dot > 0) - (dot < 0)\n    return 0"
+    },
+    {
+     "name": "target_ahead",
+     "code": "def g(s, P, a):\n    return s['ahead'] == a.get('object')"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    if s['open']:\n        return 0\n    if not s['locked']:\n        return 1\n    h = s['holding']\n    if h is not None and s['color'].get(h) == s['color'].get('door'):\n        return 2\n    return 3"
+    },
+    {
+     "name": "goal_dir",
+     "code": "def f(s, P):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    return ((gx > ax) - (gx < ax), (gy > ay) - (gy < ay))"
+    },
+    {
+     "name": "door_side",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    d = s['at'].get('door')\n    if d is None:\n        return 0\n    return (d[0] > ax) - (d[0] < ax)"
+    },
+    {
+     "name": "key_dir",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ks = [v for k, v in s['at'].items() if k != 'door' and k != P['G'] and v is not None]\n    if not ks:\n        return (0, 0)\n    kx, ky = min(ks, key=lambda v: abs(v[0] - ax) + abs(v[1] - ay))\n    return ((kx > ax) - (kx < ax), (ky > ay) - (ky < ay))"
+    },
+    {
+     "name": "holding_any",
+     "code": "def f(s, P):\n    return s['holding'] is not None"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_or_turn_progress",
+     "code": "def g(s, P, a):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    if a['name'] == 'move':\n        tx, ty = a['to']\n        d0 = abs(gx - ax) + abs(gy - ay)\n        d1 = abs(gx - tx) + abs(gy - ty)\n        return (d1 < d0) - (d1 > d0)\n    if a['name'] == 'turn':\n        v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n        dot = (gx - ax) * v[0] + (gy - ay) * v[1]\n        return (dot > 0) - (dot < 0)\n    return 0"
+    },
+    {
+     "name": "target_ahead",
+     "code": "def g(s, P, a):\n    return s['ahead'] == a.get('object')"
+    },
+    {
+     "name": "pickup_matches_door",
+     "code": "def g(s, P, a):\n    if a['name'] != 'pickup':\n        return False\n    return s['color'].get(a['object']) == s['color'].get('door')"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    if s['open']:\n        return 0\n    if not s['locked']:\n        return 1\n    h = s['holding']\n    if h is not None and s['color'].get(h) == s['color'].get('door'):\n        return 2\n    return 3"
+    },
+    {
+     "name": "goal_dir",
+     "code": "def f(s, P):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    return ((gx > ax) - (gx < ax), (gy > ay) - (gy < ay))"
+    },
+    {
+     "name": "door_side",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    d = s['at'].get('door')\n    if d is None:\n        return 0\n    return (d[0] > ax) - (d[0] < ax)"
+    },
+    {
+     "name": "key_dir",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ks = [v for k, v in s['at'].items() if k != 'door' and k != P['G'] and v is not None]\n    if not ks:\n        return (0, 0)\n    kx, ky = min(ks, key=lambda v: abs(v[0] - ax) + abs(v[1] - ay))\n    return ((kx > ax) - (kx < ax), (ky > ay) - (ky < ay))"
+    },
+    {
+     "name": "holding_any",
+     "code": "def f(s, P):\n    return s['holding'] is not None"
+    },
+    {
+     "name": "facing_toward",
+     "code": "def f(s, P):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dot = (gx - ax) * v[0] + (gy - ay) * v[1]\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "ahead_class",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall' or a == 'empty':\n        return a\n    if a == P['G']:\n        return 'goal'\n    return 'obj'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_or_turn_progress",
+     "code": "def g(s, P, a):\n    gx, gy = s['at'][P['G']]\n    ax, ay = s['agent']\n    if a['name'] == 'move':\n        tx, ty = a['to']\n        d0 = abs(gx - ax) + abs(gy - ay)\n        d1 = abs(gx - tx) + abs(gy - ty)\n        return (d1 < d0) - (d1 > d0)\n    if a['name'] == 'turn':\n        v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n        dot = (gx - ax) * v[0] + (gy - ay) * v[1]\n        return (dot > 0) - (dot < 0)\n    return 0"
+    },
+    {
+     "name": "target_ahead",
+     "code": "def g(s, P, a):\n    return s['ahead'] == a.get('object')"
+    },
+    {
+     "name": "pickup_matches_door",
+     "code": "def g(s, P, a):\n    if a['name'] != 'pickup':\n        return False\n    return s['color'].get(a['object']) == s['color'].get('door')"
+    },
+    {
+     "name": "enters_door",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    return a['to'] == s['at'].get('door')"
+    }
+   ]
+  }
+ ]
+}

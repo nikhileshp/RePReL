@@ -1,0 +1,148 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "ahead_door",
+     "code": "def f(s, P):\n    return s['ahead'] == P['D']"
+    },
+    {
+     "name": "at_approach",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    return abs(door[0] - s['agent'][0]) == 1 and door[1] == s['agent'][1]"
+    },
+    {
+     "name": "facing_status",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    dx = door[0] - s['agent'][0]\n    dy = door[1] - s['agent'][1]\n    if abs(dx) == 1 and dy == 0:\n        R = {'east' if dx > 0 else 'west'}\n    else:\n        R = set()\n        if dx > 1: R.add('east')\n        if dx < -1: R.add('west')\n        if dy > 0: R.add('south')\n        if dy < 0: R.add('north')\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    fac = s['facing']\n    if fac in R:\n        return 2\n    if any(r != opp[fac] for r in R):\n        return 1\n    return 0"
+    },
+    {
+     "name": "front_free",
+     "code": "def f(s, P):\n    v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return s['window'][v]"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_forward_ok",
+     "code": "def g(s, P, a):\n    door = s['at'][P['D']]\n    dx = door[0] - s['agent'][0]\n    dy = door[1] - s['agent'][1]\n    if abs(dx) == 1 and dy == 0:\n        R = {'east' if dx > 0 else 'west'}\n    else:\n        R = set()\n        if dx > 1: R.add('east')\n        if dx < -1: R.add('west')\n        if dy > 0: R.add('south')\n        if dy < 0: R.add('north')\n    return a['name'] == 'move' and s['facing'] in R"
+    },
+    {
+     "name": "turn_toward_route",
+     "code": "def g(s, P, a):\n    door = s['at'][P['D']]\n    dx = door[0] - s['agent'][0]\n    dy = door[1] - s['agent'][1]\n    if abs(dx) == 1 and dy == 0:\n        R = {'east' if dx > 0 else 'west'}\n    else:\n        R = set()\n        if dx > 1: R.add('east')\n        if dx < -1: R.add('west')\n        if dy > 0: R.add('south')\n        if dy < 0: R.add('north')\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    fac = s['facing']\n    if a['name'] != 'turn' or fac in R:\n        return False\n    if any(r != opp[fac] for r in R):\n        return a['to'] in R\n    return a['to'] not in (fac, opp[fac])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "ahead_door",
+     "code": "def f(s, P):\n    return s['ahead'] == P['D']"
+    },
+    {
+     "name": "at_approach",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    return abs(door[0] - s['agent'][0]) == 1 and door[1] == s['agent'][1]"
+    },
+    {
+     "name": "facing_status",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    dx = door[0] - s['agent'][0]\n    dy = door[1] - s['agent'][1]\n    if abs(dx) == 1 and dy == 0:\n        R = {'east' if dx > 0 else 'west'}\n    else:\n        R = set()\n        if dx > 1: R.add('east')\n        if dx < -1: R.add('west')\n        if dy > 0: R.add('south')\n        if dy < 0: R.add('north')\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    fac = s['facing']\n    if fac in R:\n        return 2\n    if any(r != opp[fac] for r in R):\n        return 1\n    return 0"
+    },
+    {
+     "name": "front_free",
+     "code": "def f(s, P):\n    v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return s['window'][v]"
+    },
+    {
+     "name": "diag_free",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    hd = (door[0] - s['agent'][0] > 1) - (door[0] - s['agent'][0] < -1)\n    vd = (door[1] - s['agent'][1] > 0) - (door[1] - s['agent'][1] < 0)\n    if hd == 0 or vd == 0:\n        return True\n    return s['window'][(hd, vd)]"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_forward_ok",
+     "code": "def g(s, P, a):\n    door = s['at'][P['D']]\n    dx = door[0] - s['agent'][0]\n    dy = door[1] - s['agent'][1]\n    if abs(dx) == 1 and dy == 0:\n        R = {'east' if dx > 0 else 'west'}\n    else:\n        R = set()\n        if dx > 1: R.add('east')\n        if dx < -1: R.add('west')\n        if dy > 0: R.add('south')\n        if dy < 0: R.add('north')\n    hd = (dx > 1) - (dx < -1)\n    vd = (dy > 0) - (dy < 0)\n    blocked = hd != 0 and vd != 0 and not s['window'][(hd, vd)]\n    return a['name'] == 'move' and s['facing'] in R and not blocked"
+    },
+    {
+     "name": "turn_toward_route",
+     "code": "def g(s, P, a):\n    door = s['at'][P['D']]\n    dx = door[0] - s['agent'][0]\n    dy = door[1] - s['agent'][1]\n    if abs(dx) == 1 and dy == 0:\n        R = {'east' if dx > 0 else 'west'}\n    else:\n        R = set()\n        if dx > 1: R.add('east')\n        if dx < -1: R.add('west')\n        if dy > 0: R.add('south')\n        if dy < 0: R.add('north')\n    hd = (dx > 1) - (dx < -1)\n    vd = (dy > 0) - (dy < 0)\n    blocked = hd != 0 and vd != 0 and not s['window'][(hd, vd)]\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    fac = s['facing']\n    if a['name'] != 'turn':\n        return False\n    if fac in R:\n        return blocked and a['to'] in R\n    if any(r != opp[fac] for r in R):\n        return a['to'] in R\n    return a['to'] not in (fac, opp[fac])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "ahead_door",
+     "code": "def f(s, P):\n    return s['ahead'] == P['D']"
+    },
+    {
+     "name": "at_approach",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    return abs(door[0] - s['agent'][0]) == 1 and door[1] == s['agent'][1]"
+    },
+    {
+     "name": "h_dir",
+     "code": "def f(s, P):\n    dx = s['at'][P['D']][0] - s['agent'][0]\n    return (dx > 1) - (dx < -1)"
+    },
+    {
+     "name": "v_dir",
+     "code": "def f(s, P):\n    dy = s['at'][P['D']][1] - s['agent'][1]\n    return (dy > 0) - (dy < 0)"
+    },
+    {
+     "name": "facing_status",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    dx = door[0] - s['agent'][0]\n    dy = door[1] - s['agent'][1]\n    if abs(dx) == 1 and dy == 0:\n        R = {'east' if dx > 0 else 'west'}\n    else:\n        R = set()\n        if dx > 1: R.add('east')\n        if dx < -1: R.add('west')\n        if dy > 0: R.add('south')\n        if dy < 0: R.add('north')\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    fac = s['facing']\n    if fac in R:\n        return 2\n    if any(r != opp[fac] for r in R):\n        return 1\n    return 0"
+    },
+    {
+     "name": "front_free",
+     "code": "def f(s, P):\n    v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return s['window'][v]"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_forward_ok",
+     "code": "def g(s, P, a):\n    door = s['at'][P['D']]\n    dx = door[0] - s['agent'][0]\n    dy = door[1] - s['agent'][1]\n    if abs(dx) == 1 and dy == 0:\n        R = {'east' if dx > 0 else 'west'}\n    else:\n        R = set()\n        if dx > 1: R.add('east')\n        if dx < -1: R.add('west')\n        if dy > 0: R.add('south')\n        if dy < 0: R.add('north')\n    return a['name'] == 'move' and s['facing'] in R"
+    },
+    {
+     "name": "turn_toward_route",
+     "code": "def g(s, P, a):\n    door = s['at'][P['D']]\n    dx = door[0] - s['agent'][0]\n    dy = door[1] - s['agent'][1]\n    if abs(dx) == 1 and dy == 0:\n        R = {'east' if dx > 0 else 'west'}\n    else:\n        R = set()\n        if dx > 1: R.add('east')\n        if dx < -1: R.add('west')\n        if dy > 0: R.add('south')\n        if dy < 0: R.add('north')\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    fac = s['facing']\n    if a['name'] != 'turn' or fac in R:\n        return False\n    if any(r != opp[fac] for r in R):\n        return a['to'] in R\n    return a['to'] not in (fac, opp[fac])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "ahead_door",
+     "code": "def f(s, P):\n    return s['ahead'] == P['D']"
+    },
+    {
+     "name": "at_approach",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    return abs(door[0] - s['agent'][0]) == 1 and door[1] == s['agent'][1]"
+    },
+    {
+     "name": "h_dir",
+     "code": "def f(s, P):\n    dx = s['at'][P['D']][0] - s['agent'][0]\n    return (dx > 1) - (dx < -1)"
+    },
+    {
+     "name": "v_dir",
+     "code": "def f(s, P):\n    dy = s['at'][P['D']][1] - s['agent'][1]\n    return (dy > 0) - (dy < 0)"
+    },
+    {
+     "name": "facing_status",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    dx = door[0] - s['agent'][0]\n    dy = door[1] - s['agent'][1]\n    if abs(dx) == 1 and dy == 0:\n        R = {'east' if dx > 0 else 'west'}\n    else:\n        R = set()\n        if dx > 1: R.add('east')\n        if dx < -1: R.add('west')\n        if dy > 0: R.add('south')\n        if dy < 0: R.add('north')\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    fac = s['facing']\n    if fac in R:\n        return 2\n    if any(r != opp[fac] for r in R):\n        return 1\n    return 0"
+    },
+    {
+     "name": "front_free",
+     "code": "def f(s, P):\n    v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return s['window'][v]"
+    },
+    {
+     "name": "diag_free",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    hd = (door[0] - s['agent'][0] > 1) - (door[0] - s['agent'][0] < -1)\n    vd = (door[1] - s['agent'][1] > 0) - (door[1] - s['agent'][1] < 0)\n    if hd == 0 or vd == 0:\n        return True\n    return s['window'][(hd, vd)]"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_forward_ok",
+     "code": "def g(s, P, a):\n    door = s['at'][P['D']]\n    dx = door[0] - s['agent'][0]\n    dy = door[1] - s['agent'][1]\n    if abs(dx) == 1 and dy == 0:\n        R = {'east' if dx > 0 else 'west'}\n    else:\n        R = set()\n        if dx > 1: R.add('east')\n        if dx < -1: R.add('west')\n        if dy > 0: R.add('south')\n        if dy < 0: R.add('north')\n    hd = (dx > 1) - (dx < -1)\n    vd = (dy > 0) - (dy < 0)\n    blocked = hd != 0 and vd != 0 and not s['window'][(hd, vd)]\n    return a['name'] == 'move' and s['facing'] in R and not blocked"
+    },
+    {
+     "name": "turn_toward_route",
+     "code": "def g(s, P, a):\n    door = s['at'][P['D']]\n    dx = door[0] - s['agent'][0]\n    dy = door[1] - s['agent'][1]\n    if abs(dx) == 1 and dy == 0:\n        R = {'east' if dx > 0 else 'west'}\n    else:\n        R = set()\n        if dx > 1: R.add('east')\n        if dx < -1: R.add('west')\n        if dy > 0: R.add('south')\n        if dy < 0: R.add('north')\n    hd = (dx > 1) - (dx < -1)\n    vd = (dy > 0) - (dy < 0)\n    blocked = hd != 0 and vd != 0 and not s['window'][(hd, vd)]\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    fac = s['facing']\n    if a['name'] != 'turn':\n        return False\n    if fac in R:\n        return blocked and a['to'] in R\n    if any(r != opp[fac] for r in R):\n        return a['to'] in R\n    return a['to'] not in (fac, opp[fac])"
+    }
+   ]
+  }
+ ]
+}

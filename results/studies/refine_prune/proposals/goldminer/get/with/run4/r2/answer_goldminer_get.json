@@ -1,0 +1,152 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h == P['X']:\n        return 'X'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "x_sign",
+     "code": "def f(s, P):\n    x = P['X']\n    if s['holding'] == x:\n        return 'held'\n    r, c = s['object'][x]['at']\n    ar, ac = s['agent']\n    return ((r > ar) - (r < ar), (c > ac) - (c < ac))"
+    },
+    {
+     "name": "rock_toward",
+     "code": "def f(s, P):\n    x = P['X']\n    if s['holding'] == x:\n        return ('held', 'held')\n    r, c = s['object'][x]['at']\n    ar, ac = s['agent']\n    sr = (r > ar) - (r < ar)\n    sc = (c > ac) - (c < ac)\n    return (s['rock'][(sr, 0)], s['rock'][(0, sc)])"
+    },
+    {
+     "name": "laser_rel",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'laser':\n        return 'held'\n    ar, ac = s['agent']\n    best = 3\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'laser' and s['object'][o]['at'] is not None:\n            r, c = s['object'][o]['at']\n            best = min(best, max(abs(r - ar), abs(c - ac)))\n    return best"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_toward",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'na'\n    x = P['X']\n    if s['holding'] == x or s['object'][x]['at'] is None:\n        return 'na'\n    xr, xc = s['object'][x]['at']\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    now = abs(xr - ar) + abs(xc - ac)\n    new = abs(xr - tr) + abs(xc - tc)\n    return (new > now) - (new < now)"
+    },
+    {
+     "name": "rock_at_to",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'na'\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return s['rock'][(tr - ar, tc - ac)]"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'putdown'):\n        return 'na'\n    o = a['object']\n    if o == P['X']:\n        return 'X'\n    return s['object'][o]['kind']"
+    },
+    {
+     "name": "gold_at_to",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'na'\n    tr, tc = a['to']\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] == (tr, tc):\n            return 'gold'\n    return 'no'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h == P['X']:\n        return 'X'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "x_sign",
+     "code": "def f(s, P):\n    x = P['X']\n    if s['holding'] == x:\n        return 'held'\n    r, c = s['object'][x]['at']\n    ar, ac = s['agent']\n    return ((r > ar) - (r < ar), (c > ac) - (c < ac))"
+    },
+    {
+     "name": "rock_toward",
+     "code": "def f(s, P):\n    x = P['X']\n    if s['holding'] == x:\n        return ('held', 'held')\n    r, c = s['object'][x]['at']\n    ar, ac = s['agent']\n    sr = (r > ar) - (r < ar)\n    sc = (c > ac) - (c < ac)\n    return (s['rock'][(sr, 0)], s['rock'][(0, sc)])"
+    },
+    {
+     "name": "laser_near",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'laser':\n        return 'held'\n    ar, ac = s['agent']\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'laser' and s['object'][o]['at'] is not None:\n            r, c = s['object'][o]['at']\n            if max(abs(r - ar), abs(c - ac)) <= 1:\n                return 'near'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_toward",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'na'\n    x = P['X']\n    if s['holding'] == x or s['object'][x]['at'] is None:\n        return 'na'\n    xr, xc = s['object'][x]['at']\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    now = abs(xr - ar) + abs(xc - ac)\n    new = abs(xr - tr) + abs(xc - tc)\n    return (new > now) - (new < now)"
+    },
+    {
+     "name": "rock_at_to",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'na'\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return s['rock'][(tr - ar, tc - ac)]"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'putdown'):\n        return 'na'\n    o = a['object']\n    if o == P['X']:\n        return 'X'\n    return s['object'][o]['kind']"
+    },
+    {
+     "name": "gold_at_to",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'na'\n    tr, tc = a['to']\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] == (tr, tc):\n            return 'gold'\n    return 'no'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h == P['X']:\n        return 'X'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "x_sign",
+     "code": "def f(s, P):\n    x = P['X']\n    if s['holding'] == x:\n        return 'held'\n    r, c = s['object'][x]['at']\n    ar, ac = s['agent']\n    return ((r > ar) - (r < ar), (c > ac) - (c < ac))"
+    },
+    {
+     "name": "rock_ring",
+     "code": "def f(s, P):\n    ring = []\n    for dr in (-1, 0, 1):\n        for dc in (-1, 0, 1):\n            if dr != 0 or dc != 0:\n                ring.append(s['rock'][(dr, dc)])\n    return tuple(ring)"
+    },
+    {
+     "name": "laser_rel",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'laser':\n        return 'held'\n    ar, ac = s['agent']\n    best = 3\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'laser' and s['object'][o]['at'] is not None:\n            r, c = s['object'][o]['at']\n            best = min(best, max(abs(r - ar), abs(c - ac)))\n    return best"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_toward",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'na'\n    x = P['X']\n    if s['holding'] == x or s['object'][x]['at'] is None:\n        return 'na'\n    xr, xc = s['object'][x]['at']\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    now = abs(xr - ar) + abs(xc - ac)\n    new = abs(xr - tr) + abs(xc - tc)\n    return (new > now) - (new < now)"
+    },
+    {
+     "name": "rock_at_to",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'na'\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return s['rock'][(tr - ar, tc - ac)]"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'putdown'):\n        return 'na'\n    o = a['object']\n    if o == P['X']:\n        return 'X'\n    return s['object'][o]['kind']"
+    },
+    {
+     "name": "gold_at_to",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'na'\n    tr, tc = a['to']\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] == (tr, tc):\n            return 'gold'\n    return 'no'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h == P['X']:\n        return 'X'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "x_sign",
+     "code": "def f(s, P):\n    x = P['X']\n    if s['holding'] == x:\n        return 'held'\n    r, c = s['object'][x]['at']\n    ar, ac = s['agent']\n    return ((r > ar) - (r < ar), (c > ac) - (c < ac))"
+    },
+    {
+     "name": "rock_toward",
+     "code": "def f(s, P):\n    x = P['X']\n    if s['holding'] == x:\n        return ('held', 'held')\n    r, c = s['object'][x]['at']\n    ar, ac = s['agent']\n    sr = (r > ar) - (r < ar)\n    sc = (c > ac) - (c < ac)\n    return (s['rock'][(sr, 0)], s['rock'][(0, sc)])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_toward",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'na'\n    x = P['X']\n    if s['holding'] == x or s['object'][x]['at'] is None:\n        return 'na'\n    xr, xc = s['object'][x]['at']\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    now = abs(xr - ar) + abs(xc - ac)\n    new = abs(xr - tr) + abs(xc - tc)\n    return (new > now) - (new < now)"
+    },
+    {
+     "name": "rock_at_to",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'na'\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return s['rock'][(tr - ar, tc - ac)]"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'putdown'):\n        return 'na'\n    o = a['object']\n    if o == P['X']:\n        return 'X'\n    return s['object'][o]['kind']"
+    },
+    {
+     "name": "gold_at_to",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'na'\n    tr, tc = a['to']\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] == (tr, tc):\n            return 'gold'\n    return 'no'"
+    }
+   ]
+  }
+ ]
+}

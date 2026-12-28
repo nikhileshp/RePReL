@@ -1,0 +1,172 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    X = P['X']\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'X' if h == X else 'other'"
+    },
+    {
+     "name": "key_dir",
+     "code": "def f(s, P):\n    X = P['X']\n    p = s['at'].get(X)\n    if p is None:\n        return (9, 9)\n    ax, ay = s['agent']\n    dx, dy = p[0] - ax, p[1] - ay\n    return ((dx > 0) - (dx < 0), (dy > 0) - (dy < 0))"
+    },
+    {
+     "name": "key_dist",
+     "code": "def f(s, P):\n    X = P['X']\n    p = s['at'].get(X)\n    if p is None:\n        return 9\n    ax, ay = s['agent']\n    return min(max(abs(p[0] - ax), abs(p[1] - ay)), 3)"
+    },
+    {
+     "name": "box_blockers",
+     "code": "def f(s, P):\n    X = P['X']\n    p = s['at'].get(X)\n    if p is None:\n        return 0\n    ax, ay = s['agent']\n    kx, ky = p\n    n = 0\n    for k, q in s['at'].items():\n        if k in ('door', 'goal') or k == X or q is None:\n            continue\n        if min(ax, kx) <= q[0] <= max(ax, kx) and min(ay, ky) <= q[1] <= max(ay, ky):\n            n += 1\n    return min(n, 1)"
+    },
+    {
+     "name": "door_match",
+     "code": "def f(s, P):\n    X = P['X']\n    return s['color'].get(X) == s['color'].get('door')"
+    },
+    {
+     "name": "door_side",
+     "code": "def f(s, P):\n    X = P['X']\n    p = s['at'].get(X)\n    d = s['at']['door']\n    if p is None:\n        return 'held'\n    ax = s['agent'][0]\n    return 'same' if ((p[0] < d[0]) == (ax < d[0])) else 'diff'"
+    },
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    return 'locked' if s['locked'] else 'closed'"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a in ('wall', 'empty'):\n        return a\n    if a == P['X']:\n        return 'X'\n    return 'door' if a == 'door' else 'other'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    X = P['X']\n    p = s['at'].get(X)\n    if p is None or a['name'] not in ('turn', 'move'):\n        return 0\n    ax, ay = s['agent']\n    if a['name'] == 'turn':\n        vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n        dot = vx * (p[0] - ax) + vy * (p[1] - ay)\n        return (dot > 0) - (dot < 0)\n    cx, cy = a['to']\n    before = abs(p[0] - ax) + abs(p[1] - ay)\n    after = abs(p[0] - cx) + abs(p[1] - cy)\n    return (before > after) - (before < after)"
+    },
+    {
+     "name": "is_key",
+     "code": "def g(s, P, a):\n    return 1 if a.get('object') == P['X'] else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    X = P['X']\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'X' if h == X else 'other'"
+    },
+    {
+     "name": "key_dir",
+     "code": "def f(s, P):\n    X = P['X']\n    p = s['at'].get(X)\n    if p is None:\n        return (9, 9)\n    ax, ay = s['agent']\n    dx, dy = p[0] - ax, p[1] - ay\n    return ((dx > 0) - (dx < 0), (dy > 0) - (dy < 0))"
+    },
+    {
+     "name": "box_blockers",
+     "code": "def f(s, P):\n    X = P['X']\n    p = s['at'].get(X)\n    if p is None:\n        return 0\n    ax, ay = s['agent']\n    kx, ky = p\n    n = 0\n    for k, q in s['at'].items():\n        if k in ('door', 'goal') or k == X or q is None:\n            continue\n        if min(ax, kx) <= q[0] <= max(ax, kx) and min(ay, ky) <= q[1] <= max(ay, ky):\n            n += 1\n    return min(n, 1)"
+    },
+    {
+     "name": "step_open",
+     "code": "def f(s, P):\n    X = P['X']\n    p = s['at'].get(X)\n    if p is None:\n        return 'held'\n    ax, ay = s['agent']\n    sx = (p[0] > ax) - (p[0] < ax)\n    sy = (p[1] > ay) - (p[1] < ay)\n    w = s['window'].get((sx, sy))\n    return 'na' if w is None else w"
+    },
+    {
+     "name": "door_side",
+     "code": "def f(s, P):\n    X = P['X']\n    p = s['at'].get(X)\n    d = s['at']['door']\n    if p is None:\n        return 'held'\n    ax = s['agent'][0]\n    return 'same' if ((p[0] < d[0]) == (ax < d[0])) else 'diff'"
+    },
+    {
+     "name": "door_match",
+     "code": "def f(s, P):\n    X = P['X']\n    return s['color'].get(X) == s['color'].get('door')"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    X = P['X']\n    p = s['at'].get(X)\n    if p is None or a['name'] not in ('turn', 'move'):\n        return 0\n    ax, ay = s['agent']\n    if a['name'] == 'turn':\n        vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n        dot = vx * (p[0] - ax) + vy * (p[1] - ay)\n        return (dot > 0) - (dot < 0)\n    cx, cy = a['to']\n    before = abs(p[0] - ax) + abs(p[1] - ay)\n    after = abs(p[0] - cx) + abs(p[1] - cy)\n    return (before > after) - (before < after)"
+    },
+    {
+     "name": "is_key",
+     "code": "def g(s, P, a):\n    return 1 if a.get('object') == P['X'] else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    X = P['X']\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'X' if h == X else 'other'"
+    },
+    {
+     "name": "key_dir",
+     "code": "def f(s, P):\n    X = P['X']\n    p = s['at'].get(X)\n    if p is None:\n        return (9, 9)\n    ax, ay = s['agent']\n    dx, dy = p[0] - ax, p[1] - ay\n    return ((dx > 0) - (dx < 0), (dy > 0) - (dy < 0))"
+    },
+    {
+     "name": "key_dist",
+     "code": "def f(s, P):\n    X = P['X']\n    p = s['at'].get(X)\n    if p is None:\n        return 9\n    ax, ay = s['agent']\n    return min(max(abs(p[0] - ax), abs(p[1] - ay)), 3)"
+    },
+    {
+     "name": "box_blockers",
+     "code": "def f(s, P):\n    X = P['X']\n    p = s['at'].get(X)\n    if p is None:\n        return 0\n    ax, ay = s['agent']\n    kx, ky = p\n    n = 0\n    for k, q in s['at'].items():\n        if k in ('door', 'goal') or k == X or q is None:\n            continue\n        if min(ax, kx) <= q[0] <= max(ax, kx) and min(ay, ky) <= q[1] <= max(ay, ky):\n            n += 1\n    return min(n, 1)"
+    },
+    {
+     "name": "facing_toward",
+     "code": "def f(s, P):\n    X = P['X']\n    p = s['at'].get(X)\n    if p is None:\n        return 9\n    ax, ay = s['agent']\n    vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dot = vx * (p[0] - ax) + vy * (p[1] - ay)\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    return 'locked' if s['locked'] else 'closed'"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a in ('wall', 'empty'):\n        return a\n    if a == P['X']:\n        return 'X'\n    return 'door' if a == 'door' else 'other'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    X = P['X']\n    p = s['at'].get(X)\n    if p is None or a['name'] not in ('turn', 'move'):\n        return 0\n    ax, ay = s['agent']\n    if a['name'] == 'turn':\n        vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n        dot = vx * (p[0] - ax) + vy * (p[1] - ay)\n        return (dot > 0) - (dot < 0)\n    cx, cy = a['to']\n    before = abs(p[0] - ax) + abs(p[1] - ay)\n    after = abs(p[0] - cx) + abs(p[1] - cy)\n    return (before > after) - (before < after)"
+    },
+    {
+     "name": "is_key",
+     "code": "def g(s, P, a):\n    return 1 if a.get('object') == P['X'] else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    X = P['X']\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'X' if h == X else 'other'"
+    },
+    {
+     "name": "key_dir",
+     "code": "def f(s, P):\n    X = P['X']\n    p = s['at'].get(X)\n    if p is None:\n        return (9, 9)\n    ax, ay = s['agent']\n    dx, dy = p[0] - ax, p[1] - ay\n    return ((dx > 0) - (dx < 0), (dy > 0) - (dy < 0))"
+    },
+    {
+     "name": "box_blockers",
+     "code": "def f(s, P):\n    X = P['X']\n    p = s['at'].get(X)\n    if p is None:\n        return 0\n    ax, ay = s['agent']\n    kx, ky = p\n    n = 0\n    for k, q in s['at'].items():\n        if k in ('door', 'goal') or k == X or q is None:\n            continue\n        if min(ax, kx) <= q[0] <= max(ax, kx) and min(ay, ky) <= q[1] <= max(ay, ky):\n            n += 1\n    return min(n, 1)"
+    },
+    {
+     "name": "facing_toward",
+     "code": "def f(s, P):\n    X = P['X']\n    p = s['at'].get(X)\n    if p is None:\n        return 9\n    ax, ay = s['agent']\n    vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dot = vx * (p[0] - ax) + vy * (p[1] - ay)\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "step_open",
+     "code": "def f(s, P):\n    X = P['X']\n    p = s['at'].get(X)\n    if p is None:\n        return 'held'\n    ax, ay = s['agent']\n    sx = (p[0] > ax) - (p[0] < ax)\n    sy = (p[1] > ay) - (p[1] < ay)\n    w = s['window'].get((sx, sy))\n    return 'na' if w is None else w"
+    },
+    {
+     "name": "door_side",
+     "code": "def f(s, P):\n    X = P['X']\n    p = s['at'].get(X)\n    d = s['at']['door']\n    if p is None:\n        return 'held'\n    ax = s['agent'][0]\n    return 'same' if ((p[0] < d[0]) == (ax < d[0])) else 'diff'"
+    },
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    return 'locked' if s['locked'] else 'closed'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    X = P['X']\n    p = s['at'].get(X)\n    if p is None or a['name'] not in ('turn', 'move'):\n        return 0\n    ax, ay = s['agent']\n    if a['name'] == 'turn':\n        vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n        dot = vx * (p[0] - ax) + vy * (p[1] - ay)\n        return (dot > 0) - (dot < 0)\n    cx, cy = a['to']\n    before = abs(p[0] - ax) + abs(p[1] - ay)\n    after = abs(p[0] - cx) + abs(p[1] - cy)\n    return (before > after) - (before < after)"
+    },
+    {
+     "name": "is_key",
+     "code": "def g(s, P, a):\n    return 1 if a.get('object') == P['X'] else 0"
+    }
+   ]
+  }
+ ]
+}

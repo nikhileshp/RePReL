@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "state_core",
+     "code": "def f(s, P):\n    X = P['X']\n    Y = P['Y']\n    below = s['below']\n    clear = set(s['clear'])\n    h = s['holding']\n    hold = 0 if h is None else (1 if h == X else 2)\n    if h == X:\n        x_pos = 0\n    elif below[X] == 'table':\n        x_pos = 1\n    else:\n        x_pos = 2\n    def above(b):\n        tops = [z for z in below if below[z] == b]\n        if not tops:\n            return 0\n        return 1 if any(z in clear for z in tops) else 2\n    return (hold, x_pos, above(X), above(Y), 1 if h == Y else 0)\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "arg_roles",
+     "code": "def g(s, P, a):\n    X = P['X']\n    Y = P['Y']\n    args = a['args']\n    def role(b):\n        if b == X:\n            return 0\n        if b == Y:\n            return 1\n        return 2\n    r0 = role(args[0])\n    r1 = role(args[1]) if len(args) > 1 else 3\n    return (r0, r1)\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "state_depth",
+     "code": "def f(s, P):\n    X = P['X']\n    Y = P['Y']\n    below = s['below']\n    h = s['holding']\n    hold = 0 if h is None else (1 if h == X else 2)\n    if h == X:\n        x_pos = 0\n    elif below[X] == 'table':\n        x_pos = 1\n    else:\n        x_pos = 2\n    def depth(b):\n        d = 0\n        cur = b\n        for _ in range(len(below)):\n            tops = [z for z in below if below[z] == cur]\n            if not tops:\n                break\n            cur = tops[0]\n            d += 1\n        return min(d, 2)\n    return (hold, x_pos, depth(X), depth(Y), 1 if h == Y else 0)\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "arg_roles",
+     "code": "def g(s, P, a):\n    X = P['X']\n    Y = P['Y']\n    args = a['args']\n    def role(b):\n        if b == X:\n            return 0\n        if b == Y:\n            return 1\n        return 2\n    r0 = role(args[0])\n    r1 = role(args[1]) if len(args) > 1 else 3\n    return (r0, r1)\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "state_core_spare",
+     "code": "def f(s, P):\n    X = P['X']\n    Y = P['Y']\n    below = s['below']\n    clear = set(s['clear'])\n    h = s['holding']\n    hold = 0 if h is None else (1 if h == X else 2)\n    if h == X:\n        x_pos = 0\n    elif below[X] == 'table':\n        x_pos = 1\n    else:\n        x_pos = 2\n    def above(b):\n        tops = [z for z in below if below[z] == b]\n        if not tops:\n            return 0\n        return 1 if any(z in clear for z in tops) else 2\n    spare = min(1, len([z for z in clear if z != X and z != Y]))\n    return (hold, x_pos, above(X), above(Y), 1 if h == Y else 0, spare)\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "arg_roles_clear",
+     "code": "def g(s, P, a):\n    X = P['X']\n    Y = P['Y']\n    args = a['args']\n    clear = set(s['clear'])\n    def role(b):\n        if b == X:\n            return 0\n        if b == Y:\n            return 1\n        return 2\n    r0 = role(args[0])\n    if len(args) > 1:\n        r1 = role(args[1])\n        c1 = 1 if args[1] in clear else 0\n    else:\n        r1 = 3\n        c1 = 0\n    return (r0, r1, c1)\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "state_coarse",
+     "code": "def f(s, P):\n    X = P['X']\n    Y = P['Y']\n    below = s['below']\n    clear = set(s['clear'])\n    h = s['holding']\n    hold = 0 if h is None else (1 if h == X else 2)\n    if h == X:\n        x_pos = 0\n    elif below[X] == 'table':\n        x_pos = 1\n    else:\n        x_pos = 2\n    def above(b):\n        tops = [z for z in below if below[z] == b]\n        if not tops:\n            return 0\n        return 1 if any(z in clear for z in tops) else 2\n    y_clear = 1 if above(Y) == 0 else 0\n    return (hold, x_pos, above(X), y_clear, 1 if h == Y else 0)\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "arg_roles",
+     "code": "def g(s, P, a):\n    X = P['X']\n    Y = P['Y']\n    args = a['args']\n    def role(b):\n        if b == X:\n            return 0\n        if b == Y:\n            return 1\n        return 2\n    r0 = role(args[0])\n    r1 = role(args[1]) if len(args) > 1 else 3\n    return (r0, r1)\n"
+    }
+   ]
+  }
+ ]
+}

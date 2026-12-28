@@ -1,0 +1,156 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "row_sign",
+     "code": "def f(s, P):\n    d = s['object'][P['G']]['at'][0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "col_sign",
+     "code": "def f(s, P):\n    d = s['object'][P['G']]['at'][1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "nbr_rock4",
+     "code": "def f(s, P):\n    out = []\n    for d in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        v = s['rock'][d]\n        out.append('free' if v == 'none' else ('outside' if v == 'outside' else 'rock'))\n    return tuple(out)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "axis",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup' or a['name'] == 'putdown':\n        return 'none'\n    ar, ac = s['agent']\n    gr, gc = s['object'][P['G']]['at']\n    dr = a['to'][0] - ar\n    dc = a['to'][1] - ac\n    if dr != 0 and dr * (gr - ar) > 0:\n        return 'row'\n    if dc != 0 and dc * (gc - ac) > 0:\n        return 'col'\n    return 'away'"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'none'\n    ar, ac = s['agent']\n    v = s['rock'][(a['to'][0] - ar, a['to'][1] - ac)]\n    return 'free' if v == 'none' else ('outside' if v == 'outside' else 'rock')"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 0\n    return int(tuple(a['to']) == tuple(s['object'][P['G']]['at']))"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "row_sign",
+     "code": "def f(s, P):\n    d = s['object'][P['G']]['at'][0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "col_sign",
+     "code": "def f(s, P):\n    d = s['object'][P['G']]['at'][1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "prog_rock",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    rs = (gr > ar) - (gr < ar)\n    cs = (gc > ac) - (gc < ac)\n    v1 = s['rock'][(rs, 0)]\n    v2 = s['rock'][(0, cs)]\n    return ('free' if v1 == 'none' else ('outside' if v1 == 'outside' else 'rock'), 'free' if v2 == 'none' else ('outside' if v2 == 'outside' else 'rock'))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "axis",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup' or a['name'] == 'putdown':\n        return 'none'\n    ar, ac = s['agent']\n    gr, gc = s['object'][P['G']]['at']\n    dr = a['to'][0] - ar\n    dc = a['to'][1] - ac\n    if dr != 0 and dr * (gr - ar) > 0:\n        return 'row'\n    if dc != 0 and dc * (gc - ac) > 0:\n        return 'col'\n    return 'away'"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'none'\n    ar, ac = s['agent']\n    v = s['rock'][(a['to'][0] - ar, a['to'][1] - ac)]\n    return 'free' if v == 'none' else ('outside' if v == 'outside' else 'rock')"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 0\n    return int(tuple(a['to']) == tuple(s['object'][P['G']]['at']))"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_offset_cap",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return (max(-2, min(2, gr - ar)), max(-2, min(2, gc - ac)))"
+    },
+    {
+     "name": "prog_rock",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    rs = (gr > ar) - (gr < ar)\n    cs = (gc > ac) - (gc < ac)\n    v1 = s['rock'][(rs, 0)]\n    v2 = s['rock'][(0, cs)]\n    return ('free' if v1 == 'none' else ('outside' if v1 == 'outside' else 'rock'), 'free' if v2 == 'none' else ('outside' if v2 == 'outside' else 'rock'))"
+    },
+    {
+     "name": "rock3x3",
+     "code": "def f(s, P):\n    return min(3, sum(1 for d, v in s['rock'].items() if abs(d[0]) <= 1 and abs(d[1]) <= 1 and v in ('soft', 'hard')))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "axis",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup' or a['name'] == 'putdown':\n        return 'none'\n    ar, ac = s['agent']\n    gr, gc = s['object'][P['G']]['at']\n    dr = a['to'][0] - ar\n    dc = a['to'][1] - ac\n    if dr != 0 and dr * (gr - ar) > 0:\n        return 'row'\n    if dc != 0 and dc * (gc - ac) > 0:\n        return 'col'\n    return 'away'"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'none'\n    ar, ac = s['agent']\n    v = s['rock'][(a['to'][0] - ar, a['to'][1] - ac)]\n    return 'free' if v == 'none' else ('outside' if v == 'outside' else 'rock')"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 0\n    return int(tuple(a['to']) == tuple(s['object'][P['G']]['at']))"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "row_sign",
+     "code": "def f(s, P):\n    d = s['object'][P['G']]['at'][0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "col_sign",
+     "code": "def f(s, P):\n    d = s['object'][P['G']]['at'][1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "quad_rock",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    rs = (gr > ar) - (gr < ar)\n    cs = (gc > ac) - (gc < ac)\n    n = sum(1 for d, v in s['rock'].items() if v in ('soft', 'hard') and d[0] * rs >= 0 and d[1] * cs >= 0)\n    return min(3, n)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "axis",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup' or a['name'] == 'putdown':\n        return 'none'\n    ar, ac = s['agent']\n    gr, gc = s['object'][P['G']]['at']\n    dr = a['to'][0] - ar\n    dc = a['to'][1] - ac\n    if dr != 0 and dr * (gr - ar) > 0:\n        return 'row'\n    if dc != 0 and dc * (gc - ac) > 0:\n        return 'col'\n    return 'away'"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'none'\n    ar, ac = s['agent']\n    v = s['rock'][(a['to'][0] - ar, a['to'][1] - ac)]\n    return 'free' if v == 'none' else ('outside' if v == 'outside' else 'rock')"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 0\n    return int(tuple(a['to']) == tuple(s['object'][P['G']]['at']))"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'none'"
+    }
+   ]
+  }
+ ]
+}

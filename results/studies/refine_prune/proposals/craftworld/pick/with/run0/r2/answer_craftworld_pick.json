@@ -1,0 +1,136 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand_busy",
+     "code": "def f(s, P):\n    return 1 if s['holding'] is not None else 0"
+    },
+    {
+     "name": "dist_cap3",
+     "code": "def f(s, P):\n    name = P['P']\n    ar, ac = s['agent']\n    pr, pc = s['object'][name]['at']\n    return min(abs(pr - ar) + abs(pc - ac), 3)"
+    },
+    {
+     "name": "row_open",
+     "code": "def f(s, P):\n    name = P['P']\n    ar = s['agent'][0]\n    pr = s['object'][name]['at'][0]\n    dr = int(pr > ar) - int(pr < ar)\n    if dr == 0:\n        return 1\n    return 1 if s['window'].get((dr, 0), False) else 0"
+    },
+    {
+     "name": "col_open",
+     "code": "def f(s, P):\n    name = P['P']\n    ac = s['agent'][1]\n    pc = s['object'][name]['at'][1]\n    dc = int(pc > ac) - int(pc < ac)\n    if dc == 0:\n        return 1\n    return 1 if s['window'].get((0, dc), False) else 0"
+    },
+    {
+     "name": "n_good",
+     "code": "def f(s, P):\n    name = P['P']\n    ar, ac = s['agent']\n    pr, pc = s['object'][name]['at']\n    d0 = abs(pr - ar) + abs(pc - ac)\n    cnt = 0\n    for k in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        if s['window'].get(k, False) and abs(pr - ar - k[0]) + abs(pc - ac - k[1]) < d0:\n            cnt += 1\n    return cnt"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_toward_step",
+     "code": "def g(s, P, a):\n    name = P['P']\n    if a['name'] == 'move':\n        ar, ac = s['agent']\n        pr, pc = s['object'][name]['at']\n        tr, tc = a['to']\n        before = abs(pr - ar) + abs(pc - ac)\n        after = abs(pr - tr) + abs(pc - tc)\n        return (1 if after < before else (-1 if after > before else 0), tr - ar, tc - ac)\n    return ('P' if a.get('object') == name else 'other', 0, 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_busy",
+     "code": "def f(s, P):\n    return 1 if s['holding'] is not None else 0"
+    },
+    {
+     "name": "dist_cap3",
+     "code": "def f(s, P):\n    name = P['P']\n    ar, ac = s['agent']\n    pr, pc = s['object'][name]['at']\n    return min(abs(pr - ar) + abs(pc - ac), 3)"
+    },
+    {
+     "name": "sign_row",
+     "code": "def f(s, P):\n    name = P['P']\n    ar = s['agent'][0]\n    pr = s['object'][name]['at'][0]\n    return int(pr > ar) - int(pr < ar)"
+    },
+    {
+     "name": "sign_col",
+     "code": "def f(s, P):\n    name = P['P']\n    ac = s['agent'][1]\n    pc = s['object'][name]['at'][1]\n    return int(pc > ac) - int(pc < ac)"
+    },
+    {
+     "name": "row_open",
+     "code": "def f(s, P):\n    name = P['P']\n    ar = s['agent'][0]\n    pr = s['object'][name]['at'][0]\n    dr = int(pr > ar) - int(pr < ar)\n    if dr == 0:\n        return 1\n    return 1 if s['window'].get((dr, 0), False) else 0"
+    },
+    {
+     "name": "col_open",
+     "code": "def f(s, P):\n    name = P['P']\n    ac = s['agent'][1]\n    pc = s['object'][name]['at'][1]\n    dc = int(pc > ac) - int(pc < ac)\n    if dc == 0:\n        return 1\n    return 1 if s['window'].get((0, dc), False) else 0"
+    },
+    {
+     "name": "safe_drop",
+     "code": "def f(s, P):\n    held = s['holding']\n    here = tuple(s['agent'])\n    for o, info in s['object'].items():\n        if o != held and info['at'] is not None and tuple(info['at']) == here:\n            return 0\n    return 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_toward",
+     "code": "def g(s, P, a):\n    name = P['P']\n    if a['name'] == 'move':\n        ar, ac = s['agent']\n        pr, pc = s['object'][name]['at']\n        tr, tc = a['to']\n        before = abs(pr - ar) + abs(pc - ac)\n        after = abs(pr - tr) + abs(pc - tc)\n        return (1 if after < before else (-1 if after > before else 0),)\n    return ('P' if a.get('object') == name else 'other',)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_busy",
+     "code": "def f(s, P):\n    return 1 if s['holding'] is not None else 0"
+    },
+    {
+     "name": "dist_cap2",
+     "code": "def f(s, P):\n    name = P['P']\n    ar, ac = s['agent']\n    pr, pc = s['object'][name]['at']\n    return min(abs(pr - ar) + abs(pc - ac), 2)"
+    },
+    {
+     "name": "n_good",
+     "code": "def f(s, P):\n    name = P['P']\n    ar, ac = s['agent']\n    pr, pc = s['object'][name]['at']\n    d0 = abs(pr - ar) + abs(pc - ac)\n    cnt = 0\n    for k in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        if s['window'].get(k, False) and abs(pr - ar - k[0]) + abs(pc - ac - k[1]) < d0:\n            cnt += 1\n    return cnt"
+    },
+    {
+     "name": "n_open",
+     "code": "def f(s, P):\n    return sum(1 for k in ((-1, 0), (1, 0), (0, -1), (0, 1)) if s['window'].get(k, False))"
+    },
+    {
+     "name": "safe_drop",
+     "code": "def f(s, P):\n    held = s['holding']\n    here = tuple(s['agent'])\n    for o, info in s['object'].items():\n        if o != held and info['at'] is not None and tuple(info['at']) == here:\n            return 0\n    return 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_toward_step",
+     "code": "def g(s, P, a):\n    name = P['P']\n    if a['name'] == 'move':\n        ar, ac = s['agent']\n        pr, pc = s['object'][name]['at']\n        tr, tc = a['to']\n        before = abs(pr - ar) + abs(pc - ac)\n        after = abs(pr - tr) + abs(pc - tc)\n        return (1 if after < before else (-1 if after > before else 0), tr - ar, tc - ac)\n    return ('P' if a.get('object') == name else 'other', 0, 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_busy",
+     "code": "def f(s, P):\n    return 1 if s['holding'] is not None else 0"
+    },
+    {
+     "name": "dist_cap3",
+     "code": "def f(s, P):\n    name = P['P']\n    ar, ac = s['agent']\n    pr, pc = s['object'][name]['at']\n    return min(abs(pr - ar) + abs(pc - ac), 3)"
+    },
+    {
+     "name": "sign_row",
+     "code": "def f(s, P):\n    name = P['P']\n    ar = s['agent'][0]\n    pr = s['object'][name]['at'][0]\n    return int(pr > ar) - int(pr < ar)"
+    },
+    {
+     "name": "sign_col",
+     "code": "def f(s, P):\n    name = P['P']\n    ac = s['agent'][1]\n    pc = s['object'][name]['at'][1]\n    return int(pc > ac) - int(pc < ac)"
+    },
+    {
+     "name": "n_good",
+     "code": "def f(s, P):\n    name = P['P']\n    ar, ac = s['agent']\n    pr, pc = s['object'][name]['at']\n    d0 = abs(pr - ar) + abs(pc - ac)\n    cnt = 0\n    for k in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        if s['window'].get(k, False) and abs(pr - ar - k[0]) + abs(pc - ac - k[1]) < d0:\n            cnt += 1\n    return cnt"
+    },
+    {
+     "name": "safe_drop",
+     "code": "def f(s, P):\n    held = s['holding']\n    here = tuple(s['agent'])\n    for o, info in s['object'].items():\n        if o != held and info['at'] is not None and tuple(info['at']) == here:\n            return 0\n    return 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_toward",
+     "code": "def g(s, P, a):\n    name = P['P']\n    if a['name'] == 'move':\n        ar, ac = s['agent']\n        pr, pc = s['object'][name]['at']\n        tr, tc = a['to']\n        before = abs(pr - ar) + abs(pc - ac)\n        after = abs(pr - tr) + abs(pc - tc)\n        return (1 if after < before else (-1 if after > before else 0),)\n    return ('P' if a.get('object') == name else 'other',)"
+    }
+   ]
+  }
+ ]
+}

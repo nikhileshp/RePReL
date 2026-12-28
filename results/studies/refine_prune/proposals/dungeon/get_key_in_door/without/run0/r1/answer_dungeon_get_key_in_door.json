@@ -1,0 +1,160 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    kk = s['key'][P['K']]\n    ee = s['enemy'][kk['enemy']]\n    if kk['in_door']:\n        return 4\n    if kk['held']:\n        return 3\n    if ee['dead']:\n        return 2\n    return 1 if ee['agitated'] else 0"
+    },
+    {
+     "name": "enemy_hp",
+     "code": "def f(s, P):\n    ee = s['enemy'][s['key'][P['K']]['enemy']]\n    return min(ee['hp'], 3)"
+    },
+    {
+     "name": "hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    ee = s['enemy'][s['key'][P['K']]['enemy']]\n    if ee['dead'] or ee['at'] is None:\n        return False\n    ar, ac = s['agent']\n    return abs(ee['at'][0] - ar) + abs(ee['at'][1] - ac) == 1"
+    },
+    {
+     "name": "key_facing",
+     "code": "def f(s, P):\n    kk = s['key'][P['K']]\n    if kk['at'] is None:\n        return False\n    ar, ac = s['agent']\n    d = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return (kk['at'][0] - ar, kk['at'][1] - ac) == d"
+    },
+    {
+     "name": "door_facing",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    d = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return (s['door'][0] - ar, s['door'][1] - ac) == d"
+    }
+   ],
+   "psi": [
+    {
+     "name": "attack_enemy",
+     "code": "def g(s, P, a):\n    ee = s['key'][P['K']]['enemy']\n    return a['name'] == 'attack' and a['object'] == ee"
+    },
+    {
+     "name": "toward_goal",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    kk = s['key'][P['K']]\n    ar, ac = s['agent']\n    if kk['held'] or kk['at'] is None:\n        goal = s['door']\n    else:\n        goal = kk['at']\n    to = a['to']\n    now = abs(goal[0] - ar) + abs(goal[1] - ac)\n    nxt = abs(goal[0] - to[0]) + abs(goal[1] - to[1])\n    return (nxt > now) - (nxt < now)"
+    },
+    {
+     "name": "move_next_to_enemy",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    ee = s['enemy'][s['key'][P['K']]['enemy']]\n    if ee['dead'] or ee['at'] is None:\n        return False\n    to = a['to']\n    return abs(to[0] - ee['at'][0]) + abs(to[1] - ee['at'][1]) == 1"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    kk = s['key'][P['K']]\n    ee = s['enemy'][kk['enemy']]\n    if kk['in_door']:\n        return 4\n    if kk['held']:\n        return 3\n    if ee['dead']:\n        return 2\n    return 1 if ee['agitated'] else 0"
+    },
+    {
+     "name": "enemy_rel",
+     "code": "def f(s, P):\n    ee = s['enemy'][s['key'][P['K']]['enemy']]\n    if ee['dead'] or ee['at'] is None:\n        return None\n    ar, ac = s['agent']\n    return (min(max(ee['at'][0] - ar, -2), 2), min(max(ee['at'][1] - ac, -2), 2))"
+    },
+    {
+     "name": "key_rel",
+     "code": "def f(s, P):\n    kk = s['key'][P['K']]\n    if kk['held'] or kk['at'] is None:\n        return None\n    ar, ac = s['agent']\n    return (min(max(kk['at'][0] - ar, -2), 2), min(max(kk['at'][1] - ac, -2), 2))"
+    },
+    {
+     "name": "door_rel",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    return (min(max(s['door'][0] - ar, -2), 2), min(max(s['door'][1] - ac, -2), 2))"
+    },
+    {
+     "name": "hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    },
+    {
+     "name": "agitated",
+     "code": "def f(s, P):\n    return s['enemy'][s['key'][P['K']]['enemy']]['agitated']"
+    }
+   ],
+   "psi": [
+    {
+     "name": "attack_enemy",
+     "code": "def g(s, P, a):\n    ee = s['key'][P['K']]['enemy']\n    return a['name'] == 'attack' and a['object'] == ee"
+    },
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return None\n    ar, ac = s['agent']\n    return (min(max(a['to'][0] - ar, -1), 1), min(max(a['to'][1] - ac, -1), 1))"
+    },
+    {
+     "name": "toward_goal",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    kk = s['key'][P['K']]\n    ar, ac = s['agent']\n    if kk['held'] or kk['at'] is None:\n        goal = s['door']\n    else:\n        goal = kk['at']\n    to = a['to']\n    now = abs(goal[0] - ar) + abs(goal[1] - ac)\n    nxt = abs(goal[0] - to[0]) + abs(goal[1] - to[1])\n    return (nxt > now) - (nxt < now)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    kk = s['key'][P['K']]\n    ee = s['enemy'][kk['enemy']]\n    if kk['in_door']:\n        return 4\n    if kk['held']:\n        return 3\n    if ee['dead']:\n        return 2\n    return 1 if ee['agitated'] else 0"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    ee = s['enemy'][s['key'][P['K']]['enemy']]\n    if ee['dead'] or ee['at'] is None:\n        return False\n    ar, ac = s['agent']\n    return abs(ee['at'][0] - ar) + abs(ee['at'][1] - ac) == 1"
+    },
+    {
+     "name": "hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    },
+    {
+     "name": "enemy_hp",
+     "code": "def f(s, P):\n    ee = s['enemy'][s['key'][P['K']]['enemy']]\n    return min(ee['hp'], 3)"
+    },
+    {
+     "name": "agitated",
+     "code": "def f(s, P):\n    return s['enemy'][s['key'][P['K']]['enemy']]['agitated']"
+    },
+    {
+     "name": "key_facing",
+     "code": "def f(s, P):\n    kk = s['key'][P['K']]\n    if kk['at'] is None:\n        return False\n    ar, ac = s['agent']\n    d = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return (kk['at'][0] - ar, kk['at'][1] - ac) == d"
+    },
+    {
+     "name": "door_facing",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    d = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return (s['door'][0] - ar, s['door'][1] - ac) == d"
+    }
+   ],
+   "psi": [
+    {
+     "name": "attack_enemy",
+     "code": "def g(s, P, a):\n    ee = s['key'][P['K']]['enemy']\n    return a['name'] == 'attack' and a['object'] == ee"
+    },
+    {
+     "name": "attack_agitated",
+     "code": "def g(s, P, a):\n    if a['name'] != 'attack':\n        return False\n    return s['enemy'][a['object']]['agitated']"
+    },
+    {
+     "name": "toward_goal",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    kk = s['key'][P['K']]\n    ar, ac = s['agent']\n    if kk['held'] or kk['at'] is None:\n        goal = s['door']\n    else:\n        goal = kk['at']\n    to = a['to']\n    now = abs(goal[0] - ar) + abs(goal[1] - ac)\n    nxt = abs(goal[0] - to[0]) + abs(goal[1] - to[1])\n    return (nxt > now) - (nxt < now)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    kk = s['key'][P['K']]\n    ee = s['enemy'][kk['enemy']]\n    if kk['in_door']:\n        return 4\n    if kk['held']:\n        return 3\n    if ee['dead']:\n        return 2\n    return 1 if ee['agitated'] else 0"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    ee = s['enemy'][s['key'][P['K']]['enemy']]\n    if ee['dead'] or ee['at'] is None:\n        return False\n    ar, ac = s['agent']\n    return abs(ee['at'][0] - ar) + abs(ee['at'][1] - ac) == 1"
+    },
+    {
+     "name": "hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "attack_enemy",
+     "code": "def g(s, P, a):\n    ee = s['key'][P['K']]['enemy']\n    return a['name'] == 'attack' and a['object'] == ee"
+    },
+    {
+     "name": "toward_goal",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    kk = s['key'][P['K']]\n    ar, ac = s['agent']\n    if kk['held'] or kk['at'] is None:\n        goal = s['door']\n    else:\n        goal = kk['at']\n    to = a['to']\n    now = abs(goal[0] - ar) + abs(goal[1] - ac)\n    nxt = abs(goal[0] - to[0]) + abs(goal[1] - to[1])\n    return (nxt > now) - (nxt < now)"
+    }
+   ]
+  }
+ ]
+}

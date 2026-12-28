@@ -1,0 +1,72 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "nav_useful",
+     "code": "def f(s, P):\n    D = s['at'][P['D']]\n    ax, ay = s['agent']\n    dx, dy = D[0] - ax, D[1] - ay\n    tx, ty = dx - ((dx > 0) - (dx < 0)), dy\n    U = set()\n    if tx == 0 and ty == 0:\n        U.add('east' if dx > 0 else 'west')\n    else:\n        if ty > 0:\n            U.add('south')\n        if ty < 0:\n            U.add('north')\n        if tx > 0:\n            U.add('east')\n        if tx < 0:\n            U.add('west')\n    F = s['facing']\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    at_target = int(tx == 0 and ty == 0)\n    facing_useful = int(F in U)\n    opp_all = int(len(U) > 0 and all(opp[u] == F for u in U))\n    ahead_free = int(s['ahead'] == 'empty')\n    free_useful = int(any(s['window'].get(vec[u], False) for u in U))\n    return (at_target, facing_useful, opp_all, ahead_free, free_useful)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "act_ok",
+     "code": "def g(s, P, a):\n    D = s['at'][P['D']]\n    ax, ay = s['agent']\n    dx, dy = D[0] - ax, D[1] - ay\n    tx, ty = dx - ((dx > 0) - (dx < 0)), dy\n    U = set()\n    if tx == 0 and ty == 0:\n        U.add('east' if dx > 0 else 'west')\n    else:\n        if ty > 0:\n            U.add('south')\n        if ty < 0:\n            U.add('north')\n        if tx > 0:\n            U.add('east')\n        if tx < 0:\n            U.add('west')\n    F = s['facing']\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    perp = {'east': ('north', 'south'), 'west': ('north', 'south'), 'north': ('east', 'west'), 'south': ('east', 'west')}\n    opp_all = len(U) > 0 and all(opp[u] == F for u in U)\n    turn_ok = 0\n    move_ok = 0\n    toggle_ok = 0\n    if a['name'] == 'turn':\n        d = a['to']\n        if d in U or (F not in U and opp_all and d in perp[F]):\n            turn_ok = 1\n    elif a['name'] == 'move':\n        c = a['to']\n        step = {(1, 0): 'east', (0, 1): 'south', (-1, 0): 'west', (0, -1): 'north'}.get((c[0] - ax, c[1] - ay))\n        if step in U:\n            move_ok = 1\n    elif a['name'] == 'toggle' and a['object'] == P['D']:\n        toggle_ok = 1\n    return (turn_ok, move_ok, toggle_ok)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    return int(s['ahead'] == P['D'])"
+    },
+    {
+     "name": "nav_core",
+     "code": "def f(s, P):\n    D = s['at'][P['D']]\n    ax, ay = s['agent']\n    dx, dy = D[0] - ax, D[1] - ay\n    tx, ty = dx - ((dx > 0) - (dx < 0)), dy\n    U = set()\n    if tx == 0 and ty == 0:\n        U.add('east' if dx > 0 else 'west')\n    else:\n        if ty > 0:\n            U.add('south')\n        if ty < 0:\n            U.add('north')\n        if tx > 0:\n            U.add('east')\n        if tx < 0:\n            U.add('west')\n    F = s['facing']\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    at_target = int(tx == 0 and ty == 0)\n    facing_useful = int(F in U)\n    opp_all = int(len(U) > 0 and all(opp[u] == F for u in U))\n    return (at_target, facing_useful, opp_all)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "act_ok",
+     "code": "def g(s, P, a):\n    D = s['at'][P['D']]\n    ax, ay = s['agent']\n    dx, dy = D[0] - ax, D[1] - ay\n    tx, ty = dx - ((dx > 0) - (dx < 0)), dy\n    U = set()\n    if tx == 0 and ty == 0:\n        U.add('east' if dx > 0 else 'west')\n    else:\n        if ty > 0:\n            U.add('south')\n        if ty < 0:\n            U.add('north')\n        if tx > 0:\n            U.add('east')\n        if tx < 0:\n            U.add('west')\n    F = s['facing']\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    perp = {'east': ('north', 'south'), 'west': ('north', 'south'), 'north': ('east', 'west'), 'south': ('east', 'west')}\n    opp_all = len(U) > 0 and all(opp[u] == F for u in U)\n    turn_ok = 0\n    move_ok = 0\n    toggle_ok = 0\n    if a['name'] == 'turn':\n        d = a['to']\n        if d in U or (F not in U and opp_all and d in perp[F]):\n            turn_ok = 1\n    elif a['name'] == 'move':\n        c = a['to']\n        step = {(1, 0): 'east', (0, 1): 'south', (-1, 0): 'west', (0, -1): 'north'}.get((c[0] - ax, c[1] - ay))\n        if step in U:\n            move_ok = 1\n    elif a['name'] == 'toggle' and a['object'] == P['D']:\n        toggle_ok = 1\n    return (turn_ok, move_ok, toggle_ok)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    return int(s['ahead'] == P['D'])"
+    },
+    {
+     "name": "nav_dist",
+     "code": "def f(s, P):\n    D = s['at'][P['D']]\n    ax, ay = s['agent']\n    dx, dy = D[0] - ax, D[1] - ay\n    tx, ty = dx - ((dx > 0) - (dx < 0)), dy\n    U = set()\n    if tx == 0 and ty == 0:\n        U.add('east' if dx > 0 else 'west')\n    else:\n        if ty > 0:\n            U.add('south')\n        if ty < 0:\n            U.add('north')\n        if tx > 0:\n            U.add('east')\n        if tx < 0:\n            U.add('west')\n    F = s['facing']\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    at_target = int(tx == 0 and ty == 0)\n    facing_useful = int(F in U)\n    opp_all = int(len(U) > 0 and all(opp[u] == F for u in U))\n    ahead_free = int(s['ahead'] == 'empty')\n    free_useful = int(any(s['window'].get(vec[u], False) for u in U))\n    dist = min(abs(tx) + abs(ty), 2)\n    return (at_target, facing_useful, opp_all, ahead_free, free_useful, dist)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "act_ok",
+     "code": "def g(s, P, a):\n    D = s['at'][P['D']]\n    ax, ay = s['agent']\n    dx, dy = D[0] - ax, D[1] - ay\n    tx, ty = dx - ((dx > 0) - (dx < 0)), dy\n    U = set()\n    if tx == 0 and ty == 0:\n        U.add('east' if dx > 0 else 'west')\n    else:\n        if ty > 0:\n            U.add('south')\n        if ty < 0:\n            U.add('north')\n        if tx > 0:\n            U.add('east')\n        if tx < 0:\n            U.add('west')\n    F = s['facing']\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    perp = {'east': ('north', 'south'), 'west': ('north', 'south'), 'north': ('east', 'west'), 'south': ('east', 'west')}\n    opp_all = len(U) > 0 and all(opp[u] == F for u in U)\n    turn_ok = 0\n    move_ok = 0\n    toggle_ok = 0\n    if a['name'] == 'turn':\n        d = a['to']\n        if d in U or (F not in U and opp_all and d in perp[F]):\n            turn_ok = 1\n    elif a['name'] == 'move':\n        c = a['to']\n        step = {(1, 0): 'east', (0, 1): 'south', (-1, 0): 'west', (0, -1): 'north'}.get((c[0] - ax, c[1] - ay))\n        if step in U:\n            move_ok = 1\n    elif a['name'] == 'toggle' and a['object'] == P['D']:\n        toggle_ok = 1\n    return (turn_ok, move_ok, toggle_ok)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    return int(s['ahead'] == P['D'])"
+    },
+    {
+     "name": "nav_min",
+     "code": "def f(s, P):\n    D = s['at'][P['D']]\n    ax, ay = s['agent']\n    dx, dy = D[0] - ax, D[1] - ay\n    tx, ty = dx - ((dx > 0) - (dx < 0)), dy\n    U = set()\n    if tx == 0 and ty == 0:\n        U.add('east' if dx > 0 else 'west')\n    else:\n        if ty > 0:\n            U.add('south')\n        if ty < 0:\n            U.add('north')\n        if tx > 0:\n            U.add('east')\n        if tx < 0:\n            U.add('west')\n    F = s['facing']\n    at_target = int(tx == 0 and ty == 0)\n    facing_useful = int(F in U)\n    ahead_free = int(s['ahead'] == 'empty')\n    return (at_target, facing_useful, ahead_free)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "act_ok",
+     "code": "def g(s, P, a):\n    D = s['at'][P['D']]\n    ax, ay = s['agent']\n    dx, dy = D[0] - ax, D[1] - ay\n    tx, ty = dx - ((dx > 0) - (dx < 0)), dy\n    U = set()\n    if tx == 0 and ty == 0:\n        U.add('east' if dx > 0 else 'west')\n    else:\n        if ty > 0:\n            U.add('south')\n        if ty < 0:\n            U.add('north')\n        if tx > 0:\n            U.add('east')\n        if tx < 0:\n            U.add('west')\n    F = s['facing']\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    perp = {'east': ('north', 'south'), 'west': ('north', 'south'), 'north': ('east', 'west'), 'south': ('east', 'west')}\n    opp_all = len(U) > 0 and all(opp[u] == F for u in U)\n    turn_ok = 0\n    move_ok = 0\n    toggle_ok = 0\n    if a['name'] == 'turn':\n        d = a['to']\n        if d in U or (F not in U and opp_all and d in perp[F]):\n            turn_ok = 1\n    elif a['name'] == 'move':\n        c = a['to']\n        step = {(1, 0): 'east', (0, 1): 'south', (-1, 0): 'west', (0, -1): 'north'}.get((c[0] - ax, c[1] - ay))\n        if step in U:\n            move_ok = 1\n    elif a['name'] == 'toggle' and a['object'] == P['D']:\n        toggle_ok = 1\n    return (turn_ok, move_ok, toggle_ok)"
+    }
+   ]
+  }
+ ]
+}

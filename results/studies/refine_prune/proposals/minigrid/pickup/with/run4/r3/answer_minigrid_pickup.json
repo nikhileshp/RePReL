@@ -1,0 +1,160 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    return 'X' if h == P['X'] else 'other'"
+    },
+    {
+     "name": "dir_to_X",
+     "code": "def f(s, P):\n    loc = s['at'].get(P['X'])\n    if loc is None:\n        return (0, 0)\n    dx = loc[0] - s['agent'][0]\n    dy = loc[1] - s['agent'][1]\n    return ((dx > 0) - (dx < 0), (dy > 0) - (dy < 0))"
+    },
+    {
+     "name": "face",
+     "code": "def f(s, P):\n    loc = s['at'].get(P['X'])\n    if loc is None:\n        return 'side'\n    dx = loc[0] - s['agent'][0]\n    dy = loc[1] - s['agent'][1]\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dot = fx * sx + fy * sy\n    return 'pref' if dot > 0 else ('back' if dot < 0 else 'side')"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == P['X']:\n        return 'X'\n    if a in ('wall', 'empty', 'door'):\n        return a\n    return 'obj'"
+    },
+    {
+     "name": "free",
+     "code": "def f(s, P):\n    w = s['window']\n    return tuple(bool(w.get(o, False)) for o in ((0, -1), (0, 1), (1, 0), (-1, 0)))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    loc = s['at'].get(P['X'])\n    if loc is None:\n        return False\n    ax, ay = s['agent']\n    if a['name'] == 'move':\n        c = a['to']\n        return abs(loc[0] - c[0]) + abs(loc[1] - c[1]) < abs(loc[0] - ax) + abs(loc[1] - ay)\n    if a['name'] == 'turn':\n        dx = loc[0] - ax\n        dy = loc[1] - ay\n        pref = {n for n, ok in (('east', dx > 0), ('west', dx < 0), ('south', dy > 0), ('north', dy < 0)) if ok}\n        return a['to'] in pref and s['facing'] not in pref\n    return False"
+    },
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'drop', 'toggle'):\n        return 'none'\n    o = a['object']\n    if o == P['X']:\n        return 'X'\n    return 'door' if o == 'door' else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    return 'X' if h == P['X'] else 'other'"
+    },
+    {
+     "name": "dir_to_X",
+     "code": "def f(s, P):\n    loc = s['at'].get(P['X'])\n    if loc is None:\n        return (0, 0)\n    dx = loc[0] - s['agent'][0]\n    dy = loc[1] - s['agent'][1]\n    return ((dx > 0) - (dx < 0), (dy > 0) - (dy < 0))"
+    },
+    {
+     "name": "face",
+     "code": "def f(s, P):\n    loc = s['at'].get(P['X'])\n    if loc is None:\n        return 'side'\n    dx = loc[0] - s['agent'][0]\n    dy = loc[1] - s['agent'][1]\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dot = fx * sx + fy * sy\n    return 'pref' if dot > 0 else ('back' if dot < 0 else 'side')"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == P['X']:\n        return 'X'\n    if a in ('wall', 'empty', 'door'):\n        return a\n    return 'obj'"
+    },
+    {
+     "name": "free",
+     "code": "def f(s, P):\n    w = s['window']\n    return tuple(bool(w.get(o, False)) for o in ((0, -1), (0, 1), (1, 0), (-1, 0)))"
+    },
+    {
+     "name": "same_side",
+     "code": "def f(s, P):\n    loc = s['at'].get(P['X'])\n    d = s['at'].get('door')\n    if loc is None or d is None:\n        return True\n    ax = s['agent'][0]\n    return (ax > d[0]) - (ax < d[0]) == (loc[0] > d[0]) - (loc[0] < d[0])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    loc = s['at'].get(P['X'])\n    if loc is None:\n        return False\n    ax, ay = s['agent']\n    if a['name'] == 'move':\n        c = a['to']\n        return abs(loc[0] - c[0]) + abs(loc[1] - c[1]) < abs(loc[0] - ax) + abs(loc[1] - ay)\n    if a['name'] == 'turn':\n        dx = loc[0] - ax\n        dy = loc[1] - ay\n        pref = {n for n, ok in (('east', dx > 0), ('west', dx < 0), ('south', dy > 0), ('north', dy < 0)) if ok}\n        return a['to'] in pref and s['facing'] not in pref\n    return False"
+    },
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'drop', 'toggle'):\n        return 'none'\n    o = a['object']\n    if o == P['X']:\n        return 'X'\n    return 'door' if o == 'door' else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    return 'X' if h == P['X'] else 'other'"
+    },
+    {
+     "name": "dir_to_X",
+     "code": "def f(s, P):\n    loc = s['at'].get(P['X'])\n    if loc is None:\n        return (0, 0)\n    dx = loc[0] - s['agent'][0]\n    dy = loc[1] - s['agent'][1]\n    return ((dx > 0) - (dx < 0), (dy > 0) - (dy < 0))"
+    },
+    {
+     "name": "face",
+     "code": "def f(s, P):\n    loc = s['at'].get(P['X'])\n    if loc is None:\n        return 'side'\n    dx = loc[0] - s['agent'][0]\n    dy = loc[1] - s['agent'][1]\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dot = fx * sx + fy * sy\n    return 'pref' if dot > 0 else ('back' if dot < 0 else 'side')"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == P['X']:\n        return 'X'\n    if a in ('wall', 'empty', 'door'):\n        return a\n    return 'obj'"
+    },
+    {
+     "name": "open_pref",
+     "code": "def f(s, P):\n    loc = s['at'].get(P['X'])\n    if loc is None:\n        return 0\n    dx = loc[0] - s['agent'][0]\n    dy = loc[1] - s['agent'][1]\n    w = s['window']\n    n = 0\n    if dx != 0:\n        n += bool(w.get(((dx > 0) - (dx < 0), 0), False))\n    if dy != 0:\n        n += bool(w.get((0, (dy > 0) - (dy < 0)), False))\n    return n"
+    },
+    {
+     "name": "same_side",
+     "code": "def f(s, P):\n    loc = s['at'].get(P['X'])\n    d = s['at'].get('door')\n    if loc is None or d is None:\n        return True\n    ax = s['agent'][0]\n    return (ax > d[0]) - (ax < d[0]) == (loc[0] > d[0]) - (loc[0] < d[0])"
+    },
+    {
+     "name": "door",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    return 'locked' if s['locked'] else 'closed'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    loc = s['at'].get(P['X'])\n    if loc is None:\n        return False\n    ax, ay = s['agent']\n    if a['name'] == 'move':\n        c = a['to']\n        return abs(loc[0] - c[0]) + abs(loc[1] - c[1]) < abs(loc[0] - ax) + abs(loc[1] - ay)\n    if a['name'] == 'turn':\n        dx = loc[0] - ax\n        dy = loc[1] - ay\n        pref = {n for n, ok in (('east', dx > 0), ('west', dx < 0), ('south', dy > 0), ('north', dy < 0)) if ok}\n        return a['to'] in pref and s['facing'] not in pref\n    return False"
+    },
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'drop', 'toggle'):\n        return 'none'\n    o = a['object']\n    if o == P['X']:\n        return 'X'\n    return 'door' if o == 'door' else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    return 'X' if h == P['X'] else 'other'"
+    },
+    {
+     "name": "dir_to_X",
+     "code": "def f(s, P):\n    loc = s['at'].get(P['X'])\n    if loc is None:\n        return (0, 0)\n    dx = loc[0] - s['agent'][0]\n    dy = loc[1] - s['agent'][1]\n    return ((dx > 0) - (dx < 0), (dy > 0) - (dy < 0))"
+    },
+    {
+     "name": "face",
+     "code": "def f(s, P):\n    loc = s['at'].get(P['X'])\n    if loc is None:\n        return 'side'\n    dx = loc[0] - s['agent'][0]\n    dy = loc[1] - s['agent'][1]\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dot = fx * sx + fy * sy\n    return 'pref' if dot > 0 else ('back' if dot < 0 else 'side')"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == P['X']:\n        return 'X'\n    if a in ('wall', 'empty', 'door'):\n        return a\n    return 'obj'"
+    },
+    {
+     "name": "free",
+     "code": "def f(s, P):\n    w = s['window']\n    return tuple(bool(w.get(o, False)) for o in ((0, -1), (0, 1), (1, 0), (-1, 0)))"
+    },
+    {
+     "name": "same_side",
+     "code": "def f(s, P):\n    loc = s['at'].get(P['X'])\n    d = s['at'].get('door')\n    if loc is None or d is None:\n        return True\n    ax = s['agent'][0]\n    return (ax > d[0]) - (ax < d[0]) == (loc[0] > d[0]) - (loc[0] < d[0])"
+    },
+    {
+     "name": "door",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    return 'locked' if s['locked'] else 'closed'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    loc = s['at'].get(P['X'])\n    if loc is None:\n        return False\n    ax, ay = s['agent']\n    if a['name'] == 'move':\n        c = a['to']\n        return abs(loc[0] - c[0]) + abs(loc[1] - c[1]) < abs(loc[0] - ax) + abs(loc[1] - ay)\n    if a['name'] == 'turn':\n        dx = loc[0] - ax\n        dy = loc[1] - ay\n        pref = {n for n, ok in (('east', dx > 0), ('west', dx < 0), ('south', dy > 0), ('north', dy < 0)) if ok}\n        return a['to'] in pref and s['facing'] not in pref\n    return False"
+    },
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'drop', 'toggle'):\n        return 'none'\n    o = a['object']\n    if o == P['X']:\n        return 'X'\n    return 'door' if o == 'door' else 'other'"
+    }
+   ]
+  }
+ ]
+}

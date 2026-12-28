@@ -1,0 +1,124 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "at_dest",
+     "code": "def f(s, P):\n    d = s[\"passengers\"][P][\"dest\"]\n    return 1 if tuple(s[\"taxi\"]) == tuple(d) else 0"
+    },
+    {
+     "name": "dr_clip",
+     "code": "def f(s, P):\n    t = s[\"taxi\"]\n    d = s[\"passengers\"][P][\"dest\"]\n    return max(-2, min(2, d[0] - t[0]))"
+    },
+    {
+     "name": "dc_clip",
+     "code": "def f(s, P):\n    t = s[\"taxi\"]\n    d = s[\"passengers\"][P][\"dest\"]\n    return max(-2, min(2, d[1] - t[1]))"
+    },
+    {
+     "name": "free_neighbors",
+     "code": "def f(s, P):\n    r, c = s[\"taxi\"]\n    return tuple(1 if (r + u, c + v) in s[\"free\"] else 0 for u, v in ((-1, 0), (1, 0), (0, -1), (0, 1)))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return (0, 0)\n    t = s[\"taxi\"]\n    to = a[\"to\"]\n    return (to[0] - t[0], to[1] - t[1])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "at_dest",
+     "code": "def f(s, P):\n    d = s[\"passengers\"][P][\"dest\"]\n    return 1 if tuple(s[\"taxi\"]) == tuple(d) else 0"
+    },
+    {
+     "name": "dom_axis",
+     "code": "def f(s, P):\n    t = s[\"taxi\"]\n    d = s[\"passengers\"][P][\"dest\"]\n    return 0 if abs(d[0] - t[0]) >= abs(d[1] - t[1]) else 1"
+    },
+    {
+     "name": "dom_free",
+     "code": "def f(s, P):\n    t = s[\"taxi\"]\n    d = s[\"passengers\"][P][\"dest\"]\n    dr = d[0] - t[0]\n    dc = d[1] - t[1]\n    if dr == 0 and dc == 0:\n        return 2\n    if abs(dr) >= abs(dc):\n        cell = (t[0] + (1 if dr > 0 else -1), t[1])\n    else:\n        cell = (t[0], t[1] + (1 if dc > 0 else -1))\n    return 1 if cell in s[\"free\"] else 0"
+    },
+    {
+     "name": "minor_free",
+     "code": "def f(s, P):\n    t = s[\"taxi\"]\n    d = s[\"passengers\"][P][\"dest\"]\n    dr = d[0] - t[0]\n    dc = d[1] - t[1]\n    if abs(dr) >= abs(dc):\n        if dc == 0:\n            return 2\n        cell = (t[0], t[1] + (1 if dc > 0 else -1))\n    else:\n        if dr == 0:\n            return 2\n        cell = (t[0] + (1 if dr > 0 else -1), t[1])\n    return 1 if cell in s[\"free\"] else 0"
+    },
+    {
+     "name": "away_free",
+     "code": "def f(s, P):\n    t = s[\"taxi\"]\n    d = s[\"passengers\"][P][\"dest\"]\n    dr = d[0] - t[0]\n    dc = d[1] - t[1]\n    n = 0\n    for u, v in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        closer = (u != 0 and dr * u > 0) or (v != 0 and dc * v > 0)\n        if not closer and (t[0] + u, t[1] + v) in s[\"free\"]:\n            n += 1\n    return n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_rel",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return \"none\"\n    t = s[\"taxi\"]\n    d = s[\"passengers\"][P][\"dest\"]\n    to = a[\"to\"]\n    dr = d[0] - t[0]\n    dc = d[1] - t[1]\n    ur = to[0] - t[0]\n    uc = to[1] - t[1]\n    dom_row = abs(dr) >= abs(dc)\n    dom_move = (ur != 0 and dom_row and dr * ur > 0) or (uc != 0 and not dom_row and dc * uc > 0)\n    if dom_move:\n        return \"closer_dom\"\n    if (ur != 0 and dr * ur > 0) or (uc != 0 and dc * uc > 0):\n        return \"closer_minor\"\n    return \"away\""
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "at_dest",
+     "code": "def f(s, P):\n    d = s[\"passengers\"][P][\"dest\"]\n    return 1 if tuple(s[\"taxi\"]) == tuple(d) else 0"
+    },
+    {
+     "name": "dom_axis",
+     "code": "def f(s, P):\n    t = s[\"taxi\"]\n    d = s[\"passengers\"][P][\"dest\"]\n    return 0 if abs(d[0] - t[0]) >= abs(d[1] - t[1]) else 1"
+    },
+    {
+     "name": "dom_clip",
+     "code": "def f(s, P):\n    t = s[\"taxi\"]\n    d = s[\"passengers\"][P][\"dest\"]\n    return min(2, max(abs(d[0] - t[0]), abs(d[1] - t[1])))"
+    },
+    {
+     "name": "minor_clip",
+     "code": "def f(s, P):\n    t = s[\"taxi\"]\n    d = s[\"passengers\"][P][\"dest\"]\n    return min(2, min(abs(d[0] - t[0]), abs(d[1] - t[1])))"
+    },
+    {
+     "name": "dom_free",
+     "code": "def f(s, P):\n    t = s[\"taxi\"]\n    d = s[\"passengers\"][P][\"dest\"]\n    dr = d[0] - t[0]\n    dc = d[1] - t[1]\n    if dr == 0 and dc == 0:\n        return 2\n    if abs(dr) >= abs(dc):\n        cell = (t[0] + (1 if dr > 0 else -1), t[1])\n    else:\n        cell = (t[0], t[1] + (1 if dc > 0 else -1))\n    return 1 if cell in s[\"free\"] else 0"
+    },
+    {
+     "name": "minor_free",
+     "code": "def f(s, P):\n    t = s[\"taxi\"]\n    d = s[\"passengers\"][P][\"dest\"]\n    dr = d[0] - t[0]\n    dc = d[1] - t[1]\n    if abs(dr) >= abs(dc):\n        if dc == 0:\n            return 2\n        cell = (t[0], t[1] + (1 if dc > 0 else -1))\n    else:\n        if dr == 0:\n            return 2\n        cell = (t[0] + (1 if dr > 0 else -1), t[1])\n    return 1 if cell in s[\"free\"] else 0"
+    },
+    {
+     "name": "away_free",
+     "code": "def f(s, P):\n    t = s[\"taxi\"]\n    d = s[\"passengers\"][P][\"dest\"]\n    dr = d[0] - t[0]\n    dc = d[1] - t[1]\n    n = 0\n    for u, v in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        closer = (u != 0 and dr * u > 0) or (v != 0 and dc * v > 0)\n        if not closer and (t[0] + u, t[1] + v) in s[\"free\"]:\n            n += 1\n    return n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_rel",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return \"none\"\n    t = s[\"taxi\"]\n    d = s[\"passengers\"][P][\"dest\"]\n    to = a[\"to\"]\n    dr = d[0] - t[0]\n    dc = d[1] - t[1]\n    ur = to[0] - t[0]\n    uc = to[1] - t[1]\n    dom_row = abs(dr) >= abs(dc)\n    dom_move = (ur != 0 and dom_row and dr * ur > 0) or (uc != 0 and not dom_row and dc * uc > 0)\n    if dom_move:\n        return \"closer_dom\"\n    if (ur != 0 and dr * ur > 0) or (uc != 0 and dc * uc > 0):\n        return \"closer_minor\"\n    return \"away\""
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "at_dest",
+     "code": "def f(s, P):\n    d = s[\"passengers\"][P][\"dest\"]\n    return 1 if tuple(s[\"taxi\"]) == tuple(d) else 0"
+    },
+    {
+     "name": "dom_axis",
+     "code": "def f(s, P):\n    t = s[\"taxi\"]\n    d = s[\"passengers\"][P][\"dest\"]\n    return 0 if abs(d[0] - t[0]) >= abs(d[1] - t[1]) else 1"
+    },
+    {
+     "name": "dom_free",
+     "code": "def f(s, P):\n    t = s[\"taxi\"]\n    d = s[\"passengers\"][P][\"dest\"]\n    dr = d[0] - t[0]\n    dc = d[1] - t[1]\n    if dr == 0 and dc == 0:\n        return 2\n    if abs(dr) >= abs(dc):\n        cell = (t[0] + (1 if dr > 0 else -1), t[1])\n    else:\n        cell = (t[0], t[1] + (1 if dc > 0 else -1))\n    return 1 if cell in s[\"free\"] else 0"
+    },
+    {
+     "name": "minor_free",
+     "code": "def f(s, P):\n    t = s[\"taxi\"]\n    d = s[\"passengers\"][P][\"dest\"]\n    dr = d[0] - t[0]\n    dc = d[1] - t[1]\n    if abs(dr) >= abs(dc):\n        if dc == 0:\n            return 2\n        cell = (t[0], t[1] + (1 if dc > 0 else -1))\n    else:\n        if dr == 0:\n            return 2\n        cell = (t[0] + (1 if dr > 0 else -1), t[1])\n    return 1 if cell in s[\"free\"] else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_rel",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return \"none\"\n    t = s[\"taxi\"]\n    d = s[\"passengers\"][P][\"dest\"]\n    to = a[\"to\"]\n    dr = d[0] - t[0]\n    dc = d[1] - t[1]\n    ur = to[0] - t[0]\n    uc = to[1] - t[1]\n    dom_row = abs(dr) >= abs(dc)\n    dom_move = (ur != 0 and dom_row and dr * ur > 0) or (uc != 0 and not dom_row and dc * uc > 0)\n    if dom_move:\n        return \"closer_dom\"\n    if (ur != 0 and dr * ur > 0) or (uc != 0 and dc * uc > 0):\n        return \"closer_minor\"\n    return \"away\""
+    }
+   ]
+  }
+ ]
+}

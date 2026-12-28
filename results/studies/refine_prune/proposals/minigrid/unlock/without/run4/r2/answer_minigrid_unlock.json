@@ -1,0 +1,180 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "ahead_door",
+     "code": "def f(s, P):\n    return s['ahead'] == P['D']"
+    },
+    {
+     "name": "at_approach",
+     "code": "def f(s, P):\n    dx, dy = s['at'][P['D']]\n    x, y = s['agent']\n    h = (dx > x) - (dx < x)\n    return dx - h == x and dy == y"
+    },
+    {
+     "name": "facing_needed",
+     "code": "def f(s, P):\n    dx, dy = s['at'][P['D']]\n    x, y = s['agent']\n    h = (dx > x) - (dx < x)\n    ax = dx - h - x\n    ay = dy - y\n    need = []\n    if ax != 0:\n        need.append(((ax > 0) - (ax < 0), 0))\n    if ay != 0:\n        need.append((0, (ay > 0) - (ay < 0)))\n    if not need:\n        need.append((h, 0))\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return vec in need"
+    },
+    {
+     "name": "sign_ax",
+     "code": "def f(s, P):\n    dx, dy = s['at'][P['D']]\n    x, y = s['agent']\n    ax = dx - (dx > x) + (dx < x) - x\n    return (ax > 0) - (ax < 0)"
+    },
+    {
+     "name": "sign_ay",
+     "code": "def f(s, P):\n    dy = s['at'][P['D']][1]\n    return (dy > s['agent'][1]) - (dy < s['agent'][1])"
+    },
+    {
+     "name": "front_free",
+     "code": "def f(s, P):\n    return s['ahead'] == 'empty'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    dx, dy = s['at'][P['D']]\n    x, y = s['agent']\n    h = (dx > x) - (dx < x)\n    tx, ty = a['to']\n    old = abs(dx - h - x) + abs(dy - y)\n    new = abs(dx - h - tx) + abs(dy - ty)\n    return int(new < old)"
+    },
+    {
+     "name": "turn_needed",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    dx, dy = s['at'][P['D']]\n    x, y = s['agent']\n    h = (dx > x) - (dx < x)\n    ax = dx - h - x\n    ay = dy - y\n    need = []\n    if ax != 0:\n        need.append(((ax > 0) - (ax < 0), 0))\n    if ay != 0:\n        need.append((0, (ay > 0) - (ay < 0)))\n    if not need:\n        need.append((h, 0))\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    return int(vec in need)"
+    },
+    {
+     "name": "is_door",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'toggle' and a['object'] == P['D'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "ahead_door",
+     "code": "def f(s, P):\n    return s['ahead'] == P['D']"
+    },
+    {
+     "name": "at_approach",
+     "code": "def f(s, P):\n    dx, dy = s['at'][P['D']]\n    x, y = s['agent']\n    h = (dx > x) - (dx < x)\n    return dx - h == x and dy == y"
+    },
+    {
+     "name": "facing_needed",
+     "code": "def f(s, P):\n    dx, dy = s['at'][P['D']]\n    x, y = s['agent']\n    h = (dx > x) - (dx < x)\n    ax = dx - h - x\n    ay = dy - y\n    need = []\n    if ax != 0:\n        need.append(((ax > 0) - (ax < 0), 0))\n    if ay != 0:\n        need.append((0, (ay > 0) - (ay < 0)))\n    if not need:\n        need.append((h, 0))\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return vec in need"
+    },
+    {
+     "name": "sign_ax",
+     "code": "def f(s, P):\n    dx, dy = s['at'][P['D']]\n    x, y = s['agent']\n    ax = dx - (dx > x) + (dx < x) - x\n    return (ax > 0) - (ax < 0)"
+    },
+    {
+     "name": "sign_ay",
+     "code": "def f(s, P):\n    dy = s['at'][P['D']][1]\n    return (dy > s['agent'][1]) - (dy < s['agent'][1])"
+    },
+    {
+     "name": "front_win",
+     "code": "def f(s, P):\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return s['window'].get(vec, False)"
+    },
+    {
+     "name": "free_h",
+     "code": "def f(s, P):\n    dx, dy = s['at'][P['D']]\n    x, y = s['agent']\n    h = (dx > x) - (dx < x)\n    ax = dx - h - x\n    sx = (ax > 0) - (ax < 0)\n    return ax == 0 or s['window'].get((sx, 0), False)"
+    },
+    {
+     "name": "free_v",
+     "code": "def f(s, P):\n    dx, dy = s['at'][P['D']]\n    x, y = s['agent']\n    h = (dx > x) - (dx < x)\n    ax = dx - h - x\n    ay = dy - y\n    sy = (ay > 0) - (ay < 0)\n    return ay == 0 or s['window'].get((0, sy), False)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    dx, dy = s['at'][P['D']]\n    x, y = s['agent']\n    h = (dx > x) - (dx < x)\n    tx, ty = a['to']\n    old = abs(dx - h - x) + abs(dy - y)\n    new = abs(dx - h - tx) + abs(dy - ty)\n    return int(new < old)"
+    },
+    {
+     "name": "turn_needed",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    dx, dy = s['at'][P['D']]\n    x, y = s['agent']\n    h = (dx > x) - (dx < x)\n    ax = dx - h - x\n    ay = dy - y\n    need = []\n    if ax != 0:\n        need.append(((ax > 0) - (ax < 0), 0))\n    if ay != 0:\n        need.append((0, (ay > 0) - (ay < 0)))\n    if not need:\n        need.append((h, 0))\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    return int(vec in need)"
+    },
+    {
+     "name": "is_door",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'toggle' and a['object'] == P['D'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "ahead_door",
+     "code": "def f(s, P):\n    return s['ahead'] == P['D']"
+    },
+    {
+     "name": "at_approach",
+     "code": "def f(s, P):\n    dx, dy = s['at'][P['D']]\n    x, y = s['agent']\n    h = (dx > x) - (dx < x)\n    return dx - h == x and dy == y"
+    },
+    {
+     "name": "facing_needed",
+     "code": "def f(s, P):\n    dx, dy = s['at'][P['D']]\n    x, y = s['agent']\n    h = (dx > x) - (dx < x)\n    ax = dx - h - x\n    ay = dy - y\n    need = []\n    if ax != 0:\n        need.append(((ax > 0) - (ax < 0), 0))\n    if ay != 0:\n        need.append((0, (ay > 0) - (ay < 0)))\n    if not need:\n        need.append((h, 0))\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return vec in need"
+    },
+    {
+     "name": "sign_ax",
+     "code": "def f(s, P):\n    dx, dy = s['at'][P['D']]\n    x, y = s['agent']\n    ax = dx - (dx > x) + (dx < x) - x\n    return (ax > 0) - (ax < 0)"
+    },
+    {
+     "name": "sign_ay",
+     "code": "def f(s, P):\n    dy = s['at'][P['D']][1]\n    return (dy > s['agent'][1]) - (dy < s['agent'][1])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    dx, dy = s['at'][P['D']]\n    x, y = s['agent']\n    h = (dx > x) - (dx < x)\n    tx, ty = a['to']\n    old = abs(dx - h - x) + abs(dy - y)\n    new = abs(dx - h - tx) + abs(dy - ty)\n    return int(new < old)"
+    },
+    {
+     "name": "turn_needed",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    dx, dy = s['at'][P['D']]\n    x, y = s['agent']\n    h = (dx > x) - (dx < x)\n    ax = dx - h - x\n    ay = dy - y\n    need = []\n    if ax != 0:\n        need.append(((ax > 0) - (ax < 0), 0))\n    if ay != 0:\n        need.append((0, (ay > 0) - (ay < 0)))\n    if not need:\n        need.append((h, 0))\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    return int(vec in need)"
+    },
+    {
+     "name": "is_door",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'toggle' and a['object'] == P['D'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "ahead_door",
+     "code": "def f(s, P):\n    return s['ahead'] == P['D']"
+    },
+    {
+     "name": "at_approach",
+     "code": "def f(s, P):\n    dx, dy = s['at'][P['D']]\n    x, y = s['agent']\n    h = (dx > x) - (dx < x)\n    return dx - h == x and dy == y"
+    },
+    {
+     "name": "facing_needed",
+     "code": "def f(s, P):\n    dx, dy = s['at'][P['D']]\n    x, y = s['agent']\n    h = (dx > x) - (dx < x)\n    ax = dx - h - x\n    ay = dy - y\n    need = []\n    if ax != 0:\n        need.append(((ax > 0) - (ax < 0), 0))\n    if ay != 0:\n        need.append((0, (ay > 0) - (ay < 0)))\n    if not need:\n        need.append((h, 0))\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return vec in need"
+    },
+    {
+     "name": "dist_cap2",
+     "code": "def f(s, P):\n    dx, dy = s['at'][P['D']]\n    x, y = s['agent']\n    h = (dx > x) - (dx < x)\n    ax = dx - h - x\n    ay = dy - y\n    return min(abs(ax) + abs(ay), 2)"
+    },
+    {
+     "name": "front_win",
+     "code": "def f(s, P):\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return s['window'].get(vec, False)"
+    },
+    {
+     "name": "free_h",
+     "code": "def f(s, P):\n    dx, dy = s['at'][P['D']]\n    x, y = s['agent']\n    h = (dx > x) - (dx < x)\n    ax = dx - h - x\n    sx = (ax > 0) - (ax < 0)\n    return ax == 0 or s['window'].get((sx, 0), False)"
+    },
+    {
+     "name": "free_v",
+     "code": "def f(s, P):\n    dx, dy = s['at'][P['D']]\n    x, y = s['agent']\n    h = (dx > x) - (dx < x)\n    ax = dx - h - x\n    ay = dy - y\n    sy = (ay > 0) - (ay < 0)\n    return ay == 0 or s['window'].get((0, sy), False)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    dx, dy = s['at'][P['D']]\n    x, y = s['agent']\n    h = (dx > x) - (dx < x)\n    tx, ty = a['to']\n    old = abs(dx - h - x) + abs(dy - y)\n    new = abs(dx - h - tx) + abs(dy - ty)\n    return int(new < old)"
+    },
+    {
+     "name": "turn_needed",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    dx, dy = s['at'][P['D']]\n    x, y = s['agent']\n    h = (dx > x) - (dx < x)\n    ax = dx - h - x\n    ay = dy - y\n    need = []\n    if ax != 0:\n        need.append(((ax > 0) - (ax < 0), 0))\n    if ay != 0:\n        need.append((0, (ay > 0) - (ay < 0)))\n    if not need:\n        need.append((h, 0))\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    return int(vec in need)"
+    },
+    {
+     "name": "is_door",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'toggle' and a['object'] == P['D'])"
+    }
+   ]
+  }
+ ]
+}

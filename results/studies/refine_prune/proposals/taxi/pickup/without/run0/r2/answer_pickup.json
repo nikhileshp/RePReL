@@ -1,0 +1,156 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "dr_sign",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        pa = s['passengers'][P]['dest']\n    return (pa[0] > tr) - (pa[0] < tr)"
+    },
+    {
+     "name": "dc_sign",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        pa = s['passengers'][P]['dest']\n    return (pa[1] > tc) - (pa[1] < tc)"
+    },
+    {
+     "name": "row_step_free",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        pa = s['passengers'][P]['dest']\n    dr = (pa[0] > tr) - (pa[0] < tr)\n    if dr == 0:\n        return 1\n    return int((tr + dr, tc) in s['free'])"
+    },
+    {
+     "name": "col_step_free",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        pa = s['passengers'][P]['dest']\n    dc = (pa[1] > tc) - (pa[1] < tc)\n    if dc == 0:\n        return 1\n    return int((tr, tc + dc) in s['free'])"
+    },
+    {
+     "name": "dist3",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        pa = s['passengers'][P]['dest']\n    return min(3, abs(pa[0] - tr) + abs(pa[1] - tc))"
+    },
+    {
+     "name": "box_walls",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        pa = s['passengers'][P]['dest']\n    for r in range(min(tr, pa[0]), max(tr, pa[0]) + 1):\n        for c in range(min(tc, pa[1]), max(tc, pa[1]) + 1):\n            if (r, c) not in s['free']:\n                return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dr",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    tr = s['taxi'][0]\n    return (a['to'][0] > tr) - (a['to'][0] < tr)"
+    },
+    {
+     "name": "move_dc",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    tc = s['taxi'][1]\n    return (a['to'][1] > tc) - (a['to'][1] < tc)"
+    },
+    {
+     "name": "reduces_dist",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        pa = s['passengers'][P]['dest']\n    tr, tc = s['taxi']\n    r, c = a['to']\n    return int(abs(r - pa[0]) + abs(c - pa[1]) < abs(tr - pa[0]) + abs(tc - pa[1]))"
+    },
+    {
+     "name": "is_target",
+     "code": "def g(s, P, a):\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        pa = s['passengers'][P]['dest']\n    if a['name'] == 'move':\n        return int(tuple(a['to']) == tuple(pa))\n    if a['name'] == 'pickup':\n        return int(a.get('passenger') == P and tuple(s['taxi']) == tuple(pa))\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dr_sign",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        pa = s['passengers'][P]['dest']\n    return (pa[0] > tr) - (pa[0] < tr)"
+    },
+    {
+     "name": "dc_sign",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        pa = s['passengers'][P]['dest']\n    return (pa[1] > tc) - (pa[1] < tc)"
+    },
+    {
+     "name": "dist3",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        pa = s['passengers'][P]['dest']\n    return min(3, abs(pa[0] - tr) + abs(pa[1] - tc))"
+    },
+    {
+     "name": "box_walls",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        pa = s['passengers'][P]['dest']\n    for r in range(min(tr, pa[0]), max(tr, pa[0]) + 1):\n        for c in range(min(tc, pa[1]), max(tc, pa[1]) + 1):\n            if (r, c) not in s['free']:\n                return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dr",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    tr = s['taxi'][0]\n    return (a['to'][0] > tr) - (a['to'][0] < tr)"
+    },
+    {
+     "name": "move_dc",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    tc = s['taxi'][1]\n    return (a['to'][1] > tc) - (a['to'][1] < tc)"
+    },
+    {
+     "name": "reduces_dist",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        pa = s['passengers'][P]['dest']\n    tr, tc = s['taxi']\n    r, c = a['to']\n    return int(abs(r - pa[0]) + abs(c - pa[1]) < abs(tr - pa[0]) + abs(tc - pa[1]))"
+    },
+    {
+     "name": "is_target",
+     "code": "def g(s, P, a):\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        pa = s['passengers'][P]['dest']\n    if a['name'] == 'move':\n        return int(tuple(a['to']) == tuple(pa))\n    if a['name'] == 'pickup':\n        return int(a.get('passenger') == P and tuple(s['taxi']) == tuple(pa))\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dr_sign",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        pa = s['passengers'][P]['dest']\n    return (pa[0] > tr) - (pa[0] < tr)"
+    },
+    {
+     "name": "dc_sign",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        pa = s['passengers'][P]['dest']\n    return (pa[1] > tc) - (pa[1] < tc)"
+    },
+    {
+     "name": "row_step_free",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        pa = s['passengers'][P]['dest']\n    dr = (pa[0] > tr) - (pa[0] < tr)\n    if dr == 0:\n        return 1\n    return int((tr + dr, tc) in s['free'])"
+    },
+    {
+     "name": "col_step_free",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        pa = s['passengers'][P]['dest']\n    dc = (pa[1] > tc) - (pa[1] < tc)\n    if dc == 0:\n        return 1\n    return int((tr, tc + dc) in s['free'])"
+    },
+    {
+     "name": "box_walls",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        pa = s['passengers'][P]['dest']\n    for r in range(min(tr, pa[0]), max(tr, pa[0]) + 1):\n        for c in range(min(tc, pa[1]), max(tc, pa[1]) + 1):\n            if (r, c) not in s['free']:\n                return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dr",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    tr = s['taxi'][0]\n    return (a['to'][0] > tr) - (a['to'][0] < tr)"
+    },
+    {
+     "name": "move_dc",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    tc = s['taxi'][1]\n    return (a['to'][1] > tc) - (a['to'][1] < tc)"
+    },
+    {
+     "name": "is_target",
+     "code": "def g(s, P, a):\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        pa = s['passengers'][P]['dest']\n    if a['name'] == 'move':\n        return int(tuple(a['to']) == tuple(pa))\n    if a['name'] == 'pickup':\n        return int(a.get('passenger') == P and tuple(s['taxi']) == tuple(pa))\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dr_sign",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        pa = s['passengers'][P]['dest']\n    return (pa[0] > tr) - (pa[0] < tr)"
+    },
+    {
+     "name": "dc_sign",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        pa = s['passengers'][P]['dest']\n    return (pa[1] > tc) - (pa[1] < tc)"
+    },
+    {
+     "name": "dist3",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        pa = s['passengers'][P]['dest']\n    return min(3, abs(pa[0] - tr) + abs(pa[1] - tc))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dr",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    tr = s['taxi'][0]\n    return (a['to'][0] > tr) - (a['to'][0] < tr)"
+    },
+    {
+     "name": "move_dc",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    tc = s['taxi'][1]\n    return (a['to'][1] > tc) - (a['to'][1] < tc)"
+    },
+    {
+     "name": "is_target",
+     "code": "def g(s, P, a):\n    pa = s['passengers'][P]['at']\n    if pa is None:\n        pa = s['passengers'][P]['dest']\n    if a['name'] == 'move':\n        return int(tuple(a['to']) == tuple(pa))\n    if a['name'] == 'pickup':\n        return int(a.get('passenger') == P and tuple(s['taxi']) == tuple(pa))\n    return 0"
+    }
+   ]
+  }
+ ]
+}

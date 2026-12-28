@@ -1,0 +1,132 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    en = s['enemy'][key['enemy']]\n    if key['in_door']:\n        return 3\n    if key['held']:\n        return 2\n    if not en['dead']:\n        return 0\n    return 1"
+    },
+    {
+     "name": "goal_rel",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    en = s['enemy'][key['enemy']]\n    if key['in_door']:\n        return 25\n    if key['held']:\n        goal = s['door']\n    elif not en['dead']:\n        goal = en['at']\n    else:\n        goal = key['at']\n    dr = min(max(goal[0] - s['agent'][0], -2), 2)\n    dc = min(max(goal[1] - s['agent'][1], -2), 2)\n    return (dr + 2) * 5 + (dc + 2)"
+    },
+    {
+     "name": "engaged",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    en = s['enemy'][key['enemy']]\n    if key['in_door']:\n        return 0\n    if key['held']:\n        goal = s['door']\n    elif not en['dead']:\n        goal = en['at']\n    else:\n        goal = key['at']\n    dr = goal[0] - s['agent'][0]\n    dc = goal[1] - s['agent'][1]\n    if abs(dr) + abs(dc) != 1:\n        return 0\n    need = {(-1, 0): 'up', (1, 0): 'down', (0, -1): 'left', (0, 1): 'right'}[(dr, dc)]\n    return 2 if s['facing'] == need else 1"
+    },
+    {
+     "name": "target_hp",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    en = s['enemy'][key['enemy']]\n    if en['dead']:\n        return 0\n    return min(en['hp'], 3)"
+    },
+    {
+     "name": "target_agitated",
+     "code": "def f(s, P):\n    en = s['enemy'][s['key'][P['K']]['enemy']]\n    return 1 if (en['agitated'] and not en['dead']) else 0"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    total = 0\n    for e2 in s['enemy']:\n        z = s['enemy'][e2]\n        if z['dead'] or z['at'] is None or not z['agitated']:\n            continue\n        if abs(z['at'][0] - ar) + abs(z['at'][1] - ac) == 1:\n            total += dmg.get(z['kind'], 1)\n    return min(total, 3)"
+    },
+    {
+     "name": "agent_hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_or_on_and_dir",
+     "code": "def g(s, P, a):\n    key = s['key'][P['K']]\n    en = s['enemy'][key['enemy']]\n    if key['in_door']:\n        return (0, 4)\n    if key['held']:\n        goal = s['door']\n    elif not en['dead']:\n        goal = en['at']\n    else:\n        goal = key['at']\n    ar, ac = s['agent']\n    if a['name'] == 'move':\n        tr, tc = a['to']\n        d0 = abs(goal[0] - ar) + abs(goal[1] - ac)\n        d1 = abs(goal[0] - tr) + abs(goal[1] - tc)\n        code = {(-1, 0): 0, (1, 0): 1, (0, -1): 2, (0, 1): 3}.get((tr - ar, tc - ac), 4)\n        return (1 if d1 < d0 else 0, code)\n    if a['name'] == 'attack':\n        on = 1 if (a['object'] == key['enemy'] and not en['dead']) else 0\n    elif a['name'] == 'pickup':\n        on = 1 if a['object'] == P['K'] else 0\n    elif a['name'] == 'unlock':\n        on = 1\n    else:\n        on = 0\n    return (on, 5)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    en = s['enemy'][key['enemy']]\n    if key['in_door']:\n        return 3\n    if key['held']:\n        return 2\n    if not en['dead']:\n        return 0\n    return 1"
+    },
+    {
+     "name": "engaged",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    en = s['enemy'][key['enemy']]\n    if key['in_door']:\n        return 0\n    if key['held']:\n        goal = s['door']\n    elif not en['dead']:\n        goal = en['at']\n    else:\n        goal = key['at']\n    dr = goal[0] - s['agent'][0]\n    dc = goal[1] - s['agent'][1]\n    if abs(dr) + abs(dc) != 1:\n        return 0\n    need = {(-1, 0): 'up', (1, 0): 'down', (0, -1): 'left', (0, 1): 'right'}[(dr, dc)]\n    return 2 if s['facing'] == need else 1"
+    },
+    {
+     "name": "target_hp",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    en = s['enemy'][key['enemy']]\n    if en['dead']:\n        return 0\n    return min(en['hp'], 3)"
+    },
+    {
+     "name": "target_agitated",
+     "code": "def f(s, P):\n    en = s['enemy'][s['key'][P['K']]['enemy']]\n    return 1 if (en['agitated'] and not en['dead']) else 0"
+    },
+    {
+     "name": "danger",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    total = 0\n    for e2 in s['enemy']:\n        z = s['enemy'][e2]\n        if z['dead'] or z['at'] is None or not z['agitated']:\n            continue\n        if abs(z['at'][0] - ar) + abs(z['at'][1] - ac) == 1:\n            total += dmg.get(z['kind'], 1)\n    if total == 0:\n        return 0\n    return 1 if total < s['hp'] else 2"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_or_on",
+     "code": "def g(s, P, a):\n    key = s['key'][P['K']]\n    en = s['enemy'][key['enemy']]\n    if key['in_door']:\n        return (0,)\n    if key['held']:\n        goal = s['door']\n    elif not en['dead']:\n        goal = en['at']\n    else:\n        goal = key['at']\n    ar, ac = s['agent']\n    if a['name'] == 'move':\n        tr, tc = a['to']\n        d0 = abs(goal[0] - ar) + abs(goal[1] - ac)\n        d1 = abs(goal[0] - tr) + abs(goal[1] - tc)\n        return (1 if d1 < d0 else 0,)\n    if a['name'] == 'attack':\n        return (1 if (a['object'] == key['enemy'] and not en['dead']) else 0,)\n    if a['name'] == 'pickup':\n        return (1 if a['object'] == P['K'] else 0,)\n    if a['name'] == 'unlock':\n        return (1,)\n    return (0,)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    en = s['enemy'][key['enemy']]\n    if key['in_door']:\n        return 3\n    if key['held']:\n        return 2\n    if not en['dead']:\n        return 0\n    return 1"
+    },
+    {
+     "name": "goal_sign",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    en = s['enemy'][key['enemy']]\n    if key['in_door']:\n        return 9\n    if key['held']:\n        goal = s['door']\n    elif not en['dead']:\n        goal = en['at']\n    else:\n        goal = key['at']\n    dr = goal[0] - s['agent'][0]\n    dc = goal[1] - s['agent'][1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    return (sr + 1) * 3 + (sc + 1)"
+    },
+    {
+     "name": "engaged",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    en = s['enemy'][key['enemy']]\n    if key['in_door']:\n        return 0\n    if key['held']:\n        goal = s['door']\n    elif not en['dead']:\n        goal = en['at']\n    else:\n        goal = key['at']\n    dr = goal[0] - s['agent'][0]\n    dc = goal[1] - s['agent'][1]\n    if abs(dr) + abs(dc) != 1:\n        return 0\n    need = {(-1, 0): 'up', (1, 0): 'down', (0, -1): 'left', (0, 1): 'right'}[(dr, dc)]\n    return 2 if s['facing'] == need else 1"
+    },
+    {
+     "name": "danger",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    total = 0\n    for e2 in s['enemy']:\n        z = s['enemy'][e2]\n        if z['dead'] or z['at'] is None or not z['agitated']:\n            continue\n        if abs(z['at'][0] - ar) + abs(z['at'][1] - ac) == 1:\n            total += dmg.get(z['kind'], 1)\n    if total == 0:\n        return 0\n    return 1 if total < s['hp'] else 2"
+    },
+    {
+     "name": "target_hp",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    en = s['enemy'][key['enemy']]\n    if en['dead']:\n        return 0\n    return min(en['hp'], 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_or_on_and_axis",
+     "code": "def g(s, P, a):\n    key = s['key'][P['K']]\n    en = s['enemy'][key['enemy']]\n    if key['in_door']:\n        return (0, 2)\n    if key['held']:\n        goal = s['door']\n    elif not en['dead']:\n        goal = en['at']\n    else:\n        goal = key['at']\n    ar, ac = s['agent']\n    if a['name'] == 'move':\n        tr, tc = a['to']\n        d0 = abs(goal[0] - ar) + abs(goal[1] - ac)\n        d1 = abs(goal[0] - tr) + abs(goal[1] - tc)\n        return (1 if d1 < d0 else 0, 0 if tr == ar else 1)\n    if a['name'] == 'attack':\n        on = 1 if (a['object'] == key['enemy'] and not en['dead']) else 0\n    elif a['name'] == 'pickup':\n        on = 1 if a['object'] == P['K'] else 0\n    elif a['name'] == 'unlock':\n        on = 1\n    else:\n        on = 0\n    return (on, 2)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    en = s['enemy'][key['enemy']]\n    if key['in_door']:\n        return 3\n    if key['held']:\n        return 2\n    if not en['dead']:\n        return 0\n    return 1"
+    },
+    {
+     "name": "goal_dist",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    en = s['enemy'][key['enemy']]\n    if key['in_door']:\n        return 0\n    if key['held']:\n        goal = s['door']\n    elif not en['dead']:\n        goal = en['at']\n    else:\n        goal = key['at']\n    dist = abs(goal[0] - s['agent'][0]) + abs(goal[1] - s['agent'][1])\n    return min(dist, 3)"
+    },
+    {
+     "name": "free_step",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    en = s['enemy'][key['enemy']]\n    if key['in_door']:\n        return 3\n    if key['held']:\n        goal = s['door']\n    elif not en['dead']:\n        goal = en['at']\n    else:\n        goal = key['at']\n    dr = goal[0] - s['agent'][0]\n    dc = goal[1] - s['agent'][1]\n    if abs(dr) + abs(dc) <= 1:\n        return 2\n    steps = []\n    if dr != 0:\n        steps.append(((dr > 0) - (dr < 0), 0))\n    if dc != 0:\n        steps.append((0, (dc > 0) - (dc < 0)))\n    for st in steps:\n        if s['window'].get(st, False):\n            return 1\n    return 0"
+    },
+    {
+     "name": "target_agitated",
+     "code": "def f(s, P):\n    en = s['enemy'][s['key'][P['K']]['enemy']]\n    return 1 if (en['agitated'] and not en['dead']) else 0"
+    },
+    {
+     "name": "danger",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    total = 0\n    for e2 in s['enemy']:\n        z = s['enemy'][e2]\n        if z['dead'] or z['at'] is None or not z['agitated']:\n            continue\n        if abs(z['at'][0] - ar) + abs(z['at'][1] - ac) == 1:\n            total += dmg.get(z['kind'], 1)\n    if total == 0:\n        return 0\n    return 1 if total < s['hp'] else 2"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_or_on_and_kill",
+     "code": "def g(s, P, a):\n    key = s['key'][P['K']]\n    en = s['enemy'][key['enemy']]\n    if key['in_door']:\n        return (0, 0)\n    if key['held']:\n        goal = s['door']\n    elif not en['dead']:\n        goal = en['at']\n    else:\n        goal = key['at']\n    ar, ac = s['agent']\n    if a['name'] == 'move':\n        tr, tc = a['to']\n        d0 = abs(goal[0] - ar) + abs(goal[1] - ac)\n        d1 = abs(goal[0] - tr) + abs(goal[1] - tc)\n        return (1 if d1 < d0 else 0, 0)\n    kill = 0\n    on = 0\n    if a['name'] == 'attack' and a['object'] == key['enemy'] and not en['dead']:\n        on = 1\n        kill = 1 if en['hp'] <= 1 else 0\n    elif a['name'] == 'pickup' and a['object'] == P['K']:\n        on = 1\n    elif a['name'] == 'unlock':\n        on = 1\n    return (on, kill)"
+    }
+   ]
+  }
+ ]
+}

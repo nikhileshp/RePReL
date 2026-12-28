@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "target_sign_and_blocked_toward",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    cells = s['item'].get(X, [])\n    if not cells:\n        return (0, 0, False, False)\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    dx, dy = tx - ax, ty - ay\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    own = s['blocked'].get((0, 0), [])\n    bx = sx != 0 and ('right' if sx > 0 else 'left') in own\n    by = sy != 0 and ('up' if sy > 0 else 'down') in own\n    return (sx, sy, bool(bx), bool(by))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "relative_move",
+     "code": "def g(s, P, a):\n    X = P['X']\n    ax, ay = s['agent']\n    to = tuple(a['to'])\n    enters = any(tuple(c) == to for c in s['item'].get(X, []))\n    return (to[0] - ax, to[1] - ay, enters)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "capped_offset_own_walls",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    cells = s['item'].get(X, [])\n    if not cells:\n        return (0, 0, False, False, False, False)\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    dx = max(-2, min(2, tx - ax))\n    dy = max(-2, min(2, ty - ay))\n    own = s['blocked'].get((0, 0), [])\n    return (dx, dy, 'up' in own, 'down' in own, 'left' in own, 'right' in own)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "relative_move_enter_progress",
+     "code": "def g(s, P, a):\n    X = P['X']\n    ax, ay = s['agent']\n    to = tuple(a['to'])\n    cells = [tuple(c) for c in s['item'].get(X, [])]\n    if not cells:\n        return (to[0] - ax, to[1] - ay, False, False)\n    old = min(abs(c[0] - ax) + abs(c[1] - ay) for c in cells)\n    new = min(abs(c[0] - to[0]) + abs(c[1] - to[1]) for c in cells)\n    return (to[0] - ax, to[1] - ay, to in cells, new < old)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_dist3_own_walls",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    cells = s['item'].get(X, [])\n    if not cells:\n        return (0, 0, 0, False, False, False, False)\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    dx, dy = tx - ax, ty - ay\n    dist = min(3, abs(dx) + abs(dy))\n    own = s['blocked'].get((0, 0), [])\n    return ((dx > 0) - (dx < 0), (dy > 0) - (dy < 0), dist, 'up' in own, 'down' in own, 'left' in own, 'right' in own)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "relative_move_enter",
+     "code": "def g(s, P, a):\n    X = P['X']\n    ax, ay = s['agent']\n    to = tuple(a['to'])\n    enters = any(tuple(c) == to for c in s['item'].get(X, []))\n    return (to[0] - ax, to[1] - ay, enters)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_blocked_neighbour_exits",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    cells = s['item'].get(X, [])\n    if not cells:\n        return (0, 0, False, False, False, False)\n    tx, ty = min(cells, key=lambda c: abs(c[0] - ax) + abs(c[1] - ay))\n    dx, dy = tx - ax, ty - ay\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    own = s['blocked'].get((0, 0), [])\n    bx = sx != 0 and ('right' if sx > 0 else 'left') in own\n    by = sy != 0 and ('up' if sy > 0 else 'down') in own\n    nx = s['blocked'].get((sx, 0), []) if sx != 0 else []\n    ny = s['blocked'].get((0, sy), []) if sy != 0 else []\n    ex = sx != 0 and ('right' if sx > 0 else 'left') in nx\n    ey = sy != 0 and ('up' if sy > 0 else 'down') in ny\n    return (sx, sy, bool(bx), bool(by), bool(ex), bool(ey))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "relative_move_enter_progress",
+     "code": "def g(s, P, a):\n    X = P['X']\n    ax, ay = s['agent']\n    to = tuple(a['to'])\n    cells = [tuple(c) for c in s['item'].get(X, [])]\n    if not cells:\n        return (to[0] - ax, to[1] - ay, False, False)\n    old = min(abs(c[0] - ax) + abs(c[1] - ay) for c in cells)\n    new = min(abs(c[0] - to[0]) + abs(c[1] - to[1]) for c in cells)\n    return (to[0] - ax, to[1] - ay, to in cells, new < old)"
+    }
+   ]
+  }
+ ]
+}

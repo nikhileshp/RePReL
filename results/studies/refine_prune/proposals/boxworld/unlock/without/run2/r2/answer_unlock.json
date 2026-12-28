@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "dir_and_axis_status",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = s['locks'][P]['at']\n    dr = (tr > ar) - (tr < ar)\n    dc = (tc > ac) - (tc < ac)\n    def st(o):\n        if (ar + o[0], ac + o[1]) == (tr, tc):\n            return 'goal'\n        tag = s['window'].get(o, 'off')\n        if tag == 'empty':\n            return 'free'\n        if tag in ('key', 'gem'):\n            return 'item'\n        return 'block'\n    v = st((dr, 0)) if dr != 0 else 'none'\n    h = st((0, dc)) if dc != 0 else 'none'\n    return (dr, dc, v, h)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_effect",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = s['locks'][P]['at']\n    br, bc = a['to']\n    tag = s['window'].get((br - ar, bc - ac), 'off')\n    goal = (br, bc) == (tr, tc)\n    d0 = abs(tr - ar) + abs(tc - ac)\n    d1 = abs(tr - br) + abs(tc - bc)\n    bump = tag in ('off', 'locked_key', 'lock_other')\n    risky = tag in ('key', 'gem') or (tag == 'lock_match' and not goal)\n    return (goal, d1 < d0, bump, risky, d1 > d0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dir_and_clear_axis",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = s['locks'][P]['at']\n    dr = (tr > ar) - (tr < ar)\n    dc = (tc > ac) - (tc < ac)\n    def st(o):\n        if (ar + o[0], ac + o[1]) == (tr, tc):\n            return 'goal'\n        if s['window'].get(o, 'off') == 'empty':\n            return 'clear'\n        return 'blocked'\n    v = st((dr, 0)) if dr != 0 else 'none'\n    h = st((0, dc)) if dc != 0 else 'none'\n    return (dr, dc, v, h)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_effect",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = s['locks'][P]['at']\n    br, bc = a['to']\n    tag = s['window'].get((br - ar, bc - ac), 'off')\n    goal = (br, bc) == (tr, tc)\n    d0 = abs(tr - ar) + abs(tc - ac)\n    d1 = abs(tr - br) + abs(tc - bc)\n    bump = tag in ('off', 'locked_key', 'lock_other')\n    risky = tag in ('key', 'gem') or (tag == 'lock_match' and not goal)\n    return (goal, d1 < d0, bump, risky, d1 > d0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dir_axis_status_open_count",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = s['locks'][P]['at']\n    dr = (tr > ar) - (tr < ar)\n    dc = (tc > ac) - (tc < ac)\n    def st(o):\n        if (ar + o[0], ac + o[1]) == (tr, tc):\n            return 'goal'\n        tag = s['window'].get(o, 'off')\n        if tag == 'empty':\n            return 'free'\n        if tag in ('key', 'gem'):\n            return 'item'\n        return 'block'\n    v = st((dr, 0)) if dr != 0 else 'none'\n    h = st((0, dc)) if dc != 0 else 'none'\n    n_open = sum(1 for o in ((-1, 0), (1, 0), (0, -1), (0, 1)) if s['window'].get(o, 'off') == 'empty')\n    return (dr, dc, v, h, n_open)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_effect",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = s['locks'][P]['at']\n    br, bc = a['to']\n    tag = s['window'].get((br - ar, bc - ac), 'off')\n    goal = (br, bc) == (tr, tc)\n    d0 = abs(tr - ar) + abs(tc - ac)\n    d1 = abs(tr - br) + abs(tc - bc)\n    bump = tag in ('off', 'locked_key', 'lock_other')\n    risky = tag in ('key', 'gem') or (tag == 'lock_match' and not goal)\n    return (goal, d1 < d0, bump, risky, d1 > d0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "direction_only_axis",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = s['locks'][P]['at']\n    dr = (tr > ar) - (tr < ar)\n    dc = (tc > ac) - (tc < ac)\n    def st(o):\n        if (ar + o[0], ac + o[1]) == (tr, tc):\n            return 'goal'\n        tag = s['window'].get(o, 'off')\n        if tag == 'empty':\n            return 'free'\n        if tag in ('key', 'gem'):\n            return 'item'\n        return 'block'\n    v = st((dr, 0)) if dr != 0 else 'none'\n    h = st((0, dc)) if dc != 0 else 'none'\n    return (dr, dc, v, h)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_effect_no_back",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = s['locks'][P]['at']\n    br, bc = a['to']\n    tag = s['window'].get((br - ar, bc - ac), 'off')\n    goal = (br, bc) == (tr, tc)\n    d0 = abs(tr - ar) + abs(tc - ac)\n    d1 = abs(tr - br) + abs(tc - bc)\n    bump = tag in ('off', 'locked_key', 'lock_other')\n    risky = tag in ('key', 'gem') or (tag == 'lock_match' and not goal)\n    return (goal, d1 < d0, bump, risky)"
+    }
+   ]
+  }
+ ]
+}
