@@ -100,8 +100,8 @@ def exact(domain: str, sets: dict[str, str]) -> list[Panel]:
     base = ROOT / domain / "runs/whole_task"
     rows = {(r["map"], r["method"]): r
             for r in csv.DictReader((ROOT / domain / "summary/whole_task.csv").open())}
-    names = {"expert": "dfoci", "none": "none", "refined": "refined", "d2l_maxsat_k12": "maxsat_qual",
-             "d2l_maxsat_k9": "maxsat_chg_k9"}
+    names = {"expert": "dfoci", "none": "none", "refined": "refined",
+             "d2l_maxsat_k12": "maxsat_qual", "d2l_maxsat_k9": "maxsat_chg_k9"}
     out = []
     for s, title in sets.items():
         saved = load(base / "overall" / f"{s}{'_with' if domain == 'taxi' else ''}.json")
@@ -154,7 +154,8 @@ def gold(op: str, s: str) -> Panel:
                          float(np.mean([v["zero_shot"]["twice"] for v in d.values()])))
         d = saved["methods"][name]["test"][s]
         return Curve(steps, seeds(d["warm"]), d["zero_shot"]["twice"])
-    return collect("goldminer", f"{op}, {s.replace('x', '×')}", of, [f"haiku_{i}" for i in range(5)])
+    title = f"{op}, {s.replace('x', '×')}"
+    return collect("goldminer", title, of, [f"haiku_{i}" for i in range(5)])
 
 
 def planning(domain: str, op: str, s: str, title: str) -> Panel:
@@ -164,7 +165,8 @@ def planning(domain: str, op: str, s: str, title: str) -> Panel:
     def of(name: str) -> Curve:
         if name == "grl":
             d = {k: v[s] for k, v in grl["seeds"].items()}
-            return Curve(np.array(grl["steps"]), seeds({k: v["warm"] for k, v in d.items()})[..., 1],
+            runs = seeds({k: v["warm"] for k, v in d.items()})[..., 1]
+            return Curve(np.array(grl["steps"]), runs,
                          float(np.mean([v["zero_shot_starts"]["twice"] for v in d.values()])))
         d = saved["methods"][name][s]
         return Curve(np.array(saved["steps"]), seeds(d["warm"])[..., 1],
@@ -175,10 +177,12 @@ def planning(domain: str, op: str, s: str, title: str) -> Panel:
 def domains() -> dict[str, tuple[str, str, int, Callable[[], list[Panel | None]]]]:
     """Name, title, measure of success, columns and panels (None: an empty place)."""
     return {
-        "taxi": ("Taxi, whole task", LIMIT.format("200 steps, or 300 with 3 passengers"), 3, lambda: exact("taxi", {
+        "taxi": ("Taxi, whole task", LIMIT.format(
+            "200 steps, or 300 with 3 passengers"), 3, lambda: exact("taxi", {
             "walls_new_2p": "4×4, new walls", "five_2p": "5×5", "six_open_2p": "6×6, open",
             "six_walls_2p": "6×6, walls", "four_open_3p": "4×4, 3 passengers"})),
-        "boxworld": ("Box World, whole task", LIMIT.format("200 steps, 100 more per extra box"), 4, lambda: exact("boxworld", {
+        "boxworld": ("Box World, whole task", LIMIT.format(
+            "200 steps, 100 more per extra box"), 4, lambda: exact("boxworld", {
             "new6": "6×6, new layouts", "eight": "8×8", "ten": "10×10", "twelve": "12×12",
             "three": "3 boxes", "four": "4 boxes", "five": "5 boxes"})),
         "craftworld": ("CraftWorld, whole task", TWICE, 2, lambda: whole(
@@ -194,7 +198,8 @@ def domains() -> dict[str, tuple[str, str, int, Callable[[], list[Panel | None]]
             [*whole("goldminer", {s: f"Whole task, {s.replace('x', '×')}"}),
              *(gold(op, s) for op in ("get", "reach", "mine"))]]),
         "blocksworld": ("Blocksworld, whole task and each operator", TWICE, 3, lambda: [
-            *whole("blocksworld", {f"blocks{n}": f"Whole task, {n} blocks" for n in (6, 7, 10, 20)}),
+            *whole("blocksworld", {
+                f"blocks{n}": f"Whole task, {n} blocks" for n in (6, 7, 10, 20)}),
             planning("blocksworld", "clear", "blocks6", "clear, 6 blocks"),
             planning("blocksworld", "put_on", "blocks6", "put_on, 6 blocks")]),
         "hanoi": ("Hanoi, operator move_disk", TWICE, 2, lambda: [
@@ -288,9 +293,9 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     plt.rcParams.update({"font.family": "DejaVu Sans", "xtick.labelsize": 9, "ytick.labelsize": 9})
     chosen = sys.argv[2:] or list(domains())
-    text = ["Values behind the figures. Zero-shot: an abstract state that never occurred in training "
-            "counts as a failure. Step 0: the agent may still act there. Ours: five proposal runs × "
-            "five seeds, error over the run means; others: five seeds.", ""]
+    text = ["Values behind the figures. Zero-shot: an abstract state that never occurred in "
+            "training counts as a failure. Step 0: the agent may still act there. Ours: five "
+            "proposal runs × five seeds, error over the run means; others: five seeds.", ""]
     for d in chosen:
         text += draw(d, out)
     if not sys.argv[2:]:
