@@ -182,6 +182,8 @@ def acts(env: gd.Env, m: int, python_names: bool = False) -> list[Action]:
 def compile_fn(code: str):  # noqa: ANN201
     if re.search(r"\._|__", code):
         raise ValueError("names that start with an underscore are not available")
+    if re.search(r"""['"]c\d+['"]""", code):
+        raise ValueError("a feature must not name a cell")
     env: dict = {"__builtins__": SAFE_BUILTINS, "dist": dist, "change": change}
     known = set(env)
     exec(code, env)  # noqa: S102 - proposer code, restricted builtins
@@ -433,6 +435,12 @@ def chain(job: tuple) -> str:
     except Exception as e:  # noqa: BLE001 - the other runs go on
         return f"{run} FAILED: {type(e).__name__}: {str(e)[:300]}"
     return f"{run} ok"
+
+
+def scored(out: Path, dom: str, op: str, version: str, n: int) -> list[dict]:
+    """The scored candidates of a finished run; none if a round is missing."""
+    hist = pa.history(out, dom, op, version, n)
+    return hist if {h["round"] for h in hist} == set(range(1, ROUNDS + 1)) else []
 
 
 def main(argv: list[str] | None = None) -> int:

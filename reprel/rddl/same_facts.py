@@ -124,20 +124,27 @@ class DL(gm.DL):
         finally:
             gm.Facts = facts  # type: ignore[misc]
 
-    def generate(self, train: gm.Train, k: int, sample: int = gm.SAMPLE, limit: int = 20_000,
-                 seconds: int = 1800) -> list:
+    def generate(self, train: gm.Train, k: int, sample: int = gm.SAMPLE, limit: int = 2_000_000,
+                 seconds: int = 7200) -> list:
+        """Every feature of size <= k; an error if the generator stopped before the end."""
+        import time
+
         import dlplan.generator as dg
 
         pick = np.arange(train.n)
         if train.n > sample:
             pick = np.sort(np.random.default_rng(0).choice(train.n, sample, replace=False))
         states = [self.state(train.env, *train.env.members[m]) for m in pick]
-        bools, nums, _, _ = dg.generate_features(
+        t0 = time.time()
+        got = dg.generate_features(
             self.factory, states, concept_complexity_limit=k, role_complexity_limit=k,
             boolean_complexity_limit=k, count_numerical_complexity_limit=k,
             distance_numerical_complexity_limit=k, time_limit=seconds, feature_limit=limit,
             generate_til_c_role=False, generate_transitive_closure_role=False,
             generate_transitive_reflexive_closure_role=False)
+        if sum(map(len, got)) >= limit or time.time() - t0 >= seconds:
+            raise RuntimeError(f"the features of size <= {k} are not complete")
+        bools, nums, _, _ = got
         keep = [f for f in [*bools, *nums] if "distance" not in str(f)
                 or "_distance(" in str(f) and ",r_primitive(step,0,1)," in str(f)]
         return [Feature(f) for f in sorted(keep, key=lambda f: (f.compute_complexity(), str(f)))]

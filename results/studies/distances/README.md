@@ -1,7 +1,13 @@
 # Distance through obstacles or around them
 
-One distance from the agent to the operator's object, used as D2L uses it: is it zero, and does an
-action lower it. No LLM. `compare.py` learns values from the training data and runs the whole task
+**Correction, Dec 28:** this table does not use the distance as D2L does. For fire and detonate it
+says whether the cell they point at is closer to the target. D2L sees only whether the action
+changes the distance from the agent, and firing does not move the agent. With exactly D2L's use
+(`d2l_style.py`), CraftWorld is the same (.88 / .92 and 1.00 / 1.00), but Gold Miner falls to
+.06 / .01 (through) and .04 / .01 (around).
+
+One distance from the agent to the operator's object: is it zero, and does an action lead to or
+point at a closer cell. No LLM. `compare.py` learns values from the training data and runs the whole task
 on the larger maps (100 starts, 5 seeds, zero-shot). Trees and rocks are obstacles. "Around" uses
 only cells that can be entered now.
 

@@ -20,8 +20,8 @@ get neighboring cells, the LLM gets the same; both kinds of distance are run in 
   to be free, so gold inside a rock is reachable once a free cell next to it is.
 
 Because "around" is one relation too, the distance from the agent to the operator's object has size 7
-in both versions. All methods use size limit 9 (GRL's paper: 5; 7 is the least that allows it with
-our `at(P, c)`). Transitive closures stay out for every method.
+in both versions. D2L and GRL use every feature up to size 8 (GRL's paper: 5; 7 is the least that
+allows the distance with our `at(P, c)`). Transitive closures stay out for every method.
 
 MiniGrid's neighbor facts linked wall cells. They no longer do.
 
@@ -66,8 +66,8 @@ results; "around" is reported next to it whatever comes out.
 ## Known before the runs
 
 - A hand-written rule on one distance (`studies/distances`) already reaches .88 and .92 (through) or
-  1.00 and 1.00 (around) on the larger CraftWorld maps, zero-shot, and .62 and .50 or .42 and .16 in
-  Gold Miner. So distances give away most of the walking, and large gaps between methods can only
+  1.00 and 1.00 (around) on the larger CraftWorld maps, zero-shot, and .06 and .01 or .04 and .01 in
+  Gold Miner. So in CraftWorld distances give away most of the walking, and large gaps between methods can only
   come from tools, order and obstacles.
 - D2L's feature generator at size 7 finds the distance to the operator's object and picks it first
   in CraftWorld go_to in both versions.
@@ -86,3 +86,14 @@ coordinates. 3. One trial run per version on Gold Miner reach. 4. LLM, D2L and G
   every compared state and action: 10,394 states, from Gold Miner get, reach and CraftWorld pick,
   go_to in both versions and Gold Miner mine in "around".
 - The prompts of the five grid domains name no row, column, window or map size of a test.
+- **Size limit 8 instead of 9, changed before the runs.** The feature generator stops at 20,000
+  elements, and earlier runs with "size 9" were cut there without a message: their lists end at size
+  6 (Office, Dungeon World attack_enemy), 7 (Gold Miner get and mine, Dungeon World
+  get_key_in_door) or 8. Checked by raising the cap on Gold Miner get. The limit is now 2,000,000
+  and an incomplete list is an error. Size 8 is complete in one to two minutes on 1,000 states;
+  size 9 has several times as many features.
+- Trial, one LLM run per version on Gold Miner reach: 24 candidates, no error, all use `dist` and
+  `change`; no candidate is safe. No change to the prompt. A feature that names a cell is now an
+  error (no trial candidate does).
+- With the same single feature, the LLM's code and D2L's feature get the same score in every seed and
+  test map of Gold Miner, in both versions.
