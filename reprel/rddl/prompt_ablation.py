@@ -136,9 +136,10 @@ def acts(dom: str, op: str) -> bool:
     return bool(json.loads((HOME / "abstractions.json").read_text())[f"{dom}/{op}"]["pruned"])
 
 
-def paragraph(dom: str, op: str, kind: str = "with") -> str:
-    f = "abstractions_refine.json" if kind == REFINE else "abstractions.json"
-    r = json.loads((HOME / f).read_text())[f"{dom}/{op}"]
+def paragraph(dom: str, op: str, kind: str = "with", file: Path | None = None) -> str:
+    f = file or HOME / (
+        "abstractions_refine.json" if kind == REFINE else "abstractions.json")
+    r = json.loads(f.read_text())[f"{dom}/{op}"]
     pruned = "; ".join(" ".join(str(x) for x in (literal_eval(p) if isinstance(p, str) else p)
                                 if x is not None) for p in r["pruned"])
     holds = "the values of its other arguments (Location, Q, ...) for which it holds" + (
@@ -160,7 +161,8 @@ def tag(dom: str, op: str) -> str:
     return f"{dom}_{op}" if dom in gd.NAMES else op
 
 
-def prompt(dom: str, op: str, run: Path, kind: str) -> str:
+def prompt(dom: str, op: str, run: Path, kind: str, file: Path | None = None) -> str:
+    """``file``: the refined abstractions, if not those of this study."""
     if dom == "taxi":
         text = tp.prompt_text(op, run, 0, 4, rule=True)
         old = TAXI_KEPT.format(op)
@@ -176,7 +178,7 @@ def prompt(dom: str, op: str, run: Path, kind: str) -> str:
     if len(at) != 1:
         raise ValueError(f"{dom} {op}: no single line on the training data")
     if kind != "without":
-        lines.insert(at[0] + 1, paragraph(dom, op, kind))
+        lines.insert(at[0] + 1, paragraph(dom, op, kind, file))
     return "\n".join(lines)
 
 

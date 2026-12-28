@@ -5,6 +5,7 @@ maps? The proposal loop with two prompts (results/studies/larger_maps/PLAN.md).
     python -m reprel.rddl.prompt_larger run OUT [--runs 0-4] [--jobs 10]
     python -m reprel.rddl.prompt_larger test OUT [--jobs 10]
     python -m reprel.rddl.prompt_larger table OUT
+    python -m reprel.rddl.prompt_larger repick <domain> [--jobs 10]  # the saved runs, no LLM
 
 ``exact`` is the prompt used so far, which names the exact test sizes. ``larger`` says only that the
 test maps are larger, lists the values that can grow with the map, asks for capped differences, and
@@ -37,9 +38,9 @@ from . import prompt_ablation_test as pt
 from .taxi_v1_propose import compile_fn
 
 HOME = Path("results/studies/larger_maps")
+ABSTRACTIONS = Path("results/studies/action_predicates/abstractions.json")
 KINDS = ("exact", "larger")
 OPS = [(d, op) for d, op in pa.OPS if d in ("goldminer", "craftworld")]
-FEW = .05  # the second pick rule: at most this share of new abstract states
 TEST = {"goldminer": "maps larger than every training map",
         "craftworld": "boards larger than every training board, with more objects"}
 FIXED = {"goldminer": 'the kinds of objects, what is held and the four values in "rock"',
@@ -50,17 +51,20 @@ CAPPED = ("Coordinate differences and distances must be capped, at a value that 
 
 
 # ------------------------------------------------------------------ what the new prompt says
+sampled = functools.cache(gr.training)  # the visited states, from which the tested Q-values come
+
+
 @functools.cache
 def views(dom: str, op: str) -> list[tuple[dict, dict]]:
-    env = pa.TRAIN[dom, op].env
-    return [(gp.view(env.dom, env.members[m][1]), env.binding(m))
-            for m in range(pa.TRAIN[dom, op].n)]
+    train = sampled(dom, op)
+    return [(gp.view(train.env.dom, train.env.members[m][1]), train.env.binding(m))
+            for m in range(train.n)]
 
 
 @functools.cache
 def on_largest(dom: str, op: str) -> np.ndarray:
     """Whether each training state lies on a map of the largest size."""
-    train = pa.TRAIN[dom, op]
+    train = sampled(dom, op)
     n = np.array([len(train.env.members[m][1].objects_of_type("location"))
                   for m in range(train.n)])
     return n == n.max()
@@ -115,7 +119,7 @@ def swap(text: str, old: str, new: str) -> str:
 
 
 def prompt(dom: str, op: str, run: Path, kind: str) -> str:
-    text = pa.prompt(dom, op, run, "with")
+    text = pa.prompt(dom, op, run, "with", ABSTRACTIONS)
     if kind == "exact":
         return text
     text = swap(text, f"Test: {gp.TEXT[dom][3]}. So", f"Test: {TEST[dom]}. So")
@@ -163,23 +167,30 @@ def chain(job: tuple[str, str, str, int, Path, int]) -> str:
 
 
 # ------------------------------------------------------------------ picks
-def carries(r: dict) -> tuple:
-    """The second rule: candidates with at most FEW new abstract states first, then the rule of
-    ``prompt_ablation``; without one, the smallest share of new abstract states."""
-    if "error" in r:
-        return (9,)
-    return (0, *pa.least(r)) if r["growth"]["new"] <= FEW else (1, r["growth"]["new"])
+def repeats(r: dict) -> tuple:
+    """The smallest share of new abstract states, then the rule of ``prompt_ablation``."""
+    return (9,) if "error" in r else (r["growth"]["new"], *pa.least(r))
 
 
-RULES = {"": pa.least, "-carries": carries}
+def fewest(r: dict) -> tuple:
+    return (9e9,) if "error" in r else (r["abstract_states"], *pa.least(r))
 
 
-def picks(out: Path, dom: str) -> dict[str, dict[str, dict]]:
+RULES = {"": pa.least, "-repeats": repeats, "-fewest": fewest}
+NAMES = {"": "the rule so far", "-repeats": "smallest share of new abstract states",
+         "-fewest": "fewest abstract states"}
+
+
+def picks(out: Path, dom: str, kinds: tuple = KINDS) -> dict[str, dict[str, dict]]:
     """method (side, rule, run) -> operator -> the picked history entry, for complete runs."""
     found: dict = {}
-    for kind, (rule, key), n in itertools.product(KINDS, RULES.items(), range(10)):
-        hist = {op: pa.history(out, dom, op, kind, n) for d, op in OPS if d == dom}
+    for kind, (rule, key), n in itertools.product(kinds, RULES.items(), range(10)):
+        hist = {op: pa.history(out, dom, op, kind, n) for d, op in pa.OPS if d == dom}
         if all(h and max(x["round"] for x in h) == 3 for h in hist.values()):
+            for op, h in hist.items():
+                for x in h:  # the runs of ``prompt_ablation`` were saved without it
+                    if "error" not in x["result"] and "growth" not in x["result"]:
+                        x["result"]["growth"] = growth(dom, op, x["cand"])
             found[f"{kind}{rule}_{n}"] = {
                 op: min(h, key=lambda x, key=key: key(x["result"])) for op, h in hist.items()}
     return found
@@ -237,7 +248,7 @@ def unseen(dom: str, cands: dict) -> dict:
     the data from which the tested Q-values come."""
     pt.forgiving()
     tests = {t: visited(dom, t) for t in gd.grid(dom).tests}
-    trains: dict[str, gm.Train] = {op: gr.training(dom, op) for op in gt.OPS[dom]}
+    trains: dict[str, gm.Train] = {op: sampled(dom, op) for op in gt.OPS[dom]}
     out: dict = {}
     for m, ops in cands.items():
         for op, h in ops.items():
@@ -277,7 +288,7 @@ def table(out: Path) -> None:
                     add("safe", o, r["unsafe"] == 0)
                     add("without a shared optimal action", o, r["uncovered_share"])
                     add("abstract states", o, r["abstract_states"])
-        lines += [f"## Pick: {'at most 5% new abstract states first' if rule else 'as so far'}", "",
+        lines += [f"## Pick: {NAMES[rule]}", "",
                   "| measure | group | exact sizes | larger maps | runs |", "|---|---|---|---|---|"]
         for what, groups in per.items():
             lines += [f"| {what} | {g} | {np.mean(v['exact']):.3g} | {np.mean(v['larger']):.3g} | "
@@ -292,15 +303,41 @@ def table(out: Path) -> None:
     print(*lines, sep="\n")
 
 
+def repick(dom: str, jobs: int) -> None:
+    """The three pick rules on the saved runs of ``prompt_ablation`` (HOME/repick/<domain>.md)."""
+    out, sides = HOME / "repick", ("with", "without")
+    cands = picks(pa.HOME / "proposals", dom, sides)
+    pt.run(dom, out, jobs, [], {m: {op: h["cand"] for op, h in ops.items()}
+                                for m, ops in cands.items()})
+    done = json.loads((out / "test" / f"{dom}.json").read_text())
+    lines = ["| pick | zero-shot | few-shot | new abstract states | abstract states | "
+             "without a shared optimal action |", "|---|---|---|---|---|---|"]
+    for rule, name in NAMES.items():
+        ms = [m for m in cands if m.rpartition("_")[0] in [k + rule for k in sides]]
+        got = [np.mean([np.mean(list(t[mode].values())) for m in ms for t in done[m].values()])
+               for mode in ("zero", "few")]
+        rs = [h["result"] for m in ms for h in cands[m].values()]
+        got += [np.mean([r["growth"]["new"] for r in rs]),
+                np.mean([r["abstract_states"] for r in rs]),
+                np.mean([r["uncovered_share"] for r in rs])]
+        lines.append(f"| {name} | " + " | ".join(f"{x:.3g}" for x in got) + " |")
+    (out / f"{dom}.md").write_text("\n".join(lines) + "\n")
+    print(*lines, sep="\n")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("cmd", choices=["run", "test", "table"])
-    ap.add_argument("out", type=Path, nargs="?", default=HOME / "proposals")
+    ap.add_argument("cmd", choices=["run", "test", "table", "repick"])
+    ap.add_argument("out", type=Path, nargs="?", default=HOME / "proposals",
+                    help="the folder of the runs; for repick, the domain")
     ap.add_argument("--runs", default="0-4")
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
     a = ap.parse_args(argv)
     if not gr.SAMPLED:
         raise SystemExit("set GRID_SAMPLED=1")
+    if a.cmd == "repick":
+        repick(str(a.out), a.jobs)
+        return 0
     out = a.out.resolve()
     if a.cmd == "table":
         table(out)

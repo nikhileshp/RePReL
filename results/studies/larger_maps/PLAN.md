@@ -43,9 +43,14 @@ operator.
 
 Safety on the training data and the number of abstract states are reported but do not decide.
 
-**Second pick, reported apart, not deciding:** candidates with at most 5% on the number of point 4
-come first, then the rule so far; if there is none, the smallest such number. It separates what the
-LLM proposes from what we pick. It is applied to both sides.
+**Three picks.** The rule above is applied to the picks of each of three rules, to both sides:
+
+1. the rule so far;
+2. the smallest share of new abstract states (point 4), then the rule so far;
+3. the fewest abstract states, then the rule so far.
+
+This separates what the LLM proposes from what we pick. The verdict on the prompt is the one under
+the pick rule that the method uses. That is rule 1 today, and Nick decides whether it changes.
 
 ## Known before the runs
 
@@ -61,3 +66,17 @@ From the saved picks of `refine_prune` (ten per operator), on the same test task
 - Candidates with fewer unseen states have more training states without a shared optimal action
   (rank correlation -.33 to -.67). The new prompt may therefore make picks less safe.
 - Success differs a lot between runs of one side, so five runs can only show a large effect.
+- The three pick rules on those saved runs (no LLM calls, mean of ten runs; seen before the runs of
+  this study, and the reason why rule 2 is in the plan):
+
+  | pick | CraftWorld zero-shot / few-shot | Gold Miner zero-shot / few-shot |
+  |---|---|---|
+  | rule so far | .24 / .82 | .06 / .19 |
+  | smallest share of new abstract states | .89 / .80 | .64 / not run yet |
+  | fewest abstract states | .85 / .73 | .53 / not run yet |
+
+  Random actions reach 0 in both domains. MiniGrid has not been looked at: `repick minigrid` is the
+  test of rule 2 on a domain that did not suggest it. Dungeon World trains on one room size, so rule
+  2 cannot be computed there.
+- The refined abstractions are those of `action_predicates` (lifted action predicates), so the side
+  `exact` differs from the saved runs in that paragraph.
