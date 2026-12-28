@@ -92,6 +92,10 @@ finish within twice the fewest steps:
 | Dungeon World | .27 / .45 / .28 | .10 / .61 / .29 |
 | Gold Miner | .00 / 1.00 / .00 | .13 / .88 / .00 |
 | MiniGrid | .73 / .28 / .00 | .83 / .17 / .00 |
+| Taxi | .32 / .66 / .03 | .48 / .40 / .12 |
+| Box World | .33 / .64 / .03 | .57 / .31 / .12 |
+
+In Taxi and Box World the last share is any other failure, within their step limits.
 
 Over the 69 runs of seven domains, compared within a domain and side (rank correlation, permutation
 p-value): zero-shot success goes down with the number of abstract states (-.58, p < .001) and is not
