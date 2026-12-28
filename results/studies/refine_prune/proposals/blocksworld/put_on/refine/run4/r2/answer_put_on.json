@@ -1,0 +1,116 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    if h == P['X']:\n        return 1\n    return 2"
+    },
+    {
+     "name": "rel",
+     "code": "def f(s, P):\n    X = P['X']\n    Y = P['Y']\n    below = s['below']\n    if below.get(X) == Y:\n        return 3\n    c = X\n    for _ in range(len(below)):\n        c = below.get(c)\n        if c is None or c == 'table':\n            break\n        if c == Y:\n            return 1\n    c = Y\n    for _ in range(len(below)):\n        c = below.get(c)\n        if c is None or c == 'table':\n            break\n        if c == X:\n            return 2\n    return 0"
+    },
+    {
+     "name": "x_state",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 3\n    if X in s['clear']:\n        if s['below'][X] == 'table':\n            return 0\n        return 1\n    return 2"
+    },
+    {
+     "name": "y_covered",
+     "code": "def f(s, P):\n    Y = P['Y']\n    for v in s['below'].values():\n        if v == Y:\n            return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "x_role_stack_y",
+     "code": "def g(s, P, a):\n    X = P['X']\n    Y = P['Y']\n    below = s['below']\n    name = a['name']\n    if name == 'putdown':\n        return ('held', 'none')\n    b = a['args'][0]\n    rx = 'O'\n    if b == X:\n        rx = 'X'\n    elif b == Y:\n        rx = 'Y'\n    else:\n        c = b\n        seen_x = False\n        seen_y = False\n        for _ in range(len(below)):\n            c = below.get(c)\n            if c is None or c == 'table':\n                break\n            if c == X:\n                seen_x = True\n            if c == Y:\n                seen_y = True\n        if seen_y:\n            rx = 'Yabove'\n        elif seen_x:\n            rx = 'Xabove'\n    ry = 'none'\n    if name == 'stack':\n        t = a['args'][1]\n        if t == Y:\n            ry = 'Y'\n        elif t == X:\n            ry = 'X'\n        else:\n            ry = 'O'\n    return (rx, ry)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    if h == P['X']:\n        return 1\n    return 2"
+    },
+    {
+     "name": "rel",
+     "code": "def f(s, P):\n    X = P['X']\n    Y = P['Y']\n    below = s['below']\n    if below.get(X) == Y:\n        return 3\n    c = X\n    for _ in range(len(below)):\n        c = below.get(c)\n        if c is None or c == 'table':\n            break\n        if c == Y:\n            return 1\n    c = Y\n    for _ in range(len(below)):\n        c = below.get(c)\n        if c is None or c == 'table':\n            break\n        if c == X:\n            return 2\n    return 0"
+    },
+    {
+     "name": "x_state",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 3\n    if X in s['clear']:\n        if s['below'][X] == 'table':\n            return 0\n        return 1\n    return 2"
+    },
+    {
+     "name": "dX",
+     "code": "def f(s, P):\n    X = P['X']\n    below = s['below']\n    n = 0\n    for k in below:\n        c = k\n        for _ in range(len(below)):\n            c = below.get(c)\n            if c is None or c == 'table':\n                break\n            if c == X:\n                n += 1\n                break\n    return min(n, 3)"
+    },
+    {
+     "name": "dY",
+     "code": "def f(s, P):\n    Y = P['Y']\n    below = s['below']\n    n = 0\n    for k in below:\n        c = k\n        for _ in range(len(below)):\n            c = below.get(c)\n            if c is None or c == 'table':\n                break\n            if c == Y:\n                n += 1\n                break\n    return min(n, 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "x_role_stack_y",
+     "code": "def g(s, P, a):\n    X = P['X']\n    Y = P['Y']\n    below = s['below']\n    name = a['name']\n    if name == 'putdown':\n        return ('held', 'none')\n    b = a['args'][0]\n    rx = 'O'\n    if b == X:\n        rx = 'X'\n    elif b == Y:\n        rx = 'Y'\n    else:\n        c = b\n        seen_x = False\n        seen_y = False\n        for _ in range(len(below)):\n            c = below.get(c)\n            if c is None or c == 'table':\n                break\n            if c == X:\n                seen_x = True\n            if c == Y:\n                seen_y = True\n        if seen_y:\n            rx = 'Yabove'\n        elif seen_x:\n            rx = 'Xabove'\n    ry = 'none'\n    if name == 'stack':\n        t = a['args'][1]\n        if t == Y:\n            ry = 'Y'\n        elif t == X:\n            ry = 'X'\n        else:\n            ry = 'O'\n    return (rx, ry)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold4",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    if h == P['X']:\n        return 1\n    if h == P['Y']:\n        return 2\n    return 3"
+    },
+    {
+     "name": "rel",
+     "code": "def f(s, P):\n    X = P['X']\n    Y = P['Y']\n    below = s['below']\n    if below.get(X) == Y:\n        return 3\n    c = X\n    for _ in range(len(below)):\n        c = below.get(c)\n        if c is None or c == 'table':\n            break\n        if c == Y:\n            return 1\n    c = Y\n    for _ in range(len(below)):\n        c = below.get(c)\n        if c is None or c == 'table':\n            break\n        if c == X:\n            return 2\n    return 0"
+    },
+    {
+     "name": "x_state",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 3\n    if X in s['clear']:\n        if s['below'][X] == 'table':\n            return 0\n        return 1\n    return 2"
+    },
+    {
+     "name": "y_covered",
+     "code": "def f(s, P):\n    Y = P['Y']\n    for v in s['below'].values():\n        if v == Y:\n            return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "x_role_stack_y",
+     "code": "def g(s, P, a):\n    X = P['X']\n    Y = P['Y']\n    below = s['below']\n    name = a['name']\n    if name == 'putdown':\n        return ('held', 'none')\n    b = a['args'][0]\n    rx = 'O'\n    if b == X:\n        rx = 'X'\n    elif b == Y:\n        rx = 'Y'\n    else:\n        c = b\n        seen_x = False\n        seen_y = False\n        for _ in range(len(below)):\n            c = below.get(c)\n            if c is None or c == 'table':\n                break\n            if c == X:\n                seen_x = True\n            if c == Y:\n                seen_y = True\n        if seen_y:\n            rx = 'Yabove'\n        elif seen_x:\n            rx = 'Xabove'\n    ry = 'none'\n    if name == 'stack':\n        t = a['args'][1]\n        if t == Y:\n            ry = 'Y'\n        elif t == X:\n            ry = 'X'\n        else:\n            ry = 'O'\n    return (rx, ry)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    if h == P['X']:\n        return 1\n    return 2"
+    },
+    {
+     "name": "rel",
+     "code": "def f(s, P):\n    X = P['X']\n    Y = P['Y']\n    below = s['below']\n    if below.get(X) == Y:\n        return 3\n    c = X\n    for _ in range(len(below)):\n        c = below.get(c)\n        if c is None or c == 'table':\n            break\n        if c == Y:\n            return 1\n    c = Y\n    for _ in range(len(below)):\n        c = below.get(c)\n        if c is None or c == 'table':\n            break\n        if c == X:\n            return 2\n    return 0"
+    },
+    {
+     "name": "x_state",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 3\n    if X in s['clear']:\n        if s['below'][X] == 'table':\n            return 0\n        return 1\n    return 2"
+    },
+    {
+     "name": "y_covered",
+     "code": "def f(s, P):\n    Y = P['Y']\n    for v in s['below'].values():\n        if v == Y:\n            return 1\n    return 0"
+    },
+    {
+     "name": "dX",
+     "code": "def f(s, P):\n    X = P['X']\n    below = s['below']\n    n = 0\n    for k in below:\n        c = k\n        for _ in range(len(below)):\n            c = below.get(c)\n            if c is None or c == 'table':\n                break\n            if c == X:\n                n += 1\n                break\n    return min(n, 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "x_role_stack_y",
+     "code": "def g(s, P, a):\n    X = P['X']\n    Y = P['Y']\n    below = s['below']\n    name = a['name']\n    if name == 'putdown':\n        return ('held', 'none')\n    b = a['args'][0]\n    rx = 'O'\n    if b == X:\n        rx = 'X'\n    elif b == Y:\n        rx = 'Y'\n    else:\n        c = b\n        seen_x = False\n        seen_y = False\n        for _ in range(len(below)):\n            c = below.get(c)\n            if c is None or c == 'table':\n                break\n            if c == X:\n                seen_x = True\n            if c == Y:\n                seen_y = True\n        if seen_y:\n            rx = 'Yabove'\n        elif seen_x:\n            rx = 'Xabove'\n    ry = 'none'\n    if name == 'stack':\n        t = a['args'][1]\n        if t == Y:\n            ry = 'Y'\n        elif t == X:\n            ry = 'X'\n        else:\n            ry = 'O'\n    return (rx, ry)"
+    }
+   ]
+  }
+ ]
+}

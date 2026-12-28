@@ -1,0 +1,152 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    a = s['agent']\n    gp = s['object'][P['G']]['at']\n    return (min(max(gp[0] - a[0], -1), 1), min(max(gp[1] - a[1], -1), 1))"
+    },
+    {
+     "name": "gold_adj",
+     "code": "def f(s, P):\n    a = s['agent']\n    gp = s['object'][P['G']]['at']\n    return abs(gp[0] - a[0]) + abs(gp[1] - a[1]) == 1"
+    },
+    {
+     "name": "rock_toward",
+     "code": "def f(s, P):\n    a = s['agent']\n    gp = s['object'][P['G']]['at']\n    sr = min(max(gp[0] - a[0], -1), 1)\n    sc = min(max(gp[1] - a[1], -1), 1)\n    rv = 'na' if sr == 0 else s['rock'].get((sr, 0), 'outside')\n    rh = 'na' if sc == 0 else s['rock'].get((0, sc), 'outside')\n    return (rv, rh)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a['name'] in ('move', 'fire', 'detonate'):\n        ag = s['agent']\n        return (a['to'][0] - ag[0], a['to'][1] - ag[1])\n    return (0, 0)"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ag = s['agent']\n    gp = s['object'][P['G']]['at']\n    old = abs(gp[0] - ag[0]) + abs(gp[1] - ag[1])\n    new = abs(gp[0] - a['to'][0]) + abs(gp[1] - a['to'][1])\n    return min(max(old - new, -1), 1)"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    a = s['agent']\n    gp = s['object'][P['G']]['at']\n    return (min(max(gp[0] - a[0], -1), 1), min(max(gp[1] - a[1], -1), 1))"
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    a = s['agent']\n    gp = s['object'][P['G']]['at']\n    return min(abs(gp[0] - a[0]) + abs(gp[1] - a[1]), 4)"
+    },
+    {
+     "name": "rock_toward",
+     "code": "def f(s, P):\n    a = s['agent']\n    gp = s['object'][P['G']]['at']\n    sr = min(max(gp[0] - a[0], -1), 1)\n    sc = min(max(gp[1] - a[1], -1), 1)\n    rv = 'na' if sr == 0 else s['rock'].get((sr, 0), 'outside')\n    rh = 'na' if sc == 0 else s['rock'].get((0, sc), 'outside')\n    return (rv, rh)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a['name'] in ('move', 'fire', 'detonate'):\n        ag = s['agent']\n        return (a['to'][0] - ag[0], a['to'][1] - ag[1])\n    return (0, 0)"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ag = s['agent']\n    gp = s['object'][P['G']]['at']\n    old = abs(gp[0] - ag[0]) + abs(gp[1] - ag[1])\n    new = abs(gp[0] - a['to'][0]) + abs(gp[1] - a['to'][1])\n    return min(max(old - new, -1), 1)"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] in ('fire', 'detonate'):\n        ag = s['agent']\n        return s['rock'].get((a['to'][0] - ag[0], a['to'][1] - ag[1]), 'outside')\n    return 'na'"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    a = s['agent']\n    gp = s['object'][P['G']]['at']\n    return (min(max(gp[0] - a[0], -1), 1), min(max(gp[1] - a[1], -1), 1))"
+    },
+    {
+     "name": "gold_nbr",
+     "code": "def f(s, P):\n    a = s['agent']\n    gp = s['object'][P['G']]['at']\n    n_free = 0\n    n_soft = 0\n    for d in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        t = s['rock'].get((gp[0] + d[0] - a[0], gp[1] + d[1] - a[1]), 'outside')\n        if t == 'none':\n            n_free += 1\n        elif t == 'soft':\n            n_soft += 1\n    return (min(n_free, 2), min(n_soft, 2))"
+    },
+    {
+     "name": "rock_toward",
+     "code": "def f(s, P):\n    a = s['agent']\n    gp = s['object'][P['G']]['at']\n    sr = min(max(gp[0] - a[0], -1), 1)\n    sc = min(max(gp[1] - a[1], -1), 1)\n    rv = 'na' if sr == 0 else s['rock'].get((sr, 0), 'outside')\n    rh = 'na' if sc == 0 else s['rock'].get((0, sc), 'outside')\n    return (rv, rh)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a['name'] in ('move', 'fire', 'detonate'):\n        ag = s['agent']\n        return (a['to'][0] - ag[0], a['to'][1] - ag[1])\n    return (0, 0)"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ag = s['agent']\n    gp = s['object'][P['G']]['at']\n    old = abs(gp[0] - ag[0]) + abs(gp[1] - ag[1])\n    new = abs(gp[0] - a['to'][0]) + abs(gp[1] - a['to'][1])\n    return min(max(old - new, -1), 1)"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    a = s['agent']\n    gp = s['object'][P['G']]['at']\n    return (min(max(gp[0] - a[0], -1), 1), min(max(gp[1] - a[1], -1), 1))"
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    a = s['agent']\n    gp = s['object'][P['G']]['at']\n    return min(abs(gp[0] - a[0]) + abs(gp[1] - a[1]), 4)"
+    },
+    {
+     "name": "gold_nbr",
+     "code": "def f(s, P):\n    a = s['agent']\n    gp = s['object'][P['G']]['at']\n    n_free = 0\n    n_soft = 0\n    for d in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        t = s['rock'].get((gp[0] + d[0] - a[0], gp[1] + d[1] - a[1]), 'outside')\n        if t == 'none':\n            n_free += 1\n        elif t == 'soft':\n            n_soft += 1\n    return (min(n_free, 2), min(n_soft, 2))"
+    },
+    {
+     "name": "rock_toward",
+     "code": "def f(s, P):\n    a = s['agent']\n    gp = s['object'][P['G']]['at']\n    sr = min(max(gp[0] - a[0], -1), 1)\n    sc = min(max(gp[1] - a[1], -1), 1)\n    rv = 'na' if sr == 0 else s['rock'].get((sr, 0), 'outside')\n    rh = 'na' if sc == 0 else s['rock'].get((0, sc), 'outside')\n    return (rv, rh)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a['name'] in ('move', 'fire', 'detonate'):\n        ag = s['agent']\n        return (a['to'][0] - ag[0], a['to'][1] - ag[1])\n    return (0, 0)"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ag = s['agent']\n    gp = s['object'][P['G']]['at']\n    old = abs(gp[0] - ag[0]) + abs(gp[1] - ag[1])\n    new = abs(gp[0] - a['to'][0]) + abs(gp[1] - a['to'][1])\n    return min(max(old - new, -1), 1)"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] in ('fire', 'detonate'):\n        ag = s['agent']\n        return s['rock'].get((a['to'][0] - ag[0], a['to'][1] - ag[1]), 'outside')\n    return 'na'"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'none'"
+    }
+   ]
+  }
+ ]
+}

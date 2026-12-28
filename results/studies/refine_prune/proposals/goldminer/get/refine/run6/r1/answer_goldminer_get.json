@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand_and_x_direction",
+     "code": "def f(s, P):\n    X = P['X']\n    h = s['holding']\n    held = 'none' if h is None else s['object'][h]['kind']\n    at = s['object'][X]['at']\n    sr = 0\n    sc = 0\n    if at is not None:\n        dr = at[0] - s['agent'][0]\n        dc = at[1] - s['agent'][1]\n        sr = (dr > 0) - (dr < 0)\n        sc = (dc > 0) - (dc < 0)\n    return (held, s['object'][X]['kind'], sr, sc)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_and_is_x",
+     "code": "def g(s, P, a):\n    X = P['X']\n    at = s['object'][X]['at']\n    r, c = s['agent']\n    toward = 0\n    if a['name'] == 'move' and at is not None:\n        nr, nc = a['to']\n        cur = abs(at[0] - r) + abs(at[1] - c)\n        new = abs(at[0] - nr) + abs(at[1] - nc)\n        toward = (new < cur) - (new > cur)\n    is_x = 1 if a.get('object') == X else 0\n    return (toward, is_x)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_x_and_neighbour_rock",
+     "code": "def f(s, P):\n    X = P['X']\n    h = s['holding']\n    held = 'none' if h is None else s['object'][h]['kind']\n    at = s['object'][X]['at']\n    sr = 0\n    sc = 0\n    if at is not None:\n        dr = at[0] - s['agent'][0]\n        dc = at[1] - s['agent'][1]\n        sr = (dr > 0) - (dr < 0)\n        sc = (dc > 0) - (dc < 0)\n    rock = s['rock']\n    nb = (rock.get((-1, 0), 'outside'), rock.get((1, 0), 'outside'), rock.get((0, -1), 'outside'), rock.get((0, 1), 'outside'))\n    return (held, s['object'][X]['kind'], sr, sc, nb)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_target_rock_is_x",
+     "code": "def g(s, P, a):\n    X = P['X']\n    at = s['object'][X]['at']\n    r, c = s['agent']\n    toward = 0\n    trock = 'na'\n    if 'to' in a:\n        nr, nc = a['to']\n        trock = s['rock'].get((nr - r, nc - c), 'outside')\n    if a['name'] == 'move' and at is not None:\n        cur = abs(at[0] - r) + abs(at[1] - c)\n        new = abs(at[0] - nr) + abs(at[1] - nc)\n        toward = (new < cur) - (new > cur)\n    is_x = 1 if a.get('object') == X else 0\n    return (toward, trock, is_x)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_x_gold_distance",
+     "code": "def f(s, P):\n    X = P['X']\n    r, c = s['agent']\n    h = s['holding']\n    held = 'none' if h is None else s['object'][h]['kind']\n    at = s['object'][X]['at']\n    sr = 0\n    sc = 0\n    dist = 0\n    if at is not None:\n        dr = at[0] - r\n        dc = at[1] - c\n        sr = (dr > 0) - (dr < 0)\n        sc = (dc > 0) - (dc < 0)\n        dist = min(abs(dr) + abs(dc), 3)\n    gr = 0\n    gc = 0\n    gadj = 0\n    for v in s['object'].values():\n        if v['kind'] == 'gold' and v['at'] is not None:\n            gdr = v['at'][0] - r\n            gdc = v['at'][1] - c\n            gr = (gdr > 0) - (gdr < 0)\n            gc = (gdc > 0) - (gdc < 0)\n            gadj = 1 if abs(gdr) + abs(gdc) == 1 else 0\n    return (held, s['object'][X]['kind'], sr, sc, dist, gr, gc, gadj)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_target_rock_gold_is_x",
+     "code": "def g(s, P, a):\n    X = P['X']\n    r, c = s['agent']\n    at = s['object'][X]['at']\n    toward = 0\n    trock = 'na'\n    tgold = 0\n    if 'to' in a:\n        nr, nc = a['to']\n        trock = s['rock'].get((nr - r, nc - c), 'outside')\n        for v in s['object'].values():\n            if v['kind'] == 'gold' and v['at'] == (nr, nc):\n                tgold = 1\n    if a['name'] == 'move' and at is not None:\n        cur = abs(at[0] - r) + abs(at[1] - c)\n        new = abs(at[0] - nr) + abs(at[1] - nc)\n        toward = (new < cur) - (new > cur)\n    is_x = 1 if a.get('object') == X else 0\n    return (toward, trock, tgold, is_x)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_x_rock_toward_x",
+     "code": "def f(s, P):\n    X = P['X']\n    r, c = s['agent']\n    h = s['holding']\n    held = 'none' if h is None else s['object'][h]['kind']\n    at = s['object'][X]['at']\n    sr = 0\n    sc = 0\n    dist = 0\n    if at is not None:\n        dr = at[0] - r\n        dc = at[1] - c\n        sr = (dr > 0) - (dr < 0)\n        sc = (dc > 0) - (dc < 0)\n        dist = min(abs(dr) + abs(dc), 2)\n    rock = s['rock']\n    if sr != 0:\n        ahead = rock.get((sr, 0), 'outside')\n    elif sc != 0:\n        ahead = rock.get((0, sc), 'outside')\n    else:\n        ahead = 'none'\n    return (held, s['object'][X]['kind'], sr, sc, dist, ahead)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_target_rock_move_dir_is_x",
+     "code": "def g(s, P, a):\n    X = P['X']\n    r, c = s['agent']\n    at = s['object'][X]['at']\n    toward = 0\n    trock = 'na'\n    tgold = 0\n    mdr = 0\n    mdc = 0\n    if 'to' in a:\n        nr, nc = a['to']\n        mdr = (nr - r > 0) - (nr - r < 0)\n        mdc = (nc - c > 0) - (nc - c < 0)\n        trock = s['rock'].get((nr - r, nc - c), 'outside')\n        for v in s['object'].values():\n            if v['kind'] == 'gold' and v['at'] == (nr, nc):\n                tgold = 1\n    if a['name'] == 'move' and at is not None:\n        cur = abs(at[0] - r) + abs(at[1] - c)\n        new = abs(at[0] - nr) + abs(at[1] - nc)\n        toward = (new < cur) - (new > cur)\n    is_x = 1 if a.get('object') == X else 0\n    return (toward, trock, tgold, mdr, mdc, is_x)"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,192 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand_rel",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    if h == P['X']:\n        return 1\n    return 2 if s['object'][h]['kind'] == 'laser' else 3"
+    },
+    {
+     "name": "x_dir",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return (9, 9)\n    dr = at[0] - ar\n    dc = at[1] - ac\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "x_dist",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 3\n    return min(abs(at[0] - ar) + abs(at[1] - ac), 2)"
+    },
+    {
+     "name": "toward_rock",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return (9, 9)\n    code = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    sr = (at[0] > ar) - (at[0] < ar)\n    sc = (at[1] > ac) - (at[1] < ac)\n    v = code[s['rock'][(sr, 0)]] if sr != 0 else 4\n    h = code[s['rock'][(0, sc)]] if sc != 0 else 4\n    return (v, h)"
+    },
+    {
+     "name": "gold_adj",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    for o in s['object']:\n        at = s['object'][o]['at']\n        if s['object'][o]['kind'] == 'gold' and at is not None:\n            if abs(at[0] - ar) + abs(at[1] - ac) == 1:\n                return 1\n    return 0"
+    },
+    {
+     "name": "cell_obj",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    for o in s['object']:\n        at = s['object'][o]['at']\n        if at is not None and tuple(at) == (ar, ac):\n            k = s['object'][o]['kind']\n            return 1 if k == 'laser' else (2 if k == 'bomb' else 3)\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    t = a.get('to')\n    if t is None:\n        return (0, 0)\n    ar, ac = s['agent']\n    return (t[0] - ar, t[1] - ac)"
+    },
+    {
+     "name": "toward_X",
+     "code": "def g(s, P, a):\n    t = a.get('to')\n    at = s['object'][P['X']]['at']\n    if t is None or at is None:\n        return 0\n    ar, ac = s['agent']\n    d0 = abs(at[0] - ar) + abs(at[1] - ac)\n    d1 = abs(at[0] - t[0]) + abs(at[1] - t[1])\n    return 1 if d1 < d0 else 0"
+    },
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    t = a.get('to')\n    if t is None:\n        return 0\n    for o in s['object']:\n        at = s['object'][o]['at']\n        if s['object'][o]['kind'] == 'gold' and at is not None and tuple(at) == tuple(t):\n            return 1\n    return 0"
+    },
+    {
+     "name": "object_is_X",
+     "code": "def g(s, P, a):\n    return 1 if a.get('object') == P['X'] else 0"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    t = a.get('to')\n    if t is None:\n        return 4\n    ar, ac = s['agent']\n    code = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    return code[s['rock'][(t[0] - ar, t[1] - ac)]]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_rel",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    if h == P['X']:\n        return 1\n    return 2 if s['object'][h]['kind'] == 'laser' else 3"
+    },
+    {
+     "name": "x_dir",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return (9, 9)\n    dr = at[0] - ar\n    dc = at[1] - ac\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "toward_rock",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return (9, 9)\n    code = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    sr = (at[0] > ar) - (at[0] < ar)\n    sc = (at[1] > ac) - (at[1] < ac)\n    v = code[s['rock'][(sr, 0)]] if sr != 0 else 4\n    h = code[s['rock'][(0, sc)]] if sc != 0 else 4\n    return (v, h)"
+    },
+    {
+     "name": "gold_adj",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    for o in s['object']:\n        at = s['object'][o]['at']\n        if s['object'][o]['kind'] == 'gold' and at is not None:\n            if abs(at[0] - ar) + abs(at[1] - ac) == 1:\n                return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    t = a.get('to')\n    if t is None:\n        return (0, 0)\n    ar, ac = s['agent']\n    return (t[0] - ar, t[1] - ac)"
+    },
+    {
+     "name": "toward_X",
+     "code": "def g(s, P, a):\n    t = a.get('to')\n    at = s['object'][P['X']]['at']\n    if t is None or at is None:\n        return 0\n    ar, ac = s['agent']\n    d0 = abs(at[0] - ar) + abs(at[1] - ac)\n    d1 = abs(at[0] - t[0]) + abs(at[1] - t[1])\n    return 1 if d1 < d0 else 0"
+    },
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    t = a.get('to')\n    if t is None:\n        return 0\n    for o in s['object']:\n        at = s['object'][o]['at']\n        if s['object'][o]['kind'] == 'gold' and at is not None and tuple(at) == tuple(t):\n            return 1\n    return 0"
+    },
+    {
+     "name": "object_is_X",
+     "code": "def g(s, P, a):\n    return 1 if a.get('object') == P['X'] else 0"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    t = a.get('to')\n    if t is None:\n        return 4\n    ar, ac = s['agent']\n    code = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    return code[s['rock'][(t[0] - ar, t[1] - ac)]]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_rel",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    if h == P['X']:\n        return 1\n    return 2 if s['object'][h]['kind'] == 'laser' else 3"
+    },
+    {
+     "name": "x_dist",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 3\n    return min(abs(at[0] - ar) + abs(at[1] - ac), 2)"
+    },
+    {
+     "name": "toward_rock",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return (9, 9)\n    code = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    sr = (at[0] > ar) - (at[0] < ar)\n    sc = (at[1] > ac) - (at[1] < ac)\n    v = code[s['rock'][(sr, 0)]] if sr != 0 else 4\n    h = code[s['rock'][(0, sc)]] if sc != 0 else 4\n    return (v, h)"
+    },
+    {
+     "name": "gold_adj",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    for o in s['object']:\n        at = s['object'][o]['at']\n        if s['object'][o]['kind'] == 'gold' and at is not None:\n            if abs(at[0] - ar) + abs(at[1] - ac) == 1:\n                return 1\n    return 0"
+    },
+    {
+     "name": "cell_obj",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    for o in s['object']:\n        at = s['object'][o]['at']\n        if at is not None and tuple(at) == (ar, ac):\n            k = s['object'][o]['kind']\n            return 1 if k == 'laser' else (2 if k == 'bomb' else 3)\n    return 0"
+    },
+    {
+     "name": "hard_any",
+     "code": "def f(s, P):\n    return any(v == 'hard' for v in s['rock'].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    t = a.get('to')\n    if t is None:\n        return (0, 0)\n    ar, ac = s['agent']\n    return (t[0] - ar, t[1] - ac)"
+    },
+    {
+     "name": "toward_X",
+     "code": "def g(s, P, a):\n    t = a.get('to')\n    at = s['object'][P['X']]['at']\n    if t is None or at is None:\n        return 0\n    ar, ac = s['agent']\n    d0 = abs(at[0] - ar) + abs(at[1] - ac)\n    d1 = abs(at[0] - t[0]) + abs(at[1] - t[1])\n    return 1 if d1 < d0 else 0"
+    },
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    t = a.get('to')\n    if t is None:\n        return 0\n    for o in s['object']:\n        at = s['object'][o]['at']\n        if s['object'][o]['kind'] == 'gold' and at is not None and tuple(at) == tuple(t):\n            return 1\n    return 0"
+    },
+    {
+     "name": "object_is_X",
+     "code": "def g(s, P, a):\n    return 1 if a.get('object') == P['X'] else 0"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    t = a.get('to')\n    if t is None:\n        return 4\n    ar, ac = s['agent']\n    code = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    return code[s['rock'][(t[0] - ar, t[1] - ac)]]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_rel",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    if h == P['X']:\n        return 1\n    return 2 if s['object'][h]['kind'] == 'laser' else 3"
+    },
+    {
+     "name": "x_dir",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return (9, 9)\n    dr = at[0] - ar\n    dc = at[1] - ac\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "gold_adj",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    for o in s['object']:\n        at = s['object'][o]['at']\n        if s['object'][o]['kind'] == 'gold' and at is not None:\n            if abs(at[0] - ar) + abs(at[1] - ac) == 1:\n                return 1\n    return 0"
+    },
+    {
+     "name": "cell_obj",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    for o in s['object']:\n        at = s['object'][o]['at']\n        if at is not None and tuple(at) == (ar, ac):\n            k = s['object'][o]['kind']\n            return 1 if k == 'laser' else (2 if k == 'bomb' else 3)\n    return 0"
+    },
+    {
+     "name": "hard_any",
+     "code": "def f(s, P):\n    return any(v == 'hard' for v in s['rock'].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    t = a.get('to')\n    if t is None:\n        return (0, 0)\n    ar, ac = s['agent']\n    return (t[0] - ar, t[1] - ac)"
+    },
+    {
+     "name": "toward_X",
+     "code": "def g(s, P, a):\n    t = a.get('to')\n    at = s['object'][P['X']]['at']\n    if t is None or at is None:\n        return 0\n    ar, ac = s['agent']\n    d0 = abs(at[0] - ar) + abs(at[1] - ac)\n    d1 = abs(at[0] - t[0]) + abs(at[1] - t[1])\n    return 1 if d1 < d0 else 0"
+    },
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    t = a.get('to')\n    if t is None:\n        return 0\n    for o in s['object']:\n        at = s['object'][o]['at']\n        if s['object'][o]['kind'] == 'gold' and at is not None and tuple(at) == tuple(t):\n            return 1\n    return 0"
+    },
+    {
+     "name": "object_is_X",
+     "code": "def g(s, P, a):\n    return 1 if a.get('object') == P['X'] else 0"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    t = a.get('to')\n    if t is None:\n        return 4\n    ar, ac = s['agent']\n    code = {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}\n    return code[s['rock'][(t[0] - ar, t[1] - ac)]]"
+    }
+   ]
+  }
+ ]
+}

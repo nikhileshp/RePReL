@@ -1,0 +1,164 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "holds_hammer",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and s['object'][h]['kind'] == 'hammer'"
+    },
+    {
+     "name": "sticks_sign",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    a = s['agent']\n    if at is None:\n        return (0, 0)\n    return (int(at[0] > a[0]) - int(at[0] < a[0]), int(at[1] > a[1]) - int(at[1] < a[1]))"
+    },
+    {
+     "name": "sticks_dist",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    a = s['agent']\n    if at is None:\n        return 0\n    return min(4, abs(at[0] - a[0]) + abs(at[1] - a[1]))"
+    },
+    {
+     "name": "open_row",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    a = s['agent']\n    if at is None or at[0] == a[0]:\n        return 'none'\n    sr = 1 if at[0] > a[0] else -1\n    return s['window'].get((sr, 0), False)"
+    },
+    {
+     "name": "open_col",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    a = s['agent']\n    if at is None or at[1] == a[1]:\n        return 'none'\n    sc = 1 if at[1] > a[1] else -1\n    return s['window'].get((0, sc), False)"
+    },
+    {
+     "name": "blocked_box",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    a = s['agent']\n    if at is None:\n        return 0\n    sr = int(at[0] > a[0]) - int(at[0] < a[0])\n    sc = int(at[1] > a[1]) - int(at[1] < a[1])\n    n = 0\n    for (d1, d2), ok in s['window'].items():\n        if ok:\n            continue\n        inr = (d1 == 0) if sr == 0 else (0 <= d1 * sr <= abs(at[0] - a[0]))\n        inc = (d2 == 0) if sc == 0 else (0 <= d2 * sc <= abs(at[1] - a[1]))\n        if inr and inc:\n            n += 1\n    return min(2, n)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    d = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    names = {(-1, 0): 'N', (1, 0): 'S', (0, -1): 'W', (0, 1): 'E'}\n    return names.get(d, 'X')"
+    },
+    {
+     "name": "toward_sticks",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return False\n    a0 = s['agent']\n    t = a['to']\n    return abs(at[0] - t[0]) + abs(at[1] - t[1]) < abs(at[0] - a0[0]) + abs(at[1] - a0[1])"
+    },
+    {
+     "name": "enters_sticks",
+     "code": "def g(s, P, a):\n    at = s['object'][P['P']]['at']\n    return a['name'] == 'move' and at is not None and tuple(at) == tuple(a['to'])"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'none'\n    o = a['object']\n    return s['object'][o]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holds_hammer",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and s['object'][h]['kind'] == 'hammer'"
+    },
+    {
+     "name": "sticks_sign",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    a = s['agent']\n    if at is None:\n        return (0, 0)\n    return (int(at[0] > a[0]) - int(at[0] < a[0]), int(at[1] > a[1]) - int(at[1] < a[1]))"
+    },
+    {
+     "name": "adjacent",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    a = s['agent']\n    if at is None:\n        return False\n    return abs(at[0] - a[0]) + abs(at[1] - a[1]) == 1"
+    },
+    {
+     "name": "open_row",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    a = s['agent']\n    if at is None or at[0] == a[0]:\n        return 'none'\n    sr = 1 if at[0] > a[0] else -1\n    return s['window'].get((sr, 0), False)"
+    },
+    {
+     "name": "open_col",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    a = s['agent']\n    if at is None or at[1] == a[1]:\n        return 'none'\n    sc = 1 if at[1] > a[1] else -1\n    return s['window'].get((0, sc), False)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    d = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    names = {(-1, 0): 'N', (1, 0): 'S', (0, -1): 'W', (0, 1): 'E'}\n    return names.get(d, 'X')"
+    },
+    {
+     "name": "toward_sticks",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return False\n    a0 = s['agent']\n    t = a['to']\n    return abs(at[0] - t[0]) + abs(at[1] - t[1]) < abs(at[0] - a0[0]) + abs(at[1] - a0[1])"
+    },
+    {
+     "name": "enters_sticks",
+     "code": "def g(s, P, a):\n    at = s['object'][P['P']]['at']\n    return a['name'] == 'move' and at is not None and tuple(at) == tuple(a['to'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holds_hammer",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and s['object'][h]['kind'] == 'hammer'"
+    },
+    {
+     "name": "sticks_sign",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    a = s['agent']\n    if at is None:\n        return (0, 0)\n    return (int(at[0] > a[0]) - int(at[0] < a[0]), int(at[1] > a[1]) - int(at[1] < a[1]))"
+    },
+    {
+     "name": "open_neighbours",
+     "code": "def f(s, P):\n    w = s['window']\n    return sum(1 for k in ((-1, 0), (1, 0), (0, -1), (0, 1)) if w.get(k, False))"
+    },
+    {
+     "name": "blocked_box",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    a = s['agent']\n    if at is None:\n        return 0\n    sr = int(at[0] > a[0]) - int(at[0] < a[0])\n    sc = int(at[1] > a[1]) - int(at[1] < a[1])\n    n = 0\n    for (d1, d2), ok in s['window'].items():\n        if ok:\n            continue\n        inr = (d1 == 0) if sr == 0 else (0 <= d1 * sr <= abs(at[0] - a[0]))\n        inc = (d2 == 0) if sc == 0 else (0 <= d2 * sc <= abs(at[1] - a[1]))\n        if inr and inc:\n            n += 1\n    return min(1, n)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    d = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    names = {(-1, 0): 'N', (1, 0): 'S', (0, -1): 'W', (0, 1): 'E'}\n    return names.get(d, 'X')"
+    },
+    {
+     "name": "toward_sticks",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return False\n    a0 = s['agent']\n    t = a['to']\n    return abs(at[0] - t[0]) + abs(at[1] - t[1]) < abs(at[0] - a0[0]) + abs(at[1] - a0[1])"
+    },
+    {
+     "name": "enters_sticks",
+     "code": "def g(s, P, a):\n    at = s['object'][P['P']]['at']\n    return a['name'] == 'move' and at is not None and tuple(at) == tuple(a['to'])"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'none'\n    o = a['object']\n    return s['object'][o]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holds_hammer",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and s['object'][h]['kind'] == 'hammer'"
+    },
+    {
+     "name": "sticks_offset_capped",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    a = s['agent']\n    if at is None:\n        return (0, 0)\n    return (max(-3, min(3, at[0] - a[0])), max(-3, min(3, at[1] - a[1])))"
+    },
+    {
+     "name": "open_row",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    a = s['agent']\n    if at is None or at[0] == a[0]:\n        return 'none'\n    sr = 1 if at[0] > a[0] else -1\n    return s['window'].get((sr, 0), False)"
+    },
+    {
+     "name": "open_col",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    a = s['agent']\n    if at is None or at[1] == a[1]:\n        return 'none'\n    sc = 1 if at[1] > a[1] else -1\n    return s['window'].get((0, sc), False)"
+    },
+    {
+     "name": "blocked_box",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    a = s['agent']\n    if at is None:\n        return 0\n    sr = int(at[0] > a[0]) - int(at[0] < a[0])\n    sc = int(at[1] > a[1]) - int(at[1] < a[1])\n    n = 0\n    for (d1, d2), ok in s['window'].items():\n        if ok:\n            continue\n        inr = (d1 == 0) if sr == 0 else (0 <= d1 * sr <= abs(at[0] - a[0]))\n        inc = (d2 == 0) if sc == 0 else (0 <= d2 * sc <= abs(at[1] - a[1]))\n        if inr and inc:\n            n += 1\n    return min(2, n)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    d = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    names = {(-1, 0): 'N', (1, 0): 'S', (0, -1): 'W', (0, 1): 'E'}\n    return names.get(d, 'X')"
+    },
+    {
+     "name": "toward_sticks",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return False\n    a0 = s['agent']\n    t = a['to']\n    return abs(at[0] - t[0]) + abs(at[1] - t[1]) < abs(at[0] - a0[0]) + abs(at[1] - a0[1])"
+    },
+    {
+     "name": "enters_sticks",
+     "code": "def g(s, P, a):\n    at = s['object'][P['P']]['at']\n    return a['name'] == 'move' and at is not None and tuple(at) == tuple(a['to'])"
+    }
+   ]
+  }
+ ]
+}

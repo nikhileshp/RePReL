@@ -1,0 +1,100 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h == P['X']:\n        return 'X'\n    if h == P['Y']:\n        return 'Y'\n    return 'other'"
+    },
+    {
+     "name": "x_loc",
+     "code": "def f(s, P):\n    X = P['X']\n    below = s['below']\n    if s['holding'] == X:\n        return 'held'\n    base = 'table' if below[X] == 'table' else 'block'\n    a1 = [z for z in below if below[z] == X]\n    if not a1:\n        return base + '_free'\n    a2 = [z for z in below if below[z] == a1[0]]\n    return base + ('_deep' if a2 else '_top')"
+    },
+    {
+     "name": "y_cover",
+     "code": "def f(s, P):\n    Y = P['Y']\n    below = s['below']\n    if s['holding'] == Y:\n        return 'held'\n    a1 = [z for z in below if below[z] == Y]\n    if not a1:\n        return 'free'\n    a2 = [z for z in below if below[z] == a1[0]]\n    return 'deep' if a2 else 'top'"
+    },
+    {
+     "name": "y_on_x",
+     "code": "def f(s, P):\n    return 1 if s['below'][P['Y']] == P['X'] else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_roles",
+     "code": "def g(s, P, a):\n    X = P['X']\n    Y = P['Y']\n    below = s['below']\n    h = s['holding']\n    def role(z):\n        if z == X:\n            return 'X'\n        if z == Y:\n            return 'Y'\n        if z == h:\n            return 'held'\n        w = below.get(z)\n        if w == Y:\n            return 'on_Y'\n        if w == X:\n            return 'on_X'\n        if w == 'table':\n            return 'table'\n        if w is not None and below.get(w) == Y:\n            return 'deep_Y'\n        return 'other'\n    args = a['args']\n    r1 = role(args[0])\n    if len(args) < 2:\n        r2 = 'none'\n    elif args[1] == X:\n        r2 = 'X'\n    elif args[1] == Y:\n        r2 = 'Y'\n    else:\n        r2 = 'other'\n    return (r1, r2)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h == P['X']:\n        return 'X'\n    if h == P['Y']:\n        return 'Y'\n    return 'other'"
+    },
+    {
+     "name": "x_clear",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 'held'\n    return 'clear' if X in set(s['clear']) else 'covered'"
+    },
+    {
+     "name": "y_status",
+     "code": "def f(s, P):\n    Y = P['Y']\n    if s['holding'] == Y:\n        return 'held'\n    return 'clear' if Y in set(s['clear']) else 'covered'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_roles_coarse",
+     "code": "def g(s, P, a):\n    X = P['X']\n    Y = P['Y']\n    below = s['below']\n    def role(z):\n        if z == X:\n            return 'X'\n        if z == Y:\n            return 'Y'\n        w = below.get(z)\n        if w == Y:\n            return 'on_Y'\n        if w == X:\n            return 'on_X'\n        return 'other'\n    args = a['args']\n    r1 = role(args[0])\n    if len(args) < 2:\n        r2 = 'none'\n    elif args[1] == X:\n        r2 = 'X'\n    elif args[1] == Y:\n        r2 = 'Y'\n    else:\n        r2 = 'other'\n    return (r1, r2)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h == P['X']:\n        return 'X'\n    if h == P['Y']:\n        return 'Y'\n    return 'other'"
+    },
+    {
+     "name": "x_base",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 'held'\n    return 'table' if s['below'][X] == 'table' else 'block'"
+    },
+    {
+     "name": "y_cover",
+     "code": "def f(s, P):\n    Y = P['Y']\n    below = s['below']\n    if s['holding'] == Y:\n        return 'held'\n    a1 = [z for z in below if below[z] == Y]\n    if not a1:\n        return 'free'\n    a2 = [z for z in below if below[z] == a1[0]]\n    return 'deep' if a2 else 'top'"
+    },
+    {
+     "name": "y_on_x",
+     "code": "def f(s, P):\n    return 1 if s['below'][P['Y']] == P['X'] else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_roles",
+     "code": "def g(s, P, a):\n    X = P['X']\n    Y = P['Y']\n    below = s['below']\n    h = s['holding']\n    def role(z):\n        if z == X:\n            return 'X'\n        if z == Y:\n            return 'Y'\n        if z == h:\n            return 'held'\n        w = below.get(z)\n        if w == Y:\n            return 'on_Y'\n        if w == X:\n            return 'on_X'\n        if w == 'table':\n            return 'table'\n        if w is not None and below.get(w) == Y:\n            return 'deep_Y'\n        return 'other'\n    args = a['args']\n    r1 = role(args[0])\n    if len(args) < 2:\n        r2 = 'none'\n    elif args[1] == X:\n        r2 = 'X'\n    elif args[1] == Y:\n        r2 = 'Y'\n    else:\n        r2 = 'other'\n    return (r1, r2)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h == P['X']:\n        return 'X'\n    if h == P['Y']:\n        return 'Y'\n    return 'other'"
+    },
+    {
+     "name": "y_status",
+     "code": "def f(s, P):\n    Y = P['Y']\n    if s['holding'] == Y:\n        return 'held'\n    return 'clear' if Y in set(s['clear']) else 'covered'"
+    },
+    {
+     "name": "y_on_x",
+     "code": "def f(s, P):\n    return 1 if s['below'][P['Y']] == P['X'] else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_roles_min",
+     "code": "def g(s, P, a):\n    X = P['X']\n    Y = P['Y']\n    args = a['args']\n    r1 = 'X' if args[0] == X else ('Y' if args[0] == Y else 'other')\n    if len(args) < 2:\n        r2 = 'none'\n    elif args[1] == X:\n        r2 = 'X'\n    elif args[1] == Y:\n        r2 = 'Y'\n    else:\n        r2 = 'other'\n    return (r1, r2)"
+    }
+   ]
+  }
+ ]
+}

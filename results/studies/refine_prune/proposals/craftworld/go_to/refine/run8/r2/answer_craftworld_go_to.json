@@ -1,0 +1,248 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "sign_row",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return max(-1, min(1, t[0] - ag[0]))"
+    },
+    {
+     "name": "sign_col",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return max(-1, min(1, t[1] - ag[1]))"
+    },
+    {
+     "name": "dist_row",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return min(abs(t[0] - ag[0]), 3)"
+    },
+    {
+     "name": "dist_col",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return min(abs(t[1] - ag[1]), 3)"
+    },
+    {
+     "name": "trees_box",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    r0, r1 = min(ag[0], t[0]), max(ag[0], t[0])\n    c0, c1 = min(ag[1], t[1]), max(ag[1], t[1])\n    n = sum(1 for v in s['object'].values() if v['kind'] == 'tree' and not v['used'] and v['at'] is not None and r0 <= v['at'][0] <= r1 and c0 <= v['at'][1] <= c1)\n    return min(n, 2)"
+    },
+    {
+     "name": "row_ok",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None or t[0] == ag[0]:\n        return 2\n    return int(s['window'].get((max(-1, min(1, t[0] - ag[0])), 0), False))"
+    },
+    {
+     "name": "col_ok",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None or t[1] == ag[1]:\n        return 2\n    return int(s['window'].get((0, max(-1, min(1, t[1] - ag[1]))), False))"
+    },
+    {
+     "name": "hammer_status",
+     "code": "def f(s, P):\n    ag = s['agent']\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'hammer':\n        return 0\n    hs = [v['at'] for v in s['object'].values() if v['kind'] == 'hammer']\n    if not hs or hs[0] is None:\n        return 3\n    return 1 if tuple(hs[0]) == tuple(ag) else 2"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_row",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return max(-1, min(1, a['to'][0] - s['agent'][0]))"
+    },
+    {
+     "name": "move_col",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return max(-1, min(1, a['to'][1] - s['agent'][1]))"
+    },
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    ag = s['agent']\n    old = abs(t[0] - ag[0]) + abs(t[1] - ag[1])\n    new = abs(t[0] - a['to'][0]) + abs(t[1] - a['to'][1])\n    return 1 if new < old else (-1 if new > old else 0)"
+    },
+    {
+     "name": "builds",
+     "code": "def g(s, P, a):\n    t = s['object'][P['P']]['at']\n    if a['name'] != 'move' or t is None:\n        return 0\n    return 1 if tuple(a['to']) == tuple(t) else 0"
+    },
+    {
+     "name": "enters_rock",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return int(any(v['kind'] == 'rock' and v['at'] is not None and tuple(v['at']) == tuple(a['to']) for v in s['object'].values()))"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'none'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_row",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return max(-1, min(1, t[0] - ag[0]))"
+    },
+    {
+     "name": "sign_col",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return max(-1, min(1, t[1] - ag[1]))"
+    },
+    {
+     "name": "dist_row",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return min(abs(t[0] - ag[0]), 3)"
+    },
+    {
+     "name": "dist_col",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return min(abs(t[1] - ag[1]), 3)"
+    },
+    {
+     "name": "trees_box",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    r0, r1 = min(ag[0], t[0]), max(ag[0], t[0])\n    c0, c1 = min(ag[1], t[1]), max(ag[1], t[1])\n    n = sum(1 for v in s['object'].values() if v['kind'] == 'tree' and not v['used'] and v['at'] is not None and r0 <= v['at'][0] <= r1 and c0 <= v['at'][1] <= c1)\n    return min(n, 2)"
+    },
+    {
+     "name": "row_ok",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None or t[0] == ag[0]:\n        return 2\n    return int(s['window'].get((max(-1, min(1, t[0] - ag[0])), 0), False))"
+    },
+    {
+     "name": "col_ok",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None or t[1] == ag[1]:\n        return 2\n    return int(s['window'].get((0, max(-1, min(1, t[1] - ag[1]))), False))"
+    },
+    {
+     "name": "blocked_quad",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    sr = max(-1, min(1, t[0] - ag[0]))\n    sc = max(-1, min(1, t[1] - ag[1]))\n    n = sum(1 for (d1, d2), ok in s['window'].items() if (d1, d2) != (0, 0) and not ok and d1 in (0, sr) and d2 in (0, sc))\n    return min(n, 3)"
+    },
+    {
+     "name": "hammer_status",
+     "code": "def f(s, P):\n    ag = s['agent']\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'hammer':\n        return 0\n    hs = [v['at'] for v in s['object'].values() if v['kind'] == 'hammer']\n    if not hs or hs[0] is None:\n        return 3\n    return 1 if tuple(hs[0]) == tuple(ag) else 2"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_row",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return max(-1, min(1, a['to'][0] - s['agent'][0]))"
+    },
+    {
+     "name": "move_col",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return max(-1, min(1, a['to'][1] - s['agent'][1]))"
+    },
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    ag = s['agent']\n    old = abs(t[0] - ag[0]) + abs(t[1] - ag[1])\n    new = abs(t[0] - a['to'][0]) + abs(t[1] - a['to'][1])\n    return 1 if new < old else (-1 if new > old else 0)"
+    },
+    {
+     "name": "builds",
+     "code": "def g(s, P, a):\n    t = s['object'][P['P']]['at']\n    if a['name'] != 'move' or t is None:\n        return 0\n    return 1 if tuple(a['to']) == tuple(t) else 0"
+    },
+    {
+     "name": "enters_rock",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return int(any(v['kind'] == 'rock' and v['at'] is not None and tuple(v['at']) == tuple(a['to']) for v in s['object'].values()))"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'none'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_row",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return max(-1, min(1, t[0] - ag[0]))"
+    },
+    {
+     "name": "sign_col",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return max(-1, min(1, t[1] - ag[1]))"
+    },
+    {
+     "name": "dist_row",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return min(abs(t[0] - ag[0]), 2)"
+    },
+    {
+     "name": "dist_col",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return min(abs(t[1] - ag[1]), 2)"
+    },
+    {
+     "name": "trees_box",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    r0, r1 = min(ag[0], t[0]), max(ag[0], t[0])\n    c0, c1 = min(ag[1], t[1]), max(ag[1], t[1])\n    n = sum(1 for v in s['object'].values() if v['kind'] == 'tree' and not v['used'] and v['at'] is not None and r0 <= v['at'][0] <= r1 and c0 <= v['at'][1] <= c1)\n    return min(n, 1)"
+    },
+    {
+     "name": "row_ok",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None or t[0] == ag[0]:\n        return 2\n    return int(s['window'].get((max(-1, min(1, t[0] - ag[0])), 0), False))"
+    },
+    {
+     "name": "col_ok",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None or t[1] == ag[1]:\n        return 2\n    return int(s['window'].get((0, max(-1, min(1, t[1] - ag[1]))), False))"
+    },
+    {
+     "name": "hammer_status",
+     "code": "def f(s, P):\n    ag = s['agent']\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'hammer':\n        return 0\n    hs = [v['at'] for v in s['object'].values() if v['kind'] == 'hammer']\n    if not hs or hs[0] is None:\n        return 3\n    return 1 if tuple(hs[0]) == tuple(ag) else 2"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_row",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return max(-1, min(1, a['to'][0] - s['agent'][0]))"
+    },
+    {
+     "name": "move_col",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return max(-1, min(1, a['to'][1] - s['agent'][1]))"
+    },
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    ag = s['agent']\n    old = abs(t[0] - ag[0]) + abs(t[1] - ag[1])\n    new = abs(t[0] - a['to'][0]) + abs(t[1] - a['to'][1])\n    return 1 if new < old else (-1 if new > old else 0)"
+    },
+    {
+     "name": "builds",
+     "code": "def g(s, P, a):\n    t = s['object'][P['P']]['at']\n    if a['name'] != 'move' or t is None:\n        return 0\n    return 1 if tuple(a['to']) == tuple(t) else 0"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'none'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_row",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return max(-1, min(1, t[0] - ag[0]))"
+    },
+    {
+     "name": "sign_col",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return max(-1, min(1, t[1] - ag[1]))"
+    },
+    {
+     "name": "dist_row",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return min(abs(t[0] - ag[0]), 3)"
+    },
+    {
+     "name": "dist_col",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return min(abs(t[1] - ag[1]), 3)"
+    },
+    {
+     "name": "trees_box",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    r0, r1 = min(ag[0], t[0]), max(ag[0], t[0])\n    c0, c1 = min(ag[1], t[1]), max(ag[1], t[1])\n    n = sum(1 for v in s['object'].values() if v['kind'] == 'tree' and not v['used'] and v['at'] is not None and r0 <= v['at'][0] <= r1 and c0 <= v['at'][1] <= c1)\n    return min(n, 2)"
+    },
+    {
+     "name": "blocked_quad",
+     "code": "def f(s, P):\n    ag = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    sr = max(-1, min(1, t[0] - ag[0]))\n    sc = max(-1, min(1, t[1] - ag[1]))\n    n = sum(1 for (d1, d2), ok in s['window'].items() if (d1, d2) != (0, 0) and not ok and d1 in (0, sr) and d2 in (0, sc))\n    return min(n, 3)"
+    },
+    {
+     "name": "holds_hammer",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 1 if h is not None and s['object'][h]['kind'] == 'hammer' else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_row",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return max(-1, min(1, a['to'][0] - s['agent'][0]))"
+    },
+    {
+     "name": "move_col",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return max(-1, min(1, a['to'][1] - s['agent'][1]))"
+    },
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    ag = s['agent']\n    old = abs(t[0] - ag[0]) + abs(t[1] - ag[1])\n    new = abs(t[0] - a['to'][0]) + abs(t[1] - a['to'][1])\n    return 1 if new < old else (-1 if new > old else 0)"
+    },
+    {
+     "name": "builds",
+     "code": "def g(s, P, a):\n    t = s['object'][P['P']]['at']\n    if a['name'] != 'move' or t is None:\n        return 0\n    return 1 if tuple(a['to']) == tuple(t) else 0"
+    },
+    {
+     "name": "enters_rock",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return int(any(v['kind'] == 'rock' and v['at'] is not None and tuple(v['at']) == tuple(a['to']) for v in s['object'].values()))"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'none'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  }
+ ]
+}

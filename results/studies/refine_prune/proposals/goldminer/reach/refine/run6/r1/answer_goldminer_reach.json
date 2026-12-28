@@ -1,0 +1,132 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'].get(h, {}).get('kind', 'unknown')"
+    },
+    {
+     "name": "gold_rel",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'held'\n    a = s['agent']\n    dr = g[0] - a[0]\n    dc = g[1] - a[1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0), min(abs(dr) + abs(dc), 3))"
+    },
+    {
+     "name": "rock_around",
+     "code": "def f(s, P):\n    return tuple(s['rock'].get(d, 'outside') for d in ((-1, 0), (1, 0), (0, -1), (0, 1)))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup' or a['name'] == 'putdown':\n        return 'none'\n    t = a['to']\n    r = s['agent']\n    return s['rock'].get((t[0] - r[0], t[1] - r[1]), 'outside')"
+    },
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return False\n    gat = s['object'][P['G']]['at']\n    return gat is not None and tuple(a['to']) == tuple(gat)"
+    },
+    {
+     "name": "closer_to_gold",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    gat = s['object'][P['G']]['at']\n    if gat is None:\n        return False\n    r = s['agent']\n    t = a['to']\n    old = abs(gat[0] - r[0]) + abs(gat[1] - r[1])\n    new = abs(gat[0] - t[0]) + abs(gat[1] - t[1])\n    return new < old"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'].get(h, {}).get('kind', 'unknown')"
+    },
+    {
+     "name": "gold_rel",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'held'\n    a = s['agent']\n    dr = g[0] - a[0]\n    dc = g[1] - a[1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0), min(abs(dr) + abs(dc), 3))"
+    },
+    {
+     "name": "toward_rock",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return ('none', 'none')\n    a = s['agent']\n    dr = g[0] - a[0]\n    dc = g[1] - a[1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    rv = s['rock'].get((sr, 0), 'outside') if sr != 0 else 'none'\n    rh = s['rock'].get((0, sc), 'outside') if sc != 0 else 'none'\n    return (rv, rh)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup' or a['name'] == 'putdown':\n        return 'none'\n    t = a['to']\n    r = s['agent']\n    return s['rock'].get((t[0] - r[0], t[1] - r[1]), 'outside')"
+    },
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return False\n    gat = s['object'][P['G']]['at']\n    return gat is not None and tuple(a['to']) == tuple(gat)"
+    },
+    {
+     "name": "closer_to_gold",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    gat = s['object'][P['G']]['at']\n    if gat is None:\n        return False\n    r = s['agent']\n    t = a['to']\n    old = abs(gat[0] - r[0]) + abs(gat[1] - r[1])\n    new = abs(gat[0] - t[0]) + abs(gat[1] - t[1])\n    return new < old"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'].get(h, {}).get('kind', 'unknown')"
+    },
+    {
+     "name": "gold_rel",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'held'\n    a = s['agent']\n    dr = g[0] - a[0]\n    dc = g[1] - a[1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0), min(abs(dr) + abs(dc), 3))"
+    },
+    {
+     "name": "rock_counts",
+     "code": "def f(s, P):\n    vals = [s['rock'].get(d, 'outside') for d in ((-1, 0), (1, 0), (0, -1), (0, 1))]\n    return (sum(1 for v in vals if v == 'soft'), sum(1 for v in vals if v == 'hard'))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup' or a['name'] == 'putdown':\n        return 'none'\n    t = a['to']\n    r = s['agent']\n    return s['rock'].get((t[0] - r[0], t[1] - r[1]), 'outside')"
+    },
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return False\n    gat = s['object'][P['G']]['at']\n    return gat is not None and tuple(a['to']) == tuple(gat)"
+    },
+    {
+     "name": "closer_to_gold",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    gat = s['object'][P['G']]['at']\n    if gat is None:\n        return False\n    r = s['agent']\n    t = a['to']\n    old = abs(gat[0] - r[0]) + abs(gat[1] - r[1])\n    new = abs(gat[0] - t[0]) + abs(gat[1] - t[1])\n    return new < old"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'].get(h, {}).get('kind', 'unknown')"
+    },
+    {
+     "name": "gold_rel",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'held'\n    a = s['agent']\n    dr = g[0] - a[0]\n    dc = g[1] - a[1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0), min(abs(dr) + abs(dc), 3))"
+    },
+    {
+     "name": "laser_rel",
+     "code": "def f(s, P):\n    las = [o for o in s['object'] if s['object'][o]['kind'] == 'laser']\n    if not las:\n        return 'none'\n    at = s['object'][las[0]]['at']\n    if at is None:\n        return 'held'\n    a = s['agent']\n    if at == a:\n        return 'here'\n    return ((at[0] > a[0]) - (at[0] < a[0]), (at[1] > a[1]) - (at[1] < a[1]))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup' or a['name'] == 'putdown':\n        return 'none'\n    t = a['to']\n    r = s['agent']\n    return s['rock'].get((t[0] - r[0], t[1] - r[1]), 'outside')"
+    },
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return False\n    gat = s['object'][P['G']]['at']\n    return gat is not None and tuple(a['to']) == tuple(gat)"
+    },
+    {
+     "name": "closer_to_gold",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    gat = s['object'][P['G']]['at']\n    if gat is None:\n        return False\n    r = s['agent']\n    t = a['to']\n    old = abs(gat[0] - r[0]) + abs(gat[1] - r[1])\n    new = abs(gat[0] - t[0]) + abs(gat[1] - t[1])\n    return new < old"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'none'"
+    }
+   ]
+  }
+ ]
+}

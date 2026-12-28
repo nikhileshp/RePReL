@@ -1,0 +1,172 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    d = tuple(s['at'][P['D']])\n    dv = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return (s['agent'][0] + dv[0], s['agent'][1] + dv[1]) == d"
+    },
+    {
+     "name": "face_ok",
+     "code": "def f(s, P):\n    d = tuple(s['at'][P['D']])\n    return s['facing'] == ('east' if d[0] > s['agent'][0] else 'west')"
+    },
+    {
+     "name": "facing_axis",
+     "code": "def f(s, P):\n    return 'h' if s['facing'] in ('east', 'west') else 'v'"
+    },
+    {
+     "name": "side_gap",
+     "code": "def f(s, P):\n    d = tuple(s['at'][P['D']])\n    return max(0, min(2, abs(d[0] - s['agent'][0]) - 1))"
+    },
+    {
+     "name": "row_gap",
+     "code": "def f(s, P):\n    d = tuple(s['at'][P['D']])\n    return min(2, abs(d[1] - s['agent'][1]))"
+    },
+    {
+     "name": "row_dir",
+     "code": "def f(s, P):\n    d = tuple(s['at'][P['D']])\n    dy = d[1] - s['agent'][1]\n    return (dy > 0) - (dy < 0)"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == P['D']:\n        return 'door'\n    if a in ('wall', 'empty'):\n        return a\n    return 'obj'"
+    },
+    {
+     "name": "free_x",
+     "code": "def f(s, P):\n    d = tuple(s['at'][P['D']])\n    dx = d[0] - s['agent'][0]\n    if abs(dx) < 2:\n        return 'na'\n    return bool(s['window'].get(((dx > 0) - (dx < 0), 0), False))"
+    },
+    {
+     "name": "free_y",
+     "code": "def f(s, P):\n    d = tuple(s['at'][P['D']])\n    dy = d[1] - s['agent'][1]\n    if dy == 0:\n        return 'na'\n    return bool(s['window'].get((0, (dy > 0) - (dy < 0)), False))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    d = tuple(s['at'][P['D']])\n    ax, ay = s['agent']\n    sx = 1 if d[0] > ax else -1\n    gx, gy = d[0] - sx, d[1]\n    tx, ty = a['to']\n    before = abs(ax - gx) + abs(ay - gy)\n    after = abs(tx - gx) + abs(ty - gy)\n    return (before > after) - (before < after)"
+    },
+    {
+     "name": "turn_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'none'\n    d = tuple(s['at'][P['D']])\n    ax, ay = s['agent']\n    dy = d[1] - ay\n    to = a['to']\n    if to == ('east' if d[0] > ax else 'west'):\n        return 'to_door'\n    if dy != 0 and to == ('south' if dy > 0 else 'north'):\n        return 'to_row'\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    d = tuple(s['at'][P['D']])\n    dv = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return (s['agent'][0] + dv[0], s['agent'][1] + dv[1]) == d"
+    },
+    {
+     "name": "face_ok",
+     "code": "def f(s, P):\n    d = tuple(s['at'][P['D']])\n    return s['facing'] == ('east' if d[0] > s['agent'][0] else 'west')"
+    },
+    {
+     "name": "side_gap",
+     "code": "def f(s, P):\n    d = tuple(s['at'][P['D']])\n    return max(0, min(2, abs(d[0] - s['agent'][0]) - 1))"
+    },
+    {
+     "name": "row_dir",
+     "code": "def f(s, P):\n    d = tuple(s['at'][P['D']])\n    dy = d[1] - s['agent'][1]\n    return (dy > 0) - (dy < 0)"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == P['D']:\n        return 'door'\n    if a in ('wall', 'empty'):\n        return a\n    return 'obj'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    d = tuple(s['at'][P['D']])\n    ax, ay = s['agent']\n    sx = 1 if d[0] > ax else -1\n    gx, gy = d[0] - sx, d[1]\n    tx, ty = a['to']\n    before = abs(ax - gx) + abs(ay - gy)\n    after = abs(tx - gx) + abs(ty - gy)\n    return (before > after) - (before < after)"
+    },
+    {
+     "name": "turn_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'none'\n    d = tuple(s['at'][P['D']])\n    ax, ay = s['agent']\n    dy = d[1] - ay\n    to = a['to']\n    if to == ('east' if d[0] > ax else 'west'):\n        return 'to_door'\n    if dy != 0 and to == ('south' if dy > 0 else 'north'):\n        return 'to_row'\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    d = tuple(s['at'][P['D']])\n    dv = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return (s['agent'][0] + dv[0], s['agent'][1] + dv[1]) == d"
+    },
+    {
+     "name": "face_ok",
+     "code": "def f(s, P):\n    d = tuple(s['at'][P['D']])\n    return s['facing'] == ('east' if d[0] > s['agent'][0] else 'west')"
+    },
+    {
+     "name": "at_side",
+     "code": "def f(s, P):\n    d = tuple(s['at'][P['D']])\n    return abs(d[0] - s['agent'][0]) == 1"
+    },
+    {
+     "name": "row_dir",
+     "code": "def f(s, P):\n    d = tuple(s['at'][P['D']])\n    dy = d[1] - s['agent'][1]\n    return (dy > 0) - (dy < 0)"
+    },
+    {
+     "name": "free_x",
+     "code": "def f(s, P):\n    d = tuple(s['at'][P['D']])\n    dx = d[0] - s['agent'][0]\n    if abs(dx) < 2:\n        return 'na'\n    return bool(s['window'].get(((dx > 0) - (dx < 0), 0), False))"
+    },
+    {
+     "name": "free_y",
+     "code": "def f(s, P):\n    d = tuple(s['at'][P['D']])\n    dy = d[1] - s['agent'][1]\n    if dy == 0:\n        return 'na'\n    return bool(s['window'].get((0, (dy > 0) - (dy < 0)), False))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    d = tuple(s['at'][P['D']])\n    ax, ay = s['agent']\n    sx = 1 if d[0] > ax else -1\n    gx, gy = d[0] - sx, d[1]\n    tx, ty = a['to']\n    before = abs(ax - gx) + abs(ay - gy)\n    after = abs(tx - gx) + abs(ty - gy)\n    return (before > after) - (before < after)"
+    },
+    {
+     "name": "turn_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'none'\n    d = tuple(s['at'][P['D']])\n    ax, ay = s['agent']\n    dy = d[1] - ay\n    to = a['to']\n    if to == ('east' if d[0] > ax else 'west'):\n        return 'to_door'\n    if dy != 0 and to == ('south' if dy > 0 else 'north'):\n        return 'to_row'\n    return 'other'"
+    },
+    {
+     "name": "move_axis",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    ax, ay = s['agent']\n    tx, ty = a['to']\n    return 'x' if tx != ax else 'y'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    d = tuple(s['at'][P['D']])\n    dv = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return (s['agent'][0] + dv[0], s['agent'][1] + dv[1]) == d"
+    },
+    {
+     "name": "facing_axis",
+     "code": "def f(s, P):\n    return 'h' if s['facing'] in ('east', 'west') else 'v'"
+    },
+    {
+     "name": "side_gap",
+     "code": "def f(s, P):\n    d = tuple(s['at'][P['D']])\n    return max(0, min(2, abs(d[0] - s['agent'][0]) - 1))"
+    },
+    {
+     "name": "row_gap",
+     "code": "def f(s, P):\n    d = tuple(s['at'][P['D']])\n    return min(2, abs(d[1] - s['agent'][1]))"
+    },
+    {
+     "name": "free_x",
+     "code": "def f(s, P):\n    d = tuple(s['at'][P['D']])\n    dx = d[0] - s['agent'][0]\n    if abs(dx) < 2:\n        return 'na'\n    return bool(s['window'].get(((dx > 0) - (dx < 0), 0), False))"
+    },
+    {
+     "name": "free_y",
+     "code": "def f(s, P):\n    d = tuple(s['at'][P['D']])\n    dy = d[1] - s['agent'][1]\n    if dy == 0:\n        return 'na'\n    return bool(s['window'].get((0, (dy > 0) - (dy < 0)), False))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    d = tuple(s['at'][P['D']])\n    ax, ay = s['agent']\n    sx = 1 if d[0] > ax else -1\n    gx, gy = d[0] - sx, d[1]\n    tx, ty = a['to']\n    before = abs(ax - gx) + abs(ay - gy)\n    after = abs(tx - gx) + abs(ty - gy)\n    return (before > after) - (before < after)"
+    },
+    {
+     "name": "turn_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'none'\n    d = tuple(s['at'][P['D']])\n    ax, ay = s['agent']\n    dy = d[1] - ay\n    to = a['to']\n    if to == ('east' if d[0] > ax else 'west'):\n        return 'to_door'\n    if dy != 0 and to == ('south' if dy > 0 else 'north'):\n        return 'to_row'\n    return 'other'"
+    },
+    {
+     "name": "move_axis",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    ax, ay = s['agent']\n    tx, ty = a['to']\n    return 'x' if tx != ax else 'y'"
+    }
+   ]
+  }
+ ]
+}

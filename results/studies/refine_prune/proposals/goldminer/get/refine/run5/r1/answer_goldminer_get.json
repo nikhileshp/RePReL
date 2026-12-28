@@ -1,0 +1,144 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "holding_X",
+     "code": "def f(s, P):\n    return int(s['holding'] == P['X'])"
+    },
+    {
+     "name": "holding_other",
+     "code": "def f(s, P):\n    return int(s['holding'] is not None and s['holding'] != P['X'])"
+    },
+    {
+     "name": "X_dir",
+     "code": "def f(s, P):\n    x = s['object'][P['X']]['at']\n    if x is None:\n        return (0, 0)\n    a = s['agent']\n    return (max(-1, min(1, x[0] - a[0])), max(-1, min(1, x[1] - a[1])))"
+    },
+    {
+     "name": "X_step_rock",
+     "code": "def f(s, P):\n    x = s['object'][P['X']]['at']\n    a = s['agent']\n    if x is None or x == a:\n        return ('none', 'none')\n    dr = max(-1, min(1, x[0] - a[0]))\n    dc = max(-1, min(1, x[1] - a[1]))\n    v = s['rock'][(dr, 0)] if dr != 0 else 'none'\n    h = s['rock'][(0, dc)] if dc != 0 else 'none'\n    return (v, h)"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    a = s['agent']\n    for o in s['object']:\n        g = s['object'][o]\n        if g['kind'] == 'gold' and g['at'] is not None and abs(g['at'][0] - a[0]) + abs(g['at'][1] - a[1]) == 1:\n            return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if a['name'] in ('move', 'fire', 'detonate'):\n        t = a['to']\n        p = s['agent']\n        return (max(-1, min(1, t[0] - p[0])), max(-1, min(1, t[1] - p[1])))\n    return (0, 0)"
+    },
+    {
+     "name": "is_X",
+     "code": "def g(s, P, a):\n    return int(a.get('object') == P['X'])"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] in ('move', 'fire', 'detonate'):\n        t = a['to']\n        p = s['agent']\n        return s['rock'][(t[0] - p[0], t[1] - p[1])]\n    return 'none'"
+    },
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 0\n    t = a['to']\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] == t:\n            return 1\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_X",
+     "code": "def f(s, P):\n    return int(s['holding'] == P['X'])"
+    },
+    {
+     "name": "holding_other",
+     "code": "def f(s, P):\n    return int(s['holding'] is not None and s['holding'] != P['X'])"
+    },
+    {
+     "name": "X_dir",
+     "code": "def f(s, P):\n    x = s['object'][P['X']]['at']\n    if x is None:\n        return (0, 0)\n    a = s['agent']\n    return (max(-1, min(1, x[0] - a[0])), max(-1, min(1, x[1] - a[1])))"
+    },
+    {
+     "name": "X_blocked",
+     "code": "def f(s, P):\n    x = s['object'][P['X']]['at']\n    a = s['agent']\n    if x is None or x == a:\n        return 0\n    dr = max(-1, min(1, x[0] - a[0]))\n    dc = max(-1, min(1, x[1] - a[1]))\n    if dr != 0 and s['rock'][(dr, 0)] != 'none':\n        return 1\n    if dc != 0 and s['rock'][(0, dc)] != 'none':\n        return 1\n    return 0"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    a = s['agent']\n    for o in s['object']:\n        g = s['object'][o]\n        if g['kind'] == 'gold' and g['at'] is not None and abs(g['at'][0] - a[0]) + abs(g['at'][1] - a[1]) == 1:\n            return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if a['name'] in ('move', 'fire', 'detonate'):\n        t = a['to']\n        p = s['agent']\n        return (max(-1, min(1, t[0] - p[0])), max(-1, min(1, t[1] - p[1])))\n    return (0, 0)"
+    },
+    {
+     "name": "is_X",
+     "code": "def g(s, P, a):\n    return int(a.get('object') == P['X'])"
+    },
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 0\n    t = a['to']\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] == t:\n            return 1\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_X",
+     "code": "def f(s, P):\n    return int(s['holding'] == P['X'])"
+    },
+    {
+     "name": "X_dist",
+     "code": "def f(s, P):\n    x = s['object'][P['X']]['at']\n    if x is None:\n        return 0\n    a = s['agent']\n    return min(3, abs(x[0] - a[0]) + abs(x[1] - a[1]))"
+    },
+    {
+     "name": "rock_count",
+     "code": "def f(s, P):\n    n = 0\n    for d in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        if s['rock'][d] != 'none':\n            n += 1\n    return n"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    a = s['agent']\n    for o in s['object']:\n        g = s['object'][o]\n        if g['kind'] == 'gold' and g['at'] is not None and abs(g['at'][0] - a[0]) + abs(g['at'][1] - a[1]) == 1:\n            return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if a['name'] in ('move', 'fire', 'detonate'):\n        t = a['to']\n        p = s['agent']\n        return (max(-1, min(1, t[0] - p[0])), max(-1, min(1, t[1] - p[1])))\n    return (0, 0)"
+    },
+    {
+     "name": "is_X",
+     "code": "def g(s, P, a):\n    return int(a.get('object') == P['X'])"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] in ('move', 'fire', 'detonate'):\n        t = a['to']\n        p = s['agent']\n        return s['rock'][(t[0] - p[0], t[1] - p[1])]\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_X",
+     "code": "def f(s, P):\n    return int(s['holding'] == P['X'])"
+    },
+    {
+     "name": "X_dir",
+     "code": "def f(s, P):\n    x = s['object'][P['X']]['at']\n    if x is None:\n        return (0, 0)\n    a = s['agent']\n    return (max(-1, min(1, x[0] - a[0])), max(-1, min(1, x[1] - a[1])))"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    a = s['agent']\n    for o in s['object']:\n        g = s['object'][o]\n        if g['kind'] == 'gold' and g['at'] is not None and abs(g['at'][0] - a[0]) + abs(g['at'][1] - a[1]) == 1:\n            return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if a['name'] in ('move', 'fire', 'detonate'):\n        t = a['to']\n        p = s['agent']\n        return (max(-1, min(1, t[0] - p[0])), max(-1, min(1, t[1] - p[1])))\n    return (0, 0)"
+    },
+    {
+     "name": "is_X",
+     "code": "def g(s, P, a):\n    return int(a.get('object') == P['X'])"
+    }
+   ]
+  }
+ ]
+}

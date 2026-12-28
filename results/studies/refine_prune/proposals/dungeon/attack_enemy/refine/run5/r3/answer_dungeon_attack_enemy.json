@@ -1,0 +1,148 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "enemy_hp",
+     "code": "def f(s, P):\n    return min(s[\"enemy\"][P[\"E\"]][\"hp\"], 5)"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    e = s[\"enemy\"][P[\"E\"]]\n    if e[\"at\"] is None:\n        return 0\n    ar, ac = s[\"agent\"]\n    er, ec = e[\"at\"]\n    adj = abs(ar - er) + abs(ac - ec) == 1\n    return int(bool(e[\"agitated\"]) and adj)"
+    },
+    {
+     "name": "adjacent",
+     "code": "def f(s, P):\n    e = s[\"enemy\"][P[\"E\"]]\n    if e[\"at\"] is None:\n        return 0\n    ar, ac = s[\"agent\"]\n    er, ec = e[\"at\"]\n    return int(abs(ar - er) + abs(ac - ec) == 1)"
+    },
+    {
+     "name": "facing_enemy",
+     "code": "def f(s, P):\n    e = s[\"enemy\"][P[\"E\"]]\n    if e[\"at\"] is None:\n        return 0\n    d = {\"up\": (-1, 0), \"down\": (1, 0), \"left\": (0, -1), \"right\": (0, 1)}[s[\"facing\"]]\n    ar, ac = s[\"agent\"]\n    return int((ar + d[0], ac + d[1]) == tuple(e[\"at\"]))"
+    },
+    {
+     "name": "survivable_strikes",
+     "code": "def f(s, P):\n    e = s[\"enemy\"][P[\"E\"]]\n    dmg = {\"dragon\": 2, \"skeleton\": 1, \"wraith\": 3}.get(e[\"kind\"], 3)\n    return min(max((s[\"hp\"] - 1) // dmg, 0), 3)"
+    },
+    {
+     "name": "closer_neighbors",
+     "code": "def f(s, P):\n    e = s[\"enemy\"][P[\"E\"]]\n    if e[\"at\"] is None:\n        return 0\n    ar, ac = s[\"agent\"]\n    er, ec = e[\"at\"]\n    here = abs(ar - er) + abs(ac - ec)\n    n = 0\n    for dr, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        if s[\"window\"].get((dr, dc), False) and abs(ar + dr - er) + abs(ac + dc - ec) < here:\n            n += 1\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_toward",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return 0\n    e = s[\"enemy\"][P[\"E\"]]\n    if e[\"at\"] is None:\n        return 0\n    ar, ac = s[\"agent\"]\n    er, ec = e[\"at\"]\n    tr, tc = a[\"to\"]\n    return int(abs(tr - er) + abs(tc - ec) < abs(ar - er) + abs(ac - ec))"
+    },
+    {
+     "name": "move_faces_enemy",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return 0\n    e = s[\"enemy\"][P[\"E\"]]\n    if e[\"at\"] is None:\n        return 0\n    ar, ac = s[\"agent\"]\n    tr, tc = a[\"to\"]\n    return int((2 * tr - ar, 2 * tc - ac) == tuple(e[\"at\"]))"
+    },
+    {
+     "name": "attack_target",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"attack\":\n        return 0\n    return 1 if a.get(\"object\") == P[\"E\"] else 2"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "enemy_hp",
+     "code": "def f(s, P):\n    return min(s[\"enemy\"][P[\"E\"]][\"hp\"], 5)"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    e = s[\"enemy\"][P[\"E\"]]\n    if e[\"at\"] is None:\n        return 0\n    ar, ac = s[\"agent\"]\n    er, ec = e[\"at\"]\n    adj = abs(ar - er) + abs(ac - ec) == 1\n    return int(bool(e[\"agitated\"]) and adj)"
+    },
+    {
+     "name": "facing_enemy",
+     "code": "def f(s, P):\n    e = s[\"enemy\"][P[\"E\"]]\n    if e[\"at\"] is None:\n        return 0\n    d = {\"up\": (-1, 0), \"down\": (1, 0), \"left\": (0, -1), \"right\": (0, 1)}[s[\"facing\"]]\n    ar, ac = s[\"agent\"]\n    return int((ar + d[0], ac + d[1]) == tuple(e[\"at\"]))"
+    },
+    {
+     "name": "survivable_strikes",
+     "code": "def f(s, P):\n    e = s[\"enemy\"][P[\"E\"]]\n    dmg = {\"dragon\": 2, \"skeleton\": 1, \"wraith\": 3}.get(e[\"kind\"], 3)\n    return min(max((s[\"hp\"] - 1) // dmg, 0), 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_toward",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return 0\n    e = s[\"enemy\"][P[\"E\"]]\n    if e[\"at\"] is None:\n        return 0\n    ar, ac = s[\"agent\"]\n    er, ec = e[\"at\"]\n    tr, tc = a[\"to\"]\n    return int(abs(tr - er) + abs(tc - ec) < abs(ar - er) + abs(ac - ec))"
+    },
+    {
+     "name": "attack_target",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"attack\":\n        return 0\n    return 1 if a.get(\"object\") == P[\"E\"] else 2"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "enemy_hp",
+     "code": "def f(s, P):\n    return min(s[\"enemy\"][P[\"E\"]][\"hp\"], 3)"
+    },
+    {
+     "name": "enemy_agitated",
+     "code": "def f(s, P):\n    return int(bool(s[\"enemy\"][P[\"E\"]][\"agitated\"]))"
+    },
+    {
+     "name": "adjacent",
+     "code": "def f(s, P):\n    e = s[\"enemy\"][P[\"E\"]]\n    if e[\"at\"] is None:\n        return 0\n    ar, ac = s[\"agent\"]\n    er, ec = e[\"at\"]\n    return int(abs(ar - er) + abs(ac - ec) == 1)"
+    },
+    {
+     "name": "facing_enemy",
+     "code": "def f(s, P):\n    e = s[\"enemy\"][P[\"E\"]]\n    if e[\"at\"] is None:\n        return 0\n    d = {\"up\": (-1, 0), \"down\": (1, 0), \"left\": (0, -1), \"right\": (0, 1)}[s[\"facing\"]]\n    ar, ac = s[\"agent\"]\n    return int((ar + d[0], ac + d[1]) == tuple(e[\"at\"]))"
+    },
+    {
+     "name": "survivable_strikes",
+     "code": "def f(s, P):\n    e = s[\"enemy\"][P[\"E\"]]\n    dmg = {\"dragon\": 2, \"skeleton\": 1, \"wraith\": 3}.get(e[\"kind\"], 3)\n    return min(max((s[\"hp\"] - 1) // dmg, 0), 3)"
+    },
+    {
+     "name": "closer_neighbors",
+     "code": "def f(s, P):\n    e = s[\"enemy\"][P[\"E\"]]\n    if e[\"at\"] is None:\n        return 0\n    ar, ac = s[\"agent\"]\n    er, ec = e[\"at\"]\n    here = abs(ar - er) + abs(ac - ec)\n    n = 0\n    for dr, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        if s[\"window\"].get((dr, dc), False) and abs(ar + dr - er) + abs(ac + dc - ec) < here:\n            n += 1\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_toward",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return 0\n    e = s[\"enemy\"][P[\"E\"]]\n    if e[\"at\"] is None:\n        return 0\n    ar, ac = s[\"agent\"]\n    er, ec = e[\"at\"]\n    tr, tc = a[\"to\"]\n    return int(abs(tr - er) + abs(tc - ec) < abs(ar - er) + abs(ac - ec))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "enemy_hp",
+     "code": "def f(s, P):\n    return min(s[\"enemy\"][P[\"E\"]][\"hp\"], 5)"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    e = s[\"enemy\"][P[\"E\"]]\n    if e[\"at\"] is None:\n        return 0\n    ar, ac = s[\"agent\"]\n    er, ec = e[\"at\"]\n    adj = abs(ar - er) + abs(ac - ec) == 1\n    return int(bool(e[\"agitated\"]) and adj)"
+    },
+    {
+     "name": "facing_enemy",
+     "code": "def f(s, P):\n    e = s[\"enemy\"][P[\"E\"]]\n    if e[\"at\"] is None:\n        return 0\n    d = {\"up\": (-1, 0), \"down\": (1, 0), \"left\": (0, -1), \"right\": (0, 1)}[s[\"facing\"]]\n    ar, ac = s[\"agent\"]\n    return int((ar + d[0], ac + d[1]) == tuple(e[\"at\"]))"
+    },
+    {
+     "name": "survivable_strikes",
+     "code": "def f(s, P):\n    e = s[\"enemy\"][P[\"E\"]]\n    dmg = {\"dragon\": 2, \"skeleton\": 1, \"wraith\": 3}.get(e[\"kind\"], 3)\n    return min(max((s[\"hp\"] - 1) // dmg, 0), 3)"
+    },
+    {
+     "name": "distance",
+     "code": "def f(s, P):\n    e = s[\"enemy\"][P[\"E\"]]\n    if e[\"at\"] is None:\n        return 0\n    ar, ac = s[\"agent\"]\n    er, ec = e[\"at\"]\n    return min(abs(ar - er) + abs(ac - ec), 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_toward",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return 0\n    e = s[\"enemy\"][P[\"E\"]]\n    if e[\"at\"] is None:\n        return 0\n    ar, ac = s[\"agent\"]\n    er, ec = e[\"at\"]\n    tr, tc = a[\"to\"]\n    return int(abs(tr - er) + abs(tc - ec) < abs(ar - er) + abs(ac - ec))"
+    },
+    {
+     "name": "move_faces_enemy",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return 0\n    e = s[\"enemy\"][P[\"E\"]]\n    if e[\"at\"] is None:\n        return 0\n    ar, ac = s[\"agent\"]\n    tr, tc = a[\"to\"]\n    return int((2 * tr - ar, 2 * tc - ac) == tuple(e[\"at\"]))"
+    },
+    {
+     "name": "attack_target",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"attack\":\n        return 0\n    return 1 if a.get(\"object\") == P[\"E\"] else 2"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,116 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hgap",
+     "code": "def f(s, P):\n    dx = s['at'][P['D']][0] - s['agent'][0]\n    return min(max(abs(dx) - 1, 0), 2)"
+    },
+    {
+     "name": "vgap",
+     "code": "def f(s, P):\n    dy = s['at'][P['D']][1] - s['agent'][1]\n    return min(abs(dy), 2)"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    dx = s['at'][P['D']][0] - s['agent'][0]\n    dy = s['at'][P['D']][1] - s['agent'][1]\n    v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    if v == (sx, 0):\n        return 0\n    if dy != 0 and v == (0, sy):\n        return 1\n    return 2"
+    },
+    {
+     "name": "ahead3",
+     "code": "def f(s, P):\n    h = s['ahead']\n    if h == P['D']:\n        return 'door'\n    if h == 'empty':\n        return 'empty'\n    return 'blocked'"
+    },
+    {
+     "name": "route",
+     "code": "def f(s, P):\n    dx = s['at'][P['D']][0] - s['agent'][0]\n    dy = s['at'][P['D']][1] - s['agent'][1]\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    w = s['window']\n    oh = bool(w.get((sx, 0), False))\n    ov = bool(dy != 0 and w.get((0, sy), False))\n    od = bool(dy != 0 and w.get((sx, sy), False))\n    return (oh, ov, od)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir_useful",
+     "code": "def g(s, P, a):\n    dx = s['at'][P['D']][0] - s['agent'][0]\n    dy = s['at'][P['D']][1] - s['agent'][1]\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    ax, ay = s['agent']\n    if a['name'] == 'turn':\n        v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    elif a['name'] == 'move':\n        v = (a['to'][0] - ax, a['to'][1] - ay)\n    else:\n        return (2, 0)\n    if v == (sx, 0):\n        rel = 0\n    elif dy != 0 and v == (0, sy):\n        rel = 1\n    else:\n        rel = 2\n    nx, ny = dx - v[0], dy - v[1]\n    if nx == 0 and ny == 0:\n        return (rel, 1)\n    if nx == 0:\n        return (rel, 0)\n    before = max(abs(dx) - 1, 0) + abs(dy)\n    after = abs(nx) - 1 + abs(ny)\n    ok = s['window'].get(v, False)\n    return (rel, int(bool(ok) and after < before))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hgap",
+     "code": "def f(s, P):\n    dx = s['at'][P['D']][0] - s['agent'][0]\n    return min(max(abs(dx) - 1, 0), 2)"
+    },
+    {
+     "name": "vgap",
+     "code": "def f(s, P):\n    dy = s['at'][P['D']][1] - s['agent'][1]\n    return min(abs(dy), 2)"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    dx = s['at'][P['D']][0] - s['agent'][0]\n    dy = s['at'][P['D']][1] - s['agent'][1]\n    v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    if v == (sx, 0):\n        return 0\n    if dy != 0 and v == (0, sy):\n        return 1\n    return 2"
+    },
+    {
+     "name": "ahead3",
+     "code": "def f(s, P):\n    h = s['ahead']\n    if h == P['D']:\n        return 'door'\n    if h == 'empty':\n        return 'empty'\n    return 'blocked'"
+    },
+    {
+     "name": "corner",
+     "code": "def f(s, P):\n    dx = s['at'][P['D']][0] - s['agent'][0]\n    dy = s['at'][P['D']][1] - s['agent'][1]\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    return bool(dy != 0 and s['window'].get((sx, sy), False))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir_useful",
+     "code": "def g(s, P, a):\n    dx = s['at'][P['D']][0] - s['agent'][0]\n    dy = s['at'][P['D']][1] - s['agent'][1]\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    ax, ay = s['agent']\n    if a['name'] == 'turn':\n        v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    elif a['name'] == 'move':\n        v = (a['to'][0] - ax, a['to'][1] - ay)\n    else:\n        return (2, 0)\n    if v == (sx, 0):\n        rel = 0\n    elif dy != 0 and v == (0, sy):\n        rel = 1\n    else:\n        rel = 2\n    nx, ny = dx - v[0], dy - v[1]\n    if nx == 0 and ny == 0:\n        return (rel, 1)\n    if nx == 0:\n        return (rel, 0)\n    before = max(abs(dx) - 1, 0) + abs(dy)\n    after = abs(nx) - 1 + abs(ny)\n    ok = s['window'].get(v, False)\n    return (rel, int(bool(ok) and after < before))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hgap",
+     "code": "def f(s, P):\n    dx = s['at'][P['D']][0] - s['agent'][0]\n    return min(max(abs(dx) - 1, 0), 2)"
+    },
+    {
+     "name": "vgap",
+     "code": "def f(s, P):\n    dy = s['at'][P['D']][1] - s['agent'][1]\n    return min(abs(dy), 2)"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    dx = s['at'][P['D']][0] - s['agent'][0]\n    dy = s['at'][P['D']][1] - s['agent'][1]\n    v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    if v == (sx, 0):\n        return 0\n    if dy != 0 and v == (0, sy):\n        return 1\n    return 2"
+    },
+    {
+     "name": "route",
+     "code": "def f(s, P):\n    dx = s['at'][P['D']][0] - s['agent'][0]\n    dy = s['at'][P['D']][1] - s['agent'][1]\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    w = s['window']\n    oh = bool(w.get((sx, 0), False))\n    ov = bool(dy != 0 and w.get((0, sy), False))\n    od = bool(dy != 0 and w.get((sx, sy), False))\n    return (oh, ov, od)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir_useful",
+     "code": "def g(s, P, a):\n    dx = s['at'][P['D']][0] - s['agent'][0]\n    dy = s['at'][P['D']][1] - s['agent'][1]\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    ax, ay = s['agent']\n    if a['name'] == 'turn':\n        v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    elif a['name'] == 'move':\n        v = (a['to'][0] - ax, a['to'][1] - ay)\n    else:\n        return (2, 0)\n    if v == (sx, 0):\n        rel = 0\n    elif dy != 0 and v == (0, sy):\n        rel = 1\n    else:\n        rel = 2\n    nx, ny = dx - v[0], dy - v[1]\n    if nx == 0 and ny == 0:\n        return (rel, 1)\n    if nx == 0:\n        return (rel, 0)\n    before = max(abs(dx) - 1, 0) + abs(dy)\n    after = abs(nx) - 1 + abs(ny)\n    ok = s['window'].get(v, False)\n    return (rel, int(bool(ok) and after < before))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "front_cap",
+     "code": "def f(s, P):\n    dx = s['at'][P['D']][0] - s['agent'][0]\n    dy = s['at'][P['D']][1] - s['agent'][1]\n    return min(max(abs(dx) - 1, 0) + abs(dy), 3)"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    dx = s['at'][P['D']][0] - s['agent'][0]\n    dy = s['at'][P['D']][1] - s['agent'][1]\n    v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    if v == (sx, 0):\n        return 0\n    if dy != 0 and v == (0, sy):\n        return 1\n    return 2"
+    },
+    {
+     "name": "ahead3",
+     "code": "def f(s, P):\n    h = s['ahead']\n    if h == P['D']:\n        return 'door'\n    if h == 'empty':\n        return 'empty'\n    return 'blocked'"
+    },
+    {
+     "name": "route",
+     "code": "def f(s, P):\n    dx = s['at'][P['D']][0] - s['agent'][0]\n    dy = s['at'][P['D']][1] - s['agent'][1]\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    w = s['window']\n    oh = bool(w.get((sx, 0), False))\n    ov = bool(dy != 0 and w.get((0, sy), False))\n    od = bool(dy != 0 and w.get((sx, sy), False))\n    return (oh, ov, od)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir_useful",
+     "code": "def g(s, P, a):\n    dx = s['at'][P['D']][0] - s['agent'][0]\n    dy = s['at'][P['D']][1] - s['agent'][1]\n    sx = (dx > 0) - (dx < 0)\n    sy = (dy > 0) - (dy < 0)\n    ax, ay = s['agent']\n    if a['name'] == 'turn':\n        v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    elif a['name'] == 'move':\n        v = (a['to'][0] - ax, a['to'][1] - ay)\n    else:\n        return (2, 0)\n    if v == (sx, 0):\n        rel = 0\n    elif dy != 0 and v == (0, sy):\n        rel = 1\n    else:\n        rel = 2\n    nx, ny = dx - v[0], dy - v[1]\n    if nx == 0 and ny == 0:\n        return (rel, 1)\n    if nx == 0:\n        return (rel, 0)\n    before = max(abs(dx) - 1, 0) + abs(dy)\n    after = abs(nx) - 1 + abs(ny)\n    ok = s['window'].get(v, False)\n    return (rel, int(bool(ok) and after < before))"
+    }
+   ]
+  }
+ ]
+}

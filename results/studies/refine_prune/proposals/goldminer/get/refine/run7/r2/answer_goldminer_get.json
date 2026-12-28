@@ -1,0 +1,140 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if s['object'][h]['kind'] == 'laser' else 2"
+    },
+    {
+     "name": "sign_row",
+     "code": "def f(s, P):\n    ar = s['agent'][0]\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    d = at[0] - ar\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "sign_col",
+     "code": "def f(s, P):\n    ac = s['agent'][1]\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    d = at[1] - ac\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "free_steps",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    dr = at[0] - ar\n    dc = at[1] - ac\n    steps = []\n    if dr != 0:\n        steps.append((1 if dr > 0 else -1, 0))\n    if dc != 0:\n        steps.append((0, 1 if dc > 0 else -1))\n    return sum(1 for st in steps if s['rock'].get(st, 'outside') == 'none')"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    ar, ac = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    r, c = a['to']\n    d0 = abs(at[0] - ar) + abs(at[1] - ac)\n    d1 = abs(at[0] - r) + abs(at[1] - c)\n    return (d0 > d1) - (d0 < d1)"
+    },
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 0\n    o = a['object']\n    if o == P['X']:\n        return 1\n    return 2 if s['object'][o]['kind'] == 'laser' else 3"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if s['object'][h]['kind'] == 'laser' else 2"
+    },
+    {
+     "name": "dist",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    return min(abs(at[0] - ar) + abs(at[1] - ac), 3)"
+    },
+    {
+     "name": "best_step",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    dr = at[0] - ar\n    dc = at[1] - ac\n    steps = []\n    if dr != 0:\n        steps.append((1 if dr > 0 else -1, 0))\n    if dc != 0:\n        steps.append((0, 1 if dc > 0 else -1))\n    kinds = [s['rock'].get(st, 'outside') for st in steps]\n    if not kinds or 'none' in kinds:\n        return 0\n    if 'soft' in kinds:\n        return 1\n    return 2"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    ar, ac = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    r, c = a['to']\n    d0 = abs(at[0] - ar) + abs(at[1] - ac)\n    d1 = abs(at[0] - r) + abs(at[1] - c)\n    return (d0 > d1) - (d0 < d1)"
+    },
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 0\n    o = a['object']\n    if o == P['X']:\n        return 1\n    return 2 if s['object'][o]['kind'] == 'laser' else 3"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if s['object'][h]['kind'] == 'laser' else 2"
+    },
+    {
+     "name": "sign_row",
+     "code": "def f(s, P):\n    ar = s['agent'][0]\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    d = at[0] - ar\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "sign_col",
+     "code": "def f(s, P):\n    ac = s['agent'][1]\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    d = at[1] - ac\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "best_step",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    dr = at[0] - ar\n    dc = at[1] - ac\n    steps = []\n    if dr != 0:\n        steps.append((1 if dr > 0 else -1, 0))\n    if dc != 0:\n        steps.append((0, 1 if dc > 0 else -1))\n    kinds = [s['rock'].get(st, 'outside') for st in steps]\n    if not kinds or 'none' in kinds:\n        return 0\n    if 'soft' in kinds:\n        return 1\n    return 2"
+    },
+    {
+     "name": "laser_here",
+     "code": "def f(s, P):\n    pos = s['agent']\n    return 1 if any(o['kind'] == 'laser' and o['at'] == pos for o in s['object'].values()) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    ar, ac = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    r, c = a['to']\n    d0 = abs(at[0] - ar) + abs(at[1] - ac)\n    d1 = abs(at[0] - r) + abs(at[1] - c)\n    return (d0 > d1) - (d0 < d1)"
+    },
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 0\n    o = a['object']\n    if o == P['X']:\n        return 1\n    return 2 if s['object'][o]['kind'] == 'laser' else 3"
+    },
+    {
+     "name": "gold_hit",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    return 1 if any(o['kind'] == 'gold' and o['at'] == a['to'] for o in s['object'].values()) else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if s['object'][h]['kind'] == 'laser' else 2"
+    },
+    {
+     "name": "dist",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    return min(abs(at[0] - ar) + abs(at[1] - ac), 3)"
+    },
+    {
+     "name": "best_step",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    dr = at[0] - ar\n    dc = at[1] - ac\n    steps = []\n    if dr != 0:\n        steps.append((1 if dr > 0 else -1, 0))\n    if dc != 0:\n        steps.append((0, 1 if dc > 0 else -1))\n    kinds = [s['rock'].get(st, 'outside') for st in steps]\n    if not kinds or 'none' in kinds:\n        return 0\n    if 'soft' in kinds:\n        return 1\n    return 2"
+    },
+    {
+     "name": "laser_here",
+     "code": "def f(s, P):\n    pos = s['agent']\n    return 1 if any(o['kind'] == 'laser' and o['at'] == pos for o in s['object'].values()) else 0"
+    },
+    {
+     "name": "box_soft",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    dr = at[0] - ar\n    dc = at[1] - ac\n    def inside(v, d):\n        if d == 0:\n            return v == 0\n        return 0 <= v * (1 if d > 0 else -1) <= abs(d)\n    n = 0\n    for (i, j), k in s['rock'].items():\n        if k == 'soft' and (i, j) != (0, 0) and inside(i, dr) and inside(j, dc):\n            n += 1\n    return min(n, 2)"
+    },
+    {
+     "name": "box_hard",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    dr = at[0] - ar\n    dc = at[1] - ac\n    def inside(v, d):\n        if d == 0:\n            return v == 0\n        return 0 <= v * (1 if d > 0 else -1) <= abs(d)\n    n = 0\n    for (i, j), k in s['rock'].items():\n        if k == 'hard' and (i, j) != (0, 0) and inside(i, dr) and inside(j, dc):\n            n += 1\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    ar, ac = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    r, c = a['to']\n    d0 = abs(at[0] - ar) + abs(at[1] - ac)\n    d1 = abs(at[0] - r) + abs(at[1] - c)\n    return (d0 > d1) - (d0 < d1)"
+    },
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 0\n    o = a['object']\n    if o == P['X']:\n        return 1\n    return 2 if s['object'][o]['kind'] == 'laser' else 3"
+    },
+    {
+     "name": "gold_hit",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    return 1 if any(o['kind'] == 'gold' and o['at'] == a['to'] for o in s['object'].values()) else 0"
+    }
+   ]
+  }
+ ]
+}
