@@ -1,0 +1,108 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "holding_laser",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return int(s['object'][h]['kind'] == 'laser')"
+    },
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return ((gp[0] > ar) - (gp[0] < ar), (gp[1] > ac) - (gp[1] < ac))"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return int(abs(gp[0] - ar) + abs(gp[1] - ac) == 1)"
+    },
+    {
+     "name": "neighbor_rock",
+     "code": "def f(s, P):\n    codes = []\n    for d in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        v = s['rock'].get(d, 'outside')\n        codes.append(0 if v == 'none' else (2 if v == 'outside' else 1))\n    return tuple(codes)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_gain_rock_kind",
+     "code": "def g(s, P, a):\n    gp = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    if a['name'] in ('move', 'fire', 'detonate'):\n        tr, tc = a['to']\n        gain = (abs(gp[0] - ar) + abs(gp[1] - ac)) - (abs(gp[0] - tr) + abs(gp[1] - tc))\n        v = s['rock'].get((tr - ar, tc - ac), 'outside')\n        code = 0 if v == 'none' else (2 if v == 'outside' else 1)\n        return (gain, code, 0)\n    kind = s['object'][a['object']]['kind']\n    return (0, 3, {'laser': 1, 'bomb': 2, 'gold': 3}[kind])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_laser",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return int(s['object'][h]['kind'] == 'laser')"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return int(abs(gp[0] - ar) + abs(gp[1] - ac) == 1)"
+    },
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return ((gp[0] > ar) - (gp[0] < ar), (gp[1] > ac) - (gp[1] < ac))"
+    },
+    {
+     "name": "toward_rock",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    sr = (gp[0] > ar) - (gp[0] < ar)\n    sc = (gp[1] > ac) - (gp[1] < ac)\n    codes = []\n    for d in ((sr, 0), (0, sc)):\n        if d == (0, 0):\n            codes.append(3)\n        else:\n            v = s['rock'].get(d, 'outside')\n            codes.append(0 if v == 'none' else (2 if v == 'outside' else 1))\n    return tuple(codes)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_gain_rock",
+     "code": "def g(s, P, a):\n    gp = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    if a['name'] in ('move', 'fire', 'detonate'):\n        tr, tc = a['to']\n        gain = (abs(gp[0] - ar) + abs(gp[1] - ac)) - (abs(gp[0] - tr) + abs(gp[1] - tc))\n        v = s['rock'].get((tr - ar, tc - ac), 'outside')\n        code = 0 if v == 'none' else (2 if v == 'outside' else 1)\n        return (gain, code)\n    return (0, 3)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_laser",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return int(s['object'][h]['kind'] == 'laser')"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return int(abs(gp[0] - ar) + abs(gp[1] - ac) == 1)"
+    },
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return ((gp[0] > ar) - (gp[0] < ar), (gp[1] > ac) - (gp[1] < ac))"
+    },
+    {
+     "name": "toward_blocked",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    sr = (gp[0] > ar) - (gp[0] < ar)\n    sc = (gp[1] > ac) - (gp[1] < ac)\n    blocked = 0\n    for d in ((sr, 0), (0, sc)):\n        if d != (0, 0) and s['rock'].get(d, 'outside') != 'none':\n            blocked = 1\n    return blocked"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_gain_kind",
+     "code": "def g(s, P, a):\n    gp = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    if a['name'] in ('move', 'fire', 'detonate'):\n        tr, tc = a['to']\n        gain = (abs(gp[0] - ar) + abs(gp[1] - ac)) - (abs(gp[0] - tr) + abs(gp[1] - tc))\n        return (gain, 0)\n    kind = s['object'][a['object']]['kind']\n    return (0, {'laser': 1, 'bomb': 2, 'gold': 3}[kind])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_laser",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return int(s['object'][h]['kind'] == 'laser')"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return int(abs(gp[0] - ar) + abs(gp[1] - ac) == 1)"
+    },
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return ((gp[0] > ar) - (gp[0] < ar), (gp[1] > ac) - (gp[1] < ac))"
+    },
+    {
+     "name": "toward_ray",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    sr = (gp[0] > ar) - (gp[0] < ar)\n    sc = (gp[1] > ac) - (gp[1] < ac)\n    n = 0\n    for k in (1, 2):\n        if sr != 0 and s['rock'].get((k * sr, 0), 'outside') in ('soft', 'hard'):\n            n += 1\n        if sc != 0 and s['rock'].get((0, k * sc), 'outside') in ('soft', 'hard'):\n            n += 1\n    return min(n, 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_gain_rock_kind",
+     "code": "def g(s, P, a):\n    gp = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    if a['name'] in ('move', 'fire', 'detonate'):\n        tr, tc = a['to']\n        gain = (abs(gp[0] - ar) + abs(gp[1] - ac)) - (abs(gp[0] - tr) + abs(gp[1] - tc))\n        v = s['rock'].get((tr - ar, tc - ac), 'outside')\n        code = 0 if v == 'none' else (2 if v == 'outside' else 1)\n        return (gain, code, 0)\n    kind = s['object'][a['object']]['kind']\n    return (0, 3, {'laser': 1, 'bomb': 2, 'gold': 3}[kind])"
+    }
+   ]
+  }
+ ]
+}

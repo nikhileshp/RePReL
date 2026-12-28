@@ -1,0 +1,112 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_sign_dist",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    g = s['object'][P['G']]\n    if g['at'] is None:\n        return 'held'\n    dr = g['at'][0] - ar\n    dc = g['at'][1] - ac\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0), min(3, abs(dr) + abs(dc)))"
+    },
+    {
+     "name": "gold_rock",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    g = s['object'][P['G']]\n    if g['at'] is None:\n        return 'held'\n    return s['rock'].get((g['at'][0] - ar, g['at'][1] - ac), 'far')"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress_target",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    gold = P['G']\n    if a['name'] in ('pickup', 'putdown'):\n        o = a['object']\n        return (s['object'][o]['kind'], o == gold, '-')\n    tr, tc = a['to']\n    tgt_rock = s['rock'].get((tr - ar, tc - ac), 'outside')\n    gobj = s['object'][gold]\n    if gobj['at'] is None:\n        return ('held', False, tgt_rock)\n    gr, gc = gobj['at']\n    before = abs(gr - ar) + abs(gc - ac)\n    after = abs(gr - tr) + abs(gc - tc)\n    prog = 'closer' if after < before else ('farther' if after > before else 'same')\n    return (prog, (tr, tc) == (gr, gc), tgt_rock)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_offset",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    g = s['object'][P['G']]\n    if g['at'] is None:\n        return 'held'\n    return (max(-2, min(2, g['at'][0] - ar)), max(-2, min(2, g['at'][1] - ac)))"
+    },
+    {
+     "name": "gold_rock",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    g = s['object'][P['G']]\n    if g['at'] is None:\n        return 'held'\n    return s['rock'].get((g['at'][0] - ar, g['at'][1] - ac), 'far')"
+    },
+    {
+     "name": "neighbour_rock",
+     "code": "def f(s, P):\n    return tuple(s['rock'].get(d, 'outside') for d in [(-1, 0), (1, 0), (0, -1), (0, 1)])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress_target",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    gold = P['G']\n    if a['name'] in ('pickup', 'putdown'):\n        o = a['object']\n        return (s['object'][o]['kind'], o == gold, '-')\n    tr, tc = a['to']\n    tgt_rock = s['rock'].get((tr - ar, tc - ac), 'outside')\n    gobj = s['object'][gold]\n    if gobj['at'] is None:\n        return ('held', False, tgt_rock)\n    gr, gc = gobj['at']\n    before = abs(gr - ar) + abs(gc - ac)\n    after = abs(gr - tr) + abs(gc - tc)\n    prog = 'closer' if after < before else ('farther' if after > before else 'same')\n    return (prog, (tr, tc) == (gr, gc), tgt_rock)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_offset",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    g = s['object'][P['G']]\n    if g['at'] is None:\n        return 'held'\n    return (max(-2, min(2, g['at'][0] - ar)), max(-2, min(2, g['at'][1] - ac)))"
+    },
+    {
+     "name": "gold_rock",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    g = s['object'][P['G']]\n    if g['at'] is None:\n        return 'held'\n    return s['rock'].get((g['at'][0] - ar, g['at'][1] - ac), 'far')"
+    },
+    {
+     "name": "rock_counts",
+     "code": "def f(s, P):\n    vals = list(s['rock'].values())\n    return (min(3, vals.count('soft')), min(3, vals.count('hard')))"
+    },
+    {
+     "name": "laser_supply_dist",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    best = {'laser': 3, 'bomb': 3}\n    for o in s['object'].values():\n        k = o['kind']\n        if k in best and o['at'] is not None:\n            best[k] = min(best[k], min(3, abs(o['at'][0] - ar) + abs(o['at'][1] - ac)))\n    return (best['laser'], best['bomb'])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress_target",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    gold = P['G']\n    if a['name'] in ('pickup', 'putdown'):\n        o = a['object']\n        return (s['object'][o]['kind'], o == gold, '-')\n    tr, tc = a['to']\n    tgt_rock = s['rock'].get((tr - ar, tc - ac), 'outside')\n    gobj = s['object'][gold]\n    if gobj['at'] is None:\n        return ('held', False, tgt_rock)\n    gr, gc = gobj['at']\n    before = abs(gr - ar) + abs(gc - ac)\n    after = abs(gr - tr) + abs(gc - tc)\n    prog = 'closer' if after < before else ('farther' if after > before else 'same')\n    return (prog, (tr, tc) == (gr, gc), tgt_rock)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_sign_dist",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    g = s['object'][P['G']]\n    if g['at'] is None:\n        return 'held'\n    dr = g['at'][0] - ar\n    dc = g['at'][1] - ac\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0), min(3, abs(dr) + abs(dc)))"
+    },
+    {
+     "name": "gold_rock",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    g = s['object'][P['G']]\n    if g['at'] is None:\n        return 'held'\n    return s['rock'].get((g['at'][0] - ar, g['at'][1] - ac), 'far')"
+    },
+    {
+     "name": "neighbour_rock",
+     "code": "def f(s, P):\n    return tuple(s['rock'].get(d, 'outside') for d in [(-1, 0), (1, 0), (0, -1), (0, 1)])"
+    },
+    {
+     "name": "laser_supply_dist",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    best = {'laser': 3, 'bomb': 3}\n    for o in s['object'].values():\n        k = o['kind']\n        if k in best and o['at'] is not None:\n            best[k] = min(best[k], min(3, abs(o['at'][0] - ar) + abs(o['at'][1] - ac)))\n    return (best['laser'], best['bomb'])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress_min",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    gold = P['G']\n    if a['name'] in ('pickup', 'putdown'):\n        o = a['object']\n        return (s['object'][o]['kind'], o == gold)\n    tr, tc = a['to']\n    gobj = s['object'][gold]\n    if gobj['at'] is None:\n        return ('held', False)\n    gr, gc = gobj['at']\n    before = abs(gr - ar) + abs(gc - ac)\n    after = abs(gr - tr) + abs(gc - tc)\n    prog = 'closer' if after < before else ('farther' if after > before else 'same')\n    return (prog, (tr, tc) == (gr, gc))"
+    }
+   ]
+  }
+ ]
+}

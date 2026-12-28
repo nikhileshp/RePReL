@@ -1,0 +1,160 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "target_dir",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return (9, 9)\n    dr, dc = at[0] - r, at[1] - c\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "target_dist",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    return min(abs(at[0] - r) + abs(at[1] - c), 2)"
+    },
+    {
+     "name": "rock_ahead",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return ('held', 'held')\n    dr, dc = at[0] - r, at[1] - c\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    v = s['rock'][(sr, 0)] if sr != 0 else 'na'\n    h = s['rock'][(0, sc)] if sc != 0 else 'na'\n    return (v, h)"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    for o in s['object'].values():\n        if o['kind'] == 'gold' and o['at'] is not None:\n            if abs(o['at'][0] - r) + abs(o['at'][1] - c) == 1:\n                return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return (0, 0)\n    r, c = s['agent']\n    return (a['to'][0] - r, a['to'][1] - c)"
+    },
+    {
+     "name": "toward_target",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return False\n    r, c = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return False\n    dr, dc = at[0] - r, at[1] - c\n    sr, sc = a['to'][0] - r, a['to'][1] - c\n    return (sr != 0 and sr * dr > 0) or (sc != 0 and sc * dc > 0)"
+    },
+    {
+     "name": "cell_rock",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'na'\n    r, c = s['agent']\n    return s['rock'][(a['to'][0] - r, a['to'][1] - c)]"
+    },
+    {
+     "name": "pick_target",
+     "code": "def g(s, P, a):\n    return a['name'] in ('pickup', 'putdown') and a['object'] == P['X']"
+    },
+    {
+     "name": "fire_gold",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire':\n        return False\n    for o in s['object'].values():\n        if o['kind'] == 'gold' and o['at'] is not None and tuple(o['at']) == tuple(a['to']):\n            return True\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "target_dir",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return (9, 9)\n    dr, dc = at[0] - r, at[1] - c\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "rock_ahead",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return ('held', 'held')\n    dr, dc = at[0] - r, at[1] - c\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    v = s['rock'][(sr, 0)] if sr != 0 else 'na'\n    h = s['rock'][(0, sc)] if sc != 0 else 'na'\n    return (v, h)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_target",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return False\n    r, c = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return False\n    dr, dc = at[0] - r, at[1] - c\n    sr, sc = a['to'][0] - r, a['to'][1] - c\n    return (sr != 0 and sr * dr > 0) or (sc != 0 and sc * dc > 0)"
+    },
+    {
+     "name": "cell_rock",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'na'\n    r, c = s['agent']\n    return s['rock'][(a['to'][0] - r, a['to'][1] - c)]"
+    },
+    {
+     "name": "pick_target",
+     "code": "def g(s, P, a):\n    return a['name'] in ('pickup', 'putdown') and a['object'] == P['X']"
+    },
+    {
+     "name": "fire_gold",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire':\n        return False\n    for o in s['object'].values():\n        if o['kind'] == 'gold' and o['at'] is not None and tuple(o['at']) == tuple(a['to']):\n            return True\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "target_dir",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return (9, 9)\n    dr, dc = at[0] - r, at[1] - c\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "rock_ahead",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return ('held', 'held')\n    dr, dc = at[0] - r, at[1] - c\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    v = s['rock'][(sr, 0)] if sr != 0 else 'na'\n    h = s['rock'][(0, sc)] if sc != 0 else 'na'\n    return (v, h)"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    for o in s['object'].values():\n        if o['kind'] == 'gold' and o['at'] is not None:\n            if abs(o['at'][0] - r) + abs(o['at'][1] - c) == 1:\n                return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return (0, 0)\n    r, c = s['agent']\n    return (a['to'][0] - r, a['to'][1] - c)"
+    },
+    {
+     "name": "cell_rock",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'na'\n    r, c = s['agent']\n    return s['rock'][(a['to'][0] - r, a['to'][1] - c)]"
+    },
+    {
+     "name": "pick_target",
+     "code": "def g(s, P, a):\n    return a['name'] in ('pickup', 'putdown') and a['object'] == P['X']"
+    },
+    {
+     "name": "fire_gold",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire':\n        return False\n    for o in s['object'].values():\n        if o['kind'] == 'gold' and o['at'] is not None and tuple(o['at']) == tuple(a['to']):\n            return True\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "target_dist",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    return min(abs(at[0] - r) + abs(at[1] - c), 2)"
+    },
+    {
+     "name": "rock_ahead",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return ('held', 'held')\n    dr, dc = at[0] - r, at[1] - c\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    v = s['rock'][(sr, 0)] if sr != 0 else 'na'\n    h = s['rock'][(0, sc)] if sc != 0 else 'na'\n    return (v, h)"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    for o in s['object'].values():\n        if o['kind'] == 'gold' and o['at'] is not None:\n            if abs(o['at'][0] - r) + abs(o['at'][1] - c) == 1:\n                return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_target",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return False\n    r, c = s['agent']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return False\n    dr, dc = at[0] - r, at[1] - c\n    sr, sc = a['to'][0] - r, a['to'][1] - c\n    return (sr != 0 and sr * dr > 0) or (sc != 0 and sc * dc > 0)"
+    },
+    {
+     "name": "cell_rock",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'na'\n    r, c = s['agent']\n    return s['rock'][(a['to'][0] - r, a['to'][1] - c)]"
+    },
+    {
+     "name": "pick_target",
+     "code": "def g(s, P, a):\n    return a['name'] in ('pickup', 'putdown') and a['object'] == P['X']"
+    },
+    {
+     "name": "fire_gold",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire':\n        return False\n    for o in s['object'].values():\n        if o['kind'] == 'gold' and o['at'] is not None and tuple(o['at']) == tuple(a['to']):\n            return True\n    return False"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,112 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "status",
+     "code": "def f(s, P):\n    d = s['passengers'][P]\n    if d['delivered']:\n        return 3\n    if d['in_taxi']:\n        return 2\n    if d['at'] is not None and tuple(d['at']) == tuple(s['taxi']):\n        return 1\n    return 0"
+    },
+    {
+     "name": "toward_sign",
+     "code": "def f(s, P):\n    at = s['passengers'][P]['at']\n    if at is None:\n        return (0, 0)\n    tr, tc = s['taxi']\n    pr, pc = at\n    return ((pr > tr) - (pr < tr), (pc > tc) - (pc < tc))"
+    },
+    {
+     "name": "free_toward",
+     "code": "def f(s, P):\n    at = s['passengers'][P]['at']\n    if at is None:\n        return (2, 2)\n    tr, tc = s['taxi']\n    pr, pc = at\n    sr = (pr > tr) - (pr < tr)\n    sc = (pc > tc) - (pc < tc)\n    v = 2\n    h = 2\n    if sr != 0:\n        v = 1 if (tr + sr, tc) in s['free'] else 0\n    if sc != 0:\n        h = 1 if (tr, tc + sc) in s['free'] else 0\n    return (v, h)"
+    },
+    {
+     "name": "route2",
+     "code": "def f(s, P):\n    at = s['passengers'][P]['at']\n    if at is None:\n        return (2, 2)\n    tr, tc = s['taxi']\n    pr, pc = at\n    sr = (pr > tr) - (pr < tr)\n    sc = (pc > tc) - (pc < tc)\n    fr = s['free']\n    if sr != 0 and sc != 0:\n        diag = (tr + sr, tc + sc) in fr\n        vf = 1 if ((tr + sr, tc) in fr and diag) else 0\n        hf = 1 if ((tr, tc + sc) in fr and diag) else 0\n        return (vf, hf)\n    if sr != 0:\n        ahead = 2 if abs(pr - tr) < 2 else (1 if (tr + 2 * sr, tc) in fr else 0)\n        return (ahead, 2)\n    if sc != 0:\n        ahead = 2 if abs(pc - tc) < 2 else (1 if (tr, tc + 2 * sc) in fr else 0)\n        return (2, ahead)\n    return (2, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0)\n    tr, tc = s['taxi']\n    r, c = a['to']\n    return ((r > tr) - (r < tr), (c > tc) - (c < tc))"
+    },
+    {
+     "name": "target_is_P",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 0\n    return 1 if a['passenger'] == P else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "status",
+     "code": "def f(s, P):\n    d = s['passengers'][P]\n    if d['delivered']:\n        return 3\n    if d['in_taxi']:\n        return 2\n    if d['at'] is not None and tuple(d['at']) == tuple(s['taxi']):\n        return 1\n    return 0"
+    },
+    {
+     "name": "toward_sign",
+     "code": "def f(s, P):\n    at = s['passengers'][P]['at']\n    if at is None:\n        return (0, 0)\n    tr, tc = s['taxi']\n    pr, pc = at\n    return ((pr > tr) - (pr < tr), (pc > tc) - (pc < tc))"
+    },
+    {
+     "name": "free_toward",
+     "code": "def f(s, P):\n    at = s['passengers'][P]['at']\n    if at is None:\n        return (2, 2)\n    tr, tc = s['taxi']\n    pr, pc = at\n    sr = (pr > tr) - (pr < tr)\n    sc = (pc > tc) - (pc < tc)\n    v = 2\n    h = 2\n    if sr != 0:\n        v = 1 if (tr + sr, tc) in s['free'] else 0\n    if sc != 0:\n        h = 1 if (tr, tc + sc) in s['free'] else 0\n    return (v, h)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0)\n    tr, tc = s['taxi']\n    r, c = a['to']\n    return ((r > tr) - (r < tr), (c > tc) - (c < tc))"
+    },
+    {
+     "name": "target_is_P",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 0\n    return 1 if a['passenger'] == P else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "status",
+     "code": "def f(s, P):\n    d = s['passengers'][P]\n    if d['delivered']:\n        return 3\n    if d['in_taxi']:\n        return 2\n    if d['at'] is not None and tuple(d['at']) == tuple(s['taxi']):\n        return 1\n    return 0"
+    },
+    {
+     "name": "toward_sign",
+     "code": "def f(s, P):\n    at = s['passengers'][P]['at']\n    if at is None:\n        return (0, 0)\n    tr, tc = s['taxi']\n    pr, pc = at\n    return ((pr > tr) - (pr < tr), (pc > tc) - (pc < tc))"
+    },
+    {
+     "name": "nbr_free",
+     "code": "def f(s, P):\n    tr, tc = s['taxi']\n    fr = s['free']\n    return ((tr - 1, tc) in fr, (tr + 1, tc) in fr, (tr, tc - 1) in fr, (tr, tc + 1) in fr)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0)\n    tr, tc = s['taxi']\n    r, c = a['to']\n    return ((r > tr) - (r < tr), (c > tc) - (c < tc))"
+    },
+    {
+     "name": "target_is_P",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 0\n    return 1 if a['passenger'] == P else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "status",
+     "code": "def f(s, P):\n    d = s['passengers'][P]\n    if d['delivered']:\n        return 3\n    if d['in_taxi']:\n        return 2\n    if d['at'] is not None and tuple(d['at']) == tuple(s['taxi']):\n        return 1\n    return 0"
+    },
+    {
+     "name": "toward_sign",
+     "code": "def f(s, P):\n    at = s['passengers'][P]['at']\n    if at is None:\n        return (0, 0)\n    tr, tc = s['taxi']\n    pr, pc = at\n    return ((pr > tr) - (pr < tr), (pc > tc) - (pc < tc))"
+    },
+    {
+     "name": "route2",
+     "code": "def f(s, P):\n    at = s['passengers'][P]['at']\n    if at is None:\n        return (2, 2)\n    tr, tc = s['taxi']\n    pr, pc = at\n    sr = (pr > tr) - (pr < tr)\n    sc = (pc > tc) - (pc < tc)\n    fr = s['free']\n    if sr != 0 and sc != 0:\n        diag = (tr + sr, tc + sc) in fr\n        vf = 1 if ((tr + sr, tc) in fr and diag) else 0\n        hf = 1 if ((tr, tc + sc) in fr and diag) else 0\n        return (vf, hf)\n    if sr != 0:\n        ahead = 2 if abs(pr - tr) < 2 else (1 if (tr + 2 * sr, tc) in fr else 0)\n        return (ahead, 2)\n    if sc != 0:\n        ahead = 2 if abs(pc - tc) < 2 else (1 if (tr, tc + 2 * sc) in fr else 0)\n        return (2, ahead)\n    return (2, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_class",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    at = s['passengers'][P]['at']\n    if at is None:\n        return 0\n    tr, tc = s['taxi']\n    r, c = a['to']\n    pr, pc = at\n    before = abs(pr - tr) + abs(pc - tc)\n    after = abs(pr - r) + abs(pc - c)\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "target_is_P",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 0\n    return 1 if a['passenger'] == P else 0"
+    }
+   ]
+  }
+ ]
+}

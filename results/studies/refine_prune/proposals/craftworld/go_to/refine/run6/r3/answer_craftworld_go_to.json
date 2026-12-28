@@ -1,0 +1,124 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "sgn_dr",
+     "code": "def f(s, P):\n    pr = s['object'][P['P']]['at'][0]\n    return (pr > s['agent'][0]) - (pr < s['agent'][0])"
+    },
+    {
+     "name": "sgn_dc",
+     "code": "def f(s, P):\n    pc = s['object'][P['P']]['at'][1]\n    return (pc > s['agent'][1]) - (pc < s['agent'][1])"
+    },
+    {
+     "name": "aligned_blk",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    trees = [o['at'] for o in s['object'].values() if o['kind'] == 'tree' and not o['used'] and o['at'] is not None]\n    if ar == pr:\n        return int(any(r == ar and min(ac, pc) < c < max(ac, pc) for (r, c) in trees))\n    if ac == pc:\n        return int(any(c == ac and min(ar, pr) < r < max(ar, pr) for (r, c) in trees))\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    nr, nc = a['to']\n    return int(abs(pr - nr) + abs(pc - nc) < abs(pr - ar) + abs(pc - ac))"
+    },
+    {
+     "name": "blk_after",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    pr, pc = s['object'][P['P']]['at']\n    nr, nc = a['to']\n    trees = [o['at'] for o in s['object'].values() if o['kind'] == 'tree' and not o['used'] and o['at'] is not None]\n    if nr == pr:\n        return int(any(r == nr and min(nc, pc) < c < max(nc, pc) for (r, c) in trees))\n    if nc == pc:\n        return int(any(c == nc and min(nr, pr) < r < max(nr, pr) for (r, c) in trees))\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sgn_dr",
+     "code": "def f(s, P):\n    pr = s['object'][P['P']]['at'][0]\n    return (pr > s['agent'][0]) - (pr < s['agent'][0])"
+    },
+    {
+     "name": "sgn_dc",
+     "code": "def f(s, P):\n    pc = s['object'][P['P']]['at'][1]\n    return (pc > s['agent'][1]) - (pc < s['agent'][1])"
+    },
+    {
+     "name": "aligned_blk",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    trees = [o['at'] for o in s['object'].values() if o['kind'] == 'tree' and not o['used'] and o['at'] is not None]\n    if ar == pr:\n        return int(any(r == ar and min(ac, pc) < c < max(ac, pc) for (r, c) in trees))\n    if ac == pc:\n        return int(any(c == ac and min(ar, pr) < r < max(ar, pr) for (r, c) in trees))\n    return 0"
+    },
+    {
+     "name": "open_toward",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    dirs = []\n    if pr != ar:\n        dirs.append(((pr > ar) - (pr < ar), 0))\n    if pc != ac:\n        dirs.append((0, (pc > ac) - (pc < ac)))\n    return sum(1 for d in dirs if s['window'].get(d, False))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    nr, nc = a['to']\n    return int(abs(pr - nr) + abs(pc - nc) < abs(pr - ar) + abs(pc - ac))"
+    },
+    {
+     "name": "blk_after",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    pr, pc = s['object'][P['P']]['at']\n    nr, nc = a['to']\n    trees = [o['at'] for o in s['object'].values() if o['kind'] == 'tree' and not o['used'] and o['at'] is not None]\n    if nr == pr:\n        return int(any(r == nr and min(nc, pc) < c < max(nc, pc) for (r, c) in trees))\n    if nc == pc:\n        return int(any(c == nc and min(nr, pr) < r < max(nr, pr) for (r, c) in trees))\n    return 0"
+    },
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0)\n    ar, ac = s['agent']\n    nr, nc = a['to']\n    return ((nr > ar) - (nr < ar), (nc > ac) - (nc < ac))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sgn_dr",
+     "code": "def f(s, P):\n    pr = s['object'][P['P']]['at'][0]\n    return (pr > s['agent'][0]) - (pr < s['agent'][0])"
+    },
+    {
+     "name": "sgn_dc",
+     "code": "def f(s, P):\n    pc = s['object'][P['P']]['at'][1]\n    return (pc > s['agent'][1]) - (pc < s['agent'][1])"
+    },
+    {
+     "name": "tree_box",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    lo_r, hi_r = min(ar, pr), max(ar, pr)\n    lo_c, hi_c = min(ac, pc), max(ac, pc)\n    n = sum(1 for o in s['object'].values() if o['kind'] == 'tree' and not o['used'] and o['at'] is not None and lo_r <= o['at'][0] <= hi_r and lo_c <= o['at'][1] <= hi_c)\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    nr, nc = a['to']\n    return int(abs(pr - nr) + abs(pc - nc) < abs(pr - ar) + abs(pc - ac))"
+    },
+    {
+     "name": "tree_box_after",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    pr, pc = s['object'][P['P']]['at']\n    nr, nc = a['to']\n    lo_r, hi_r = min(nr, pr), max(nr, pr)\n    lo_c, hi_c = min(nc, pc), max(nc, pc)\n    n = sum(1 for o in s['object'].values() if o['kind'] == 'tree' and not o['used'] and o['at'] is not None and lo_r <= o['at'][0] <= hi_r and lo_c <= o['at'][1] <= hi_c)\n    return min(n, 2)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sgn_dr",
+     "code": "def f(s, P):\n    pr = s['object'][P['P']]['at'][0]\n    return (pr > s['agent'][0]) - (pr < s['agent'][0])"
+    },
+    {
+     "name": "sgn_dc",
+     "code": "def f(s, P):\n    pc = s['object'][P['P']]['at'][1]\n    return (pc > s['agent'][1]) - (pc < s['agent'][1])"
+    },
+    {
+     "name": "aligned_blk",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    trees = [o['at'] for o in s['object'].values() if o['kind'] == 'tree' and not o['used'] and o['at'] is not None]\n    if ar == pr:\n        return int(any(r == ar and min(ac, pc) < c < max(ac, pc) for (r, c) in trees))\n    if ac == pc:\n        return int(any(c == ac and min(ar, pr) < r < max(ar, pr) for (r, c) in trees))\n    return 0"
+    },
+    {
+     "name": "tree_box",
+     "code": "def f(s, P):\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    lo_r, hi_r = min(ar, pr), max(ar, pr)\n    lo_c, hi_c = min(ac, pc), max(ac, pc)\n    n = sum(1 for o in s['object'].values() if o['kind'] == 'tree' and not o['used'] and o['at'] is not None and lo_r <= o['at'][0] <= hi_r and lo_c <= o['at'][1] <= hi_c)\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    pr, pc = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    nr, nc = a['to']\n    return int(abs(pr - nr) + abs(pc - nc) < abs(pr - ar) + abs(pc - ac))"
+    },
+    {
+     "name": "blk_after",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    pr, pc = s['object'][P['P']]['at']\n    nr, nc = a['to']\n    trees = [o['at'] for o in s['object'].values() if o['kind'] == 'tree' and not o['used'] and o['at'] is not None]\n    if nr == pr:\n        return int(any(r == nr and min(nc, pc) < c < max(nc, pc) for (r, c) in trees))\n    if nc == pc:\n        return int(any(c == nc and min(nr, pr) < r < max(nr, pr) for (r, c) in trees))\n    return 0"
+    },
+    {
+     "name": "tree_box_after",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    pr, pc = s['object'][P['P']]['at']\n    nr, nc = a['to']\n    lo_r, hi_r = min(nr, pr), max(nr, pr)\n    lo_c, hi_c = min(nc, pc), max(nc, pc)\n    n = sum(1 for o in s['object'].values() if o['kind'] == 'tree' and not o['used'] and o['at'] is not None and lo_r <= o['at'][0] <= hi_r and lo_c <= o['at'][1] <= hi_c)\n    return min(n, 2)"
+    }
+   ]
+  }
+ ]
+}

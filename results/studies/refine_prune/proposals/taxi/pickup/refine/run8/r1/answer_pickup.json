@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "signs_in_taxi",
+     "code": "def f(s, P):\n    r, c = s['taxi']\n    info = s['passengers'][P]\n    if info['in_taxi'] or info['at'] is None:\n        return (2, 2, 1)\n    pr, pc = info['at']\n    return ((pr > r) - (pr < r), (pc > c) - (pc < c), 0)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_pickup_is_P",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        r, c = s['taxi']\n        tr, tc = a['to']\n        return ((tr > r) - (tr < r), (tc > c) - (tc < c), 0)\n    return (0, 0, int(a['passenger'] == P))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "signs_approach_free",
+     "code": "def f(s, P):\n    r, c = s['taxi']\n    info = s['passengers'][P]\n    if info['in_taxi'] or info['at'] is None:\n        return (2, 2, 1, 1, 1)\n    pr, pc = info['at']\n    sr = (pr > r) - (pr < r)\n    sc = (pc > c) - (pc < c)\n    row_free = int((r + sr, c) in s['free']) if sr else 1\n    col_free = int((r, c + sc) in s['free']) if sc else 1\n    return (sr, sc, row_free, col_free, 0)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_pickup_is_P",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        r, c = s['taxi']\n        tr, tc = a['to']\n        return ((tr > r) - (tr < r), (tc > c) - (tc < c), 0)\n    return (0, 0, int(a['passenger'] == P))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "signs_neighbours_free",
+     "code": "def f(s, P):\n    r, c = s['taxi']\n    info = s['passengers'][P]\n    free = s['free']\n    nb = (int((r - 1, c) in free), int((r + 1, c) in free), int((r, c + 1) in free), int((r, c - 1) in free))\n    if info['in_taxi'] or info['at'] is None:\n        return (2, 2) + nb + (1,)\n    pr, pc = info['at']\n    return ((pr > r) - (pr < r), (pc > c) - (pc < c)) + nb + (0,)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_pickup_is_P",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        r, c = s['taxi']\n        tr, tc = a['to']\n        return ((tr > r) - (tr < r), (tc > c) - (tc < c), 0)\n    return (0, 0, int(a['passenger'] == P))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "signs_neighbours_dist_carry",
+     "code": "def f(s, P):\n    r, c = s['taxi']\n    info = s['passengers'][P]\n    free = s['free']\n    nb = (int((r - 1, c) in free), int((r + 1, c) in free), int((r, c + 1) in free), int((r, c - 1) in free))\n    carry = int(any(q['in_taxi'] for k, q in s['passengers'].items() if k != P))\n    if info['in_taxi'] or info['at'] is None:\n        return (2, 2) + nb + (1, 0, carry)\n    pr, pc = info['at']\n    dist = min(abs(pr - r) + abs(pc - c), 3)\n    return ((pr > r) - (pr < r), (pc > c) - (pc < c)) + nb + (0, dist, carry)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_pickup_is_P",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        r, c = s['taxi']\n        tr, tc = a['to']\n        return ((tr > r) - (tr < r), (tc > c) - (tc < c), 0)\n    return (0, 0, int(a['passenger'] == P))"
+    }
+   ]
+  }
+ ]
+}

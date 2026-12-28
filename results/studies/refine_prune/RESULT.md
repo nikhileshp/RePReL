@@ -55,3 +55,24 @@ Every run: `proposals/test/summary.json`. Per operator: `proposals/table.md`.
 - Hanoi has no whole-task test and Office is 0 for every method, so neither enters the success rows.
   Logistics is left out because every earlier run is safe there.
 - Five runs per side leave wide intervals for success.
+
+# Pruning alone
+
+Plan: `PLAN_PRUNE.md`, fixed before the runs. The new side shows the LLM the abstraction of Refine
+without the removal of never-optimal actions. Ten operators where Prune removes an action, nine runs
+each, against the five saved runs of the other sides. Mean difference and 97.5% interval:
+
+| comparison | rounds to the first safe candidate (none in 3 = 4) | runs with a safe pick | training states without a shared optimal action |
+|---|---|---|---|
+| Refine and Prune - Refine | -.02 [-.34, +.31] | +.01 [-.11, +.13] | -.006 [-.014, +.004] |
+| Refine - neither | -.58 [-.78, -.37] | +.19 [+.10, +.27] | -.016 [-.028, -.003] |
+| Refine and Prune - neither | -.60 [-.88, -.31] | +.20 [+.08, +.32] | -.021 [-.033, -.009] |
+
+**Pruning is not shown to save or cost rounds, or to make picks safe more often.** The gain over a
+prompt without an abstraction is already there with Refine alone. An effect of about a third of a
+round in either direction is not ruled out.
+
+Per operator: `proposals/table_prune.md`. Four of the ten operators (MiniGrid unlock, Dungeon World
+attack_enemy, Gold Miner get and mine) never give a safe candidate on any side, so they cannot show a
+difference in rounds. Success on the whole task was not measured for Refine alone. The runs of
+Refine alone were made about two hours after the others, with the same Haiku version.

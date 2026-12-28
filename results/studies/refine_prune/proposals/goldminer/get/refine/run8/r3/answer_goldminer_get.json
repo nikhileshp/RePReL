@@ -1,0 +1,176 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "target_dir",
+     "code": "def f(s, P):\n    o = P['X']\n    if s['holding'] == o or s['object'][o]['at'] is None:\n        return (0, 0)\n    ar, ac = s['agent']\n    tr, tc = s['object'][o]['at']\n    return ((tr > ar) - (tr < ar), (tc > ac) - (tc < ac))"
+    },
+    {
+     "name": "blocked_toward",
+     "code": "def f(s, P):\n    o = P['X']\n    if s['holding'] == o or s['object'][o]['at'] is None:\n        return ('none', 'none')\n    ar, ac = s['agent']\n    tr, tc = s['object'][o]['at']\n    sr = (tr > ar) - (tr < ar)\n    sc = (tc > ac) - (tc < ac)\n    return (s['rock'][(sr, 0)] if sr else 'none', s['rock'][(0, sc)] if sc else 'none')"
+    },
+    {
+     "name": "target_dist",
+     "code": "def f(s, P):\n    o = P['X']\n    if s['holding'] == o or s['object'][o]['at'] is None:\n        return 0\n    ar, ac = s['agent']\n    tr, tc = s['object'][o]['at']\n    return min(abs(tr - ar) + abs(tc - ac), 3)"
+    },
+    {
+     "name": "here",
+     "code": "def f(s, P):\n    ag = tuple(s['agent'])\n    kinds = []\n    for o in s['object']:\n        at = s['object'][o]['at']\n        if at is not None and tuple(at) == ag:\n            kinds.append(s['object'][o]['kind'])\n    return tuple(sorted(kinds))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_dir",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return (0, 0)\n    ar, ac = s['agent']\n    return (a['to'][0] - ar, a['to'][1] - ac)"
+    },
+    {
+     "name": "targets_object",
+     "code": "def g(s, P, a):\n    return 1 if a.get('object') == P['X'] else 0"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    o = P['X']\n    at = s['object'][o]['at']\n    if a['name'] != 'move' or at is None:\n        return 0\n    ar, ac = s['agent']\n    tr, tc = at\n    tor, toc = a['to']\n    before = abs(tr - ar) + abs(tc - ac)\n    after = abs(tr - tor) + abs(tc - toc)\n    return (after < before) - (after > before)"
+    },
+    {
+     "name": "to_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    ar, ac = s['agent']\n    return s['rock'][(a['to'][0] - ar, a['to'][1] - ac)]"
+    },
+    {
+     "name": "gold_risk",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire':\n        return 0\n    for o in s['object']:\n        at = s['object'][o]['at']\n        if s['object'][o]['kind'] == 'gold' and at is not None and tuple(at) == tuple(a['to']):\n            return 1\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "target_dir",
+     "code": "def f(s, P):\n    o = P['X']\n    if s['holding'] == o or s['object'][o]['at'] is None:\n        return (0, 0)\n    ar, ac = s['agent']\n    tr, tc = s['object'][o]['at']\n    return ((tr > ar) - (tr < ar), (tc > ac) - (tc < ac))"
+    },
+    {
+     "name": "blocked_toward",
+     "code": "def f(s, P):\n    o = P['X']\n    if s['holding'] == o or s['object'][o]['at'] is None:\n        return ('none', 'none')\n    ar, ac = s['agent']\n    tr, tc = s['object'][o]['at']\n    sr = (tr > ar) - (tr < ar)\n    sc = (tc > ac) - (tc < ac)\n    return (s['rock'][(sr, 0)] if sr else 'none', s['rock'][(0, sc)] if sc else 'none')"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_dir",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return (0, 0)\n    ar, ac = s['agent']\n    return (a['to'][0] - ar, a['to'][1] - ac)"
+    },
+    {
+     "name": "targets_object",
+     "code": "def g(s, P, a):\n    return 1 if a.get('object') == P['X'] else 0"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    o = P['X']\n    at = s['object'][o]['at']\n    if a['name'] != 'move' or at is None:\n        return 0\n    ar, ac = s['agent']\n    tr, tc = at\n    tor, toc = a['to']\n    before = abs(tr - ar) + abs(tc - ac)\n    after = abs(tr - tor) + abs(tc - toc)\n    return (after < before) - (after > before)"
+    },
+    {
+     "name": "to_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    ar, ac = s['agent']\n    return s['rock'][(a['to'][0] - ar, a['to'][1] - ac)]"
+    },
+    {
+     "name": "gold_risk",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire':\n        return 0\n    for o in s['object']:\n        at = s['object'][o]['at']\n        if s['object'][o]['kind'] == 'gold' and at is not None and tuple(at) == tuple(a['to']):\n            return 1\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "target_dir",
+     "code": "def f(s, P):\n    o = P['X']\n    if s['holding'] == o or s['object'][o]['at'] is None:\n        return (0, 0)\n    ar, ac = s['agent']\n    tr, tc = s['object'][o]['at']\n    return ((tr > ar) - (tr < ar), (tc > ac) - (tc < ac))"
+    },
+    {
+     "name": "blocked_toward",
+     "code": "def f(s, P):\n    o = P['X']\n    if s['holding'] == o or s['object'][o]['at'] is None:\n        return ('none', 'none')\n    ar, ac = s['agent']\n    tr, tc = s['object'][o]['at']\n    sr = (tr > ar) - (tr < ar)\n    sc = (tc > ac) - (tc < ac)\n    return (s['rock'][(sr, 0)] if sr else 'none', s['rock'][(0, sc)] if sc else 'none')"
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    best = 3\n    for o in s['object']:\n        at = s['object'][o]['at']\n        if s['object'][o]['kind'] == 'gold' and at is not None:\n            best = min(best, abs(at[0] - ar) + abs(at[1] - ac))\n    return min(best, 2)"
+    },
+    {
+     "name": "here",
+     "code": "def f(s, P):\n    ag = tuple(s['agent'])\n    kinds = []\n    for o in s['object']:\n        at = s['object'][o]['at']\n        if at is not None and tuple(at) == ag:\n            kinds.append(s['object'][o]['kind'])\n    return tuple(sorted(kinds))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_dir",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return (0, 0)\n    ar, ac = s['agent']\n    return (a['to'][0] - ar, a['to'][1] - ac)"
+    },
+    {
+     "name": "targets_object",
+     "code": "def g(s, P, a):\n    return 1 if a.get('object') == P['X'] else 0"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    o = P['X']\n    at = s['object'][o]['at']\n    if a['name'] != 'move' or at is None:\n        return 0\n    ar, ac = s['agent']\n    tr, tc = at\n    tor, toc = a['to']\n    before = abs(tr - ar) + abs(tc - ac)\n    after = abs(tr - tor) + abs(tc - toc)\n    return (after < before) - (after > before)"
+    },
+    {
+     "name": "to_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    ar, ac = s['agent']\n    return s['rock'][(a['to'][0] - ar, a['to'][1] - ac)]"
+    },
+    {
+     "name": "gold_risk",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire':\n        return 0\n    for o in s['object']:\n        at = s['object'][o]['at']\n        if s['object'][o]['kind'] == 'gold' and at is not None and tuple(at) == tuple(a['to']):\n            return 1\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "target_dist",
+     "code": "def f(s, P):\n    o = P['X']\n    if s['holding'] == o or s['object'][o]['at'] is None:\n        return 0\n    ar, ac = s['agent']\n    tr, tc = s['object'][o]['at']\n    return min(abs(tr - ar) + abs(tc - ac), 3)"
+    },
+    {
+     "name": "blocked_toward",
+     "code": "def f(s, P):\n    o = P['X']\n    if s['holding'] == o or s['object'][o]['at'] is None:\n        return ('none', 'none')\n    ar, ac = s['agent']\n    tr, tc = s['object'][o]['at']\n    sr = (tr > ar) - (tr < ar)\n    sc = (tc > ac) - (tc < ac)\n    return (s['rock'][(sr, 0)] if sr else 'none', s['rock'][(0, sc)] if sc else 'none')"
+    },
+    {
+     "name": "here",
+     "code": "def f(s, P):\n    ag = tuple(s['agent'])\n    kinds = []\n    for o in s['object']:\n        at = s['object'][o]['at']\n        if at is not None and tuple(at) == ag:\n            kinds.append(s['object'][o]['kind'])\n    return tuple(sorted(kinds))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_dir",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return (0, 0)\n    ar, ac = s['agent']\n    return (a['to'][0] - ar, a['to'][1] - ac)"
+    },
+    {
+     "name": "targets_object",
+     "code": "def g(s, P, a):\n    return 1 if a.get('object') == P['X'] else 0"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    o = P['X']\n    at = s['object'][o]['at']\n    if a['name'] != 'move' or at is None:\n        return 0\n    ar, ac = s['agent']\n    tr, tc = at\n    tor, toc = a['to']\n    before = abs(tr - ar) + abs(tc - ac)\n    after = abs(tr - tor) + abs(tc - toc)\n    return (after < before) - (after > before)"
+    },
+    {
+     "name": "to_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    ar, ac = s['agent']\n    return s['rock'][(a['to'][0] - ar, a['to'][1] - ac)]"
+    },
+    {
+     "name": "gold_risk",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire':\n        return 0\n    for o in s['object']:\n        at = s['object'][o]['at']\n        if s['object'][o]['kind'] == 'gold' and at is not None and tuple(at) == tuple(a['to']):\n            return 1\n    return 0"
+    }
+   ]
+  }
+ ]
+}

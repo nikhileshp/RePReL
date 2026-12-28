@@ -1,0 +1,180 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "laser_status",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'empty' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_dist_capped",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 4\n    return min(abs(g[0] - a[0]) + abs(g[1] - a[1]), 4)"
+    },
+    {
+     "name": "gold_major_axis",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'none'\n    dr = abs(g[0] - a[0])\n    dc = abs(g[1] - a[1])\n    if dr == dc:\n        return 'tie'\n    return 'row' if dr > dc else 'col'"
+    },
+    {
+     "name": "rock_toward_major",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'na'\n    dr = g[0] - a[0]\n    dc = g[1] - a[1]\n    if abs(dr) >= abs(dc):\n        d = (1 if dr > 0 else -1, 0)\n    else:\n        d = (0, 1 if dc > 0 else -1)\n    return s['rock'].get(d, 'outside')"
+    },
+    {
+     "name": "rock_toward_minor",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'na'\n    dr = g[0] - a[0]\n    dc = g[1] - a[1]\n    if abs(dr) >= abs(dc):\n        if dc == 0:\n            return 'na'\n        d = (0, 1 if dc > 0 else -1)\n    else:\n        if dr == 0:\n            return 'na'\n        d = (1 if dr > 0 else -1, 0)\n    return s['rock'].get(d, 'outside')"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    ag = s['agent']\n    t = a['to']\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 'na'\n    d0 = abs(gp[0] - ag[0]) + abs(gp[1] - ag[1])\n    d1 = abs(gp[0] - t[0]) + abs(gp[1] - t[1])\n    return 'closer' if d1 < d0 else 'farther'"
+    },
+    {
+     "name": "move_on_major",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    ag = s['agent']\n    t = a['to']\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 'na'\n    dr = abs(gp[0] - ag[0])\n    dc = abs(gp[1] - ag[1])\n    if dr == dc:\n        return 'tie'\n    moved_row = t[0] != ag[0]\n    return 'major' if moved_row == (dr > dc) else 'minor'"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'na'\n    ag = s['agent']\n    t = a['to']\n    return s['rock'].get((t[0] - ag[0], t[1] - ag[1]), 'outside')"
+    },
+    {
+     "name": "gold_hit",
+     "code": "def g(s, P, a):\n    gp = s['object'][P['G']]['at']\n    if a['name'] == 'fire' and gp is not None and tuple(a['to']) == tuple(gp):\n        return 'gold'\n    return 'no'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "laser_status",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'empty' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_row_sign",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 0\n    return (g[0] > a[0]) - (g[0] < a[0])"
+    },
+    {
+     "name": "gold_col_sign",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 0\n    return (g[1] > a[1]) - (g[1] < a[1])"
+    },
+    {
+     "name": "rock_first_row",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None or g[0] == a[0]:\n        return 'na'\n    return s['rock'].get((1 if g[0] > a[0] else -1, 0), 'outside')"
+    },
+    {
+     "name": "rock_first_col",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None or g[1] == a[1]:\n        return 'na'\n    return s['rock'].get((0, 1 if g[1] > a[1] else -1), 'outside')"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 0\n    return 1 if abs(g[0] - a[0]) + abs(g[1] - a[1]) == 1 else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    ag = s['agent']\n    t = a['to']\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 'na'\n    d0 = abs(gp[0] - ag[0]) + abs(gp[1] - ag[1])\n    d1 = abs(gp[0] - t[0]) + abs(gp[1] - t[1])\n    return 'closer' if d1 < d0 else 'farther'"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'na'\n    ag = s['agent']\n    t = a['to']\n    return s['rock'].get((t[0] - ag[0], t[1] - ag[1]), 'outside')"
+    },
+    {
+     "name": "target_toward_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'na'\n    ag = s['agent']\n    t = a['to']\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 'na'\n    rr = t[0] - ag[0]\n    rc = t[1] - ag[1]\n    sr = gp[0] - ag[0]\n    sc = gp[1] - ag[1]\n    return 'toward' if rr * sr >= 0 and rc * sc >= 0 else 'away'"
+    },
+    {
+     "name": "gold_hit",
+     "code": "def g(s, P, a):\n    gp = s['object'][P['G']]['at']\n    if a['name'] == 'fire' and gp is not None and tuple(a['to']) == tuple(gp):\n        return 'gold'\n    return 'no'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "laser_status",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'empty' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_dist_capped",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 4\n    return min(abs(g[0] - a[0]) + abs(g[1] - a[1]), 4)"
+    },
+    {
+     "name": "gold_major_axis",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'none'\n    dr = abs(g[0] - a[0])\n    dc = abs(g[1] - a[1])\n    if dr == dc:\n        return 'tie'\n    return 'row' if dr > dc else 'col'"
+    },
+    {
+     "name": "toward_rock_count",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 0\n    n = 0\n    if g[0] != a[0] and s['rock'].get((1 if g[0] > a[0] else -1, 0), 'outside') != 'none':\n        n += 1\n    if g[1] != a[1] and s['rock'].get((0, 1 if g[1] > a[1] else -1), 'outside') != 'none':\n        n += 1\n    return n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    ag = s['agent']\n    t = a['to']\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 'na'\n    d0 = abs(gp[0] - ag[0]) + abs(gp[1] - ag[1])\n    d1 = abs(gp[0] - t[0]) + abs(gp[1] - t[1])\n    return 'closer' if d1 < d0 else 'farther'"
+    },
+    {
+     "name": "move_axis",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    return 'row' if a['to'][0] != s['agent'][0] else 'col'"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'na'\n    ag = s['agent']\n    t = a['to']\n    return s['rock'].get((t[0] - ag[0], t[1] - ag[1]), 'outside')"
+    },
+    {
+     "name": "gold_hit",
+     "code": "def g(s, P, a):\n    gp = s['object'][P['G']]['at']\n    if a['name'] == 'fire' and gp is not None and tuple(a['to']) == tuple(gp):\n        return 'gold'\n    return 'no'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "laser_status",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'empty' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_row_sign",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 0\n    return (g[0] > a[0]) - (g[0] < a[0])"
+    },
+    {
+     "name": "gold_col_sign",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 0\n    return (g[1] > a[1]) - (g[1] < a[1])"
+    },
+    {
+     "name": "gold_dist_capped",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 4\n    return min(abs(g[0] - a[0]) + abs(g[1] - a[1]), 4)"
+    },
+    {
+     "name": "rock_first_row",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None or g[0] == a[0]:\n        return 'na'\n    return s['rock'].get((1 if g[0] > a[0] else -1, 0), 'outside')"
+    },
+    {
+     "name": "rock_first_col",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None or g[1] == a[1]:\n        return 'na'\n    return s['rock'].get((0, 1 if g[1] > a[1] else -1), 'outside')"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    ag = s['agent']\n    t = a['to']\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 'na'\n    d0 = abs(gp[0] - ag[0]) + abs(gp[1] - ag[1])\n    d1 = abs(gp[0] - t[0]) + abs(gp[1] - t[1])\n    return 'closer' if d1 < d0 else 'farther'"
+    },
+    {
+     "name": "move_axis",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    return 'row' if a['to'][0] != s['agent'][0] else 'col'"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'na'\n    ag = s['agent']\n    t = a['to']\n    return s['rock'].get((t[0] - ag[0], t[1] - ag[1]), 'outside')"
+    },
+    {
+     "name": "target_toward_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'na'\n    ag = s['agent']\n    t = a['to']\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 'na'\n    rr = t[0] - ag[0]\n    rc = t[1] - ag[1]\n    sr = gp[0] - ag[0]\n    sc = gp[1] - ag[1]\n    return 'toward' if rr * sr >= 0 and rc * sc >= 0 else 'away'"
+    },
+    {
+     "name": "gold_hit",
+     "code": "def g(s, P, a):\n    gp = s['object'][P['G']]['at']\n    if a['name'] == 'fire' and gp is not None and tuple(a['to']) == tuple(gp):\n        return 'gold'\n    return 'no'"
+    }
+   ]
+  }
+ ]
+}

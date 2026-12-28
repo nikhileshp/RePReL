@@ -1,0 +1,96 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "ap",
+     "code": "def f(s, P):\n    D = P['D']\n    dx0, dy0 = s['at'][D]\n    ax, ay = s['agent']\n    side = -1 if ax <= dx0 else 1\n    return int(ax == dx0 + side and ay == dy0)"
+    },
+    {
+     "name": "fH",
+     "code": "def f(s, P):\n    D = P['D']\n    order = ['east', 'south', 'west', 'north']\n    dx0, dy0 = s['at'][D]\n    ax, ay = s['agent']\n    side = -1 if ax <= dx0 else 1\n    px, py = dx0 + side, dy0\n    H = set()\n    if ax == px and ay == py:\n        H.add('east' if side == -1 else 'west')\n    else:\n        nx, ny = px - ax, py - ay\n        if nx > 0:\n            H.add('east')\n        if nx < 0:\n            H.add('west')\n        if ny > 0:\n            H.add('south')\n        if ny < 0:\n            H.add('north')\n    i = order.index(s['facing'])\n    if order[i] in H:\n        return 0\n    if order[(i + 2) % 4] in H and order[(i + 1) % 4] not in H and order[(i + 3) % 4] not in H:\n        return 2\n    return 1"
+    },
+    {
+     "name": "ah",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return 0\n    if a == 'empty':\n        return 1\n    if a == P['D']:\n        return 2\n    return 3"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    D = P['D']\n    V = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    dx0, dy0 = s['at'][D]\n    ax, ay = s['agent']\n    side = -1 if ax <= dx0 else 1\n    px, py = dx0 + side, dy0\n    H = set()\n    if ax == px and ay == py:\n        H.add('east' if side == -1 else 'west')\n    else:\n        nx, ny = px - ax, py - ay\n        if nx > 0:\n            H.add('east')\n        if nx < 0:\n            H.add('west')\n        if ny > 0:\n            H.add('south')\n        if ny < 0:\n            H.add('north')\n    if a['name'] == 'move':\n        return ('fwd_toward' if s['facing'] in H else 'fwd_away',)\n    if a['name'] == 'turn':\n        t = a['to']\n        free = s['window'].get(V[t], False)\n        return ('turn_' + ('H' if t in H else 'o') + ('f' if free else 'b'),)\n    if a['name'] == 'toggle':\n        return ('door',)\n    return ('other',)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "ap",
+     "code": "def f(s, P):\n    D = P['D']\n    dx0, dy0 = s['at'][D]\n    ax, ay = s['agent']\n    side = -1 if ax <= dx0 else 1\n    return int(ax == dx0 + side and ay == dy0)"
+    },
+    {
+     "name": "fH",
+     "code": "def f(s, P):\n    D = P['D']\n    order = ['east', 'south', 'west', 'north']\n    dx0, dy0 = s['at'][D]\n    ax, ay = s['agent']\n    side = -1 if ax <= dx0 else 1\n    px, py = dx0 + side, dy0\n    H = set()\n    if ax == px and ay == py:\n        H.add('east' if side == -1 else 'west')\n    else:\n        nx, ny = px - ax, py - ay\n        if nx > 0:\n            H.add('east')\n        if nx < 0:\n            H.add('west')\n        if ny > 0:\n            H.add('south')\n        if ny < 0:\n            H.add('north')\n    i = order.index(s['facing'])\n    if order[i] in H:\n        return 0\n    if order[(i + 2) % 4] in H and order[(i + 1) % 4] not in H and order[(i + 3) % 4] not in H:\n        return 2\n    return 1"
+    },
+    {
+     "name": "ah",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return 0\n    if a == 'empty':\n        return 1\n    if a == P['D']:\n        return 2\n    return 3"
+    },
+    {
+     "name": "nfree",
+     "code": "def f(s, P):\n    D = P['D']\n    V = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    dx0, dy0 = s['at'][D]\n    ax, ay = s['agent']\n    side = -1 if ax <= dx0 else 1\n    px, py = dx0 + side, dy0\n    H = set()\n    if ax == px and ay == py:\n        H.add('east' if side == -1 else 'west')\n    else:\n        nx, ny = px - ax, py - ay\n        if nx > 0:\n            H.add('east')\n        if nx < 0:\n            H.add('west')\n        if ny > 0:\n            H.add('south')\n        if ny < 0:\n            H.add('north')\n    n = 0\n    for d in H:\n        if s['window'].get(V[d], False):\n            n += 1\n    return n"
+    },
+    {
+     "name": "pturn",
+     "code": "def f(s, P):\n    D = P['D']\n    order = ['east', 'south', 'west', 'north']\n    V = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    dx0, dy0 = s['at'][D]\n    ax, ay = s['agent']\n    side = -1 if ax <= dx0 else 1\n    px, py = dx0 + side, dy0\n    H = set()\n    if ax == px and ay == py:\n        H.add('east' if side == -1 else 'west')\n    else:\n        nx, ny = px - ax, py - ay\n        if nx > 0:\n            H.add('east')\n        if nx < 0:\n            H.add('west')\n        if ny > 0:\n            H.add('south')\n        if ny < 0:\n            H.add('north')\n    i = order.index(s['facing'])\n    out = []\n    for d in (order[(i + 1) % 4], order[(i + 3) % 4]):\n        out.append(2 * (1 if d in H else 0) + (1 if s['window'].get(V[d], False) else 0))\n    return tuple(sorted(out))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    D = P['D']\n    V = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    dx0, dy0 = s['at'][D]\n    ax, ay = s['agent']\n    side = -1 if ax <= dx0 else 1\n    px, py = dx0 + side, dy0\n    H = set()\n    if ax == px and ay == py:\n        H.add('east' if side == -1 else 'west')\n    else:\n        nx, ny = px - ax, py - ay\n        if nx > 0:\n            H.add('east')\n        if nx < 0:\n            H.add('west')\n        if ny > 0:\n            H.add('south')\n        if ny < 0:\n            H.add('north')\n    if a['name'] == 'move':\n        return ('fwd_toward' if s['facing'] in H else 'fwd_away',)\n    if a['name'] == 'turn':\n        t = a['to']\n        free = s['window'].get(V[t], False)\n        return ('turn_' + ('H' if t in H else 'o') + ('f' if free else 'b'),)\n    if a['name'] == 'toggle':\n        return ('door',)\n    return ('other',)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "ap",
+     "code": "def f(s, P):\n    D = P['D']\n    dx0, dy0 = s['at'][D]\n    ax, ay = s['agent']\n    side = -1 if ax <= dx0 else 1\n    return int(ax == dx0 + side and ay == dy0)"
+    },
+    {
+     "name": "rel",
+     "code": "def f(s, P):\n    D = P['D']\n    order = ['east', 'south', 'west', 'north']\n    V = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    dx0, dy0 = s['at'][D]\n    ax, ay = s['agent']\n    side = -1 if ax <= dx0 else 1\n    px, py = dx0 + side, dy0\n    H = set()\n    if ax == px and ay == py:\n        H.add('east' if side == -1 else 'west')\n    else:\n        nx, ny = px - ax, py - ay\n        if nx > 0:\n            H.add('east')\n        if nx < 0:\n            H.add('west')\n        if ny > 0:\n            H.add('south')\n        if ny < 0:\n            H.add('north')\n    i = order.index(s['facing'])\n    codes = []\n    for k in range(4):\n        d = order[(i + k) % 4]\n        codes.append(2 * (1 if d in H else 0) + (1 if s['window'].get(V[d], False) else 0))\n    return tuple(codes)"
+    },
+    {
+     "name": "far",
+     "code": "def f(s, P):\n    D = P['D']\n    V = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    dx0, dy0 = s['at'][D]\n    ax, ay = s['agent']\n    side = -1 if ax <= dx0 else 1\n    px, py = dx0 + side, dy0\n    H = set()\n    if ax == px and ay == py:\n        H.add('east' if side == -1 else 'west')\n    else:\n        nx, ny = px - ax, py - ay\n        if nx > 0:\n            H.add('east')\n        if nx < 0:\n            H.add('west')\n        if ny > 0:\n            H.add('south')\n        if ny < 0:\n            H.add('north')\n    far = 0\n    for d in H:\n        v = V[d]\n        if s['window'].get(v, False) and not s['window'].get((2 * v[0], 2 * v[1]), False):\n            far += 1\n    return far"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    D = P['D']\n    V = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    dx0, dy0 = s['at'][D]\n    ax, ay = s['agent']\n    side = -1 if ax <= dx0 else 1\n    px, py = dx0 + side, dy0\n    H = set()\n    if ax == px and ay == py:\n        H.add('east' if side == -1 else 'west')\n    else:\n        nx, ny = px - ax, py - ay\n        if nx > 0:\n            H.add('east')\n        if nx < 0:\n            H.add('west')\n        if ny > 0:\n            H.add('south')\n        if ny < 0:\n            H.add('north')\n    if a['name'] == 'move':\n        return ('fwd_toward' if s['facing'] in H else 'fwd_away',)\n    if a['name'] == 'turn':\n        t = a['to']\n        free = s['window'].get(V[t], False)\n        return ('turn_' + ('H' if t in H else 'o') + ('f' if free else 'b'),)\n    if a['name'] == 'toggle':\n        return ('door',)\n    return ('other',)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "ap",
+     "code": "def f(s, P):\n    D = P['D']\n    dx0, dy0 = s['at'][D]\n    ax, ay = s['agent']\n    side = -1 if ax <= dx0 else 1\n    return int(ax == dx0 + side and ay == dy0)"
+    },
+    {
+     "name": "rel",
+     "code": "def f(s, P):\n    D = P['D']\n    order = ['east', 'south', 'west', 'north']\n    V = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    dx0, dy0 = s['at'][D]\n    ax, ay = s['agent']\n    side = -1 if ax <= dx0 else 1\n    px, py = dx0 + side, dy0\n    H = set()\n    if ax == px and ay == py:\n        H.add('east' if side == -1 else 'west')\n    else:\n        nx, ny = px - ax, py - ay\n        if nx > 0:\n            H.add('east')\n        if nx < 0:\n            H.add('west')\n        if ny > 0:\n            H.add('south')\n        if ny < 0:\n            H.add('north')\n    i = order.index(s['facing'])\n    codes = []\n    for k in range(4):\n        d = order[(i + k) % 4]\n        codes.append(2 * (1 if d in H else 0) + (1 if s['window'].get(V[d], False) else 0))\n    return tuple(codes)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    D = P['D']\n    V = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    dx0, dy0 = s['at'][D]\n    ax, ay = s['agent']\n    side = -1 if ax <= dx0 else 1\n    px, py = dx0 + side, dy0\n    H = set()\n    if ax == px and ay == py:\n        H.add('east' if side == -1 else 'west')\n    else:\n        nx, ny = px - ax, py - ay\n        if nx > 0:\n            H.add('east')\n        if nx < 0:\n            H.add('west')\n        if ny > 0:\n            H.add('south')\n        if ny < 0:\n            H.add('north')\n    if a['name'] == 'move':\n        return ('fwd_toward' if s['facing'] in H else 'fwd_away',)\n    if a['name'] == 'turn':\n        t = a['to']\n        free = s['window'].get(V[t], False)\n        return ('turn_' + ('H' if t in H else 'o') + ('f' if free else 'b'),)\n    if a['name'] == 'toggle':\n        return ('door',)\n    return ('other',)"
+    }
+   ]
+  }
+ ]
+}

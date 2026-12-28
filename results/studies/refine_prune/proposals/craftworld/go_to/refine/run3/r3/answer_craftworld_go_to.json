@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "holds_hammer_sign_open",
+     "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    dr = t[0] - ar\n    dc = t[1] - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    h = s['holding'] is not None and s['object'][s['holding']]['kind'] == 'hammer'\n    open_r = sr != 0 and s['window'].get((sr, 0), False)\n    open_c = sc != 0 and s['window'].get((0, sc), False)\n    adjacent = abs(dr) + abs(dc) == 1\n    return (h, sr, sc, bool(open_r), bool(open_c), adjacent)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return ('na',)\n    t = tuple(s['object'][P['P']]['at'])\n    ar, ac = s['agent']\n    to = tuple(a['to'])\n    if to == t:\n        return ('enter',)\n    dr = t[0] - ar\n    dc = t[1] - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    d = (to[0] - ar, to[1] - ac)\n    if sr != 0 and d == (sr, 0):\n        return ('toward_row',)\n    if sc != 0 and d == (0, sc):\n        return ('toward_col',)\n    return ('other',)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holds_hammer_offset_diag_open",
+     "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    dr = t[0] - ar\n    dc = t[1] - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    h = s['holding'] is not None and s['object'][s['holding']]['kind'] == 'hammer'\n    w = s['window']\n    open_r = bool(sr != 0 and w.get((sr, 0), False))\n    open_c = bool(sc != 0 and w.get((0, sc), False))\n    open_d = bool(sr != 0 and sc != 0 and w.get((sr, sc), False))\n    return (h, sr, sc, min(abs(dr), 2), min(abs(dc), 2), open_r, open_c, open_d)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_kind_builds_other",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return ('na', False)\n    t = tuple(s['object'][P['P']]['at'])\n    ar, ac = s['agent']\n    to = tuple(a['to'])\n    builds_other = to != t and any(o['kind'] == 'sticks' and not o['used'] and o['at'] is not None and tuple(o['at']) == to for o in s['object'].values())\n    if to == t:\n        return ('enter', builds_other)\n    dr = t[0] - ar\n    dc = t[1] - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    d = (to[0] - ar, to[1] - ac)\n    if sr != 0 and d == (sr, 0):\n        return ('toward_row', builds_other)\n    if sc != 0 and d == (0, sc):\n        return ('toward_col', builds_other)\n    return ('other', builds_other)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holds_hammer_offset_four_neighbours",
+     "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    dr = t[0] - ar\n    dc = t[1] - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    h = s['holding'] is not None and s['object'][s['holding']]['kind'] == 'hammer'\n    w = s['window']\n    return (h, sr, sc, min(abs(dr), 2), min(abs(dc), 2), bool(w.get((-1, 0), False)), bool(w.get((1, 0), False)), bool(w.get((0, 1), False)), bool(w.get((0, -1), False)))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_kind_builds_other",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return ('na', False)\n    t = tuple(s['object'][P['P']]['at'])\n    ar, ac = s['agent']\n    to = tuple(a['to'])\n    builds_other = to != t and any(o['kind'] == 'sticks' and not o['used'] and o['at'] is not None and tuple(o['at']) == to for o in s['object'].values())\n    if to == t:\n        return ('enter', builds_other)\n    dr = t[0] - ar\n    dc = t[1] - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    d = (to[0] - ar, to[1] - ac)\n    if sr != 0 and d == (sr, 0):\n        return ('toward_row', builds_other)\n    if sc != 0 and d == (0, sc):\n        return ('toward_col', builds_other)\n    return ('other', builds_other)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holds_hammer_l_routes_free",
+     "code": "def f(s, P):\n    t = s['object'][P['P']]['at']\n    ar, ac = s['agent']\n    dr = t[0] - ar\n    dc = t[1] - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    kr = min(abs(dr), 2)\n    kc = min(abs(dc), 2)\n    h = s['holding'] is not None and s['object'][s['holding']]['kind'] == 'hammer'\n    w = s['window']\n    row_first = [(i * sr, 0) for i in range(1, kr + 1)] + [(kr * sr, j * sc) for j in range(1, kc + 1)]\n    col_first = [(0, j * sc) for j in range(1, kc + 1)] + [(i * sr, kc * sc) for i in range(1, kr + 1)]\n    rf = all(w.get(c, False) for c in row_first)\n    cf = all(w.get(c, False) for c in col_first)\n    return (h, sr, sc, kr, kc, rf, cf)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_kind_builds_other",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return ('na', False)\n    t = tuple(s['object'][P['P']]['at'])\n    ar, ac = s['agent']\n    to = tuple(a['to'])\n    builds_other = to != t and any(o['kind'] == 'sticks' and not o['used'] and o['at'] is not None and tuple(o['at']) == to for o in s['object'].values())\n    if to == t:\n        return ('enter', builds_other)\n    dr = t[0] - ar\n    dc = t[1] - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    d = (to[0] - ar, to[1] - ac)\n    if sr != 0 and d == (sr, 0):\n        return ('toward_row', builds_other)\n    if sc != 0 and d == (0, sc):\n        return ('toward_col', builds_other)\n    return ('other', builds_other)"
+    }
+   ]
+  }
+ ]
+}
