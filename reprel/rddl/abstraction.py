@@ -35,7 +35,7 @@ if every abstract state has a safe abstract action.
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -81,18 +81,21 @@ class Rows:
 
 
 # ------------------------------------------------------------------ columns
-def state_columns(nodes: NodeSet) -> list[Col]:
+def state_columns(nodes: NodeSet, nameless: Collection[str] = ()) -> list[Col]:
+    """``nameless``: types whose objects are never named in a value (``node_column``)."""
     types_of = lambda s: s.types()  # noqa: E731
     cols = []
     for node in nodes.now:
         if node.pattern is None or node.static:
             continue
-        cols.append(Col(node.name, "state", node_column(node, types_of), other=node.kind == "other"))
+        cols.append(Col(node.name, "state", node_column(node, types_of, nameless),
+                        other=node.kind == "other"))
     return cols
 
 
 def static_columns(
-    nodes: NodeSet, location_cols: Sequence[Col], location_type: str = "location"
+    nodes: NodeSet, location_cols: Sequence[Col], location_type: str = "location",
+    nameless: Collection[str] = (),
 ) -> list[Col]:
     """Static candidate columns: each static node as a whole (e.g. the whole wall layout),
     and each static node read at a location column's value: ``wall(at(taxi,Location),Dir)``
@@ -101,7 +104,7 @@ def static_columns(
     for node in nodes.now:
         if node.pattern is None or not node.static:
             continue
-        cols.append(Col(node.name, "state", node_column(node, lambda s: s.types())))
+        cols.append(Col(node.name, "state", node_column(node, lambda s: s.types(), nameless)))
         pred, slots = node.pattern.pred, node.pattern.args
         for i, var in enumerate(slots):
             if dict(node.var_types).get(var) != location_type:
@@ -287,8 +290,11 @@ def refine(
     max_steps: int = 50,
     log: Callable[[str], None] = print,
     by_instance: bool = False,
+    fixed: Collection[str] = ("name",),
 ) -> tuple[list[str], list[str], list[Step]]:
-    """Counterexample refinement of (phi, psi) until no two rows conflict."""
+    """Counterexample refinement of (phi, psi) until no two rows conflict. Columns in ``fixed`` are
+    never removed: the action's name and, where the action predicates tell the operator's object P
+    from another object Q, its role."""
     from functools import partial
 
     conflicts_ = partial(conflicts, by_instance=by_instance)
@@ -345,7 +351,7 @@ def refine(
         # remove columns that are no longer needed (largest value count first). A removed
         # state column stays a target, so it can go only if no target needs it as an input.
         for n in sorted([*phi, *psi], key=lambda n: -n_vals[n]):
-            if n == "name" or n == pick:
+            if n in fixed or n == pick:
                 continue
             ph = [x for x in phi if x != n]
             ps = [x for x in psi if x != n]
@@ -355,7 +361,7 @@ def refine(
                 log(f"  remove {n}")
     # final pass: remove every column the targets do not need (e.g. one fixed by pre_o)
     for n in sorted([*phi, *psi], key=lambda n: -n_vals[n]):
-        if n == "name":
+        if n in fixed:
             continue
         ph = [x for x in phi if x != n]
         ps = [x for x in psi if x != n]

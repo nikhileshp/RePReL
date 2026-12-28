@@ -111,18 +111,9 @@ def refined(dom: str, op: str, prune: bool = True) -> dict:
     d, insts = DOMS[dom], DOMS[dom].sets["train"]
     keep = pe.FIRST.get(dom, lambda op: True)
     data = pf.load(dom, op, insts, keep)
-    cols, phi0, psi0 = pe.columns(d, op, insts)
-    rows, qs = pe.ab_rows(d, op, insts, cols, keep)
-    quiet = lambda s: None  # noqa: E731
-    phi, psi, _ = pe.refine(rows, cols, phi0, psi0, log=quiet)
-    key = {tuple(b.values()): f"{b['_inst']}:{op}(" + ",".join(
-        v for r, v in b.items() if r != "_inst") + ")" for b in rows.bindings}
-    pruned = {}
-    if prune:
-        pruned = ab.never_optimal(rows, qs, psi, lambda b: key[tuple(b.values())])
-        bs = ab.keys(rows, psi)
-        sub = ab.restrict(rows, [k for k in range(len(rows)) if bs[k] not in pruned])
-        phi, psi, _ = pe.refine(sub, cols, phi0, psi, log=quiet)
+    _, _, _, phi, psi, pruned, *_ = pe.refined_table(d, op, lambda s: None, prune)
+    cols, *_ = pe.columns(d, op, insts)
+    rows, _ = pe.ab_rows(d, op, insts, [c for c in cols if c.name in {*phi, *psi}], keep)
     ids = lambda v: np.unique([repr(x) for x in v], return_inverse=True)[1]  # noqa: E731
     x = ids(ab.keys(rows, phi))[np.searchsorted(data.row_m, np.arange(data.n))]
     _, states, unsafe = pf.failing(x, pf.pairs(data, ids(ab.keys(rows, psi))))
