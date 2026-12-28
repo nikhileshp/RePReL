@@ -1,0 +1,180 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    dr = g[0] - s['agent'][0]\n    dc = g[1] - s['agent'][1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    return abs(g[0] - s['agent'][0]) + abs(g[1] - s['agent'][1]) == 1"
+    },
+    {
+     "name": "free_progress",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    dr = g[0] - s['agent'][0]\n    dc = g[1] - s['agent'][1]\n    d0 = abs(dr) + abs(dc)\n    n = 0\n    for x, y in [(-1, 0), (1, 0), (0, 1), (0, -1)]:\n        d1 = abs(dr - x) + abs(dc - y)\n        if 0 < d1 < d0 and s['rock'].get((x, y), 'outside') == 'none':\n            n += 1\n    return n"
+    },
+    {
+     "name": "rock_progress",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    dr = g[0] - s['agent'][0]\n    dc = g[1] - s['agent'][1]\n    d0 = abs(dr) + abs(dc)\n    n = 0\n    for x, y in [(-1, 0), (1, 0), (0, 1), (0, -1)]:\n        d1 = abs(dr - x) + abs(dc - y)\n        if 0 < d1 < d0 and s['rock'].get((x, y), 'outside') in ('soft', 'hard'):\n            n += 1\n    return n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return False\n    G = s['object'][P['G']]['at']\n    return tuple(a['to']) == tuple(G)"
+    },
+    {
+     "name": "target_status",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    st = s['rock'].get((a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1]), 'outside')\n    return 'rock' if st in ('soft', 'hard') else st"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return False\n    G = s['object'][P['G']]['at']\n    d0 = abs(G[0] - s['agent'][0]) + abs(G[1] - s['agent'][1])\n    d1 = abs(G[0] - a['to'][0]) + abs(G[1] - a['to'][1])\n    return 0 < d1 < d0"
+    },
+    {
+     "name": "lands_adjacent",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return False\n    G = s['object'][P['G']]['at']\n    return abs(G[0] - a['to'][0]) + abs(G[1] - a['to'][1]) == 1"
+    },
+    {
+     "name": "onward",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return False\n    G = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    d1 = abs(G[0] - a['to'][0]) + abs(G[1] - a['to'][1])\n    tx = a['to'][0] - ar\n    ty = a['to'][1] - ac\n    for x, y in [(-1, 0), (1, 0), (0, 1), (0, -1)]:\n        kx, ky = tx + x, ty + y\n        if (kx, ky) == (0, 0) or s['rock'].get((kx, ky), 'outside') != 'none':\n            continue\n        dn = abs(G[0] - (ar + kx)) + abs(G[1] - (ac + ky))\n        if 0 < dn < d1:\n            return True\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    dr = g[0] - s['agent'][0]\n    dc = g[1] - s['agent'][1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    return abs(g[0] - s['agent'][0]) + abs(g[1] - s['agent'][1]) == 1"
+    },
+    {
+     "name": "free_progress_any",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    dr = g[0] - s['agent'][0]\n    dc = g[1] - s['agent'][1]\n    d0 = abs(dr) + abs(dc)\n    for x, y in [(-1, 0), (1, 0), (0, 1), (0, -1)]:\n        d1 = abs(dr - x) + abs(dc - y)\n        if 0 < d1 < d0 and s['rock'].get((x, y), 'outside') == 'none':\n            return 1\n    return 0"
+    },
+    {
+     "name": "rock_progress_any",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    dr = g[0] - s['agent'][0]\n    dc = g[1] - s['agent'][1]\n    d0 = abs(dr) + abs(dc)\n    for x, y in [(-1, 0), (1, 0), (0, 1), (0, -1)]:\n        d1 = abs(dr - x) + abs(dc - y)\n        if 0 < d1 < d0 and s['rock'].get((x, y), 'outside') in ('soft', 'hard'):\n            return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return False\n    G = s['object'][P['G']]['at']\n    return tuple(a['to']) == tuple(G)"
+    },
+    {
+     "name": "target_status",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    st = s['rock'].get((a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1]), 'outside')\n    return 'rock' if st in ('soft', 'hard') else st"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return False\n    G = s['object'][P['G']]['at']\n    d0 = abs(G[0] - s['agent'][0]) + abs(G[1] - s['agent'][1])\n    d1 = abs(G[0] - a['to'][0]) + abs(G[1] - a['to'][1])\n    return 0 < d1 < d0"
+    },
+    {
+     "name": "lands_adjacent",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return False\n    G = s['object'][P['G']]['at']\n    return abs(G[0] - a['to'][0]) + abs(G[1] - a['to'][1]) == 1"
+    },
+    {
+     "name": "onward",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return False\n    G = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    d1 = abs(G[0] - a['to'][0]) + abs(G[1] - a['to'][1])\n    tx = a['to'][0] - ar\n    ty = a['to'][1] - ac\n    for x, y in [(-1, 0), (1, 0), (0, 1), (0, -1)]:\n        kx, ky = tx + x, ty + y\n        if (kx, ky) == (0, 0) or s['rock'].get((kx, ky), 'outside') != 'none':\n            continue\n        dn = abs(G[0] - (ar + kx)) + abs(G[1] - (ac + ky))\n        if 0 < dn < d1:\n            return True\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    dr = g[0] - s['agent'][0]\n    dc = g[1] - s['agent'][1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    return abs(g[0] - s['agent'][0]) + abs(g[1] - s['agent'][1]) == 1"
+    },
+    {
+     "name": "free_progress",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    dr = g[0] - s['agent'][0]\n    dc = g[1] - s['agent'][1]\n    d0 = abs(dr) + abs(dc)\n    n = 0\n    for x, y in [(-1, 0), (1, 0), (0, 1), (0, -1)]:\n        d1 = abs(dr - x) + abs(dc - y)\n        if 0 < d1 < d0 and s['rock'].get((x, y), 'outside') == 'none':\n            n += 1\n    return n"
+    },
+    {
+     "name": "rock_progress",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    dr = g[0] - s['agent'][0]\n    dc = g[1] - s['agent'][1]\n    d0 = abs(dr) + abs(dc)\n    n = 0\n    for x, y in [(-1, 0), (1, 0), (0, 1), (0, -1)]:\n        d1 = abs(dr - x) + abs(dc - y)\n        if 0 < d1 < d0 and s['rock'].get((x, y), 'outside') in ('soft', 'hard'):\n            n += 1\n    return n"
+    },
+    {
+     "name": "dist_capped",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    return min(abs(g[0] - s['agent'][0]) + abs(g[1] - s['agent'][1]), 4)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return False\n    G = s['object'][P['G']]['at']\n    return tuple(a['to']) == tuple(G)"
+    },
+    {
+     "name": "target_status",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    st = s['rock'].get((a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1]), 'outside')\n    return 'rock' if st in ('soft', 'hard') else st"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return False\n    G = s['object'][P['G']]['at']\n    d0 = abs(G[0] - s['agent'][0]) + abs(G[1] - s['agent'][1])\n    d1 = abs(G[0] - a['to'][0]) + abs(G[1] - a['to'][1])\n    return 0 < d1 < d0"
+    },
+    {
+     "name": "lands_adjacent",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return False\n    G = s['object'][P['G']]['at']\n    return abs(G[0] - a['to'][0]) + abs(G[1] - a['to'][1]) == 1"
+    },
+    {
+     "name": "onward",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return False\n    G = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    d1 = abs(G[0] - a['to'][0]) + abs(G[1] - a['to'][1])\n    tx = a['to'][0] - ar\n    ty = a['to'][1] - ac\n    for x, y in [(-1, 0), (1, 0), (0, 1), (0, -1)]:\n        kx, ky = tx + x, ty + y\n        if (kx, ky) == (0, 0) or s['rock'].get((kx, ky), 'outside') != 'none':\n            continue\n        dn = abs(G[0] - (ar + kx)) + abs(G[1] - (ac + ky))\n        if 0 < dn < d1:\n            return True\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    dr = g[0] - s['agent'][0]\n    dc = g[1] - s['agent'][1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    return abs(g[0] - s['agent'][0]) + abs(g[1] - s['agent'][1]) == 1"
+    },
+    {
+     "name": "free_progress",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    dr = g[0] - s['agent'][0]\n    dc = g[1] - s['agent'][1]\n    d0 = abs(dr) + abs(dc)\n    n = 0\n    for x, y in [(-1, 0), (1, 0), (0, 1), (0, -1)]:\n        d1 = abs(dr - x) + abs(dc - y)\n        if 0 < d1 < d0 and s['rock'].get((x, y), 'outside') == 'none':\n            n += 1\n    return n"
+    },
+    {
+     "name": "rock_progress",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    dr = g[0] - s['agent'][0]\n    dc = g[1] - s['agent'][1]\n    d0 = abs(dr) + abs(dc)\n    n = 0\n    for x, y in [(-1, 0), (1, 0), (0, 1), (0, -1)]:\n        d1 = abs(dr - x) + abs(dc - y)\n        if 0 < d1 < d0 and s['rock'].get((x, y), 'outside') in ('soft', 'hard'):\n            n += 1\n    return n"
+    },
+    {
+     "name": "neighbor_rock",
+     "code": "def f(s, P):\n    n = 0\n    for x, y in [(-1, 0), (1, 0), (0, 1), (0, -1)]:\n        if s['rock'].get((x, y), 'outside') in ('soft', 'hard'):\n            n += 1\n    return n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return False\n    G = s['object'][P['G']]['at']\n    return tuple(a['to']) == tuple(G)"
+    },
+    {
+     "name": "target_status",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    st = s['rock'].get((a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1]), 'outside')\n    return 'rock' if st in ('soft', 'hard') else st"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return False\n    G = s['object'][P['G']]['at']\n    d0 = abs(G[0] - s['agent'][0]) + abs(G[1] - s['agent'][1])\n    d1 = abs(G[0] - a['to'][0]) + abs(G[1] - a['to'][1])\n    return 0 < d1 < d0"
+    },
+    {
+     "name": "lands_adjacent",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return False\n    G = s['object'][P['G']]['at']\n    return abs(G[0] - a['to'][0]) + abs(G[1] - a['to'][1]) == 1"
+    },
+    {
+     "name": "onward",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return False\n    G = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    d1 = abs(G[0] - a['to'][0]) + abs(G[1] - a['to'][1])\n    tx = a['to'][0] - ar\n    ty = a['to'][1] - ac\n    for x, y in [(-1, 0), (1, 0), (0, 1), (0, -1)]:\n        kx, ky = tx + x, ty + y\n        if (kx, ky) == (0, 0) or s['rock'].get((kx, ky), 'outside') != 'none':\n            continue\n        dn = abs(G[0] - (ar + kx)) + abs(G[1] - (ac + ky))\n        if 0 < dn < d1:\n            return True\n    return False"
+    }
+   ]
+  }
+ ]
+}

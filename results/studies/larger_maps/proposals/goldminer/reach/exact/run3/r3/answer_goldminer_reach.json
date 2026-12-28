@@ -1,0 +1,140 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_sign_row",
+     "code": "def f(s, P):\n    gr = s['object'][P['G']]['at'][0] - s['agent'][0]\n    return (gr > 0) - (gr < 0)"
+    },
+    {
+     "name": "gold_sign_col",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at'][1] - s['agent'][1]\n    return (gc > 0) - (gc < 0)"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    gr, gc = s['object'][P['G']]['at']\n    return abs(gr - ar) + abs(gc - ac) == 1"
+    },
+    {
+     "name": "box_soft",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    gr, gc = s['object'][P['G']]['at']\n    dr, dc = gr - ar, gc - ac\n    n = 0\n    for (d1, d2), v in s['rock'].items():\n        if v == 'soft' and (d1, d2) != (0, 0) and (d1, d2) != (dr, dc) and min(0, dr) <= d1 <= max(0, dr) and min(0, dc) <= d2 <= max(0, dc):\n            n += 1\n    return min(n, 3)"
+    },
+    {
+     "name": "box_hard",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    gr, gc = s['object'][P['G']]['at']\n    dr, dc = gr - ar, gc - ac\n    n = 0\n    for (d1, d2), v in s['rock'].items():\n        if v == 'hard' and (d1, d2) != (0, 0) and (d1, d2) != (dr, dc) and min(0, dr) <= d1 <= max(0, dr) and min(0, dc) <= d2 <= max(0, dc):\n            n += 1\n    return min(n, 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "targets_param",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    gr, gc = s['object'][P['G']]['at']\n    if 'to' not in a:\n        return (0, 'none', 'none', False)\n    tr, tc = a['to']\n    d = (tr - ar, tc - ac)\n    rock = s['rock'].get(d, 'outside')\n    toward = abs(gr - tr) + abs(gc - tc) < abs(gr - ar) + abs(gc - ac)\n    tp = int((tr, tc) == (gr, gc))\n    return (tp, d, rock, toward)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_dr",
+     "code": "def f(s, P):\n    gr = s['object'][P['G']]['at'][0] - s['agent'][0]\n    return max(-3, min(3, gr))"
+    },
+    {
+     "name": "gold_dc",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at'][1] - s['agent'][1]\n    return max(-3, min(3, gc))"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    gr, gc = s['object'][P['G']]['at']\n    return abs(gr - ar) + abs(gc - ac) == 1"
+    },
+    {
+     "name": "rock_toward_row",
+     "code": "def f(s, P):\n    gr = s['object'][P['G']]['at'][0] - s['agent'][0]\n    step = (gr > 0) - (gr < 0)\n    return s['rock'].get((step, 0), 'outside') if step else 'none'"
+    },
+    {
+     "name": "rock_toward_col",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at'][1] - s['agent'][1]\n    step = (gc > 0) - (gc < 0)\n    return s['rock'].get((0, step), 'outside') if step else 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "targets_param",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    gr, gc = s['object'][P['G']]['at']\n    if 'to' not in a:\n        return (0, 'none', 'none', False)\n    tr, tc = a['to']\n    d = (tr - ar, tc - ac)\n    rock = s['rock'].get(d, 'outside')\n    toward = abs(gr - tr) + abs(gc - tc) < abs(gr - ar) + abs(gc - ac)\n    tp = int((tr, tc) == (gr, gc))\n    return (tp, d, rock, toward)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_sign_row",
+     "code": "def f(s, P):\n    gr = s['object'][P['G']]['at'][0] - s['agent'][0]\n    return (gr > 0) - (gr < 0)"
+    },
+    {
+     "name": "gold_sign_col",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at'][1] - s['agent'][1]\n    return (gc > 0) - (gc < 0)"
+    },
+    {
+     "name": "manhattan",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    gr, gc = s['object'][P['G']]['at']\n    return min(6, abs(gr - ar) + abs(gc - ac))"
+    },
+    {
+     "name": "open_neighbors",
+     "code": "def f(s, P):\n    return sum(1 for d in ((-1, 0), (1, 0), (0, -1), (0, 1)) if s['rock'].get(d, 'outside') == 'none')"
+    },
+    {
+     "name": "box_soft",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    gr, gc = s['object'][P['G']]['at']\n    dr, dc = gr - ar, gc - ac\n    n = 0\n    for (d1, d2), v in s['rock'].items():\n        if v == 'soft' and (d1, d2) != (0, 0) and (d1, d2) != (dr, dc) and min(0, dr) <= d1 <= max(0, dr) and min(0, dc) <= d2 <= max(0, dc):\n            n += 1\n    return min(n, 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "targets_param_open",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    gr, gc = s['object'][P['G']]['at']\n    if 'to' not in a:\n        return (0, 'none', 'none', False, 0)\n    tr, tc = a['to']\n    d = (tr - ar, tc - ac)\n    rock = s['rock'].get(d, 'outside')\n    toward = abs(gr - tr) + abs(gc - tc) < abs(gr - ar) + abs(gc - ac)\n    tp = int((tr, tc) == (gr, gc))\n    dr, dc = d\n    open_after = sum(1 for x, y in ((dr - 1, dc), (dr + 1, dc), (dr, dc - 1), (dr, dc + 1)) if s['rock'].get((x, y), 'outside') == 'none')\n    return (tp, d, rock, toward, open_after)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_sign_row",
+     "code": "def f(s, P):\n    gr = s['object'][P['G']]['at'][0] - s['agent'][0]\n    return (gr > 0) - (gr < 0)"
+    },
+    {
+     "name": "gold_sign_col",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at'][1] - s['agent'][1]\n    return (gc > 0) - (gc < 0)"
+    },
+    {
+     "name": "manhattan",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    gr, gc = s['object'][P['G']]['at']\n    return min(6, abs(gr - ar) + abs(gc - ac))"
+    },
+    {
+     "name": "box_soft",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    gr, gc = s['object'][P['G']]['at']\n    dr, dc = gr - ar, gc - ac\n    n = 0\n    for (d1, d2), v in s['rock'].items():\n        if v == 'soft' and (d1, d2) != (0, 0) and (d1, d2) != (dr, dc) and min(0, dr) <= d1 <= max(0, dr) and min(0, dc) <= d2 <= max(0, dc):\n            n += 1\n    return min(n, 3)"
+    },
+    {
+     "name": "box_hard",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    gr, gc = s['object'][P['G']]['at']\n    dr, dc = gr - ar, gc - ac\n    n = 0\n    for (d1, d2), v in s['rock'].items():\n        if v == 'hard' and (d1, d2) != (0, 0) and (d1, d2) != (dr, dc) and min(0, dr) <= d1 <= max(0, dr) and min(0, dc) <= d2 <= max(0, dc):\n            n += 1\n    return min(n, 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "targets_param",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    gr, gc = s['object'][P['G']]['at']\n    if 'to' not in a:\n        return (0, 'none', 'none', False)\n    tr, tc = a['to']\n    d = (tr - ar, tc - ac)\n    rock = s['rock'].get(d, 'outside')\n    toward = abs(gr - tr) + abs(gc - tc) < abs(gr - ar) + abs(gc - ac)\n    tp = int((tr, tc) == (gr, gc))\n    return (tp, d, rock, toward)"
+    }
+   ]
+  }
+ ]
+}

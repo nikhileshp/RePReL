@@ -1,0 +1,112 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "clip_dr",
+     "code": "def f(s, P):\n    st = s['object'][P['P']]['at']\n    ag = s['agent']\n    return max(-1, min(1, st[0] - ag[0]))"
+    },
+    {
+     "name": "clip_dc",
+     "code": "def f(s, P):\n    st = s['object'][P['P']]['at']\n    ag = s['agent']\n    return max(-2, min(2, st[1] - ag[1]))"
+    },
+    {
+     "name": "toward_ok",
+     "code": "def f(s, P):\n    st = s['object'][P['P']]['at']\n    ag = s['agent']\n    sr = (st[0] > ag[0]) - (st[0] < ag[0])\n    sc = (st[1] > ag[1]) - (st[1] < ag[1])\n    w = s['window']\n    ok_r = 1 if sr == 0 else int(w.get((sr, 0), False))\n    ok_c = 1 if sc == 0 else int(w.get((0, sc), False))\n    return (ok_r, ok_c)"
+    },
+    {
+     "name": "wall",
+     "code": "def f(s, P):\n    st = s['object'][P['P']]['at']\n    ag = s['agent']\n    trees = set(tuple(o['at']) for o in s['object'].values() if o['kind'] == 'tree' and not o['used'] and o['at'] is not None)\n    r0, r1 = min(ag[0], st[0]), max(ag[0], st[0])\n    c0, c1 = min(ag[1], st[1]), max(ag[1], st[1])\n    for c in range(c0 + 1, c1):\n        if all((r, c) in trees for r in range(r0, r1 + 1)):\n            return 1\n    for r in range(r0 + 1, r1):\n        if all((r, c) in trees for c in range(c0, c1 + 1)):\n            return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_P",
+     "code": "def g(s, P, a):\n    ag = s['agent']\n    st = s['object'][P['P']]['at']\n    if a['name'] != 'move':\n        return (int(a.get('object') == P['P']), 0, 0, 0, 0, 0)\n    to = a['to']\n    enters = int(tuple(to) == tuple(st))\n    closer = int(abs(st[0] - to[0]) + abs(st[1] - to[1]) < abs(st[0] - ag[0]) + abs(st[1] - ag[1]))\n    r0, r1 = min(ag[0], st[0]), max(ag[0], st[0])\n    c0, c1 = min(ag[1], st[1]), max(ag[1], st[1])\n    out_box = int(not (r0 <= to[0] <= r1 and c0 <= to[1] <= c1))\n    return (0, to[0] - ag[0], to[1] - ag[1], enters, closer, out_box)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_dr",
+     "code": "def f(s, P):\n    st = s['object'][P['P']]['at']\n    ag = s['agent']\n    d = st[0] - ag[0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "sign_dc",
+     "code": "def f(s, P):\n    st = s['object'][P['P']]['at']\n    ag = s['agent']\n    d = st[1] - ag[1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "toward_ok",
+     "code": "def f(s, P):\n    st = s['object'][P['P']]['at']\n    ag = s['agent']\n    sr = (st[0] > ag[0]) - (st[0] < ag[0])\n    sc = (st[1] > ag[1]) - (st[1] < ag[1])\n    w = s['window']\n    ok_r = 1 if sr == 0 else int(w.get((sr, 0), False))\n    ok_c = 1 if sc == 0 else int(w.get((0, sc), False))\n    return (ok_r, ok_c)"
+    },
+    {
+     "name": "wall",
+     "code": "def f(s, P):\n    st = s['object'][P['P']]['at']\n    ag = s['agent']\n    trees = set(tuple(o['at']) for o in s['object'].values() if o['kind'] == 'tree' and not o['used'] and o['at'] is not None)\n    r0, r1 = min(ag[0], st[0]), max(ag[0], st[0])\n    c0, c1 = min(ag[1], st[1]), max(ag[1], st[1])\n    for c in range(c0 + 1, c1):\n        if all((r, c) in trees for r in range(r0, r1 + 1)):\n            return 1\n    for r in range(r0 + 1, r1):\n        if all((r, c) in trees for c in range(c0, c1 + 1)):\n            return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_P",
+     "code": "def g(s, P, a):\n    ag = s['agent']\n    st = s['object'][P['P']]['at']\n    if a['name'] != 'move':\n        return (int(a.get('object') == P['P']), 0, 0, 0, 0, 0)\n    to = a['to']\n    enters = int(tuple(to) == tuple(st))\n    closer = int(abs(st[0] - to[0]) + abs(st[1] - to[1]) < abs(st[0] - ag[0]) + abs(st[1] - ag[1]))\n    r0, r1 = min(ag[0], st[0]), max(ag[0], st[0])\n    c0, c1 = min(ag[1], st[1]), max(ag[1], st[1])\n    out_box = int(not (r0 <= to[0] <= r1 and c0 <= to[1] <= c1))\n    return (0, to[0] - ag[0], to[1] - ag[1], enters, closer, out_box)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "clip_dr",
+     "code": "def f(s, P):\n    st = s['object'][P['P']]['at']\n    ag = s['agent']\n    return max(-1, min(1, st[0] - ag[0]))"
+    },
+    {
+     "name": "clip_dc",
+     "code": "def f(s, P):\n    st = s['object'][P['P']]['at']\n    ag = s['agent']\n    return max(-2, min(2, st[1] - ag[1]))"
+    },
+    {
+     "name": "toward_ok",
+     "code": "def f(s, P):\n    st = s['object'][P['P']]['at']\n    ag = s['agent']\n    sr = (st[0] > ag[0]) - (st[0] < ag[0])\n    sc = (st[1] > ag[1]) - (st[1] < ag[1])\n    w = s['window']\n    ok_r = 1 if sr == 0 else int(w.get((sr, 0), False))\n    ok_c = 1 if sc == 0 else int(w.get((0, sc), False))\n    return (ok_r, ok_c)"
+    },
+    {
+     "name": "box_trees",
+     "code": "def f(s, P):\n    st = s['object'][P['P']]['at']\n    ag = s['agent']\n    r0, r1 = min(ag[0], st[0]), max(ag[0], st[0])\n    c0, c1 = min(ag[1], st[1]), max(ag[1], st[1])\n    n = 0\n    for o in s['object'].values():\n        if o['kind'] == 'tree' and not o['used'] and o['at'] is not None:\n            if r0 <= o['at'][0] <= r1 and c0 <= o['at'][1] <= c1:\n                n += 1\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_P",
+     "code": "def g(s, P, a):\n    ag = s['agent']\n    st = s['object'][P['P']]['at']\n    if a['name'] != 'move':\n        return (int(a.get('object') == P['P']), 0, 0, 0, 0, 0)\n    to = a['to']\n    enters = int(tuple(to) == tuple(st))\n    closer = int(abs(st[0] - to[0]) + abs(st[1] - to[1]) < abs(st[0] - ag[0]) + abs(st[1] - ag[1]))\n    r0, r1 = min(ag[0], st[0]), max(ag[0], st[0])\n    c0, c1 = min(ag[1], st[1]), max(ag[1], st[1])\n    out_box = int(not (r0 <= to[0] <= r1 and c0 <= to[1] <= c1))\n    return (0, to[0] - ag[0], to[1] - ag[1], enters, closer, out_box)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_dr",
+     "code": "def f(s, P):\n    st = s['object'][P['P']]['at']\n    ag = s['agent']\n    d = st[0] - ag[0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "sign_dc",
+     "code": "def f(s, P):\n    st = s['object'][P['P']]['at']\n    ag = s['agent']\n    d = st[1] - ag[1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "toward_ok",
+     "code": "def f(s, P):\n    st = s['object'][P['P']]['at']\n    ag = s['agent']\n    sr = (st[0] > ag[0]) - (st[0] < ag[0])\n    sc = (st[1] > ag[1]) - (st[1] < ag[1])\n    w = s['window']\n    ok_r = 1 if sr == 0 else int(w.get((sr, 0), False))\n    ok_c = 1 if sc == 0 else int(w.get((0, sc), False))\n    return (ok_r, ok_c)"
+    },
+    {
+     "name": "wall_col",
+     "code": "def f(s, P):\n    st = s['object'][P['P']]['at']\n    ag = s['agent']\n    trees = set(tuple(o['at']) for o in s['object'].values() if o['kind'] == 'tree' and not o['used'] and o['at'] is not None)\n    r0, r1 = min(ag[0], st[0]), max(ag[0], st[0])\n    c0, c1 = min(ag[1], st[1]), max(ag[1], st[1])\n    for c in range(c0 + 1, c1):\n        if all((r, c) in trees for r in range(r0, r1 + 1)):\n            return 1\n    return 0"
+    },
+    {
+     "name": "wall_row",
+     "code": "def f(s, P):\n    st = s['object'][P['P']]['at']\n    ag = s['agent']\n    trees = set(tuple(o['at']) for o in s['object'].values() if o['kind'] == 'tree' and not o['used'] and o['at'] is not None)\n    r0, r1 = min(ag[0], st[0]), max(ag[0], st[0])\n    c0, c1 = min(ag[1], st[1]), max(ag[1], st[1])\n    for r in range(r0 + 1, r1):\n        if all((r, c) in trees for c in range(c0, c1 + 1)):\n            return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_P",
+     "code": "def g(s, P, a):\n    st = s['object'][P['P']]['at']\n    ag = s['agent']\n    if a['name'] != 'move':\n        return (int(a.get('object') == P['P']), 0, 0, 0, 0, 0, 0)\n    to = a['to']\n    enters = int(tuple(to) == tuple(st))\n    closer = int(abs(st[0] - to[0]) + abs(st[1] - to[1]) < abs(st[0] - ag[0]) + abs(st[1] - ag[1]))\n    r0, r1 = min(to[0], st[0]), max(to[0], st[0])\n    c0, c1 = min(to[1], st[1]), max(to[1], st[1])\n    out_box = int(not (min(ag[0], st[0]) <= to[0] <= max(ag[0], st[0]) and min(ag[1], st[1]) <= to[1] <= max(ag[1], st[1])))\n    n = 0\n    for o in s['object'].values():\n        if o['kind'] == 'tree' and not o['used'] and o['at'] is not None:\n            if r0 <= o['at'][0] <= r1 and c0 <= o['at'][1] <= c1:\n                n += 1\n    return (0, to[0] - ag[0], to[1] - ag[1], enters, closer, out_box, min(n, 2))"
+    }
+   ]
+  }
+ ]
+}

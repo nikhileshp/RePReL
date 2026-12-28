@@ -1,0 +1,180 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "gold_row_sign",
+     "code": "def f(s, P):\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 0\n    dr = gl[0] - s['agent'][0]\n    return (dr > 0) - (dr < 0)"
+    },
+    {
+     "name": "gold_col_sign",
+     "code": "def f(s, P):\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 0\n    dc = gl[1] - s['agent'][1]\n    return (dc > 0) - (dc < 0)"
+    },
+    {
+     "name": "row_step",
+     "code": "def f(s, P):\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 'none'\n    dr = gl[0] - s['agent'][0]\n    sr = (dr > 0) - (dr < 0)\n    return s['rock'].get((sr, 0), 'none')"
+    },
+    {
+     "name": "col_step",
+     "code": "def f(s, P):\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 'none'\n    dc = gl[1] - s['agent'][1]\n    sc = (dc > 0) - (dc < 0)\n    return s['rock'].get((0, sc), 'none')"
+    },
+    {
+     "name": "quad_soft",
+     "code": "def f(s, P):\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 0\n    dr = gl[0] - s['agent'][0]\n    dc = gl[1] - s['agent'][1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    rows = [i * sr for i in range(3)] if sr else [-2, -1, 0, 1, 2]\n    cols = [j * sc for j in range(3)] if sc else [-2, -1, 0, 1, 2]\n    n = 0\n    for d1 in rows:\n        for d2 in cols:\n            if (d1, d2) != (0, 0) and s['rock'].get((d1, d2), 'outside') == 'soft':\n                n += 1\n    return min(n, 3)"
+    },
+    {
+     "name": "quad_hard",
+     "code": "def f(s, P):\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 0\n    dr = gl[0] - s['agent'][0]\n    dc = gl[1] - s['agent'][1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    rows = [i * sr for i in range(3)] if sr else [-2, -1, 0, 1, 2]\n    cols = [j * sc for j in range(3)] if sc else [-2, -1, 0, 1, 2]\n    n = 0\n    for d1 in rows:\n        for d2 in cols:\n            if (d1, d2) != (0, 0) and s['rock'].get((d1, d2), 'outside') == 'hard':\n                n += 1\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 0\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    d_now = abs(gl[0] - ar) + abs(gl[1] - ac)\n    d_new = abs(gl[0] - tr) + abs(gl[1] - tc)\n    return int(d_new < d_now)"
+    },
+    {
+     "name": "to_gold",
+     "code": "def g(s, P, a):\n    gl = s['object'][P['G']]['at']\n    return int(a.get('to') is not None and gl is not None and tuple(a['to']) == tuple(gl))"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 0\n    ar, ac = s['agent']\n    dr = gl[0] - ar\n    dc = gl[1] - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    w = (a['to'][0] - ar) * sr + (a['to'][1] - ac) * sc\n    return (w > 0) - (w < 0)"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a or a['name'] == 'move':\n        return 0\n    ar, ac = s['agent']\n    k = s['rock'].get((a['to'][0] - ar, a['to'][1] - ac), 'outside')\n    return {'none': 0, 'soft': 1, 'hard': 2}.get(k, 0)"
+    },
+    {
+     "name": "block_soft",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 0\n    ar, ac = s['agent']\n    dr = gl[0] - ar\n    dc = gl[1] - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    t1 = a['to'][0] - ar\n    t2 = a['to'][1] - ac\n    rows = [0, sr] if sr else [-1, 0, 1]\n    cols = [0, sc] if sc else [-1, 0, 1]\n    n = 0\n    for d1 in rows:\n        for d2 in cols:\n            if s['rock'].get((t1 + d1, t2 + d2), 'outside') == 'soft':\n                n += 1\n    return min(n, 3)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "gold_row_sign",
+     "code": "def f(s, P):\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 0\n    dr = gl[0] - s['agent'][0]\n    return (dr > 0) - (dr < 0)"
+    },
+    {
+     "name": "gold_col_sign",
+     "code": "def f(s, P):\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 0\n    dc = gl[1] - s['agent'][1]\n    return (dc > 0) - (dc < 0)"
+    },
+    {
+     "name": "soft_in_quadrant",
+     "code": "def f(s, P):\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 0\n    dr = gl[0] - s['agent'][0]\n    dc = gl[1] - s['agent'][1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    rows = [i * sr for i in range(3)] if sr else [-2, -1, 0, 1, 2]\n    cols = [j * sc for j in range(3)] if sc else [-2, -1, 0, 1, 2]\n    n = 0\n    for d1 in rows:\n        for d2 in cols:\n            if (d1, d2) != (0, 0) and s['rock'].get((d1, d2), 'outside') == 'soft':\n                n += 1\n    return min(n, 1)"
+    },
+    {
+     "name": "hard_in_quadrant",
+     "code": "def f(s, P):\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 0\n    dr = gl[0] - s['agent'][0]\n    dc = gl[1] - s['agent'][1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    rows = [i * sr for i in range(3)] if sr else [-2, -1, 0, 1, 2]\n    cols = [j * sc for j in range(3)] if sc else [-2, -1, 0, 1, 2]\n    n = 0\n    for d1 in rows:\n        for d2 in cols:\n            if (d1, d2) != (0, 0) and s['rock'].get((d1, d2), 'outside') == 'hard':\n                n += 1\n    return min(n, 1)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 0\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    d_now = abs(gl[0] - ar) + abs(gl[1] - ac)\n    d_new = abs(gl[0] - tr) + abs(gl[1] - tc)\n    return int(d_new < d_now)"
+    },
+    {
+     "name": "to_gold",
+     "code": "def g(s, P, a):\n    gl = s['object'][P['G']]['at']\n    return int(a.get('to') is not None and gl is not None and tuple(a['to']) == tuple(gl))"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 0\n    ar, ac = s['agent']\n    dr = gl[0] - ar\n    dc = gl[1] - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    w = (a['to'][0] - ar) * sr + (a['to'][1] - ac) * sc\n    return (w > 0) - (w < 0)"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a or a['name'] == 'move':\n        return 0\n    ar, ac = s['agent']\n    k = s['rock'].get((a['to'][0] - ar, a['to'][1] - ac), 'outside')\n    return {'none': 0, 'soft': 1, 'hard': 2}.get(k, 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "gold_row_sign",
+     "code": "def f(s, P):\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 0\n    dr = gl[0] - s['agent'][0]\n    return (dr > 0) - (dr < 0)"
+    },
+    {
+     "name": "gold_col_sign",
+     "code": "def f(s, P):\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 0\n    dc = gl[1] - s['agent'][1]\n    return (dc > 0) - (dc < 0)"
+    },
+    {
+     "name": "row_step",
+     "code": "def f(s, P):\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 'none'\n    dr = gl[0] - s['agent'][0]\n    sr = (dr > 0) - (dr < 0)\n    return s['rock'].get((sr, 0), 'none')"
+    },
+    {
+     "name": "col_step",
+     "code": "def f(s, P):\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 'none'\n    dc = gl[1] - s['agent'][1]\n    sc = (dc > 0) - (dc < 0)\n    return s['rock'].get((0, sc), 'none')"
+    },
+    {
+     "name": "holding_laser",
+     "code": "def f(s, P):\n    h = s['holding']\n    return int(h is not None and s['object'][h]['kind'] == 'laser')"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 0\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    d_now = abs(gl[0] - ar) + abs(gl[1] - ac)\n    d_new = abs(gl[0] - tr) + abs(gl[1] - tc)\n    return int(d_new < d_now)"
+    },
+    {
+     "name": "to_gold",
+     "code": "def g(s, P, a):\n    gl = s['object'][P['G']]['at']\n    return int(a.get('to') is not None and gl is not None and tuple(a['to']) == tuple(gl))"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 0\n    ar, ac = s['agent']\n    dr = gl[0] - ar\n    dc = gl[1] - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    w = (a['to'][0] - ar) * sr + (a['to'][1] - ac) * sc\n    return (w > 0) - (w < 0)"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a or a['name'] == 'move':\n        return 0\n    ar, ac = s['agent']\n    k = s['rock'].get((a['to'][0] - ar, a['to'][1] - ac), 'outside')\n    return {'none': 0, 'soft': 1, 'hard': 2}.get(k, 0)"
+    },
+    {
+     "name": "block_soft",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 0\n    ar, ac = s['agent']\n    dr = gl[0] - ar\n    dc = gl[1] - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    t1 = a['to'][0] - ar\n    t2 = a['to'][1] - ac\n    rows = [0, sr] if sr else [-1, 0, 1]\n    cols = [0, sc] if sc else [-1, 0, 1]\n    n = 0\n    for d1 in rows:\n        for d2 in cols:\n            if s['rock'].get((t1 + d1, t2 + d2), 'outside') == 'soft':\n                n += 1\n    return min(n, 2)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "gold_row_sign",
+     "code": "def f(s, P):\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 0\n    dr = gl[0] - s['agent'][0]\n    return (dr > 0) - (dr < 0)"
+    },
+    {
+     "name": "gold_col_sign",
+     "code": "def f(s, P):\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 0\n    dc = gl[1] - s['agent'][1]\n    return (dc > 0) - (dc < 0)"
+    },
+    {
+     "name": "dominant_axis",
+     "code": "def f(s, P):\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 2\n    dr = abs(gl[0] - s['agent'][0])\n    dc = abs(gl[1] - s['agent'][1])\n    return 0 if dr > dc else (1 if dc > dr else 2)"
+    },
+    {
+     "name": "quad_soft",
+     "code": "def f(s, P):\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 0\n    dr = gl[0] - s['agent'][0]\n    dc = gl[1] - s['agent'][1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    rows = [i * sr for i in range(3)] if sr else [-2, -1, 0, 1, 2]\n    cols = [j * sc for j in range(3)] if sc else [-2, -1, 0, 1, 2]\n    n = 0\n    for d1 in rows:\n        for d2 in cols:\n            if (d1, d2) != (0, 0) and s['rock'].get((d1, d2), 'outside') == 'soft':\n                n += 1\n    return min(n, 2)"
+    },
+    {
+     "name": "quad_hard",
+     "code": "def f(s, P):\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 0\n    dr = gl[0] - s['agent'][0]\n    dc = gl[1] - s['agent'][1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    rows = [i * sr for i in range(3)] if sr else [-2, -1, 0, 1, 2]\n    cols = [j * sc for j in range(3)] if sc else [-2, -1, 0, 1, 2]\n    n = 0\n    for d1 in rows:\n        for d2 in cols:\n            if (d1, d2) != (0, 0) and s['rock'].get((d1, d2), 'outside') == 'hard':\n                n += 1\n    return min(n, 1)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 0\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    d_now = abs(gl[0] - ar) + abs(gl[1] - ac)\n    d_new = abs(gl[0] - tr) + abs(gl[1] - tc)\n    return int(d_new < d_now)"
+    },
+    {
+     "name": "to_gold",
+     "code": "def g(s, P, a):\n    gl = s['object'][P['G']]['at']\n    return int(a.get('to') is not None and gl is not None and tuple(a['to']) == tuple(gl))"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a or a['name'] == 'move':\n        return 0\n    ar, ac = s['agent']\n    k = s['rock'].get((a['to'][0] - ar, a['to'][1] - ac), 'outside')\n    return {'none': 0, 'soft': 1, 'hard': 2}.get(k, 0)"
+    },
+    {
+     "name": "block_hard",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    gl = s['object'][P['G']]['at']\n    if gl is None:\n        return 0\n    ar, ac = s['agent']\n    dr = gl[0] - ar\n    dc = gl[1] - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    t1 = a['to'][0] - ar\n    t2 = a['to'][1] - ac\n    rows = [0, sr] if sr else [-1, 0, 1]\n    cols = [0, sc] if sc else [-1, 0, 1]\n    n = 0\n    for d1 in rows:\n        for d2 in cols:\n            if s['rock'].get((t1 + d1, t2 + d2), 'outside') == 'hard':\n                n += 1\n    return min(n, 2)"
+    }
+   ]
+  }
+ ]
+}

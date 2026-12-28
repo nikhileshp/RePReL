@@ -1,0 +1,144 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s[\"holding\"]\n    if h is None:\n        return \"none\"\n    return s[\"object\"][h][\"kind\"]"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    ar, ac = s[\"agent\"]\n    gr, gc = s[\"object\"][P[\"G\"]][\"at\"]\n    return int(abs(gr - ar) + abs(gc - ac) == 1)"
+    },
+    {
+     "name": "laser_dist",
+     "code": "def f(s, P):\n    ar, ac = s[\"agent\"]\n    for info in s[\"object\"].values():\n        if info[\"kind\"] == \"laser\":\n            if info[\"at\"] is None:\n                return -1\n            lr, lc = info[\"at\"]\n            return min(abs(lr - ar) + abs(lc - ac), 3)\n    return -2"
+    },
+    {
+     "name": "gold_step_rock",
+     "code": "def f(s, P):\n    ar, ac = s[\"agent\"]\n    gr, gc = s[\"object\"][P[\"G\"]][\"at\"]\n    dr, dc = gr - ar, gc - ac\n    if dr != 0:\n        step = ((dr > 0) - (dr < 0), 0)\n    else:\n        step = (0, (dc > 0) - (dc < 0))\n    if step == (0, 0):\n        return \"none\"\n    return s[\"rock\"].get(step, \"outside\")"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    o = a.get(\"object\")\n    if o is None:\n        return \"cell\"\n    return s[\"object\"][o][\"kind\"]"
+    },
+    {
+     "name": "toward_gold",
+     "code": "def g(s, P, a):\n    if a[\"name\"] not in (\"move\", \"fire\", \"detonate\"):\n        return -1\n    ar, ac = s[\"agent\"]\n    tr, tc = a[\"to\"]\n    gr, gc = s[\"object\"][P[\"G\"]][\"at\"]\n    return int(abs(gr - tr) + abs(gc - tc) < abs(gr - ar) + abs(gc - ac))"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    if a[\"name\"] not in (\"move\", \"fire\", \"detonate\"):\n        return -1\n    return int(tuple(a[\"to\"]) == tuple(s[\"object\"][P[\"G\"]][\"at\"]))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s[\"holding\"]\n    if h is None:\n        return \"none\"\n    return s[\"object\"][h][\"kind\"]"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    ar, ac = s[\"agent\"]\n    gr, gc = s[\"object\"][P[\"G\"]][\"at\"]\n    return int(abs(gr - ar) + abs(gc - ac) == 1)"
+    },
+    {
+     "name": "laser_rel",
+     "code": "def f(s, P):\n    ar, ac = s[\"agent\"]\n    for info in s[\"object\"].values():\n        if info[\"kind\"] == \"laser\":\n            if info[\"at\"] is None:\n                return \"held\"\n            lr, lc = info[\"at\"]\n            if (lr, lc) == (ar, ac):\n                return \"here\"\n            return ((lr > ar) - (lr < ar), (lc > ac) - (lc < ac))\n    return \"none\""
+    },
+    {
+     "name": "gold_step_rock",
+     "code": "def f(s, P):\n    ar, ac = s[\"agent\"]\n    gr, gc = s[\"object\"][P[\"G\"]][\"at\"]\n    dr, dc = gr - ar, gc - ac\n    if dr != 0:\n        step = ((dr > 0) - (dr < 0), 0)\n    else:\n        step = (0, (dc > 0) - (dc < 0))\n    if step == (0, 0):\n        return \"none\"\n    return s[\"rock\"].get(step, \"outside\")"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    o = a.get(\"object\")\n    if o is None:\n        return \"cell\"\n    return s[\"object\"][o][\"kind\"]"
+    },
+    {
+     "name": "toward_gold",
+     "code": "def g(s, P, a):\n    if a[\"name\"] not in (\"move\", \"fire\", \"detonate\"):\n        return -1\n    ar, ac = s[\"agent\"]\n    tr, tc = a[\"to\"]\n    gr, gc = s[\"object\"][P[\"G\"]][\"at\"]\n    return int(abs(gr - tr) + abs(gc - tc) < abs(gr - ar) + abs(gc - ac))"
+    },
+    {
+     "name": "toward_laser",
+     "code": "def g(s, P, a):\n    if a[\"name\"] not in (\"move\", \"fire\", \"detonate\"):\n        return -1\n    ar, ac = s[\"agent\"]\n    tr, tc = a[\"to\"]\n    for info in s[\"object\"].values():\n        if info[\"kind\"] == \"laser\" and info[\"at\"] is not None:\n            lr, lc = info[\"at\"]\n            return int(abs(lr - tr) + abs(lc - tc) < abs(lr - ar) + abs(lc - ac))\n    return -2"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    if a[\"name\"] not in (\"move\", \"fire\", \"detonate\"):\n        return -1\n    return int(tuple(a[\"to\"]) == tuple(s[\"object\"][P[\"G\"]][\"at\"]))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s[\"holding\"]\n    if h is None:\n        return \"none\"\n    return s[\"object\"][h][\"kind\"]"
+    },
+    {
+     "name": "laser_status",
+     "code": "def f(s, P):\n    ar, ac = s[\"agent\"]\n    for info in s[\"object\"].values():\n        if info[\"kind\"] == \"laser\":\n            if info[\"at\"] is None:\n                return \"held\"\n            return \"here\" if tuple(info[\"at\"]) == (ar, ac) else \"away\"\n    return \"none\""
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    ar, ac = s[\"agent\"]\n    gr, gc = s[\"object\"][P[\"G\"]][\"at\"]\n    return min(abs(gr - ar) + abs(gc - ac), 3)"
+    },
+    {
+     "name": "gold_step_rock",
+     "code": "def f(s, P):\n    ar, ac = s[\"agent\"]\n    gr, gc = s[\"object\"][P[\"G\"]][\"at\"]\n    dr, dc = gr - ar, gc - ac\n    if dr != 0:\n        step = ((dr > 0) - (dr < 0), 0)\n    else:\n        step = (0, (dc > 0) - (dc < 0))\n    if step == (0, 0):\n        return \"none\"\n    return s[\"rock\"].get(step, \"outside\")"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    o = a.get(\"object\")\n    if o is None:\n        return \"cell\"\n    return s[\"object\"][o][\"kind\"]"
+    },
+    {
+     "name": "toward_gold",
+     "code": "def g(s, P, a):\n    if a[\"name\"] not in (\"move\", \"fire\", \"detonate\"):\n        return -1\n    ar, ac = s[\"agent\"]\n    tr, tc = a[\"to\"]\n    gr, gc = s[\"object\"][P[\"G\"]][\"at\"]\n    return int(abs(gr - tr) + abs(gc - tc) < abs(gr - ar) + abs(gc - ac))"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    if a[\"name\"] not in (\"move\", \"fire\", \"detonate\"):\n        return -1\n    return int(tuple(a[\"to\"]) == tuple(s[\"object\"][P[\"G\"]][\"at\"]))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s[\"holding\"]\n    if h is None:\n        return \"none\"\n    return s[\"object\"][h][\"kind\"]"
+    },
+    {
+     "name": "gold_dir",
+     "code": "def f(s, P):\n    ar, ac = s[\"agent\"]\n    gr, gc = s[\"object\"][P[\"G\"]][\"at\"]\n    return ((gr > ar) - (gr < ar), (gc > ac) - (gc < ac))"
+    },
+    {
+     "name": "gold_step_rock",
+     "code": "def f(s, P):\n    ar, ac = s[\"agent\"]\n    gr, gc = s[\"object\"][P[\"G\"]][\"at\"]\n    dr, dc = gr - ar, gc - ac\n    if dr != 0:\n        step = ((dr > 0) - (dr < 0), 0)\n    else:\n        step = (0, (dc > 0) - (dc < 0))\n    if step == (0, 0):\n        return \"none\"\n    return s[\"rock\"].get(step, \"outside\")"
+    },
+    {
+     "name": "laser_dist",
+     "code": "def f(s, P):\n    ar, ac = s[\"agent\"]\n    for info in s[\"object\"].values():\n        if info[\"kind\"] == \"laser\":\n            if info[\"at\"] is None:\n                return -1\n            lr, lc = info[\"at\"]\n            return min(abs(lr - ar) + abs(lc - ac), 3)\n    return -2"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    o = a.get(\"object\")\n    if o is None:\n        return \"cell\"\n    return s[\"object\"][o][\"kind\"]"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a[\"name\"] not in (\"move\", \"fire\", \"detonate\"):\n        return (0, 0)\n    ar, ac = s[\"agent\"]\n    tr, tc = a[\"to\"]\n    return ((tr > ar) - (tr < ar), (tc > ac) - (tc < ac))"
+    },
+    {
+     "name": "toward_gold",
+     "code": "def g(s, P, a):\n    if a[\"name\"] not in (\"move\", \"fire\", \"detonate\"):\n        return -1\n    ar, ac = s[\"agent\"]\n    tr, tc = a[\"to\"]\n    gr, gc = s[\"object\"][P[\"G\"]][\"at\"]\n    return int(abs(gr - tr) + abs(gc - tc) < abs(gr - ar) + abs(gc - ac))"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,76 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand_busy",
+     "code": "def f(s, P):\n    return 1 if s['holding'] is not None else 0"
+    },
+    {
+     "name": "pos_rel_capped",
+     "code": "def f(s, P):\n    pn = P['P']\n    pos = s['object'][pn]['at']\n    if pos is None:\n        return (0, 0, 0, 0, 0, 0)\n    a = s['agent']\n    dr = pos[0] - a[0]\n    dc = pos[1] - a[1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    on = 1 if (dr == 0 and dc == 0) else 0\n    fr = 1 if (sr == 0 or s['window'][(sr, 0)]) else 0\n    fc = 1 if (sc == 0 or s['window'][(0, sc)]) else 0\n    return (on, sr, sc, fr, fc, 0)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_P_and_step",
+     "code": "def g(s, P, a):\n    pn = P['P']\n    if a['name'] == 'move':\n        ag = s['agent']\n        to = a['to']\n        on_p = 1 if to == s['object'][pn]['at'] else 0\n        return (on_p, to[0] - ag[0], to[1] - ag[1])\n    return (1 if a['object'] == pn else 0, 0, 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_busy",
+     "code": "def f(s, P):\n    return 1 if s['holding'] is not None else 0"
+    },
+    {
+     "name": "pos_rel_capped_dist",
+     "code": "def f(s, P):\n    pn = P['P']\n    pos = s['object'][pn]['at']\n    if pos is None:\n        return (0, 0, 0, 0, 0, 0, 0)\n    a = s['agent']\n    dr = pos[0] - a[0]\n    dc = pos[1] - a[1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    on = 1 if (dr == 0 and dc == 0) else 0\n    fr = 1 if (sr == 0 or s['window'][(sr, 0)]) else 0\n    fc = 1 if (sc == 0 or s['window'][(0, sc)]) else 0\n    d = min(abs(dr) + abs(dc), 3)\n    return (on, sr, sc, fr, fc, d, 0)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_P_step_toward",
+     "code": "def g(s, P, a):\n    pn = P['P']\n    pos = s['object'][pn]['at']\n    if a['name'] == 'move':\n        ag = s['agent']\n        to = a['to']\n        d_old = abs(ag[0] - pos[0]) + abs(ag[1] - pos[1])\n        d_new = abs(to[0] - pos[0]) + abs(to[1] - pos[1])\n        return (1 if to == pos else 0, to[0] - ag[0], to[1] - ag[1], 1 if d_new < d_old else 0)\n    return (1 if a['object'] == pn else 0, 0, 0, 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_busy",
+     "code": "def f(s, P):\n    return 1 if s['holding'] is not None else 0"
+    },
+    {
+     "name": "pos_rel_blocked_count",
+     "code": "def f(s, P):\n    pn = P['P']\n    pos = s['object'][pn]['at']\n    if pos is None:\n        return (0, 0, 0, 0, 0)\n    a = s['agent']\n    dr = pos[0] - a[0]\n    dc = pos[1] - a[1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    on = 1 if (dr == 0 and dc == 0) else 0\n    nb = 0\n    if sr != 0 and not s['window'][(sr, 0)]:\n        nb += 1\n    if sc != 0 and not s['window'][(0, sc)]:\n        nb += 1\n    return (on, sr, sc, nb, 0)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_P_step_toward",
+     "code": "def g(s, P, a):\n    pn = P['P']\n    pos = s['object'][pn]['at']\n    if a['name'] == 'move':\n        ag = s['agent']\n        to = a['to']\n        d_old = abs(ag[0] - pos[0]) + abs(ag[1] - pos[1])\n        d_new = abs(to[0] - pos[0]) + abs(to[1] - pos[1])\n        return (1 if to == pos else 0, to[0] - ag[0], to[1] - ag[1], 1 if d_new < d_old else 0)\n    return (1 if a['object'] == pn else 0, 0, 0, 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_busy",
+     "code": "def f(s, P):\n    return 1 if s['holding'] is not None else 0"
+    },
+    {
+     "name": "pos_rel_adjacent_enterable",
+     "code": "def f(s, P):\n    pn = P['P']\n    pos = s['object'][pn]['at']\n    if pos is None:\n        return (0, 0, 0, 0, 0, 0, 0)\n    a = s['agent']\n    dr = pos[0] - a[0]\n    dc = pos[1] - a[1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    on = 1 if (dr == 0 and dc == 0) else 0\n    w = s['window']\n    return (on, sr, sc, 1 if w[(-1, 0)] else 0, 1 if w[(1, 0)] else 0, 1 if w[(0, -1)] else 0, 1 if w[(0, 1)] else 0)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_P_and_step",
+     "code": "def g(s, P, a):\n    pn = P['P']\n    if a['name'] == 'move':\n        ag = s['agent']\n        to = a['to']\n        on_p = 1 if to == s['object'][pn]['at'] else 0\n        return (on_p, to[0] - ag[0], to[1] - ag[1])\n    return (1 if a['object'] == pn else 0, 0, 0)"
+    }
+   ]
+  }
+ ]
+}

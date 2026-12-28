@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "gold_rel_rock_dir",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    pos = s['object'][P['G']]['at']\n    if pos is None:\n        return (-1, 0, 0, 'none', 'none')\n    dr = pos[0] - ar\n    dc = pos[1] - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    gap = abs(dr) + abs(dc)\n    rock = s['rock']\n    rr = rock.get((sr, 0), 'none') if dr != 0 else 'none'\n    rc = rock.get((0, sc), 'none') if dc != 0 else 'none'\n    return (min(max(gap - 1, 0), 3), sr, sc, rr, rc)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_toward_gold",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    pos = s['object'][P['G']]['at']\n    if pos is None:\n        pos = (ar, ac)\n    gr, gc = pos\n    cur = abs(gr - ar) + abs(gc - ac)\n    if a['name'] in ('move', 'fire', 'detonate'):\n        tr, tc = a['to']\n        new = abs(gr - tr) + abs(gc - tc)\n        change = max(-1, min(1, cur - new))\n        target = s['rock'].get((tr - ar, tc - ac), 'outside')\n        hits = (tr, tc) == (gr, gc)\n        adj = new == 1\n        obj_g = False\n    else:\n        change, target, hits, adj = 0, 'none', False, False\n        obj_g = a.get('object') == P['G']\n    return (change, target, hits, adj, obj_g)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "gold_dir_blocked_flags",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    pos = s['object'][P['G']]['at']\n    if pos is None:\n        return (-1, 0, 0, False, False, False)\n    dr = pos[0] - ar\n    dc = pos[1] - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    gap = abs(dr) + abs(dc)\n    rock = s['rock']\n    rb = dr != 0 and rock.get((sr, 0), 'none') in ('soft', 'hard')\n    cb = dc != 0 and rock.get((0, sc), 'none') in ('soft', 'hard')\n    h = s['holding']\n    laser = h is not None and s['object'][h]['kind'] == 'laser'\n    return (min(max(gap - 1, 0), 2), sr, sc, rb, cb, laser)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_gold_rock_flag",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    pos = s['object'][P['G']]['at']\n    if pos is None:\n        pos = (ar, ac)\n    gr, gc = pos\n    cur = abs(gr - ar) + abs(gc - ac)\n    if a['name'] in ('move', 'fire', 'detonate'):\n        tr, tc = a['to']\n        new = abs(gr - tr) + abs(gc - tc)\n        change = max(-1, min(1, cur - new))\n        is_rock = s['rock'].get((tr - ar, tc - ac), 'outside') in ('soft', 'hard')\n        return (change, is_rock, (tr, tc) == (gr, gc), new == 1)\n    return (0, False, False, False)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "gold_gap_clear_adjacent",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    pos = s['object'][P['G']]['at']\n    if pos is None:\n        return (-1, 0, 0, 0, False)\n    gr, gc = pos\n    dr = gr - ar\n    dc = gc - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    gap = abs(dr) + abs(dc)\n    rock = s['rock']\n    clear = 0\n    for x, y in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n        if rock.get((gr + x - ar, gc + y - ac), 'outside') == 'none':\n            clear += 1\n    h = s['holding']\n    laser = h is not None and s['object'][h]['kind'] == 'laser'\n    return (min(max(gap - 1, 0), 3), sr, sc, min(clear, 2), laser)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_to_clear_adjacent",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    pos = s['object'][P['G']]['at']\n    if pos is None:\n        pos = (ar, ac)\n    gr, gc = pos\n    cur = abs(gr - ar) + abs(gc - ac)\n    if a['name'] in ('move', 'fire', 'detonate'):\n        tr, tc = a['to']\n        new = abs(gr - tr) + abs(gc - tc)\n        target = s['rock'].get((tr - ar, tc - ac), 'outside')\n        return (max(-1, min(1, cur - new)), target, (tr, tc) == (gr, gc), new == 1 and target == 'none', False)\n    return (0, 'none', False, False, a.get('object') == P['G'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "major_axis_rock_laser",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    pos = s['object'][P['G']]['at']\n    h = s['holding']\n    laser = h is not None and s['object'][h]['kind'] == 'laser'\n    if pos is None:\n        return (-1, 'none', laser)\n    dr = pos[0] - ar\n    dc = pos[1] - ac\n    gap = abs(dr) + abs(dc)\n    if gap == 0:\n        return (0, 'none', laser)\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    k = (sr, 0) if abs(dr) >= abs(dc) else (0, sc)\n    return (min(gap - 1, 2), s['rock'].get(k, 'outside'), laser)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_rock_type",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    pos = s['object'][P['G']]['at']\n    if pos is None:\n        pos = (ar, ac)\n    gr, gc = pos\n    cur = abs(gr - ar) + abs(gc - ac)\n    if a['name'] in ('move', 'fire', 'detonate'):\n        tr, tc = a['to']\n        new = abs(gr - tr) + abs(gc - tc)\n        return (max(-1, min(1, cur - new)), s['rock'].get((tr - ar, tc - ac), 'outside'), new == 1, (tr, tc) == (gr, gc))\n    return (0, 'none', False, a.get('object') == P['G'])"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,152 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "holding",
+     "code": "def f(s, P):\n    h = s[\"holding\"]\n    return \"empty\" if h is None else s[\"object\"][h][\"kind\"]"
+    },
+    {
+     "name": "gold_dir",
+     "code": "def f(s, P):\n    ag = s[\"agent\"]\n    ga = s[\"object\"][P[\"G\"]].get(\"at\")\n    if ga is None:\n        return \"gone\"\n    return (max(-1, min(1, ga[0] - ag[0])), max(-1, min(1, ga[1] - ag[1])))"
+    },
+    {
+     "name": "gold_cell_rock",
+     "code": "def f(s, P):\n    ag = s[\"agent\"]\n    ga = s[\"object\"][P[\"G\"]].get(\"at\")\n    if ga is None:\n        return \"gone\"\n    return s[\"rock\"].get((ga[0] - ag[0], ga[1] - ag[1]), \"far\")"
+    },
+    {
+     "name": "neighbour_rock",
+     "code": "def f(s, P):\n    r = s[\"rock\"]\n    return tuple([r.get(d, \"far\") for d in [(-1, 0), (1, 0), (0, -1), (0, 1)]])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    o = a.get(\"object\")\n    return \"none\" if o is None else s[\"object\"][o][\"kind\"]"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    ag = s[\"agent\"]\n    t = a.get(\"to\")\n    return (0, 0) if t is None else (t[0] - ag[0], t[1] - ag[1])"
+    },
+    {
+     "name": "toward_gold",
+     "code": "def g(s, P, a):\n    ag = s[\"agent\"]\n    ga = s[\"object\"][P[\"G\"]].get(\"at\")\n    t = a.get(\"to\")\n    if ga is None or t is None:\n        return 0\n    d = (t[0] - ag[0]) * (ga[0] - ag[0]) + (t[1] - ag[1]) * (ga[1] - ag[1])\n    return max(-1, min(1, d))"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    ga = s[\"object\"][P[\"G\"]].get(\"at\")\n    t = a.get(\"to\")\n    return 1 if (t is not None and t == ga) else 0"
+    },
+    {
+     "name": "object_is_G",
+     "code": "def g(s, P, a):\n    return 1 if a.get(\"object\") == P[\"G\"] else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding",
+     "code": "def f(s, P):\n    h = s[\"holding\"]\n    return \"empty\" if h is None else s[\"object\"][h][\"kind\"]"
+    },
+    {
+     "name": "gold_dir",
+     "code": "def f(s, P):\n    ag = s[\"agent\"]\n    ga = s[\"object\"][P[\"G\"]].get(\"at\")\n    if ga is None:\n        return \"gone\"\n    return (max(-1, min(1, ga[0] - ag[0])), max(-1, min(1, ga[1] - ag[1])))"
+    },
+    {
+     "name": "toward_rock",
+     "code": "def f(s, P):\n    ag = s[\"agent\"]\n    ga = s[\"object\"][P[\"G\"]].get(\"at\")\n    if ga is None:\n        return (\"gone\", \"gone\")\n    r = s[\"rock\"]\n    sr = max(-1, min(1, ga[0] - ag[0]))\n    sc = max(-1, min(1, ga[1] - ag[1]))\n    return (r.get((sr, 0), \"na\") if sr else \"na\", r.get((0, sc), \"na\") if sc else \"na\")"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    ag = s[\"agent\"]\n    t = a.get(\"to\")\n    return (0, 0) if t is None else (t[0] - ag[0], t[1] - ag[1])"
+    },
+    {
+     "name": "toward_gold",
+     "code": "def g(s, P, a):\n    ag = s[\"agent\"]\n    ga = s[\"object\"][P[\"G\"]].get(\"at\")\n    t = a.get(\"to\")\n    if ga is None or t is None:\n        return 0\n    d = (t[0] - ag[0]) * (ga[0] - ag[0]) + (t[1] - ag[1]) * (ga[1] - ag[1])\n    return max(-1, min(1, d))"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    ga = s[\"object\"][P[\"G\"]].get(\"at\")\n    t = a.get(\"to\")\n    return 1 if (t is not None and t == ga) else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding",
+     "code": "def f(s, P):\n    h = s[\"holding\"]\n    return \"empty\" if h is None else s[\"object\"][h][\"kind\"]"
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    ag = s[\"agent\"]\n    ga = s[\"object\"][P[\"G\"]].get(\"at\")\n    if ga is None:\n        return -1\n    return min(4, abs(ga[0] - ag[0]) + abs(ga[1] - ag[1]))"
+    },
+    {
+     "name": "neighbour_rock",
+     "code": "def f(s, P):\n    r = s[\"rock\"]\n    return tuple([r.get(d, \"far\") for d in [(-1, 0), (1, 0), (0, -1), (0, 1)]])"
+    },
+    {
+     "name": "laser_dir",
+     "code": "def f(s, P):\n    ag = s[\"agent\"]\n    las = [v[\"at\"] for v in s[\"object\"].values() if v[\"kind\"] == \"laser\"]\n    if not las:\n        return \"none\"\n    la = las[0]\n    if la is None:\n        return \"held\"\n    if la == ag:\n        return \"here\"\n    return (max(-1, min(1, la[0] - ag[0])), max(-1, min(1, la[1] - ag[1])))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    o = a.get(\"object\")\n    return \"none\" if o is None else s[\"object\"][o][\"kind\"]"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    ag = s[\"agent\"]\n    t = a.get(\"to\")\n    return (0, 0) if t is None else (t[0] - ag[0], t[1] - ag[1])"
+    },
+    {
+     "name": "toward_gold",
+     "code": "def g(s, P, a):\n    ag = s[\"agent\"]\n    ga = s[\"object\"][P[\"G\"]].get(\"at\")\n    t = a.get(\"to\")\n    if ga is None or t is None:\n        return 0\n    d = (t[0] - ag[0]) * (ga[0] - ag[0]) + (t[1] - ag[1]) * (ga[1] - ag[1])\n    return max(-1, min(1, d))"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    ga = s[\"object\"][P[\"G\"]].get(\"at\")\n    t = a.get(\"to\")\n    return 1 if (t is not None and t == ga) else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding",
+     "code": "def f(s, P):\n    h = s[\"holding\"]\n    return \"empty\" if h is None else s[\"object\"][h][\"kind\"]"
+    },
+    {
+     "name": "gold_dir",
+     "code": "def f(s, P):\n    ag = s[\"agent\"]\n    ga = s[\"object\"][P[\"G\"]].get(\"at\")\n    if ga is None:\n        return \"gone\"\n    return (max(-1, min(1, ga[0] - ag[0])), max(-1, min(1, ga[1] - ag[1])))"
+    },
+    {
+     "name": "toward_rock",
+     "code": "def f(s, P):\n    ag = s[\"agent\"]\n    ga = s[\"object\"][P[\"G\"]].get(\"at\")\n    if ga is None:\n        return (\"gone\", \"gone\")\n    r = s[\"rock\"]\n    sr = max(-1, min(1, ga[0] - ag[0]))\n    sc = max(-1, min(1, ga[1] - ag[1]))\n    return (r.get((sr, 0), \"na\") if sr else \"na\", r.get((0, sc), \"na\") if sc else \"na\")"
+    },
+    {
+     "name": "laser_dir",
+     "code": "def f(s, P):\n    ag = s[\"agent\"]\n    las = [v[\"at\"] for v in s[\"object\"].values() if v[\"kind\"] == \"laser\"]\n    if not las:\n        return \"none\"\n    la = las[0]\n    if la is None:\n        return \"held\"\n    if la == ag:\n        return \"here\"\n    return (max(-1, min(1, la[0] - ag[0])), max(-1, min(1, la[1] - ag[1])))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    o = a.get(\"object\")\n    return \"none\" if o is None else s[\"object\"][o][\"kind\"]"
+    },
+    {
+     "name": "toward_gold",
+     "code": "def g(s, P, a):\n    ag = s[\"agent\"]\n    ga = s[\"object\"][P[\"G\"]].get(\"at\")\n    t = a.get(\"to\")\n    if ga is None or t is None:\n        return 0\n    d = (t[0] - ag[0]) * (ga[0] - ag[0]) + (t[1] - ag[1]) * (ga[1] - ag[1])\n    return max(-1, min(1, d))"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    ga = s[\"object\"][P[\"G\"]].get(\"at\")\n    t = a.get(\"to\")\n    return 1 if (t is not None and t == ga) else 0"
+    },
+    {
+     "name": "object_is_G",
+     "code": "def g(s, P, a):\n    return 1 if a.get(\"object\") == P[\"G\"] else 0"
+    }
+   ]
+  }
+ ]
+}

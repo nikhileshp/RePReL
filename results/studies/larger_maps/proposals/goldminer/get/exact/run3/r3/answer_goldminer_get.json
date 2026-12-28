@@ -1,0 +1,252 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "x_state",
+     "code": "def f(s, P):\n    x = s['object'][P['X']]\n    if s['holding'] == P['X']:\n        return 0\n    if x['at'] == s['agent']:\n        return 1\n    return 2"
+    },
+    {
+     "name": "x_row_sign",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    d = at[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "x_col_sign",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    d = at[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "hold_other",
+     "code": "def f(s, P):\n    h = s['holding']\n    return int(h is not None and h != P['X'])"
+    },
+    {
+     "name": "item_here",
+     "code": "def f(s, P):\n    return int(any(o != P['X'] and v['kind'] != 'gold' and v['at'] == s['agent'] for o, v in s['object'].items()))"
+    },
+    {
+     "name": "rock_n",
+     "code": "def f(s, P):\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][(-1, 0)]]"
+    },
+    {
+     "name": "rock_s",
+     "code": "def f(s, P):\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][(1, 0)]]"
+    },
+    {
+     "name": "rock_e",
+     "code": "def f(s, P):\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][(0, 1)]]"
+    },
+    {
+     "name": "rock_w",
+     "code": "def f(s, P):\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][(0, -1)]]"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_X",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return int(a['object'] == P['X'])\n    return 0"
+    },
+    {
+     "name": "step_row",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    d = a['to'][0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "step_col",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    d = a['to'][1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "toward_x",
+     "code": "def g(s, P, a):\n    at = s['object'][P['X']]['at']\n    if 'to' not in a or at is None:\n        return 0\n    now = abs(at[0] - s['agent'][0]) + abs(at[1] - s['agent'][1])\n    nxt = abs(at[0] - a['to'][0]) + abs(at[1] - a['to'][1])\n    return int(nxt < now)"
+    },
+    {
+     "name": "target_code",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 4\n    off = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][off]]"
+    },
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    return int(any(v['kind'] == 'gold' and v['at'] == a['to'] for v in s['object'].values()))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "x_state",
+     "code": "def f(s, P):\n    x = s['object'][P['X']]\n    if s['holding'] == P['X']:\n        return 0\n    if x['at'] == s['agent']:\n        return 1\n    return 2"
+    },
+    {
+     "name": "x_dist",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    d = abs(at[0] - s['agent'][0]) + abs(at[1] - s['agent'][1])\n    return min(d, 3)"
+    },
+    {
+     "name": "x_row_sign",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    d = at[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "x_col_sign",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    d = at[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if s['object'][h]['kind'] == 'laser' else 2"
+    },
+    {
+     "name": "rock_toward_row",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 4\n    d = at[0] - s['agent'][0]\n    if d == 0:\n        return 4\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][((d > 0) - (d < 0), 0)]]"
+    },
+    {
+     "name": "rock_toward_col",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 4\n    d = at[1] - s['agent'][1]\n    if d == 0:\n        return 4\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][(0, (d > 0) - (d < 0))]]"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_X",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return int(a['object'] == P['X'])\n    return 0"
+    },
+    {
+     "name": "step_row",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    d = a['to'][0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "step_col",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    d = a['to'][1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "toward_x",
+     "code": "def g(s, P, a):\n    at = s['object'][P['X']]['at']\n    if 'to' not in a or at is None:\n        return 0\n    now = abs(at[0] - s['agent'][0]) + abs(at[1] - s['agent'][1])\n    nxt = abs(at[0] - a['to'][0]) + abs(at[1] - a['to'][1])\n    return int(nxt < now)"
+    },
+    {
+     "name": "target_code",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 4\n    off = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][off]]"
+    },
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    return int(any(v['kind'] == 'gold' and v['at'] == a['to'] for v in s['object'].values()))"
+    },
+    {
+     "name": "target_is_X",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    return int(s['object'][P['X']]['at'] == a['to'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "x_state",
+     "code": "def f(s, P):\n    x = s['object'][P['X']]\n    if s['holding'] == P['X']:\n        return 0\n    if x['at'] == s['agent']:\n        return 1\n    return 2"
+    },
+    {
+     "name": "x_row_sign",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    d = at[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "x_col_sign",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    d = at[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "hold_other",
+     "code": "def f(s, P):\n    h = s['holding']\n    return int(h is not None and h != P['X'])"
+    },
+    {
+     "name": "item_here",
+     "code": "def f(s, P):\n    return int(any(o != P['X'] and v['kind'] != 'gold' and v['at'] == s['agent'] for o, v in s['object'].items()))"
+    },
+    {
+     "name": "n_soft_near",
+     "code": "def f(s, P):\n    return sum(1 for d in [(-1, 0), (1, 0), (0, -1), (0, 1)] if s['rock'][d] == 'soft')"
+    },
+    {
+     "name": "n_hard_near",
+     "code": "def f(s, P):\n    return sum(1 for d in [(-1, 0), (1, 0), (0, -1), (0, 1)] if s['rock'][d] == 'hard')"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_X",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return int(a['object'] == P['X'])\n    return 0"
+    },
+    {
+     "name": "step_row",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    d = a['to'][0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "step_col",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    d = a['to'][1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "toward_x",
+     "code": "def g(s, P, a):\n    at = s['object'][P['X']]['at']\n    if 'to' not in a or at is None:\n        return 0\n    now = abs(at[0] - s['agent'][0]) + abs(at[1] - s['agent'][1])\n    nxt = abs(at[0] - a['to'][0]) + abs(at[1] - a['to'][1])\n    return int(nxt < now)"
+    },
+    {
+     "name": "target_code",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 4\n    off = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][off]]"
+    },
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    return int(any(v['kind'] == 'gold' and v['at'] == a['to'] for v in s['object'].values()))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "x_state",
+     "code": "def f(s, P):\n    x = s['object'][P['X']]\n    if s['holding'] == P['X']:\n        return 0\n    if x['at'] == s['agent']:\n        return 1\n    return 2"
+    },
+    {
+     "name": "x_dist",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    d = abs(at[0] - s['agent'][0]) + abs(at[1] - s['agent'][1])\n    return min(d, 2)"
+    },
+    {
+     "name": "x_row_sign",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    d = at[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "x_col_sign",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    d = at[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "hold_other",
+     "code": "def f(s, P):\n    h = s['holding']\n    return int(h is not None and h != P['X'])"
+    },
+    {
+     "name": "rock_toward_row",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 4\n    d = at[0] - s['agent'][0]\n    if d == 0:\n        return 4\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][((d > 0) - (d < 0), 0)]]"
+    },
+    {
+     "name": "rock_toward_col",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 4\n    d = at[1] - s['agent'][1]\n    if d == 0:\n        return 4\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][(0, (d > 0) - (d < 0))]]"
+    },
+    {
+     "name": "item_here",
+     "code": "def f(s, P):\n    return int(any(o != P['X'] and v['kind'] != 'gold' and v['at'] == s['agent'] for o, v in s['object'].items()))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_X",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return int(a['object'] == P['X'])\n    return 0"
+    },
+    {
+     "name": "step_row",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    d = a['to'][0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "step_col",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    d = a['to'][1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "toward_x",
+     "code": "def g(s, P, a):\n    at = s['object'][P['X']]['at']\n    if 'to' not in a or at is None:\n        return 0\n    now = abs(at[0] - s['agent'][0]) + abs(at[1] - s['agent'][1])\n    nxt = abs(at[0] - a['to'][0]) + abs(at[1] - a['to'][1])\n    return int(nxt < now)"
+    },
+    {
+     "name": "target_code",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 4\n    off = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][off]]"
+    },
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    return int(any(v['kind'] == 'gold' and v['at'] == a['to'] for v in s['object'].values()))"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "aligned_and_route_free",
+     "code": "def f(s, P):\n    ar, ac = s[\"agent\"]\n    pr, pc = s[\"object\"][P[\"P\"]][\"at\"]\n    trees = [v[\"at\"] for v in s[\"object\"].values() if v[\"kind\"] == \"tree\" and not v[\"used\"] and v[\"at\"] is not None]\n    a_block = False\n    b_block = False\n    for tr, tc in trees:\n        if tc == ac and min(ar, pr) <= tr <= max(ar, pr):\n            a_block = True\n        if tr == pr and min(ac, pc) <= tc <= max(ac, pc):\n            a_block = True\n        if tr == ar and min(ac, pc) <= tc <= max(ac, pc):\n            b_block = True\n        if tc == pc and min(ar, pr) <= tr <= max(ar, pr):\n            b_block = True\n    return (pr != ar, pc != ac, not a_block, not b_block)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "axis_closer",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return (\"none\", False)\n    ar, ac = s[\"agent\"]\n    pr, pc = s[\"object\"][P[\"P\"]][\"at\"]\n    tr, tc = a[\"to\"]\n    axis = \"vertical\" if tr != ar else \"horizontal\"\n    closer = abs(pr - tr) + abs(pc - tc) < abs(pr - ar) + abs(pc - ac)\n    return (axis, closer)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "aligned_route_free_detour_window",
+     "code": "def f(s, P):\n    ar, ac = s[\"agent\"]\n    pr, pc = s[\"object\"][P[\"P\"]][\"at\"]\n    trees = [v[\"at\"] for v in s[\"object\"].values() if v[\"kind\"] == \"tree\" and not v[\"used\"] and v[\"at\"] is not None]\n    a_block = False\n    b_block = False\n    for tr, tc in trees:\n        if tc == ac and min(ar, pr) <= tr <= max(ar, pr):\n            a_block = True\n        if tr == pr and min(ac, pc) <= tc <= max(ac, pc):\n            a_block = True\n        if tr == ar and min(ac, pc) <= tc <= max(ac, pc):\n            b_block = True\n        if tc == pc and min(ar, pr) <= tr <= max(ar, pr):\n            b_block = True\n    if a_block and b_block:\n        w = s[\"window\"]\n        extra = (w.get((-1, 0), False), w.get((1, 0), False), w.get((0, -1), False), w.get((0, 1), False))\n    else:\n        extra = None\n    return (pr != ar, pc != ac, not a_block, not b_block, extra)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "axis_closer",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return (\"none\", False)\n    ar, ac = s[\"agent\"]\n    pr, pc = s[\"object\"][P[\"P\"]][\"at\"]\n    tr, tc = a[\"to\"]\n    axis = \"vertical\" if tr != ar else \"horizontal\"\n    closer = abs(pr - tr) + abs(pc - tc) < abs(pr - ar) + abs(pc - ac)\n    return (axis, closer)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "signed_direction_routes",
+     "code": "def f(s, P):\n    ar, ac = s[\"agent\"]\n    pr, pc = s[\"object\"][P[\"P\"]][\"at\"]\n    trees = [v[\"at\"] for v in s[\"object\"].values() if v[\"kind\"] == \"tree\" and not v[\"used\"] and v[\"at\"] is not None]\n    a_block = False\n    b_block = False\n    for tr, tc in trees:\n        if tc == ac and min(ar, pr) <= tr <= max(ar, pr):\n            a_block = True\n        if tr == pr and min(ac, pc) <= tc <= max(ac, pc):\n            a_block = True\n        if tr == ar and min(ac, pc) <= tc <= max(ac, pc):\n            b_block = True\n        if tc == pc and min(ar, pr) <= tr <= max(ar, pr):\n            b_block = True\n    rs = (pr > ar) - (pr < ar)\n    cs = (pc > ac) - (pc < ac)\n    return (rs, cs, not a_block, not b_block)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir_closer_onto",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return (\"none\", False, False)\n    ar, ac = s[\"agent\"]\n    pr, pc = s[\"object\"][P[\"P\"]][\"at\"]\n    tr, tc = a[\"to\"]\n    dr = tr - ar\n    dc = tc - ac\n    if dr == -1:\n        d = \"N\"\n    elif dr == 1:\n        d = \"S\"\n    elif dc == -1:\n        d = \"W\"\n    else:\n        d = \"E\"\n    closer = abs(pr - tr) + abs(pc - tc) < abs(pr - ar) + abs(pc - ac)\n    return (d, closer, (tr, tc) == (pr, pc))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "signed_direction_routes_ring",
+     "code": "def f(s, P):\n    ar, ac = s[\"agent\"]\n    pr, pc = s[\"object\"][P[\"P\"]][\"at\"]\n    trees = [v[\"at\"] for v in s[\"object\"].values() if v[\"kind\"] == \"tree\" and not v[\"used\"] and v[\"at\"] is not None]\n    a_block = False\n    b_block = False\n    for tr, tc in trees:\n        if tc == ac and min(ar, pr) <= tr <= max(ar, pr):\n            a_block = True\n        if tr == pr and min(ac, pc) <= tc <= max(ac, pc):\n            a_block = True\n        if tr == ar and min(ac, pc) <= tc <= max(ac, pc):\n            b_block = True\n        if tc == pc and min(ar, pr) <= tr <= max(ar, pr):\n            b_block = True\n    rs = (pr > ar) - (pr < ar)\n    cs = (pc > ac) - (pc < ac)\n    ring = min(abs(pr - ar) + abs(pc - ac), 3)\n    return (rs, cs, not a_block, not b_block, ring)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir_closer",
+     "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return (\"none\", False)\n    ar, ac = s[\"agent\"]\n    pr, pc = s[\"object\"][P[\"P\"]][\"at\"]\n    tr, tc = a[\"to\"]\n    dr = tr - ar\n    dc = tc - ac\n    if dr == -1:\n        d = \"N\"\n    elif dr == 1:\n        d = \"S\"\n    elif dc == -1:\n        d = \"W\"\n    else:\n        d = \"E\"\n    closer = abs(pr - tr) + abs(pc - tc) < abs(pr - ar) + abs(pc - ac)\n    return (d, closer)"
+    }
+   ]
+  }
+ ]
+}

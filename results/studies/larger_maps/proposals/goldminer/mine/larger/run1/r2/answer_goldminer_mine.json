@@ -1,0 +1,148 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "held",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    gpos = s['object'][P['G']]['at']\n    if gpos is None:\n        return 'held'\n    a = s['agent']\n    d = abs(gpos[0] - a[0]) + abs(gpos[1] - a[1])\n    return min(d, 2)"
+    },
+    {
+     "name": "gold_rock",
+     "code": "def f(s, P):\n    gpos = s['object'][P['G']]['at']\n    if gpos is None:\n        return 'held'\n    a = s['agent']\n    dr = gpos[0] - a[0]\n    dc = gpos[1] - a[1]\n    if abs(dr) > 2 or abs(dc) > 2:\n        return 'far'\n    return s['rock'][(dr, dc)]"
+    },
+    {
+     "name": "toward_rock",
+     "code": "def f(s, P):\n    gpos = s['object'][P['G']]['at']\n    if gpos is None:\n        return 'held'\n    a = s['agent']\n    dr = gpos[0] - a[0]\n    dc = gpos[1] - a[1]\n    if dc != 0:\n        step = (0, 1 if dc > 0 else -1)\n    elif dr != 0:\n        step = (1 if dr > 0 else -1, 0)\n    else:\n        return 'none'\n    return s['rock'][step]"
+    },
+    {
+     "name": "here",
+     "code": "def f(s, P):\n    a = s['agent']\n    kinds = set()\n    for o in s['object'].values():\n        if o['at'] == a:\n            kinds.add(o['kind'])\n    return tuple(sorted(kinds))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'cell'"
+    },
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'none'\n    ag = s['agent']\n    t = a['to']\n    return (t[0] - ag[0], t[1] - ag[1])"
+    },
+    {
+     "name": "to_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'na'\n    gpos = s['object'][P['G']]['at']\n    if gpos is None:\n        return 'held'\n    ag = s['agent']\n    t = a['to']\n    if t == gpos:\n        return 'gold'\n    before = abs(gpos[0] - ag[0]) + abs(gpos[1] - ag[1])\n    after = abs(gpos[0] - t[0]) + abs(gpos[1] - t[1])\n    if after < before:\n        return 'closer'\n    if after == before:\n        return 'same'\n    return 'away'"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'na'\n    ag = s['agent']\n    t = a['to']\n    return s['rock'][(t[0] - ag[0], t[1] - ag[1])]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "held",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    gpos = s['object'][P['G']]['at']\n    if gpos is None:\n        return 'held'\n    a = s['agent']\n    dr = gpos[0] - a[0]\n    dc = gpos[1] - a[1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "gold_rock",
+     "code": "def f(s, P):\n    gpos = s['object'][P['G']]['at']\n    if gpos is None:\n        return 'held'\n    a = s['agent']\n    dr = gpos[0] - a[0]\n    dc = gpos[1] - a[1]\n    if abs(dr) > 2 or abs(dc) > 2:\n        return 'far'\n    return s['rock'][(dr, dc)]"
+    },
+    {
+     "name": "here",
+     "code": "def f(s, P):\n    a = s['agent']\n    kinds = set()\n    for o in s['object'].values():\n        if o['at'] == a:\n            kinds.add(o['kind'])\n    return tuple(sorted(kinds))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'cell'"
+    },
+    {
+     "name": "to_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'na'\n    gpos = s['object'][P['G']]['at']\n    if gpos is None:\n        return 'held'\n    ag = s['agent']\n    t = a['to']\n    if t == gpos:\n        return 'gold'\n    before = abs(gpos[0] - ag[0]) + abs(gpos[1] - ag[1])\n    after = abs(gpos[0] - t[0]) + abs(gpos[1] - t[1])\n    if after < before:\n        return 'closer'\n    if after == before:\n        return 'same'\n    return 'away'"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'na'\n    ag = s['agent']\n    t = a['to']\n    return s['rock'][(t[0] - ag[0], t[1] - ag[1])]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "held",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    gpos = s['object'][P['G']]['at']\n    if gpos is None:\n        return 'held'\n    a = s['agent']\n    d = abs(gpos[0] - a[0]) + abs(gpos[1] - a[1])\n    return min(d, 2)"
+    },
+    {
+     "name": "toward_rock",
+     "code": "def f(s, P):\n    gpos = s['object'][P['G']]['at']\n    if gpos is None:\n        return 'held'\n    a = s['agent']\n    dr = gpos[0] - a[0]\n    dc = gpos[1] - a[1]\n    if dc != 0:\n        step = (0, 1 if dc > 0 else -1)\n    elif dr != 0:\n        step = (1 if dr > 0 else -1, 0)\n    else:\n        return 'none'\n    return s['rock'][step]"
+    },
+    {
+     "name": "laser_sign",
+     "code": "def f(s, P):\n    a = s['agent']\n    for o in s['object'].values():\n        if o['kind'] == 'laser':\n            p = o['at']\n            if p is None:\n                return 'held'\n            return ((p[0] > a[0]) - (p[0] < a[0]), (p[1] > a[1]) - (p[1] < a[1]))\n    return 'none'"
+    },
+    {
+     "name": "here",
+     "code": "def f(s, P):\n    a = s['agent']\n    kinds = set()\n    for o in s['object'].values():\n        if o['at'] == a:\n            kinds.add(o['kind'])\n    return tuple(sorted(kinds))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'cell'"
+    },
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'none'\n    ag = s['agent']\n    t = a['to']\n    return (t[0] - ag[0], t[1] - ag[1])"
+    },
+    {
+     "name": "to_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'na'\n    gpos = s['object'][P['G']]['at']\n    if gpos is None:\n        return 'held'\n    ag = s['agent']\n    t = a['to']\n    if t == gpos:\n        return 'gold'\n    before = abs(gpos[0] - ag[0]) + abs(gpos[1] - ag[1])\n    after = abs(gpos[0] - t[0]) + abs(gpos[1] - t[1])\n    if after < before:\n        return 'closer'\n    if after == before:\n        return 'same'\n    return 'away'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "held",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_rock",
+     "code": "def f(s, P):\n    gpos = s['object'][P['G']]['at']\n    if gpos is None:\n        return 'held'\n    a = s['agent']\n    dr = gpos[0] - a[0]\n    dc = gpos[1] - a[1]\n    if abs(dr) > 2 or abs(dc) > 2:\n        return 'far'\n    return s['rock'][(dr, dc)]"
+    },
+    {
+     "name": "toward_rock",
+     "code": "def f(s, P):\n    gpos = s['object'][P['G']]['at']\n    if gpos is None:\n        return 'held'\n    a = s['agent']\n    dr = gpos[0] - a[0]\n    dc = gpos[1] - a[1]\n    if dc != 0:\n        step = (0, 1 if dc > 0 else -1)\n    elif dr != 0:\n        step = (1 if dr > 0 else -1, 0)\n    else:\n        return 'none'\n    return s['rock'][step]"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'cell'"
+    },
+    {
+     "name": "to_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'na'\n    gpos = s['object'][P['G']]['at']\n    if gpos is None:\n        return 'held'\n    ag = s['agent']\n    t = a['to']\n    if t == gpos:\n        return 'gold'\n    before = abs(gpos[0] - ag[0]) + abs(gpos[1] - ag[1])\n    after = abs(gpos[0] - t[0]) + abs(gpos[1] - t[1])\n    if after < before:\n        return 'closer'\n    if after == before:\n        return 'same'\n    return 'away'"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire', 'detonate'):\n        return 'na'\n    ag = s['agent']\n    t = a['to']\n    return s['rock'][(t[0] - ag[0], t[1] - ag[1])]"
+    }
+   ]
+  }
+ ]
+}

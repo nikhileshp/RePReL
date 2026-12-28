@@ -1,0 +1,168 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "holding_P",
+     "code": "def f(s, P):\n    return s['holding'] == P['P']"
+    },
+    {
+     "name": "holding_other",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and h != P['P']"
+    },
+    {
+     "name": "hand_free_here",
+     "code": "def f(s, P):\n    h = s['holding']\n    cell = tuple(s['agent'])\n    for k, v in s['object'].items():\n        if k != h and tuple(v['at'] or ()) == cell:\n            return False\n    return True"
+    },
+    {
+     "name": "dir_row",
+     "code": "def f(s, P):\n    loc = s['object'][P['P']]['at']\n    if loc is None:\n        return 0\n    d = loc[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "dir_col",
+     "code": "def f(s, P):\n    loc = s['object'][P['P']]['at']\n    if loc is None:\n        return 0\n    d = loc[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "dist_cap",
+     "code": "def f(s, P):\n    loc = s['object'][P['P']]['at']\n    if loc is None:\n        return 2\n    d = abs(loc[0] - s['agent'][0]) + abs(loc[1] - s['agent'][1])\n    return min(d, 2)"
+    },
+    {
+     "name": "row_ok",
+     "code": "def f(s, P):\n    loc = s['object'][P['P']]['at']\n    if loc is None or loc[0] == s['agent'][0]:\n        return 2\n    step = ((loc[0] > s['agent'][0]) - (loc[0] < s['agent'][0]), 0)\n    return int(bool(s['window'].get(step, False)))"
+    },
+    {
+     "name": "col_ok",
+     "code": "def f(s, P):\n    loc = s['object'][P['P']]['at']\n    if loc is None or loc[1] == s['agent'][1]:\n        return 2\n    step = (0, (loc[1] > s['agent'][1]) - (loc[1] < s['agent'][1]))\n    return int(bool(s['window'].get(step, False)))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_features",
+     "code": "def g(s, P, a):\n    p = P['P']\n    if a['name'] != 'move':\n        return (0, 0, False, False, a['object'] == p)\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    loc = s['object'][p]['at']\n    dr = (tr > ar) - (tr < ar)\n    dc = (tc > ac) - (tc < ac)\n    if loc is None:\n        return (dr, dc, False, False, False)\n    d0 = abs(loc[0] - ar) + abs(loc[1] - ac)\n    d1 = abs(loc[0] - tr) + abs(loc[1] - tc)\n    return (dr, dc, d1 < d0, (tr, tc) == tuple(loc), False)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_P",
+     "code": "def f(s, P):\n    return s['holding'] == P['P']"
+    },
+    {
+     "name": "holding_other",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and h != P['P']"
+    },
+    {
+     "name": "hand_free_here",
+     "code": "def f(s, P):\n    h = s['holding']\n    cell = tuple(s['agent'])\n    for k, v in s['object'].items():\n        if k != h and tuple(v['at'] or ()) == cell:\n            return False\n    return True"
+    },
+    {
+     "name": "dir_row",
+     "code": "def f(s, P):\n    loc = s['object'][P['P']]['at']\n    if loc is None:\n        return 0\n    d = loc[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "dir_col",
+     "code": "def f(s, P):\n    loc = s['object'][P['P']]['at']\n    if loc is None:\n        return 0\n    d = loc[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "dist_cap",
+     "code": "def f(s, P):\n    loc = s['object'][P['P']]['at']\n    if loc is None:\n        return 2\n    d = abs(loc[0] - s['agent'][0]) + abs(loc[1] - s['agent'][1])\n    return min(d, 2)"
+    },
+    {
+     "name": "n_toward_ok",
+     "code": "def f(s, P):\n    loc = s['object'][P['P']]['at']\n    if loc is None:\n        return 0\n    ar, ac = s['agent']\n    n = 0\n    if loc[0] != ar:\n        n += int(bool(s['window'].get(((loc[0] > ar) - (loc[0] < ar), 0), False)))\n    if loc[1] != ac:\n        n += int(bool(s['window'].get((0, (loc[1] > ac) - (loc[1] < ac)), False)))\n    return n"
+    },
+    {
+     "name": "n_enterable",
+     "code": "def f(s, P):\n    return sum(1 for d in [(-1, 0), (1, 0), (0, -1), (0, 1)] if s['window'].get(d, False))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_features",
+     "code": "def g(s, P, a):\n    p = P['P']\n    if a['name'] != 'move':\n        return (0, 0, False, False, a['object'] == p)\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    loc = s['object'][p]['at']\n    dr = (tr > ar) - (tr < ar)\n    dc = (tc > ac) - (tc < ac)\n    if loc is None:\n        return (dr, dc, False, False, False)\n    d0 = abs(loc[0] - ar) + abs(loc[1] - ac)\n    d1 = abs(loc[0] - tr) + abs(loc[1] - tc)\n    return (dr, dc, d1 < d0, (tr, tc) == tuple(loc), False)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_P",
+     "code": "def f(s, P):\n    return s['holding'] == P['P']"
+    },
+    {
+     "name": "holding_other",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and h != P['P']"
+    },
+    {
+     "name": "hand_free_here",
+     "code": "def f(s, P):\n    h = s['holding']\n    cell = tuple(s['agent'])\n    for k, v in s['object'].items():\n        if k != h and tuple(v['at'] or ()) == cell:\n            return False\n    return True"
+    },
+    {
+     "name": "dir_row",
+     "code": "def f(s, P):\n    loc = s['object'][P['P']]['at']\n    if loc is None:\n        return 0\n    d = loc[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "dir_col",
+     "code": "def f(s, P):\n    loc = s['object'][P['P']]['at']\n    if loc is None:\n        return 0\n    d = loc[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "dist_cap",
+     "code": "def f(s, P):\n    loc = s['object'][P['P']]['at']\n    if loc is None:\n        return 2\n    d = abs(loc[0] - s['agent'][0]) + abs(loc[1] - s['agent'][1])\n    return min(d, 2)"
+    },
+    {
+     "name": "row_ok",
+     "code": "def f(s, P):\n    loc = s['object'][P['P']]['at']\n    if loc is None or loc[0] == s['agent'][0]:\n        return 2\n    step = ((loc[0] > s['agent'][0]) - (loc[0] < s['agent'][0]), 0)\n    return int(bool(s['window'].get(step, False)))"
+    },
+    {
+     "name": "col_ok",
+     "code": "def f(s, P):\n    loc = s['object'][P['P']]['at']\n    if loc is None or loc[1] == s['agent'][1]:\n        return 2\n    step = (0, (loc[1] > s['agent'][1]) - (loc[1] < s['agent'][1]))\n    return int(bool(s['window'].get(step, False)))"
+    },
+    {
+     "name": "n_enterable",
+     "code": "def f(s, P):\n    return sum(1 for d in [(-1, 0), (1, 0), (0, -1), (0, 1)] if s['window'].get(d, False))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_features",
+     "code": "def g(s, P, a):\n    p = P['P']\n    if a['name'] != 'move':\n        return (0, 0, False, False, a['object'] == p)\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    loc = s['object'][p]['at']\n    dr = (tr > ar) - (tr < ar)\n    dc = (tc > ac) - (tc < ac)\n    if loc is None:\n        return (dr, dc, False, False, False)\n    d0 = abs(loc[0] - ar) + abs(loc[1] - ac)\n    d1 = abs(loc[0] - tr) + abs(loc[1] - tc)\n    return (dr, dc, d1 < d0, (tr, tc) == tuple(loc), False)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_P",
+     "code": "def f(s, P):\n    return s['holding'] == P['P']"
+    },
+    {
+     "name": "holding_other",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and h != P['P']"
+    },
+    {
+     "name": "hand_free_here",
+     "code": "def f(s, P):\n    h = s['holding']\n    cell = tuple(s['agent'])\n    for k, v in s['object'].items():\n        if k != h and tuple(v['at'] or ()) == cell:\n            return False\n    return True"
+    },
+    {
+     "name": "dir_row",
+     "code": "def f(s, P):\n    loc = s['object'][P['P']]['at']\n    if loc is None:\n        return 0\n    d = loc[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "dir_col",
+     "code": "def f(s, P):\n    loc = s['object'][P['P']]['at']\n    if loc is None:\n        return 0\n    d = loc[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "dist_cap",
+     "code": "def f(s, P):\n    loc = s['object'][P['P']]['at']\n    if loc is None:\n        return 2\n    d = abs(loc[0] - s['agent'][0]) + abs(loc[1] - s['agent'][1])\n    return min(d, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_features",
+     "code": "def g(s, P, a):\n    p = P['P']\n    if a['name'] != 'move':\n        return (0, 0, False, False, a['object'] == p)\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    loc = s['object'][p]['at']\n    dr = (tr > ar) - (tr < ar)\n    dc = (tc > ac) - (tc < ac)\n    if loc is None:\n        return (dr, dc, False, False, False)\n    d0 = abs(loc[0] - ar) + abs(loc[1] - ac)\n    d1 = abs(loc[0] - tr) + abs(loc[1] - tc)\n    return (dr, dc, d1 < d0, (tr, tc) == tuple(loc), False)"
+    }
+   ]
+  }
+ ]
+}
