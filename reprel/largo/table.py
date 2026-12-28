@@ -17,7 +17,7 @@ Targets: ``reward`` (the subtask's reward), ``terminated`` (``continues`` / ``co
 
 from __future__ import annotations
 
-from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -34,11 +34,15 @@ ColumnFn = Callable[[State, Mapping[str, str]], Hashable]
 CONTINUES, COMPLETES, FAILS = "continues", "completes", "fails"
 
 
-def node_column(node: Node, types_of: Callable[[State], Mapping[str, str]]) -> ColumnFn:
-    """The column of one node: sorted bindings of its free variables among matching atoms."""
+def node_column(node: Node, types_of: Callable[[State], Mapping[str, str]],
+                nameless: Collection[str] = ()) -> ColumnFn:
+    """The column of one node: sorted bindings of its free variables among matching atoms.
+    Variables of a type in ``nameless`` are left out of the bindings, as other objects ``Q`` are."""
     assert node.pattern is not None
     pattern = node.pattern
-    free = [i for i, a in enumerate(pattern.args) if a in node.free_vars]
+    kinds = dict(node.var_types)
+    free = [i for i, a in enumerate(pattern.args)
+            if a in node.free_vars and kinds[a] not in nameless]
 
     def value(state: State, binding: Mapping[str, str]) -> Hashable:
         types = types_of(state)

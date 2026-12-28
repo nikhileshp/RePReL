@@ -91,17 +91,9 @@ def planning(name: str, op: str) -> dict:
     keep = pe.FIRST.get(name, lambda op: True)
     data = pf.load(name, op, insts, keep)
     d = ps.saved(name, op, data)
-    # Refine, then Prune, as in ``planning_eval.run``
-    quiet = lambda s: None  # noqa: E731
-    cols, phi0, psi0 = pe.columns(dom, op, insts)
-    rows, qs = pe.ab_rows(dom, op, insts, cols, keep)
-    _, psi, _ = pe.refine(rows, cols, phi0, psi0, log=quiet)
-    key = {tuple(b.values()): f"{b['_inst']}:{op}(" + ",".join(
-        v for r, v in b.items() if r != "_inst") + ")" for b in rows.bindings}
-    pruned = ab.never_optimal(rows, qs, psi, lambda b: key[tuple(b.values())])
-    bs = ab.keys(rows, psi)
-    sub = ab.restrict(rows, [k for k in range(len(rows)) if bs[k] not in pruned])
-    phi, psi, _ = pe.refine(sub, cols, phi0, psi, log=quiet)
+    _, _, _, phi, psi, *_ = pe.refined_table(dom, op, lambda s: None)
+    cols, *_ = pe.columns(dom, op, insts)
+    rows, _ = pe.ab_rows(dom, op, insts, [c for c in cols if c.name in {*phi, *psi}], keep)
     if len(rows) != len(data.row_m):
         raise ValueError("the rows of the refinement are not those of the training data")
     x = ids(ab.keys(rows, phi))[np.searchsorted(data.row_m, np.arange(data.n))]

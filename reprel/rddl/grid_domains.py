@@ -71,6 +71,8 @@ class Grid:
     tests: tuple[str, ...]
     bound: Callable[[str, State, dict], int]  # lower bound on the steps to finish
     max_steps: int
+    # types whose objects differ between instances: predicates never name these objects
+    things: frozenset[str] = frozenset()
 
 
 def instance(name: str, key: str, op: OperatorInstance, starts: Iterable[State]) -> Instance:
@@ -165,7 +167,7 @@ def minigrid() -> Grid:
     return Grid("minigrid", _facts(d.predicates), d.static_predicates - {"target"},
                 frozenset({"dir", "shape"}), md.DIR_VEC,
                 {o.name: o for o in mp.DOOR_KEY_OPERATORS if o.name != "drop"},
-                mg_instances, ("3 extra keys", "16x16"), mg_bound, 200)
+                mg_instances, ("3 extra keys", "16x16"), mg_bound, 200, frozenset({"item"}))
 
 
 # ---------------------------------------------------------------------------- Dungeon World
@@ -223,7 +225,8 @@ def du_bound(op: str, s: State, b: dict) -> int:
 DUNGEON = Grid(
     "dungeon", du.DungeonDomain.predicates, du.DungeonDomain.static_predicates,
     frozenset({"dir", "kind", "level"}), du.MOVES, {o.name: o for o in DUNGEON_OPERATORS},
-    du_instances, ("large room", "3 enemies"), du_bound, 100)
+    du_instances, ("large room", "3 enemies"), du_bound, 100,
+    frozenset({"enemy", "key"}))
 
 
 # ---------------------------------------------------------------------------- Office World
@@ -272,7 +275,7 @@ def of_bound(op: str, s: State, b: dict) -> int:
 OFFICE = Grid(
     "office", of.OfficeDomain.predicates, of.OfficeDomain.static_predicates, frozenset({"dir"}),
     of.DIRECTIONS, {o.name: o for o in OFFICE_OPERATORS}, of_instances, ("new places", "6 items"),
-    of_bound, 100)
+    of_bound, 100, frozenset({"item"}))
 
 
 # ---------------------------------------------------------------------------- CraftWorld
@@ -356,7 +359,7 @@ def cw_bound(op: str, s: State, b: dict) -> int:
 CRAFTWORLD = Grid(
     "craftworld", _facts(cw.CraftWorldDomain.predicates), frozenset(), frozenset({"dir"}),
     cw.MOVES, {o.name: o for o in CW_OPS["build_house"]}, cw_instances, ("8x8", "10x10"), cw_bound,
-    100)
+    100, frozenset({"hammer", "axe", "sticks", "rock", "tree", "wheat", "bread"}))
 
 
 # ---------------------------------------------------------------------------- Gold Miner
@@ -409,7 +412,7 @@ def gm_resets(set_name: str) -> list[Instance]:
 
 GOLDMINER = Grid(
     "goldminer", gold.PREDICATES, gold.STATIC, frozenset({"dir"}), gold.MOVES, gold.OPERATORS,
-    gm_instances, ("6x6", "8x8"), gold.bound, 100)
+    gm_instances, ("6x6", "8x8"), gold.bound, 100)  # the laser, the bomb and the gold are constants
 
 
 def resets(name: str, op: str) -> list[Instance]:

@@ -15,8 +15,9 @@ to an abstract action, computed when the member is first met. All are chosen on 
 
 An action's fixed-size description without object names (``Env.lifted``): its name, its object as
 the operator's role or "other", and the direction or side of its cell or direction argument. The
-rules, the published abstractions and GRL use all three; Refine starts from the name and adds what
-its counterexamples need.
+rules, the published abstractions and GRL use all three. Refine starts from the name and the
+object, which together are the action predicates pickup(P), pickup(Q), ... (P the operator's
+object, Q any other), never merges them, and adds the direction if its counterexamples need it.
 
 The predicates of rules, D2L and GRL: an argument that is the agent or a constant (a direction, a
 shape, "wall") becomes part of the predicate's name, a cell's neighbour in each direction is a
@@ -29,6 +30,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass
+from functools import partial
 from types import SimpleNamespace
 
 import numpy as np
@@ -46,6 +48,7 @@ from .taxi_exact import TERMINAL_REWARD
 Code = tuple[Hashable, list[Hashable]]  # abstract state, abstract action per row
 CodeFn = Callable[[Env, int], Code]
 LIFTED = ["name", "object", "way"]  # ``Env.lifted``
+ACTION_PREDICATE = ("name", "object")  # pickup(P), pickup(Q), ...
 SAMPLE = 1000  # states given to the feature generator (it drops features equal on them)
 
 
@@ -420,29 +423,34 @@ def dl_code(dl: DL, names: list[str]) -> CodeFn:
 
 # ------------------------------------------------------------------ PDDL start and refinement
 def lifted_nodes(env: Env, states: list[State]) -> tuple[NodeSet, frozenset[Obj]]:
-    """The operator's DBN nodes, and the objects of every instance. Only an object that is the one
-    object of its type in all instances is written as a constant."""
+    """The operator's DBN nodes, and the objects of every instance. Only the agent, the door and the
+    like are written as constants, never an object of a type in ``Grid.things``."""
     spec = env.dom.operators[env.op]
     sig = SimpleNamespace(predicates=env.dom.predicates,
                           static_predicates=env.dom.static_predicates)
     objects = frozenset(o for inst in env.instances for o in inst.starts[0].objects)
     every = State(frozenset(), objects)
-    return build_node_sets(sig, [spec], states=[every, *states])[spec.name], objects
+    constant = {o.type for o in objects} - env.dom.things
+    return build_node_sets(sig, [spec], states=[every, *states],
+                           constant_types=constant)[spec.name], objects
 
 
-def lifted_methods(train: Train, log=print,  # noqa: ANN001
-                   unpruned: bool = False) -> dict[str, tuple[dict, CodeFn]]:
-    """The pairs "initial" and "refined" (Refine, then Prune); with ``unpruned`` only the pair with
-    no action removed and every other step the same."""
+def lifted_table(train: Train) -> SimpleNamespace:
+    """What Refine works on: the training ``rows`` with every candidate column (``cols``), the
+    Q-values ``qs`` with their ``key``, the state predicates ``phi0`` of the PDDL start, and
+    ``method``, which turns a pair (phi, psi) into a method."""
     env = train.env
     spec = env.dom.operators[env.op]
     rng = np.random.default_rng(0)
     some = [env.members[m][1] for m in rng.choice(train.n, min(400, train.n), replace=False)]
+    # a predicate can hold only where the operator ends, as holding(P) does for pick(P)
+    ends = {t: None for m in range(train.n) for _, j, t in env.rows(m) if j == SUCCESS}
+    some += list(ends)[:400]
     ns, objects = lifted_nodes(env, some)
     types = lambda s: s.types()  # noqa: E731
-    cols = ab.state_columns(ns)
-    cols += [ab.Col(n.name, "state", ab.node_column(n, types), static=True)
-             for n in ns.static_nodes()]
+    cols = [ab.Col(n.name, "state", ab.node_column(n, types, env.dom.things),
+                   other=n.kind == "other", static=n.static)
+            for n in (*ns.state_nodes(), *ns.static_nodes())]
     cols = [c for c in cols if len({c.fn(s, env.binding(0)) for s in some}) > 1
             or not c.static]
     start = pddl_start(spec, ns, {o.name: o.type for o in objects})
@@ -500,22 +508,38 @@ def lifted_methods(train: Train, log=print,  # noqa: ANN001
                     [tuple(a[k] for k in parts) for a in e.lifted_rows(m)])
         return {"phi": phi, "psi": psi, **extra}, code
 
-    out = {"initial": method(phi0, ["name"], {
-        "conflicts": ab.n_conflicting(rows, phi0, ["name"], by_instance=True)})}
-    phi1, psi1, _ = ab.refine(rows, clean, phi0, ["name"], max_steps=12, log=log, by_instance=True)
-    if unpruned:
-        phi, _ = ab.pi_refine(rows, qs, clean, phi1, psi1, key, log=log)
-        return {"unpruned": method(phi, psi1, {"pruned": []})}
-    pruned = ab.never_optimal(rows, qs, psi1, key)
-    bs = ab.keys(rows, psi1)
-    sub = ab.restrict(rows, [k for k in range(len(rows)) if bs[k] not in pruned])
+    return SimpleNamespace(rows=rows, qs=qs, cols=clean, phi0=phi0, key=key, method=method)
+
+
+def refine_and_prune(t: SimpleNamespace, log=print, prune: bool = True) -> tuple:  # noqa: ANN001
+    """Refine, then Prune, on ``lifted_table``: (rows without the removed actions, Q-values, their
+    key, phi, psi, removed abstract actions, conflicting rows left within an instance, phi0).
+    Without ``prune`` no action is removed and every other step is the same."""
+    refine = partial(ab.refine, max_steps=12, log=log, by_instance=True)
+    rows = t.rows
+    phi, psi, _ = refine(rows, t.cols, t.phi0, list(ACTION_PREDICATE), fixed=ACTION_PREDICATE)
+    pruned = ab.never_optimal(rows, t.qs, psi, t.key) if prune else {}
     if pruned:
-        phi1, psi1, _ = ab.refine(sub, clean, phi0, psi1, max_steps=12, log=log, by_instance=True)
-    phi2, _ = ab.pi_refine(sub, qs, clean, phi1, psi1, key, log=log)
-    out["refined"] = method(phi2, psi1, {
-        "within_instance": phi1, "pruned": [str(b) for b in pruned],
-        "conflicts": ab.n_conflicting(sub, phi1, psi1, by_instance=True)})
-    return out
+        bs = ab.keys(rows, psi)
+        rows = ab.restrict(rows, [k for k in range(len(rows)) if bs[k] not in pruned])
+        phi, psi, _ = refine(rows, t.cols, t.phi0, psi, fixed=psi)  # psi names the removed
+    conflicts = ab.n_conflicting(rows, phi, psi, by_instance=True)
+    phi, _ = ab.pi_refine(rows, t.qs, t.cols, phi, psi, t.key, log=log)
+    return rows, t.qs, t.key, phi, psi, list(pruned), conflicts, t.phi0
+
+
+def lifted_methods(train: Train, log=print,  # noqa: ANN001
+                   unpruned: bool = False) -> dict[str, tuple[dict, CodeFn]]:
+    """The pairs "initial" and "refined" (Refine, then Prune); with ``unpruned`` only the pair with
+    no action removed."""
+    t = lifted_table(train)
+    psi0 = list(ACTION_PREDICATE)
+    *_, phi, psi, pruned, conflicts, _ = refine_and_prune(t, log, not unpruned)
+    pair = t.method(phi, psi, {"pruned": [str(b) for b in pruned], "conflicts": conflicts})
+    if unpruned:
+        return {"unpruned": pair}
+    return {"initial": t.method(t.phi0, psi0, {
+        "conflicts": ab.n_conflicting(t.rows, t.phi0, psi0, by_instance=True)}), "refined": pair}
 
 
 # ------------------------------------------------------------------ published abstractions
