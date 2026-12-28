@@ -1,0 +1,140 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    return int(s['ahead'] == P['D'])"
+    },
+    {
+     "name": "door_sign",
+     "code": "def f(s, P):\n    d = s['at'].get(P['D'], s['at'].get('door'))\n    if d is None:\n        return (0, 0)\n    dx = d[0] - s['agent'][0]\n    dy = d[1] - s['agent'][1]\n    return ((dx > 0) - (dx < 0), (dy > 0) - (dy < 0))"
+    },
+    {
+     "name": "facing_door",
+     "code": "def f(s, P):\n    d = s['at'].get(P['D'], s['at'].get('door'))\n    if d is None:\n        return 0\n    v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dot = v[0] * (d[0] - s['agent'][0]) + v[1] * (d[1] - s['agent'][1])\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "pref_free",
+     "code": "def f(s, P):\n    d = s['at'].get(P['D'], s['at'].get('door'))\n    if d is None:\n        return 0\n    dx = d[0] - s['agent'][0]\n    dy = d[1] - s['agent'][1]\n    if abs(dx) >= abs(dy):\n        step = ((dx > 0) - (dx < 0), 0)\n    else:\n        step = (0, (dy > 0) - (dy < 0))\n    return int(s['window'].get(step, False))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_pref",
+     "code": "def g(s, P, a):\n    d = s['at'].get(P['D'], s['at'].get('door'))\n    if d is None or a['name'] != 'turn':\n        return 0\n    dx = d[0] - s['agent'][0]\n    dy = d[1] - s['agent'][1]\n    if abs(dx) >= abs(dy):\n        pref = 'east' if dx > 0 else 'west'\n    else:\n        pref = 'south' if dy > 0 else 'north'\n    return int(a['to'] == pref)"
+    },
+    {
+     "name": "move_closer",
+     "code": "def g(s, P, a):\n    d = s['at'].get(P['D'], s['at'].get('door'))\n    if d is None or a['name'] != 'move':\n        return 0\n    before = abs(d[0] - s['agent'][0]) + abs(d[1] - s['agent'][1])\n    after = abs(d[0] - a['to'][0]) + abs(d[1] - a['to'][1])\n    return int(after < before)"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'toggle' and a.get('object') == P['D'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    return int(s['ahead'] == P['D'])"
+    },
+    {
+     "name": "rel_capped",
+     "code": "def f(s, P):\n    d = s['at'].get(P['D'], s['at'].get('door'))\n    if d is None:\n        return (0, 0)\n    dx = max(-2, min(2, d[0] - s['agent'][0]))\n    dy = max(-2, min(2, d[1] - s['agent'][1]))\n    return (dx, dy)"
+    },
+    {
+     "name": "facing_door",
+     "code": "def f(s, P):\n    d = s['at'].get(P['D'], s['at'].get('door'))\n    if d is None:\n        return 0\n    v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dot = v[0] * (d[0] - s['agent'][0]) + v[1] * (d[1] - s['agent'][1])\n    return (dot > 0) - (dot < 0)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_pref",
+     "code": "def g(s, P, a):\n    d = s['at'].get(P['D'], s['at'].get('door'))\n    if d is None or a['name'] != 'turn':\n        return 0\n    dx = d[0] - s['agent'][0]\n    dy = d[1] - s['agent'][1]\n    if abs(dx) >= abs(dy):\n        pref = 'east' if dx > 0 else 'west'\n    else:\n        pref = 'south' if dy > 0 else 'north'\n    return int(a['to'] == pref)"
+    },
+    {
+     "name": "move_closer",
+     "code": "def g(s, P, a):\n    d = s['at'].get(P['D'], s['at'].get('door'))\n    if d is None or a['name'] != 'move':\n        return 0\n    before = abs(d[0] - s['agent'][0]) + abs(d[1] - s['agent'][1])\n    after = abs(d[0] - a['to'][0]) + abs(d[1] - a['to'][1])\n    return int(after < before)"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'toggle' and a.get('object') == P['D'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    return int(s['ahead'] == P['D'])"
+    },
+    {
+     "name": "dist_capped",
+     "code": "def f(s, P):\n    d = s['at'].get(P['D'], s['at'].get('door'))\n    if d is None:\n        return 0\n    return min(abs(d[0] - s['agent'][0]) + abs(d[1] - s['agent'][1]), 4)"
+    },
+    {
+     "name": "aligned",
+     "code": "def f(s, P):\n    d = s['at'].get(P['D'], s['at'].get('door'))\n    if d is None:\n        return 0\n    return int(d[0] == s['agent'][0] or d[1] == s['agent'][1])"
+    },
+    {
+     "name": "facing_door",
+     "code": "def f(s, P):\n    d = s['at'].get(P['D'], s['at'].get('door'))\n    if d is None:\n        return 0\n    v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dot = v[0] * (d[0] - s['agent'][0]) + v[1] * (d[1] - s['agent'][1])\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "nb_free",
+     "code": "def f(s, P):\n    return tuple(int(s['window'].get(v, False)) for v in [(1, 0), (0, 1), (-1, 0), (0, -1)])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_pref",
+     "code": "def g(s, P, a):\n    d = s['at'].get(P['D'], s['at'].get('door'))\n    if d is None or a['name'] != 'turn':\n        return 0\n    dx = d[0] - s['agent'][0]\n    dy = d[1] - s['agent'][1]\n    if abs(dx) >= abs(dy):\n        pref = 'east' if dx > 0 else 'west'\n    else:\n        pref = 'south' if dy > 0 else 'north'\n    return int(a['to'] == pref)"
+    },
+    {
+     "name": "move_closer",
+     "code": "def g(s, P, a):\n    d = s['at'].get(P['D'], s['at'].get('door'))\n    if d is None or a['name'] != 'move':\n        return 0\n    before = abs(d[0] - s['agent'][0]) + abs(d[1] - s['agent'][1])\n    after = abs(d[0] - a['to'][0]) + abs(d[1] - a['to'][1])\n    return int(after < before)"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'toggle' and a.get('object') == P['D'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    return int(s['ahead'] == P['D'])"
+    },
+    {
+     "name": "rel_capped3",
+     "code": "def f(s, P):\n    d = s['at'].get(P['D'], s['at'].get('door'))\n    if d is None:\n        return (0, 0)\n    dx = max(-3, min(3, d[0] - s['agent'][0]))\n    dy = max(-3, min(3, d[1] - s['agent'][1]))\n    return (dx, dy)"
+    },
+    {
+     "name": "facing_door",
+     "code": "def f(s, P):\n    d = s['at'].get(P['D'], s['at'].get('door'))\n    if d is None:\n        return 0\n    v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    dot = v[0] * (d[0] - s['agent'][0]) + v[1] * (d[1] - s['agent'][1])\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "nb_free",
+     "code": "def f(s, P):\n    return tuple(int(s['window'].get(v, False)) for v in [(1, 0), (0, 1), (-1, 0), (0, -1)])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_dot",
+     "code": "def g(s, P, a):\n    d = s['at'].get(P['D'], s['at'].get('door'))\n    if d is None or a['name'] != 'turn':\n        return 0\n    dx = d[0] - s['agent'][0]\n    dy = d[1] - s['agent'][1]\n    v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    dot = v[0] * dx + v[1] * dy\n    return (dot > 0) - (dot < 0)"
+    },
+    {
+     "name": "move_step",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0)\n    return (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'toggle' and a.get('object') == P['D'])"
+    }
+   ]
+  }
+ ]
+}

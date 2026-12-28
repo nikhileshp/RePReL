@@ -1,0 +1,184 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "status",
+     "code": "def f(s, P):\n    return 0 if s['passengers'][P]['at'] is not None else 1"
+    },
+    {
+     "name": "dir_r",
+     "code": "def f(s, P):\n    p = s['passengers'][P]\n    t = p['at'] if p['at'] is not None else p['dest']\n    r = s['taxi'][0]\n    return (t[0] > r) - (t[0] < r)"
+    },
+    {
+     "name": "dir_c",
+     "code": "def f(s, P):\n    p = s['passengers'][P]\n    t = p['at'] if p['at'] is not None else p['dest']\n    c = s['taxi'][1]\n    return (t[1] > c) - (t[1] < c)"
+    },
+    {
+     "name": "nb_up",
+     "code": "def f(s, P):\n    r, c = s['taxi']\n    return (r - 1, c) in s['free']"
+    },
+    {
+     "name": "nb_down",
+     "code": "def f(s, P):\n    r, c = s['taxi']\n    return (r + 1, c) in s['free']"
+    },
+    {
+     "name": "nb_left",
+     "code": "def f(s, P):\n    r, c = s['taxi']\n    return (r, c - 1) in s['free']"
+    },
+    {
+     "name": "nb_right",
+     "code": "def f(s, P):\n    r, c = s['taxi']\n    return (r, c + 1) in s['free']"
+    },
+    {
+     "name": "dist_capped_3",
+     "code": "def f(s, P):\n    p = s['passengers'][P]\n    t = p['at'] if p['at'] is not None else p['dest']\n    r, c = s['taxi']\n    return min(3, abs(t[0] - r) + abs(t[1] - c))"
+    },
+    {
+     "name": "other_in_taxi",
+     "code": "def f(s, P):\n    return any(q['in_taxi'] for k, q in s['passengers'].items() if k != P)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_r",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    r = s['taxi'][0]\n    return (a['to'][0] > r) - (a['to'][0] < r)"
+    },
+    {
+     "name": "move_dir_c",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    c = s['taxi'][1]\n    return (a['to'][1] > c) - (a['to'][1] < c)"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    p = s['passengers'][P]\n    t = p['at'] if p['at'] is not None else p['dest']\n    r, c = s['taxi']\n    return abs(t[0] - a['to'][0]) + abs(t[1] - a['to'][1]) < abs(t[0] - r) + abs(t[1] - c)"
+    },
+    {
+     "name": "is_target",
+     "code": "def g(s, P, a):\n    p = s['passengers'][P]\n    t = p['at'] if p['at'] is not None else p['dest']\n    if a['name'] == 'move':\n        return tuple(a['to']) == tuple(t)\n    if a['name'] == 'pickup':\n        return a['passenger'] == P\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "status",
+     "code": "def f(s, P):\n    return 0 if s['passengers'][P]['at'] is not None else 1"
+    },
+    {
+     "name": "dir_r",
+     "code": "def f(s, P):\n    p = s['passengers'][P]\n    t = p['at'] if p['at'] is not None else p['dest']\n    r = s['taxi'][0]\n    return (t[0] > r) - (t[0] < r)"
+    },
+    {
+     "name": "dir_c",
+     "code": "def f(s, P):\n    p = s['passengers'][P]\n    t = p['at'] if p['at'] is not None else p['dest']\n    c = s['taxi'][1]\n    return (t[1] > c) - (t[1] < c)"
+    },
+    {
+     "name": "toward_free",
+     "code": "def f(s, P):\n    p = s['passengers'][P]\n    t = p['at'] if p['at'] is not None else p['dest']\n    r, c = s['taxi']\n    d0 = abs(t[0] - r) + abs(t[1] - c)\n    return any((r + dr, c + dc) in s['free'] and abs(t[0] - r - dr) + abs(t[1] - c - dc) < d0 for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)))"
+    },
+    {
+     "name": "dist_capped_3",
+     "code": "def f(s, P):\n    p = s['passengers'][P]\n    t = p['at'] if p['at'] is not None else p['dest']\n    r, c = s['taxi']\n    return min(3, abs(t[0] - r) + abs(t[1] - c))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_r",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    r = s['taxi'][0]\n    return (a['to'][0] > r) - (a['to'][0] < r)"
+    },
+    {
+     "name": "move_dir_c",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    c = s['taxi'][1]\n    return (a['to'][1] > c) - (a['to'][1] < c)"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    p = s['passengers'][P]\n    t = p['at'] if p['at'] is not None else p['dest']\n    r, c = s['taxi']\n    return abs(t[0] - a['to'][0]) + abs(t[1] - a['to'][1]) < abs(t[0] - r) + abs(t[1] - c)"
+    },
+    {
+     "name": "is_target",
+     "code": "def g(s, P, a):\n    p = s['passengers'][P]\n    t = p['at'] if p['at'] is not None else p['dest']\n    if a['name'] == 'move':\n        return tuple(a['to']) == tuple(t)\n    if a['name'] == 'pickup':\n        return a['passenger'] == P\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "status",
+     "code": "def f(s, P):\n    return 0 if s['passengers'][P]['at'] is not None else 1"
+    },
+    {
+     "name": "dir_r",
+     "code": "def f(s, P):\n    p = s['passengers'][P]\n    t = p['at'] if p['at'] is not None else p['dest']\n    r = s['taxi'][0]\n    return (t[0] > r) - (t[0] < r)"
+    },
+    {
+     "name": "dir_c",
+     "code": "def f(s, P):\n    p = s['passengers'][P]\n    t = p['at'] if p['at'] is not None else p['dest']\n    c = s['taxi'][1]\n    return (t[1] > c) - (t[1] < c)"
+    },
+    {
+     "name": "toward_free",
+     "code": "def f(s, P):\n    p = s['passengers'][P]\n    t = p['at'] if p['at'] is not None else p['dest']\n    r, c = s['taxi']\n    d0 = abs(t[0] - r) + abs(t[1] - c)\n    return any((r + dr, c + dc) in s['free'] and abs(t[0] - r - dr) + abs(t[1] - c - dc) < d0 for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_r",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    r = s['taxi'][0]\n    return (a['to'][0] > r) - (a['to'][0] < r)"
+    },
+    {
+     "name": "move_dir_c",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    c = s['taxi'][1]\n    return (a['to'][1] > c) - (a['to'][1] < c)"
+    },
+    {
+     "name": "is_target",
+     "code": "def g(s, P, a):\n    p = s['passengers'][P]\n    t = p['at'] if p['at'] is not None else p['dest']\n    if a['name'] == 'move':\n        return tuple(a['to']) == tuple(t)\n    if a['name'] == 'pickup':\n        return a['passenger'] == P\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "status",
+     "code": "def f(s, P):\n    return 0 if s['passengers'][P]['at'] is not None else 1"
+    },
+    {
+     "name": "dir_r",
+     "code": "def f(s, P):\n    p = s['passengers'][P]\n    t = p['at'] if p['at'] is not None else p['dest']\n    r = s['taxi'][0]\n    return (t[0] > r) - (t[0] < r)"
+    },
+    {
+     "name": "dir_c",
+     "code": "def f(s, P):\n    p = s['passengers'][P]\n    t = p['at'] if p['at'] is not None else p['dest']\n    c = s['taxi'][1]\n    return (t[1] > c) - (t[1] < c)"
+    },
+    {
+     "name": "nb_up",
+     "code": "def f(s, P):\n    r, c = s['taxi']\n    return (r - 1, c) in s['free']"
+    },
+    {
+     "name": "nb_down",
+     "code": "def f(s, P):\n    r, c = s['taxi']\n    return (r + 1, c) in s['free']"
+    },
+    {
+     "name": "nb_left",
+     "code": "def f(s, P):\n    r, c = s['taxi']\n    return (r, c - 1) in s['free']"
+    },
+    {
+     "name": "nb_right",
+     "code": "def f(s, P):\n    r, c = s['taxi']\n    return (r, c + 1) in s['free']"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_r",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    r = s['taxi'][0]\n    return (a['to'][0] > r) - (a['to'][0] < r)"
+    },
+    {
+     "name": "move_dir_c",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    c = s['taxi'][1]\n    return (a['to'][1] > c) - (a['to'][1] < c)"
+    },
+    {
+     "name": "is_target",
+     "code": "def g(s, P, a):\n    p = s['passengers'][P]\n    t = p['at'] if p['at'] is not None else p['dest']\n    if a['name'] == 'move':\n        return tuple(a['to']) == tuple(t)\n    if a['name'] == 'pickup':\n        return a['passenger'] == P\n    return False"
+    }
+   ]
+  }
+ ]
+}

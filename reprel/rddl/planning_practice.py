@@ -9,7 +9,8 @@ every tabular abstraction on the larger instances.
 Expert-written: the atoms an expert would list for the operator as D-FOCI statements (Kokel et al.,
 ICAPS 2021), in the form used for Taxi: atoms about the operator's parameters and the objects next
 to them, with cities and rods by name (as Taxi's cells are). Published statements do not exist for
-these domains; these were written by Claude on Dec 22, 2026, after the no-LLM and Haiku results.
+these domains; these were not written by a domain expert, and were written on Dec 22, 2026, after the
+no-LLM and Haiku results were known.
 
 Few-shot is the protocol of ``taxi_fewshot``: tabular Q-learning over (abstract state, abstract
 action) on the larger instance, epsilon 0.1, alpha 0.1, gamma 0.99, episodes from where the operator
@@ -115,7 +116,7 @@ class Methods:
         train = self.train
         self.learned = sq.saved(dom_name, op_name, train)
         self.starts = {t: ps.starts(d) for t, d in self.tests.items()}
-        cands = {"expert": (expert(op_name), False)}
+        cands = self.cands = {"expert": (expert(op_name), False)}
         self.runs: dict[str, str] = {}
         result = f"{dom_name}_{op_name}.json"
         picks = json.loads(place(dom_name, LEARNED_Q, f"check_{result}").read_text())
@@ -193,7 +194,10 @@ def sample(starts: np.ndarray, seed: int = 0) -> np.ndarray:
     return np.random.default_rng(seed).choice(starts, SAMPLE)
 
 
-def curve(job: tuple[str, str, str, int]) -> tuple[tuple, list[list[float]]]:
+def curve(job: tuple[str, str, str, int], learned: dict | None = None
+          ) -> tuple[tuple, list[list[float]]]:
+    """``learned``: gets the value of every row, before and after learning, and the rows whose
+    pair was seen in training."""
     name, t, mode, seed = job
     train, data = M.learned, M.tests[t]
     (x_tr, x_te), (b_tr, b_te) = M.codes[name, t]
@@ -240,6 +244,8 @@ def curve(job: tuple[str, str, str, int]) -> tuple[tuple, list[list[float]]]:
         s, left = (j, left) if j >= 0 and left else (rng.choice(begin), limit)
         if step % EVERY == 0:
             out.append(success())
+    if learned is not None:
+        learned.update(before=q[key], after=np.array(Q)[key], seen=seen[key])
     return job, out
 
 

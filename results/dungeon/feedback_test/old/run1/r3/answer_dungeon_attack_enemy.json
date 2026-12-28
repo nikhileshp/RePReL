@@ -1,0 +1,216 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "rel_r",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]\n    er = (e['at'] or s['agent'])[0]\n    return max(-2, min(2, er - s['agent'][0]))"
+    },
+    {
+     "name": "rel_c",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]\n    ec = (e['at'] or s['agent'])[1]\n    return max(-2, min(2, ec - s['agent'][1]))"
+    },
+    {
+     "name": "facing_enemy",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]\n    ar, ac = s['agent']\n    er, ec = e['at'] or (ar, ac)\n    fr, fc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return int((er - ar, ec - ac) == (fr, fc))"
+    },
+    {
+     "name": "e_hp",
+     "code": "def f(s, P):\n    return min(s['enemy'][P['E']]['hp'], 5)"
+    },
+    {
+     "name": "e_agitated",
+     "code": "def f(s, P):\n    return int(s['enemy'][P['E']]['agitated'])"
+    },
+    {
+     "name": "my_hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    },
+    {
+     "name": "strikes_absorbable",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(e['kind'], 2)\n    return min(s['hp'] // dmg, 3)"
+    },
+    {
+     "name": "attack_spots",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]\n    ar, ac = s['agent']\n    er, ec = e['at'] or (ar, ac)\n    dr, dc = er - ar, ec - ac\n    n = 0\n    for (d1, d2) in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        if s['window'].get((d1, d2), False) and abs(d1 - dr) + abs(d2 - dc) == 1:\n            n += 1\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "targets_e",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'attack' and a.get('object') == P['E'])"
+    },
+    {
+     "name": "closes",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    e = s['enemy'][P['E']]\n    ar, ac = s['agent']\n    er, ec = e['at'] or (ar, ac)\n    tr, tc = a['to']\n    nr, nc = (tr, tc) if s['window'].get((tr - ar, tc - ac), False) else (ar, ac)\n    return int(abs(er - nr) + abs(ec - nc) < abs(er - ar) + abs(ec - ac))"
+    },
+    {
+     "name": "enters",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return int(s['window'].get((a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1]), False))"
+    },
+    {
+     "name": "faces_after",
+     "code": "def g(s, P, a):\n    e = s['enemy'][P['E']]\n    ar, ac = s['agent']\n    er, ec = e['at'] or (ar, ac)\n    if a['name'] != 'move':\n        fr, fc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n        return int((er - ar, ec - ac) == (fr, fc))\n    tr, tc = a['to']\n    off = (tr - ar, tc - ac)\n    nr, nc = (tr, tc) if s['window'].get(off, False) else (ar, ac)\n    return int((er - nr, ec - nc) == off)"
+    },
+    {
+     "name": "adj_after",
+     "code": "def g(s, P, a):\n    e = s['enemy'][P['E']]\n    ar, ac = s['agent']\n    er, ec = e['at'] or (ar, ac)\n    nr, nc = ar, ac\n    if a['name'] == 'move':\n        tr, tc = a['to']\n        if s['window'].get((tr - ar, tc - ac), False):\n            nr, nc = tr, tc\n    return int(abs(er - nr) + abs(ec - nc) == 1)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dist",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]\n    ar, ac = s['agent']\n    er, ec = e['at'] or (ar, ac)\n    return min(abs(er - ar) + abs(ec - ac), 4)"
+    },
+    {
+     "name": "sign_r",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]\n    ar = s['agent'][0]\n    er = (e['at'] or s['agent'])[0]\n    return int((er > ar) - (er < ar))"
+    },
+    {
+     "name": "sign_c",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]\n    ac = s['agent'][1]\n    ec = (e['at'] or s['agent'])[1]\n    return int((ec > ac) - (ec < ac))"
+    },
+    {
+     "name": "facing_enemy",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]\n    ar, ac = s['agent']\n    er, ec = e['at'] or (ar, ac)\n    fr, fc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return int((er - ar, ec - ac) == (fr, fc))"
+    },
+    {
+     "name": "e_hp",
+     "code": "def f(s, P):\n    return min(s['enemy'][P['E']]['hp'], 5)"
+    },
+    {
+     "name": "e_agitated",
+     "code": "def f(s, P):\n    return int(s['enemy'][P['E']]['agitated'])"
+    },
+    {
+     "name": "my_hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    },
+    {
+     "name": "can_absorb",
+     "code": "def f(s, P):\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(s['enemy'][P['E']]['kind'], 2)\n    return int(s['hp'] > dmg)"
+    },
+    {
+     "name": "attack_spots",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]\n    ar, ac = s['agent']\n    er, ec = e['at'] or (ar, ac)\n    dr, dc = er - ar, ec - ac\n    n = 0\n    for (d1, d2) in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        if s['window'].get((d1, d2), False) and abs(d1 - dr) + abs(d2 - dc) == 1:\n            n += 1\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "targets_e",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'attack' and a.get('object') == P['E'])"
+    },
+    {
+     "name": "closes",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    e = s['enemy'][P['E']]\n    ar, ac = s['agent']\n    er, ec = e['at'] or (ar, ac)\n    tr, tc = a['to']\n    nr, nc = (tr, tc) if s['window'].get((tr - ar, tc - ac), False) else (ar, ac)\n    return int(abs(er - nr) + abs(ec - nc) < abs(er - ar) + abs(ec - ac))"
+    },
+    {
+     "name": "faces_after",
+     "code": "def g(s, P, a):\n    e = s['enemy'][P['E']]\n    ar, ac = s['agent']\n    er, ec = e['at'] or (ar, ac)\n    if a['name'] != 'move':\n        fr, fc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n        return int((er - ar, ec - ac) == (fr, fc))\n    tr, tc = a['to']\n    off = (tr - ar, tc - ac)\n    nr, nc = (tr, tc) if s['window'].get(off, False) else (ar, ac)\n    return int((er - nr, ec - nc) == off)"
+    },
+    {
+     "name": "adj_after",
+     "code": "def g(s, P, a):\n    e = s['enemy'][P['E']]\n    ar, ac = s['agent']\n    er, ec = e['at'] or (ar, ac)\n    nr, nc = ar, ac\n    if a['name'] == 'move':\n        tr, tc = a['to']\n        if s['window'].get((tr - ar, tc - ac), False):\n            nr, nc = tr, tc\n    return int(abs(er - nr) + abs(ec - nc) == 1)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_r",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]\n    ar = s['agent'][0]\n    er = (e['at'] or s['agent'])[0]\n    return int((er > ar) - (er < ar))"
+    },
+    {
+     "name": "sign_c",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]\n    ac = s['agent'][1]\n    ec = (e['at'] or s['agent'])[1]\n    return int((ec > ac) - (ec < ac))"
+    },
+    {
+     "name": "facing_enemy",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]\n    ar, ac = s['agent']\n    er, ec = e['at'] or (ar, ac)\n    fr, fc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return int((er - ar, ec - ac) == (fr, fc))"
+    },
+    {
+     "name": "e_hp",
+     "code": "def f(s, P):\n    return min(s['enemy'][P['E']]['hp'], 5)"
+    },
+    {
+     "name": "e_agitated",
+     "code": "def f(s, P):\n    return int(s['enemy'][P['E']]['agitated'])"
+    },
+    {
+     "name": "race",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(e['kind'], 2)\n    return max(-2, min(2, s['hp'] // dmg - e['hp']))"
+    },
+    {
+     "name": "attack_spots",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]\n    ar, ac = s['agent']\n    er, ec = e['at'] or (ar, ac)\n    dr, dc = er - ar, ec - ac\n    n = 0\n    for (d1, d2) in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        if s['window'].get((d1, d2), False) and abs(d1 - dr) + abs(d2 - dc) == 1:\n            n += 1\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "targets_e",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'attack' and a.get('object') == P['E'])"
+    },
+    {
+     "name": "closes",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    e = s['enemy'][P['E']]\n    ar, ac = s['agent']\n    er, ec = e['at'] or (ar, ac)\n    tr, tc = a['to']\n    nr, nc = (tr, tc) if s['window'].get((tr - ar, tc - ac), False) else (ar, ac)\n    return int(abs(er - nr) + abs(ec - nc) < abs(er - ar) + abs(ec - ac))"
+    },
+    {
+     "name": "enters",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return int(s['window'].get((a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1]), False))"
+    },
+    {
+     "name": "faces_after",
+     "code": "def g(s, P, a):\n    e = s['enemy'][P['E']]\n    ar, ac = s['agent']\n    er, ec = e['at'] or (ar, ac)\n    if a['name'] != 'move':\n        fr, fc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n        return int((er - ar, ec - ac) == (fr, fc))\n    tr, tc = a['to']\n    off = (tr - ar, tc - ac)\n    nr, nc = (tr, tc) if s['window'].get(off, False) else (ar, ac)\n    return int((er - nr, ec - nc) == off)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "near",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]\n    ar, ac = s['agent']\n    er, ec = e['at'] or (ar, ac)\n    return min(abs(er - ar) + abs(ec - ac), 2)"
+    },
+    {
+     "name": "facing_enemy",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]\n    ar, ac = s['agent']\n    er, ec = e['at'] or (ar, ac)\n    fr, fc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return int((er - ar, ec - ac) == (fr, fc))"
+    },
+    {
+     "name": "e_hp",
+     "code": "def f(s, P):\n    return min(s['enemy'][P['E']]['hp'], 3)"
+    },
+    {
+     "name": "e_agitated",
+     "code": "def f(s, P):\n    return int(s['enemy'][P['E']]['agitated'])"
+    },
+    {
+     "name": "my_hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 2)"
+    },
+    {
+     "name": "can_absorb",
+     "code": "def f(s, P):\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(s['enemy'][P['E']]['kind'], 2)\n    return int(s['hp'] > dmg)"
+    },
+    {
+     "name": "attack_spots",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]\n    ar, ac = s['agent']\n    er, ec = e['at'] or (ar, ac)\n    dr, dc = er - ar, ec - ac\n    n = 0\n    for (d1, d2) in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        if s['window'].get((d1, d2), False) and abs(d1 - dr) + abs(d2 - dc) == 1:\n            n += 1\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "targets_e",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'attack' and a.get('object') == P['E'])"
+    },
+    {
+     "name": "faces_after",
+     "code": "def g(s, P, a):\n    e = s['enemy'][P['E']]\n    ar, ac = s['agent']\n    er, ec = e['at'] or (ar, ac)\n    if a['name'] != 'move':\n        fr, fc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n        return int((er - ar, ec - ac) == (fr, fc))\n    tr, tc = a['to']\n    off = (tr - ar, tc - ac)\n    nr, nc = (tr, tc) if s['window'].get(off, False) else (ar, ac)\n    return int((er - nr, ec - nc) == off)"
+    },
+    {
+     "name": "adj_after",
+     "code": "def g(s, P, a):\n    e = s['enemy'][P['E']]\n    ar, ac = s['agent']\n    er, ec = e['at'] or (ar, ac)\n    nr, nc = ar, ac\n    if a['name'] == 'move':\n        tr, tc = a['to']\n        if s['window'].get((tr - ar, tc - ac), False):\n            nr, nc = tr, tc\n    return int(abs(er - nr) + abs(ec - nc) == 1)"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,96 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "lock_dir",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    L = s['locks'][P]\n    if L['at'] is None:\n        return ('done',)\n    lr, lc = L['at']\n    dr, dc = lr - ar, lc - ac\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))\n"
+    },
+    {
+     "name": "route",
+     "code": "def f(s, P):\n    W = s['window']\n    ar, ac = s['agent']\n    L = s['locks'][P]\n    if L['at'] is None:\n        return ('done',)\n    lr, lc = L['at']\n    dr, dc = lr - ar, lc - ac\n    def sg(x):\n        return (x > 0) - (x < 0)\n    def cls(t):\n        if t == 'off' or t in ('locked_key', 'lock_other'):\n            return 'wall'\n        if t in ('empty', 'lock_match'):\n            return 'free'\n        return 'hazard'\n    def route(ux, uy, n):\n        if n == 0:\n            return 'na'\n        for k in range(1, min(n, 2) + 1):\n            if cls(W.get((ux * k, uy * k), 'off')) != 'free':\n                return 'blocked'\n        return 'clear'\n    return (route(sg(dr), 0, abs(dr)), route(0, sg(dc), abs(dc)))\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return (tr - ar, tc - ac)\n"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    L = s['locks'][P]\n    if L['at'] is None:\n        return 'none'\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    lr, lc = L['at']\n    if (tr, tc) == (lr, lc):\n        return 'target'\n    before = abs(lr - ar) + abs(lc - ac)\n    after = abs(lr - tr) + abs(lc - tc)\n    return 'closer' if after < before else 'farther'\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "lock_dir",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    L = s['locks'][P]\n    if L['at'] is None:\n        return ('done',)\n    lr, lc = L['at']\n    dr, dc = lr - ar, lc - ac\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))\n"
+    },
+    {
+     "name": "route",
+     "code": "def f(s, P):\n    W = s['window']\n    ar, ac = s['agent']\n    L = s['locks'][P]\n    if L['at'] is None:\n        return ('done',)\n    lr, lc = L['at']\n    dr, dc = lr - ar, lc - ac\n    def sg(x):\n        return (x > 0) - (x < 0)\n    def cls(t):\n        if t == 'off' or t in ('locked_key', 'lock_other'):\n            return 'wall'\n        if t in ('empty', 'lock_match'):\n            return 'free'\n        return 'hazard'\n    def route(ux, uy, n):\n        if n == 0:\n            return 'na'\n        for k in range(1, min(n, 2) + 1):\n            if cls(W.get((ux * k, uy * k), 'off')) != 'free':\n                return 'blocked'\n        return 'clear'\n    return (route(sg(dr), 0, abs(dr)), route(0, sg(dc), abs(dc)))\n"
+    },
+    {
+     "name": "nbr4",
+     "code": "def f(s, P):\n    W = s['window']\n    L = s['locks'][P]\n    if L['at'] is None:\n        return ('done',)\n    def cls(t):\n        if t == 'off' or t in ('locked_key', 'lock_other'):\n            return 'wall'\n        if t in ('empty', 'lock_match'):\n            return 'free'\n        return 'hazard'\n    return tuple(cls(W.get(d, 'off')) for d in ((-1, 0), (1, 0), (0, -1), (0, 1)))\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return (tr - ar, tc - ac)\n"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    L = s['locks'][P]\n    if L['at'] is None:\n        return 'none'\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    lr, lc = L['at']\n    if (tr, tc) == (lr, lc):\n        return 'target'\n    before = abs(lr - ar) + abs(lc - ac)\n    after = abs(lr - tr) + abs(lc - tc)\n    return 'closer' if after < before else 'farther'\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "lock_dir",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    L = s['locks'][P]\n    if L['at'] is None:\n        return ('done',)\n    lr, lc = L['at']\n    dr, dc = lr - ar, lc - ac\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))\n"
+    },
+    {
+     "name": "nbr4",
+     "code": "def f(s, P):\n    W = s['window']\n    L = s['locks'][P]\n    if L['at'] is None:\n        return ('done',)\n    def cls(t):\n        if t == 'off' or t in ('locked_key', 'lock_other'):\n            return 'wall'\n        if t in ('empty', 'lock_match'):\n            return 'free'\n        return 'hazard'\n    return tuple(cls(W.get(d, 'off')) for d in ((-1, 0), (1, 0), (0, -1), (0, 1)))\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return (tr - ar, tc - ac)\n"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    L = s['locks'][P]\n    if L['at'] is None:\n        return 'none'\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    lr, lc = L['at']\n    if (tr, tc) == (lr, lc):\n        return 'target'\n    before = abs(lr - ar) + abs(lc - ac)\n    after = abs(lr - tr) + abs(lc - tc)\n    return 'closer' if after < before else 'farther'\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "lock_dir",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    L = s['locks'][P]\n    if L['at'] is None:\n        return ('done',)\n    lr, lc = L['at']\n    dr, dc = lr - ar, lc - ac\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))\n"
+    },
+    {
+     "name": "route",
+     "code": "def f(s, P):\n    W = s['window']\n    ar, ac = s['agent']\n    L = s['locks'][P]\n    if L['at'] is None:\n        return ('done',)\n    lr, lc = L['at']\n    dr, dc = lr - ar, lc - ac\n    def sg(x):\n        return (x > 0) - (x < 0)\n    def cls(t):\n        if t == 'off' or t in ('locked_key', 'lock_other'):\n            return 'wall'\n        if t in ('empty', 'lock_match'):\n            return 'free'\n        return 'hazard'\n    def route(ux, uy, n):\n        if n == 0:\n            return 'na'\n        for k in range(1, min(n, 2) + 1):\n            if cls(W.get((ux * k, uy * k), 'off')) != 'free':\n                return 'blocked'\n        return 'clear'\n    return (route(sg(dr), 0, abs(dr)), route(0, sg(dc), abs(dc)))\n"
+    },
+    {
+     "name": "nbr4",
+     "code": "def f(s, P):\n    W = s['window']\n    L = s['locks'][P]\n    if L['at'] is None:\n        return ('done',)\n    def cls(t):\n        if t == 'off' or t in ('locked_key', 'lock_other'):\n            return 'wall'\n        if t in ('empty', 'lock_match'):\n            return 'free'\n        return 'hazard'\n    return tuple(cls(W.get(d, 'off')) for d in ((-1, 0), (1, 0), (0, -1), (0, 1)))\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return (tr - ar, tc - ac)\n"
+    }
+   ]
+  }
+ ]
+}

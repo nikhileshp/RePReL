@@ -1,0 +1,256 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "dist_cap4",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 0\n    ax, ay = s['agent']\n    kx, ky = s['at'][X]\n    return min(abs(kx - ax) + abs(ky - ay), 4)"
+    },
+    {
+     "name": "sign_dx",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 0\n    dx = s['at'][X][0] - s['agent'][0]\n    return (dx > 0) - (dx < 0)"
+    },
+    {
+     "name": "sign_dy",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 0\n    dy = s['at'][X][1] - s['agent'][1]\n    return (dy > 0) - (dy < 0)"
+    },
+    {
+     "name": "align_turns",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 3\n    order = ['east', 'south', 'west', 'north']\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    ax, ay = s['agent']\n    kx, ky = s['at'][X]\n    dx, dy = kx - ax, ky - ay\n    fi = order.index(s['facing'])\n    best = 3\n    for d in order:\n        if vec[d][0] * dx + vec[d][1] * dy > 0:\n            diff = (order.index(d) - fi) % 4\n            best = min(best, diff, 4 - diff)\n    return best"
+    },
+    {
+     "name": "step_toward_ok",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return False\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    ax, ay = s['agent']\n    kx, ky = s['at'][X]\n    vx, vy = vec[s['facing']]\n    return s['ahead'] == 'empty' and vx * (kx - ax) + vy * (ky - ay) > 0"
+    },
+    {
+     "name": "blocked_between",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return False\n    ax, ay = s['agent']\n    kx, ky = s['at'][X]\n    for o, p in s['at'].items():\n        if o in ('goal', X) or p is None:\n            continue\n        if min(ax, kx) <= p[0] <= max(ax, kx) and min(ay, ky) <= p[1] <= max(ay, ky):\n            return True\n    return False"
+    },
+    {
+     "name": "held_X",
+     "code": "def f(s, P):\n    return s['holding'] == P['X']"
+    },
+    {
+     "name": "hand_busy",
+     "code": "def f(s, P):\n    return s['holding'] is not None and s['holding'] != P['X']"
+    },
+    {
+     "name": "key_ahead",
+     "code": "def f(s, P):\n    return s['ahead'] == P['X']"
+    },
+    {
+     "name": "door_open",
+     "code": "def f(s, P):\n    return bool(s['open'])"
+    },
+    {
+     "name": "door_locked",
+     "code": "def f(s, P):\n    return bool(s['locked'])"
+    },
+    {
+     "name": "same_side",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return False\n    d = s['at']['door'][0]\n    return (s['agent'][0] - d) * (s['at'][X][0] - d) > 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if a['name'] != 'turn' or s['holding'] == X:\n        return False\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    ax, ay = s['agent']\n    kx, ky = s['at'][X]\n    vx, vy = vec[a['to']]\n    return vx * (kx - ax) + vy * (ky - ay) > 0"
+    },
+    {
+     "name": "move_closer",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if a['name'] != 'move' or s['holding'] == X:\n        return False\n    ax, ay = s['agent']\n    kx, ky = s['at'][X]\n    tx, ty = a['to']\n    return abs(tx - kx) + abs(ty - ky) < abs(ax - kx) + abs(ay - ky)"
+    },
+    {
+     "name": "pickup_X",
+     "code": "def g(s, P, a):\n    return a['name'] == 'pickup' and a['object'] == P['X']"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return a['name'] == 'toggle' and a['object'] == 'door'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dist_cap4",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 0\n    ax, ay = s['agent']\n    kx, ky = s['at'][X]\n    return min(abs(kx - ax) + abs(ky - ay), 4)"
+    },
+    {
+     "name": "align_turns",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 3\n    order = ['east', 'south', 'west', 'north']\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    ax, ay = s['agent']\n    kx, ky = s['at'][X]\n    dx, dy = kx - ax, ky - ay\n    fi = order.index(s['facing'])\n    best = 3\n    for d in order:\n        if vec[d][0] * dx + vec[d][1] * dy > 0:\n            diff = (order.index(d) - fi) % 4\n            best = min(best, diff, 4 - diff)\n    return best"
+    },
+    {
+     "name": "free_toward",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 0\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    ax, ay = s['agent']\n    kx, ky = s['at'][X]\n    dx, dy = kx - ax, ky - ay\n    n = 0\n    for d in ['east', 'south', 'west', 'north']:\n        vx, vy = vec[d]\n        if vx * dx + vy * dy > 0 and s['window'].get((vx, vy), False):\n            n += 1\n    return min(n, 2)"
+    },
+    {
+     "name": "blocked_between",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return False\n    ax, ay = s['agent']\n    kx, ky = s['at'][X]\n    for o, p in s['at'].items():\n        if o in ('goal', X) or p is None:\n            continue\n        if min(ax, kx) <= p[0] <= max(ax, kx) and min(ay, ky) <= p[1] <= max(ay, ky):\n            return True\n    return False"
+    },
+    {
+     "name": "held_X",
+     "code": "def f(s, P):\n    return s['holding'] == P['X']"
+    },
+    {
+     "name": "hand_busy",
+     "code": "def f(s, P):\n    return s['holding'] is not None and s['holding'] != P['X']"
+    },
+    {
+     "name": "key_ahead",
+     "code": "def f(s, P):\n    return s['ahead'] == P['X']"
+    },
+    {
+     "name": "door_open",
+     "code": "def f(s, P):\n    return bool(s['open'])"
+    },
+    {
+     "name": "door_locked",
+     "code": "def f(s, P):\n    return bool(s['locked'])"
+    },
+    {
+     "name": "same_side",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return False\n    d = s['at']['door'][0]\n    return (s['agent'][0] - d) * (s['at'][X][0] - d) > 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_toward_free",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if a['name'] != 'turn' or s['holding'] == X:\n        return False\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    ax, ay = s['agent']\n    kx, ky = s['at'][X]\n    vx, vy = vec[a['to']]\n    return vx * (kx - ax) + vy * (ky - ay) > 0 and s['window'].get((vx, vy), False)"
+    },
+    {
+     "name": "move_closer",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if a['name'] != 'move' or s['holding'] == X:\n        return False\n    ax, ay = s['agent']\n    kx, ky = s['at'][X]\n    tx, ty = a['to']\n    return abs(tx - kx) + abs(ty - ky) < abs(ax - kx) + abs(ay - ky)"
+    },
+    {
+     "name": "pickup_X",
+     "code": "def g(s, P, a):\n    return a['name'] == 'pickup' and a['object'] == P['X']"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return a['name'] == 'toggle' and a['object'] == 'door'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dist_cap6",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 0\n    ax, ay = s['agent']\n    kx, ky = s['at'][X]\n    return min(abs(kx - ax) + abs(ky - ay), 6)"
+    },
+    {
+     "name": "align_turns",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 3\n    order = ['east', 'south', 'west', 'north']\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    ax, ay = s['agent']\n    kx, ky = s['at'][X]\n    dx, dy = kx - ax, ky - ay\n    fi = order.index(s['facing'])\n    best = 3\n    for d in order:\n        if vec[d][0] * dx + vec[d][1] * dy > 0:\n            diff = (order.index(d) - fi) % 4\n            best = min(best, diff, 4 - diff)\n    return best"
+    },
+    {
+     "name": "blocked_between",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return False\n    ax, ay = s['agent']\n    kx, ky = s['at'][X]\n    for o, p in s['at'].items():\n        if o in ('goal', X) or p is None:\n            continue\n        if min(ax, kx) <= p[0] <= max(ax, kx) and min(ay, ky) <= p[1] <= max(ay, ky):\n            return True\n    return False"
+    },
+    {
+     "name": "held_X",
+     "code": "def f(s, P):\n    return s['holding'] == P['X']"
+    },
+    {
+     "name": "hand_busy",
+     "code": "def f(s, P):\n    return s['holding'] is not None and s['holding'] != P['X']"
+    },
+    {
+     "name": "key_ahead",
+     "code": "def f(s, P):\n    return s['ahead'] == P['X']"
+    },
+    {
+     "name": "door_locked",
+     "code": "def f(s, P):\n    return bool(s['locked'])"
+    },
+    {
+     "name": "same_side",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return False\n    d = s['at']['door'][0]\n    return (s['agent'][0] - d) * (s['at'][X][0] - d) > 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if a['name'] != 'turn' or s['holding'] == X:\n        return False\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    ax, ay = s['agent']\n    kx, ky = s['at'][X]\n    vx, vy = vec[a['to']]\n    return vx * (kx - ax) + vy * (ky - ay) > 0"
+    },
+    {
+     "name": "move_closer",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if a['name'] != 'move' or s['holding'] == X:\n        return False\n    ax, ay = s['agent']\n    kx, ky = s['at'][X]\n    tx, ty = a['to']\n    return abs(tx - kx) + abs(ty - ky) < abs(ax - kx) + abs(ay - ky)"
+    },
+    {
+     "name": "pickup_X",
+     "code": "def g(s, P, a):\n    return a['name'] == 'pickup' and a['object'] == P['X']"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return a['name'] == 'toggle' and a['object'] == 'door'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_dx",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 0\n    dx = s['at'][X][0] - s['agent'][0]\n    return (dx > 0) - (dx < 0)"
+    },
+    {
+     "name": "sign_dy",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 0\n    dy = s['at'][X][1] - s['agent'][1]\n    return (dy > 0) - (dy < 0)"
+    },
+    {
+     "name": "align_turns",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 3\n    order = ['east', 'south', 'west', 'north']\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    ax, ay = s['agent']\n    kx, ky = s['at'][X]\n    dx, dy = kx - ax, ky - ay\n    fi = order.index(s['facing'])\n    best = 3\n    for d in order:\n        if vec[d][0] * dx + vec[d][1] * dy > 0:\n            diff = (order.index(d) - fi) % 4\n            best = min(best, diff, 4 - diff)\n    return best"
+    },
+    {
+     "name": "step_toward_ok",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return False\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    ax, ay = s['agent']\n    kx, ky = s['at'][X]\n    vx, vy = vec[s['facing']]\n    return s['ahead'] == 'empty' and vx * (kx - ax) + vy * (ky - ay) > 0"
+    },
+    {
+     "name": "blocked_between",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return False\n    ax, ay = s['agent']\n    kx, ky = s['at'][X]\n    for o, p in s['at'].items():\n        if o in ('goal', X) or p is None:\n            continue\n        if min(ax, kx) <= p[0] <= max(ax, kx) and min(ay, ky) <= p[1] <= max(ay, ky):\n            return True\n    return False"
+    },
+    {
+     "name": "held_X",
+     "code": "def f(s, P):\n    return s['holding'] == P['X']"
+    },
+    {
+     "name": "hand_busy",
+     "code": "def f(s, P):\n    return s['holding'] is not None and s['holding'] != P['X']"
+    },
+    {
+     "name": "key_ahead",
+     "code": "def f(s, P):\n    return s['ahead'] == P['X']"
+    },
+    {
+     "name": "door_open",
+     "code": "def f(s, P):\n    return bool(s['open'])"
+    },
+    {
+     "name": "door_locked",
+     "code": "def f(s, P):\n    return bool(s['locked'])"
+    },
+    {
+     "name": "same_side",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return False\n    d = s['at']['door'][0]\n    return (s['agent'][0] - d) * (s['at'][X][0] - d) > 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if a['name'] != 'turn' or s['holding'] == X:\n        return False\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    ax, ay = s['agent']\n    kx, ky = s['at'][X]\n    vx, vy = vec[a['to']]\n    return vx * (kx - ax) + vy * (ky - ay) > 0"
+    },
+    {
+     "name": "move_closer",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if a['name'] != 'move' or s['holding'] == X:\n        return False\n    ax, ay = s['agent']\n    kx, ky = s['at'][X]\n    tx, ty = a['to']\n    return abs(tx - kx) + abs(ty - ky) < abs(ax - kx) + abs(ay - ky)"
+    },
+    {
+     "name": "pickup_X",
+     "code": "def g(s, P, a):\n    return a['name'] == 'pickup' and a['object'] == P['X']"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return a['name'] == 'toggle' and a['object'] == 'door'"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,128 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "dir_row",
+     "code": "def f(s, P):\n    t = s['keys'][P]['at']\n    a = s['agent']\n    if t is None:\n        return 0\n    return (t[0] > a[0]) - (t[0] < a[0])"
+    },
+    {
+     "name": "dir_col",
+     "code": "def f(s, P):\n    t = s['keys'][P]['at']\n    a = s['agent']\n    if t is None:\n        return 0\n    return (t[1] > a[1]) - (t[1] < a[1])"
+    },
+    {
+     "name": "dist",
+     "code": "def f(s, P):\n    t = s['keys'][P]['at']\n    a = s['agent']\n    if t is None:\n        return 0\n    return min(abs(t[0] - a[0]) + abs(t[1] - a[1]), 3)"
+    },
+    {
+     "name": "row_block",
+     "code": "def f(s, P):\n    t = s['keys'][P]['at']\n    a = s['agent']\n    if t is None or t[0] == a[0]:\n        return 0\n    dr = 1 if t[0] > a[0] else -1\n    return int(s['window'].get((dr, 0), 'off') in ('locked_key', 'lock_other', 'off'))"
+    },
+    {
+     "name": "col_block",
+     "code": "def f(s, P):\n    t = s['keys'][P]['at']\n    a = s['agent']\n    if t is None or t[1] == a[1]:\n        return 0\n    dc = 1 if t[1] > a[1] else -1\n    return int(s['window'].get((0, dc), 'off') in ('locked_key', 'lock_other', 'off'))"
+    },
+    {
+     "name": "side_open",
+     "code": "def f(s, P):\n    t = s['keys'][P]['at']\n    a = s['agent']\n    if t is None:\n        return 0\n    d0 = abs(t[0] - a[0]) + abs(t[1] - a[1])\n    n = 0\n    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        tag = s['window'].get((dr, dc), 'off')\n        if tag in ('off', 'locked_key', 'lock_other'):\n            continue\n        if abs(t[0] - a[0] - dr) + abs(t[1] - a[1] - dc) >= d0:\n            n += 1\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    t = s['keys'][P]['at']\n    ag = s['agent']\n    to = a['to']\n    if t is None:\n        return 'away'\n    tag = s['window'].get((to[0] - ag[0], to[1] - ag[1]), 'off')\n    if tag in ('locked_key', 'lock_other'):\n        return 'bump'\n    if to == t:\n        return 'target'\n    if tag in ('key', 'gem'):\n        return 'collect_other'\n    if abs(t[0] - to[0]) + abs(t[1] - to[1]) < abs(t[0] - ag[0]) + abs(t[1] - ag[1]):\n        return 'closer'\n    return 'away'"
+    },
+    {
+     "name": "opens",
+     "code": "def g(s, P, a):\n    ag = s['agent']\n    to = a['to']\n    return s['window'].get((to[0] - ag[0], to[1] - ag[1]), 'off') == 'lock_match'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dir_row",
+     "code": "def f(s, P):\n    t = s['keys'][P]['at']\n    a = s['agent']\n    if t is None:\n        return 0\n    return (t[0] > a[0]) - (t[0] < a[0])"
+    },
+    {
+     "name": "dir_col",
+     "code": "def f(s, P):\n    t = s['keys'][P]['at']\n    a = s['agent']\n    if t is None:\n        return 0\n    return (t[1] > a[1]) - (t[1] < a[1])"
+    },
+    {
+     "name": "dist",
+     "code": "def f(s, P):\n    t = s['keys'][P]['at']\n    a = s['agent']\n    if t is None:\n        return 0\n    return min(abs(t[0] - a[0]) + abs(t[1] - a[1]), 2)"
+    },
+    {
+     "name": "row_block",
+     "code": "def f(s, P):\n    t = s['keys'][P]['at']\n    a = s['agent']\n    if t is None or t[0] == a[0]:\n        return 0\n    dr = 1 if t[0] > a[0] else -1\n    return int(s['window'].get((dr, 0), 'off') in ('locked_key', 'lock_other', 'off'))"
+    },
+    {
+     "name": "col_block",
+     "code": "def f(s, P):\n    t = s['keys'][P]['at']\n    a = s['agent']\n    if t is None or t[1] == a[1]:\n        return 0\n    dc = 1 if t[1] > a[1] else -1\n    return int(s['window'].get((0, dc), 'off') in ('locked_key', 'lock_other', 'off'))"
+    },
+    {
+     "name": "has_key",
+     "code": "def f(s, P):\n    return s['owned'] is not None"
+    }
+   ],
+   "psi": [
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    t = s['keys'][P]['at']\n    ag = s['agent']\n    to = a['to']\n    if t is None:\n        return 'away'\n    tag = s['window'].get((to[0] - ag[0], to[1] - ag[1]), 'off')\n    if tag in ('locked_key', 'lock_other'):\n        return 'bump'\n    if to == t:\n        return 'target'\n    if tag in ('key', 'gem'):\n        return 'collect_other'\n    if abs(t[0] - to[0]) + abs(t[1] - to[1]) < abs(t[0] - ag[0]) + abs(t[1] - ag[1]):\n        return 'closer'\n    return 'away'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dir_row",
+     "code": "def f(s, P):\n    t = s['keys'][P]['at']\n    a = s['agent']\n    if t is None:\n        return 0\n    return (t[0] > a[0]) - (t[0] < a[0])"
+    },
+    {
+     "name": "dir_col",
+     "code": "def f(s, P):\n    t = s['keys'][P]['at']\n    a = s['agent']\n    if t is None:\n        return 0\n    return (t[1] > a[1]) - (t[1] < a[1])"
+    },
+    {
+     "name": "dist",
+     "code": "def f(s, P):\n    t = s['keys'][P]['at']\n    a = s['agent']\n    if t is None:\n        return 0\n    return min(abs(t[0] - a[0]) + abs(t[1] - a[1]), 3)"
+    },
+    {
+     "name": "closer_open",
+     "code": "def f(s, P):\n    t = s['keys'][P]['at']\n    a = s['agent']\n    if t is None:\n        return 0\n    d0 = abs(t[0] - a[0]) + abs(t[1] - a[1])\n    n = 0\n    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        tag = s['window'].get((dr, dc), 'off')\n        if tag in ('off', 'locked_key', 'lock_other'):\n            continue\n        if abs(t[0] - a[0] - dr) + abs(t[1] - a[1] - dc) < d0:\n            n += 1\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    t = s['keys'][P]['at']\n    ag = s['agent']\n    to = a['to']\n    if t is None:\n        return 'away'\n    tag = s['window'].get((to[0] - ag[0], to[1] - ag[1]), 'off')\n    if tag in ('locked_key', 'lock_other'):\n        return 'bump'\n    if to == t:\n        return 'target'\n    if tag in ('key', 'gem'):\n        return 'collect_other'\n    if abs(t[0] - to[0]) + abs(t[1] - to[1]) < abs(t[0] - ag[0]) + abs(t[1] - ag[1]):\n        return 'closer'\n    return 'away'"
+    },
+    {
+     "name": "opens",
+     "code": "def g(s, P, a):\n    ag = s['agent']\n    to = a['to']\n    return s['window'].get((to[0] - ag[0], to[1] - ag[1]), 'off') == 'lock_match'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dir_row",
+     "code": "def f(s, P):\n    t = s['keys'][P]['at']\n    a = s['agent']\n    if t is None:\n        return 0\n    return (t[0] > a[0]) - (t[0] < a[0])"
+    },
+    {
+     "name": "dir_col",
+     "code": "def f(s, P):\n    t = s['keys'][P]['at']\n    a = s['agent']\n    if t is None:\n        return 0\n    return (t[1] > a[1]) - (t[1] < a[1])"
+    },
+    {
+     "name": "closer_open",
+     "code": "def f(s, P):\n    t = s['keys'][P]['at']\n    a = s['agent']\n    if t is None:\n        return 0\n    d0 = abs(t[0] - a[0]) + abs(t[1] - a[1])\n    n = 0\n    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        tag = s['window'].get((dr, dc), 'off')\n        if tag in ('off', 'locked_key', 'lock_other'):\n            continue\n        if abs(t[0] - a[0] - dr) + abs(t[1] - a[1] - dc) < d0:\n            n += 1\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    t = s['keys'][P]['at']\n    ag = s['agent']\n    to = a['to']\n    if t is None:\n        return 'away'\n    tag = s['window'].get((to[0] - ag[0], to[1] - ag[1]), 'off')\n    if tag in ('locked_key', 'lock_other'):\n        return 'bump'\n    if to == t:\n        return 'target'\n    if tag in ('key', 'gem'):\n        return 'collect_other'\n    if abs(t[0] - to[0]) + abs(t[1] - to[1]) < abs(t[0] - ag[0]) + abs(t[1] - ag[1]):\n        return 'closer'\n    return 'away'"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,168 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "row_side",
+     "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    r = s['agent'][0]\n    return int(t[0] > r) - int(t[0] < r)"
+    },
+    {
+     "name": "col_side",
+     "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    c = s['agent'][1]\n    return int(t[1] > c) - int(t[1] < c)"
+    },
+    {
+     "name": "row_blocked",
+     "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    r = s['agent'][0]\n    d = int(t[0] > r) - int(t[0] < r)\n    if d == 0:\n        return 0\n    return int(s['window'].get((d, 0), 'off') in ('locked_key', 'lock_other', 'off'))"
+    },
+    {
+     "name": "col_blocked",
+     "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    c = s['agent'][1]\n    d = int(t[1] > c) - int(t[1] < c)\n    if d == 0:\n        return 0\n    return int(s['window'].get((0, d), 'off') in ('locked_key', 'lock_other', 'off'))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "axis",
+     "code": "def g(s, P, a):\n    return int(a['to'][0] != s['agent'][0])"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    r, c = s['agent']\n    cur = abs(t[0] - r) + abs(t[1] - c)\n    new = abs(t[0] - a['to'][0]) + abs(t[1] - a['to'][1])\n    return int(new < cur)"
+    },
+    {
+     "name": "bump",
+     "code": "def g(s, P, a):\n    r, c = s['agent']\n    tag = s['window'].get((a['to'][0] - r, a['to'][1] - c), 'off')\n    return int(tag in ('locked_key', 'lock_other'))"
+    },
+    {
+     "name": "hits",
+     "code": "def g(s, P, a):\n    t = s['locks'][P]['at']\n    return int(t is not None and tuple(a['to']) == tuple(t))"
+    },
+    {
+     "name": "hazard",
+     "code": "def g(s, P, a):\n    t = s['locks'][P]['at']\n    if t is not None and tuple(a['to']) == tuple(t):\n        return 0\n    r, c = s['agent']\n    tag = s['window'].get((a['to'][0] - r, a['to'][1] - c), 'off')\n    return int(tag in ('key', 'lock_match'))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "row_side",
+     "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    r = s['agent'][0]\n    return int(t[0] > r) - int(t[0] < r)"
+    },
+    {
+     "name": "col_side",
+     "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    c = s['agent'][1]\n    return int(t[1] > c) - int(t[1] < c)"
+    },
+    {
+     "name": "row_blocked",
+     "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    r = s['agent'][0]\n    d = int(t[0] > r) - int(t[0] < r)\n    if d == 0:\n        return 0\n    return int(s['window'].get((d, 0), 'off') in ('locked_key', 'lock_other', 'off'))"
+    },
+    {
+     "name": "col_blocked",
+     "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    c = s['agent'][1]\n    d = int(t[1] > c) - int(t[1] < c)\n    if d == 0:\n        return 0\n    return int(s['window'].get((0, d), 'off') in ('locked_key', 'lock_other', 'off'))"
+    },
+    {
+     "name": "adjacent",
+     "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    r, c = s['agent']\n    return int(abs(t[0] - r) + abs(t[1] - c) == 1)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "axis",
+     "code": "def g(s, P, a):\n    return int(a['to'][0] != s['agent'][0])"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    r, c = s['agent']\n    cur = abs(t[0] - r) + abs(t[1] - c)\n    new = abs(t[0] - a['to'][0]) + abs(t[1] - a['to'][1])\n    return int(new < cur)"
+    },
+    {
+     "name": "bump",
+     "code": "def g(s, P, a):\n    r, c = s['agent']\n    tag = s['window'].get((a['to'][0] - r, a['to'][1] - c), 'off')\n    return int(tag in ('locked_key', 'lock_other'))"
+    },
+    {
+     "name": "hits",
+     "code": "def g(s, P, a):\n    t = s['locks'][P]['at']\n    return int(t is not None and tuple(a['to']) == tuple(t))"
+    },
+    {
+     "name": "hazard",
+     "code": "def g(s, P, a):\n    t = s['locks'][P]['at']\n    if t is not None and tuple(a['to']) == tuple(t):\n        return 0\n    r, c = s['agent']\n    tag = s['window'].get((a['to'][0] - r, a['to'][1] - c), 'off')\n    return int(tag in ('key', 'lock_match'))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "row_side",
+     "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    r = s['agent'][0]\n    return int(t[0] > r) - int(t[0] < r)"
+    },
+    {
+     "name": "col_side",
+     "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    c = s['agent'][1]\n    return int(t[1] > c) - int(t[1] < c)"
+    },
+    {
+     "name": "row_blocked",
+     "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    r = s['agent'][0]\n    d = int(t[0] > r) - int(t[0] < r)\n    if d == 0:\n        return 0\n    return int(s['window'].get((d, 0), 'off') in ('locked_key', 'lock_other', 'off'))"
+    },
+    {
+     "name": "col_blocked",
+     "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    c = s['agent'][1]\n    d = int(t[1] > c) - int(t[1] < c)\n    if d == 0:\n        return 0\n    return int(s['window'].get((0, d), 'off') in ('locked_key', 'lock_other', 'off'))"
+    },
+    {
+     "name": "dist_bucket",
+     "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    r, c = s['agent']\n    return min(abs(t[0] - r) + abs(t[1] - c), 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    r, c = s['agent']\n    cur = abs(t[0] - r) + abs(t[1] - c)\n    new = abs(t[0] - a['to'][0]) + abs(t[1] - a['to'][1])\n    return int(new < cur)"
+    },
+    {
+     "name": "bump",
+     "code": "def g(s, P, a):\n    r, c = s['agent']\n    tag = s['window'].get((a['to'][0] - r, a['to'][1] - c), 'off')\n    return int(tag in ('locked_key', 'lock_other'))"
+    },
+    {
+     "name": "hits",
+     "code": "def g(s, P, a):\n    t = s['locks'][P]['at']\n    return int(t is not None and tuple(a['to']) == tuple(t))"
+    },
+    {
+     "name": "hazard",
+     "code": "def g(s, P, a):\n    t = s['locks'][P]['at']\n    if t is not None and tuple(a['to']) == tuple(t):\n        return 0\n    r, c = s['agent']\n    tag = s['window'].get((a['to'][0] - r, a['to'][1] - c), 'off')\n    return int(tag in ('key', 'lock_match'))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "row_side",
+     "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    r = s['agent'][0]\n    return int(t[0] > r) - int(t[0] < r)"
+    },
+    {
+     "name": "col_side",
+     "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    c = s['agent'][1]\n    return int(t[1] > c) - int(t[1] < c)"
+    },
+    {
+     "name": "blocked_count",
+     "code": "def f(s, P):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    r, c = s['agent']\n    dr = int(t[0] > r) - int(t[0] < r)\n    dc = int(t[1] > c) - int(t[1] < c)\n    n = 0\n    if dr != 0 and s['window'].get((dr, 0), 'off') in ('locked_key', 'lock_other', 'off'):\n        n += 1\n    if dc != 0 and s['window'].get((0, dc), 'off') in ('locked_key', 'lock_other', 'off'):\n        n += 1\n    return n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    t = s['locks'][P]['at']\n    if t is None:\n        return 0\n    r, c = s['agent']\n    cur = abs(t[0] - r) + abs(t[1] - c)\n    new = abs(t[0] - a['to'][0]) + abs(t[1] - a['to'][1])\n    return int(new < cur)"
+    },
+    {
+     "name": "bump",
+     "code": "def g(s, P, a):\n    r, c = s['agent']\n    tag = s['window'].get((a['to'][0] - r, a['to'][1] - c), 'off')\n    return int(tag in ('locked_key', 'lock_other'))"
+    },
+    {
+     "name": "hits",
+     "code": "def g(s, P, a):\n    t = s['locks'][P]['at']\n    return int(t is not None and tuple(a['to']) == tuple(t))"
+    },
+    {
+     "name": "hazard",
+     "code": "def g(s, P, a):\n    t = s['locks'][P]['at']\n    if t is not None and tuple(a['to']) == tuple(t):\n        return 0\n    r, c = s['agent']\n    tag = s['window'].get((a['to'][0] - r, a['to'][1] - c), 'off')\n    return int(tag in ('key', 'lock_match'))"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,224 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "tkind",
+     "code": "def f(s, P):\n    return 0 if s['object'][P['X']]['kind'] == 'laser' else 1"
+    },
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if s['object'][h]['kind'] == 'laser' else 2"
+    },
+    {
+     "name": "vdir",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    dr = at[0] - s['agent'][0]\n    return (dr > 0) - (dr < 0)"
+    },
+    {
+     "name": "hdir",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    dc = at[1] - s['agent'][1]\n    return (dc > 0) - (dc < 0)"
+    },
+    {
+     "name": "vrock",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 4\n    dr = at[0] - s['agent'][0]\n    if dr == 0:\n        return 4\n    k = 1 if dr > 0 else -1\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][(k, 0)]]"
+    },
+    {
+     "name": "hrock",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 4\n    dc = at[1] - s['agent'][1]\n    if dc == 0:\n        return 4\n    k = 1 if dc > 0 else -1\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][(0, k)]]"
+    }
+   ],
+   "psi": [
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    at = s['object'][P['X']]['at']\n    if 'to' not in a or at is None:\n        return 0\n    ar, ac = s['agent']\n    r2, c2 = a['to']\n    d0 = abs(at[0] - ar) + abs(at[1] - ac)\n    d1 = abs(at[0] - r2) + abs(at[1] - c2)\n    return (d0 > d1) - (d0 < d1)"
+    },
+    {
+     "name": "axis",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    return 1 if a['to'][0] != s['agent'][0] else 2"
+    },
+    {
+     "name": "on_target",
+     "code": "def g(s, P, a):\n    at = s['object'][P['X']]['at']\n    if 'to' not in a or at is None:\n        return 0\n    return 1 if (a['to'][0], a['to'][1]) == (at[0], at[1]) else 0"
+    },
+    {
+     "name": "takes_target",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 1 if a['object'] == P['X'] else 0\n    return 0"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 0\n    return {'laser': 1, 'bomb': 2, 'gold': 3}[s['object'][a['object']]['kind']]"
+    },
+    {
+     "name": "rock_kind",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    dr = a['to'][0] - s['agent'][0]\n    dc = a['to'][1] - s['agent'][1]\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][(dr, dc)]]"
+    },
+    {
+     "name": "hits_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    to = (a['to'][0], a['to'][1])\n    return 1 if any(o['kind'] == 'gold' and o['at'] is not None and (o['at'][0], o['at'][1]) == to for o in s['object'].values()) else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "tkind",
+     "code": "def f(s, P):\n    return 0 if s['object'][P['X']]['kind'] == 'laser' else 1"
+    },
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if s['object'][h]['kind'] == 'laser' else 2"
+    },
+    {
+     "name": "vdir",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    dr = at[0] - s['agent'][0]\n    return (dr > 0) - (dr < 0)"
+    },
+    {
+     "name": "hdir",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    dc = at[1] - s['agent'][1]\n    return (dc > 0) - (dc < 0)"
+    },
+    {
+     "name": "vblock",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 2\n    dr = at[0] - s['agent'][0]\n    if dr == 0:\n        return 2\n    k = 1 if dr > 0 else -1\n    return 0 if s['rock'][(k, 0)] == 'none' else 1"
+    },
+    {
+     "name": "hblock",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 2\n    dc = at[1] - s['agent'][1]\n    if dc == 0:\n        return 2\n    k = 1 if dc > 0 else -1\n    return 0 if s['rock'][(0, k)] == 'none' else 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    at = s['object'][P['X']]['at']\n    if 'to' not in a or at is None:\n        return 0\n    ar, ac = s['agent']\n    r2, c2 = a['to']\n    d0 = abs(at[0] - ar) + abs(at[1] - ac)\n    d1 = abs(at[0] - r2) + abs(at[1] - c2)\n    return (d0 > d1) - (d0 < d1)"
+    },
+    {
+     "name": "axis",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    return 1 if a['to'][0] != s['agent'][0] else 2"
+    },
+    {
+     "name": "on_target",
+     "code": "def g(s, P, a):\n    at = s['object'][P['X']]['at']\n    if 'to' not in a or at is None:\n        return 0\n    return 1 if (a['to'][0], a['to'][1]) == (at[0], at[1]) else 0"
+    },
+    {
+     "name": "takes_target",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 1 if a['object'] == P['X'] else 0\n    return 0"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 0\n    return {'laser': 1, 'bomb': 2, 'gold': 3}[s['object'][a['object']]['kind']]"
+    },
+    {
+     "name": "rock_kind",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    dr = a['to'][0] - s['agent'][0]\n    dc = a['to'][1] - s['agent'][1]\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][(dr, dc)]]"
+    },
+    {
+     "name": "hits_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    to = (a['to'][0], a['to'][1])\n    return 1 if any(o['kind'] == 'gold' and o['at'] is not None and (o['at'][0], o['at'][1]) == to for o in s['object'].values()) else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "tkind",
+     "code": "def f(s, P):\n    return 0 if s['object'][P['X']]['kind'] == 'laser' else 1"
+    },
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if s['object'][h]['kind'] == 'laser' else 2"
+    },
+    {
+     "name": "vblock",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 2\n    dr = at[0] - s['agent'][0]\n    if dr == 0:\n        return 2\n    k = 1 if dr > 0 else -1\n    return 0 if s['rock'][(k, 0)] == 'none' else 1"
+    },
+    {
+     "name": "hblock",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 2\n    dc = at[1] - s['agent'][1]\n    if dc == 0:\n        return 2\n    k = 1 if dc > 0 else -1\n    return 0 if s['rock'][(0, k)] == 'none' else 1"
+    },
+    {
+     "name": "near",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    d = abs(at[0] - s['agent'][0]) + abs(at[1] - s['agent'][1])\n    return min(d, 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    at = s['object'][P['X']]['at']\n    if 'to' not in a or at is None:\n        return 0\n    ar, ac = s['agent']\n    r2, c2 = a['to']\n    d0 = abs(at[0] - ar) + abs(at[1] - ac)\n    d1 = abs(at[0] - r2) + abs(at[1] - c2)\n    return (d0 > d1) - (d0 < d1)"
+    },
+    {
+     "name": "axis",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    return 1 if a['to'][0] != s['agent'][0] else 2"
+    },
+    {
+     "name": "on_target",
+     "code": "def g(s, P, a):\n    at = s['object'][P['X']]['at']\n    if 'to' not in a or at is None:\n        return 0\n    return 1 if (a['to'][0], a['to'][1]) == (at[0], at[1]) else 0"
+    },
+    {
+     "name": "takes_target",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 1 if a['object'] == P['X'] else 0\n    return 0"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 0\n    return {'laser': 1, 'bomb': 2, 'gold': 3}[s['object'][a['object']]['kind']]"
+    },
+    {
+     "name": "rock_kind",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    dr = a['to'][0] - s['agent'][0]\n    dc = a['to'][1] - s['agent'][1]\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][(dr, dc)]]"
+    },
+    {
+     "name": "hits_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    to = (a['to'][0], a['to'][1])\n    return 1 if any(o['kind'] == 'gold' and o['at'] is not None and (o['at'][0], o['at'][1]) == to for o in s['object'].values()) else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "tkind",
+     "code": "def f(s, P):\n    return 0 if s['object'][P['X']]['kind'] == 'laser' else 1"
+    },
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if s['object'][h]['kind'] == 'laser' else 2"
+    },
+    {
+     "name": "vdir",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    dr = at[0] - s['agent'][0]\n    return (dr > 0) - (dr < 0)"
+    },
+    {
+     "name": "hdir",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 0\n    dc = at[1] - s['agent'][1]\n    return (dc > 0) - (dc < 0)"
+    },
+    {
+     "name": "vrock",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 4\n    dr = at[0] - s['agent'][0]\n    if dr == 0:\n        return 4\n    k = 1 if dr > 0 else -1\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][(k, 0)]]"
+    },
+    {
+     "name": "hrock",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return 4\n    dc = at[1] - s['agent'][1]\n    if dc == 0:\n        return 4\n    k = 1 if dc > 0 else -1\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][(0, k)]]"
+    }
+   ],
+   "psi": [
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    at = s['object'][P['X']]['at']\n    if 'to' not in a or at is None:\n        return 0\n    ar, ac = s['agent']\n    r2, c2 = a['to']\n    d0 = abs(at[0] - ar) + abs(at[1] - ac)\n    d1 = abs(at[0] - r2) + abs(at[1] - c2)\n    return (d0 > d1) - (d0 < d1)"
+    },
+    {
+     "name": "axis",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    return 1 if a['to'][0] != s['agent'][0] else 2"
+    },
+    {
+     "name": "takes_target",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 1 if a['object'] == P['X'] else 0\n    return 0"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 0\n    return {'laser': 1, 'bomb': 2, 'gold': 3}[s['object'][a['object']]['kind']]"
+    },
+    {
+     "name": "rock_kind",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    dr = a['to'][0] - s['agent'][0]\n    dc = a['to'][1] - s['agent'][1]\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][(dr, dc)]]"
+    }
+   ]
+  }
+ ]
+}

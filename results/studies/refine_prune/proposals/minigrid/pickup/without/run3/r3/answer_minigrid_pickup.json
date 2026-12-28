@@ -1,0 +1,176 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand_full",
+     "code": "def f(s, P):\n    return int(s['holding'] is not None)"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    X = P['X']\n    a = s['ahead']\n    return 2 if a == 'wall' else (0 if a == 'empty' else (1 if a == X else 3))"
+    },
+    {
+     "name": "turns_to_key",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    kp = s['at'].get(X)\n    if kp is None:\n        return -1\n    fac = {'east': 0, 'south': 1, 'west': 2, 'north': 3}[s['facing']]\n    vecs = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    T = [i for i in range(4) if vecs[i][0] * (kp[0] - ax) + vecs[i][1] * (kp[1] - ay) > 0]\n    return min([min(abs(fac - t), 4 - abs(fac - t)) for t in T])"
+    },
+    {
+     "name": "door_code",
+     "code": "def f(s, P):\n    h = s['holding']\n    if s['open']:\n        return 0\n    if not s['locked']:\n        return 1\n    if h is not None and s['color'].get(h) == s['color'].get('door'):\n        return 2\n    return 3"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_gain",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if a['name'] != 'turn':\n        return 9\n    ax, ay = s['agent']\n    kp = s['at'].get(X)\n    if kp is None:\n        return 9\n    idx = {'east': 0, 'south': 1, 'west': 2, 'north': 3}\n    vecs = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    T = [i for i in range(4) if vecs[i][0] * (kp[0] - ax) + vecs[i][1] * (kp[1] - ay) > 0]\n    fac = idx[s['facing']]\n    d = idx[a['to']]\n    dn = min([min(abs(d - t), 4 - abs(d - t)) for t in T])\n    do = min([min(abs(fac - t), 4 - abs(fac - t)) for t in T])\n    return (dn > do) - (dn < do)"
+    },
+    {
+     "name": "move_gain",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if a['name'] != 'move':\n        return 9\n    kp = s['at'].get(X)\n    if kp is None:\n        return 9\n    ax, ay = s['agent']\n    c = a['to']\n    new = abs(kp[0] - c[0]) + abs(kp[1] - c[1])\n    old = abs(kp[0] - ax) + abs(kp[1] - ay)\n    return (new > old) - (new < old)"
+    },
+    {
+     "name": "pickup_match",
+     "code": "def g(s, P, a):\n    if a['name'] != 'pickup':\n        return 9\n    return int(a['object'] == P['X'])"
+    },
+    {
+     "name": "toggle_useful",
+     "code": "def g(s, P, a):\n    if a['name'] != 'toggle':\n        return 9\n    h = s['holding']\n    ok = a['object'] == 'door' and s['locked'] and h is not None and s['color'].get(h) == s['color'].get('door')\n    return int(bool(ok))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_full",
+     "code": "def f(s, P):\n    return int(s['holding'] is not None)"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    X = P['X']\n    a = s['ahead']\n    return 2 if a == 'wall' else (0 if a == 'empty' else (1 if a == X else 3))"
+    },
+    {
+     "name": "turns_to_key",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    kp = s['at'].get(X)\n    if kp is None:\n        return -1\n    fac = {'east': 0, 'south': 1, 'west': 2, 'north': 3}[s['facing']]\n    vecs = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    T = [i for i in range(4) if vecs[i][0] * (kp[0] - ax) + vecs[i][1] * (kp[1] - ay) > 0]\n    return min([min(abs(fac - t), 4 - abs(fac - t)) for t in T])"
+    },
+    {
+     "name": "door_code",
+     "code": "def f(s, P):\n    h = s['holding']\n    if s['open']:\n        return 0\n    if not s['locked']:\n        return 1\n    if h is not None and s['color'].get(h) == s['color'].get('door'):\n        return 2\n    return 3"
+    },
+    {
+     "name": "same_room",
+     "code": "def f(s, P):\n    X = P['X']\n    ax = s['agent'][0]\n    kp = s['at'].get(X)\n    kx = ax if kp is None else kp[0]\n    dx = s['at']['door'][0]\n    return int((ax < dx) == (kx < dx))"
+    },
+    {
+     "name": "free_toward_key",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    kp = s['at'].get(X)\n    if kp is None:\n        return 0\n    vecs = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    T = [v for v in vecs if v[0] * (kp[0] - ax) + v[1] * (kp[1] - ay) > 0]\n    return sum(1 for v in T if s['window'].get(v, False))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_gain",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if a['name'] != 'turn':\n        return 9\n    ax, ay = s['agent']\n    kp = s['at'].get(X)\n    if kp is None:\n        return 9\n    idx = {'east': 0, 'south': 1, 'west': 2, 'north': 3}\n    vecs = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    T = [i for i in range(4) if vecs[i][0] * (kp[0] - ax) + vecs[i][1] * (kp[1] - ay) > 0]\n    fac = idx[s['facing']]\n    d = idx[a['to']]\n    dn = min([min(abs(d - t), 4 - abs(d - t)) for t in T])\n    do = min([min(abs(fac - t), 4 - abs(fac - t)) for t in T])\n    return (dn > do) - (dn < do)"
+    },
+    {
+     "name": "move_gain",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if a['name'] != 'move':\n        return 9\n    kp = s['at'].get(X)\n    if kp is None:\n        return 9\n    ax, ay = s['agent']\n    c = a['to']\n    new = abs(kp[0] - c[0]) + abs(kp[1] - c[1])\n    old = abs(kp[0] - ax) + abs(kp[1] - ay)\n    return (new > old) - (new < old)"
+    },
+    {
+     "name": "pickup_match",
+     "code": "def g(s, P, a):\n    if a['name'] != 'pickup':\n        return 9\n    return int(a['object'] == P['X'])"
+    },
+    {
+     "name": "toggle_useful",
+     "code": "def g(s, P, a):\n    if a['name'] != 'toggle':\n        return 9\n    h = s['holding']\n    ok = a['object'] == 'door' and s['locked'] and h is not None and s['color'].get(h) == s['color'].get('door')\n    return int(bool(ok))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_full",
+     "code": "def f(s, P):\n    return int(s['holding'] is not None)"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    X = P['X']\n    a = s['ahead']\n    return 2 if a == 'wall' else (0 if a == 'empty' else (1 if a == X else 3))"
+    },
+    {
+     "name": "key_sign_x",
+     "code": "def f(s, P):\n    X = P['X']\n    kp = s['at'].get(X)\n    if kp is None:\n        return 0\n    dx = kp[0] - s['agent'][0]\n    return (dx > 0) - (dx < 0)"
+    },
+    {
+     "name": "key_sign_y",
+     "code": "def f(s, P):\n    X = P['X']\n    kp = s['at'].get(X)\n    if kp is None:\n        return 0\n    dy = kp[1] - s['agent'][1]\n    return (dy > 0) - (dy < 0)"
+    },
+    {
+     "name": "door_code",
+     "code": "def f(s, P):\n    h = s['holding']\n    if s['open']:\n        return 0\n    if not s['locked']:\n        return 1\n    if h is not None and s['color'].get(h) == s['color'].get('door'):\n        return 2\n    return 3"
+    },
+    {
+     "name": "same_room",
+     "code": "def f(s, P):\n    X = P['X']\n    ax = s['agent'][0]\n    kp = s['at'].get(X)\n    kx = ax if kp is None else kp[0]\n    dx = s['at']['door'][0]\n    return int((ax < dx) == (kx < dx))"
+    },
+    {
+     "name": "free_toward_key",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    kp = s['at'].get(X)\n    if kp is None:\n        return 0\n    vecs = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    T = [v for v in vecs if v[0] * (kp[0] - ax) + v[1] * (kp[1] - ay) > 0]\n    return sum(1 for v in T if s['window'].get(v, False))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_gain",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if a['name'] != 'turn':\n        return 9\n    ax, ay = s['agent']\n    kp = s['at'].get(X)\n    if kp is None:\n        return 9\n    idx = {'east': 0, 'south': 1, 'west': 2, 'north': 3}\n    vecs = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    T = [i for i in range(4) if vecs[i][0] * (kp[0] - ax) + vecs[i][1] * (kp[1] - ay) > 0]\n    fac = idx[s['facing']]\n    d = idx[a['to']]\n    dn = min([min(abs(d - t), 4 - abs(d - t)) for t in T])\n    do = min([min(abs(fac - t), 4 - abs(fac - t)) for t in T])\n    return (dn > do) - (dn < do)"
+    },
+    {
+     "name": "move_gain",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if a['name'] != 'move':\n        return 9\n    kp = s['at'].get(X)\n    if kp is None:\n        return 9\n    ax, ay = s['agent']\n    c = a['to']\n    new = abs(kp[0] - c[0]) + abs(kp[1] - c[1])\n    old = abs(kp[0] - ax) + abs(kp[1] - ay)\n    return (new > old) - (new < old)"
+    },
+    {
+     "name": "pickup_match",
+     "code": "def g(s, P, a):\n    if a['name'] != 'pickup':\n        return 9\n    return int(a['object'] == P['X'])"
+    },
+    {
+     "name": "toggle_useful",
+     "code": "def g(s, P, a):\n    if a['name'] != 'toggle':\n        return 9\n    h = s['holding']\n    ok = a['object'] == 'door' and s['locked'] and h is not None and s['color'].get(h) == s['color'].get('door')\n    return int(bool(ok))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_full",
+     "code": "def f(s, P):\n    return int(s['holding'] is not None)"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    X = P['X']\n    a = s['ahead']\n    return 2 if a == 'wall' else (0 if a == 'empty' else (1 if a == X else 3))"
+    },
+    {
+     "name": "door_code",
+     "code": "def f(s, P):\n    h = s['holding']\n    if s['open']:\n        return 0\n    if not s['locked']:\n        return 1\n    if h is not None and s['color'].get(h) == s['color'].get('door'):\n        return 2\n    return 3"
+    },
+    {
+     "name": "same_room",
+     "code": "def f(s, P):\n    X = P['X']\n    ax = s['agent'][0]\n    kp = s['at'].get(X)\n    kx = ax if kp is None else kp[0]\n    dx = s['at']['door'][0]\n    return int((ax < dx) == (kx < dx))"
+    },
+    {
+     "name": "facing_in_T",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    kp = s['at'].get(X)\n    if kp is None:\n        return 0\n    vec = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return int(vec[0] * (kp[0] - ax) + vec[1] * (kp[1] - ay) > 0)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "turn_gain",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if a['name'] != 'turn':\n        return 9\n    ax, ay = s['agent']\n    kp = s['at'].get(X)\n    if kp is None:\n        return 9\n    idx = {'east': 0, 'south': 1, 'west': 2, 'north': 3}\n    vecs = [(1, 0), (0, 1), (-1, 0), (0, -1)]\n    T = [i for i in range(4) if vecs[i][0] * (kp[0] - ax) + vecs[i][1] * (kp[1] - ay) > 0]\n    fac = idx[s['facing']]\n    d = idx[a['to']]\n    dn = min([min(abs(d - t), 4 - abs(d - t)) for t in T])\n    do = min([min(abs(fac - t), 4 - abs(fac - t)) for t in T])\n    return (dn > do) - (dn < do)"
+    },
+    {
+     "name": "pickup_match",
+     "code": "def g(s, P, a):\n    if a['name'] != 'pickup':\n        return 9\n    return int(a['object'] == P['X'])"
+    },
+    {
+     "name": "toggle_useful",
+     "code": "def g(s, P, a):\n    if a['name'] != 'toggle':\n        return 9\n    h = s['holding']\n    ok = a['object'] == 'door' and s['locked'] and h is not None and s['color'].get(h) == s['color'].get('door')\n    return int(bool(ok))"
+    }
+   ]
+  }
+ ]
+}

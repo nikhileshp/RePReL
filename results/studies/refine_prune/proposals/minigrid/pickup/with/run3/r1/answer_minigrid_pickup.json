@@ -1,0 +1,160 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    if h == P['X']:\n        return 1\n    return 2"
+    },
+    {
+     "name": "key_dx",
+     "code": "def f(s, P):\n    k = s['at'][P['X']]\n    if k is None:\n        return 'gone'\n    d = k[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "key_dy",
+     "code": "def f(s, P):\n    k = s['at'][P['X']]\n    if k is None:\n        return 'gone'\n    d = k[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    k = s['at'][P['X']]\n    if k is None:\n        return 'gone'\n    ax, ay = s['agent']\n    useful = set()\n    if k[0] > ax:\n        useful.add('east')\n    if k[0] < ax:\n        useful.add('west')\n    if k[1] > ay:\n        useful.add('south')\n    if k[1] < ay:\n        useful.add('north')\n    order = ['east', 'south', 'west', 'north']\n    i = order.index(s['facing'])\n    if s['facing'] in useful:\n        return 'aligned'\n    if order[(i + 1) % 4] in useful:\n        return 'cw'\n    if order[(i - 1) % 4] in useful:\n        return 'ccw'\n    return 'back'"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall' or a == 'empty':\n        return a\n    if a == P['X']:\n        return 'X'\n    return 'other'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    k = s['at'][P['X']]\n    if k is None:\n        return 'gone'\n    ax, ay = s['agent']\n    if a['name'] == 'move':\n        cx, cy = a['to']\n        return abs(k[0] - cx) + abs(k[1] - cy) < abs(k[0] - ax) + abs(k[1] - ay)\n    if a['name'] == 'turn':\n        t = a['to']\n        if t == 'east':\n            return k[0] > ax\n        if t == 'west':\n            return k[0] < ax\n        if t == 'south':\n            return k[1] > ay\n        return k[1] < ay\n    return 'na'"
+    },
+    {
+     "name": "is_key",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return 'X' if a['object'] == P['X'] else 'other'\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    if h == P['X']:\n        return 1\n    return 2"
+    },
+    {
+     "name": "key_dx",
+     "code": "def f(s, P):\n    k = s['at'][P['X']]\n    if k is None:\n        return 'gone'\n    d = k[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "key_dy",
+     "code": "def f(s, P):\n    k = s['at'][P['X']]\n    if k is None:\n        return 'gone'\n    d = k[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    k = s['at'][P['X']]\n    if k is None:\n        return 'gone'\n    ax, ay = s['agent']\n    useful = set()\n    if k[0] > ax:\n        useful.add('east')\n    if k[0] < ax:\n        useful.add('west')\n    if k[1] > ay:\n        useful.add('south')\n    if k[1] < ay:\n        useful.add('north')\n    order = ['east', 'south', 'west', 'north']\n    i = order.index(s['facing'])\n    if s['facing'] in useful:\n        return 'aligned'\n    if order[(i + 1) % 4] in useful:\n        return 'cw'\n    if order[(i - 1) % 4] in useful:\n        return 'ccw'\n    return 'back'"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall' or a == 'empty':\n        return a\n    if a == P['X']:\n        return 'X'\n    return 'other'"
+    },
+    {
+     "name": "open_useful",
+     "code": "def f(s, P):\n    k = s['at'][P['X']]\n    if k is None:\n        return 'gone'\n    ax, ay = s['agent']\n    w = s['window']\n    n = 0\n    if k[0] > ax and w.get((1, 0), False):\n        n += 1\n    if k[0] < ax and w.get((-1, 0), False):\n        n += 1\n    if k[1] > ay and w.get((0, 1), False):\n        n += 1\n    if k[1] < ay and w.get((0, -1), False):\n        n += 1\n    return n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    k = s['at'][P['X']]\n    if k is None:\n        return 'gone'\n    ax, ay = s['agent']\n    if a['name'] == 'move':\n        cx, cy = a['to']\n        return abs(k[0] - cx) + abs(k[1] - cy) < abs(k[0] - ax) + abs(k[1] - ay)\n    if a['name'] == 'turn':\n        t = a['to']\n        if t == 'east':\n            return k[0] > ax\n        if t == 'west':\n            return k[0] < ax\n        if t == 'south':\n            return k[1] > ay\n        return k[1] < ay\n    return 'na'"
+    },
+    {
+     "name": "is_key",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return 'X' if a['object'] == P['X'] else 'other'\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    if h == P['X']:\n        return 1\n    return 2"
+    },
+    {
+     "name": "key_dx",
+     "code": "def f(s, P):\n    k = s['at'][P['X']]\n    if k is None:\n        return 'gone'\n    d = k[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "key_dy",
+     "code": "def f(s, P):\n    k = s['at'][P['X']]\n    if k is None:\n        return 'gone'\n    d = k[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    k = s['at'][P['X']]\n    if k is None:\n        return 'gone'\n    ax, ay = s['agent']\n    useful = set()\n    if k[0] > ax:\n        useful.add('east')\n    if k[0] < ax:\n        useful.add('west')\n    if k[1] > ay:\n        useful.add('south')\n    if k[1] < ay:\n        useful.add('north')\n    order = ['east', 'south', 'west', 'north']\n    i = order.index(s['facing'])\n    if s['facing'] in useful:\n        return 'aligned'\n    if order[(i + 1) % 4] in useful:\n        return 'cw'\n    if order[(i - 1) % 4] in useful:\n        return 'ccw'\n    return 'back'"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall' or a == 'empty':\n        return a\n    if a == P['X']:\n        return 'X'\n    return 'other'"
+    },
+    {
+     "name": "open_useful",
+     "code": "def f(s, P):\n    k = s['at'][P['X']]\n    if k is None:\n        return 'gone'\n    ax, ay = s['agent']\n    w = s['window']\n    n = 0\n    if k[0] > ax and w.get((1, 0), False):\n        n += 1\n    if k[0] < ax and w.get((-1, 0), False):\n        n += 1\n    if k[1] > ay and w.get((0, 1), False):\n        n += 1\n    if k[1] < ay and w.get((0, -1), False):\n        n += 1\n    return n"
+    },
+    {
+     "name": "door_side",
+     "code": "def f(s, P):\n    k = s['at'][P['X']]\n    d = s['at'].get('door')\n    if k is None or d is None:\n        return 'na'\n    return 'same' if (s['agent'][0] < d[0]) == (k[0] < d[0]) else 'across'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    k = s['at'][P['X']]\n    if k is None:\n        return 'gone'\n    ax, ay = s['agent']\n    if a['name'] == 'move':\n        cx, cy = a['to']\n        return abs(k[0] - cx) + abs(k[1] - cy) < abs(k[0] - ax) + abs(k[1] - ay)\n    if a['name'] == 'turn':\n        t = a['to']\n        if t == 'east':\n            return k[0] > ax\n        if t == 'west':\n            return k[0] < ax\n        if t == 'south':\n            return k[1] > ay\n        return k[1] < ay\n    return 'na'"
+    },
+    {
+     "name": "is_key",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return 'X' if a['object'] == P['X'] else 'other'\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    if h == P['X']:\n        return 1\n    return 2"
+    },
+    {
+     "name": "key_capped_dx",
+     "code": "def f(s, P):\n    k = s['at'][P['X']]\n    if k is None:\n        return 'gone'\n    d = k[0] - s['agent'][0]\n    return max(-2, min(2, d))"
+    },
+    {
+     "name": "key_capped_dy",
+     "code": "def f(s, P):\n    k = s['at'][P['X']]\n    if k is None:\n        return 'gone'\n    d = k[1] - s['agent'][1]\n    return max(-2, min(2, d))"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    k = s['at'][P['X']]\n    if k is None:\n        return 'gone'\n    ax, ay = s['agent']\n    useful = set()\n    if k[0] > ax:\n        useful.add('east')\n    if k[0] < ax:\n        useful.add('west')\n    if k[1] > ay:\n        useful.add('south')\n    if k[1] < ay:\n        useful.add('north')\n    order = ['east', 'south', 'west', 'north']\n    i = order.index(s['facing'])\n    if s['facing'] in useful:\n        return 'aligned'\n    if order[(i + 1) % 4] in useful:\n        return 'cw'\n    if order[(i - 1) % 4] in useful:\n        return 'ccw'\n    return 'back'"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall' or a == 'empty':\n        return a\n    if a == P['X']:\n        return 'X'\n    return 'other'"
+    },
+    {
+     "name": "neighbors_open",
+     "code": "def f(s, P):\n    w = s['window']\n    return (w.get((1, 0), False), w.get((0, 1), False), w.get((-1, 0), False), w.get((0, -1), False))"
+    },
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    return (s['open'], s['locked'])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    k = s['at'][P['X']]\n    if k is None:\n        return 'gone'\n    ax, ay = s['agent']\n    if a['name'] == 'move':\n        cx, cy = a['to']\n        return abs(k[0] - cx) + abs(k[1] - cy) < abs(k[0] - ax) + abs(k[1] - ay)\n    if a['name'] == 'turn':\n        t = a['to']\n        if t == 'east':\n            return k[0] > ax\n        if t == 'west':\n            return k[0] < ax\n        if t == 'south':\n            return k[1] > ay\n        return k[1] < ay\n    return 'na'"
+    },
+    {
+     "name": "is_key",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return 'X' if a['object'] == P['X'] else 'other'\n    return 'na'"
+    }
+   ]
+  }
+ ]
+}

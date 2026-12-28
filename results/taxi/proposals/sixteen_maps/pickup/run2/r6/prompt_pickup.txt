@@ -1,0 +1,41 @@
+You design a compact abstraction for one subtask of a grid Taxi domain: pickup(P), pick up passenger P (it boards the taxi).
+Precondition: at(taxi,L0), at(P,L), not in(Q,taxi), not delivered(P). Termination: in(P,taxi).
+Reward per step -0.1; +11 when the subtask terminates; discount 0.99.
+Actions available to the learner: move(to an adjacent free cell), pickup(P). Other actions were already removed (never optimal).
+
+Training data: 16 maps of 4x4 with 0 to 5 wall cells, 2 passengers. Test: larger maps, other walls, more passengers. So features must NOT name cells, passengers or maps, and must have a fixed number of values whatever the map size or the number of passengers.
+Current abstraction (exact but map-specific): state = ['at(P,Location)', 'at(taxi,Location)', 'wall(Location,Dir)'], 808 abstract states; action = name + direction of the move.
+
+State view given to your code:
+s = {
+  # (r, c) = (ROW(l), COL(l)): the grid embedding declared as RDDL non-fluents
+  "size": (rows, cols),                      # grid size
+  "taxi": (r, c),                            # taxi's cell
+  "free": set of (r, c),                     # cells the taxi can be on (others are walls)
+  "passengers": {p: {"at": (r, c) or None,   # None while in the taxi
+                     "dest": (r, c),
+                     "in_taxi": bool,
+                     "delivered": bool}},
+}
+a = {"name": "move", "to": (r, c)}           # an adjacent free cell
+  | {"name": "pickup", "passenger": p} | {"name": "drop", "passenger": p}
+
+Write state features f(s, P) and action features g(s, P, a). The abstract state is the tuple of state features; the abstract action is (a['name'],) + the tuple of action features. Rules: no search or path planning (no BFS, no shortest paths, no loops over cells to find routes); only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports; small hashable return values. Features must not compute the optimal move or plan: no search, no repeating a route check from neighbouring cells, no loops that simulate moves. One fixed check from the taxi's own cell is allowed.
+Goal: in every abstract state some abstract action must be optimal for all states in it (checked against Q*), with as few abstract states as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"phi": [{"name": ..., "code": "def f(s, P):\n    ..."}], "psi": [{"name": ..., "code": "def g(s, P, a):\n    ..."}]}.
+
+Earlier candidates, best first (unsafe = abstract states with no action optimal for all members):
+- r4c0: state ['on_passenger', 'sign_row', 'sign_col', 'nb_up', 'nb_down', 'nb_left', 'nb_right', 'diag_free', 'ahead_row', 'ahead_col'], action ['dir_row', 'dir_col', 'closer']: 310 states, unsafe 10 (3%), 1.2% of the training states without a shared optimal action, max loss 0.396, mean dev 0.0784
+- r5c0: state ['on_passenger', 'sign_row', 'sign_col', 'nb_pattern', 'hv_clear', 'vh_clear'], action ['dir_row', 'dir_col', 'closer', 'hf_step', 'vf_step']: 183 states, unsafe 10 (5%), 2.4% of the training states without a shared optimal action, max loss 0.396, mean dev 0.141
+- r4c1: state ['on_passenger', 'sign_row', 'sign_col', 'nb_up', 'nb_down', 'nb_left', 'nb_right', 'diag_free'], action ['dir_row', 'dir_col', 'closer']: 144 states, unsafe 21 (15%), 3.5% of the training states without a shared optimal action, max loss 0.404, mean dev 0.163
+- r2c3: state ['on_passenger', 'sign_row', 'sign_col', 'nb_up', 'nb_down', 'nb_left', 'nb_right', 'dist_capped'], action ['dir_row', 'dir_col', 'closer']: 152 states, unsafe 24 (16%), 5.2% of the training states without a shared optimal action, max loss 0.404, mean dev 0.142
+- r2c0: state ['on_passenger', 'sign_row', 'sign_col', 'nb_up', 'nb_down', 'nb_left', 'nb_right'], action ['dir_row', 'dir_col', 'closer']: 103 states, unsafe 24 (23%), 5.2% of the training states without a shared optimal action, max loss 0.404, mean dev 0.196
+- r3c2: state ['on_passenger', 'sign_row', 'sign_col', 'row_step_free', 'col_step_free', 'axis_dominant'], action ['dir_row', 'dir_col', 'closer']: 49 states, unsafe 24 (49%), 6.9% of the training states without a shared optimal action, max loss 1.2, mean dev 0.259
+- r3c0: state ['on_passenger', 'sign_row', 'sign_col', 'row_step_free', 'col_step_free', 'dist_row_capped', 'dist_col_capped'], action ['dir_row', 'dir_col', 'closer']: 66 states, unsafe 24 (36%), 7.0% of the training states without a shared optimal action, max loss 1.2, mean dev 0.167
+- r5c2: state ['on_passenger', 'sign_row', 'sign_col', 'nb_free_row_step', 'nb_free_col_step', 'hv_clear', 'vh_clear'], action ['dir_row', 'dir_col', 'closer', 'hf_step', 'vf_step']: 49 states, unsafe 18 (37%), 7.2% of the training states without a shared optimal action, max loss 1.2, mean dev 0.217
+
+Failures of the best unsafe candidate (two states merged by its state features, with their optimal actions):
+{"phi": {"on_passenger": 0, "sign_row": -1, "sign_col": 0, "nb_up": 2, "nb_down": 0, "nb_left": 1, "nb_right": 0, "diag_free": -1, "ahead_row": 0, "ahead_col": -1}, "states": [{"P": "p1", "taxi": [1, 3], "passengers": {"p1": {"at": [0, 3], "dest": [3, 3], "in_taxi": false, "delivered": false}, "p2": {"at": [3, 3], "dest": [0, 3], "in_taxi": false, "delivered": false}}, "walls": [[2, 1], [2, 3]], "optimal": ["move(l_0_3)"]}, {"P": "p1", "taxi": [3, 3], "passengers": {"p1": {"at": [0, 3], "dest": [3, 3], "in_taxi": false, "delivered": false}, "p2": {"at": [3, 3], "dest": [0, 3], "in_taxi": false, "delivered": false}}, "walls": [[1, 1], [1, 2], [1, 3], [2, 1], [2, 2]], "optimal": ["move(l_3_2)"]}]}
+{"phi": {"on_passenger": 0, "sign_row": -1, "sign_col": 1, "nb_up": 2, "nb_down": 0, "nb_left": 0, "nb_right": 2, "diag_free": 0, "ahead_row": 1, "ahead_col": 1}, "states": [{"P": "p1", "taxi": [3, 0], "passengers": {"p1": {"at": [0, 3], "dest": [3, 3], "in_taxi": false, "delivered": false}, "p2": {"at": [3, 3], "dest": [0, 3], "in_taxi": false, "delivered": false}}, "walls": [[0, 1], [0, 2], [1, 1], [2, 1], [2, 3]], "optimal": ["move(l_3_1)"]}, {"P": "p1", "taxi": [3, 0], "passengers": {"p1": {"at": [0, 3], "dest": [3, 3], "in_taxi": false, "delivered": false}, "p2": {"at": [3, 3], "dest": [0, 3], "in_taxi": false, "delivered": false}}, "walls": [[1, 1], [1, 2], [1, 3], [2, 1], [2, 2]], "optimal": ["move(l_2_0)"]}]}
+{"phi": {"on_passenger": 0, "sign_row": 1, "sign_col": -1, "nb_up": 0, "nb_down": 2, "nb_left": 2, "nb_right": 1, "diag_free": 0, "ahead_row": 1, "ahead_col": 1}, "states": [{"P": "p1", "taxi": [0, 2], "passengers": {"p1": {"at": [3, 0], "dest": [3, 3], "in_taxi": false, "delivered": false}, "p2": {"at": [3, 3], "dest": [0, 3], "in_taxi": false, "delivered": false}}, "walls": [[1, 0], [1, 1]], "optimal": ["move(l_1_2)"]}, {"P": "p1", "taxi": [0, 2], "passengers": {"p1": {"at": [3, 0], "dest": [3, 3], "in_taxi": false, "delivered": false}, "p2": {"at": [3, 3], "dest": [0, 3], "in_taxi": false, "delivered": false}}, "walls": [[1, 1], [2, 1], [2, 3], [3, 1]], "optimal": ["move(l_0_1)"]}]}

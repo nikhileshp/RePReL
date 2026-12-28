@@ -1,0 +1,148 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == P['D']:\n        return 'door'\n    if a == 'wall':\n        return 'wall'\n    if a == 'empty':\n        return 'free'\n    return 'obj'"
+    },
+    {
+     "name": "face_toward",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    tx, ty = s['at'][P['D']]\n    dx, dy = tx - ax, ty - ay\n    v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    tow = set()\n    if dx != 0:\n        tow.add((1 if dx > 0 else -1, 0))\n    if dy != 0:\n        tow.add((0, 1 if dy > 0 else -1))\n    if v in tow:\n        return 'toward'\n    if (-v[0], -v[1]) in tow:\n        return 'away'\n    return 'side'"
+    },
+    {
+     "name": "door_offset_capped",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    tx, ty = s['at'][P['D']]\n    dx, dy = tx - ax, ty - ay\n    return (max(-2, min(2, dx)), max(-2, min(2, dy)))"
+    },
+    {
+     "name": "tow_free",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    tx, ty = s['at'][P['D']]\n    dx, dy = tx - ax, ty - ay\n    w = s['window']\n    fx = w.get((1 if dx > 0 else -1, 0)) if dx != 0 else None\n    fy = w.get((0, 1 if dy > 0 else -1)) if dy != 0 else None\n    return (fx, fy)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    tx, ty = s['at'][P['D']]\n    ax, ay = s['agent']\n    nx, ny = a['to']\n    return abs(tx - nx) + abs(ty - ny) < abs(tx - ax) + abs(ty - ay)"
+    },
+    {
+     "name": "adjacent_after",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    tx, ty = s['at'][P['D']]\n    nx, ny = a['to']\n    return abs(tx - nx) + abs(ty - ny) == 1"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return False\n    ax, ay = s['agent']\n    tx, ty = s['at'][P['D']]\n    v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    return v[0] * (tx - ax) + v[1] * (ty - ay) > 0"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return a['name'] == 'toggle' and a.get('object') == P['D']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == P['D']:\n        return 'door'\n    if a == 'wall':\n        return 'wall'\n    if a == 'empty':\n        return 'free'\n    return 'obj'"
+    },
+    {
+     "name": "face_toward",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    tx, ty = s['at'][P['D']]\n    dx, dy = tx - ax, ty - ay\n    v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    tow = set()\n    if dx != 0:\n        tow.add((1 if dx > 0 else -1, 0))\n    if dy != 0:\n        tow.add((0, 1 if dy > 0 else -1))\n    if v in tow:\n        return 'toward'\n    if (-v[0], -v[1]) in tow:\n        return 'away'\n    return 'side'"
+    },
+    {
+     "name": "door_sign",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    tx, ty = s['at'][P['D']]\n    dx, dy = tx - ax, ty - ay\n    return ((dx > 0) - (dx < 0), (dy > 0) - (dy < 0))"
+    },
+    {
+     "name": "dist_cap",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    tx, ty = s['at'][P['D']]\n    return min(abs(tx - ax) + abs(ty - ay), 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    tx, ty = s['at'][P['D']]\n    ax, ay = s['agent']\n    nx, ny = a['to']\n    return abs(tx - nx) + abs(ty - ny) < abs(tx - ax) + abs(ty - ay)"
+    },
+    {
+     "name": "adjacent_after",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    tx, ty = s['at'][P['D']]\n    nx, ny = a['to']\n    return abs(tx - nx) + abs(ty - ny) == 1"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return False\n    ax, ay = s['agent']\n    tx, ty = s['at'][P['D']]\n    v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    return v[0] * (tx - ax) + v[1] * (ty - ay) > 0"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return a['name'] == 'toggle' and a.get('object') == P['D']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == P['D']:\n        return 'door'\n    if a == 'wall':\n        return 'wall'\n    if a == 'empty':\n        return 'free'\n    return 'obj'"
+    },
+    {
+     "name": "face_toward",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    tx, ty = s['at'][P['D']]\n    dx, dy = tx - ax, ty - ay\n    v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    tow = set()\n    if dx != 0:\n        tow.add((1 if dx > 0 else -1, 0))\n    if dy != 0:\n        tow.add((0, 1 if dy > 0 else -1))\n    if v in tow:\n        return 'toward'\n    if (-v[0], -v[1]) in tow:\n        return 'away'\n    return 'side'"
+    },
+    {
+     "name": "door_offset_capped",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    tx, ty = s['at'][P['D']]\n    dx, dy = tx - ax, ty - ay\n    return (max(-2, min(2, dx)), max(-2, min(2, dy)))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    tx, ty = s['at'][P['D']]\n    ax, ay = s['agent']\n    nx, ny = a['to']\n    return abs(tx - nx) + abs(ty - ny) < abs(tx - ax) + abs(ty - ay)"
+    },
+    {
+     "name": "adjacent_after",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    tx, ty = s['at'][P['D']]\n    nx, ny = a['to']\n    return abs(tx - nx) + abs(ty - ny) == 1"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return False\n    ax, ay = s['agent']\n    tx, ty = s['at'][P['D']]\n    v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    return v[0] * (tx - ax) + v[1] * (ty - ay) > 0"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return a['name'] == 'toggle' and a.get('object') == P['D']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == P['D']:\n        return 'door'\n    if a == 'wall':\n        return 'wall'\n    if a == 'empty':\n        return 'free'\n    return 'obj'"
+    },
+    {
+     "name": "face_toward",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    tx, ty = s['at'][P['D']]\n    dx, dy = tx - ax, ty - ay\n    v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    tow = set()\n    if dx != 0:\n        tow.add((1 if dx > 0 else -1, 0))\n    if dy != 0:\n        tow.add((0, 1 if dy > 0 else -1))\n    if v in tow:\n        return 'toward'\n    if (-v[0], -v[1]) in tow:\n        return 'away'\n    return 'side'"
+    },
+    {
+     "name": "door_sign",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    tx, ty = s['at'][P['D']]\n    dx, dy = tx - ax, ty - ay\n    return ((dx > 0) - (dx < 0), (dy > 0) - (dy < 0))"
+    },
+    {
+     "name": "tow_free",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    tx, ty = s['at'][P['D']]\n    dx, dy = tx - ax, ty - ay\n    w = s['window']\n    fx = w.get((1 if dx > 0 else -1, 0)) if dx != 0 else None\n    fy = w.get((0, 1 if dy > 0 else -1)) if dy != 0 else None\n    return (fx, fy)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    tx, ty = s['at'][P['D']]\n    ax, ay = s['agent']\n    nx, ny = a['to']\n    return abs(tx - nx) + abs(ty - ny) < abs(tx - ax) + abs(ty - ay)"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return False\n    ax, ay = s['agent']\n    tx, ty = s['at'][P['D']]\n    v = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    return v[0] * (tx - ax) + v[1] * (ty - ay) > 0"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return a['name'] == 'toggle' and a.get('object') == P['D']"
+    }
+   ]
+  }
+ ]
+}

@@ -22,6 +22,7 @@ from . import taxi_fewshot as tf
 from . import taxi_propose as tp
 from .taxi_grl import GROUND_TASK
 from .taxi_exact import OUT
+from .proposal_picks import ROUNDS, picks
 from .taxi_generalize import candidates, test_rows
 from .taxi_zeroshot_ties import SETS, SIX, evaluate
 
@@ -48,6 +49,8 @@ def table_candidate(op: str, method: str) -> dict:
         return next(iter(json.loads((OUT / "runs/few_shot/fewshot_extra.json").read_text())[op].values()))
     if op == "task":  # the ground state and the ground action
         return GROUND_TASK
+    if method.startswith("haiku_"):
+        return picks("taxi")[ROUNDS][op][int(method[6:])]["cand"]
     if method in PICKS:
         r, k = PICKS[method][op]
         f = OUT / "proposals/main" / op / f"r{r}" / f"answer_{op}.json"
@@ -110,6 +113,7 @@ def build(op: str, method: str, s: str) -> tuple[tf.TestMDP, dict]:
     ids: dict = {}
     init = {(ids.setdefault(x, len(ids)), b): v for (x, b), v in init.items()}
     mdp.x = {k: ids.setdefault(x, len(ids)) for k, x in mdp.x.items()}
+    mdp.names = {n: x for x, n in ids.items()}  # the abstract state of an id
     mdp.acts = {k: dict(v) for k, v in mdp.acts.items()}
     return mdp, init
 

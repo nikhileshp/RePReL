@@ -1,0 +1,76 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "ahead_door",
+     "code": "def f(s, P):\n    return s['ahead'] == P['D']"
+    },
+    {
+     "name": "route",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    diff = dx - ax\n    side = (diff > 0) - (diff < 0)\n    ox = diff - side\n    oy = dy - ay\n    at_access = ox == 0 and oy == 0\n    offs = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    order = ['east', 'south', 'west', 'north']\n    xdir = 'none' if ox == 0 else ('east' if ox > 0 else 'west')\n    ydir = 'none' if oy == 0 else ('south' if oy > 0 else 'north')\n    if at_access:\n        primary = 'east' if side >= 0 else 'west'\n        secondary = 'none'\n    elif xdir != 'none':\n        primary = xdir\n        secondary = ydir\n    else:\n        primary = ydir\n        secondary = 'none'\n    win = s['window']\n    pfree = bool(win.get(offs[primary], False))\n    sfree = secondary != 'none' and bool(win.get(offs[secondary], False))\n    gap = (order.index(primary) - order.index(s['facing'])) % 4\n    return (at_access, primary, gap, pfree, secondary, sfree)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    diff = dx - ax\n    side = (diff > 0) - (diff < 0)\n    ox = diff - side\n    oy = dy - ay\n    at_access = ox == 0 and oy == 0\n    xdir = 'none' if ox == 0 else ('east' if ox > 0 else 'west')\n    ydir = 'none' if oy == 0 else ('south' if oy > 0 else 'north')\n    if at_access:\n        primary = 'east' if side >= 0 else 'west'\n        secondary = 'none'\n    elif xdir != 'none':\n        primary = xdir\n        secondary = ydir\n    else:\n        primary = ydir\n        secondary = 'none'\n    if a['name'] == 'turn':\n        d = a['to']\n    elif a['name'] == 'move':\n        tx, ty = a['to']\n        vx, vy = tx - ax, ty - ay\n        d = ('east' if vx > 0 else 'west') if vx != 0 else ('south' if vy > 0 else 'north')\n    else:\n        d = 'none'\n    opp = {'east': 'west', 'west': 'east', 'south': 'north', 'north': 'south'}\n    if d == 'none':\n        return 'none'\n    if d == primary:\n        return 'primary'\n    if d == secondary:\n        return 'secondary'\n    if d == opp[primary]:\n        return 'back'\n    return 'side'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "ahead_door",
+     "code": "def f(s, P):\n    return s['ahead'] == P['D']"
+    },
+    {
+     "name": "route_primary",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    diff = dx - ax\n    side = (diff > 0) - (diff < 0)\n    ox = diff - side\n    oy = dy - ay\n    at_access = ox == 0 and oy == 0\n    offs = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    order = ['east', 'south', 'west', 'north']\n    xdir = 'none' if ox == 0 else ('east' if ox > 0 else 'west')\n    ydir = 'none' if oy == 0 else ('south' if oy > 0 else 'north')\n    if at_access:\n        primary = 'east' if side >= 0 else 'west'\n    elif xdir != 'none':\n        primary = xdir\n    else:\n        primary = ydir\n    pfree = bool(s['window'].get(offs[primary], False))\n    gap = (order.index(primary) - order.index(s['facing'])) % 4\n    return (at_access, primary, gap, pfree)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel_primary",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    diff = dx - ax\n    side = (diff > 0) - (diff < 0)\n    ox = diff - side\n    oy = dy - ay\n    at_access = ox == 0 and oy == 0\n    xdir = 'none' if ox == 0 else ('east' if ox > 0 else 'west')\n    ydir = 'none' if oy == 0 else ('south' if oy > 0 else 'north')\n    if at_access:\n        primary = 'east' if side >= 0 else 'west'\n    elif xdir != 'none':\n        primary = xdir\n    else:\n        primary = ydir\n    if a['name'] == 'turn':\n        d = a['to']\n    elif a['name'] == 'move':\n        tx, ty = a['to']\n        vx, vy = tx - ax, ty - ay\n        d = ('east' if vx > 0 else 'west') if vx != 0 else ('south' if vy > 0 else 'north')\n    else:\n        d = 'none'\n    opp = {'east': 'west', 'west': 'east', 'south': 'north', 'north': 'south'}\n    if d == 'none':\n        return 'none'\n    if d == primary:\n        return 'primary'\n    if d == opp[primary]:\n        return 'back'\n    return 'side'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "ahead_door",
+     "code": "def f(s, P):\n    return s['ahead'] == P['D']"
+    },
+    {
+     "name": "clamped_route",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    diff = dx - ax\n    side = (diff > 0) - (diff < 0)\n    ox = diff - side\n    oy = dy - ay\n    at_access = ox == 0 and oy == 0\n    offs = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    order = ['east', 'south', 'west', 'north']\n    xdir = 'none' if ox == 0 else ('east' if ox > 0 else 'west')\n    ydir = 'none' if oy == 0 else ('south' if oy > 0 else 'north')\n    if at_access:\n        primary = 'east' if side >= 0 else 'west'\n    elif xdir != 'none':\n        primary = xdir\n    else:\n        primary = ydir\n    win = s['window']\n    pfree = bool(win.get(offs[primary], False))\n    sfree = bool(win.get(offs['south' if oy > 0 else 'north'], False)) if oy != 0 and ox != 0 else False\n    gap = (order.index(primary) - order.index(s['facing'])) % 4\n    return (max(-2, min(2, ox)), max(-2, min(2, oy)), gap, pfree, sfree)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    diff = dx - ax\n    side = (diff > 0) - (diff < 0)\n    ox = diff - side\n    oy = dy - ay\n    at_access = ox == 0 and oy == 0\n    xdir = 'none' if ox == 0 else ('east' if ox > 0 else 'west')\n    ydir = 'none' if oy == 0 else ('south' if oy > 0 else 'north')\n    if at_access:\n        primary = 'east' if side >= 0 else 'west'\n        secondary = 'none'\n    elif xdir != 'none':\n        primary = xdir\n        secondary = ydir\n    else:\n        primary = ydir\n        secondary = 'none'\n    if a['name'] == 'turn':\n        d = a['to']\n    elif a['name'] == 'move':\n        tx, ty = a['to']\n        vx, vy = tx - ax, ty - ay\n        d = ('east' if vx > 0 else 'west') if vx != 0 else ('south' if vy > 0 else 'north')\n    else:\n        d = 'none'\n    opp = {'east': 'west', 'west': 'east', 'south': 'north', 'north': 'south'}\n    if d == 'none':\n        return 'none'\n    if d == primary:\n        return 'primary'\n    if d == secondary:\n        return 'secondary'\n    if d == opp[primary]:\n        return 'back'\n    return 'side'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == P['D']:\n        return 'door'\n    if a == 'wall' or a == 'empty':\n        return a\n    return 'object'"
+    },
+    {
+     "name": "route",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    diff = dx - ax\n    side = (diff > 0) - (diff < 0)\n    ox = diff - side\n    oy = dy - ay\n    at_access = ox == 0 and oy == 0\n    offs = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}\n    order = ['east', 'south', 'west', 'north']\n    xdir = 'none' if ox == 0 else ('east' if ox > 0 else 'west')\n    ydir = 'none' if oy == 0 else ('south' if oy > 0 else 'north')\n    if at_access:\n        primary = 'east' if side >= 0 else 'west'\n        secondary = 'none'\n    elif xdir != 'none':\n        primary = xdir\n        secondary = ydir\n    else:\n        primary = ydir\n        secondary = 'none'\n    win = s['window']\n    pfree = bool(win.get(offs[primary], False))\n    sfree = secondary != 'none' and bool(win.get(offs[secondary], False))\n    gap = (order.index(primary) - order.index(s['facing'])) % 4\n    return (at_access, primary, gap, pfree, secondary, sfree)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    dx, dy = s['at'][P['D']]\n    diff = dx - ax\n    side = (diff > 0) - (diff < 0)\n    ox = diff - side\n    oy = dy - ay\n    at_access = ox == 0 and oy == 0\n    xdir = 'none' if ox == 0 else ('east' if ox > 0 else 'west')\n    ydir = 'none' if oy == 0 else ('south' if oy > 0 else 'north')\n    if at_access:\n        primary = 'east' if side >= 0 else 'west'\n        secondary = 'none'\n    elif xdir != 'none':\n        primary = xdir\n        secondary = ydir\n    else:\n        primary = ydir\n        secondary = 'none'\n    if a['name'] == 'turn':\n        d = a['to']\n    elif a['name'] == 'move':\n        tx, ty = a['to']\n        vx, vy = tx - ax, ty - ay\n        d = ('east' if vx > 0 else 'west') if vx != 0 else ('south' if vy > 0 else 'north')\n    else:\n        d = 'none'\n    opp = {'east': 'west', 'west': 'east', 'south': 'north', 'north': 'south'}\n    if d == 'none':\n        return 'none'\n    if d == primary:\n        return 'primary'\n    if d == secondary:\n        return 'secondary'\n    if d == opp[primary]:\n        return 'back'\n    return 'side'"
+    }
+   ]
+  }
+ ]
+}

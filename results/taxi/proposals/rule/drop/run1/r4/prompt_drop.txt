@@ -1,0 +1,39 @@
+You design a compact abstraction for one subtask of a grid Taxi domain: drop(P), drop passenger P at its destination.
+Precondition: at(taxi,L0), in(P,taxi), dest(P,L). Termination: delivered(P).
+Reward per step -0.1; +11 when the subtask terminates; discount 0.99.
+Actions available to the learner: move(to an adjacent free cell), drop(P). Other actions were already removed (never optimal).
+
+Training data: 4 maps of 4x4 with 0 or 2 wall cells, 2 passengers. Test: larger maps, other walls, more passengers. So features must NOT name cells, passengers or maps, and must have a fixed number of values whatever the map size or the number of passengers.
+Current abstraction (exact but map-specific): state = ['at(taxi,Location)', 'dest(P,Location)', 'wall(Location,Dir)'], 232 abstract states; action = name + direction of the move.
+
+State view given to your code:
+s = {
+  # (r, c) = (ROW(l), COL(l)): the grid embedding declared as RDDL non-fluents
+  "size": (rows, cols),                      # grid size
+  "taxi": (r, c),                            # taxi's cell
+  "free": set of (r, c),                     # cells the taxi can be on (others are walls)
+  "passengers": {p: {"at": (r, c) or None,   # None while in the taxi
+                     "dest": (r, c),
+                     "in_taxi": bool,
+                     "delivered": bool}},
+}
+a = {"name": "move", "to": (r, c)}           # an adjacent free cell
+  | {"name": "pickup", "passenger": p} | {"name": "drop", "passenger": p}
+
+Write state features f(s, P) and action features g(s, P, a). The abstract state is the tuple of state features; the abstract action is (a['name'],) + the tuple of action features. Rules: no search or path planning (no BFS, no shortest paths, no loops over cells to find routes); only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports; small hashable return values. Features must not compute the optimal move or plan: no search, no repeating a route check from neighbouring cells, no loops that simulate moves. One fixed check from the taxi's own cell is allowed.
+Goal: in every abstract state some abstract action must be optimal for all states in it (checked against exact Q*), with as few abstract states as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"phi": [{"name": ..., "code": "def f(s, P):\n    ..."}], "psi": [{"name": ..., "code": "def g(s, P, a):\n    ..."}]}.
+
+Earlier candidates, best first (unsafe = abstract states with no action optimal for all members):
+- r2c2: state ['run_v2', 'run_h2', 'free_neighbours'], action ['move_dir']: 95 states, unsafe 1 (1%), 0.4% of the training states without a shared optimal action, max loss 0.396, mean dev 0.0794
+- r2c3: state ['run_v2', 'run_h2', 'capped_manhattan'], action ['move_dir']: 60 states, unsafe 2 (3%), 0.9% of the training states without a shared optimal action, max loss 0.396, mean dev 0.0919
+- r1c1: state ['sign_offset', 'free_neighbours'], action ['move_dir']: 78 states, unsafe 3 (4%), 1.3% of the training states without a shared optimal action, max loss 0.404, mean dev 0.128
+- r3c0: state ['sign_offset', 'free_nb4'], action ['move_dir']: 78 states, unsafe 3 (4%), 1.3% of the training states without a shared optimal action, max loss 0.404, mean dev 0.128
+- r3c2: state ['sign_offset', 'free_nb4', 'dist_cap2'], action ['move_dir']: 90 states, unsafe 3 (3%), 1.3% of the training states without a shared optimal action, max loss 0.404, mean dev 0.1
+- r2c0: state ['run_v2', 'run_h2'], action ['move_dir']: 43 states, unsafe 6 (14%), 2.6% of the training states without a shared optimal action, max loss 1.2, mean dev 0.159
+- r2c1: state ['run_v3', 'run_h3'], action ['move_dir']: 71 states, unsafe 6 (8%), 2.6% of the training states without a shared optimal action, max loss 1.2, mean dev 0.107
+- r1c2: state ['sign_offset', 'toward_blocked'], action ['move_dir']: 21 states, unsafe 10 (48%), 5.2% of the training states without a shared optimal action, max loss 1.2, mean dev 0.225
+
+Failures of the best unsafe candidate (two states merged by its state features, with their optimal actions):
+{"phi": {"run_v2": [-1, 0], "run_h2": [-1, 1], "free_neighbours": 3}, "states": [{"P": "p1", "taxi": [2, 1], "passengers": {"p1": {"at": null, "dest": [0, 0], "in_taxi": true, "delivered": false}, "p2": {"at": [3, 3], "dest": [0, 3], "in_taxi": false, "delivered": false}}, "walls": [[1, 0], [1, 1]], "optimal": ["move(l_2_2)"]}, {"P": "p1", "taxi": [1, 1], "passengers": {"p1": {"at": null, "dest": [0, 0], "in_taxi": true, "delivered": false}, "p2": {"at": [3, 3], "dest": [0, 3], "in_taxi": false, "delivered": false}}, "walls": [[0, 1], [3, 2]], "optimal": ["move(l_1_0)"]}]}

@@ -1,0 +1,208 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 2\n    if k['held']:\n        return 1\n    return 0"
+    },
+    {
+     "name": "front",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    dr, dc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    fa = (s['agent'][0] + dr, s['agent'][1] + dc)\n    if fa == tuple(s['door']):\n        return 2\n    if k['at'] is not None and fa == tuple(k['at']):\n        return 1\n    for e in s['enemy'].values():\n        if not e['dead'] and e['at'] is not None and tuple(e['at']) == fa:\n            return 3\n    return 0"
+    },
+    {
+     "name": "tgt_dr",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    t = tuple(s['door']) if (k['held'] or k['at'] is None) else tuple(k['at'])\n    return max(-2, min(2, t[0] - s['agent'][0]))"
+    },
+    {
+     "name": "tgt_dc",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    t = tuple(s['door']) if (k['held'] or k['at'] is None) else tuple(k['at'])\n    return max(-2, min(2, t[1] - s['agent'][1]))"
+    },
+    {
+     "name": "door_dr",
+     "code": "def f(s, P):\n    return max(-2, min(2, s['door'][0] - s['agent'][0]))"
+    },
+    {
+     "name": "door_dc",
+     "code": "def f(s, P):\n    return max(-2, min(2, s['door'][1] - s['agent'][1]))"
+    },
+    {
+     "name": "hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    n = 0\n    for e in s['enemy'].values():\n        if not e['dead'] and e['agitated'] and e['at'] is not None and abs(e['at'][0] - ar) + abs(e['at'][1] - ac) == 1:\n            n += 1\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    k = s['key'][P['K']]\n    t = tuple(s['door']) if (k['held'] or k['at'] is None) else tuple(k['at'])\n    ar, ac = s['agent']\n    before = abs(t[0] - ar) + abs(t[1] - ac)\n    after = abs(t[0] - a['to'][0]) + abs(t[1] - a['to'][1])\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "door_line",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return 1 if (a['to'][0] == s['door'][0] or a['to'][1] == s['door'][1]) else 0"
+    },
+    {
+     "name": "free",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    off = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    return 1 if s['window'].get(off, False) else 0"
+    },
+    {
+     "name": "hit",
+     "code": "def g(s, P, a):\n    if a['name'] == 'attack':\n        return 1 if s['enemy'][a['object']]['agitated'] else 0\n    if a['name'] != 'move':\n        return 0\n    off = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    p = a['to'] if s['window'].get(off, False) else s['agent']\n    n = 0\n    for e in s['enemy'].values():\n        if not e['dead'] and e['agitated'] and e['at'] is not None and abs(e['at'][0] - p[0]) + abs(e['at'][1] - p[1]) == 1:\n            n += 1\n    return 1 if n > 0 else 0"
+    },
+    {
+     "name": "on_target",
+     "code": "def g(s, P, a):\n    dr, dc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    fa = (s['agent'][0] + dr, s['agent'][1] + dc)\n    k = s['key'][P['K']]\n    if a['name'] == 'pickup':\n        return 1 if (k['at'] is not None and fa == tuple(k['at'])) else 0\n    if a['name'] == 'unlock':\n        return 1 if fa == tuple(s['door']) else 0\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 2\n    if k['held']:\n        return 1\n    return 0"
+    },
+    {
+     "name": "front",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    dr, dc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    fa = (s['agent'][0] + dr, s['agent'][1] + dc)\n    if fa == tuple(s['door']):\n        return 2\n    if k['at'] is not None and fa == tuple(k['at']):\n        return 1\n    for e in s['enemy'].values():\n        if not e['dead'] and e['at'] is not None and tuple(e['at']) == fa:\n            return 3\n    return 0"
+    },
+    {
+     "name": "tgt_dr",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    t = tuple(s['door']) if (k['held'] or k['at'] is None) else tuple(k['at'])\n    return max(-2, min(2, t[0] - s['agent'][0]))"
+    },
+    {
+     "name": "tgt_dc",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    t = tuple(s['door']) if (k['held'] or k['at'] is None) else tuple(k['at'])\n    return max(-2, min(2, t[1] - s['agent'][1]))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    k = s['key'][P['K']]\n    t = tuple(s['door']) if (k['held'] or k['at'] is None) else tuple(k['at'])\n    ar, ac = s['agent']\n    before = abs(t[0] - ar) + abs(t[1] - ac)\n    after = abs(t[0] - a['to'][0]) + abs(t[1] - a['to'][1])\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "door_line",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return 1 if (a['to'][0] == s['door'][0] or a['to'][1] == s['door'][1]) else 0"
+    },
+    {
+     "name": "free",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    off = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    return 1 if s['window'].get(off, False) else 0"
+    },
+    {
+     "name": "on_target",
+     "code": "def g(s, P, a):\n    dr, dc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    fa = (s['agent'][0] + dr, s['agent'][1] + dc)\n    k = s['key'][P['K']]\n    if a['name'] == 'pickup':\n        return 1 if (k['at'] is not None and fa == tuple(k['at'])) else 0\n    if a['name'] == 'unlock':\n        return 1 if fa == tuple(s['door']) else 0\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 2\n    if k['held']:\n        return 1\n    return 0"
+    },
+    {
+     "name": "front",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    dr, dc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    fa = (s['agent'][0] + dr, s['agent'][1] + dc)\n    if fa == tuple(s['door']):\n        return 2\n    if k['at'] is not None and fa == tuple(k['at']):\n        return 1\n    for e in s['enemy'].values():\n        if not e['dead'] and e['at'] is not None and tuple(e['at']) == fa:\n            return 3\n    return 0"
+    },
+    {
+     "name": "tgt_dr",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    t = tuple(s['door']) if (k['held'] or k['at'] is None) else tuple(k['at'])\n    return max(-2, min(2, t[0] - s['agent'][0]))"
+    },
+    {
+     "name": "tgt_dc",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    t = tuple(s['door']) if (k['held'] or k['at'] is None) else tuple(k['at'])\n    return max(-2, min(2, t[1] - s['agent'][1]))"
+    },
+    {
+     "name": "door_dr",
+     "code": "def f(s, P):\n    return max(-2, min(2, s['door'][0] - s['agent'][0]))"
+    },
+    {
+     "name": "door_dc",
+     "code": "def f(s, P):\n    return max(-2, min(2, s['door'][1] - s['agent'][1]))"
+    },
+    {
+     "name": "hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    k = s['key'][P['K']]\n    t = tuple(s['door']) if (k['held'] or k['at'] is None) else tuple(k['at'])\n    ar, ac = s['agent']\n    before = abs(t[0] - ar) + abs(t[1] - ac)\n    after = abs(t[0] - a['to'][0]) + abs(t[1] - a['to'][1])\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "door_line",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return 1 if (a['to'][0] == s['door'][0] or a['to'][1] == s['door'][1]) else 0"
+    },
+    {
+     "name": "free",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    off = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    return 1 if s['window'].get(off, False) else 0"
+    },
+    {
+     "name": "hit",
+     "code": "def g(s, P, a):\n    if a['name'] == 'attack':\n        return 1 if s['enemy'][a['object']]['agitated'] else 0\n    if a['name'] != 'move':\n        return 0\n    off = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    p = a['to'] if s['window'].get(off, False) else s['agent']\n    n = 0\n    for e in s['enemy'].values():\n        if not e['dead'] and e['agitated'] and e['at'] is not None and abs(e['at'][0] - p[0]) + abs(e['at'][1] - p[1]) == 1:\n            n += 1\n    return 1 if n > 0 else 0"
+    },
+    {
+     "name": "on_target",
+     "code": "def g(s, P, a):\n    dr, dc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    fa = (s['agent'][0] + dr, s['agent'][1] + dc)\n    k = s['key'][P['K']]\n    if a['name'] == 'pickup':\n        return 1 if (k['at'] is not None and fa == tuple(k['at'])) else 0\n    if a['name'] == 'unlock':\n        return 1 if fa == tuple(s['door']) else 0\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 2\n    if k['held']:\n        return 1\n    return 0"
+    },
+    {
+     "name": "front",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    dr, dc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    fa = (s['agent'][0] + dr, s['agent'][1] + dc)\n    if fa == tuple(s['door']):\n        return 2\n    if k['at'] is not None and fa == tuple(k['at']):\n        return 1\n    for e in s['enemy'].values():\n        if not e['dead'] and e['at'] is not None and tuple(e['at']) == fa:\n            return 3\n    return 0"
+    },
+    {
+     "name": "sgn_tr",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    t = tuple(s['door']) if (k['held'] or k['at'] is None) else tuple(k['at'])\n    d = t[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "sgn_tc",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    t = tuple(s['door']) if (k['held'] or k['at'] is None) else tuple(k['at'])\n    d = t[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "sgn_dr",
+     "code": "def f(s, P):\n    d = s['door'][0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "sgn_dc",
+     "code": "def f(s, P):\n    d = s['door'][1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    k = s['key'][P['K']]\n    t = tuple(s['door']) if (k['held'] or k['at'] is None) else tuple(k['at'])\n    ar, ac = s['agent']\n    before = abs(t[0] - ar) + abs(t[1] - ac)\n    after = abs(t[0] - a['to'][0]) + abs(t[1] - a['to'][1])\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "door_line",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return 1 if (a['to'][0] == s['door'][0] or a['to'][1] == s['door'][1]) else 0"
+    },
+    {
+     "name": "free",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    off = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    return 1 if s['window'].get(off, False) else 0"
+    },
+    {
+     "name": "hit",
+     "code": "def g(s, P, a):\n    if a['name'] == 'attack':\n        return 1 if s['enemy'][a['object']]['agitated'] else 0\n    if a['name'] != 'move':\n        return 0\n    off = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    p = a['to'] if s['window'].get(off, False) else s['agent']\n    n = 0\n    for e in s['enemy'].values():\n        if not e['dead'] and e['agitated'] and e['at'] is not None and abs(e['at'][0] - p[0]) + abs(e['at'][1] - p[1]) == 1:\n            n += 1\n    return 1 if n > 0 else 0"
+    },
+    {
+     "name": "on_target",
+     "code": "def g(s, P, a):\n    dr, dc = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    fa = (s['agent'][0] + dr, s['agent'][1] + dc)\n    k = s['key'][P['K']]\n    if a['name'] == 'pickup':\n        return 1 if (k['at'] is not None and fa == tuple(k['at'])) else 0\n    if a['name'] == 'unlock':\n        return 1 if fa == tuple(s['door']) else 0\n    return 0"
+    }
+   ]
+  }
+ ]
+}

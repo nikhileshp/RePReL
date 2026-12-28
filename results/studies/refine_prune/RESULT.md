@@ -1,0 +1,57 @@
+# Result: does the LLM need the refined and pruned abstraction?
+
+Plan and decision rule: `PLAN.md`, fixed before the runs. Difference = with - without the paragraph
+that shows the abstraction, with a 97.5% interval from resampling runs.
+
+| measure | with | without | difference | 97.5% interval | margin |
+|---|---|---|---|---|---|
+| runs whose pick is safe on the training data | .263 | .126 | +.137 | [+.063, +.211] | .10 |
+| training states without a shared optimal action | .045 | .068 | -.023 | [-.037, -.009] | .02 |
+| zero-shot success on the whole task | .360 | .431 | -.071 | [-.169, +.021] | .10 |
+| few-shot success on the whole task (50,000 steps) | .667 | .694 | -.027 | [-.108, +.052] | .10 |
+
+The first two rows are averages over 19 operators, the last two over seven domains. Five runs of the
+LLM per side (3 rounds of 4 candidates), and five seeds per run for success.
+
+**By the rule of the plan the steps help:** two intervals are entirely on the better side and none is
+entirely on the worse side. What improves is safety on the training data only. Success is not shown
+to improve. Its averages are slightly lower with the abstraction, and the intervals are too wide to
+call success equal.
+
+## Whole task, mean of the runs
+
+| domain | zero-shot, with / without | few-shot, with / without |
+|---|---|---|
+| Taxi | .32 / .48 | .96 / .81 |
+| Box World | .33 / .57 | .73 / .75 |
+| Blocksworld | .64 / .67 | .77 / .81 |
+| MiniGrid | .73 / .83 | .71 / .81 |
+| Dungeon World | .27 / .10 | .66 / .50 |
+| Craft World | .24 / .24 | .79 / .84 |
+| Gold Miner | .00 / .13 | .05 / .34 |
+
+Every run: `proposals/test/summary.json`. Per operator: `proposals/table.md`.
+
+## Other observations (not part of the rule)
+
+- A safe candidate appears in 25 of 95 runs with the abstraction (12 of them in round 1) and in 11 of
+  94 without it (1 in round 1).
+- The gain in safety comes from six operators: Taxi pickup and drop, Box World unlock, Blocksworld
+  put_on, Hanoi, Gold Miner reach. In 11 of the 19 operators no pick is safe on either side. Craft
+  World go_to is safe less often with the abstraction (3 of 5 runs against 4 of 5).
+- With fewest abstract states as the pick rule, the two training measures give the same
+  differences. This follows from the definitions for safety, and success was not rerun.
+- Picks made with the abstraction have about 1.5 times as many abstract states (geometric mean over
+  operators, 97.5% interval 1.2 to 1.9, computed for the pick with fewest states). Larger maps may
+  then contain more abstract states never seen in training. That would explain the lower zero-shot
+  averages, but it was not tested.
+- Taxi with the never-optimal actions also removed from the data: pickup is safe in 4 of 5 runs and
+  drop in 5 of 5, zero-shot .36, few-shot .98.
+
+## Limits
+
+- One Blocksworld run without the abstraction gave no valid answer in its last round, so that side
+  has four runs there.
+- Hanoi has no whole-task test and Office is 0 for every method, so neither enters the success rows.
+  Logistics is left out because every earlier run is safe there.
+- Five runs per side leave wide intervals for success.

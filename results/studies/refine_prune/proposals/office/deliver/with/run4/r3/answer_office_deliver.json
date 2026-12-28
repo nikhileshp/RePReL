@@ -1,0 +1,156 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "sgn_dx",
+     "code": "def f(s, P):\n    return (s['office'][0] > s['agent'][0]) - (s['office'][0] < s['agent'][0])"
+    },
+    {
+     "name": "sgn_dy",
+     "code": "def f(s, P):\n    return (s['office'][1] > s['agent'][1]) - (s['office'][1] < s['agent'][1])"
+    },
+    {
+     "name": "tx_blk",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ox, oy = s['office']\n    sx = (ox > ax) - (ox < ax)\n    if sx == 0:\n        return 0\n    name = 'right' if sx > 0 else 'left'\n    opp = 'left' if sx > 0 else 'right'\n    bl = s['blocked']\n    own = bl.get((0, 0), bl.get('(0, 0)', []))\n    nb = bl.get((sx, 0), bl.get(str((sx, 0)), []))\n    return int(name in own or opp in nb)"
+    },
+    {
+     "name": "ty_blk",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ox, oy = s['office']\n    sy = (oy > ay) - (oy < ay)\n    if sy == 0:\n        return 0\n    name = 'up' if sy > 0 else 'down'\n    opp = 'down' if sy > 0 else 'up'\n    bl = s['blocked']\n    own = bl.get((0, 0), bl.get('(0, 0)', []))\n    nb = bl.get((0, sy), bl.get(str((0, sy)), []))\n    return int(name in own or opp in nb)"
+    },
+    {
+     "name": "n_open",
+     "code": "def f(s, P):\n    bl = s['blocked']\n    own = bl.get((0, 0), bl.get('(0, 0)', []))\n    n = 0\n    for dx, dy, name, opp in [(0, 1, 'up', 'down'), (0, -1, 'down', 'up'), (-1, 0, 'left', 'right'), (1, 0, 'right', 'left')]:\n        nb = bl.get((dx, dy), bl.get(str((dx, dy)), []))\n        if name not in own and opp not in nb:\n            n += 1\n    return n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dx",
+     "code": "def g(s, P, a):\n    return a['to'][0] - s['agent'][0]"
+    },
+    {
+     "name": "dy",
+     "code": "def g(s, P, a):\n    return a['to'][1] - s['agent'][1]"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    ox, oy = s['office']\n    tx, ty = a['to']\n    return int(abs(ox - tx) + abs(oy - ty) < abs(ox - ax) + abs(oy - ay))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sgn_dx",
+     "code": "def f(s, P):\n    return (s['office'][0] > s['agent'][0]) - (s['office'][0] < s['agent'][0])"
+    },
+    {
+     "name": "sgn_dy",
+     "code": "def f(s, P):\n    return (s['office'][1] > s['agent'][1]) - (s['office'][1] < s['agent'][1])"
+    },
+    {
+     "name": "tx_blk",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ox, oy = s['office']\n    sx = (ox > ax) - (ox < ax)\n    if sx == 0:\n        return 0\n    name = 'right' if sx > 0 else 'left'\n    opp = 'left' if sx > 0 else 'right'\n    bl = s['blocked']\n    own = bl.get((0, 0), bl.get('(0, 0)', []))\n    nb = bl.get((sx, 0), bl.get(str((sx, 0)), []))\n    return int(name in own or opp in nb)"
+    },
+    {
+     "name": "ty_blk",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ox, oy = s['office']\n    sy = (oy > ay) - (oy < ay)\n    if sy == 0:\n        return 0\n    name = 'up' if sy > 0 else 'down'\n    opp = 'down' if sy > 0 else 'up'\n    bl = s['blocked']\n    own = bl.get((0, 0), bl.get('(0, 0)', []))\n    nb = bl.get((0, sy), bl.get(str((0, sy)), []))\n    return int(name in own or opp in nb)"
+    },
+    {
+     "name": "capped_dist",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ox, oy = s['office']\n    return min(abs(ox - ax) + abs(oy - ay), 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dx",
+     "code": "def g(s, P, a):\n    return a['to'][0] - s['agent'][0]"
+    },
+    {
+     "name": "dy",
+     "code": "def g(s, P, a):\n    return a['to'][1] - s['agent'][1]"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    ox, oy = s['office']\n    tx, ty = a['to']\n    return int(abs(ox - tx) + abs(oy - ty) < abs(ox - ax) + abs(oy - ay))"
+    },
+    {
+     "name": "cont_blk",
+     "code": "def g(s, P, a):\n    bl = s['blocked']\n    ax, ay = s['agent']\n    mx = a['to'][0] - ax\n    my = a['to'][1] - ay\n    name = {(0, 1): 'up', (0, -1): 'down', (-1, 0): 'left', (1, 0): 'right'}[(mx, my)]\n    opp = {'up': 'down', 'down': 'up', 'left': 'right', 'right': 'left'}[name]\n    nb = bl.get((mx, my), bl.get(str((mx, my)), []))\n    bey = bl.get((2 * mx, 2 * my), bl.get(str((2 * mx, 2 * my)), []))\n    return int(name in nb or opp in bey)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sgn_dx",
+     "code": "def f(s, P):\n    return (s['office'][0] > s['agent'][0]) - (s['office'][0] < s['agent'][0])"
+    },
+    {
+     "name": "sgn_dy",
+     "code": "def f(s, P):\n    return (s['office'][1] > s['agent'][1]) - (s['office'][1] < s['agent'][1])"
+    },
+    {
+     "name": "n_open",
+     "code": "def f(s, P):\n    bl = s['blocked']\n    own = bl.get((0, 0), bl.get('(0, 0)', []))\n    n = 0\n    for dx, dy, name, opp in [(0, 1, 'up', 'down'), (0, -1, 'down', 'up'), (-1, 0, 'left', 'right'), (1, 0, 'right', 'left')]:\n        nb = bl.get((dx, dy), bl.get(str((dx, dy)), []))\n        if name not in own and opp not in nb:\n            n += 1\n    return n"
+    },
+    {
+     "name": "capped_dist",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ox, oy = s['office']\n    return min(abs(ox - ax) + abs(oy - ay), 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dx",
+     "code": "def g(s, P, a):\n    return a['to'][0] - s['agent'][0]"
+    },
+    {
+     "name": "dy",
+     "code": "def g(s, P, a):\n    return a['to'][1] - s['agent'][1]"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    ox, oy = s['office']\n    tx, ty = a['to']\n    return int(abs(ox - tx) + abs(oy - ty) < abs(ox - ax) + abs(oy - ay))"
+    },
+    {
+     "name": "cont_blk",
+     "code": "def g(s, P, a):\n    bl = s['blocked']\n    ax, ay = s['agent']\n    mx = a['to'][0] - ax\n    my = a['to'][1] - ay\n    name = {(0, 1): 'up', (0, -1): 'down', (-1, 0): 'left', (1, 0): 'right'}[(mx, my)]\n    opp = {'up': 'down', 'down': 'up', 'left': 'right', 'right': 'left'}[name]\n    nb = bl.get((mx, my), bl.get(str((mx, my)), []))\n    bey = bl.get((2 * mx, 2 * my), bl.get(str((2 * mx, 2 * my)), []))\n    return int(name in nb or opp in bey)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sgn_dx",
+     "code": "def f(s, P):\n    return (s['office'][0] > s['agent'][0]) - (s['office'][0] < s['agent'][0])"
+    },
+    {
+     "name": "sgn_dy",
+     "code": "def f(s, P):\n    return (s['office'][1] > s['agent'][1]) - (s['office'][1] < s['agent'][1])"
+    },
+    {
+     "name": "tx_blk",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ox, oy = s['office']\n    sx = (ox > ax) - (ox < ax)\n    if sx == 0:\n        return 0\n    name = 'right' if sx > 0 else 'left'\n    opp = 'left' if sx > 0 else 'right'\n    bl = s['blocked']\n    own = bl.get((0, 0), bl.get('(0, 0)', []))\n    nb = bl.get((sx, 0), bl.get(str((sx, 0)), []))\n    return int(name in own or opp in nb)"
+    },
+    {
+     "name": "ty_blk",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    ox, oy = s['office']\n    sy = (oy > ay) - (oy < ay)\n    if sy == 0:\n        return 0\n    name = 'up' if sy > 0 else 'down'\n    opp = 'down' if sy > 0 else 'up'\n    bl = s['blocked']\n    own = bl.get((0, 0), bl.get('(0, 0)', []))\n    nb = bl.get((0, sy), bl.get(str((0, sy)), []))\n    return int(name in own or opp in nb)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dx",
+     "code": "def g(s, P, a):\n    return a['to'][0] - s['agent'][0]"
+    },
+    {
+     "name": "dy",
+     "code": "def g(s, P, a):\n    return a['to'][1] - s['agent'][1]"
+    },
+    {
+     "name": "cont_blk",
+     "code": "def g(s, P, a):\n    bl = s['blocked']\n    ax, ay = s['agent']\n    mx = a['to'][0] - ax\n    my = a['to'][1] - ay\n    name = {(0, 1): 'up', (0, -1): 'down', (-1, 0): 'left', (1, 0): 'right'}[(mx, my)]\n    opp = {'up': 'down', 'down': 'up', 'left': 'right', 'right': 'left'}[name]\n    nb = bl.get((mx, my), bl.get(str((mx, my)), []))\n    bey = bl.get((2 * mx, 2 * my), bl.get(str((2 * mx, 2 * my)), []))\n    return int(name in nb or opp in bey)"
+    }
+   ]
+  }
+ ]
+}

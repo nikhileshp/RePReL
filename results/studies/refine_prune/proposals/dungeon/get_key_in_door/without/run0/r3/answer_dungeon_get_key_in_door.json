@@ -1,0 +1,152 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    E = s['enemy'][k['enemy']]\n    return 3 if k['in_door'] else 2 if k['held'] else 1 if E['dead'] else 0"
+    },
+    {
+     "name": "facing_target",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    E = s['enemy'][k['enemy']]\n    ar, ac = s['agent']\n    door = tuple(s['door'])\n    stage = 3 if k['in_door'] else 2 if k['held'] else 1 if E['dead'] else 0\n    tgt = [tuple(E['at']) if not E['dead'] else None, tuple(k['at']) if k['at'] else None, door, None][stage]\n    D = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}\n    dr, dc = D[s['facing']]\n    return 1 if tgt is not None and (ar + dr, ac + dc) == tgt else 0"
+    },
+    {
+     "name": "adjacent_enemy",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    E = s['enemy'][k['enemy']]\n    ar, ac = s['agent']\n    door = tuple(s['door'])\n    stage = 3 if k['in_door'] else 2 if k['held'] else 1 if E['dead'] else 0\n    tgt = [tuple(E['at']) if not E['dead'] else None, tuple(k['at']) if k['at'] else None, door, None][stage]\n    gd = abs(tgt[0] - ar) + abs(tgt[1] - ac) if tgt is not None else -1\n    return 1 if stage == 0 and gd == 1 else 0"
+    },
+    {
+     "name": "agitated",
+     "code": "def f(s, P):\n    E = s['enemy'][s['key'][P['K']]['enemy']]\n    return 1 if not E['dead'] and E['agitated'] else 0"
+    },
+    {
+     "name": "enemy_hp",
+     "code": "def f(s, P):\n    E = s['enemy'][s['key'][P['K']]['enemy']]\n    return 0 if E['dead'] else min(E['hp'], 3)"
+    },
+    {
+     "name": "agent_hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    k = s['key'][P['K']]\n    E = s['enemy'][k['enemy']]\n    ar, ac = s['agent']\n    door = tuple(s['door'])\n    stage = 3 if k['in_door'] else 2 if k['held'] else 1 if E['dead'] else 0\n    tgt = [tuple(E['at']) if not E['dead'] else None, tuple(k['at']) if k['at'] else None, door, None][stage]\n    nb = [(door[0] - 1, door[1]), (door[0] + 1, door[1]), (door[0], door[1] - 1), (door[0], door[1] + 1)]\n    goal = min(nb, key=lambda c: abs(c[0] - ar) + abs(c[1] - ac)) if stage == 2 else (tgt or (ar, ac))\n    gd = abs(goal[0] - ar) + abs(goal[1] - ac)\n    to = tuple(a['to'])\n    if tgt is not None and to == tgt:\n        return 3\n    if to == goal:\n        return 2\n    return 1 if abs(goal[0] - to[0]) + abs(goal[1] - to[1]) < gd else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    E = s['enemy'][k['enemy']]\n    return 3 if k['in_door'] else 2 if k['held'] else 1 if E['dead'] else 0"
+    },
+    {
+     "name": "facing_target",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    E = s['enemy'][k['enemy']]\n    ar, ac = s['agent']\n    door = tuple(s['door'])\n    stage = 3 if k['in_door'] else 2 if k['held'] else 1 if E['dead'] else 0\n    tgt = [tuple(E['at']) if not E['dead'] else None, tuple(k['at']) if k['at'] else None, door, None][stage]\n    D = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}\n    dr, dc = D[s['facing']]\n    return 1 if tgt is not None and (ar + dr, ac + dc) == tgt else 0"
+    },
+    {
+     "name": "adjacent_enemy",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    E = s['enemy'][k['enemy']]\n    ar, ac = s['agent']\n    door = tuple(s['door'])\n    stage = 3 if k['in_door'] else 2 if k['held'] else 1 if E['dead'] else 0\n    tgt = [tuple(E['at']) if not E['dead'] else None, tuple(k['at']) if k['at'] else None, door, None][stage]\n    gd = abs(tgt[0] - ar) + abs(tgt[1] - ac) if tgt is not None else -1\n    return 1 if stage == 0 and gd == 1 else 0"
+    },
+    {
+     "name": "agitated",
+     "code": "def f(s, P):\n    E = s['enemy'][s['key'][P['K']]['enemy']]\n    return 1 if not E['dead'] and E['agitated'] else 0"
+    },
+    {
+     "name": "enemy_hp",
+     "code": "def f(s, P):\n    E = s['enemy'][s['key'][P['K']]['enemy']]\n    return 0 if E['dead'] else min(E['hp'], 3)"
+    },
+    {
+     "name": "agent_hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    },
+    {
+     "name": "free_toward_goal",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    E = s['enemy'][k['enemy']]\n    ar, ac = s['agent']\n    door = tuple(s['door'])\n    stage = 3 if k['in_door'] else 2 if k['held'] else 1 if E['dead'] else 0\n    tgt = [tuple(E['at']) if not E['dead'] else None, tuple(k['at']) if k['at'] else None, door, None][stage]\n    nb = [(door[0] - 1, door[1]), (door[0] + 1, door[1]), (door[0], door[1] - 1), (door[0], door[1] + 1)]\n    goal = min(nb, key=lambda c: abs(c[0] - ar) + abs(c[1] - ac)) if stage == 2 else (tgt or (ar, ac))\n    gd = abs(goal[0] - ar) + abs(goal[1] - ac)\n    return 1 if any(abs(goal[0] - ar - x) + abs(goal[1] - ac - y) < gd and s['window'].get((x, y), False) for x, y in [(-1, 0), (1, 0), (0, -1), (0, 1)]) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    k = s['key'][P['K']]\n    E = s['enemy'][k['enemy']]\n    ar, ac = s['agent']\n    door = tuple(s['door'])\n    stage = 3 if k['in_door'] else 2 if k['held'] else 1 if E['dead'] else 0\n    tgt = [tuple(E['at']) if not E['dead'] else None, tuple(k['at']) if k['at'] else None, door, None][stage]\n    nb = [(door[0] - 1, door[1]), (door[0] + 1, door[1]), (door[0], door[1] - 1), (door[0], door[1] + 1)]\n    goal = min(nb, key=lambda c: abs(c[0] - ar) + abs(c[1] - ac)) if stage == 2 else (tgt or (ar, ac))\n    gd = abs(goal[0] - ar) + abs(goal[1] - ac)\n    to = tuple(a['to'])\n    if tgt is not None and to == tgt:\n        return 3\n    if to == goal:\n        return 2\n    return 1 if abs(goal[0] - to[0]) + abs(goal[1] - to[1]) < gd else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    E = s['enemy'][k['enemy']]\n    return 3 if k['in_door'] else 2 if k['held'] else 1 if E['dead'] else 0"
+    },
+    {
+     "name": "facing_target",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    E = s['enemy'][k['enemy']]\n    ar, ac = s['agent']\n    door = tuple(s['door'])\n    stage = 3 if k['in_door'] else 2 if k['held'] else 1 if E['dead'] else 0\n    tgt = [tuple(E['at']) if not E['dead'] else None, tuple(k['at']) if k['at'] else None, door, None][stage]\n    D = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}\n    dr, dc = D[s['facing']]\n    return 1 if tgt is not None and (ar + dr, ac + dc) == tgt else 0"
+    },
+    {
+     "name": "adjacent_enemy",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    E = s['enemy'][k['enemy']]\n    ar, ac = s['agent']\n    door = tuple(s['door'])\n    stage = 3 if k['in_door'] else 2 if k['held'] else 1 if E['dead'] else 0\n    tgt = [tuple(E['at']) if not E['dead'] else None, tuple(k['at']) if k['at'] else None, door, None][stage]\n    gd = abs(tgt[0] - ar) + abs(tgt[1] - ac) if tgt is not None else -1\n    return 1 if stage == 0 and gd == 1 else 0"
+    },
+    {
+     "name": "agitated",
+     "code": "def f(s, P):\n    E = s['enemy'][s['key'][P['K']]['enemy']]\n    return 1 if not E['dead'] and E['agitated'] else 0"
+    },
+    {
+     "name": "enemy_hp",
+     "code": "def f(s, P):\n    E = s['enemy'][s['key'][P['K']]['enemy']]\n    return 0 if E['dead'] else min(E['hp'], 3)"
+    },
+    {
+     "name": "agent_hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    },
+    {
+     "name": "free_toward_goal",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    E = s['enemy'][k['enemy']]\n    ar, ac = s['agent']\n    door = tuple(s['door'])\n    stage = 3 if k['in_door'] else 2 if k['held'] else 1 if E['dead'] else 0\n    tgt = [tuple(E['at']) if not E['dead'] else None, tuple(k['at']) if k['at'] else None, door, None][stage]\n    nb = [(door[0] - 1, door[1]), (door[0] + 1, door[1]), (door[0], door[1] - 1), (door[0], door[1] + 1)]\n    goal = min(nb, key=lambda c: abs(c[0] - ar) + abs(c[1] - ac)) if stage == 2 else (tgt or (ar, ac))\n    gd = abs(goal[0] - ar) + abs(goal[1] - ac)\n    return 1 if any(abs(goal[0] - ar - x) + abs(goal[1] - ac - y) < gd and s['window'].get((x, y), False) for x, y in [(-1, 0), (1, 0), (0, -1), (0, 1)]) else 0"
+    },
+    {
+     "name": "danger_other",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    return 1 if any(not e['dead'] and e['agitated'] and e['at'] is not None and abs(e['at'][0] - ar) + abs(e['at'][1] - ac) == 1 for e in s['enemy'].values()) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    k = s['key'][P['K']]\n    E = s['enemy'][k['enemy']]\n    ar, ac = s['agent']\n    door = tuple(s['door'])\n    stage = 3 if k['in_door'] else 2 if k['held'] else 1 if E['dead'] else 0\n    tgt = [tuple(E['at']) if not E['dead'] else None, tuple(k['at']) if k['at'] else None, door, None][stage]\n    nb = [(door[0] - 1, door[1]), (door[0] + 1, door[1]), (door[0], door[1] - 1), (door[0], door[1] + 1)]\n    goal = min(nb, key=lambda c: abs(c[0] - ar) + abs(c[1] - ac)) if stage == 2 else (tgt or (ar, ac))\n    gd = abs(goal[0] - ar) + abs(goal[1] - ac)\n    to = tuple(a['to'])\n    if tgt is not None and to == tgt:\n        return 3\n    if to == goal:\n        return 2\n    return 1 if abs(goal[0] - to[0]) + abs(goal[1] - to[1]) < gd else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    E = s['enemy'][k['enemy']]\n    return 3 if k['in_door'] else 2 if k['held'] else 1 if E['dead'] else 0"
+    },
+    {
+     "name": "facing_target",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    E = s['enemy'][k['enemy']]\n    ar, ac = s['agent']\n    door = tuple(s['door'])\n    stage = 3 if k['in_door'] else 2 if k['held'] else 1 if E['dead'] else 0\n    tgt = [tuple(E['at']) if not E['dead'] else None, tuple(k['at']) if k['at'] else None, door, None][stage]\n    D = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}\n    dr, dc = D[s['facing']]\n    return 1 if tgt is not None and (ar + dr, ac + dc) == tgt else 0"
+    },
+    {
+     "name": "adjacent_enemy",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    E = s['enemy'][k['enemy']]\n    ar, ac = s['agent']\n    door = tuple(s['door'])\n    stage = 3 if k['in_door'] else 2 if k['held'] else 1 if E['dead'] else 0\n    tgt = [tuple(E['at']) if not E['dead'] else None, tuple(k['at']) if k['at'] else None, door, None][stage]\n    gd = abs(tgt[0] - ar) + abs(tgt[1] - ac) if tgt is not None else -1\n    return 1 if stage == 0 and gd == 1 else 0"
+    },
+    {
+     "name": "agitated",
+     "code": "def f(s, P):\n    E = s['enemy'][s['key'][P['K']]['enemy']]\n    return 1 if not E['dead'] and E['agitated'] else 0"
+    },
+    {
+     "name": "enemy_hp_capped",
+     "code": "def f(s, P):\n    E = s['enemy'][s['key'][P['K']]['enemy']]\n    return 0 if E['dead'] else min(E['hp'], 2)"
+    },
+    {
+     "name": "free_toward_goal",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    E = s['enemy'][k['enemy']]\n    ar, ac = s['agent']\n    door = tuple(s['door'])\n    stage = 3 if k['in_door'] else 2 if k['held'] else 1 if E['dead'] else 0\n    tgt = [tuple(E['at']) if not E['dead'] else None, tuple(k['at']) if k['at'] else None, door, None][stage]\n    nb = [(door[0] - 1, door[1]), (door[0] + 1, door[1]), (door[0], door[1] - 1), (door[0], door[1] + 1)]\n    goal = min(nb, key=lambda c: abs(c[0] - ar) + abs(c[1] - ac)) if stage == 2 else (tgt or (ar, ac))\n    gd = abs(goal[0] - ar) + abs(goal[1] - ac)\n    return 1 if any(abs(goal[0] - ar - x) + abs(goal[1] - ac - y) < gd and s['window'].get((x, y), False) for x, y in [(-1, 0), (1, 0), (0, -1), (0, 1)]) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    k = s['key'][P['K']]\n    E = s['enemy'][k['enemy']]\n    ar, ac = s['agent']\n    door = tuple(s['door'])\n    stage = 3 if k['in_door'] else 2 if k['held'] else 1 if E['dead'] else 0\n    tgt = [tuple(E['at']) if not E['dead'] else None, tuple(k['at']) if k['at'] else None, door, None][stage]\n    nb = [(door[0] - 1, door[1]), (door[0] + 1, door[1]), (door[0], door[1] - 1), (door[0], door[1] + 1)]\n    goal = min(nb, key=lambda c: abs(c[0] - ar) + abs(c[1] - ac)) if stage == 2 else (tgt or (ar, ac))\n    gd = abs(goal[0] - ar) + abs(goal[1] - ac)\n    to = tuple(a['to'])\n    if tgt is not None and to == tgt:\n        return 3\n    if to == goal:\n        return 2\n    return 1 if abs(goal[0] - to[0]) + abs(goal[1] - to[1]) < gd else 0"
+    }
+   ]
+  }
+ ]
+}

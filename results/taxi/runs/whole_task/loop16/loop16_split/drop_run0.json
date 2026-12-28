@@ -1,0 +1,46 @@
+{
+ "cand": {
+  "phi": [
+   {
+    "name": "sign_dr",
+    "code": "def f(s, P):\n    t = s['taxi']\n    d = s['passengers'][P]['dest']\n    return (d[0] > t[0]) - (d[0] < t[0])"
+   },
+   {
+    "name": "sign_dc",
+    "code": "def f(s, P):\n    t = s['taxi']\n    d = s['passengers'][P]['dest']\n    return (d[1] > t[1]) - (d[1] < t[1])"
+   },
+   {
+    "name": "win5_free",
+    "code": "def f(s, P):\n    t = s['taxi']\n    fr = s['free']\n    return tuple((t[0] + i, t[1] + j) in fr for i in (-2, -1, 0, 1, 2) for j in (-2, -1, 0, 1, 2) if (i, j) != (0, 0))"
+   },
+   {
+    "name": "split",
+    "code": "def f(s, P, T={}):\n    def base0(s, P):\n        t = s['taxi']\n        d = s['passengers'][P]['dest']\n        return (d[0] > t[0]) - (d[0] < t[0])\n    def base1(s, P):\n        t = s['taxi']\n        d = s['passengers'][P]['dest']\n        return (d[1] > t[1]) - (d[1] < t[1])\n    def base2(s, P):\n        t = s['taxi']\n        fr = s['free']\n        return tuple((t[0] + i, t[1] + j) in fr for i in (-2, -1, 0, 1, 2) for j in (-2, -1, 0, 1, 2) if (i, j) != (0, 0))\n    pool = {}\n    def flat(v):\n        return [w for u in v for w in flat(u)] if isinstance(v, (tuple, list)) else [v]\n    node, path = T.get((base0(s, P), base1(s, P), base2(s, P), )), []\n    while node is not None:\n        j, part, v, yes, no = node\n        got = flat(pool[j](s, P))\n        got = got[part] if part < len(got) else None\n        hit = type(got) == type(v) and got == v\n        path.append(hit)\n        node = yes if hit else no\n    return tuple(path)\n"
+   }
+  ],
+  "psi": [
+   {
+    "name": "move_dr",
+    "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    t = s['taxi']\n    return a['to'][0] - t[0]"
+   },
+   {
+    "name": "move_dc",
+    "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    t = s['taxi']\n    return a['to'][1] - t[1]"
+   }
+  ]
+ },
+ "round": 6,
+ "index": 0,
+ "safe": 1,
+ "scored": 24,
+ "after": {
+  "abstract_states": 800,
+  "unsafe": 0,
+  "mean_dev": 0.0
+ },
+ "before": {
+  "abstract_states": 800,
+  "unsafe": 0,
+  "mean_dev": 0.0
+ }
+}

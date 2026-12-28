@@ -1,0 +1,46 @@
+{
+ "cand": {
+  "phi": [
+   {
+    "name": "row_sign",
+    "code": "def f(s, P):\n    t = s[\"taxi\"]\n    d = s[\"passengers\"][P][\"dest\"]\n    return (d[0] > t[0]) - (d[0] < t[0])"
+   },
+   {
+    "name": "col_sign",
+    "code": "def f(s, P):\n    t = s[\"taxi\"]\n    d = s[\"passengers\"][P][\"dest\"]\n    return (d[1] > t[1]) - (d[1] < t[1])"
+   },
+   {
+    "name": "at_dest",
+    "code": "def f(s, P):\n    return int(s[\"taxi\"] == s[\"passengers\"][P][\"dest\"])"
+   },
+   {
+    "name": "window2",
+    "code": "def f(s, P):\n    t = s[\"taxi\"]\n    out = []\n    for a in range(-2, 3):\n        for b in range(-2, 3):\n            if a == 0 and b == 0:\n                continue\n            out.append(int((t[0] + a, t[1] + b) in s[\"free\"]))\n    return tuple(out)"
+   },
+   {
+    "name": "split",
+    "code": "def f(s, P, T={}):\n    def base0(s, P):\n        t = s[\"taxi\"]\n        d = s[\"passengers\"][P][\"dest\"]\n        return (d[0] > t[0]) - (d[0] < t[0])\n    def base1(s, P):\n        t = s[\"taxi\"]\n        d = s[\"passengers\"][P][\"dest\"]\n        return (d[1] > t[1]) - (d[1] < t[1])\n    def base2(s, P):\n        return int(s[\"taxi\"] == s[\"passengers\"][P][\"dest\"])\n    def base3(s, P):\n        t = s[\"taxi\"]\n        out = []\n        for a in range(-2, 3):\n            for b in range(-2, 3):\n                if a == 0 and b == 0:\n                    continue\n                out.append(int((t[0] + a, t[1] + b) in s[\"free\"]))\n        return tuple(out)\n    pool = {}\n    def flat(v):\n        return [w for u in v for w in flat(u)] if isinstance(v, (tuple, list)) else [v]\n    node, path = T.get((base0(s, P), base1(s, P), base2(s, P), base3(s, P), )), []\n    while node is not None:\n        j, part, v, yes, no = node\n        got = flat(pool[j](s, P))\n        got = got[part] if part < len(got) else None\n        hit = type(got) == type(v) and got == v\n        path.append(hit)\n        node = yes if hit else no\n    return tuple(path)\n"
+   }
+  ],
+  "psi": [
+   {
+    "name": "dir",
+    "code": "def g(s, P, a):\n    if a[\"name\"] != \"move\":\n        return (0, 0)\n    t = s[\"taxi\"]\n    to = a[\"to\"]\n    return ((to[0] > t[0]) - (to[0] < t[0]), (to[1] > t[1]) - (to[1] < t[1]))"
+   }
+  ]
+ },
+ "round": 4,
+ "index": 3,
+ "safe": 1,
+ "scored": 24,
+ "after": {
+  "abstract_states": 800,
+  "unsafe": 0,
+  "mean_dev": 0.0
+ },
+ "before": {
+  "abstract_states": 800,
+  "unsafe": 0,
+  "mean_dev": 0.0
+ }
+}

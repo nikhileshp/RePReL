@@ -239,7 +239,7 @@ def candidate_code(cand: dict) -> gm.CodeFn:
     return code
 
 
-def score(train: gm.Train, cand: dict) -> dict:
+def score(train: gm.Train, cand: dict, by_cause: bool = False) -> dict:
     try:
         code = candidate_code(cand)
         cs = [code(train.env, m) for m in range(train.n)]
@@ -257,7 +257,8 @@ def score(train: gm.Train, cand: dict) -> dict:
     np.maximum.at(per, train.row_m, dev)
     return {"abstract_states": n_x, "unsafe": unsafe, "uncovered_share": uncovered / train.n,
             "mean_dev": float(per.mean()), "abstract_actions": len(ids),
-            "examples": _examples(train, cand, cs, x, p) if unsafe else []}
+            "examples": (_by_cause if by_cause else _examples)(train, cand, cs, x, p)
+            if unsafe else []}
 
 
 def _examples(train: gm.Train, cand: dict, cs: list, x: np.ndarray, p: tuple, k: int = 3
@@ -289,6 +290,63 @@ def _examples(train: gm.Train, cand: dict, cs: list, x: np.ndarray, p: tuple, k:
         if len(out) == k:
             break
     return out
+
+
+def _by_cause(train: gm.Train, cand: dict, cs: list, x: np.ndarray, p: tuple, k: int = 3
+              ) -> list[dict]:
+    """As ``_examples``, but a member without any optimal abstract action (one whose ground actions
+    are all optimal) is shown alone, with the abstract actions that mix its optimal and other ground
+    actions: no state feature can repair it. Only then two members with nothing in common."""
+    good: list[set] = [set() for _ in range(train.n)]
+    for m, b, g in zip(*p, strict=True):
+        if g:
+            good[m].add(b)
+
+    def state(m: int) -> dict:
+        seen = view(train.env.dom, train.env.members[m][1])
+        return {"P": train.env.binding(m), "s": {name: _json(v) for name, v in seen.items()}}
+
+    def moves(m: int) -> dict[str, dict]:
+        """Its ground actions by abstract action."""
+        opt, out = train.row_opt[train.first[m]:train.first[m + 1]], {}
+        for (a, _, _), o, key in zip(train.env.rows(m), opt, cs[m][1], strict=True):
+            out.setdefault(key, {"optimal": [], "not optimal": []})[
+                "optimal" if o else "not optimal"].append(str(a))
+        return out
+
+    out = []
+    names = [f["name"] for f in cand.get("phi", [])], ["name"] + [
+        f["name"] for f in cand.get("psi", [])]
+    for c in np.argsort(-np.bincount(x), kind="stable"):
+        ms = np.flatnonzero(x == c)
+        phi = {"phi": f"{names[0]} = {cs[ms[0]][0]}"}
+        mixed = next((m for m in ms if not good[m]), None)
+        if mixed is not None:
+            out.append({"cause": "action", **phi, **state(mixed), "mixed abstract actions": [
+                {"psi": f"{names[1]} = {key}", **v} for key, v in moves(mixed).items()
+                if v["optimal"] and v["not optimal"]]})
+        else:
+            other = next((m for m in ms[1:] if not good[ms[0]] & good[m]), None)
+            if other is None:
+                continue
+            out.append({"cause": "state", **phi, "states": [
+                {**state(m), "optimal abstract actions": [
+                    f"{names[1]} = {key}" for key, v in moves(m).items() if not v["not optimal"]],
+                 "optimal": [a for v in moves(m).values() for a in v["optimal"]],
+                 "not optimal": [a for v in moves(m).values() for a in v["not optimal"]]}
+                for m in (ms[0], other)]})
+        if len(out) == k:
+            break
+    return out
+
+
+CAUSES = {
+    "action": "Counterexamples for the action features. In this one state every abstract action "
+              "with an optimal ground action also has one that is not optimal, so no state feature "
+              "can repair it. An action feature must give the two different values:",
+    "state": "Counterexamples for the state features. The state features merge these two states, "
+             "but no abstract action is optimal in both. A state feature must give them different "
+             "values:"}
 
 
 def _json(v):  # noqa: ANN001, ANN202
@@ -361,10 +419,17 @@ def prompt_text(dom: str, op: str, run: Path, k: int) -> str:
                          f"{100 * r['uncovered_share']:.1f}% of the training states without a "
                          f"shared optimal action, mean dev {r['mean_dev']:.3g}")
         top = next((h for h in hist if h["result"].get("unsafe")), None)
-        if top:
+        shown = top["result"]["examples"] if top else []
+        if any("cause" in e for e in shown):
+            lines += ["", "Failures of the best unsafe candidate:"]
+            for cause, text in CAUSES.items():
+                some = [{k: v for k, v in e.items() if k != "cause"} for e in shown
+                        if e["cause"] == cause]
+                lines += [text, *map(json.dumps, some)] if some else []
+        elif top:
             lines += ["", "Failures of the best unsafe candidate (states merged by its state "
                       "features; no abstract action has only optimal ground actions in all):"]
-            lines += [json.dumps(ex) for ex in top["result"]["examples"]]
+            lines += [json.dumps(ex) for ex in shown]
     return "\n".join(lines) + "\n"
 
 
@@ -376,6 +441,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dir", required=True)
     ap.add_argument("--round", type=int, default=1)
     ap.add_argument("--k", type=int, default=4)
+    ap.add_argument("--by-cause", action="store_true",
+                    help="say whether the action or the state features cause a failure")
     a = ap.parse_args(argv)
     run, tag = Path(a.dir), f"{a.dom}_{a.op}"
     rd = run / f"r{a.round}"
@@ -391,7 +458,7 @@ def main(argv: list[str] | None = None) -> int:
         g = gd.grid(a.dom)
         train = gm.Train(gd.Env(g, a.op, g.instances(a.op, "train")))
     cands = json.loads((rd / f"answer_{tag}.json").read_text())["candidates"]
-    res = [score(train, c) for c in cands]
+    res = [score(train, c, a.by_cause) for c in cands]
     (rd / f"scores_{tag}.json").write_text(json.dumps(res, indent=1))
     for i, r in enumerate(res):
         print(i, {k: v for k, v in r.items() if k != "examples"})

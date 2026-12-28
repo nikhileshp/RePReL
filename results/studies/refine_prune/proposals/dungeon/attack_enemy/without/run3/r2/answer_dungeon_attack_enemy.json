@@ -1,0 +1,176 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "dist",
+     "code": "def f(s, P):\n    E = s['enemy'][P['E']]\n    if E['at'] is None:\n        return 3\n    a = s['agent']\n    e = E['at']\n    return min(abs(a[0] - e[0]) + abs(a[1] - e[1]), 3)"
+    },
+    {
+     "name": "rel",
+     "code": "def f(s, P):\n    E = s['enemy'][P['E']]\n    if E['at'] is None:\n        return 0\n    a = s['agent']\n    e = E['at']\n    dr = e[0] - a[0]\n    dc = e[1] - a[1]\n    if abs(dr) + abs(dc) != 1:\n        return 0\n    fd = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return 1 if (dr, dc) == fd else 2"
+    },
+    {
+     "name": "agit",
+     "code": "def f(s, P):\n    return int(s['enemy'][P['E']]['agitated'])"
+    },
+    {
+     "name": "ehp",
+     "code": "def f(s, P):\n    return min(s['enemy'][P['E']]['hp'], 3)"
+    },
+    {
+     "name": "ahp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    E = s['enemy'][P['E']]\n    if E['at'] is None:\n        return 0\n    ag = s['agent']\n    e = E['at']\n    t = a['to']\n    if t == e or not s['window'].get((t[0] - ag[0], t[1] - ag[1]), False):\n        return 0\n    d0 = abs(ag[0] - e[0]) + abs(ag[1] - e[1])\n    d1 = abs(t[0] - e[0]) + abs(t[1] - e[1])\n    return int(d1 < d0)"
+    },
+    {
+     "name": "turn",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    E = s['enemy'][P['E']]\n    return int(E['at'] is not None and a['to'] == E['at'])"
+    },
+    {
+     "name": "hit",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'attack' and a['object'] == P['E'])"
+    },
+    {
+     "name": "risky",
+     "code": "def g(s, P, a):\n    E = s['enemy'][P['E']]\n    if a['name'] == 'defend' or E['at'] is None or not E['agitated']:\n        return 0\n    if a['name'] == 'attack' and a['object'] == P['E'] and E['hp'] <= 1:\n        return 0\n    ag = s['agent']\n    e = E['at']\n    end = ag\n    if a['name'] == 'move':\n        t = a['to']\n        if s['window'].get((t[0] - ag[0], t[1] - ag[1]), False):\n            end = t\n    return int(abs(end[0] - e[0]) + abs(end[1] - e[1]) == 1)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dist",
+     "code": "def f(s, P):\n    E = s['enemy'][P['E']]\n    if E['at'] is None:\n        return 3\n    a = s['agent']\n    e = E['at']\n    return min(abs(a[0] - e[0]) + abs(a[1] - e[1]), 3)"
+    },
+    {
+     "name": "rel",
+     "code": "def f(s, P):\n    E = s['enemy'][P['E']]\n    if E['at'] is None:\n        return 0\n    a = s['agent']\n    e = E['at']\n    dr = e[0] - a[0]\n    dc = e[1] - a[1]\n    if abs(dr) + abs(dc) != 1:\n        return 0\n    fd = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return 1 if (dr, dc) == fd else 2"
+    },
+    {
+     "name": "agit",
+     "code": "def f(s, P):\n    return int(s['enemy'][P['E']]['agitated'])"
+    },
+    {
+     "name": "ehp",
+     "code": "def f(s, P):\n    return min(s['enemy'][P['E']]['hp'], 3)"
+    },
+    {
+     "name": "ahp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    a = s['agent']\n    n = 0\n    for k, o in s['enemy'].items():\n        if k == P['E'] or o['dead'] or o['at'] is None:\n            continue\n        if o['agitated'] and abs(o['at'][0] - a[0]) + abs(o['at'][1] - a[1]) == 1:\n            n += 1\n    return min(n, 2)"
+    },
+    {
+     "name": "free",
+     "code": "def f(s, P):\n    E = s['enemy'][P['E']]\n    if E['at'] is None:\n        return 0\n    a = s['agent']\n    e = E['at']\n    dr = e[0] - a[0]\n    dc = e[1] - a[1]\n    if abs(dr) + abs(dc) <= 1:\n        return 0\n    opts = []\n    if dr != 0:\n        opts.append((1 if dr > 0 else -1, 0))\n    if dc != 0:\n        opts.append((0, 1 if dc > 0 else -1))\n    return int(any(s['window'].get(o, False) for o in opts))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    E = s['enemy'][P['E']]\n    if E['at'] is None:\n        return 0\n    ag = s['agent']\n    e = E['at']\n    t = a['to']\n    if t == e or not s['window'].get((t[0] - ag[0], t[1] - ag[1]), False):\n        return 0\n    d0 = abs(ag[0] - e[0]) + abs(ag[1] - e[1])\n    d1 = abs(t[0] - e[0]) + abs(t[1] - e[1])\n    return int(d1 < d0)"
+    },
+    {
+     "name": "turn",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    E = s['enemy'][P['E']]\n    return int(E['at'] is not None and a['to'] == E['at'])"
+    },
+    {
+     "name": "hit",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'attack' and a['object'] == P['E'])"
+    },
+    {
+     "name": "risky",
+     "code": "def g(s, P, a):\n    E = s['enemy'][P['E']]\n    if a['name'] == 'defend' or E['at'] is None or not E['agitated']:\n        return 0\n    if a['name'] == 'attack' and a['object'] == P['E'] and E['hp'] <= 1:\n        return 0\n    ag = s['agent']\n    e = E['at']\n    end = ag\n    if a['name'] == 'move':\n        t = a['to']\n        if s['window'].get((t[0] - ag[0], t[1] - ag[1]), False):\n            end = t\n    return int(abs(end[0] - e[0]) + abs(end[1] - e[1]) == 1)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dist",
+     "code": "def f(s, P):\n    E = s['enemy'][P['E']]\n    if E['at'] is None:\n        return 2\n    a = s['agent']\n    e = E['at']\n    return min(abs(a[0] - e[0]) + abs(a[1] - e[1]), 2)"
+    },
+    {
+     "name": "rel",
+     "code": "def f(s, P):\n    E = s['enemy'][P['E']]\n    if E['at'] is None:\n        return 0\n    a = s['agent']\n    e = E['at']\n    dr = e[0] - a[0]\n    dc = e[1] - a[1]\n    if abs(dr) + abs(dc) != 1:\n        return 0\n    fd = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return 1 if (dr, dc) == fd else 2"
+    },
+    {
+     "name": "agit",
+     "code": "def f(s, P):\n    return int(s['enemy'][P['E']]['agitated'])"
+    },
+    {
+     "name": "ehp",
+     "code": "def f(s, P):\n    return min(s['enemy'][P['E']]['hp'], 3)"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    a = s['agent']\n    n = 0\n    for k, o in s['enemy'].items():\n        if k == P['E'] or o['dead'] or o['at'] is None:\n            continue\n        if o['agitated'] and abs(o['at'][0] - a[0]) + abs(o['at'][1] - a[1]) == 1:\n            n += 1\n    return min(n, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    E = s['enemy'][P['E']]\n    if E['at'] is None:\n        return 0\n    ag = s['agent']\n    e = E['at']\n    t = a['to']\n    if t == e or not s['window'].get((t[0] - ag[0], t[1] - ag[1]), False):\n        return 0\n    d0 = abs(ag[0] - e[0]) + abs(ag[1] - e[1])\n    d1 = abs(t[0] - e[0]) + abs(t[1] - e[1])\n    return int(d1 < d0)"
+    },
+    {
+     "name": "turn",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    E = s['enemy'][P['E']]\n    return int(E['at'] is not None and a['to'] == E['at'])"
+    },
+    {
+     "name": "hit",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'attack' and a['object'] == P['E'])"
+    },
+    {
+     "name": "risky",
+     "code": "def g(s, P, a):\n    E = s['enemy'][P['E']]\n    if a['name'] == 'defend' or E['at'] is None or not E['agitated']:\n        return 0\n    if a['name'] == 'attack' and a['object'] == P['E'] and E['hp'] <= 1:\n        return 0\n    ag = s['agent']\n    e = E['at']\n    end = ag\n    if a['name'] == 'move':\n        t = a['to']\n        if s['window'].get((t[0] - ag[0], t[1] - ag[1]), False):\n            end = t\n    return int(abs(end[0] - e[0]) + abs(end[1] - e[1]) == 1)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dist",
+     "code": "def f(s, P):\n    E = s['enemy'][P['E']]\n    if E['at'] is None:\n        return 3\n    a = s['agent']\n    e = E['at']\n    return min(abs(a[0] - e[0]) + abs(a[1] - e[1]), 3)"
+    },
+    {
+     "name": "rel",
+     "code": "def f(s, P):\n    E = s['enemy'][P['E']]\n    if E['at'] is None:\n        return 0\n    a = s['agent']\n    e = E['at']\n    dr = e[0] - a[0]\n    dc = e[1] - a[1]\n    if abs(dr) + abs(dc) != 1:\n        return 0\n    fd = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return 1 if (dr, dc) == fd else 2"
+    },
+    {
+     "name": "agit",
+     "code": "def f(s, P):\n    return int(s['enemy'][P['E']]['agitated'])"
+    },
+    {
+     "name": "ehp",
+     "code": "def f(s, P):\n    return min(s['enemy'][P['E']]['hp'], 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    E = s['enemy'][P['E']]\n    if E['at'] is None:\n        return 0\n    ag = s['agent']\n    e = E['at']\n    t = a['to']\n    if t == e or not s['window'].get((t[0] - ag[0], t[1] - ag[1]), False):\n        return 0\n    d0 = abs(ag[0] - e[0]) + abs(ag[1] - e[1])\n    d1 = abs(t[0] - e[0]) + abs(t[1] - e[1])\n    return int(d1 < d0)"
+    },
+    {
+     "name": "turn",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    E = s['enemy'][P['E']]\n    return int(E['at'] is not None and a['to'] == E['at'])"
+    },
+    {
+     "name": "hit",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'attack' and a['object'] == P['E'])"
+    },
+    {
+     "name": "risky",
+     "code": "def g(s, P, a):\n    E = s['enemy'][P['E']]\n    if a['name'] == 'defend' or E['at'] is None or not E['agitated']:\n        return 0\n    if a['name'] == 'attack' and a['object'] == P['E'] and E['hp'] <= 1:\n        return 0\n    ag = s['agent']\n    e = E['at']\n    end = ag\n    if a['name'] == 'move':\n        t = a['to']\n        if s['window'].get((t[0] - ag[0], t[1] - ag[1]), False):\n            end = t\n    return int(abs(end[0] - e[0]) + abs(end[1] - e[1]) == 1)"
+    }
+   ]
+  }
+ ]
+}

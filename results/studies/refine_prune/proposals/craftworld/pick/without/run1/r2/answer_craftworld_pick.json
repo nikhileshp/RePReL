@@ -1,0 +1,228 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "need_drop",
+     "code": "def f(s, P):\n    hold = s['holding']\n    return 1 if (hold is not None and hold != P['P']) else 0"
+    },
+    {
+     "name": "drop_ok",
+     "code": "def f(s, P):\n    hold = s['holding']\n    if hold is None or hold == P['P']:\n        return 0\n    ag = tuple(s['agent'])\n    for o in s['object']:\n        if o == hold:\n            continue\n        at = s['object'][o]['at']\n        if at is not None and tuple(at) == ag:\n            return 0\n    return 1"
+    },
+    {
+     "name": "sign_r",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    d = at[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "sign_c",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    d = at[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "open_n",
+     "code": "def f(s, P):\n    return 1 if s['window'].get((-1, 0), False) else 0"
+    },
+    {
+     "name": "open_s",
+     "code": "def f(s, P):\n    return 1 if s['window'].get((1, 0), False) else 0"
+    },
+    {
+     "name": "open_w",
+     "code": "def f(s, P):\n    return 1 if s['window'].get((0, -1), False) else 0"
+    },
+    {
+     "name": "open_e",
+     "code": "def f(s, P):\n    return 1 if s['window'].get((0, 1), False) else 0"
+    },
+    {
+     "name": "dist_cap2",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    d = abs(at[0] - s['agent'][0]) + abs(at[1] - s['agent'][1])\n    return min(d, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dr",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][0] - s['agent'][0]"
+    },
+    {
+     "name": "move_dc",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][1] - s['agent'][1]"
+    },
+    {
+     "name": "into_P",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    hat = s['object'][P['P']]['at']\n    if hat is None:\n        return 0\n    return 1 if tuple(hat) == tuple(a['to']) else 0"
+    },
+    {
+     "name": "takes_P",
+     "code": "def g(s, P, a):\n    return 1 if (a['name'] == 'pickup' and a['object'] == P['P']) else 0"
+    },
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 0\n    k = s['object'][a['object']]['kind']\n    return {'hammer': 1, 'axe': 2, 'sticks': 3, 'rock': 4, 'tree': 5, 'wheat': 6, 'bread': 7}.get(k, 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "need_drop",
+     "code": "def f(s, P):\n    hold = s['holding']\n    return 1 if (hold is not None and hold != P['P']) else 0"
+    },
+    {
+     "name": "drop_ok",
+     "code": "def f(s, P):\n    hold = s['holding']\n    if hold is None or hold == P['P']:\n        return 0\n    ag = tuple(s['agent'])\n    for o in s['object']:\n        if o == hold:\n            continue\n        at = s['object'][o]['at']\n        if at is not None and tuple(at) == ag:\n            return 0\n    return 1"
+    },
+    {
+     "name": "sign_r",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    d = at[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "sign_c",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    d = at[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "open_row_step",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    sr = (at[0] > s['agent'][0]) - (at[0] < s['agent'][0])\n    if sr == 0:\n        return 0\n    return 1 if s['window'].get((sr, 0), False) else 0"
+    },
+    {
+     "name": "open_col_step",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    sc = (at[1] > s['agent'][1]) - (at[1] < s['agent'][1])\n    if sc == 0:\n        return 0\n    return 1 if s['window'].get((0, sc), False) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dr",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][0] - s['agent'][0]"
+    },
+    {
+     "name": "move_dc",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][1] - s['agent'][1]"
+    },
+    {
+     "name": "into_P",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    hat = s['object'][P['P']]['at']\n    if hat is None:\n        return 0\n    return 1 if tuple(hat) == tuple(a['to']) else 0"
+    },
+    {
+     "name": "takes_P",
+     "code": "def g(s, P, a):\n    return 1 if (a['name'] == 'pickup' and a['object'] == P['P']) else 0"
+    },
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 0\n    k = s['object'][a['object']]['kind']\n    return {'hammer': 1, 'axe': 2, 'sticks': 3, 'rock': 4, 'tree': 5, 'wheat': 6, 'bread': 7}.get(k, 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "need_drop",
+     "code": "def f(s, P):\n    hold = s['holding']\n    return 1 if (hold is not None and hold != P['P']) else 0"
+    },
+    {
+     "name": "drop_ok",
+     "code": "def f(s, P):\n    hold = s['holding']\n    if hold is None or hold == P['P']:\n        return 0\n    ag = tuple(s['agent'])\n    for o in s['object']:\n        if o == hold:\n            continue\n        at = s['object'][o]['at']\n        if at is not None and tuple(at) == ag:\n            return 0\n    return 1"
+    },
+    {
+     "name": "clip_dr",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    d = at[0] - s['agent'][0]\n    return max(-2, min(2, d))"
+    },
+    {
+     "name": "clip_dc",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    d = at[1] - s['agent'][1]\n    return max(-2, min(2, d))"
+    },
+    {
+     "name": "open_n",
+     "code": "def f(s, P):\n    return 1 if s['window'].get((-1, 0), False) else 0"
+    },
+    {
+     "name": "open_s",
+     "code": "def f(s, P):\n    return 1 if s['window'].get((1, 0), False) else 0"
+    },
+    {
+     "name": "open_w",
+     "code": "def f(s, P):\n    return 1 if s['window'].get((0, -1), False) else 0"
+    },
+    {
+     "name": "open_e",
+     "code": "def f(s, P):\n    return 1 if s['window'].get((0, 1), False) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dr",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][0] - s['agent'][0]"
+    },
+    {
+     "name": "move_dc",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][1] - s['agent'][1]"
+    },
+    {
+     "name": "into_P",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    hat = s['object'][P['P']]['at']\n    if hat is None:\n        return 0\n    return 1 if tuple(hat) == tuple(a['to']) else 0"
+    },
+    {
+     "name": "takes_P",
+     "code": "def g(s, P, a):\n    return 1 if (a['name'] == 'pickup' and a['object'] == P['P']) else 0"
+    },
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 0\n    k = s['object'][a['object']]['kind']\n    return {'hammer': 1, 'axe': 2, 'sticks': 3, 'rock': 4, 'tree': 5, 'wheat': 6, 'bread': 7}.get(k, 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "need_drop",
+     "code": "def f(s, P):\n    hold = s['holding']\n    return 1 if (hold is not None and hold != P['P']) else 0"
+    },
+    {
+     "name": "drop_ok",
+     "code": "def f(s, P):\n    hold = s['holding']\n    if hold is None or hold == P['P']:\n        return 0\n    ag = tuple(s['agent'])\n    for o in s['object']:\n        if o == hold:\n            continue\n        at = s['object'][o]['at']\n        if at is not None and tuple(at) == ag:\n            return 0\n    return 1"
+    },
+    {
+     "name": "sign_r",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    d = at[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "sign_c",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    d = at[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "open_row_step",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    sr = (at[0] > s['agent'][0]) - (at[0] < s['agent'][0])\n    if sr == 0:\n        return 0\n    return 1 if s['window'].get((sr, 0), False) else 0"
+    },
+    {
+     "name": "open_col_step",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    sc = (at[1] > s['agent'][1]) - (at[1] < s['agent'][1])\n    if sc == 0:\n        return 0\n    return 1 if s['window'].get((0, sc), False) else 0"
+    },
+    {
+     "name": "dist_cap3",
+     "code": "def f(s, P):\n    at = s['object'][P['P']]['at']\n    if at is None:\n        return 0\n    d = abs(at[0] - s['agent'][0]) + abs(at[1] - s['agent'][1])\n    return min(d, 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dr",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][0] - s['agent'][0]"
+    },
+    {
+     "name": "move_dc",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][1] - s['agent'][1]"
+    },
+    {
+     "name": "into_P",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    hat = s['object'][P['P']]['at']\n    if hat is None:\n        return 0\n    return 1 if tuple(hat) == tuple(a['to']) else 0"
+    },
+    {
+     "name": "takes_P",
+     "code": "def g(s, P, a):\n    return 1 if (a['name'] == 'pickup' and a['object'] == P['P']) else 0"
+    },
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 0\n    k = s['object'][a['object']]['kind']\n    return {'hammer': 1, 'axe': 2, 'sticks': 3, 'rock': 4, 'tree': 5, 'wheat': 6, 'bread': 7}.get(k, 0)"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,112 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "lock_dir",
+     "code": "def f(s, P):\n    L = s['locks'][P]\n    if L['at'] is None:\n        return (0, 0)\n    dr = L['at'][0] - s['agent'][0]\n    dc = L['at'][1] - s['agent'][1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "prod_pass",
+     "code": "def f(s, P):\n    L = s['locks'][P]\n    if L['at'] is None:\n        return ('done', 'done')\n    dr = L['at'][0] - s['agent'][0]\n    dc = L['at'][1] - s['agent'][1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    m = {'empty': 'ok', 'lock_match': 'ok', 'key': 'haz', 'gem': 'haz', 'off': 'off', 'locked_key': 'blk', 'lock_other': 'blk'}\n    w = s['window']\n    a = m.get(w.get((sr, 0), 'off'), 'blk') if sr != 0 else 'none'\n    b = m.get(w.get((0, sc), 'off'), 'blk') if sc != 0 else 'none'\n    return (a, b)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_disp",
+     "code": "def g(s, P, a):\n    return (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])"
+    },
+    {
+     "name": "dest_class",
+     "code": "def g(s, P, a):\n    m = {'empty': 'ok', 'lock_match': 'ok', 'key': 'haz', 'gem': 'haz', 'off': 'off', 'locked_key': 'blk', 'lock_other': 'blk'}\n    d = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    return m.get(s['window'].get(d, 'off'), 'blk')"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    L = s['locks'][P]\n    if L['at'] is None:\n        return 0\n    lr, lc = L['at']\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    now = abs(lr - ar) + abs(lc - ac)\n    nxt = abs(lr - tr) + abs(lc - tc)\n    return 1 if nxt < now else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "lock_dir",
+     "code": "def f(s, P):\n    L = s['locks'][P]\n    if L['at'] is None:\n        return (0, 0)\n    dr = L['at'][0] - s['agent'][0]\n    dc = L['at'][1] - s['agent'][1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "prod_pass",
+     "code": "def f(s, P):\n    L = s['locks'][P]\n    if L['at'] is None:\n        return ('done', 'done')\n    dr = L['at'][0] - s['agent'][0]\n    dc = L['at'][1] - s['agent'][1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    m = {'empty': 'ok', 'lock_match': 'ok', 'key': 'haz', 'gem': 'haz', 'off': 'off', 'locked_key': 'blk', 'lock_other': 'blk'}\n    w = s['window']\n    a = m.get(w.get((sr, 0), 'off'), 'blk') if sr != 0 else 'none'\n    b = m.get(w.get((0, sc), 'off'), 'blk') if sc != 0 else 'none'\n    return (a, b)"
+    },
+    {
+     "name": "dist_bin",
+     "code": "def f(s, P):\n    L = s['locks'][P]\n    if L['at'] is None:\n        return 0\n    d = abs(L['at'][0] - s['agent'][0]) + abs(L['at'][1] - s['agent'][1])\n    return min(d, 4)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_disp",
+     "code": "def g(s, P, a):\n    return (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])"
+    },
+    {
+     "name": "dest_class",
+     "code": "def g(s, P, a):\n    m = {'empty': 'ok', 'lock_match': 'ok', 'key': 'haz', 'gem': 'haz', 'off': 'off', 'locked_key': 'blk', 'lock_other': 'blk'}\n    d = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    return m.get(s['window'].get(d, 'off'), 'blk')"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    L = s['locks'][P]\n    if L['at'] is None:\n        return 0\n    lr, lc = L['at']\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    now = abs(lr - ar) + abs(lc - ac)\n    nxt = abs(lr - tr) + abs(lc - tc)\n    return 1 if nxt < now else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "lock_offset_clip2",
+     "code": "def f(s, P):\n    L = s['locks'][P]\n    if L['at'] is None:\n        return (0, 0)\n    dr = L['at'][0] - s['agent'][0]\n    dc = L['at'][1] - s['agent'][1]\n    return (min(max(dr, -2), 2), min(max(dc, -2), 2))"
+    },
+    {
+     "name": "nb_ok4",
+     "code": "def f(s, P):\n    m = {'empty': 1, 'lock_match': 1}\n    w = s['window']\n    return (m.get(w.get((-1, 0), 'off'), 0), m.get(w.get((1, 0), 'off'), 0), m.get(w.get((0, -1), 'off'), 0), m.get(w.get((0, 1), 'off'), 0))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_disp",
+     "code": "def g(s, P, a):\n    return (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])"
+    },
+    {
+     "name": "dest_class",
+     "code": "def g(s, P, a):\n    m = {'empty': 'ok', 'lock_match': 'ok', 'key': 'haz', 'gem': 'haz', 'off': 'off', 'locked_key': 'blk', 'lock_other': 'blk'}\n    d = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    return m.get(s['window'].get(d, 'off'), 'blk')"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    L = s['locks'][P]\n    if L['at'] is None:\n        return 0\n    lr, lc = L['at']\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    now = abs(lr - ar) + abs(lc - ac)\n    nxt = abs(lr - tr) + abs(lc - tc)\n    return 1 if nxt < now else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "lock_dir",
+     "code": "def f(s, P):\n    L = s['locks'][P]\n    if L['at'] is None:\n        return (0, 0)\n    dr = L['at'][0] - s['agent'][0]\n    dc = L['at'][1] - s['agent'][1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "nb_ok4",
+     "code": "def f(s, P):\n    m = {'empty': 1, 'lock_match': 1}\n    w = s['window']\n    return (m.get(w.get((-1, 0), 'off'), 0), m.get(w.get((1, 0), 'off'), 0), m.get(w.get((0, -1), 'off'), 0), m.get(w.get((0, 1), 'off'), 0))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_disp",
+     "code": "def g(s, P, a):\n    return (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])"
+    },
+    {
+     "name": "dest_class",
+     "code": "def g(s, P, a):\n    m = {'empty': 'ok', 'lock_match': 'ok', 'key': 'haz', 'gem': 'haz', 'off': 'off', 'locked_key': 'blk', 'lock_other': 'blk'}\n    d = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    return m.get(s['window'].get(d, 'off'), 'blk')"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    L = s['locks'][P]\n    if L['at'] is None:\n        return 0\n    lr, lc = L['at']\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    now = abs(lr - ar) + abs(lc - ac)\n    nxt = abs(lr - tr) + abs(lc - tc)\n    return 1 if nxt < now else 0"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,128 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "cross",
+     "code": "def f(s, P):\n    G = P['G']\n    gx, gy = s['at'][G]\n    dx0, dy0 = s['at']['door']\n    ax, ay = s['agent']\n    return int((ax - dx0) * (gx - dx0) < 0)"
+    },
+    {
+     "name": "need_x",
+     "code": "def f(s, P):\n    G = P['G']\n    gx, gy = s['at'][G]\n    dx0, dy0 = s['at']['door']\n    ax, ay = s['agent']\n    cross = (ax - dx0) * (gx - dx0) < 0\n    wx, wy = (dx0, dy0) if cross else (gx, gy)\n    return (wx > ax) - (wx < ax)"
+    },
+    {
+     "name": "need_y",
+     "code": "def f(s, P):\n    G = P['G']\n    gx, gy = s['at'][G]\n    dx0, dy0 = s['at']['door']\n    ax, ay = s['agent']\n    cross = (ax - dx0) * (gx - dx0) < 0\n    wx, wy = (dx0, dy0) if cross else (gx, gy)\n    return (wy > ay) - (wy < ay)"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    G = P['G']\n    gx, gy = s['at'][G]\n    dx0, dy0 = s['at']['door']\n    ax, ay = s['agent']\n    cross = (ax - dx0) * (gx - dx0) < 0\n    wx, wy = (dx0, dy0) if cross else (gx, gy)\n    ex = (wx > ax) - (wx < ax)\n    ey = (wy > ay) - (wy < ay)\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    need = ([(ex, 0)] if ex else []) + ([(0, ey)] if ey else [])\n    if not need:\n        return 'none'\n    if (fx, fy) in need:\n        return 'ahead'\n    if any(fx * u[0] + fy * u[1] == 0 for u in need):\n        return 'side'\n    return 'back'"
+    },
+    {
+     "name": "ahead_blocked",
+     "code": "def f(s, P):\n    ah = s['ahead']\n    return 0 if (ah == 'empty' or ah == 'goal' or (ah == 'door' and s['open'])) else 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "useful",
+     "code": "def g(s, P, a):\n    G = P['G']\n    gx, gy = s['at'][G]\n    dx0, dy0 = s['at']['door']\n    ax, ay = s['agent']\n    cross = (ax - dx0) * (gx - dx0) < 0\n    wx, wy = (dx0, dy0) if cross else (gx, gy)\n    ex = (wx > ax) - (wx < ax)\n    ey = (wy > ay) - (wy < ay)\n    need = ([(ex, 0)] if ex else []) + ([(0, ey)] if ey else [])\n    if a['name'] == 'move':\n        d = (a['to'][0] - ax, a['to'][1] - ay)\n    elif a['name'] == 'turn':\n        d = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    else:\n        return 2\n    return int(d in need)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "cross",
+     "code": "def f(s, P):\n    G = P['G']\n    gx, gy = s['at'][G]\n    dx0, dy0 = s['at']['door']\n    ax, ay = s['agent']\n    return int((ax - dx0) * (gx - dx0) < 0)"
+    },
+    {
+     "name": "need_x",
+     "code": "def f(s, P):\n    G = P['G']\n    gx, gy = s['at'][G]\n    dx0, dy0 = s['at']['door']\n    ax, ay = s['agent']\n    cross = (ax - dx0) * (gx - dx0) < 0\n    wx, wy = (dx0, dy0) if cross else (gx, gy)\n    return (wx > ax) - (wx < ax)"
+    },
+    {
+     "name": "need_y",
+     "code": "def f(s, P):\n    G = P['G']\n    gx, gy = s['at'][G]\n    dx0, dy0 = s['at']['door']\n    ax, ay = s['agent']\n    cross = (ax - dx0) * (gx - dx0) < 0\n    wx, wy = (dx0, dy0) if cross else (gx, gy)\n    return (wy > ay) - (wy < ay)"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    G = P['G']\n    gx, gy = s['at'][G]\n    dx0, dy0 = s['at']['door']\n    ax, ay = s['agent']\n    cross = (ax - dx0) * (gx - dx0) < 0\n    wx, wy = (dx0, dy0) if cross else (gx, gy)\n    ex = (wx > ax) - (wx < ax)\n    ey = (wy > ay) - (wy < ay)\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    need = ([(ex, 0)] if ex else []) + ([(0, ey)] if ey else [])\n    if not need:\n        return 'none'\n    if (fx, fy) in need:\n        return 'ahead'\n    if any(fx * u[0] + fy * u[1] == 0 for u in need):\n        return 'side'\n    return 'back'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "useful",
+     "code": "def g(s, P, a):\n    G = P['G']\n    gx, gy = s['at'][G]\n    dx0, dy0 = s['at']['door']\n    ax, ay = s['agent']\n    cross = (ax - dx0) * (gx - dx0) < 0\n    wx, wy = (dx0, dy0) if cross else (gx, gy)\n    ex = (wx > ax) - (wx < ax)\n    ey = (wy > ay) - (wy < ay)\n    need = ([(ex, 0)] if ex else []) + ([(0, ey)] if ey else [])\n    if a['name'] == 'move':\n        d = (a['to'][0] - ax, a['to'][1] - ay)\n    elif a['name'] == 'turn':\n        d = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    else:\n        return 2\n    return int(d in need)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "cross",
+     "code": "def f(s, P):\n    G = P['G']\n    gx, gy = s['at'][G]\n    dx0, dy0 = s['at']['door']\n    ax, ay = s['agent']\n    return int((ax - dx0) * (gx - dx0) < 0)"
+    },
+    {
+     "name": "need_x",
+     "code": "def f(s, P):\n    G = P['G']\n    gx, gy = s['at'][G]\n    dx0, dy0 = s['at']['door']\n    ax, ay = s['agent']\n    cross = (ax - dx0) * (gx - dx0) < 0\n    wx, wy = (dx0, dy0) if cross else (gx, gy)\n    return (wx > ax) - (wx < ax)"
+    },
+    {
+     "name": "need_y",
+     "code": "def f(s, P):\n    G = P['G']\n    gx, gy = s['at'][G]\n    dx0, dy0 = s['at']['door']\n    ax, ay = s['agent']\n    cross = (ax - dx0) * (gx - dx0) < 0\n    wx, wy = (dx0, dy0) if cross else (gx, gy)\n    return (wy > ay) - (wy < ay)"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    G = P['G']\n    gx, gy = s['at'][G]\n    dx0, dy0 = s['at']['door']\n    ax, ay = s['agent']\n    cross = (ax - dx0) * (gx - dx0) < 0\n    wx, wy = (dx0, dy0) if cross else (gx, gy)\n    ex = (wx > ax) - (wx < ax)\n    ey = (wy > ay) - (wy < ay)\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    need = ([(ex, 0)] if ex else []) + ([(0, ey)] if ey else [])\n    if not need:\n        return 'none'\n    if (fx, fy) in need:\n        return 'ahead'\n    if any(fx * u[0] + fy * u[1] == 0 for u in need):\n        return 'side'\n    return 'back'"
+    },
+    {
+     "name": "dist_x",
+     "code": "def f(s, P):\n    G = P['G']\n    gx, gy = s['at'][G]\n    dx0, dy0 = s['at']['door']\n    ax, ay = s['agent']\n    cross = (ax - dx0) * (gx - dx0) < 0\n    wx, wy = (dx0, dy0) if cross else (gx, gy)\n    return min(abs(wx - ax), 2)"
+    },
+    {
+     "name": "dist_y",
+     "code": "def f(s, P):\n    G = P['G']\n    gx, gy = s['at'][G]\n    dx0, dy0 = s['at']['door']\n    ax, ay = s['agent']\n    cross = (ax - dx0) * (gx - dx0) < 0\n    wx, wy = (dx0, dy0) if cross else (gx, gy)\n    return min(abs(wy - ay), 2)"
+    },
+    {
+     "name": "ahead_blocked",
+     "code": "def f(s, P):\n    ah = s['ahead']\n    return 0 if (ah == 'empty' or ah == 'goal' or (ah == 'door' and s['open'])) else 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "useful",
+     "code": "def g(s, P, a):\n    G = P['G']\n    gx, gy = s['at'][G]\n    dx0, dy0 = s['at']['door']\n    ax, ay = s['agent']\n    cross = (ax - dx0) * (gx - dx0) < 0\n    wx, wy = (dx0, dy0) if cross else (gx, gy)\n    ex = (wx > ax) - (wx < ax)\n    ey = (wy > ay) - (wy < ay)\n    need = ([(ex, 0)] if ex else []) + ([(0, ey)] if ey else [])\n    if a['name'] == 'move':\n        d = (a['to'][0] - ax, a['to'][1] - ay)\n    elif a['name'] == 'turn':\n        d = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    else:\n        return 2\n    return int(d in need)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "cross",
+     "code": "def f(s, P):\n    G = P['G']\n    gx, gy = s['at'][G]\n    dx0, dy0 = s['at']['door']\n    ax, ay = s['agent']\n    return int((ax - dx0) * (gx - dx0) < 0)"
+    },
+    {
+     "name": "need_x",
+     "code": "def f(s, P):\n    G = P['G']\n    gx, gy = s['at'][G]\n    dx0, dy0 = s['at']['door']\n    ax, ay = s['agent']\n    cross = (ax - dx0) * (gx - dx0) < 0\n    wx, wy = (dx0, dy0) if cross else (gx, gy)\n    return (wx > ax) - (wx < ax)"
+    },
+    {
+     "name": "need_y",
+     "code": "def f(s, P):\n    G = P['G']\n    gx, gy = s['at'][G]\n    dx0, dy0 = s['at']['door']\n    ax, ay = s['agent']\n    cross = (ax - dx0) * (gx - dx0) < 0\n    wx, wy = (dx0, dy0) if cross else (gx, gy)\n    return (wy > ay) - (wy < ay)"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    G = P['G']\n    gx, gy = s['at'][G]\n    dx0, dy0 = s['at']['door']\n    ax, ay = s['agent']\n    cross = (ax - dx0) * (gx - dx0) < 0\n    wx, wy = (dx0, dy0) if cross else (gx, gy)\n    ex = (wx > ax) - (wx < ax)\n    ey = (wy > ay) - (wy < ay)\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    need = ([(ex, 0)] if ex else []) + ([(0, ey)] if ey else [])\n    if not need:\n        return 'none'\n    if (fx, fy) in need:\n        return 'ahead'\n    if any(fx * u[0] + fy * u[1] == 0 for u in need):\n        return 'side'\n    return 'back'"
+    },
+    {
+     "name": "blocked_needed",
+     "code": "def f(s, P):\n    G = P['G']\n    gx, gy = s['at'][G]\n    dx0, dy0 = s['at']['door']\n    ax, ay = s['agent']\n    cross = (ax - dx0) * (gx - dx0) < 0\n    wx, wy = (dx0, dy0) if cross else (gx, gy)\n    ex = (wx > ax) - (wx < ax)\n    ey = (wy > ay) - (wy < ay)\n    need = ([(ex, 0)] if ex else []) + ([(0, ey)] if ey else [])\n    return sum(1 for u in need if not s['window'].get(u, False))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "useful",
+     "code": "def g(s, P, a):\n    G = P['G']\n    gx, gy = s['at'][G]\n    dx0, dy0 = s['at']['door']\n    ax, ay = s['agent']\n    cross = (ax - dx0) * (gx - dx0) < 0\n    wx, wy = (dx0, dy0) if cross else (gx, gy)\n    ex = (wx > ax) - (wx < ax)\n    ey = (wy > ay) - (wy < ay)\n    need = ([(ex, 0)] if ex else []) + ([(0, ey)] if ey else [])\n    if a['name'] == 'move':\n        d = (a['to'][0] - ax, a['to'][1] - ay)\n    elif a['name'] == 'turn':\n        d = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    else:\n        return 2\n    return int(d in need)"
+    }
+   ]
+  }
+ ]
+}

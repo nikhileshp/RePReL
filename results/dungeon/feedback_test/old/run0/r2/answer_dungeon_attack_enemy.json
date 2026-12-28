@@ -1,0 +1,176 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "enemy_hp",
+     "code": "def f(s, P):\n    en = s['enemy'][P['E']]\n    if en['dead'] or en['at'] is None:\n        return 0\n    return min(en['hp'], 3)"
+    },
+    {
+     "name": "agitated",
+     "code": "def f(s, P):\n    en = s['enemy'][P['E']]\n    return int(bool(en['agitated']) and not en['dead'])"
+    },
+    {
+     "name": "enemy_dist",
+     "code": "def f(s, P):\n    en = s['enemy'][P['E']]\n    if en['dead'] or en['at'] is None:\n        return 0\n    ar, ac = tuple(s['agent'])\n    er, ec = tuple(en['at'])\n    return min(abs(ar - er) + abs(ac - ec), 3)"
+    },
+    {
+     "name": "facing_enemy",
+     "code": "def f(s, P):\n    en = s['enemy'][P['E']]\n    if en['dead'] or en['at'] is None:\n        return 0\n    ar, ac = tuple(s['agent'])\n    dv = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return int((ar + dv[0], ac + dv[1]) == tuple(en['at']))"
+    },
+    {
+     "name": "lethal_strike",
+     "code": "def f(s, P):\n    en = s['enemy'][P['E']]\n    if en['dead'] or en['at'] is None or not en['agitated']:\n        return 0\n    ar, ac = tuple(s['agent'])\n    er, ec = tuple(en['at'])\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(en['kind'], 3)\n    return int(abs(ar - er) + abs(ac - ec) == 1 and s['hp'] <= dmg)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "enters",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ar, ac = tuple(s['agent'])\n    cr, cc = a['to']\n    return int(s['window'].get((cr - ar, cc - ac), False))"
+    },
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    en = s['enemy'][P['E']]\n    if en['dead'] or en['at'] is None:\n        return 0\n    ar, ac = tuple(s['agent'])\n    cr, cc = a['to']\n    er, ec = tuple(en['at'])\n    enters = s['window'].get((cr - ar, cc - ac), False)\n    pr, pc = (cr, cc) if enters else (ar, ac)\n    return int(abs(pr - er) + abs(pc - ec) < abs(ar - er) + abs(ac - ec))"
+    },
+    {
+     "name": "arrives_facing",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    en = s['enemy'][P['E']]\n    if en['dead'] or en['at'] is None:\n        return 0\n    ar, ac = tuple(s['agent'])\n    cr, cc = a['to']\n    dr, dc = cr - ar, cc - ac\n    enters = s['window'].get((dr, dc), False)\n    pr, pc = (cr, cc) if enters else (ar, ac)\n    return int((pr + dr, pc + dc) == tuple(en['at']))"
+    },
+    {
+     "name": "attack_target",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'attack' and a.get('object') == P['E'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "enemy_hp",
+     "code": "def f(s, P):\n    en = s['enemy'][P['E']]\n    if en['dead'] or en['at'] is None:\n        return 0\n    return min(en['hp'], 3)"
+    },
+    {
+     "name": "agitated",
+     "code": "def f(s, P):\n    en = s['enemy'][P['E']]\n    return int(bool(en['agitated']) and not en['dead'])"
+    },
+    {
+     "name": "adjacent",
+     "code": "def f(s, P):\n    en = s['enemy'][P['E']]\n    if en['dead'] or en['at'] is None:\n        return 0\n    ar, ac = tuple(s['agent'])\n    er, ec = tuple(en['at'])\n    return int(abs(ar - er) + abs(ac - ec) == 1)"
+    },
+    {
+     "name": "facing_enemy",
+     "code": "def f(s, P):\n    en = s['enemy'][P['E']]\n    if en['dead'] or en['at'] is None:\n        return 0\n    ar, ac = tuple(s['agent'])\n    dv = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return int((ar + dv[0], ac + dv[1]) == tuple(en['at']))"
+    },
+    {
+     "name": "lethal_strike",
+     "code": "def f(s, P):\n    en = s['enemy'][P['E']]\n    if en['dead'] or en['at'] is None or not en['agitated']:\n        return 0\n    ar, ac = tuple(s['agent'])\n    er, ec = tuple(en['at'])\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(en['kind'], 3)\n    return int(abs(ar - er) + abs(ac - ec) == 1 and s['hp'] <= dmg)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "enters",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ar, ac = tuple(s['agent'])\n    cr, cc = a['to']\n    return int(s['window'].get((cr - ar, cc - ac), False))"
+    },
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    en = s['enemy'][P['E']]\n    if en['dead'] or en['at'] is None:\n        return 0\n    ar, ac = tuple(s['agent'])\n    cr, cc = a['to']\n    er, ec = tuple(en['at'])\n    enters = s['window'].get((cr - ar, cc - ac), False)\n    pr, pc = (cr, cc) if enters else (ar, ac)\n    return int(abs(pr - er) + abs(pc - ec) < abs(ar - er) + abs(ac - ec))"
+    },
+    {
+     "name": "arrives_facing",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    en = s['enemy'][P['E']]\n    if en['dead'] or en['at'] is None:\n        return 0\n    ar, ac = tuple(s['agent'])\n    cr, cc = a['to']\n    dr, dc = cr - ar, cc - ac\n    enters = s['window'].get((dr, dc), False)\n    pr, pc = (cr, cc) if enters else (ar, ac)\n    return int((pr + dr, pc + dc) == tuple(en['at']))"
+    },
+    {
+     "name": "attack_target",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'attack' and a.get('object') == P['E'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "enemy_hp",
+     "code": "def f(s, P):\n    en = s['enemy'][P['E']]\n    if en['dead'] or en['at'] is None:\n        return 0\n    return min(en['hp'], 3)"
+    },
+    {
+     "name": "agitated",
+     "code": "def f(s, P):\n    en = s['enemy'][P['E']]\n    return int(bool(en['agitated']) and not en['dead'])"
+    },
+    {
+     "name": "enemy_dist",
+     "code": "def f(s, P):\n    en = s['enemy'][P['E']]\n    if en['dead'] or en['at'] is None:\n        return 0\n    ar, ac = tuple(s['agent'])\n    er, ec = tuple(en['at'])\n    return min(abs(ar - er) + abs(ac - ec), 3)"
+    },
+    {
+     "name": "facing_enemy",
+     "code": "def f(s, P):\n    en = s['enemy'][P['E']]\n    if en['dead'] or en['at'] is None:\n        return 0\n    ar, ac = tuple(s['agent'])\n    dv = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return int((ar + dv[0], ac + dv[1]) == tuple(en['at']))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "enters",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ar, ac = tuple(s['agent'])\n    cr, cc = a['to']\n    return int(s['window'].get((cr - ar, cc - ac), False))"
+    },
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    en = s['enemy'][P['E']]\n    if en['dead'] or en['at'] is None:\n        return 0\n    ar, ac = tuple(s['agent'])\n    cr, cc = a['to']\n    er, ec = tuple(en['at'])\n    enters = s['window'].get((cr - ar, cc - ac), False)\n    pr, pc = (cr, cc) if enters else (ar, ac)\n    return int(abs(pr - er) + abs(pc - ec) < abs(ar - er) + abs(ac - ec))"
+    },
+    {
+     "name": "arrives_facing",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    en = s['enemy'][P['E']]\n    if en['dead'] or en['at'] is None:\n        return 0\n    ar, ac = tuple(s['agent'])\n    cr, cc = a['to']\n    dr, dc = cr - ar, cc - ac\n    enters = s['window'].get((dr, dc), False)\n    pr, pc = (cr, cc) if enters else (ar, ac)\n    return int((pr + dr, pc + dc) == tuple(en['at']))"
+    },
+    {
+     "name": "attack_target",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'attack' and a.get('object') == P['E'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "enemy_hp",
+     "code": "def f(s, P):\n    en = s['enemy'][P['E']]\n    if en['dead'] or en['at'] is None:\n        return 0\n    return min(en['hp'], 3)"
+    },
+    {
+     "name": "agitated",
+     "code": "def f(s, P):\n    en = s['enemy'][P['E']]\n    return int(bool(en['agitated']) and not en['dead'])"
+    },
+    {
+     "name": "enemy_dist",
+     "code": "def f(s, P):\n    en = s['enemy'][P['E']]\n    if en['dead'] or en['at'] is None:\n        return 0\n    ar, ac = tuple(s['agent'])\n    er, ec = tuple(en['at'])\n    return min(abs(ar - er) + abs(ac - ec), 3)"
+    },
+    {
+     "name": "facing_enemy",
+     "code": "def f(s, P):\n    en = s['enemy'][P['E']]\n    if en['dead'] or en['at'] is None:\n        return 0\n    ar, ac = tuple(s['agent'])\n    dv = {'up': (-1, 0), 'down': (1, 0), 'left': (0, -1), 'right': (0, 1)}[s['facing']]\n    return int((ar + dv[0], ac + dv[1]) == tuple(en['at']))"
+    },
+    {
+     "name": "lethal_strike",
+     "code": "def f(s, P):\n    en = s['enemy'][P['E']]\n    if en['dead'] or en['at'] is None or not en['agitated']:\n        return 0\n    ar, ac = tuple(s['agent'])\n    er, ec = tuple(en['at'])\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(en['kind'], 3)\n    return int(abs(ar - er) + abs(ac - ec) == 1 and s['hp'] <= dmg)"
+    },
+    {
+     "name": "agent_hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "enters",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ar, ac = tuple(s['agent'])\n    cr, cc = a['to']\n    return int(s['window'].get((cr - ar, cc - ac), False))"
+    },
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    en = s['enemy'][P['E']]\n    if en['dead'] or en['at'] is None:\n        return 0\n    ar, ac = tuple(s['agent'])\n    cr, cc = a['to']\n    er, ec = tuple(en['at'])\n    enters = s['window'].get((cr - ar, cc - ac), False)\n    pr, pc = (cr, cc) if enters else (ar, ac)\n    return int(abs(pr - er) + abs(pc - ec) < abs(ar - er) + abs(ac - ec))"
+    },
+    {
+     "name": "arrives_facing",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    en = s['enemy'][P['E']]\n    if en['dead'] or en['at'] is None:\n        return 0\n    ar, ac = tuple(s['agent'])\n    cr, cc = a['to']\n    dr, dc = cr - ar, cc - ac\n    enters = s['window'].get((dr, dc), False)\n    pr, pc = (cr, cc) if enters else (ar, ac)\n    return int((pr + dr, pc + dc) == tuple(en['at']))"
+    },
+    {
+     "name": "attack_target",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'attack' and a.get('object') == P['E'])"
+    },
+    {
+     "name": "dest_dist",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    en = s['enemy'][P['E']]\n    if en['dead'] or en['at'] is None:\n        return 3\n    ar, ac = tuple(s['agent'])\n    cr, cc = a['to']\n    er, ec = tuple(en['at'])\n    enters = s['window'].get((cr - ar, cc - ac), False)\n    pr, pc = (cr, cc) if enters else (ar, ac)\n    return min(abs(pr - er) + abs(pc - ec), 3)"
+    }
+   ]
+  }
+ ]
+}

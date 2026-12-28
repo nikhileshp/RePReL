@@ -1,0 +1,184 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "goal_reached",
+     "code": "def f(s, P):\n    return int(tuple(s['agent']) == tuple(s['at'][P['G']]))"
+    },
+    {
+     "name": "goal_dx_c",
+     "code": "def f(s, P):\n    g = s['at'][P['G']]\n    return max(-2, min(2, g[0] - s['agent'][0]))"
+    },
+    {
+     "name": "goal_dy_c",
+     "code": "def f(s, P):\n    g = s['at'][P['G']]\n    return max(-2, min(2, g[1] - s['agent'][1]))"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    g = s['at'][P['G']]\n    a = s['agent']\n    need = set()\n    if g[0] > a[0]:\n        need.add('east')\n    if g[0] < a[0]:\n        need.add('west')\n    if g[1] > a[1]:\n        need.add('south')\n    if g[1] < a[1]:\n        need.add('north')\n    opp = {'east': 'west', 'west': 'east', 'south': 'north', 'north': 'south'}\n    fd = s['facing']\n    if fd in need:\n        return 2\n    if opp[fd] in need:\n        return 0\n    return 1"
+    },
+    {
+     "name": "ahead_free",
+     "code": "def f(s, P):\n    off = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    w = s['window']\n    return int(bool(w.get(off, w.get(str(off), False))))"
+    },
+    {
+     "name": "h_status",
+     "code": "def f(s, P):\n    g = s['at'][P['G']]\n    d = g[0] - s['agent'][0]\n    if d == 0:\n        return 0\n    off = (1, 0) if d > 0 else (-1, 0)\n    w = s['window']\n    return 2 if bool(w.get(off, w.get(str(off), False))) else 1"
+    },
+    {
+     "name": "v_status",
+     "code": "def f(s, P):\n    g = s['at'][P['G']]\n    d = g[1] - s['agent'][1]\n    if d == 0:\n        return 0\n    off = (0, 1) if d > 0 else (0, -1)\n    w = s['window']\n    return 2 if bool(w.get(off, w.get(str(off), False))) else 1"
+    },
+    {
+     "name": "door_open",
+     "code": "def f(s, P):\n    return int(bool(s['open']))"
+    },
+    {
+     "name": "holding",
+     "code": "def f(s, P):\n    return int(s['holding'] is not None)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    gl = s['at'][P['G']]\n    ag = s['agent']\n    if a['name'] == 'move':\n        t = a['to']\n        d0 = abs(gl[0] - ag[0]) + abs(gl[1] - ag[1])\n        d1 = abs(gl[0] - t[0]) + abs(gl[1] - t[1])\n        return int(d1 < d0)\n    if a['name'] == 'turn':\n        dx = gl[0] - ag[0]\n        dy = gl[1] - ag[1]\n        to = a['to']\n        return int((to == 'east' and dx > 0) or (to == 'west' and dx < 0) or (to == 'south' and dy > 0) or (to == 'north' and dy < 0))\n    return 0"
+    },
+    {
+     "name": "enters_goal",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return int(tuple(a['to']) == tuple(s['at'][P['G']]))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "goal_reached",
+     "code": "def f(s, P):\n    return int(tuple(s['agent']) == tuple(s['at'][P['G']]))"
+    },
+    {
+     "name": "goal_sx",
+     "code": "def f(s, P):\n    g = s['at'][P['G']]\n    d = g[0] - s['agent'][0]\n    return int(d > 0) - int(d < 0)"
+    },
+    {
+     "name": "goal_sy",
+     "code": "def f(s, P):\n    g = s['at'][P['G']]\n    d = g[1] - s['agent'][1]\n    return int(d > 0) - int(d < 0)"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    g = s['at'][P['G']]\n    a = s['agent']\n    need = set()\n    if g[0] > a[0]:\n        need.add('east')\n    if g[0] < a[0]:\n        need.add('west')\n    if g[1] > a[1]:\n        need.add('south')\n    if g[1] < a[1]:\n        need.add('north')\n    opp = {'east': 'west', 'west': 'east', 'south': 'north', 'north': 'south'}\n    fd = s['facing']\n    if fd in need:\n        return 2\n    if opp[fd] in need:\n        return 0\n    return 1"
+    },
+    {
+     "name": "ahead_free",
+     "code": "def f(s, P):\n    off = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    w = s['window']\n    return int(bool(w.get(off, w.get(str(off), False))))"
+    },
+    {
+     "name": "h_status",
+     "code": "def f(s, P):\n    g = s['at'][P['G']]\n    d = g[0] - s['agent'][0]\n    if d == 0:\n        return 0\n    off = (1, 0) if d > 0 else (-1, 0)\n    w = s['window']\n    return 2 if bool(w.get(off, w.get(str(off), False))) else 1"
+    },
+    {
+     "name": "v_status",
+     "code": "def f(s, P):\n    g = s['at'][P['G']]\n    d = g[1] - s['agent'][1]\n    if d == 0:\n        return 0\n    off = (0, 1) if d > 0 else (0, -1)\n    w = s['window']\n    return 2 if bool(w.get(off, w.get(str(off), False))) else 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    gl = s['at'][P['G']]\n    ag = s['agent']\n    if a['name'] == 'move':\n        t = a['to']\n        d0 = abs(gl[0] - ag[0]) + abs(gl[1] - ag[1])\n        d1 = abs(gl[0] - t[0]) + abs(gl[1] - t[1])\n        return int(d1 < d0)\n    if a['name'] == 'turn':\n        dx = gl[0] - ag[0]\n        dy = gl[1] - ag[1]\n        to = a['to']\n        return int((to == 'east' and dx > 0) or (to == 'west' and dx < 0) or (to == 'south' and dy > 0) or (to == 'north' and dy < 0))\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "goal_reached",
+     "code": "def f(s, P):\n    return int(tuple(s['agent']) == tuple(s['at'][P['G']]))"
+    },
+    {
+     "name": "goal_dx_c",
+     "code": "def f(s, P):\n    g = s['at'][P['G']]\n    return max(-2, min(2, g[0] - s['agent'][0]))"
+    },
+    {
+     "name": "goal_dy_c",
+     "code": "def f(s, P):\n    g = s['at'][P['G']]\n    return max(-2, min(2, g[1] - s['agent'][1]))"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    g = s['at'][P['G']]\n    a = s['agent']\n    need = set()\n    if g[0] > a[0]:\n        need.add('east')\n    if g[0] < a[0]:\n        need.add('west')\n    if g[1] > a[1]:\n        need.add('south')\n    if g[1] < a[1]:\n        need.add('north')\n    opp = {'east': 'west', 'west': 'east', 'south': 'north', 'north': 'south'}\n    fd = s['facing']\n    if fd in need:\n        return 2\n    if opp[fd] in need:\n        return 0\n    return 1"
+    },
+    {
+     "name": "ahead_free",
+     "code": "def f(s, P):\n    off = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    w = s['window']\n    return int(bool(w.get(off, w.get(str(off), False))))"
+    },
+    {
+     "name": "h_status",
+     "code": "def f(s, P):\n    g = s['at'][P['G']]\n    d = g[0] - s['agent'][0]\n    if d == 0:\n        return 0\n    off = (1, 0) if d > 0 else (-1, 0)\n    w = s['window']\n    return 2 if bool(w.get(off, w.get(str(off), False))) else 1"
+    },
+    {
+     "name": "v_status",
+     "code": "def f(s, P):\n    g = s['at'][P['G']]\n    d = g[1] - s['agent'][1]\n    if d == 0:\n        return 0\n    off = (0, 1) if d > 0 else (0, -1)\n    w = s['window']\n    return 2 if bool(w.get(off, w.get(str(off), False))) else 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    gl = s['at'][P['G']]\n    ag = s['agent']\n    if a['name'] == 'move':\n        t = a['to']\n        d0 = abs(gl[0] - ag[0]) + abs(gl[1] - ag[1])\n        d1 = abs(gl[0] - t[0]) + abs(gl[1] - t[1])\n        return int(d1 < d0)\n    if a['name'] == 'turn':\n        dx = gl[0] - ag[0]\n        dy = gl[1] - ag[1]\n        to = a['to']\n        return int((to == 'east' and dx > 0) or (to == 'west' and dx < 0) or (to == 'south' and dy > 0) or (to == 'north' and dy < 0))\n    return 0"
+    },
+    {
+     "name": "enters_goal",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return int(tuple(a['to']) == tuple(s['at'][P['G']]))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "goal_reached",
+     "code": "def f(s, P):\n    return int(tuple(s['agent']) == tuple(s['at'][P['G']]))"
+    },
+    {
+     "name": "goal_sx",
+     "code": "def f(s, P):\n    g = s['at'][P['G']]\n    d = g[0] - s['agent'][0]\n    return int(d > 0) - int(d < 0)"
+    },
+    {
+     "name": "goal_sy",
+     "code": "def f(s, P):\n    g = s['at'][P['G']]\n    d = g[1] - s['agent'][1]\n    return int(d > 0) - int(d < 0)"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    g = s['at'][P['G']]\n    a = s['agent']\n    need = set()\n    if g[0] > a[0]:\n        need.add('east')\n    if g[0] < a[0]:\n        need.add('west')\n    if g[1] > a[1]:\n        need.add('south')\n    if g[1] < a[1]:\n        need.add('north')\n    opp = {'east': 'west', 'west': 'east', 'south': 'north', 'north': 'south'}\n    fd = s['facing']\n    if fd in need:\n        return 2\n    if opp[fd] in need:\n        return 0\n    return 1"
+    },
+    {
+     "name": "ahead_free",
+     "code": "def f(s, P):\n    off = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    w = s['window']\n    return int(bool(w.get(off, w.get(str(off), False))))"
+    },
+    {
+     "name": "h_status",
+     "code": "def f(s, P):\n    g = s['at'][P['G']]\n    d = g[0] - s['agent'][0]\n    if d == 0:\n        return 0\n    off = (1, 0) if d > 0 else (-1, 0)\n    w = s['window']\n    return 2 if bool(w.get(off, w.get(str(off), False))) else 1"
+    },
+    {
+     "name": "v_status",
+     "code": "def f(s, P):\n    g = s['at'][P['G']]\n    d = g[1] - s['agent'][1]\n    if d == 0:\n        return 0\n    off = (0, 1) if d > 0 else (0, -1)\n    w = s['window']\n    return 2 if bool(w.get(off, w.get(str(off), False))) else 1"
+    },
+    {
+     "name": "door_open",
+     "code": "def f(s, P):\n    return int(bool(s['open']))"
+    },
+    {
+     "name": "holding",
+     "code": "def f(s, P):\n    return int(s['holding'] is not None)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    gl = s['at'][P['G']]\n    ag = s['agent']\n    if a['name'] == 'move':\n        t = a['to']\n        d0 = abs(gl[0] - ag[0]) + abs(gl[1] - ag[1])\n        d1 = abs(gl[0] - t[0]) + abs(gl[1] - t[1])\n        return int(d1 < d0)\n    if a['name'] == 'turn':\n        dx = gl[0] - ag[0]\n        dy = gl[1] - ag[1]\n        to = a['to']\n        return int((to == 'east' and dx > 0) or (to == 'west' and dx < 0) or (to == 'south' and dy > 0) or (to == 'north' and dy < 0))\n    return 0"
+    },
+    {
+     "name": "enters_goal",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return int(tuple(a['to']) == tuple(s['at'][P['G']]))"
+    }
+   ]
+  }
+ ]
+}

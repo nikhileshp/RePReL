@@ -129,10 +129,10 @@ class MLP:
                 self.step(x[idx[i:i + BATCH]], y[idx[i:i + BATCH]])
 
 
-def learn(data: pf.Data, x: np.ndarray, begin: np.ndarray, net: MLP, seed: int
-          ) -> list[list[float]]:
+def learn(data: pf.Data, x: np.ndarray, begin: np.ndarray, net: MLP, seed: int,
+          learned: list | None = None) -> list[list[float]]:
     """GRL's abstract TD on ``data``, episodes from ``begin``; the greedy policy's scores every
-    EVERY steps."""
+    EVERY steps. The final value of every row is put in ``learned``."""
     rng, nrng = random.Random(seed), np.random.default_rng(seed)
     starts, begin = sample(begin, seed), begin.tolist()
     first = np.searchsorted(data.row_m, np.arange(data.n + 1)).tolist()
@@ -165,6 +165,8 @@ def learn(data: pf.Data, x: np.ndarray, begin: np.ndarray, net: MLP, seed: int
                 q[k] = v
         if step % EVERY == 0:
             out.append(scores())
+    if learned is not None:
+        learned[:] = q
     return out
 
 

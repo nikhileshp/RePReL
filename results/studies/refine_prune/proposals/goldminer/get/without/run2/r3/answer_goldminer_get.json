@@ -1,0 +1,124 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "target_status",
+     "code": "def f(s, P):\n    x = P['X']\n    if s['holding'] == x:\n        return 'held'\n    at = s['object'][x]['at']\n    if at is None:\n        return 'other'\n    if at == s['agent']:\n        return 'here'\n    return 'away'"
+    },
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "target_dir",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    a = s['agent']\n    if at is None:\n        return (0, 0)\n    return ((at[0] > a[0]) - (at[0] < a[0]), (at[1] > a[1]) - (at[1] < a[1]))"
+    },
+    {
+     "name": "route_rock",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    a = s['agent']\n    if at is None:\n        return ('none', 'none')\n    dr = (at[0] > a[0]) - (at[0] < a[0])\n    dc = (at[1] > a[1]) - (at[1] < a[1])\n    row = s['rock'][(dr, 0)] if dr != 0 else 'none'\n    col = s['rock'][(0, dc)] if dc != 0 else 'none'\n    return (row, col)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return a['object'] == P['X']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return False\n    ag = s['agent']\n    to = a['to']\n    return abs(to[0] - at[0]) + abs(to[1] - at[1]) < abs(ag[0] - at[0]) + abs(ag[1] - at[1])"
+    },
+    {
+     "name": "what",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    ag = s['agent']\n    to = a['to']\n    if a['name'] == 'move':\n        return ((to[0] > ag[0]) - (to[0] < ag[0]), (to[1] > ag[1]) - (to[1] < ag[1]))\n    return s['rock'][(to[0] - ag[0], to[1] - ag[1])]"
+    },
+    {
+     "name": "gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return False\n    to = a['to']\n    return any(v['kind'] == 'gold' and v['at'] == to for v in s['object'].values())"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target_status",
+     "code": "def f(s, P):\n    x = P['X']\n    if s['holding'] == x:\n        return 'held'\n    at = s['object'][x]['at']\n    if at is None:\n        return 'other'\n    if at == s['agent']:\n        return 'here'\n    return 'away'"
+    },
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "open",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    a = s['agent']\n    if at is None or at == a:\n        return 'none'\n    dr = (at[0] > a[0]) - (at[0] < a[0])\n    dc = (at[1] > a[1]) - (at[1] < a[1])\n    steps = []\n    if dr != 0:\n        steps.append(s['rock'][(dr, 0)])\n    if dc != 0:\n        steps.append(s['rock'][(0, dc)])\n    if any(x == 'none' for x in steps):\n        return 'open'\n    return 'walled'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return a['object'] == P['X']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return False\n    ag = s['agent']\n    to = a['to']\n    return abs(to[0] - at[0]) + abs(to[1] - at[1]) < abs(ag[0] - at[0]) + abs(ag[1] - at[1])"
+    },
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    if a['name'] == 'move':\n        return 'step'\n    to = a['to']\n    ag = s['agent']\n    return s['rock'][(to[0] - ag[0], to[1] - ag[1])]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target_status",
+     "code": "def f(s, P):\n    x = P['X']\n    if s['holding'] == x:\n        return 'held'\n    at = s['object'][x]['at']\n    if at is None:\n        return 'other'\n    if at == s['agent']:\n        return 'here'\n    return 'away'"
+    },
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "offset_capped",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    a = s['agent']\n    if at is None:\n        return (0, 0)\n    return (max(-2, min(2, at[0] - a[0])), max(-2, min(2, at[1] - a[1])))"
+    },
+    {
+     "name": "open",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    a = s['agent']\n    if at is None or at == a:\n        return 'none'\n    dr = (at[0] > a[0]) - (at[0] < a[0])\n    dc = (at[1] > a[1]) - (at[1] < a[1])\n    steps = []\n    if dr != 0:\n        steps.append(s['rock'][(dr, 0)])\n    if dc != 0:\n        steps.append(s['rock'][(0, dc)])\n    if any(x == 'none' for x in steps):\n        return 'open'\n    return 'walled'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return a['object'] == P['X']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return False\n    ag = s['agent']\n    to = a['to']\n    return abs(to[0] - at[0]) + abs(to[1] - at[1]) < abs(ag[0] - at[0]) + abs(ag[1] - at[1])"
+    },
+    {
+     "name": "what",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    ag = s['agent']\n    to = a['to']\n    if a['name'] == 'move':\n        return ((to[0] > ag[0]) - (to[0] < ag[0]), (to[1] > ag[1]) - (to[1] < ag[1]))\n    return s['rock'][(to[0] - ag[0], to[1] - ag[1])]"
+    },
+    {
+     "name": "gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return False\n    to = a['to']\n    return any(v['kind'] == 'gold' and v['at'] == to for v in s['object'].values())"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target_status",
+     "code": "def f(s, P):\n    x = P['X']\n    if s['holding'] == x:\n        return 'held'\n    at = s['object'][x]['at']\n    if at is None:\n        return 'other'\n    if at == s['agent']:\n        return 'here'\n    return 'away'"
+    },
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "route",
+     "code": "def f(s, P):\n    at = s['object'][P['X']]['at']\n    a = s['agent']\n    if at is None or at == a:\n        return 'none'\n    dr = (at[0] > a[0]) - (at[0] < a[0])\n    dc = (at[1] > a[1]) - (at[1] < a[1])\n    cells = []\n    if dr != 0:\n        cells.append(s['rock'][(dr, 0)])\n    if dc != 0:\n        cells.append(s['rock'][(0, dc)])\n    if any(x == 'hard' for x in cells):\n        return 'hard'\n    if any(x == 'soft' for x in cells):\n        return 'soft'\n    return 'free'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return a['object'] == P['X']\n    at = s['object'][P['X']]['at']\n    if at is None:\n        return False\n    ag = s['agent']\n    to = a['to']\n    return abs(to[0] - at[0]) + abs(to[1] - at[1]) < abs(ag[0] - at[0]) + abs(ag[1] - at[1])"
+    },
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    if a['name'] == 'move':\n        return 'step'\n    to = a['to']\n    ag = s['agent']\n    return s['rock'][(to[0] - ag[0], to[1] - ag[1])]"
+    }
+   ]
+  }
+ ]
+}

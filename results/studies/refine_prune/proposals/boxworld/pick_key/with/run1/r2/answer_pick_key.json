@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "k_sign_and_toward_blocks",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    k = s['keys'][P]\n    if k['at'] is None:\n        return ('done',)\n    kr, kc = k['at']\n    dr, dc = kr - ar, kc - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    w = s['window']\n    blocking = ('off', 'locked_key', 'lock_other')\n    row_side = 'na' if sr == 0 else ('wall' if w.get((sr, 0), 'off') in blocking else 'open')\n    col_side = 'na' if sc == 0 else ('wall' if w.get((0, sc), 'off') in blocking else 'open')\n    return (sr, sc, row_side, col_side)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_collect",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    d = {(-1, 0): 'up', (1, 0): 'down', (0, -1): 'left', (0, 1): 'right'}.get((tr - ar, tc - ac), 'none')\n    k = s['keys'][P]\n    hit = 'collect' if k['at'] is not None and tuple(k['at']) == (tr, tc) else 'step'\n    return (d, hit)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "k_sign_and_two_ahead_tags",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    k = s['keys'][P]\n    if k['at'] is None:\n        return ('done',)\n    kr, kc = k['at']\n    dr, dc = kr - ar, kc - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    w = s['window']\n    near_r = w.get((sr, 0), 'off') if sr != 0 else 'na'\n    far_r = w.get((2 * sr, 0), 'off') if sr != 0 else 'na'\n    near_c = w.get((0, sc), 'off') if sc != 0 else 'na'\n    far_c = w.get((0, 2 * sc), 'off') if sc != 0 else 'na'\n    diag = w.get((sr, sc), 'off') if (sr != 0 and sc != 0) else 'na'\n    return (sr, sc, near_r, far_r, near_c, far_c, diag)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_collect",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    d = {(-1, 0): 'up', (1, 0): 'down', (0, -1): 'left', (0, 1): 'right'}.get((tr - ar, tc - ac), 'none')\n    k = s['keys'][P]\n    hit = 'collect' if k['at'] is not None and tuple(k['at']) == (tr, tc) else 'step'\n    return (d, hit)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "clipped_offset_and_neighbour_walls",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    k = s['keys'][P]\n    if k['at'] is None:\n        return ('done',)\n    kr, kc = k['at']\n    dr, dc = kr - ar, kc - ac\n    cdr = max(-2, min(2, dr))\n    cdc = max(-2, min(2, dc))\n    w = s['window']\n    blocking = ('off', 'locked_key', 'lock_other')\n    nb = tuple('wall' if w.get(d, 'off') in blocking else 'open' for d in ((-1, 0), (1, 0), (0, -1), (0, 1)))\n    return (cdr, cdc, nb)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_collect",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    d = {(-1, 0): 'up', (1, 0): 'down', (0, -1): 'left', (0, 1): 'right'}.get((tr - ar, tc - ac), 'none')\n    k = s['keys'][P]\n    hit = 'collect' if k['at'] is not None and tuple(k['at']) == (tr, tc) else 'step'\n    return (d, hit)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "k_sign_and_full_window",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    k = s['keys'][P]\n    if k['at'] is None:\n        return ('done',)\n    kr, kc = k['at']\n    dr, dc = kr - ar, kc - ac\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    w = s['window']\n    tags = tuple(w.get((i, j), 'off') for i in range(-2, 3) for j in range(-2, 3))\n    return (sr, sc, tags)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir_collect",
+     "code": "def g(s, P, a):\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    d = {(-1, 0): 'up', (1, 0): 'down', (0, -1): 'left', (0, 1): 'right'}.get((tr - ar, tc - ac), 'none')\n    k = s['keys'][P]\n    hit = 'collect' if k['at'] is not None and tuple(k['at']) == (tr, tc) else 'step'\n    return (d, hit)"
+    }
+   ]
+  }
+ ]
+}

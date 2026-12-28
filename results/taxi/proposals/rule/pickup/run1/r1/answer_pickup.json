@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "sign_offset",
+     "code": "def f(s, P):\n    at = s['passengers'][P]['at']\n    if at is None:\n        return (2, 2)\n    tr, tc = s['taxi']\n    pr, pc = at\n    return ((pr > tr) - (pr < tr), (pc > tc) - (pc < tc))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_toward",
+     "code": "def g(s, P, a):\n    at = s['passengers'][P]['at']\n    if a['name'] == 'pickup' or at is None:\n        return (0, 0, 0)\n    tr, tc = s['taxi']\n    r, c = a['to']\n    pr, pc = at\n    before = abs(pr - tr) + abs(pc - tc)\n    after = abs(pr - r) + abs(pc - c)\n    return (r - tr, c - tc, 1 if after < before else 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_offset_blocked",
+     "code": "def f(s, P):\n    at = s['passengers'][P]['at']\n    if at is None:\n        return (2, 2, 0, 0)\n    tr, tc = s['taxi']\n    pr, pc = at\n    dr = (pr > tr) - (pr < tr)\n    dc = (pc > tc) - (pc < tc)\n    free = s['free']\n    vb = 1 if dr != 0 and (tr + dr, tc) not in free else 0\n    hb = 1 if dc != 0 and (tr, tc + dc) not in free else 0\n    return (dr, dc, vb, hb)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_toward",
+     "code": "def g(s, P, a):\n    at = s['passengers'][P]['at']\n    if a['name'] == 'pickup' or at is None:\n        return (0, 0, 0)\n    tr, tc = s['taxi']\n    r, c = a['to']\n    pr, pc = at\n    before = abs(pr - tr) + abs(pc - tc)\n    after = abs(pr - r) + abs(pc - c)\n    return (r - tr, c - tc, 1 if after < before else 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_offset_clipped_dist",
+     "code": "def f(s, P):\n    at = s['passengers'][P]['at']\n    if at is None:\n        return (2, 2, 4)\n    tr, tc = s['taxi']\n    pr, pc = at\n    d = abs(pr - tr) + abs(pc - tc)\n    return ((pr > tr) - (pr < tr), (pc > tc) - (pc < tc), min(d, 4))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_direction",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return (0, 0)\n    tr, tc = s['taxi']\n    r, c = a['to']\n    return (r - tr, c - tc)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sign_clipped_dist_blocked",
+     "code": "def f(s, P):\n    at = s['passengers'][P]['at']\n    if at is None:\n        return (2, 2, 4, 0, 0)\n    tr, tc = s['taxi']\n    pr, pc = at\n    dr = (pr > tr) - (pr < tr)\n    dc = (pc > tc) - (pc < tc)\n    d = abs(pr - tr) + abs(pc - tc)\n    free = s['free']\n    vb = 1 if dr != 0 and (tr + dr, tc) not in free else 0\n    hb = 1 if dc != 0 and (tr, tc + dc) not in free else 0\n    return (dr, dc, min(d, 4), vb, hb)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dist_after",
+     "code": "def g(s, P, a):\n    at = s['passengers'][P]['at']\n    if a['name'] == 'pickup' or at is None:\n        return (0, 0, 0)\n    tr, tc = s['taxi']\n    r, c = a['to']\n    pr, pc = at\n    after = abs(pr - r) + abs(pc - c)\n    return (r - tr, c - tc, min(after, 4))"
+    }
+   ]
+  }
+ ]
+}

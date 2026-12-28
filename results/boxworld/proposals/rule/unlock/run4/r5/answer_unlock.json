@@ -1,0 +1,108 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "lock_sign_dom",
+     "code": "def f(s, P):\n    l = s[\"locks\"][P]\n    if l[\"at\"] is None:\n        return (\"done\",)\n    ar, ac = s[\"agent\"]\n    lr, lc = l[\"at\"]\n    dr, dc = lr - ar, lc - ac\n    if abs(dr) > abs(dc):\n        return (\"row\", 1 if dr > 0 else -1)\n    if abs(dc) > abs(dr):\n        return (\"col\", 1 if dc > 0 else -1)\n    return (\"tie\", 1 if dr > 0 else -1, 1 if dc > 0 else -1)"
+    },
+    {
+     "name": "nb_safe_bin",
+     "code": "def f(s, P):\n    w = s[\"window\"]\n    out = []\n    for o in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        out.append(1 if w.get(o, \"off\") in (\"empty\", \"lock_match\") else 0)\n    return tuple(out)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_disp",
+     "code": "def g(s, P, a):\n    return (a[\"to\"][0] - s[\"agent\"][0], a[\"to\"][1] - s[\"agent\"][1])"
+    },
+    {
+     "name": "dest_bin",
+     "code": "def g(s, P, a):\n    d = (a[\"to\"][0] - s[\"agent\"][0], a[\"to\"][1] - s[\"agent\"][1])\n    return 1 if s[\"window\"].get(d, \"off\") in (\"empty\", \"lock_match\") else 0"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    l = s[\"locks\"][P]\n    if l[\"at\"] is None:\n        return 0\n    ar, ac = s[\"agent\"]\n    lr, lc = l[\"at\"]\n    tr, tc = a[\"to\"]\n    before = abs(lr - ar) + abs(lc - ac)\n    after = abs(lr - tr) + abs(lc - tc)\n    return 1 if after < before else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "lock_sign_dom",
+     "code": "def f(s, P):\n    l = s[\"locks\"][P]\n    if l[\"at\"] is None:\n        return (\"done\",)\n    ar, ac = s[\"agent\"]\n    lr, lc = l[\"at\"]\n    dr, dc = lr - ar, lc - ac\n    if abs(dr) > abs(dc):\n        return (\"row\", 1 if dr > 0 else -1)\n    if abs(dc) > abs(dr):\n        return (\"col\", 1 if dc > 0 else -1)\n    return (\"tie\", 1 if dr > 0 else -1, 1 if dc > 0 else -1)"
+    },
+    {
+     "name": "nb_safety",
+     "code": "def f(s, P):\n    w = s[\"window\"]\n    out = []\n    for o in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        t = w.get(o, \"off\")\n        if t in (\"empty\", \"lock_match\"):\n            out.append(\"ok\")\n        elif t in (\"key\", \"gem\"):\n            out.append(\"loss\")\n        else:\n            out.append(\"bump\")\n    return tuple(out)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_disp",
+     "code": "def g(s, P, a):\n    return (a[\"to\"][0] - s[\"agent\"][0], a[\"to\"][1] - s[\"agent\"][1])"
+    },
+    {
+     "name": "dest_safety",
+     "code": "def g(s, P, a):\n    d = (a[\"to\"][0] - s[\"agent\"][0], a[\"to\"][1] - s[\"agent\"][1])\n    t = s[\"window\"].get(d, \"off\")\n    if t in (\"empty\", \"lock_match\"):\n        return \"ok\"\n    if t in (\"key\", \"gem\"):\n        return \"loss\"\n    return \"bump\""
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    l = s[\"locks\"][P]\n    if l[\"at\"] is None:\n        return 0\n    ar, ac = s[\"agent\"]\n    lr, lc = l[\"at\"]\n    tr, tc = a[\"to\"]\n    before = abs(lr - ar) + abs(lc - ac)\n    after = abs(lr - tr) + abs(lc - tc)\n    return 1 if after < before else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "lock_offset_clip2",
+     "code": "def f(s, P):\n    l = s[\"locks\"][P]\n    if l[\"at\"] is None:\n        return (\"done\",)\n    ar, ac = s[\"agent\"]\n    lr, lc = l[\"at\"]\n    dr = max(-2, min(2, lr - ar))\n    dc = max(-2, min(2, lc - ac))\n    return (dr, dc)"
+    },
+    {
+     "name": "nb_safe_bin",
+     "code": "def f(s, P):\n    w = s[\"window\"]\n    out = []\n    for o in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        out.append(1 if w.get(o, \"off\") in (\"empty\", \"lock_match\") else 0)\n    return tuple(out)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_disp",
+     "code": "def g(s, P, a):\n    return (a[\"to\"][0] - s[\"agent\"][0], a[\"to\"][1] - s[\"agent\"][1])"
+    },
+    {
+     "name": "dest_bin",
+     "code": "def g(s, P, a):\n    d = (a[\"to\"][0] - s[\"agent\"][0], a[\"to\"][1] - s[\"agent\"][1])\n    return 1 if s[\"window\"].get(d, \"off\") in (\"empty\", \"lock_match\") else 0"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    l = s[\"locks\"][P]\n    if l[\"at\"] is None:\n        return 0\n    ar, ac = s[\"agent\"]\n    lr, lc = l[\"at\"]\n    tr, tc = a[\"to\"]\n    before = abs(lr - ar) + abs(lc - ac)\n    after = abs(lr - tr) + abs(lc - tc)\n    return 1 if after < before else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "lock_sign_dom",
+     "code": "def f(s, P):\n    l = s[\"locks\"][P]\n    if l[\"at\"] is None:\n        return (\"done\",)\n    ar, ac = s[\"agent\"]\n    lr, lc = l[\"at\"]\n    dr, dc = lr - ar, lc - ac\n    if abs(dr) > abs(dc):\n        return (\"row\", 1 if dr > 0 else -1)\n    if abs(dc) > abs(dr):\n        return (\"col\", 1 if dc > 0 else -1)\n    return (\"tie\", 1 if dr > 0 else -1, 1 if dc > 0 else -1)"
+    },
+    {
+     "name": "nb_block_loss",
+     "code": "def f(s, P):\n    w = s[\"window\"]\n    nb = 0\n    nl = 0\n    for o in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        t = w.get(o, \"off\")\n        if t in (\"key\", \"gem\"):\n            nl += 1\n        elif t not in (\"empty\", \"lock_match\"):\n            nb += 1\n    return (nb, nl)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_disp",
+     "code": "def g(s, P, a):\n    return (a[\"to\"][0] - s[\"agent\"][0], a[\"to\"][1] - s[\"agent\"][1])"
+    },
+    {
+     "name": "dest_safety",
+     "code": "def g(s, P, a):\n    d = (a[\"to\"][0] - s[\"agent\"][0], a[\"to\"][1] - s[\"agent\"][1])\n    t = s[\"window\"].get(d, \"off\")\n    if t in (\"empty\", \"lock_match\"):\n        return \"ok\"\n    if t in (\"key\", \"gem\"):\n        return \"loss\"\n    return \"bump\""
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    l = s[\"locks\"][P]\n    if l[\"at\"] is None:\n        return 0\n    ar, ac = s[\"agent\"]\n    lr, lc = l[\"at\"]\n    tr, tc = a[\"to\"]\n    before = abs(lr - ar) + abs(lc - ac)\n    after = abs(lr - tr) + abs(lc - tc)\n    return 1 if after < before else 0"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,144 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "sr",
+     "code": "def f(s, P):\n    tg = s['object'][P['P']]['at']\n    if tg is None:\n        return 0\n    d = tg[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "sc",
+     "code": "def f(s, P):\n    tg = s['object'][P['P']]['at']\n    if tg is None:\n        return 0\n    d = tg[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "open4",
+     "code": "def f(s, P):\n    w = s['window']\n    return (w[(-1, 0)], w[(1, 0)], w[(0, -1)], w[(0, 1)])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "mdr",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][0] - s['agent'][0]"
+    },
+    {
+     "name": "mdc",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][1] - s['agent'][1]"
+    },
+    {
+     "name": "dest",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        t = a['to']\n        for o in s['object']:\n            info = s['object'][o]\n            if info['at'] == t:\n                return (info['kind'], info['used'])\n        return ('empty', False)\n    info = s['object'][a['object']]\n    return (info['kind'], info['used'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "dr2",
+     "code": "def f(s, P):\n    tg = s['object'][P['P']]['at']\n    if tg is None:\n        return 0\n    d = tg[0] - s['agent'][0]\n    return max(-2, min(2, d))"
+    },
+    {
+     "name": "dc2",
+     "code": "def f(s, P):\n    tg = s['object'][P['P']]['at']\n    if tg is None:\n        return 0\n    d = tg[1] - s['agent'][1]\n    return max(-2, min(2, d))"
+    },
+    {
+     "name": "open4",
+     "code": "def f(s, P):\n    w = s['window']\n    return (w[(-1, 0)], w[(1, 0)], w[(0, -1)], w[(0, 1)])"
+    },
+    {
+     "name": "hammer",
+     "code": "def f(s, P):\n    a = s['agent']\n    for o in s['object']:\n        info = s['object'][o]\n        if info['kind'] == 'hammer':\n            if s['holding'] == o:\n                return ('held', 0, 0)\n            if info['at'] is None:\n                return ('gone', 0, 0)\n            return ('there', max(-2, min(2, info['at'][0] - a[0])), max(-2, min(2, info['at'][1] - a[1])))\n    return ('none', 0, 0)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "mdr",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][0] - s['agent'][0]"
+    },
+    {
+     "name": "mdc",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][1] - s['agent'][1]"
+    },
+    {
+     "name": "dest",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        t = a['to']\n        for o in s['object']:\n            info = s['object'][o]\n            if info['at'] == t:\n                return (info['kind'], info['used'])\n        return ('empty', False)\n    info = s['object'][a['object']]\n    return (info['kind'], info['used'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "dr3",
+     "code": "def f(s, P):\n    tg = s['object'][P['P']]['at']\n    if tg is None:\n        return 0\n    d = tg[0] - s['agent'][0]\n    return max(-3, min(3, d))"
+    },
+    {
+     "name": "dc3",
+     "code": "def f(s, P):\n    tg = s['object'][P['P']]['at']\n    if tg is None:\n        return 0\n    d = tg[1] - s['agent'][1]\n    return max(-3, min(3, d))"
+    },
+    {
+     "name": "toward",
+     "code": "def f(s, P):\n    tg = s['object'][P['P']]['at']\n    if tg is None:\n        return (None, None)\n    a = s['agent']\n    sr = (tg[0] > a[0]) - (tg[0] < a[0])\n    sc = (tg[1] > a[1]) - (tg[1] < a[1])\n    w = s['window']\n    v = w[(sr, 0)] if sr != 0 else None\n    u = w[(0, sc)] if sc != 0 else None\n    return (v, u)"
+    },
+    {
+     "name": "hammer",
+     "code": "def f(s, P):\n    a = s['agent']\n    for o in s['object']:\n        info = s['object'][o]\n        if info['kind'] == 'hammer':\n            if s['holding'] == o:\n                return ('held', 0, 0)\n            if info['at'] is None:\n                return ('gone', 0, 0)\n            return ('there', max(-2, min(2, info['at'][0] - a[0])), max(-2, min(2, info['at'][1] - a[1])))\n    return ('none', 0, 0)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "mdr",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][0] - s['agent'][0]"
+    },
+    {
+     "name": "mdc",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][1] - s['agent'][1]"
+    },
+    {
+     "name": "dest",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        t = a['to']\n        for o in s['object']:\n            info = s['object'][o]\n            if info['at'] == t:\n                return (info['kind'], info['used'])\n        return ('empty', False)\n    info = s['object'][a['object']]\n    return (info['kind'], info['used'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "toward",
+     "code": "def f(s, P):\n    tg = s['object'][P['P']]['at']\n    if tg is None:\n        return (None, None)\n    a = s['agent']\n    sr = (tg[0] > a[0]) - (tg[0] < a[0])\n    sc = (tg[1] > a[1]) - (tg[1] < a[1])\n    w = s['window']\n    v = w[(sr, 0)] if sr != 0 else None\n    u = w[(0, sc)] if sc != 0 else None\n    return (v, u)"
+    },
+    {
+     "name": "sr",
+     "code": "def f(s, P):\n    tg = s['object'][P['P']]['at']\n    if tg is None:\n        return 0\n    d = tg[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "sc",
+     "code": "def f(s, P):\n    tg = s['object'][P['P']]['at']\n    if tg is None:\n        return 0\n    d = tg[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "mdr",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][0] - s['agent'][0]"
+    },
+    {
+     "name": "mdc",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    return a['to'][1] - s['agent'][1]"
+    }
+   ]
+  }
+ ]
+}

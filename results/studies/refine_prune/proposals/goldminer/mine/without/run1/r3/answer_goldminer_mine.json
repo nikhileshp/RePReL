@@ -1,0 +1,180 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if s['object'][h]['kind'] == 'bomb' else 2"
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return min(abs(gr - ar) + abs(gc - ac), 4)"
+    },
+    {
+     "name": "gold_rock",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    off = (gr - ar, gc - ac)\n    if abs(off[0]) > 2 or abs(off[1]) > 2:\n        return 4\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][off]]"
+    },
+    {
+     "name": "toward_rock",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    dr, dc = gr - ar, gc - ac\n    if dr == 0 and dc == 0:\n        return 4\n    if abs(dc) >= abs(dr):\n        off = (0, (dc > 0) - (dc < 0))\n    else:\n        off = ((dr > 0) - (dr < 0), 0)\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][off]]"
+    },
+    {
+     "name": "item_here",
+     "code": "def f(s, P):\n    if s['holding'] is not None:\n        return 0\n    kinds = set(o['kind'] for o in s['object'].values() if o['at'] is not None and tuple(o['at']) == tuple(s['agent']))\n    if 'laser' in kinds:\n        return 2\n    if 'bomb' in kinds:\n        return 1\n    return 0"
+    },
+    {
+     "name": "laser_dist",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    best = 5\n    for o in s['object'].values():\n        if o['kind'] == 'laser' and o['at'] is not None:\n            best = min(best, min(abs(o['at'][0] - ar) + abs(o['at'][1] - ac), 4))\n    return best"
+    }
+   ],
+   "psi": [
+    {
+     "name": "tgt_rock",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 4\n    off = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][off]]"
+    },
+    {
+     "name": "tgt_is_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 2\n    gr, gc = s['object'][P['G']]['at']\n    return 1 if (gr, gc) == tuple(a['to']) else 0"
+    },
+    {
+     "name": "tgt_closer",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 3\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    d0 = abs(gr - ar) + abs(gc - ac)\n    d1 = abs(gr - a['to'][0]) + abs(gc - a['to'][1])\n    return (d1 > d0) - (d1 < d0) + 1"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        k = s['object'][a['object']]['kind']\n        return 0 if k == 'laser' else (1 if k == 'bomb' else 2)\n    return 3"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if s['object'][h]['kind'] == 'bomb' else 2"
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return min(abs(gr - ar) + abs(gc - ac), 4)"
+    },
+    {
+     "name": "toward_rock",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    dr, dc = gr - ar, gc - ac\n    if dr == 0 and dc == 0:\n        return 4\n    if abs(dc) >= abs(dr):\n        off = (0, (dc > 0) - (dc < 0))\n    else:\n        off = ((dr > 0) - (dr < 0), 0)\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][off]]"
+    },
+    {
+     "name": "item_here",
+     "code": "def f(s, P):\n    if s['holding'] is not None:\n        return 0\n    kinds = set(o['kind'] for o in s['object'].values() if o['at'] is not None and tuple(o['at']) == tuple(s['agent']))\n    if 'laser' in kinds:\n        return 2\n    if 'bomb' in kinds:\n        return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "tgt_rock",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 4\n    off = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][off]]"
+    },
+    {
+     "name": "tgt_is_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 2\n    gr, gc = s['object'][P['G']]['at']\n    return 1 if (gr, gc) == tuple(a['to']) else 0"
+    },
+    {
+     "name": "tgt_closer",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 3\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    d0 = abs(gr - ar) + abs(gc - ac)\n    d1 = abs(gr - a['to'][0]) + abs(gc - a['to'][1])\n    return (d1 > d0) - (d1 < d0) + 1"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        k = s['object'][a['object']]['kind']\n        return 0 if k == 'laser' else (1 if k == 'bomb' else 2)\n    return 3"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if s['object'][h]['kind'] == 'bomb' else 2"
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return min(abs(gr - ar) + abs(gc - ac), 4)"
+    },
+    {
+     "name": "gold_rock",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    off = (gr - ar, gc - ac)\n    if abs(off[0]) > 2 or abs(off[1]) > 2:\n        return 4\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][off]]"
+    },
+    {
+     "name": "item_here",
+     "code": "def f(s, P):\n    if s['holding'] is not None:\n        return 0\n    kinds = set(o['kind'] for o in s['object'].values() if o['at'] is not None and tuple(o['at']) == tuple(s['agent']))\n    if 'laser' in kinds:\n        return 2\n    if 'bomb' in kinds:\n        return 1\n    return 0"
+    },
+    {
+     "name": "laser_dist",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    best = 5\n    for o in s['object'].values():\n        if o['kind'] == 'laser' and o['at'] is not None:\n            best = min(best, min(abs(o['at'][0] - ar) + abs(o['at'][1] - ac), 4))\n    return best"
+    },
+    {
+     "name": "adj_hard",
+     "code": "def f(s, P):\n    n = 0\n    for (d1, d2), v in s['rock'].items():\n        if abs(d1) <= 1 and abs(d2) <= 1 and (d1, d2) != (0, 0) and v == 'hard':\n            n += 1\n    return min(n, 3)"
+    },
+    {
+     "name": "adj_soft",
+     "code": "def f(s, P):\n    n = 0\n    for (d1, d2), v in s['rock'].items():\n        if abs(d1) <= 1 and abs(d2) <= 1 and (d1, d2) != (0, 0) and v == 'soft':\n            n += 1\n    return min(n, 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "tgt_rock",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 4\n    off = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][off]]"
+    },
+    {
+     "name": "tgt_is_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 2\n    gr, gc = s['object'][P['G']]['at']\n    return 1 if (gr, gc) == tuple(a['to']) else 0"
+    },
+    {
+     "name": "tgt_closer",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 3\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    d0 = abs(gr - ar) + abs(gc - ac)\n    d1 = abs(gr - a['to'][0]) + abs(gc - a['to'][1])\n    return (d1 > d0) - (d1 < d0) + 1"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        k = s['object'][a['object']]['kind']\n        return 0 if k == 'laser' else (1 if k == 'bomb' else 2)\n    return 3"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if s['object'][h]['kind'] == 'bomb' else 2"
+    },
+    {
+     "name": "toward_rock",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    dr, dc = gr - ar, gc - ac\n    if dr == 0 and dc == 0:\n        return 4\n    if abs(dc) >= abs(dr):\n        off = (0, (dc > 0) - (dc < 0))\n    else:\n        off = ((dr > 0) - (dr < 0), 0)\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][off]]"
+    },
+    {
+     "name": "item_here",
+     "code": "def f(s, P):\n    if s['holding'] is not None:\n        return 0\n    kinds = set(o['kind'] for o in s['object'].values() if o['at'] is not None and tuple(o['at']) == tuple(s['agent']))\n    if 'laser' in kinds:\n        return 2\n    if 'bomb' in kinds:\n        return 1\n    return 0"
+    },
+    {
+     "name": "laser_dist",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    best = 5\n    for o in s['object'].values():\n        if o['kind'] == 'laser' and o['at'] is not None:\n            best = min(best, min(abs(o['at'][0] - ar) + abs(o['at'][1] - ac), 4))\n    return best"
+    },
+    {
+     "name": "bomb_dist",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    best = 4\n    for o in s['object'].values():\n        if o['kind'] == 'bomb' and o['at'] is not None:\n            best = min(best, abs(o['at'][0] - ar) + abs(o['at'][1] - ac))\n    return min(best, 4)"
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return min(abs(gr - ar) + abs(gc - ac), 4)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "tgt_rock",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 4\n    off = (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])\n    return {'none': 0, 'soft': 1, 'hard': 2, 'outside': 3}[s['rock'][off]]"
+    },
+    {
+     "name": "tgt_closer",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 3\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    d0 = abs(gr - ar) + abs(gc - ac)\n    d1 = abs(gr - a['to'][0]) + abs(gc - a['to'][1])\n    return (d1 > d0) - (d1 < d0) + 1"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        k = s['object'][a['object']]['kind']\n        return 0 if k == 'laser' else (1 if k == 'bomb' else 2)\n    return 3"
+    }
+   ]
+  }
+ ]
+}

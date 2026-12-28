@@ -1,0 +1,120 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "sgn_row_to_lock",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    d = at[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "sgn_col_to_lock",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    d = at[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "nbr4_class",
+     "code": "def f(s, P):\n    lk = s['locks'][P]\n    out = []\n    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        cell = (s['agent'][0] + dr, s['agent'][1] + dc)\n        tag = s['window'].get((dr, dc), 'off')\n        if tag == 'empty' or tag == 'gem':\n            c = 'F'\n        elif tag == 'key':\n            bad = any(k['at'] == cell and k['colour'] != lk['colour'] for k in s['keys'].values())\n            c = 'X' if bad else 'F'\n        elif tag == 'lock_match':\n            c = 'T' if lk['at'] == cell else 'M'\n        else:\n            c = 'B'\n        out.append(c)\n    return tuple(out)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dr",
+     "code": "def g(s, P, a):\n    return a['to'][0] - s['agent'][0]"
+    },
+    {
+     "name": "move_dc",
+     "code": "def g(s, P, a):\n    return a['to'][1] - s['agent'][1]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sgn_row_to_lock",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    d = at[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "sgn_col_to_lock",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    d = at[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "nbr4_class",
+     "code": "def f(s, P):\n    lk = s['locks'][P]\n    out = []\n    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        cell = (s['agent'][0] + dr, s['agent'][1] + dc)\n        tag = s['window'].get((dr, dc), 'off')\n        if tag == 'empty' or tag == 'gem':\n            c = 'F'\n        elif tag == 'key':\n            bad = any(k['at'] == cell and k['colour'] != lk['colour'] for k in s['keys'].values())\n            c = 'X' if bad else 'F'\n        elif tag == 'lock_match':\n            c = 'T' if lk['at'] == cell else 'M'\n        else:\n            c = 'B'\n        out.append(c)\n    return tuple(out)"
+    },
+    {
+     "name": "near_target",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    return min(abs(at[0] - s['agent'][0]) + abs(at[1] - s['agent'][1]), 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dr",
+     "code": "def g(s, P, a):\n    return a['to'][0] - s['agent'][0]"
+    },
+    {
+     "name": "move_dc",
+     "code": "def g(s, P, a):\n    return a['to'][1] - s['agent'][1]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sgn_row_to_lock",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    d = at[0] - s['agent'][0]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "sgn_col_to_lock",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 0\n    d = at[1] - s['agent'][1]\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "path_class",
+     "code": "def f(s, P):\n    lk = s['locks'][P]\n    at = lk['at']\n    if at is None:\n        return ('n', 'n')\n    sr = (at[0] > s['agent'][0]) - (at[0] < s['agent'][0])\n    sc = (at[1] > s['agent'][1]) - (at[1] < s['agent'][1])\n    def cl(dr, dc):\n        cell = (s['agent'][0] + dr, s['agent'][1] + dc)\n        tag = s['window'].get((dr, dc), 'off')\n        if tag == 'empty' or tag == 'gem':\n            return 'F'\n        if tag == 'key':\n            return 'X' if any(k['at'] == cell and k['colour'] != lk['colour'] for k in s['keys'].values()) else 'F'\n        if tag == 'lock_match':\n            return 'T' if at == cell else 'M'\n        return 'B'\n    row = ('n', 'n') if sr == 0 else (cl(sr, 0), cl(2 * sr, 0))\n    col = ('n', 'n') if sc == 0 else (cl(0, sc), cl(0, 2 * sc))\n    return (row, col)"
+    },
+    {
+     "name": "own_ok",
+     "code": "def f(s, P):\n    return s['owned'] == s['locks'][P]['colour']"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dr",
+     "code": "def g(s, P, a):\n    return a['to'][0] - s['agent'][0]"
+    },
+    {
+     "name": "move_dc",
+     "code": "def g(s, P, a):\n    return a['to'][1] - s['agent'][1]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "major_axis",
+     "code": "def f(s, P):\n    at = s['locks'][P]['at']\n    if at is None:\n        return 4\n    dr = abs(at[0] - s['agent'][0])\n    dc = abs(at[1] - s['agent'][1])\n    if dr == dc:\n        return 2 if dr else 3\n    return 0 if dr > dc else 1"
+    },
+    {
+     "name": "nbr4_class",
+     "code": "def f(s, P):\n    lk = s['locks'][P]\n    out = []\n    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        cell = (s['agent'][0] + dr, s['agent'][1] + dc)\n        tag = s['window'].get((dr, dc), 'off')\n        if tag == 'empty' or tag == 'gem':\n            c = 'F'\n        elif tag == 'key':\n            bad = any(k['at'] == cell and k['colour'] != lk['colour'] for k in s['keys'].values())\n            c = 'X' if bad else 'F'\n        elif tag == 'lock_match':\n            c = 'T' if lk['at'] == cell else 'M'\n        else:\n            c = 'B'\n        out.append(c)\n    return tuple(out)"
+    },
+    {
+     "name": "own_ok",
+     "code": "def f(s, P):\n    return s['owned'] == s['locks'][P]['colour']"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dr",
+     "code": "def g(s, P, a):\n    return a['to'][0] - s['agent'][0]"
+    },
+    {
+     "name": "move_dc",
+     "code": "def g(s, P, a):\n    return a['to'][1] - s['agent'][1]"
+    },
+    {
+     "name": "dest_class",
+     "code": "def g(s, P, a):\n    lk = s['locks'][P]\n    cell = a['to']\n    dr = cell[0] - s['agent'][0]\n    dc = cell[1] - s['agent'][1]\n    tag = s['window'].get((dr, dc), 'off')\n    if tag == 'empty' or tag == 'gem':\n        return 'F'\n    if tag == 'key':\n        return 'X' if any(k['at'] == cell and k['colour'] != lk['colour'] for k in s['keys'].values()) else 'F'\n    if tag == 'lock_match':\n        return 'T' if lk['at'] == cell else 'M'\n    return 'B'"
+    }
+   ]
+  }
+ ]
+}

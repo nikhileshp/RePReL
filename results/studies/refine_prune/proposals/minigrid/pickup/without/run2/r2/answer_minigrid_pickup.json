@@ -1,0 +1,168 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    return 0 if s['holding'] is None else 1"
+    },
+    {
+     "name": "fwd3",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    pos = s['at'].get(X)\n    if pos is None:\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    kx, ky = pos[0] - ax, pos[1] - ay\n    return max(-3, min(3, kx * fx + ky * fy))"
+    },
+    {
+     "name": "lat3",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    pos = s['at'].get(X)\n    if pos is None:\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    kx, ky = pos[0] - ax, pos[1] - ay\n    return max(-3, min(3, ky * fx - kx * fy))"
+    },
+    {
+     "name": "fwd_free",
+     "code": "def f(s, P):\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return 1 if s['window'].get((fx, fy), False) else 0"
+    },
+    {
+     "name": "door_open",
+     "code": "def f(s, P):\n    return 1 if s['open'] else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "pickup_key",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'pickup' and a['object'] == P['X'] else 0"
+    },
+    {
+     "name": "move_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    X = P['X']\n    ax, ay = s['agent']\n    pos = s['at'].get(X)\n    if pos is None:\n        return 0\n    kx, ky = pos[0] - ax, pos[1] - ay\n    mx, my = a['to'][0] - ax, a['to'][1] - ay\n    return 1 if abs(kx - mx) + abs(ky - my) < abs(kx) + abs(ky) else 0"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    X = P['X']\n    ax, ay = s['agent']\n    pos = s['at'].get(X)\n    if pos is None:\n        return 0\n    kx, ky = pos[0] - ax, pos[1] - ay\n    dx, dy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    dot = dx * kx + dy * ky\n    return 1 if dot > 0 else (-1 if dot < 0 else 0)"
+    },
+    {
+     "name": "toggle_opens",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'toggle' and not s['open'] else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    return 0 if s['holding'] is None else 1"
+    },
+    {
+     "name": "fwd_sign",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    pos = s['at'].get(X)\n    if pos is None:\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    kx, ky = pos[0] - ax, pos[1] - ay\n    v = kx * fx + ky * fy\n    return 1 if v > 0 else (-1 if v < 0 else 0)"
+    },
+    {
+     "name": "lat_sign",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    pos = s['at'].get(X)\n    if pos is None:\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    kx, ky = pos[0] - ax, pos[1] - ay\n    v = ky * fx - kx * fy\n    return 1 if v > 0 else (-1 if v < 0 else 0)"
+    },
+    {
+     "name": "key_ahead",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    pos = s['at'].get(X)\n    if pos is None:\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    kx, ky = pos[0] - ax, pos[1] - ay\n    return 1 if (kx * fx + ky * fy == 1 and ky * fx - kx * fy == 0) else 0"
+    },
+    {
+     "name": "fwd_free",
+     "code": "def f(s, P):\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return 1 if s['window'].get((fx, fy), False) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "pickup_key",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'pickup' and a['object'] == P['X'] else 0"
+    },
+    {
+     "name": "move_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    X = P['X']\n    ax, ay = s['agent']\n    pos = s['at'].get(X)\n    if pos is None:\n        return 0\n    kx, ky = pos[0] - ax, pos[1] - ay\n    mx, my = a['to'][0] - ax, a['to'][1] - ay\n    return 1 if abs(kx - mx) + abs(ky - my) < abs(kx) + abs(ky) else 0"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    X = P['X']\n    ax, ay = s['agent']\n    pos = s['at'].get(X)\n    if pos is None:\n        return 0\n    kx, ky = pos[0] - ax, pos[1] - ay\n    dx, dy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    dot = dx * kx + dy * ky\n    return 1 if dot > 0 else (-1 if dot < 0 else 0)"
+    },
+    {
+     "name": "toggle_opens",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'toggle' and not s['open'] else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    return 0 if s['holding'] is None else 1"
+    },
+    {
+     "name": "key_ahead",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    pos = s['at'].get(X)\n    if pos is None:\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    kx, ky = pos[0] - ax, pos[1] - ay\n    return 1 if (kx * fx + ky * fy == 1 and ky * fx - kx * fy == 0) else 0"
+    },
+    {
+     "name": "fwd_abs2",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    pos = s['at'].get(X)\n    if pos is None:\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    kx, ky = pos[0] - ax, pos[1] - ay\n    return min(abs(kx * fx + ky * fy), 2)"
+    },
+    {
+     "name": "lat_sign",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    pos = s['at'].get(X)\n    if pos is None:\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    kx, ky = pos[0] - ax, pos[1] - ay\n    v = ky * fx - kx * fy\n    return 1 if v > 0 else (-1 if v < 0 else 0)"
+    },
+    {
+     "name": "fwd_free",
+     "code": "def f(s, P):\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return 1 if s['window'].get((fx, fy), False) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "pickup_key",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'pickup' and a['object'] == P['X'] else 0"
+    },
+    {
+     "name": "move_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    X = P['X']\n    ax, ay = s['agent']\n    pos = s['at'].get(X)\n    if pos is None:\n        return 0\n    kx, ky = pos[0] - ax, pos[1] - ay\n    mx, my = a['to'][0] - ax, a['to'][1] - ay\n    return 1 if abs(kx - mx) + abs(ky - my) < abs(kx) + abs(ky) else 0"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    X = P['X']\n    ax, ay = s['agent']\n    pos = s['at'].get(X)\n    if pos is None:\n        return 0\n    kx, ky = pos[0] - ax, pos[1] - ay\n    dx, dy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    dot = dx * kx + dy * ky\n    return 1 if dot > 0 else (-1 if dot < 0 else 0)"
+    },
+    {
+     "name": "toggle_opens",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'toggle' and not s['open'] else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    return 0 if s['holding'] is None else 1"
+    },
+    {
+     "name": "key_ahead",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    pos = s['at'].get(X)\n    if pos is None:\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    kx, ky = pos[0] - ax, pos[1] - ay\n    return 1 if (kx * fx + ky * fy == 1 and ky * fx - kx * fy == 0) else 0"
+    },
+    {
+     "name": "dist3",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    pos = s['at'].get(X)\n    if pos is None:\n        return 0\n    return min(abs(pos[0] - ax) + abs(pos[1] - ay), 3)"
+    },
+    {
+     "name": "fwd_dominant",
+     "code": "def f(s, P):\n    X = P['X']\n    ax, ay = s['agent']\n    pos = s['at'].get(X)\n    if pos is None:\n        return 0\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    kx, ky = pos[0] - ax, pos[1] - ay\n    return 1 if abs(kx * fx + ky * fy) >= abs(ky * fx - kx * fy) else 0"
+    },
+    {
+     "name": "fwd_free",
+     "code": "def f(s, P):\n    fx, fy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return 1 if s['window'].get((fx, fy), False) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "pickup_key",
+     "code": "def g(s, P, a):\n    return 1 if a['name'] == 'pickup' and a['object'] == P['X'] else 0"
+    },
+    {
+     "name": "move_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    X = P['X']\n    ax, ay = s['agent']\n    pos = s['at'].get(X)\n    if pos is None:\n        return 0\n    kx, ky = pos[0] - ax, pos[1] - ay\n    mx, my = a['to'][0] - ax, a['to'][1] - ay\n    return 1 if abs(kx - mx) + abs(ky - my) < abs(kx) + abs(ky) else 0"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    X = P['X']\n    ax, ay = s['agent']\n    pos = s['at'].get(X)\n    if pos is None:\n        return 0\n    kx, ky = pos[0] - ax, pos[1] - ay\n    dx, dy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    dot = dx * kx + dy * ky\n    return 1 if dot > 0 else (-1 if dot < 0 else 0)"
+    }
+   ]
+  }
+ ]
+}

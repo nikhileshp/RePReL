@@ -1,0 +1,160 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "dr_sign",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    d = t[0] - r\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "dc_sign",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    d = t[1] - c\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "blk_r",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    d = t[0] - r\n    k = (d > 0) - (d < 0)\n    if k == 0:\n        return 0\n    return 0 if s['window'].get((k, 0), True) else 1"
+    },
+    {
+     "name": "blk_c",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    d = t[1] - c\n    k = (d > 0) - (d < 0)\n    if k == 0:\n        return 0\n    return 0 if s['window'].get((0, k), True) else 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_r",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    r, c = s['agent']\n    d = a['to'][0] - r\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "step_c",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    r, c = s['agent']\n    d = a['to'][1] - c\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    tr, tc = a['to']\n    before = abs(t[0] - r) + abs(t[1] - c)\n    after = abs(t[0] - tr) + abs(t[1] - tc)\n    return 1 if after < before else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dr_sign",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    d = t[0] - r\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "dc_sign",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    d = t[1] - c\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "blk_r",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    d = t[0] - r\n    k = (d > 0) - (d < 0)\n    if k == 0:\n        return 0\n    return 0 if s['window'].get((k, 0), True) else 1"
+    },
+    {
+     "name": "blk_c",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    d = t[1] - c\n    k = (d > 0) - (d < 0)\n    if k == 0:\n        return 0\n    return 0 if s['window'].get((0, k), True) else 1"
+    },
+    {
+     "name": "blk_box",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    lo_r, hi_r = min(0, t[0] - r), max(0, t[0] - r)\n    lo_c, hi_c = min(0, t[1] - c), max(0, t[1] - c)\n    return 1 if any((not ok) and lo_r <= dr <= hi_r and lo_c <= dc <= hi_c for (dr, dc), ok in s['window'].items()) else 0"
+    },
+    {
+     "name": "hold_hammer",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 1 if h is not None and s['object'][h]['kind'] == 'hammer' else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_r",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    r, c = s['agent']\n    d = a['to'][0] - r\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "step_c",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    r, c = s['agent']\n    d = a['to'][1] - c\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    tr, tc = a['to']\n    before = abs(t[0] - r) + abs(t[1] - c)\n    after = abs(t[0] - tr) + abs(t[1] - tc)\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "arrive",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return 1 if tuple(a['to']) == tuple(t) else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dr_cap",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return max(-2, min(2, t[0] - r))"
+    },
+    {
+     "name": "dc_cap",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return max(-2, min(2, t[1] - c))"
+    },
+    {
+     "name": "blk_r",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    d = t[0] - r\n    k = (d > 0) - (d < 0)\n    if k == 0:\n        return 0\n    return 0 if s['window'].get((k, 0), True) else 1"
+    },
+    {
+     "name": "blk_c",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    d = t[1] - c\n    k = (d > 0) - (d < 0)\n    if k == 0:\n        return 0\n    return 0 if s['window'].get((0, k), True) else 1"
+    },
+    {
+     "name": "hold_hammer",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 1 if h is not None and s['object'][h]['kind'] == 'hammer' else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_r",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    r, c = s['agent']\n    d = a['to'][0] - r\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "step_c",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    r, c = s['agent']\n    d = a['to'][1] - c\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    tr, tc = a['to']\n    before = abs(t[0] - r) + abs(t[1] - c)\n    after = abs(t[0] - tr) + abs(t[1] - tc)\n    return 1 if after < before else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dr_cap3",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return max(-3, min(3, t[0] - r))"
+    },
+    {
+     "name": "dc_cap3",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return max(-3, min(3, t[1] - c))"
+    },
+    {
+     "name": "blk_box",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    lo_r, hi_r = min(0, t[0] - r), max(0, t[0] - r)\n    lo_c, hi_c = min(0, t[1] - c), max(0, t[1] - c)\n    return 1 if any((not ok) and lo_r <= dr <= hi_r and lo_c <= dc <= hi_c for (dr, dc), ok in s['window'].items()) else 0"
+    },
+    {
+     "name": "hold_hammer",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 1 if h is not None and s['object'][h]['kind'] == 'hammer' else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_r",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    r, c = s['agent']\n    d = a['to'][0] - r\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "step_c",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    r, c = s['agent']\n    d = a['to'][1] - c\n    return (d > 0) - (d < 0)"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    r, c = s['agent']\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    tr, tc = a['to']\n    before = abs(t[0] - r) + abs(t[1] - c)\n    after = abs(t[0] - tr) + abs(t[1] - tc)\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "arrive",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return 0\n    return 1 if tuple(a['to']) == tuple(t) else 0"
+    }
+   ]
+  }
+ ]
+}

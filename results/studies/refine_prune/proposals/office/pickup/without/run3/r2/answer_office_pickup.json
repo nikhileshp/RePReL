@@ -1,0 +1,208 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "sgn_dx",
+     "code": "def f(s, P):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt:\n        return 0\n    return (tgt[0][0] > s[\"agent\"][0]) - (tgt[0][0] < s[\"agent\"][0])"
+    },
+    {
+     "name": "sgn_dy",
+     "code": "def f(s, P):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt:\n        return 0\n    return (tgt[0][1] > s[\"agent\"][1]) - (tgt[0][1] < s[\"agent\"][1])"
+    },
+    {
+     "name": "block_x",
+     "code": "def f(s, P):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt or tgt[0][0] == s[\"agent\"][0]:\n        return 0\n    d = \"right\" if tgt[0][0] > s[\"agent\"][0] else \"left\"\n    own = s[\"blocked\"].get((0, 0), s[\"blocked\"].get(\"(0, 0)\", []))\n    return 1 if d in own else 0"
+    },
+    {
+     "name": "block_y",
+     "code": "def f(s, P):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt or tgt[0][1] == s[\"agent\"][1]:\n        return 0\n    d = \"up\" if tgt[0][1] > s[\"agent\"][1] else \"down\"\n    own = s[\"blocked\"].get((0, 0), s[\"blocked\"].get(\"(0, 0)\", []))\n    return 1 if d in own else 0"
+    },
+    {
+     "name": "dist4",
+     "code": "def f(s, P):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt:\n        return 0\n    d = abs(tgt[0][0] - s[\"agent\"][0]) + abs(tgt[0][1] - s[\"agent\"][1])\n    return min(d, 4)"
+    },
+    {
+     "name": "own_walls",
+     "code": "def f(s, P):\n    own = s[\"blocked\"].get((0, 0), s[\"blocked\"].get(\"(0, 0)\", []))\n    return tuple(1 if d in own else 0 for d in [\"up\", \"down\", \"left\", \"right\"])"
+    },
+    {
+     "name": "side_y",
+     "code": "def f(s, P):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt:\n        return 0\n    sx = (tgt[0][0] > s[\"agent\"][0]) - (tgt[0][0] < s[\"agent\"][0])\n    sy = (tgt[0][1] > s[\"agent\"][1]) - (tgt[0][1] < s[\"agent\"][1])\n    if sx == 0 or sy == 0:\n        return 0\n    cell = s[\"blocked\"].get((sx, 0), s[\"blocked\"].get(str((sx, 0)), []))\n    d = \"up\" if sy > 0 else \"down\"\n    return 1 if d in cell else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "mx",
+     "code": "def g(s, P, a):\n    return a[\"to\"][0] - s[\"agent\"][0]"
+    },
+    {
+     "name": "my",
+     "code": "def g(s, P, a):\n    return a[\"to\"][1] - s[\"agent\"][1]"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt:\n        return 0\n    tx, ty = tgt[0]\n    ax, ay = s[\"agent\"]\n    nx, ny = a[\"to\"]\n    return 1 if abs(tx - nx) + abs(ty - ny) < abs(tx - ax) + abs(ty - ay) else 0"
+    },
+    {
+     "name": "enter",
+     "code": "def g(s, P, a):\n    tgt = s[\"item\"][P[\"X\"]]\n    return 1 if (tgt and tuple(a[\"to\"]) == tuple(tgt[0])) else 0"
+    },
+    {
+     "name": "dest_fwd",
+     "code": "def g(s, P, a):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt:\n        return 0\n    ax, ay = s[\"agent\"]\n    nx, ny = a[\"to\"]\n    tx, ty = tgt[0]\n    dest = s[\"blocked\"].get((nx - ax, ny - ay), s[\"blocked\"].get(str((nx - ax, ny - ay)), []))\n    n = 0\n    if tx > nx:\n        n += \"right\" in dest\n    if tx < nx:\n        n += \"left\" in dest\n    if ty > ny:\n        n += \"up\" in dest\n    if ty < ny:\n        n += \"down\" in dest\n    return n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sgn_dx",
+     "code": "def f(s, P):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt:\n        return 0\n    return (tgt[0][0] > s[\"agent\"][0]) - (tgt[0][0] < s[\"agent\"][0])"
+    },
+    {
+     "name": "sgn_dy",
+     "code": "def f(s, P):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt:\n        return 0\n    return (tgt[0][1] > s[\"agent\"][1]) - (tgt[0][1] < s[\"agent\"][1])"
+    },
+    {
+     "name": "block_x",
+     "code": "def f(s, P):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt or tgt[0][0] == s[\"agent\"][0]:\n        return 0\n    d = \"right\" if tgt[0][0] > s[\"agent\"][0] else \"left\"\n    own = s[\"blocked\"].get((0, 0), s[\"blocked\"].get(\"(0, 0)\", []))\n    return 1 if d in own else 0"
+    },
+    {
+     "name": "block_y",
+     "code": "def f(s, P):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt or tgt[0][1] == s[\"agent\"][1]:\n        return 0\n    d = \"up\" if tgt[0][1] > s[\"agent\"][1] else \"down\"\n    own = s[\"blocked\"].get((0, 0), s[\"blocked\"].get(\"(0, 0)\", []))\n    return 1 if d in own else 0"
+    },
+    {
+     "name": "dist4",
+     "code": "def f(s, P):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt:\n        return 0\n    d = abs(tgt[0][0] - s[\"agent\"][0]) + abs(tgt[0][1] - s[\"agent\"][1])\n    return min(d, 4)"
+    },
+    {
+     "name": "side_y",
+     "code": "def f(s, P):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt:\n        return 0\n    sx = (tgt[0][0] > s[\"agent\"][0]) - (tgt[0][0] < s[\"agent\"][0])\n    sy = (tgt[0][1] > s[\"agent\"][1]) - (tgt[0][1] < s[\"agent\"][1])\n    if sx == 0 or sy == 0:\n        return 0\n    cell = s[\"blocked\"].get((sx, 0), s[\"blocked\"].get(str((sx, 0)), []))\n    d = \"up\" if sy > 0 else \"down\"\n    return 1 if d in cell else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "mx",
+     "code": "def g(s, P, a):\n    return a[\"to\"][0] - s[\"agent\"][0]"
+    },
+    {
+     "name": "my",
+     "code": "def g(s, P, a):\n    return a[\"to\"][1] - s[\"agent\"][1]"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt:\n        return 0\n    tx, ty = tgt[0]\n    ax, ay = s[\"agent\"]\n    nx, ny = a[\"to\"]\n    return 1 if abs(tx - nx) + abs(ty - ny) < abs(tx - ax) + abs(ty - ay) else 0"
+    },
+    {
+     "name": "enter",
+     "code": "def g(s, P, a):\n    tgt = s[\"item\"][P[\"X\"]]\n    return 1 if (tgt and tuple(a[\"to\"]) == tuple(tgt[0])) else 0"
+    },
+    {
+     "name": "dest_fwd",
+     "code": "def g(s, P, a):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt:\n        return 0\n    ax, ay = s[\"agent\"]\n    nx, ny = a[\"to\"]\n    tx, ty = tgt[0]\n    dest = s[\"blocked\"].get((nx - ax, ny - ay), s[\"blocked\"].get(str((nx - ax, ny - ay)), []))\n    n = 0\n    if tx > nx:\n        n += \"right\" in dest\n    if tx < nx:\n        n += \"left\" in dest\n    if ty > ny:\n        n += \"up\" in dest\n    if ty < ny:\n        n += \"down\" in dest\n    return n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sgn_dx",
+     "code": "def f(s, P):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt:\n        return 0\n    return (tgt[0][0] > s[\"agent\"][0]) - (tgt[0][0] < s[\"agent\"][0])"
+    },
+    {
+     "name": "sgn_dy",
+     "code": "def f(s, P):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt:\n        return 0\n    return (tgt[0][1] > s[\"agent\"][1]) - (tgt[0][1] < s[\"agent\"][1])"
+    },
+    {
+     "name": "block_x",
+     "code": "def f(s, P):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt or tgt[0][0] == s[\"agent\"][0]:\n        return 0\n    d = \"right\" if tgt[0][0] > s[\"agent\"][0] else \"left\"\n    own = s[\"blocked\"].get((0, 0), s[\"blocked\"].get(\"(0, 0)\", []))\n    return 1 if d in own else 0"
+    },
+    {
+     "name": "block_y",
+     "code": "def f(s, P):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt or tgt[0][1] == s[\"agent\"][1]:\n        return 0\n    d = \"up\" if tgt[0][1] > s[\"agent\"][1] else \"down\"\n    own = s[\"blocked\"].get((0, 0), s[\"blocked\"].get(\"(0, 0)\", []))\n    return 1 if d in own else 0"
+    },
+    {
+     "name": "dist3",
+     "code": "def f(s, P):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt:\n        return 0\n    d = abs(tgt[0][0] - s[\"agent\"][0]) + abs(tgt[0][1] - s[\"agent\"][1])\n    return min(d, 3)"
+    },
+    {
+     "name": "side_y",
+     "code": "def f(s, P):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt:\n        return 0\n    sx = (tgt[0][0] > s[\"agent\"][0]) - (tgt[0][0] < s[\"agent\"][0])\n    sy = (tgt[0][1] > s[\"agent\"][1]) - (tgt[0][1] < s[\"agent\"][1])\n    if sx == 0 or sy == 0:\n        return 0\n    cell = s[\"blocked\"].get((sx, 0), s[\"blocked\"].get(str((sx, 0)), []))\n    d = \"up\" if sy > 0 else \"down\"\n    return 1 if d in cell else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "mx",
+     "code": "def g(s, P, a):\n    return a[\"to\"][0] - s[\"agent\"][0]"
+    },
+    {
+     "name": "my",
+     "code": "def g(s, P, a):\n    return a[\"to\"][1] - s[\"agent\"][1]"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt:\n        return 0\n    tx, ty = tgt[0]\n    ax, ay = s[\"agent\"]\n    nx, ny = a[\"to\"]\n    return 1 if abs(tx - nx) + abs(ty - ny) < abs(tx - ax) + abs(ty - ay) else 0"
+    },
+    {
+     "name": "enter",
+     "code": "def g(s, P, a):\n    tgt = s[\"item\"][P[\"X\"]]\n    return 1 if (tgt and tuple(a[\"to\"]) == tuple(tgt[0])) else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "sgn_dx",
+     "code": "def f(s, P):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt:\n        return 0\n    return (tgt[0][0] > s[\"agent\"][0]) - (tgt[0][0] < s[\"agent\"][0])"
+    },
+    {
+     "name": "sgn_dy",
+     "code": "def f(s, P):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt:\n        return 0\n    return (tgt[0][1] > s[\"agent\"][1]) - (tgt[0][1] < s[\"agent\"][1])"
+    },
+    {
+     "name": "block_x",
+     "code": "def f(s, P):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt or tgt[0][0] == s[\"agent\"][0]:\n        return 0\n    d = \"right\" if tgt[0][0] > s[\"agent\"][0] else \"left\"\n    own = s[\"blocked\"].get((0, 0), s[\"blocked\"].get(\"(0, 0)\", []))\n    return 1 if d in own else 0"
+    },
+    {
+     "name": "block_y",
+     "code": "def f(s, P):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt or tgt[0][1] == s[\"agent\"][1]:\n        return 0\n    d = \"up\" if tgt[0][1] > s[\"agent\"][1] else \"down\"\n    own = s[\"blocked\"].get((0, 0), s[\"blocked\"].get(\"(0, 0)\", []))\n    return 1 if d in own else 0"
+    },
+    {
+     "name": "dist3",
+     "code": "def f(s, P):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt:\n        return 0\n    d = abs(tgt[0][0] - s[\"agent\"][0]) + abs(tgt[0][1] - s[\"agent\"][1])\n    return min(d, 3)"
+    },
+    {
+     "name": "own_walls",
+     "code": "def f(s, P):\n    own = s[\"blocked\"].get((0, 0), s[\"blocked\"].get(\"(0, 0)\", []))\n    return tuple(1 if d in own else 0 for d in [\"up\", \"down\", \"left\", \"right\"])"
+    },
+    {
+     "name": "side_y",
+     "code": "def f(s, P):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt:\n        return 0\n    sx = (tgt[0][0] > s[\"agent\"][0]) - (tgt[0][0] < s[\"agent\"][0])\n    sy = (tgt[0][1] > s[\"agent\"][1]) - (tgt[0][1] < s[\"agent\"][1])\n    if sx == 0 or sy == 0:\n        return 0\n    cell = s[\"blocked\"].get((sx, 0), s[\"blocked\"].get(str((sx, 0)), []))\n    d = \"up\" if sy > 0 else \"down\"\n    return 1 if d in cell else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "mx",
+     "code": "def g(s, P, a):\n    return a[\"to\"][0] - s[\"agent\"][0]"
+    },
+    {
+     "name": "my",
+     "code": "def g(s, P, a):\n    return a[\"to\"][1] - s[\"agent\"][1]"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt:\n        return 0\n    tx, ty = tgt[0]\n    ax, ay = s[\"agent\"]\n    nx, ny = a[\"to\"]\n    return 1 if abs(tx - nx) + abs(ty - ny) < abs(tx - ax) + abs(ty - ay) else 0"
+    },
+    {
+     "name": "enter",
+     "code": "def g(s, P, a):\n    tgt = s[\"item\"][P[\"X\"]]\n    return 1 if (tgt and tuple(a[\"to\"]) == tuple(tgt[0])) else 0"
+    },
+    {
+     "name": "dest_fwd",
+     "code": "def g(s, P, a):\n    tgt = s[\"item\"][P[\"X\"]]\n    if not tgt:\n        return 0\n    ax, ay = s[\"agent\"]\n    nx, ny = a[\"to\"]\n    tx, ty = tgt[0]\n    dest = s[\"blocked\"].get((nx - ax, ny - ay), s[\"blocked\"].get(str((nx - ax, ny - ay)), []))\n    n = 0\n    if tx > nx:\n        n += \"right\" in dest\n    if tx < nx:\n        n += \"left\" in dest\n    if ty > ny:\n        n += \"up\" in dest\n    if ty < ny:\n        n += \"down\" in dest\n    return n"
+    }
+   ]
+  }
+ ]
+}

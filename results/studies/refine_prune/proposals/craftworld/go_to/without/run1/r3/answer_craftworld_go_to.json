@@ -1,0 +1,176 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "dr_cap",
+     "code": "def f(s, P):\n    t = s['object'][P['P']]['at'] or s['agent']\n    return max(-2, min(2, t[0] - s['agent'][0]))"
+    },
+    {
+     "name": "dc_cap",
+     "code": "def f(s, P):\n    t = s['object'][P['P']]['at'] or s['agent']\n    return max(-2, min(2, t[1] - s['agent'][1]))"
+    },
+    {
+     "name": "blk_r",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at'] or a\n    sr = (t[0] > a[0]) - (t[0] < a[0])\n    return 1 if sr != 0 and not s['window'].get((sr, 0), False) else 0"
+    },
+    {
+     "name": "blk_c",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at'] or a\n    sc = (t[1] > a[1]) - (t[1] < a[1])\n    return 1 if sc != 0 and not s['window'].get((0, sc), False) else 0"
+    },
+    {
+     "name": "hold_hammer",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 1 if h is not None and s['object'][h]['kind'] == 'hammer' else 0"
+    },
+    {
+     "name": "rect_blk",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at'] or a\n    dr = t[0] - a[0]\n    dc = t[1] - a[1]\n    cnt = 0\n    for (i, j), ok in s['window'].items():\n        if (i, j) != (0, 0) and not ok and min(0, dr) <= i <= max(0, dr) and min(0, dc) <= j <= max(0, dc):\n            cnt += 1\n    return min(2, cnt)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_r",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    m = a['to'][0] - s['agent'][0]\n    return (m > 0) - (m < 0)"
+    },
+    {
+     "name": "step_c",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    m = a['to'][1] - s['agent'][1]\n    return (m > 0) - (m < 0)"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    t = s['object'][P['P']]['at'] or s['agent']\n    ag = s['agent']\n    to = a['to']\n    before = abs(t[0] - ag[0]) + abs(t[1] - ag[1])\n    after = abs(t[0] - to[0]) + abs(t[1] - to[1])\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "enter_ok",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ag = s['agent']\n    return 1 if s['window'].get((a['to'][0] - ag[0], a['to'][1] - ag[1]), False) else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dr_cap",
+     "code": "def f(s, P):\n    t = s['object'][P['P']]['at'] or s['agent']\n    return max(-2, min(2, t[0] - s['agent'][0]))"
+    },
+    {
+     "name": "dc_cap",
+     "code": "def f(s, P):\n    t = s['object'][P['P']]['at'] or s['agent']\n    return max(-2, min(2, t[1] - s['agent'][1]))"
+    },
+    {
+     "name": "blk_r",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at'] or a\n    sr = (t[0] > a[0]) - (t[0] < a[0])\n    return 1 if sr != 0 and not s['window'].get((sr, 0), False) else 0"
+    },
+    {
+     "name": "blk_c",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at'] or a\n    sc = (t[1] > a[1]) - (t[1] < a[1])\n    return 1 if sc != 0 and not s['window'].get((0, sc), False) else 0"
+    },
+    {
+     "name": "hold_hammer",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 1 if h is not None and s['object'][h]['kind'] == 'hammer' else 0"
+    },
+    {
+     "name": "side_free",
+     "code": "def f(s, P):\n    w = s['window']\n    return min(4, sum(1 for k in [(0, 1), (0, -1), (1, 0), (-1, 0)] if w.get(k, False)))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_r",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    m = a['to'][0] - s['agent'][0]\n    return (m > 0) - (m < 0)"
+    },
+    {
+     "name": "step_c",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    m = a['to'][1] - s['agent'][1]\n    return (m > 0) - (m < 0)"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    t = s['object'][P['P']]['at'] or s['agent']\n    ag = s['agent']\n    to = a['to']\n    before = abs(t[0] - ag[0]) + abs(t[1] - ag[1])\n    after = abs(t[0] - to[0]) + abs(t[1] - to[1])\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "enter_ok",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ag = s['agent']\n    return 1 if s['window'].get((a['to'][0] - ag[0], a['to'][1] - ag[1]), False) else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dr_sign",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at'] or a\n    return (t[0] > a[0]) - (t[0] < a[0])"
+    },
+    {
+     "name": "dc_sign",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at'] or a\n    return (t[1] > a[1]) - (t[1] < a[1])"
+    },
+    {
+     "name": "blk_r",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at'] or a\n    sr = (t[0] > a[0]) - (t[0] < a[0])\n    return 1 if sr != 0 and not s['window'].get((sr, 0), False) else 0"
+    },
+    {
+     "name": "blk_c",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at'] or a\n    sc = (t[1] > a[1]) - (t[1] < a[1])\n    return 1 if sc != 0 and not s['window'].get((0, sc), False) else 0"
+    },
+    {
+     "name": "hold_hammer",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 1 if h is not None and s['object'][h]['kind'] == 'hammer' else 0"
+    },
+    {
+     "name": "rect_any",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at'] or a\n    dr = t[0] - a[0]\n    dc = t[1] - a[1]\n    for (i, j), ok in s['window'].items():\n        if (i, j) != (0, 0) and not ok and min(0, dr) <= i <= max(0, dr) and min(0, dc) <= j <= max(0, dc):\n            return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_r",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    m = a['to'][0] - s['agent'][0]\n    return (m > 0) - (m < 0)"
+    },
+    {
+     "name": "step_c",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    m = a['to'][1] - s['agent'][1]\n    return (m > 0) - (m < 0)"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    t = s['object'][P['P']]['at'] or s['agent']\n    ag = s['agent']\n    to = a['to']\n    before = abs(t[0] - ag[0]) + abs(t[1] - ag[1])\n    after = abs(t[0] - to[0]) + abs(t[1] - to[1])\n    return 1 if after < before else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "dr_cap",
+     "code": "def f(s, P):\n    t = s['object'][P['P']]['at'] or s['agent']\n    return max(-2, min(2, t[0] - s['agent'][0]))"
+    },
+    {
+     "name": "dc_cap",
+     "code": "def f(s, P):\n    t = s['object'][P['P']]['at'] or s['agent']\n    return max(-2, min(2, t[1] - s['agent'][1]))"
+    },
+    {
+     "name": "hold_hammer",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 1 if h is not None and s['object'][h]['kind'] == 'hammer' else 0"
+    },
+    {
+     "name": "rect_blk",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at'] or a\n    dr = t[0] - a[0]\n    dc = t[1] - a[1]\n    cnt = 0\n    for (i, j), ok in s['window'].items():\n        if (i, j) != (0, 0) and not ok and min(0, dr) <= i <= max(0, dr) and min(0, dc) <= j <= max(0, dc):\n            cnt += 1\n    return min(2, cnt)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "step_r",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    m = a['to'][0] - s['agent'][0]\n    return (m > 0) - (m < 0)"
+    },
+    {
+     "name": "step_c",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    m = a['to'][1] - s['agent'][1]\n    return (m > 0) - (m < 0)"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    t = s['object'][P['P']]['at'] or s['agent']\n    ag = s['agent']\n    to = a['to']\n    before = abs(t[0] - ag[0]) + abs(t[1] - ag[1])\n    after = abs(t[0] - to[0]) + abs(t[1] - to[1])\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "enter_ok",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    ag = s['agent']\n    return 1 if s['window'].get((a['to'][0] - ag[0], a['to'][1] - ag[1]), False) else 0"
+    }
+   ]
+  }
+ ]
+}

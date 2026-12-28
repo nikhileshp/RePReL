@@ -1,0 +1,180 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "carrying",
+     "code": "def f(s, P):\n    X = P['X']\n    return 1 if X in s['with'] else 0"
+    },
+    {
+     "name": "sign_dx",
+     "code": "def f(s, P):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    ax, ay = s['agent']\n    return (tx > ax) - (tx < ax)"
+    },
+    {
+     "name": "sign_dy",
+     "code": "def f(s, P):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    ax, ay = s['agent']\n    return (ty > ay) - (ty < ay)"
+    },
+    {
+     "name": "block_x",
+     "code": "def f(s, P):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    ax, ay = s['agent']\n    dx = (tx > ax) - (tx < ax)\n    if dx == 0:\n        return 0\n    d = 'right' if dx > 0 else 'left'\n    return 1 if d in s['blocked'].get((0, 0), []) else 0"
+    },
+    {
+     "name": "block_y",
+     "code": "def f(s, P):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    ax, ay = s['agent']\n    dy = (ty > ay) - (ty < ay)\n    if dy == 0:\n        return 0\n    d = 'up' if dy > 0 else 'down'\n    return 1 if d in s['blocked'].get((0, 0), []) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dx",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    nx, ny = a['to']\n    return (nx > ax) - (nx < ax)"
+    },
+    {
+     "name": "move_dy",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    nx, ny = a['to']\n    return (ny > ay) - (ny < ay)"
+    },
+    {
+     "name": "reduces",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    ax, ay = s['agent']\n    nx, ny = a['to']\n    return 1 if abs(tx - nx) + abs(ty - ny) < abs(tx - ax) + abs(ty - ay) else 0"
+    },
+    {
+     "name": "arrives",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    nx, ny = a['to']\n    return 1 if (nx, ny) == (tx, ty) else 0"
+    },
+    {
+     "name": "stuck_after",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    ax, ay = s['agent']\n    nx, ny = a['to']\n    def red(cx, cy):\n        out = []\n        if tx > cx: out.append('right')\n        if tx < cx: out.append('left')\n        if ty > cy: out.append('up')\n        if ty < cy: out.append('down')\n        return out\n    def opn(cx, cy):\n        bl = s['blocked'].get((cx - ax, cy - ay), [])\n        return [d for d in red(cx, cy) if d not in bl]\n    if (nx, ny) == (tx, ty):\n        return 0\n    return 1 if red(nx, ny) and not opn(nx, ny) else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "carrying",
+     "code": "def f(s, P):\n    X = P['X']\n    return 1 if X in s['with'] else 0"
+    },
+    {
+     "name": "sign_dx",
+     "code": "def f(s, P):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    ax, ay = s['agent']\n    return (tx > ax) - (tx < ax)"
+    },
+    {
+     "name": "sign_dy",
+     "code": "def f(s, P):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    ax, ay = s['agent']\n    return (ty > ay) - (ty < ay)"
+    },
+    {
+     "name": "far",
+     "code": "def f(s, P):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    ax, ay = s['agent']\n    return 1 if abs(tx - ax) + abs(ty - ay) > 2 else 0"
+    },
+    {
+     "name": "n_open",
+     "code": "def f(s, P):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    ax, ay = s['agent']\n    def red(cx, cy):\n        out = []\n        if tx > cx: out.append('right')\n        if tx < cx: out.append('left')\n        if ty > cy: out.append('up')\n        if ty < cy: out.append('down')\n        return out\n    bl = s['blocked'].get((0, 0), [])\n    return min(len([d for d in red(ax, ay) if d not in bl]), 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dx",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    nx, ny = a['to']\n    return (nx > ax) - (nx < ax)"
+    },
+    {
+     "name": "move_dy",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    nx, ny = a['to']\n    return (ny > ay) - (ny < ay)"
+    },
+    {
+     "name": "reduces",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    ax, ay = s['agent']\n    nx, ny = a['to']\n    return 1 if abs(tx - nx) + abs(ty - ny) < abs(tx - ax) + abs(ty - ay) else 0"
+    },
+    {
+     "name": "stuck_after",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    ax, ay = s['agent']\n    nx, ny = a['to']\n    def red(cx, cy):\n        out = []\n        if tx > cx: out.append('right')\n        if tx < cx: out.append('left')\n        if ty > cy: out.append('up')\n        if ty < cy: out.append('down')\n        return out\n    def opn(cx, cy):\n        bl = s['blocked'].get((cx - ax, cy - ay), [])\n        return [d for d in red(cx, cy) if d not in bl]\n    if (nx, ny) == (tx, ty):\n        return 0\n    return 1 if red(nx, ny) and not opn(nx, ny) else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "carrying",
+     "code": "def f(s, P):\n    X = P['X']\n    return 1 if X in s['with'] else 0"
+    },
+    {
+     "name": "block_x",
+     "code": "def f(s, P):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    ax, ay = s['agent']\n    dx = (tx > ax) - (tx < ax)\n    if dx == 0:\n        return 0\n    d = 'right' if dx > 0 else 'left'\n    return 1 if d in s['blocked'].get((0, 0), []) else 0"
+    },
+    {
+     "name": "block_y",
+     "code": "def f(s, P):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    ax, ay = s['agent']\n    dy = (ty > ay) - (ty < ay)\n    if dy == 0:\n        return 0\n    d = 'up' if dy > 0 else 'down'\n    return 1 if d in s['blocked'].get((0, 0), []) else 0"
+    },
+    {
+     "name": "n_open",
+     "code": "def f(s, P):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    ax, ay = s['agent']\n    def red(cx, cy):\n        out = []\n        if tx > cx: out.append('right')\n        if tx < cx: out.append('left')\n        if ty > cy: out.append('up')\n        if ty < cy: out.append('down')\n        return out\n    bl = s['blocked'].get((0, 0), [])\n    return min(len([d for d in red(ax, ay) if d not in bl]), 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dx",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    nx, ny = a['to']\n    return (nx > ax) - (nx < ax)"
+    },
+    {
+     "name": "move_dy",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    nx, ny = a['to']\n    return (ny > ay) - (ny < ay)"
+    },
+    {
+     "name": "reduces",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    ax, ay = s['agent']\n    nx, ny = a['to']\n    return 1 if abs(tx - nx) + abs(ty - ny) < abs(tx - ax) + abs(ty - ay) else 0"
+    },
+    {
+     "name": "arrives",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    nx, ny = a['to']\n    return 1 if (nx, ny) == (tx, ty) else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "carrying",
+     "code": "def f(s, P):\n    X = P['X']\n    return 1 if X in s['with'] else 0"
+    },
+    {
+     "name": "sign_dx",
+     "code": "def f(s, P):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    ax, ay = s['agent']\n    return (tx > ax) - (tx < ax)"
+    },
+    {
+     "name": "sign_dy",
+     "code": "def f(s, P):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    ax, ay = s['agent']\n    return (ty > ay) - (ty < ay)"
+    },
+    {
+     "name": "block_x",
+     "code": "def f(s, P):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    ax, ay = s['agent']\n    dx = (tx > ax) - (tx < ax)\n    if dx == 0:\n        return 0\n    d = 'right' if dx > 0 else 'left'\n    return 1 if d in s['blocked'].get((0, 0), []) else 0"
+    },
+    {
+     "name": "block_y",
+     "code": "def f(s, P):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    ax, ay = s['agent']\n    dy = (ty > ay) - (ty < ay)\n    if dy == 0:\n        return 0\n    d = 'up' if dy > 0 else 'down'\n    return 1 if d in s['blocked'].get((0, 0), []) else 0"
+    },
+    {
+     "name": "n_open",
+     "code": "def f(s, P):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    ax, ay = s['agent']\n    def red(cx, cy):\n        out = []\n        if tx > cx: out.append('right')\n        if tx < cx: out.append('left')\n        if ty > cy: out.append('up')\n        if ty < cy: out.append('down')\n        return out\n    bl = s['blocked'].get((0, 0), [])\n    return min(len([d for d in red(ax, ay) if d not in bl]), 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dx",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    nx, ny = a['to']\n    return (nx > ax) - (nx < ax)"
+    },
+    {
+     "name": "move_dy",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    nx, ny = a['to']\n    return (ny > ay) - (ny < ay)"
+    },
+    {
+     "name": "reduces",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    ax, ay = s['agent']\n    nx, ny = a['to']\n    return 1 if abs(tx - nx) + abs(ty - ny) < abs(tx - ax) + abs(ty - ay) else 0"
+    },
+    {
+     "name": "arrives",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    nx, ny = a['to']\n    return 1 if (nx, ny) == (tx, ty) else 0"
+    },
+    {
+     "name": "stuck_after",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if X in s['with']:\n        tx, ty = s['office']\n    else:\n        tx, ty = s['item'][X][0]\n    ax, ay = s['agent']\n    nx, ny = a['to']\n    def red(cx, cy):\n        out = []\n        if tx > cx: out.append('right')\n        if tx < cx: out.append('left')\n        if ty > cy: out.append('up')\n        if ty < cy: out.append('down')\n        return out\n    def opn(cx, cy):\n        bl = s['blocked'].get((cx - ax, cy - ay), [])\n        return [d for d in red(cx, cy) if d not in bl]\n    if (nx, ny) == (tx, ty):\n        return 0\n    return 1 if red(nx, ny) and not opn(nx, ny) else 0"
+    }
+   ]
+  }
+ ]
+}

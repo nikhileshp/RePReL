@@ -1,0 +1,152 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "acc_dx",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    sx = 1 if dx > ax else -1\n    return max(-2, min(2, dx - sx - ax))"
+    },
+    {
+     "name": "acc_dy",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ay = s['agent'][1]\n    return max(-2, min(2, dy - ay))"
+    },
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    return int(s['ahead'] == P['D'])"
+    },
+    {
+     "name": "facing_ok",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    sx = 1 if dx > ax else -1\n    ox, oy = dx - sx - ax, dy - ay\n    if ox == 0 and oy == 0:\n        want = 'east' if sx == 1 else 'west'\n    elif abs(ox) >= abs(oy):\n        want = 'east' if ox > 0 else 'west'\n    else:\n        want = 'south' if oy > 0 else 'north'\n    return int(s['facing'] == want)"
+    },
+    {
+     "name": "desired_ok",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    sx = 1 if dx > ax else -1\n    ox, oy = dx - sx - ax, dy - ay\n    if ox == 0 and oy == 0:\n        return 2\n    if abs(ox) >= abs(oy):\n        want = 'east' if ox > 0 else 'west'\n    else:\n        want = 'south' if oy > 0 else 'north'\n    vx, vy = {'east': (1, 0), 'west': (-1, 0), 'south': (0, 1), 'north': (0, -1)}[want]\n    w = s['window']\n    return int(bool(w.get((vx, vy), w.get(str((vx, vy)), False))))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    tx, ty = dx - (1 if dx > ax else -1), dy\n    cx, cy = a['to']\n    return int(abs(tx - cx) + abs(ty - cy) < abs(tx - ax) + abs(ty - ay))"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    sx = 1 if dx > ax else -1\n    ox, oy = dx - sx - ax, dy - ay\n    if ox == 0 and oy == 0:\n        want = 'east' if sx == 1 else 'west'\n    elif abs(ox) >= abs(oy):\n        want = 'east' if ox > 0 else 'west'\n    else:\n        want = 'south' if oy > 0 else 'north'\n    return int(a['to'] == want)"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'toggle' and a['object'] == P['D'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "want_index",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    sx = 1 if dx > ax else -1\n    ox, oy = dx - sx - ax, dy - ay\n    if ox == 0 and oy == 0:\n        want = 'east' if sx == 1 else 'west'\n    elif abs(ox) >= abs(oy):\n        want = 'east' if ox > 0 else 'west'\n    else:\n        want = 'south' if oy > 0 else 'north'\n    return {'east': 0, 'west': 1, 'south': 2, 'north': 3}[want]"
+    },
+    {
+     "name": "facing_ok",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    sx = 1 if dx > ax else -1\n    ox, oy = dx - sx - ax, dy - ay\n    if ox == 0 and oy == 0:\n        want = 'east' if sx == 1 else 'west'\n    elif abs(ox) >= abs(oy):\n        want = 'east' if ox > 0 else 'west'\n    else:\n        want = 'south' if oy > 0 else 'north'\n    return int(s['facing'] == want)"
+    },
+    {
+     "name": "desired_ok",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    sx = 1 if dx > ax else -1\n    ox, oy = dx - sx - ax, dy - ay\n    if ox == 0 and oy == 0:\n        return 2\n    if abs(ox) >= abs(oy):\n        want = 'east' if ox > 0 else 'west'\n    else:\n        want = 'south' if oy > 0 else 'north'\n    vx, vy = {'east': (1, 0), 'west': (-1, 0), 'south': (0, 1), 'north': (0, -1)}[want]\n    w = s['window']\n    return int(bool(w.get((vx, vy), w.get(str((vx, vy)), False))))"
+    },
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    return int(s['ahead'] == P['D'])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    sx = 1 if dx > ax else -1\n    ox, oy = dx - sx - ax, dy - ay\n    if ox == 0 and oy == 0:\n        want = 'east' if sx == 1 else 'west'\n    elif abs(ox) >= abs(oy):\n        want = 'east' if ox > 0 else 'west'\n    else:\n        want = 'south' if oy > 0 else 'north'\n    vx, vy = {'east': (1, 0), 'west': (-1, 0), 'south': (0, 1), 'north': (0, -1)}[want]\n    cx, cy = a['to']\n    return int((cx - ax, cy - ay) == (vx, vy))"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    sx = 1 if dx > ax else -1\n    ox, oy = dx - sx - ax, dy - ay\n    if ox == 0 and oy == 0:\n        want = 'east' if sx == 1 else 'west'\n    elif abs(ox) >= abs(oy):\n        want = 'east' if ox > 0 else 'west'\n    else:\n        want = 'south' if oy > 0 else 'north'\n    return int(a['to'] == want)"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'toggle' and a['object'] == P['D'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "at_access",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    sx = 1 if dx > ax else -1\n    return int(dx - sx == ax and dy == ay)"
+    },
+    {
+     "name": "facing_ok",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    sx = 1 if dx > ax else -1\n    ox, oy = dx - sx - ax, dy - ay\n    if ox == 0 and oy == 0:\n        want = 'east' if sx == 1 else 'west'\n    elif abs(ox) >= abs(oy):\n        want = 'east' if ox > 0 else 'west'\n    else:\n        want = 'south' if oy > 0 else 'north'\n    return int(s['facing'] == want)"
+    },
+    {
+     "name": "desired_ok",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    sx = 1 if dx > ax else -1\n    ox, oy = dx - sx - ax, dy - ay\n    if ox == 0 and oy == 0:\n        return 2\n    if abs(ox) >= abs(oy):\n        want = 'east' if ox > 0 else 'west'\n    else:\n        want = 'south' if oy > 0 else 'north'\n    vx, vy = {'east': (1, 0), 'west': (-1, 0), 'south': (0, 1), 'north': (0, -1)}[want]\n    w = s['window']\n    return int(bool(w.get((vx, vy), w.get(str((vx, vy)), False))))"
+    },
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    return int(s['ahead'] == P['D'])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    sx = 1 if dx > ax else -1\n    ox, oy = dx - sx - ax, dy - ay\n    if ox == 0 and oy == 0:\n        want = 'east' if sx == 1 else 'west'\n    elif abs(ox) >= abs(oy):\n        want = 'east' if ox > 0 else 'west'\n    else:\n        want = 'south' if oy > 0 else 'north'\n    vx, vy = {'east': (1, 0), 'west': (-1, 0), 'south': (0, 1), 'north': (0, -1)}[want]\n    cx, cy = a['to']\n    return int((cx - ax, cy - ay) == (vx, vy))"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    sx = 1 if dx > ax else -1\n    ox, oy = dx - sx - ax, dy - ay\n    if ox == 0 and oy == 0:\n        want = 'east' if sx == 1 else 'west'\n    elif abs(ox) >= abs(oy):\n        want = 'east' if ox > 0 else 'west'\n    else:\n        want = 'south' if oy > 0 else 'north'\n    return int(a['to'] == want)"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'toggle' and a['object'] == P['D'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "acc_dx",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    sx = 1 if dx > ax else -1\n    return max(-2, min(2, dx - sx - ax))"
+    },
+    {
+     "name": "acc_dy",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ay = s['agent'][1]\n    return max(-2, min(2, dy - ay))"
+    },
+    {
+     "name": "facing_ok",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    sx = 1 if dx > ax else -1\n    ox, oy = dx - sx - ax, dy - ay\n    if ox == 0 and oy == 0:\n        want = 'east' if sx == 1 else 'west'\n    elif abs(ox) >= abs(oy):\n        want = 'east' if ox > 0 else 'west'\n    else:\n        want = 'south' if oy > 0 else 'north'\n    return int(s['facing'] == want)"
+    },
+    {
+     "name": "desired_ok",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    sx = 1 if dx > ax else -1\n    ox, oy = dx - sx - ax, dy - ay\n    if ox == 0 and oy == 0:\n        return 2\n    if abs(ox) >= abs(oy):\n        want = 'east' if ox > 0 else 'west'\n    else:\n        want = 'south' if oy > 0 else 'north'\n    vx, vy = {'east': (1, 0), 'west': (-1, 0), 'south': (0, 1), 'north': (0, -1)}[want]\n    w = s['window']\n    return int(bool(w.get((vx, vy), w.get(str((vx, vy)), False))))"
+    },
+    {
+     "name": "side_free",
+     "code": "def f(s, P):\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    sx = 1 if dx > ax else -1\n    ox, oy = dx - sx - ax, dy - ay\n    if abs(ox) >= abs(oy):\n        want = 'east' if ox > 0 else 'west'\n    else:\n        want = 'south' if oy > 0 else 'north'\n    if ox == 0 and oy == 0:\n        want = 'east' if sx == 1 else 'west'\n    vx, vy = {'east': (1, 0), 'west': (-1, 0), 'south': (0, 1), 'north': (0, -1)}[want]\n    w = s['window']\n    n = 0\n    for px, py in ((vy, vx), (-vy, -vx)):\n        n += int(bool(w.get((px, py), w.get(str((px, py)), False))))\n    return n"
+    },
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    return int(s['ahead'] == P['D'])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    tx, ty = dx - (1 if dx > ax else -1), dy\n    cx, cy = a['to']\n    return int(abs(tx - cx) + abs(ty - cy) < abs(tx - ax) + abs(ty - ay))"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 0\n    D = P['D']\n    dx, dy = s['at'][D]\n    ax, ay = s['agent']\n    sx = 1 if dx > ax else -1\n    ox, oy = dx - sx - ax, dy - ay\n    if ox == 0 and oy == 0:\n        want = 'east' if sx == 1 else 'west'\n    elif abs(ox) >= abs(oy):\n        want = 'east' if ox > 0 else 'west'\n    else:\n        want = 'south' if oy > 0 else 'north'\n    return int(a['to'] == want)"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    return int(a['name'] == 'toggle' and a['object'] == P['D'])"
+    }
+   ]
+  }
+ ]
+}

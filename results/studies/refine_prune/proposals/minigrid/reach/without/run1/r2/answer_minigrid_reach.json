@@ -1,0 +1,180 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "goal_sx",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    return (gx > ax) - (gx < ax)"
+    },
+    {
+     "name": "goal_sy",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    return (gy > ay) - (gy < ay)"
+    },
+    {
+     "name": "door_sx",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    door = None\n    for k, v in s['at'].items():\n        if k != P['G'] and not k.startswith('key') and v is not None:\n            door = v\n    if door is None:\n        return 0\n    return (door[0] > ax) - (door[0] < ax)"
+    },
+    {
+     "name": "door_sy",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    door = None\n    for k, v in s['at'].items():\n        if k != P['G'] and not k.startswith('key') and v is not None:\n            door = v\n    if door is None:\n        return 0\n    return (door[1] > ay) - (door[1] < ay)"
+    },
+    {
+     "name": "door_pass",
+     "code": "def f(s, P):\n    dname = None\n    for k in s['at']:\n        if k != P['G'] and not k.startswith('key'):\n            dname = k\n    dcol = s['color'].get(dname)\n    hold = s['holding']\n    match = hold is not None and s['color'].get(hold) == dcol\n    return bool(s['open'] or (not s['locked']) or match)"
+    },
+    {
+     "name": "key_match",
+     "code": "def f(s, P):\n    dname = None\n    for k in s['at']:\n        if k != P['G'] and not k.startswith('key'):\n            dname = k\n    dcol = s['color'].get(dname)\n    hold = s['holding']\n    return hold is not None and s['color'].get(hold) == dcol"
+    },
+    {
+     "name": "face_goal",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return (gx - ax) * vx + (gy - ay) * vy > 0"
+    },
+    {
+     "name": "ahead_free",
+     "code": "def f(s, P):\n    return s['ahead'] == 'empty' or s['ahead'] == P['G']"
+    },
+    {
+     "name": "free_e",
+     "code": "def f(s, P):\n    return bool(s['window'].get((1, 0), False))"
+    },
+    {
+     "name": "free_s",
+     "code": "def f(s, P):\n    return bool(s['window'].get((0, 1), False))"
+    },
+    {
+     "name": "free_w",
+     "code": "def f(s, P):\n    return bool(s['window'].get((-1, 0), False))"
+    },
+    {
+     "name": "free_n",
+     "code": "def f(s, P):\n    return bool(s['window'].get((0, -1), False))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    if a['name'] != 'move':\n        return 0\n    tx, ty = a['to']\n    return abs(gx - ax) + abs(gy - ay) - abs(gx - tx) - abs(gy - ty)"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    if a['name'] != 'turn':\n        return 0\n    vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    return int((gx - ax) * vx + (gy - ay) * vy > 0)"
+    },
+    {
+     "name": "mdx",
+     "code": "def g(s, P, a):\n    gx, gy = s['at'][P['G']]\n    if a['name'] != 'move':\n        return 0\n    return max(-3, min(3, gx - a['to'][0]))"
+    },
+    {
+     "name": "mdy",
+     "code": "def g(s, P, a):\n    gx, gy = s['at'][P['G']]\n    if a['name'] != 'move':\n        return 0\n    return max(-3, min(3, gy - a['to'][1]))"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "goal_sx",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    return (gx > ax) - (gx < ax)"
+    },
+    {
+     "name": "goal_sy",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    return (gy > ay) - (gy < ay)"
+    },
+    {
+     "name": "door_pass",
+     "code": "def f(s, P):\n    dname = None\n    for k in s['at']:\n        if k != P['G'] and not k.startswith('key'):\n            dname = k\n    dcol = s['color'].get(dname)\n    hold = s['holding']\n    match = hold is not None and s['color'].get(hold) == dcol\n    return bool(s['open'] or (not s['locked']) or match)"
+    },
+    {
+     "name": "key_match",
+     "code": "def f(s, P):\n    dname = None\n    for k in s['at']:\n        if k != P['G'] and not k.startswith('key'):\n            dname = k\n    dcol = s['color'].get(dname)\n    hold = s['holding']\n    return hold is not None and s['color'].get(hold) == dcol"
+    },
+    {
+     "name": "face_goal",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return (gx - ax) * vx + (gy - ay) * vy > 0"
+    },
+    {
+     "name": "ahead_free",
+     "code": "def f(s, P):\n    return s['ahead'] == 'empty' or s['ahead'] == P['G']"
+    }
+   ],
+   "psi": [
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    if a['name'] != 'move':\n        return 0\n    tx, ty = a['to']\n    return abs(gx - ax) + abs(gy - ay) - abs(gx - tx) - abs(gy - ty)"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    if a['name'] != 'turn':\n        return 0\n    vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    return int((gx - ax) * vx + (gy - ay) * vy > 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_sx",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    door = None\n    for k, v in s['at'].items():\n        if k != P['G'] and not k.startswith('key') and v is not None:\n            door = v\n    if door is None:\n        return 0\n    return (door[0] > ax) - (door[0] < ax)"
+    },
+    {
+     "name": "door_sy",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    door = None\n    for k, v in s['at'].items():\n        if k != P['G'] and not k.startswith('key') and v is not None:\n            door = v\n    if door is None:\n        return 0\n    return (door[1] > ay) - (door[1] < ay)"
+    },
+    {
+     "name": "goal_sx",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    return (gx > ax) - (gx < ax)"
+    },
+    {
+     "name": "goal_sy",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    return (gy > ay) - (gy < ay)"
+    },
+    {
+     "name": "door_pass",
+     "code": "def f(s, P):\n    dname = None\n    for k in s['at']:\n        if k != P['G'] and not k.startswith('key'):\n            dname = k\n    dcol = s['color'].get(dname)\n    hold = s['holding']\n    match = hold is not None and s['color'].get(hold) == dcol\n    return bool(s['open'] or (not s['locked']) or match)"
+    },
+    {
+     "name": "key_match",
+     "code": "def f(s, P):\n    dname = None\n    for k in s['at']:\n        if k != P['G'] and not k.startswith('key'):\n            dname = k\n    dcol = s['color'].get(dname)\n    hold = s['holding']\n    return hold is not None and s['color'].get(hold) == dcol"
+    }
+   ],
+   "psi": [
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    if a['name'] != 'move':\n        return 0\n    tx, ty = a['to']\n    return abs(gx - ax) + abs(gy - ay) - abs(gx - tx) - abs(gy - ty)"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    if a['name'] != 'turn':\n        return 0\n    vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    return int((gx - ax) * vx + (gy - ay) * vy > 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_pass",
+     "code": "def f(s, P):\n    dname = None\n    for k in s['at']:\n        if k != P['G'] and not k.startswith('key'):\n            dname = k\n    dcol = s['color'].get(dname)\n    hold = s['holding']\n    match = hold is not None and s['color'].get(hold) == dcol\n    return bool(s['open'] or (not s['locked']) or match)"
+    },
+    {
+     "name": "key_match",
+     "code": "def f(s, P):\n    dname = None\n    for k in s['at']:\n        if k != P['G'] and not k.startswith('key'):\n            dname = k\n    dcol = s['color'].get(dname)\n    hold = s['holding']\n    return hold is not None and s['color'].get(hold) == dcol"
+    },
+    {
+     "name": "face_goal",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[s['facing']]\n    return (gx - ax) * vx + (gy - ay) * vy > 0"
+    },
+    {
+     "name": "door_sx",
+     "code": "def f(s, P):\n    ax, ay = s['agent']\n    door = None\n    for k, v in s['at'].items():\n        if k != P['G'] and not k.startswith('key') and v is not None:\n            door = v\n    if door is None:\n        return 0\n    return (door[0] > ax) - (door[0] < ax)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    if a['name'] != 'move':\n        return 0\n    tx, ty = a['to']\n    return abs(gx - ax) + abs(gy - ay) - abs(gx - tx) - abs(gy - ty)"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    ax, ay = s['agent']\n    gx, gy = s['at'][P['G']]\n    if a['name'] != 'turn':\n        return 0\n    vx, vy = {'east': (1, 0), 'south': (0, 1), 'west': (-1, 0), 'north': (0, -1)}[a['to']]\n    return int((gx - ax) * vx + (gy - ay) * vy > 0)"
+    }
+   ]
+  }
+ ]
+}

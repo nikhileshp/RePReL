@@ -61,8 +61,10 @@ class Run:
         self.starts = [i for i in live if tf.is_start(model.states[i])]
         self.horizon = tf.task_horizon(model)
         self.init, self.q0, self.env, self.choice, self.size = {}, {}, {}, {}, {}
+        self.key, self.mdp = key, {}
         for op in ops:
             mdp, init = tc.build(op, method, s)
+            self.mdp[op] = mdp
             self.init[op], self.q0[op] = init, float(np.mean(list(init.values())))
             self.size[op] = len({x for x, _b in init})
             choice = choices(mdp, init)[0]
@@ -102,8 +104,9 @@ def success(run: Run, Q: dict) -> float:
     return ok / len(run.starts)
 
 
-def fewshot(run: Run, seed: int) -> list[float]:
-    """taxi_fewshot's learner on whole-task episodes; one Q-table per operator."""
+def fewshot(run: Run, seed: int, learned: dict | None = None) -> list[float]:
+    """taxi_fewshot's learner on whole-task episodes; one Q-table per operator, put in
+    ``learned``."""
     rng = random.Random(seed)
     Q = {op: dict(q) for op, q in run.init.items()}
     curve, steps = [], 0
@@ -126,6 +129,8 @@ def fewshot(run: Run, seed: int) -> list[float]:
                     break
                 i = j
         curve.append(success(run, Q))
+    if learned is not None:
+        learned.update(Q)
     return curve
 
 

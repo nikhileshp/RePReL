@@ -1,0 +1,49 @@
+{
+ "cand": {
+  "phi": [
+   {
+    "name": "goal_rel",
+    "code": "def f(s, P):\n    r, c = s['taxi']\n    tr, tc = s['passengers'][P]['dest']\n    dr = tr - r\n    dc = tc - c\n    if dr == 0 and dc == 0:\n        return 'done'\n    if dc == 0:\n        return 'same_col'\n    if dr == 0:\n        return 'same_row'\n    if abs(dr) > abs(dc):\n        return 'v_major'\n    if abs(dc) > abs(dr):\n        return 'h_major'\n    return 'tie'"
+   },
+   {
+    "name": "toward_free",
+    "code": "def f(s, P):\n    r, c = s['taxi']\n    tr, tc = s['passengers'][P]['dest']\n    dr = tr - r\n    dc = tc - c\n    free = s['free']\n    sv = (dr > 0) - (dr < 0)\n    sh = (dc > 0) - (dc < 0)\n    v = 'na' if dr == 0 else ((r + sv, c) in free)\n    h = 'na' if dc == 0 else ((r, c + sh) in free)\n    return (v, h)"
+   },
+   {
+    "name": "corner_free",
+    "code": "def f(s, P):\n    r, c = s['taxi']\n    tr, tc = s['passengers'][P]['dest']\n    dr = tr - r\n    dc = tc - c\n    if dr == 0 or dc == 0:\n        return 'na'\n    sv = (dr > 0) - (dr < 0)\n    sh = (dc > 0) - (dc < 0)\n    return (r + sv, c + sh) in s['free']"
+   },
+   {
+    "name": "detour_ok",
+    "code": "def f(s, P):\n    r, c = s['taxi']\n    tr, tc = s['passengers'][P]['dest']\n    dr = tr - r\n    dc = tc - c\n    free = s['free']\n    if dr == 0 and dc == 0:\n        return 'na'\n    if dr == 0:\n        sh = (dc > 0) - (dc < 0)\n        up = (r - 1, c) in free and (r - 1, c + sh) in free\n        dn = (r + 1, c) in free and (r + 1, c + sh) in free\n        return (up, dn)\n    if dc == 0:\n        sv = (dr > 0) - (dr < 0)\n        lf = (r, c - 1) in free and (r + sv, c - 1) in free\n        rt = (r, c + 1) in free and (r + sv, c + 1) in free\n        return (lf, rt)\n    return 'na'"
+   },
+   {
+    "name": "far_free",
+    "code": "def f(s, P):\n    r, c = s['taxi']\n    tr, tc = s['passengers'][P]['dest']\n    dr = tr - r\n    dc = tc - c\n    free = s['free']\n    sv = (dr > 0) - (dr < 0)\n    sh = (dc > 0) - (dc < 0)\n    fv = 'na'\n    if dr != 0 and (r + sv, c) in free:\n        fv = 'dest' if abs(dr) == 1 else ((r + 2 * sv, c) in free)\n    fh = 'na'\n    if dc != 0 and (r, c + sh) in free:\n        fh = 'dest' if abs(dc) == 1 else ((r, c + 2 * sh) in free)\n    return (fv, fh)"
+   }
+  ],
+  "psi": [
+   {
+    "name": "move_kind",
+    "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return ('none',)\n    r, c = s['taxi']\n    tr, tc = s['passengers'][P]['dest']\n    mr, mc = a['to']\n    dr = tr - r\n    dc = tc - c\n    if mr != r:\n        if abs(tr - mr) < abs(dr):\n            return ('toward_V',)\n        return ('away_down',) if mr > r else ('away_up',)\n    if abs(tc - mc) < abs(dc):\n        return ('toward_H',)\n    return ('away_right',) if mc > c else ('away_left',)"
+   }
+  ]
+ },
+ "round": 6,
+ "index": 3,
+ "before": {
+  "abstract_states": 73,
+  "unsafe": 16,
+  "mean_dev": 0.11952540425834308,
+  "uncovered_share": 0.033441961514587226
+ },
+ "after": {
+  "abstract_states": 73,
+  "unsafe": 16,
+  "mean_dev": 0.11952540425834308,
+  "uncovered_share": 0.033441961514587226
+ },
+ "scored": 24,
+ "failed": 0,
+ "safe": 0
+}

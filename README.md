@@ -74,6 +74,21 @@ cell). A line of keys plays in order, e.g. `fgfgf`. An enemy you hit strikes bac
 step if you are next to it, unless you defend in that step. Map: `^v<>` agent, `d s w` enemies
 (capital = about to strike), `k` key, `O` pillar, `D` door.
 
+## Policy replay
+
+`reprel/viz` learns the saved zero-shot and few-shot policies again (the results keep only their
+success), compares each with the saved numbers and records episodes for a web page that shows the
+board, the original and the abstract state and actions, the Q-values and the operator.
+
+```
+export PYTHONHASHSEED=0 GRID_SAMPLED=1 POLICY_REPLAY=<folder>
+python -m reprel.viz.grid minigrid            # also dungeon, office, craftworld, goldminer
+python -m reprel.viz.exact boxworld new6      # or taxi five_2p; one test set at a time
+python -m reprel.viz.exact_grl boxworld       # GRL on the whole task; also taxi
+python -m reprel.viz.planning hanoi move_disk # one operator; add "4 grl" for GRL
+python -m reprel.viz.pack <page folder>       # the page; serve it with python -m http.server
+```
+
 ## Quick look
 
 ```python

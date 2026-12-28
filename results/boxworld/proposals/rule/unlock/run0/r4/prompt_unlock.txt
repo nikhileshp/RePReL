@@ -1,0 +1,45 @@
+You design a compact abstraction for one subtask of a grid Box World domain: unlock(L), open lock L with the key of its colour.
+Box World: a chain of boxes [content | lock] on an open grid. The free key opens lock 1, whose box holds key 2, ... and the last box holds the gem. Moving onto a free key collects it (replacing any owned key); moving onto a lock whose colour matches the owned key opens it; moving onto a locked key or a non-matching lock is a bump (no move). Moves off the grid do not exist.
+Precondition: at(L,C), inside(L,K), color(L,Col), own(K2), color(K2,Col). Termination: open(L).
+Reward per step -0.1, bump -0.2 extra; +11 when the subtask terminates, -11 if its precondition is lost; discount 0.99.
+Actions available to the learner: move to one of the up to 4 adjacent cells.
+
+Training data: 4 layouts of 6x6 with 2 boxes. Test: other 6x6 layouts, 8x8 grids and 3 boxes. So features must NOT name cells, objects other than the parameter, colours or layouts, and must have a fixed number of values whatever the grid size or the number of boxes.
+Current abstraction (exact but layout-specific): state = ['at(L,Location)', 'at(agent,Location)'], 264 abstract states; action = name + direction of the move.
+
+State view given to your code (P is the operator's parameter):
+s = {
+  "size": (rows, cols),                    # grid size
+  "agent": (r, c),                         # agent's cell
+  "owned": colour or None,                 # colour of the key the agent holds
+  "keys":  {k: {"at": (r, c) or None,      # None once collected
+                "locked": bool,            # still inside a closed box
+                "own": bool, "colour": c, "gem": bool}},
+  "locks": {l: {"at": (r, c) or None,      # None once opened
+                "open": bool, "colour": c,
+                "holds": k}},              # the key (or gem) inside this lock's box
+  "window": {(dr, dc): tag},               # egocentric 5x5 patch, |dr|, |dc| <= 2; tag is
+       # "off" (outside the grid), "empty", "key" (free key), "gem", "locked_key",
+       # "lock_match" (lock the owned key opens) or "lock_other"
+}
+a = {"name": "move", "to": (r, c)}         # an adjacent cell (moving onto a locked key or a
+                                           # lock the owned key does not open is a bump)
+
+Write state features f(s, P) and action features g(s, P, a). The abstract state is the tuple of state features; the abstract action is (a['name'],) + the tuple of action features. Rules: no search or path planning (no BFS, no shortest paths, no distance maps, no loops over cells to find routes); only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports; small hashable return values. Features must not compute the optimal move or plan: no search, no repeating a route check from neighbouring cells, no loops that simulate moves. One fixed check from the agent's own cell is allowed.
+Goal: in every abstract state some abstract action must be optimal for all states in it (checked against exact Q*), with as few abstract states as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"phi": [{"name": ..., "code": "def f(s, P):\n    ..."}], "psi": [{"name": ..., "code": "def g(s, P, a):\n    ..."}]}.
+
+Earlier candidates, best first (unsafe = abstract states with no action optimal for all members):
+- r3c1: state ['row_side', 'col_side', 'row_blocked', 'col_blocked', 'adjacent'], action ['axis', 'closer', 'bump', 'hits', 'hazard']: 17 states, unsafe 2 (12%), 1.9% of the training states without a shared optimal action, max loss 0.403, mean dev 0.273
+- r2c1: state ['row_side', 'col_side', 'row_blocked', 'col_blocked'], action ['axis', 'progress', 'bump', 'hazard', 'reach']: 14 states, unsafe 4 (29%), 9.5% of the training states without a shared optimal action, max loss inf, mean dev 0.294
+- r3c0: state ['row_side', 'col_side', 'row_blocked', 'col_blocked'], action ['axis', 'closer', 'bump', 'hits', 'hazard']: 14 states, unsafe 4 (29%), 9.5% of the training states without a shared optimal action, max loss 0.416, mean dev 0.301
+- r2c0: state ['row_side', 'col_side'], action ['axis', 'progress', 'bump', 'hazard', 'reach']: 8 states, unsafe 5 (62%), 9.8% of the training states without a shared optimal action, max loss inf, mean dev 0.309
+- r2c3: state ['row_side', 'col_side', 'owned_match'], action ['axis', 'progress', 'bump', 'reach']: 8 states, unsafe 5 (62%), 9.8% of the training states without a shared optimal action, max loss inf, mean dev 0.318
+- r1c1: state ['row_side', 'col_side', 'row_step_tag', 'col_step_tag'], action ['closer', 'hazard']: 23 states, unsafe 6 (26%), 10.2% of the training states without a shared optimal action, max loss 0.408, mean dev 0.246
+- r1c2: state ['nb_up', 'nb_down', 'nb_left', 'nb_right', 'row_side', 'col_side'], action ['closer', 'hazard']: 73 states, unsafe 14 (19%), 10.2% of the training states without a shared optimal action, max loss 0.408, mean dev 0.197
+- r1c3: state ['row_side', 'col_side', 'row_step_tag', 'col_step_tag', 'dist_bucket', 'in_line_beyond'], action ['closer', 'hazard']: 32 states, unsafe 6 (19%), 10.2% of the training states without a shared optimal action, max loss 0.408, mean dev 0.203
+
+Failures of the best unsafe candidate (two states merged by its state features, with their optimal actions):
+{"phi": {"row_side": 1, "col_side": 1, "row_blocked": 0, "col_blocked": 0, "adjacent": 0}, "states": [{"P": "l1", "agent": [2, 1], "owned": "c1", "keys": {"gem": {"at": [3, 1], "locked": true, "own": false, "colour": null, "gem": true}, "k1": {"at": null, "locked": false, "own": true, "colour": "c1", "gem": false}, "k2": {"at": [5, 3], "locked": true, "own": false, "colour": "c2", "gem": false}}, "locks": {"l1": {"at": [5, 4], "open": false, "colour": "c1", "holds": "k2"}, "l2": {"at": [3, 2], "open": false, "colour": "c2", "holds": "gem"}}, "optimal": ["move(l_2_2)"]}, {"P": "l1", "agent": [3, 0], "owned": "c1", "keys": {"gem": {"at": [3, 1], "locked": true, "own": false, "colour": null, "gem": true}, "k1": {"at": null, "locked": false, "own": true, "colour": "c1", "gem": false}, "k2": {"at": [5, 3], "locked": true, "own": false, "colour": "c2", "gem": false}}, "locks": {"l1": {"at": [5, 4], "open": false, "colour": "c1", "holds": "k2"}, "l2": {"at": [3, 2], "open": false, "colour": "c2", "holds": "gem"}}, "optimal": ["move(l_4_0)"]}]}
+{"phi": {"row_side": 1, "col_side": 0, "row_blocked": 0, "col_blocked": 0, "adjacent": 0}, "states": [{"P": "l1", "agent": [0, 4], "owned": "c1", "keys": {"gem": {"at": [3, 1], "locked": true, "own": false, "colour": null, "gem": true}, "k1": {"at": null, "locked": false, "own": true, "colour": "c1", "gem": false}, "k2": {"at": [5, 3], "locked": true, "own": false, "colour": "c2", "gem": false}}, "locks": {"l1": {"at": [5, 4], "open": false, "colour": "c1", "holds": "k2"}, "l2": {"at": [3, 2], "open": false, "colour": "c2", "holds": "gem"}}, "optimal": ["move(l_1_4)"]}, {"P": "l1", "agent": [0, 1], "owned": "c1", "keys": {"gem": {"at": [1, 1], "locked": true, "own": false, "colour": null, "gem": true}, "k1": {"at": null, "locked": false, "own": true, "colour": "c1", "gem": false}, "k2": {"at": [4, 0], "locked": true, "own": false, "colour": "c2", "gem": false}}, "locks": {"l1": {"at": [4, 1], "open": false, "colour": "c1", "holds": "k2"}, "l2": {"at": [1, 2], "open": false, "colour": "c2", "holds": "gem"}}, "optimal": ["move(l_0_0)"]}]}
