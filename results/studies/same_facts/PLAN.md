@@ -48,7 +48,7 @@ MiniGrid's neighbor facts linked wall cells. They no longer do.
   "PDDL with refinement" is repeated in MiniGrid only if the neighbor fix changes its states.
 - The prompt says that test maps are larger, without sizes and without the advice on capped
   differences. The share of new abstract states on the largest training maps is shown as feedback
-  (not in Dungeon World, which trains on one room size). It is the same for both versions.
+  (not in Dungeon World and Office, which train on one map size). It is the same for both versions.
 
 ## Measures, fixed now
 
@@ -79,3 +79,10 @@ results; "around" is reported next to it whatever comes out.
 1. Shared facts (`reprel/rddl/same_facts.py`) with tests. 2. New prompt for each domain, checked for
 coordinates. 3. One trial run per version on Gold Miner reach. 4. LLM, D2L and GRL runs.
 5. Scoring.
+
+## Checked before the runs
+
+- The LLM's `dist` and `change` agree with D2L's `Dist[agent; step; target]` (DLPlan, size 7) in
+  every compared state and action: 10,394 states, from Gold Miner get, reach and CraftWorld pick,
+  go_to in both versions and Gold Miner mine in "around".
+- The prompts of the five grid domains name no row, column, window or map size of a test.
