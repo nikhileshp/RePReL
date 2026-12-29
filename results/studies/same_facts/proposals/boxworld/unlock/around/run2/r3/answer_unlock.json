@@ -1,0 +1,80 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "matches",
+     "code": "def f(s, P):\n    return s['owned'] == s['locks'][P]['colour']"
+    },
+    {
+     "name": "target_reach",
+     "code": "def f(s, P):\n    lock = s['locks'][P]\n    tgt = None\n    if s['owned'] == lock['colour']:\n        tgt = lock['at']\n    else:\n        for k in s['keys'].values():\n            if k['colour'] == lock['colour'] and not k['own'] and not k['locked'] and k['at'] is not None:\n                tgt = k['at']\n    if tgt is None:\n        return 'gone'\n    d = dist(s, s['agent'], tgt)\n    if d.zero:\n        return 'at'\n    if d.infinite:\n        return 'cut'\n    return 'reach'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    lock = s['locks'][P]\n    tgt = None\n    if s['owned'] == lock['colour']:\n        tgt = lock['at']\n    else:\n        for k in s['keys'].values():\n            if k['colour'] == lock['colour'] and not k['own'] and not k['locked'] and k['at'] is not None:\n                tgt = k['at']\n    if tgt is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], tgt), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "key_state",
+     "code": "def f(s, P):\n    col = s['locks'][P]['colour']\n    for k in s['keys'].values():\n        if k['colour'] == col and not k['gem']:\n            if k['locked']:\n                return 'locked'\n            if k['own']:\n                return 'owned'\n            if k['at'] is not None:\n                return 'free'\n            return 'gone'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    lock = s['locks'][P]\n    tgt = None\n    if s['owned'] == lock['colour']:\n        tgt = lock['at']\n    else:\n        for k in s['keys'].values():\n            if k['colour'] == lock['colour'] and not k['own'] and not k['locked'] and k['at'] is not None:\n                tgt = k['at']\n    if tgt is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], tgt), s, a)"
+    },
+    {
+     "name": "collects",
+     "code": "def g(s, P, a):\n    for k in s['keys'].values():\n        if k['at'] is not None and k['at'] == a['to'] and not k['locked'] and not k['own']:\n            return True\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target_reach",
+     "code": "def f(s, P):\n    lock = s['locks'][P]\n    tgt = None\n    if s['owned'] == lock['colour']:\n        tgt = lock['at']\n    else:\n        for k in s['keys'].values():\n            if k['colour'] == lock['colour'] and not k['own'] and not k['locked'] and k['at'] is not None:\n                tgt = k['at']\n    if tgt is None:\n        return 'gone'\n    d = dist(s, s['agent'], tgt)\n    if d.zero:\n        return 'at'\n    if d.infinite:\n        return 'cut'\n    return 'reach'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    lock = s['locks'][P]\n    tgt = None\n    if s['owned'] == lock['colour']:\n        tgt = lock['at']\n    else:\n        for k in s['keys'].values():\n            if k['colour'] == lock['colour'] and not k['own'] and not k['locked'] and k['at'] is not None:\n                tgt = k['at']\n    if tgt is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], tgt), s, a)"
+    },
+    {
+     "name": "opens",
+     "code": "def g(s, P, a):\n    lock = s['locks'][P]\n    return s['owned'] == lock['colour'] and a['to'] == lock['at']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "matches",
+     "code": "def f(s, P):\n    return s['owned'] == s['locks'][P]['colour']"
+    },
+    {
+     "name": "adjacent",
+     "code": "def f(s, P):\n    lock = s['locks'][P]\n    tgt = None\n    if s['owned'] == lock['colour']:\n        tgt = lock['at']\n    else:\n        for k in s['keys'].values():\n            if k['colour'] == lock['colour'] and not k['own'] and not k['locked'] and k['at'] is not None:\n                tgt = k['at']\n    if tgt is None:\n        return False\n    return tgt in list(s['next'].get(s['agent'], {}).values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    lock = s['locks'][P]\n    tgt = None\n    if s['owned'] == lock['colour']:\n        tgt = lock['at']\n    else:\n        for k in s['keys'].values():\n            if k['colour'] == lock['colour'] and not k['own'] and not k['locked'] and k['at'] is not None:\n                tgt = k['at']\n    if tgt is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], tgt), s, a)"
+    },
+    {
+     "name": "opens",
+     "code": "def g(s, P, a):\n    lock = s['locks'][P]\n    return s['owned'] == lock['colour'] and a['to'] == lock['at']"
+    }
+   ]
+  }
+ ]
+}

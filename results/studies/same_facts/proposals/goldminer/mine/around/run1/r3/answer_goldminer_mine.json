@@ -1,0 +1,76 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "pos",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    nb = s['next'].get(gc, {})\n    if gc not in s['soft']:\n        stage, T = 'gold', {gc}\n    elif s['holding'] is None:\n        stage = 'supply'\n        T = {o['at'] for o in s['object'].values() if o['kind'] == 'bomb'}\n    elif s['object'][s['holding']]['kind'] != 'bomb':\n        return 'n/a'\n    else:\n        A = {n for n in nb.values() if n in s['free']}\n        if dist(s, s['agent'], A).infinite:\n            stage = 'clear'\n            T = {n for m in nb.values() if m in s['soft'] for n in s['next'].get(m, {}).values() if n in s['free']}\n        else:\n            stage, T = 'adj', A\n    if s['agent'] in T:\n        return stage + '_at'\n    if dist(s, s['agent'], T).infinite:\n        return stage + '_none'\n    return stage + '_reach'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def f(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if a['name'] != 'move' or gc is None:\n        return 'na'\n    def tgt(t):\n        nb = t['next'].get(gc, {})\n        if gc not in t['soft']:\n            return {gc}\n        if t['holding'] is None:\n            return {o['at'] for o in t['object'].values() if o['kind'] == 'bomb'}\n        if t['object'][t['holding']]['kind'] != 'bomb':\n            return set()\n        A = {n for n in nb.values() if n in t['free']}\n        if dist(t, t['agent'], A).infinite:\n            return {n for m in nb.values() if m in t['soft'] for n in t['next'].get(m, {}).values() if n in t['free']}\n        return A\n    return change(lambda t: dist(t, t['agent'], tgt(t)), s, a)"
+    },
+    {
+     "name": "dest",
+     "code": "def f(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if a['name'] == 'move':\n        A = {n for n in s['next'].get(gc, {}).values() if n in s['free']} if gc in s['soft'] else {gc}\n        return 'gold_adj' if a['to'] in A else 'other'\n    if a['name'] in ('detonate', 'fire'):\n        c = a['to']\n        if c == gc:\n            return 'gold'\n        if c in s['hard']:\n            return 'hard'\n        if c in s['soft']:\n            return 'soft'\n        return 'other'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    if s['holding'] is None:\n        return 'none'\n    return s['object'][s['holding']]['kind']"
+    },
+    {
+     "name": "pos",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    nb = s['next'].get(gc, {})\n    if gc not in s['soft']:\n        stage, T = 'gold', {gc}\n    elif s['holding'] is None:\n        stage = 'supply'\n        T = {o['at'] for o in s['object'].values() if o['kind'] == 'bomb'}\n    elif s['object'][s['holding']]['kind'] != 'bomb':\n        return 'n/a'\n    else:\n        A = {n for n in nb.values() if n in s['free']}\n        if dist(s, s['agent'], A).infinite:\n            stage = 'clear'\n            T = {n for m in nb.values() if m in s['soft'] for n in s['next'].get(m, {}).values() if n in s['free']}\n        else:\n            stage, T = 'adj', A\n    if s['agent'] in T:\n        return stage + '_at'\n    if dist(s, s['agent'], T).infinite:\n        return stage + '_none'\n    return stage + '_reach'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def f(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if a['name'] != 'move' or gc is None:\n        return 'na'\n    def tgt(t):\n        nb = t['next'].get(gc, {})\n        if gc not in t['soft']:\n            return {gc}\n        if t['holding'] is None:\n            return {o['at'] for o in t['object'].values() if o['kind'] == 'bomb'}\n        if t['object'][t['holding']]['kind'] != 'bomb':\n            return set()\n        A = {n for n in nb.values() if n in t['free']}\n        if dist(t, t['agent'], A).infinite:\n            return {n for m in nb.values() if m in t['soft'] for n in t['next'].get(m, {}).values() if n in t['free']}\n        return A\n    return change(lambda t: dist(t, t['agent'], tgt(t)), s, a)"
+    },
+    {
+     "name": "dest",
+     "code": "def f(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if a['name'] == 'move':\n        A = {n for n in s['next'].get(gc, {}).values() if n in s['free']} if gc in s['soft'] else {gc}\n        return 'gold_adj' if a['to'] in A else 'other'\n    if a['name'] in ('detonate', 'fire'):\n        c = a['to']\n        if c == gc:\n            return 'gold'\n        if c in s['hard']:\n            return 'hard'\n        if c in s['soft']:\n            return 'soft'\n        return 'other'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "pos_coarse",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    nb = s['next'].get(gc, {})\n    if gc not in s['soft']:\n        stage, T = 'gold', {gc}\n    elif s['holding'] is None:\n        stage = 'supply'\n        T = {o['at'] for o in s['object'].values() if o['kind'] == 'bomb'}\n    elif s['object'][s['holding']]['kind'] != 'bomb':\n        return 'n/a'\n    else:\n        A = {n for n in nb.values() if n in s['free']}\n        stage = 'adj'\n        if dist(s, s['agent'], A).infinite:\n            T = {n for m in nb.values() if m in s['soft'] for n in s['next'].get(m, {}).values() if n in s['free']}\n        else:\n            T = A\n    if s['agent'] in T:\n        return stage + '_at'\n    if dist(s, s['agent'], T).infinite:\n        return stage + '_none'\n    return stage + '_reach'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def f(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if a['name'] != 'move' or gc is None:\n        return 'na'\n    def tgt(t):\n        nb = t['next'].get(gc, {})\n        if gc not in t['soft']:\n            return {gc}\n        if t['holding'] is None:\n            return {o['at'] for o in t['object'].values() if o['kind'] == 'bomb'}\n        if t['object'][t['holding']]['kind'] != 'bomb':\n            return set()\n        A = {n for n in nb.values() if n in t['free']}\n        if dist(t, t['agent'], A).infinite:\n            return {n for m in nb.values() if m in t['soft'] for n in t['next'].get(m, {}).values() if n in t['free']}\n        return A\n    return change(lambda t: dist(t, t['agent'], tgt(t)), s, a)"
+    },
+    {
+     "name": "dest",
+     "code": "def f(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if a['name'] == 'move':\n        A = {n for n in s['next'].get(gc, {}).values() if n in s['free']} if gc in s['soft'] else {gc}\n        return 'gold_adj' if a['to'] in A else 'other'\n    if a['name'] in ('detonate', 'fire'):\n        c = a['to']\n        if c == gc:\n            return 'gold'\n        if c in s['hard']:\n            return 'hard'\n        if c in s['soft']:\n            return 'soft'\n        return 'other'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "pos",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    nb = s['next'].get(gc, {})\n    if gc not in s['soft']:\n        stage, T = 'gold', {gc}\n    elif s['holding'] is None:\n        stage = 'supply'\n        T = {o['at'] for o in s['object'].values() if o['kind'] == 'bomb'}\n    elif s['object'][s['holding']]['kind'] != 'bomb':\n        return 'n/a'\n    else:\n        A = {n for n in nb.values() if n in s['free']}\n        if dist(s, s['agent'], A).infinite:\n            stage = 'clear'\n            T = {n for m in nb.values() if m in s['soft'] for n in s['next'].get(m, {}).values() if n in s['free']}\n        else:\n            stage, T = 'adj', A\n    if s['agent'] in T:\n        return stage + '_at'\n    if dist(s, s['agent'], T).infinite:\n        return stage + '_none'\n    return stage + '_reach'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def f(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if a['name'] != 'move' or gc is None:\n        return 'na'\n    def tgt(t):\n        nb = t['next'].get(gc, {})\n        if gc not in t['soft']:\n            return {gc}\n        if t['holding'] is None:\n            return {o['at'] for o in t['object'].values() if o['kind'] == 'bomb'}\n        if t['object'][t['holding']]['kind'] != 'bomb':\n            return set()\n        A = {n for n in nb.values() if n in t['free']}\n        if dist(t, t['agent'], A).infinite:\n            return {n for m in nb.values() if m in t['soft'] for n in t['next'].get(m, {}).values() if n in t['free']}\n        return A\n    return change(lambda t: dist(t, t['agent'], tgt(t)), s, a)"
+    }
+   ]
+  }
+ ]
+}

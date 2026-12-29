@@ -1,0 +1,148 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hp_E",
+     "code": "def f(s, P):\n    return s['enemy'][P['E']]['hp']"
+    },
+    {
+     "name": "agitated_E",
+     "code": "def f(s, P):\n    return s['enemy'][P['E']]['agitated']"
+    },
+    {
+     "name": "engage_E",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]['at']\n    nb = s['next'].get(s['agent'], {})\n    if e not in nb.values():\n        return 0\n    if nb.get(s['facing']) == e:\n        return 2\n    return 1"
+    },
+    {
+     "name": "reachable_E",
+     "code": "def f(s, P):\n    return not dist(s, s['agent'], s['enemy'][P['E']]['at']).infinite"
+    },
+    {
+     "name": "lethal_now",
+     "code": "def f(s, P):\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(s['enemy'][P['E']]['kind'], 3)\n    return s['hp'] <= dmg"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_target",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return a['to'] == s['enemy'][P['E']]['at']\n    return a.get('object') == P['E']"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    e = s['enemy'][P['E']]['at']\n    return change(lambda t: dist(t, t['agent'], e), s, a)"
+    },
+    {
+     "name": "arrives_facing",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    e = s['enemy'][P['E']]['at']\n    c = a['to']\n    if c == e:\n        return True\n    if c not in s['free']:\n        return False\n    d = None\n    for dd, cc in s['next'][s['agent']].items():\n        if cc == c:\n            d = dd\n    return s['next'].get(c, {}).get(d) == e"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hp_E",
+     "code": "def f(s, P):\n    return s['enemy'][P['E']]['hp']"
+    },
+    {
+     "name": "agitated_E",
+     "code": "def f(s, P):\n    return s['enemy'][P['E']]['agitated']"
+    },
+    {
+     "name": "engage_E",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]['at']\n    nb = s['next'].get(s['agent'], {})\n    if e not in nb.values():\n        return 0\n    if nb.get(s['facing']) == e:\n        return 2\n    return 1"
+    },
+    {
+     "name": "lethal_now",
+     "code": "def f(s, P):\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(s['enemy'][P['E']]['kind'], 3)\n    return s['hp'] <= dmg"
+    },
+    {
+     "name": "other_threat",
+     "code": "def f(s, P):\n    nb = s['next'].get(s['agent'], {}).values()\n    for q, info in s['enemy'].items():\n        if q != P['E'] and not info['dead'] and info['agitated'] and info['at'] in nb:\n            return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_target",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return a['to'] == s['enemy'][P['E']]['at']\n    return a.get('object') == P['E']"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    e = s['enemy'][P['E']]['at']\n    return change(lambda t: dist(t, t['agent'], e), s, a)"
+    },
+    {
+     "name": "arrives_facing",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    e = s['enemy'][P['E']]['at']\n    c = a['to']\n    if c == e:\n        return True\n    if c not in s['free']:\n        return False\n    d = None\n    for dd, cc in s['next'][s['agent']].items():\n        if cc == c:\n            d = dd\n    return s['next'].get(c, {}).get(d) == e"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hp_E",
+     "code": "def f(s, P):\n    return s['enemy'][P['E']]['hp']"
+    },
+    {
+     "name": "agitated_E",
+     "code": "def f(s, P):\n    return s['enemy'][P['E']]['agitated']"
+    },
+    {
+     "name": "engage_E",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]['at']\n    nb = s['next'].get(s['agent'], {})\n    if e not in nb.values():\n        return 0\n    if nb.get(s['facing']) == e:\n        return 2\n    return 1"
+    },
+    {
+     "name": "can_approach",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]['at']\n    for d, c in s['next'].get(s['agent'], {}).items():\n        if c in s['free'] and change(lambda t: dist(t, t['agent'], e), s, {'name': 'move', 'to': c}) == 'down':\n            return True\n    return False"
+    },
+    {
+     "name": "lethal_now",
+     "code": "def f(s, P):\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(s['enemy'][P['E']]['kind'], 3)\n    return s['hp'] <= dmg"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_target",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return a['to'] == s['enemy'][P['E']]['at']\n    return a.get('object') == P['E']"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    e = s['enemy'][P['E']]['at']\n    return change(lambda t: dist(t, t['agent'], e), s, a)"
+    },
+    {
+     "name": "arrives_facing",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    e = s['enemy'][P['E']]['at']\n    c = a['to']\n    if c == e:\n        return True\n    if c not in s['free']:\n        return False\n    d = None\n    for dd, cc in s['next'][s['agent']].items():\n        if cc == c:\n            d = dd\n    return s['next'].get(c, {}).get(d) == e"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hp_E",
+     "code": "def f(s, P):\n    return s['enemy'][P['E']]['hp']"
+    },
+    {
+     "name": "agitated_E",
+     "code": "def f(s, P):\n    return s['enemy'][P['E']]['agitated']"
+    },
+    {
+     "name": "engage_E",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]['at']\n    nb = s['next'].get(s['agent'], {})\n    if e not in nb.values():\n        return 0\n    if nb.get(s['facing']) == e:\n        return 2\n    return 1"
+    },
+    {
+     "name": "lethal_now",
+     "code": "def f(s, P):\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(s['enemy'][P['E']]['kind'], 3)\n    return s['hp'] <= dmg"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_target",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return a['to'] == s['enemy'][P['E']]['at']\n    return a.get('object') == P['E']"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    e = s['enemy'][P['E']]['at']\n    return change(lambda t: dist(t, t['agent'], e), s, a)"
+    }
+   ]
+  }
+ ]
+}

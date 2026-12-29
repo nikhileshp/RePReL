@@ -1,0 +1,96 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "agent_band",
+     "code": "def f(s, P):\n    X = s['at'].get(P['X'])\n    if X is None:\n        return 'held'\n    cells = {X}\n    for k in range(1, 4):\n        cells = cells | {m for x in cells for m in s['next'].get(x, {}).values()}\n        if s['agent'] in cells:\n            return k\n    return 4"
+    },
+    {
+     "name": "ahead_cell",
+     "code": "def f(s, P):\n    X = s['at'].get(P['X'])\n    if X is None:\n        return 'held'\n    c = s['next'].get(s['agent'], {}).get(s['facing'])\n    if c is None:\n        return 'wall'\n    kind = 'free' if s['ahead'] == 'empty' else 'blocked'\n    if c == X:\n        return (kind, 0)\n    cells = {X}\n    for k in range(1, 4):\n        cells = cells | {m for x in cells for m in s['next'].get(x, {}).values()}\n        if c in cells:\n            return (kind, k)\n    return (kind, 4)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    return 'target' if a.get('object') == P['X'] else 'other'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    X = s['at'].get(P['X'])\n    if X is None or a['name'] not in ('move', 'turn'):\n        return 'na'\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], X), s, a)\n    return change(lambda t: dist(t, t['next'].get(t['agent'], {}).get(t['facing'], t['agent']), X), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "agent_band_coarse",
+     "code": "def f(s, P):\n    X = s['at'].get(P['X'])\n    if X is None:\n        return 'held'\n    cells = {X}\n    for k in range(1, 3):\n        cells = cells | {m for x in cells for m in s['next'].get(x, {}).values()}\n        if s['agent'] in cells:\n            return k\n    return 3"
+    },
+    {
+     "name": "ahead_cell_coarse",
+     "code": "def f(s, P):\n    X = s['at'].get(P['X'])\n    if X is None:\n        return 'held'\n    c = s['next'].get(s['agent'], {}).get(s['facing'])\n    if c is None:\n        return 'wall'\n    kind = 'free' if s['ahead'] == 'empty' else 'blocked'\n    if c == X:\n        return (kind, 0)\n    cells = {X}\n    for k in range(1, 3):\n        cells = cells | {m for x in cells for m in s['next'].get(x, {}).values()}\n        if c in cells:\n            return (kind, k)\n    return (kind, 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    return 'target' if a.get('object') == P['X'] else 'other'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    X = s['at'].get(P['X'])\n    if X is None or a['name'] not in ('move', 'turn'):\n        return 'na'\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], X), s, a)\n    return change(lambda t: dist(t, t['next'].get(t['agent'], {}).get(t['facing'], t['agent']), X), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "toward_key",
+     "code": "def f(s, P):\n    X = s['at'].get(P['X'])\n    if X is None:\n        return 'held'\n    c = s['next'].get(s['agent'], {}).get(s['facing'])\n    if c is None:\n        return 'no'\n    def band(d):\n        if d == X:\n            return 0\n        cells = {X}\n        for k in range(1, 4):\n            cells = cells | {m for x in cells for m in s['next'].get(x, {}).values()}\n            if d in cells:\n                return k\n        return 4\n    return 'closer' if band(c) < band(s['agent']) else 'not'"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    if s['ahead'] == 'wall':\n        return 'wall'\n    if s['ahead'] == P['X']:\n        return 'key'\n    return 'free' if s['ahead'] == 'empty' else 'blocked'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    return 'target' if a.get('object') == P['X'] else 'other'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    X = s['at'].get(P['X'])\n    if X is None or a['name'] not in ('move', 'turn'):\n        return 'na'\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], X), s, a)\n    return change(lambda t: dist(t, t['next'].get(t['agent'], {}).get(t['facing'], t['agent']), X), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "agent_near",
+     "code": "def f(s, P):\n    X = s['at'].get(P['X'])\n    if X is None:\n        return 'held'\n    return 'adjacent' if X in s['next'].get(s['agent'], {}).values() else 'apart'"
+    },
+    {
+     "name": "toward_key",
+     "code": "def f(s, P):\n    X = s['at'].get(P['X'])\n    if X is None:\n        return 'held'\n    c = s['next'].get(s['agent'], {}).get(s['facing'])\n    if c is None:\n        return 'no'\n    def band(d):\n        if d == X:\n            return 0\n        cells = {X}\n        for k in range(1, 4):\n            cells = cells | {m for x in cells for m in s['next'].get(x, {}).values()}\n            if d in cells:\n                return k\n        return 4\n    return 'closer' if band(c) < band(s['agent']) else 'not'"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    if s['ahead'] == 'wall':\n        return 'wall'\n    if s['ahead'] == P['X']:\n        return 'key'\n    return 'free' if s['ahead'] == 'empty' else 'blocked'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    return 'target' if a.get('object') == P['X'] else 'other'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    X = s['at'].get(P['X'])\n    if X is None or a['name'] not in ('move', 'turn'):\n        return 'na'\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], X), s, a)\n    return change(lambda t: dist(t, t['next'].get(t['agent'], {}).get(t['facing'], t['agent']), X), s, a)"
+    }
+   ]
+  }
+ ]
+}

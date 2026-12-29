@@ -1,0 +1,96 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    return 'open' if s['open'] else ('locked' if s['locked'] else 'closed')"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    T = s['at'][P['G']] if s['open'] else s['at']['door']\n    c = s['next'][s['agent']].get(s['facing'])\n    if c is None:\n        return 'wall'\n    if c == s['at']['door'] and not s['open']:\n        return 'door'\n    if c not in s['free']:\n        return 'blocked'\n    return 'progress' if change(lambda t: dist(t, t['agent'], T), s, {'name': 'move', 'to': c}) == 'down' else 'no'"
+    },
+    {
+     "name": "left",
+     "code": "def f(s, P):\n    T = s['at'][P['G']] if s['open'] else s['at']['door']\n    dirs = ['north', 'east', 'south', 'west']\n    i = {'north': 0, 'east': 1, 'south': 2, 'west': 3}[s['facing']]\n    c = s['next'][s['agent']].get(dirs[(i - 1) % 4])\n    if c is None:\n        return 'wall'\n    if c == s['at']['door'] and not s['open']:\n        return 'door'\n    if c not in s['free']:\n        return 'blocked'\n    return 'progress' if change(lambda t: dist(t, t['agent'], T), s, {'name': 'move', 'to': c}) == 'down' else 'no'"
+    },
+    {
+     "name": "right",
+     "code": "def f(s, P):\n    T = s['at'][P['G']] if s['open'] else s['at']['door']\n    dirs = ['north', 'east', 'south', 'west']\n    i = {'north': 0, 'east': 1, 'south': 2, 'west': 3}[s['facing']]\n    c = s['next'][s['agent']].get(dirs[(i + 1) % 4])\n    if c is None:\n        return 'wall'\n    if c == s['at']['door'] and not s['open']:\n        return 'door'\n    if c not in s['free']:\n        return 'blocked'\n    return 'progress' if change(lambda t: dist(t, t['agent'], T), s, {'name': 'move', 'to': c}) == 'down' else 'no'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_class",
+     "code": "def g(s, P, a):\n    T = s['at'][P['G']] if s['open'] else s['at']['door']\n    if a['name'] == 'turn':\n        c = s['next'][s['agent']].get(a['to'])\n        if c is None:\n            return 'wall'\n        if c == s['at']['door'] and not s['open']:\n            return 'door'\n        if c not in s['free']:\n            return 'blocked'\n        return 'progress' if change(lambda t: dist(t, t['agent'], T), s, {'name': 'move', 'to': c}) == 'down' else 'no'\n    if a['name'] == 'move':\n        return 'progress' if change(lambda t: dist(t, t['agent'], T), s, a) == 'down' else 'no'\n    return 'door' if a.get('object') == 'door' else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    return 'open' if s['open'] else ('locked' if s['locked'] else 'closed')"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    T = s['at'][P['G']] if s['open'] else s['at']['door']\n    c = s['next'][s['agent']].get(s['facing'])\n    if c is None:\n        return 'wall'\n    if c == s['at']['door'] and not s['open']:\n        return 'door'\n    if c not in s['free']:\n        return 'blocked'\n    return 'progress' if change(lambda t: dist(t, t['agent'], T), s, {'name': 'move', 'to': c}) == 'down' else 'no'"
+    },
+    {
+     "name": "sides",
+     "code": "def f(s, P):\n    T = s['at'][P['G']] if s['open'] else s['at']['door']\n    dirs = ['north', 'east', 'south', 'west']\n    i = {'north': 0, 'east': 1, 'south': 2, 'west': 3}[s['facing']]\n    out = []\n    for d in [dirs[(i - 1) % 4], dirs[(i + 1) % 4]]:\n        c = s['next'][s['agent']].get(d)\n        if c is None:\n            out.append('wall')\n        elif c == s['at']['door'] and not s['open']:\n            out.append('door')\n        elif c not in s['free']:\n            out.append('blocked')\n        elif change(lambda t: dist(t, t['agent'], T), s, {'name': 'move', 'to': c}) == 'down':\n            out.append('progress')\n        else:\n            out.append('no')\n    return tuple(sorted(out))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_class",
+     "code": "def g(s, P, a):\n    T = s['at'][P['G']] if s['open'] else s['at']['door']\n    if a['name'] == 'turn':\n        c = s['next'][s['agent']].get(a['to'])\n        if c is None:\n            return 'wall'\n        if c == s['at']['door'] and not s['open']:\n            return 'door'\n        if c not in s['free']:\n            return 'blocked'\n        return 'progress' if change(lambda t: dist(t, t['agent'], T), s, {'name': 'move', 'to': c}) == 'down' else 'no'\n    if a['name'] == 'move':\n        return 'progress' if change(lambda t: dist(t, t['agent'], T), s, a) == 'down' else 'no'\n    return 'door' if a.get('object') == 'door' else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    return 'open' if s['open'] else ('locked' if s['locked'] else 'closed')"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    T = s['at'][P['G']] if s['open'] else s['at']['door']\n    c = s['next'][s['agent']].get(s['facing'])\n    if c is None:\n        return 'wall'\n    if c == s['at']['door'] and not s['open']:\n        return 'door'\n    if c not in s['free']:\n        return 'blocked'\n    return 'progress' if change(lambda t: dist(t, t['agent'], T), s, {'name': 'move', 'to': c}) == 'down' else 'no'"
+    },
+    {
+     "name": "n_side_progress",
+     "code": "def f(s, P):\n    T = s['at'][P['G']] if s['open'] else s['at']['door']\n    dirs = ['north', 'east', 'south', 'west']\n    i = {'north': 0, 'east': 1, 'south': 2, 'west': 3}[s['facing']]\n    n = 0\n    for d in [dirs[(i - 1) % 4], dirs[(i + 1) % 4]]:\n        c = s['next'][s['agent']].get(d)\n        if c is None or c not in s['free']:\n            continue\n        if change(lambda t: dist(t, t['agent'], T), s, {'name': 'move', 'to': c}) == 'down':\n            n += 1\n    return n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_class",
+     "code": "def g(s, P, a):\n    T = s['at'][P['G']] if s['open'] else s['at']['door']\n    if a['name'] == 'turn':\n        c = s['next'][s['agent']].get(a['to'])\n        if c is None:\n            return 'wall'\n        if c == s['at']['door'] and not s['open']:\n            return 'door'\n        if c not in s['free']:\n            return 'blocked'\n        return 'progress' if change(lambda t: dist(t, t['agent'], T), s, {'name': 'move', 'to': c}) == 'down' else 'no'\n    if a['name'] == 'move':\n        return 'progress' if change(lambda t: dist(t, t['agent'], T), s, a) == 'down' else 'no'\n    return 'door' if a.get('object') == 'door' else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    return 'open' if s['open'] else ('locked' if s['locked'] else 'closed')"
+    },
+    {
+     "name": "ahead_progress",
+     "code": "def f(s, P):\n    T = s['at'][P['G']] if s['open'] else s['at']['door']\n    c = s['next'][s['agent']].get(s['facing'])\n    if c is None or c not in s['free']:\n        return 'other'\n    return 'progress' if change(lambda t: dist(t, t['agent'], T), s, {'name': 'move', 'to': c}) == 'down' else 'other'"
+    },
+    {
+     "name": "sides",
+     "code": "def f(s, P):\n    T = s['at'][P['G']] if s['open'] else s['at']['door']\n    dirs = ['north', 'east', 'south', 'west']\n    i = {'north': 0, 'east': 1, 'south': 2, 'west': 3}[s['facing']]\n    out = []\n    for d in [dirs[(i - 1) % 4], dirs[(i + 1) % 4]]:\n        c = s['next'][s['agent']].get(d)\n        if c is None:\n            out.append('wall')\n        elif c == s['at']['door'] and not s['open']:\n            out.append('door')\n        elif c not in s['free']:\n            out.append('blocked')\n        elif change(lambda t: dist(t, t['agent'], T), s, {'name': 'move', 'to': c}) == 'down':\n            out.append('progress')\n        else:\n            out.append('no')\n    return tuple(sorted(out))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_class",
+     "code": "def g(s, P, a):\n    T = s['at'][P['G']] if s['open'] else s['at']['door']\n    if a['name'] == 'turn':\n        c = s['next'][s['agent']].get(a['to'])\n        if c is None:\n            return 'wall'\n        if c == s['at']['door'] and not s['open']:\n            return 'door'\n        if c not in s['free']:\n            return 'blocked'\n        return 'progress' if change(lambda t: dist(t, t['agent'], T), s, {'name': 'move', 'to': c}) == 'down' else 'no'\n    if a['name'] == 'move':\n        return 'progress' if change(lambda t: dist(t, t['agent'], T), s, a) == 'down' else 'no'\n    return 'door' if a.get('object') == 'door' else 'other'"
+    }
+   ]
+  }
+ ]
+}

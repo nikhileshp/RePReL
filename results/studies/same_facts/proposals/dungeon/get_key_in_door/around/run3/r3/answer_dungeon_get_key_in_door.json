@@ -1,0 +1,128 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    return 'held' if k['held'] else 'floor'"
+    },
+    {
+     "name": "target_pos",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    target = s['door'] if k['held'] else k['at']\n    if target is None:\n        return 'none'\n    nb = s['next'].get(s['agent'], {})\n    if target in nb.values():\n        return 'faced' if nb.get(s['facing']) == target else 'adjacent'\n    if dist(s, s['agent'], target).infinite:\n        return 'unreachable'\n    return 'far'"
+    },
+    {
+     "name": "adjacent_enemy",
+     "code": "def f(s, P):\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    near = set(s['next'].get(s['agent'], {}).values())\n    level = 0\n    for e in s['enemy'].values():\n        if e['dead'] or e['at'] not in near:\n            continue\n        if e['hp'] <= 1:\n            lv = 3\n        elif e['agitated'] and dmg.get(e['kind'], 3) >= s['hp']:\n            lv = 2\n        else:\n            lv = 1\n        level = max(level, lv)\n    return level"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    return o is not None and o == P['K']"
+    },
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    k = P['K']\n    return change(lambda t: dist(t, t['agent'], t['door'] if t['key'][k]['held'] else t['key'][k]['at']), s, a)"
+    },
+    {
+     "name": "hit_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'attack':\n        return 'none'\n    e = s['enemy'][a['object']]\n    if e['hp'] <= 1:\n        return 'kill'\n    return 'agitated' if e['agitated'] else 'calm'"
+    },
+    {
+     "name": "exposure",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    cell = a['to'] if a['to'] in s['free'] else s['agent']\n    near = set(s['next'].get(cell, {}).values())\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    level = 'safe'\n    for e in s['enemy'].values():\n        if e['dead'] or not e['agitated'] or e['at'] not in near:\n            continue\n        if dmg.get(e['kind'], 3) >= s['hp']:\n            return 'lethal'\n        level = 'hit'\n    return level"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    return 'held' if k['held'] else 'floor'"
+    },
+    {
+     "name": "target_pos",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    target = s['door'] if k['held'] else k['at']\n    if target is None:\n        return 'none'\n    nb = s['next'].get(s['agent'], {})\n    if target in nb.values():\n        return 'faced' if nb.get(s['facing']) == target else 'adjacent'\n    if dist(s, s['agent'], target).infinite:\n        return 'unreachable'\n    return 'far'"
+    },
+    {
+     "name": "adjacent_enemy",
+     "code": "def f(s, P):\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    near = set(s['next'].get(s['agent'], {}).values())\n    level = 0\n    for e in s['enemy'].values():\n        if e['dead'] or e['at'] not in near:\n            continue\n        if e['hp'] <= 1:\n            lv = 3\n        elif e['agitated'] and dmg.get(e['kind'], 3) >= s['hp']:\n            lv = 2\n        else:\n            lv = 1\n        level = max(level, lv)\n    return level"
+    }
+   ],
+   "psi": [
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    k = P['K']\n    return change(lambda t: dist(t, t['agent'], t['door'] if t['key'][k]['held'] else t['key'][k]['at']), s, a)"
+    },
+    {
+     "name": "hit_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'attack':\n        return 'none'\n    e = s['enemy'][a['object']]\n    if e['hp'] <= 1:\n        return 'kill'\n    return 'agitated' if e['agitated'] else 'calm'"
+    },
+    {
+     "name": "exposure",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    cell = a['to'] if a['to'] in s['free'] else s['agent']\n    near = set(s['next'].get(cell, {}).values())\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    level = 'safe'\n    for e in s['enemy'].values():\n        if e['dead'] or not e['agitated'] or e['at'] not in near:\n            continue\n        if dmg.get(e['kind'], 3) >= s['hp']:\n            return 'lethal'\n        level = 'hit'\n    return level"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    return 'held' if k['held'] else 'floor'"
+    },
+    {
+     "name": "target_pos",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    target = s['door'] if k['held'] else k['at']\n    if target is None:\n        return 'none'\n    nb = s['next'].get(s['agent'], {})\n    if target in nb.values():\n        return 'faced' if nb.get(s['facing']) == target else 'adjacent'\n    if dist(s, s['agent'], target).infinite:\n        return 'unreachable'\n    return 'far'"
+    },
+    {
+     "name": "any_adjacent_enemy",
+     "code": "def f(s, P):\n    near = set(s['next'].get(s['agent'], {}).values())\n    for e in s['enemy'].values():\n        if not e['dead'] and e['at'] in near:\n            return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    return o is not None and o == P['K']"
+    },
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    k = P['K']\n    return change(lambda t: dist(t, t['agent'], t['door'] if t['key'][k]['held'] else t['key'][k]['at']), s, a)"
+    },
+    {
+     "name": "hit_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'attack':\n        return 'none'\n    e = s['enemy'][a['object']]\n    if e['hp'] <= 1:\n        return 'kill'\n    return 'agitated' if e['agitated'] else 'calm'"
+    },
+    {
+     "name": "exposure",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    cell = a['to'] if a['to'] in s['free'] else s['agent']\n    near = set(s['next'].get(cell, {}).values())\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    level = 'safe'\n    for e in s['enemy'].values():\n        if e['dead'] or not e['agitated'] or e['at'] not in near:\n            continue\n        if dmg.get(e['kind'], 3) >= s['hp']:\n            return 'lethal'\n        level = 'hit'\n    return level"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    return 'held' if k['held'] else 'floor'"
+    },
+    {
+     "name": "target_pos",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    target = s['door'] if k['held'] else k['at']\n    if target is None:\n        return 'none'\n    nb = s['next'].get(s['agent'], {})\n    if target in nb.values():\n        return 'faced' if nb.get(s['facing']) == target else 'adjacent'\n    if dist(s, s['agent'], target).infinite:\n        return 'unreachable'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    return o is not None and o == P['K']"
+    },
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    k = P['K']\n    return change(lambda t: dist(t, t['agent'], t['door'] if t['key'][k]['held'] else t['key'][k]['at']), s, a)"
+    },
+    {
+     "name": "exposure",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    cell = a['to'] if a['to'] in s['free'] else s['agent']\n    near = set(s['next'].get(cell, {}).values())\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    level = 'safe'\n    for e in s['enemy'].values():\n        if e['dead'] or not e['agitated'] or e['at'] not in near:\n            continue\n        if dmg.get(e['kind'], 3) >= s['hp']:\n            return 'lethal'\n        level = 'hit'\n    return level"
+    }
+   ]
+  }
+ ]
+}
