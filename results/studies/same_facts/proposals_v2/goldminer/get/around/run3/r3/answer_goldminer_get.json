@@ -1,0 +1,116 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "target_status",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 'held'\n    T = s['object'][X]['at']\n    if s['agent'] == T:\n        return 'here'\n    if dist(s, s['agent'], T).infinite:\n        return 'blocked'\n    return 'reach'"
+    },
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    X = P['X']\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if h == X:\n        return 'target'\n    if s['object'][h]['kind'] == ('bomb' if s['object'][X]['kind'] == 'laser' else 'laser'):\n        return 'digger'\n    return 'other'"
+    },
+    {
+     "name": "digger_status",
+     "code": "def f(s, P):\n    X = P['X']\n    dk = 'bomb' if s['object'][X]['kind'] == 'laser' else 'laser'\n    ds = [o for o in s['object'] if s['object'][o]['kind'] == dk]\n    if s['holding'] in ds:\n        return 'held'\n    D = s['object'][ds[0]]['at']\n    if s['agent'] == D:\n        return 'here'\n    if dist(s, s['agent'], D).infinite:\n        return 'blocked'\n    return 'reach'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dist_change_to_goal",
+     "code": "def g(s, P, a):\n    X = P['X']\n    Tc = s['object'][X]['at']\n    if s['holding'] == X or Tc is None:\n        return 'same'\n    dk = 'bomb' if s['object'][X]['kind'] == 'laser' else 'laser'\n    ds = [o for o in s['object'] if s['object'][o]['kind'] == dk]\n    Dc = s['object'][ds[0]]['at']\n    if Dc is None:\n        Dc = Tc\n    return change(lambda t: dist(t, t['agent'], Tc) if (t['holding'] is not None or not dist(t, t['agent'], Tc).infinite) else dist(t, t['agent'], Dc), s, a)"
+    },
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if a['name'] in ('pickup', 'putdown'):\n        o = a['object']\n        if o == X:\n            return 'target'\n        if s['object'][o]['kind'] == ('bomb' if s['object'][X]['kind'] == 'laser' else 'laser'):\n            return 'digger'\n        return 'other'\n    return 'cell'"
+    },
+    {
+     "name": "dig_target",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'none'\n    c = a['to']\n    if any(s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] == c for o in s['object']):\n        return 'gold'\n    if c in s['hard']:\n        return 'hard'\n    return 'soft'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target_status",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 'held'\n    T = s['object'][X]['at']\n    if s['agent'] == T:\n        return 'here'\n    if dist(s, s['agent'], T).infinite:\n        return 'blocked'\n    return 'reach'"
+    },
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    X = P['X']\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if h == X:\n        return 'target'\n    if s['object'][h]['kind'] == ('bomb' if s['object'][X]['kind'] == 'laser' else 'laser'):\n        return 'digger'\n    return 'other'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dist_change_to_goal",
+     "code": "def g(s, P, a):\n    X = P['X']\n    Tc = s['object'][X]['at']\n    if s['holding'] == X or Tc is None:\n        return 'same'\n    dk = 'bomb' if s['object'][X]['kind'] == 'laser' else 'laser'\n    ds = [o for o in s['object'] if s['object'][o]['kind'] == dk]\n    Dc = s['object'][ds[0]]['at']\n    if Dc is None:\n        Dc = Tc\n    return change(lambda t: dist(t, t['agent'], Tc) if (t['holding'] is not None or not dist(t, t['agent'], Tc).infinite) else dist(t, t['agent'], Dc), s, a)"
+    },
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if a['name'] in ('pickup', 'putdown'):\n        o = a['object']\n        if o == X:\n            return 'target'\n        if s['object'][o]['kind'] == ('bomb' if s['object'][X]['kind'] == 'laser' else 'laser'):\n            return 'digger'\n        return 'other'\n    return 'cell'"
+    },
+    {
+     "name": "dig_target",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'none'\n    c = a['to']\n    if any(s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] == c for o in s['object']):\n        return 'gold'\n    if c in s['hard']:\n        return 'hard'\n    return 'soft'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target_status",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 'held'\n    T = s['object'][X]['at']\n    if s['agent'] == T:\n        return 'here'\n    if dist(s, s['agent'], T).infinite:\n        return 'blocked'\n    return 'reach'"
+    },
+    {
+     "name": "digger_status",
+     "code": "def f(s, P):\n    X = P['X']\n    dk = 'bomb' if s['object'][X]['kind'] == 'laser' else 'laser'\n    ds = [o for o in s['object'] if s['object'][o]['kind'] == dk]\n    if s['holding'] in ds:\n        return 'held'\n    D = s['object'][ds[0]]['at']\n    if s['agent'] == D:\n        return 'here'\n    if dist(s, s['agent'], D).infinite:\n        return 'blocked'\n    return 'reach'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dist_change_to_goal",
+     "code": "def g(s, P, a):\n    X = P['X']\n    Tc = s['object'][X]['at']\n    if s['holding'] == X or Tc is None:\n        return 'same'\n    dk = 'bomb' if s['object'][X]['kind'] == 'laser' else 'laser'\n    ds = [o for o in s['object'] if s['object'][o]['kind'] == dk]\n    Dc = s['object'][ds[0]]['at']\n    if Dc is None:\n        Dc = Tc\n    return change(lambda t: dist(t, t['agent'], Tc) if (t['holding'] is not None or not dist(t, t['agent'], Tc).infinite) else dist(t, t['agent'], Dc), s, a)"
+    },
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if a['name'] in ('pickup', 'putdown'):\n        o = a['object']\n        if o == X:\n            return 'target'\n        if s['object'][o]['kind'] == ('bomb' if s['object'][X]['kind'] == 'laser' else 'laser'):\n            return 'digger'\n        return 'other'\n    return 'cell'"
+    },
+    {
+     "name": "dig_target",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'none'\n    c = a['to']\n    if any(s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] == c for o in s['object']):\n        return 'gold'\n    if c in s['hard']:\n        return 'hard'\n    return 'soft'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target_status",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 'held'\n    T = s['object'][X]['at']\n    if s['agent'] == T:\n        return 'here'\n    if dist(s, s['agent'], T).infinite:\n        return 'blocked'\n    return 'reach'"
+    },
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    X = P['X']\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if h == X:\n        return 'target'\n    if s['object'][h]['kind'] == ('bomb' if s['object'][X]['kind'] == 'laser' else 'laser'):\n        return 'digger'\n    return 'other'"
+    },
+    {
+     "name": "rock_adjacent",
+     "code": "def f(s, P):\n    cells = s['next'].get(s['agent'], {})\n    return any(c in s['soft'] or c in s['hard'] for c in cells.values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dist_change_to_goal",
+     "code": "def g(s, P, a):\n    X = P['X']\n    Tc = s['object'][X]['at']\n    if s['holding'] == X or Tc is None:\n        return 'same'\n    dk = 'bomb' if s['object'][X]['kind'] == 'laser' else 'laser'\n    ds = [o for o in s['object'] if s['object'][o]['kind'] == dk]\n    Dc = s['object'][ds[0]]['at']\n    if Dc is None:\n        Dc = Tc\n    return change(lambda t: dist(t, t['agent'], Tc) if (t['holding'] is not None or not dist(t, t['agent'], Tc).infinite) else dist(t, t['agent'], Dc), s, a)"
+    },
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    X = P['X']\n    if a['name'] in ('pickup', 'putdown'):\n        o = a['object']\n        if o == X:\n            return 'target'\n        if s['object'][o]['kind'] == ('bomb' if s['object'][X]['kind'] == 'laser' else 'laser'):\n            return 'digger'\n        return 'other'\n    return 'cell'"
+    },
+    {
+     "name": "dig_target",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'none'\n    c = a['to']\n    if any(s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] == c for o in s['object']):\n        return 'gold'\n    if c in s['hard']:\n        return 'hard'\n    return 'soft'"
+    }
+   ]
+  }
+ ]
+}

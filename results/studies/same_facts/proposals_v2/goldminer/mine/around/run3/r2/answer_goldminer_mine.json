@@ -1,0 +1,64 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    G = P['G']\n    gc = s['object'][G]['at']\n    h = s['holding']\n    kind = s['object'][h]['kind'] if h is not None else 'none'\n    gold_free = gc not in s['soft'] and gc not in s['hard']\n    if kind == 'bomb' and not gold_free:\n        if gc in s['next'][s['agent']].values():\n            return 'detonate'\n        return 'approach'\n    if gold_free:\n        if kind == 'none':\n            return 'take_here' if s['agent'] == gc else 'take'\n        return 'other_hand'\n    if kind == 'laser':\n        return 'drop_laser'\n    bomb_cells = [o['at'] for o in s['object'].values() if o['kind'] == 'bomb']\n    return 'get_bomb_here' if s['agent'] in bomb_cells else 'get_bomb'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "goal_direction_and_kind",
+     "code": "def g(s, P, a):\n    G = P['G']\n    gc = s['object'][G]['at']\n    if a['name'] == 'move':\n        gold_free = gc not in s['soft'] and gc not in s['hard']\n        h = s['holding']\n        bomb_in_hand = h is not None and s['object'][h]['kind'] == 'bomb'\n        if gold_free or bomb_in_hand:\n            goal = gc\n        else:\n            goal = set([o['at'] for o in s['object'].values() if o['kind'] == 'bomb'])\n        return change(lambda t: dist(t, t['agent'], goal), s, a)\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'gold' if a['to'] == gc else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase_with_blocking",
+     "code": "def f(s, P):\n    G = P['G']\n    gc = s['object'][G]['at']\n    h = s['holding']\n    kind = s['object'][h]['kind'] if h is not None else 'none'\n    gold_free = gc not in s['soft'] and gc not in s['hard']\n    if kind == 'bomb' and not gold_free:\n        if gc in s['next'][s['agent']].values():\n            return 'detonate'\n        return 'approach_blocked' if dist(s, s['agent'], gc).infinite else 'approach'\n    if gold_free:\n        if kind == 'none':\n            if s['agent'] == gc:\n                return 'take_here'\n            return 'take_blocked' if dist(s, s['agent'], gc).infinite else 'take'\n        return 'other_hand'\n    if kind == 'laser':\n        return 'drop_laser'\n    bomb_cells = set([o['at'] for o in s['object'].values() if o['kind'] == 'bomb'])\n    if s['agent'] in bomb_cells:\n        return 'get_bomb_here'\n    return 'bomb_blocked' if dist(s, s['agent'], bomb_cells).infinite else 'get_bomb'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "goal_direction_and_kind",
+     "code": "def g(s, P, a):\n    G = P['G']\n    gc = s['object'][G]['at']\n    if a['name'] == 'move':\n        gold_free = gc not in s['soft'] and gc not in s['hard']\n        h = s['holding']\n        bomb_in_hand = h is not None and s['object'][h]['kind'] == 'bomb'\n        if gold_free or bomb_in_hand:\n            goal = gc\n        else:\n            goal = set([o['at'] for o in s['object'].values() if o['kind'] == 'bomb'])\n        return change(lambda t: dist(t, t['agent'], goal), s, a)\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'gold' if a['to'] == gc else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return s['object'][h]['kind'] if h is not None else 'none'"
+    },
+    {
+     "name": "gold_rel",
+     "code": "def f(s, P):\n    G = P['G']\n    gc = s['object'][G]['at']\n    free = gc not in s['soft'] and gc not in s['hard']\n    if s['agent'] == gc:\n        return 'on'\n    if gc in s['next'][s['agent']].values():\n        return 'adj_free' if free else 'adj_rock'\n    return 'far_free' if free else 'far_rock'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "goal_direction_and_kind",
+     "code": "def g(s, P, a):\n    G = P['G']\n    gc = s['object'][G]['at']\n    if a['name'] == 'move':\n        gold_free = gc not in s['soft'] and gc not in s['hard']\n        h = s['holding']\n        bomb_in_hand = h is not None and s['object'][h]['kind'] == 'bomb'\n        if gold_free or bomb_in_hand:\n            goal = gc\n        else:\n            goal = set([o['at'] for o in s['object'].values() if o['kind'] == 'bomb'])\n        return change(lambda t: dist(t, t['agent'], goal), s, a)\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'gold' if a['to'] == gc else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    G = P['G']\n    gc = s['object'][G]['at']\n    h = s['holding']\n    kind = s['object'][h]['kind'] if h is not None else 'none'\n    gold_free = gc not in s['soft'] and gc not in s['hard']\n    if kind == 'bomb' and not gold_free:\n        if gc in s['next'][s['agent']].values():\n            return 'detonate'\n        return 'approach'\n    if gold_free:\n        if kind == 'none':\n            return 'take_here' if s['agent'] == gc else 'take'\n        return 'other_hand'\n    if kind == 'laser':\n        return 'drop_laser'\n    bomb_cells = [o['at'] for o in s['object'].values() if o['kind'] == 'bomb']\n    return 'get_bomb_here' if s['agent'] in bomb_cells else 'get_bomb'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "goal_direction_only",
+     "code": "def g(s, P, a):\n    G = P['G']\n    gc = s['object'][G]['at']\n    if a['name'] != 'move':\n        return 'na'\n    gold_free = gc not in s['soft'] and gc not in s['hard']\n    h = s['holding']\n    bomb_in_hand = h is not None and s['object'][h]['kind'] == 'bomb'\n    if gold_free or bomb_in_hand:\n        goal = gc\n    else:\n        goal = set([o['at'] for o in s['object'].values() if o['kind'] == 'bomb'])\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  }
+ ]
+}
