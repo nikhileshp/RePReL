@@ -1,0 +1,104 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold",
+     "code": "def f(s, P):\n    if s['holding'] == P['G']:\n        return 'held'\n    gc = s['object'][P['G']]['at']\n    if gc in s['soft']:\n        return 'soft'\n    if gc == s['agent']:\n        return 'here'\n    return 'open'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    h = s['holding']\n    if h == P['G']:\n        goal = {s['agent']}\n    elif gc in s['soft']:\n        if h is None:\n            goal = set(o['at'] for o in s['object'].values() if o['kind'] == 'bomb' and o['at'] is not None)\n        elif s['object'][h]['kind'] == 'bomb':\n            goal = set(c for c in s['next'].get(gc, {}).values() if c in s['free'])\n        else:\n            goal = {s['agent']}\n    else:\n        goal = {gc}\n    d = dist(s, s['agent'], goal)\n    if d.zero:\n        return 'at'\n    if d.infinite:\n        return 'inf'\n    return 'away'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        if a['object'] == P['G']:\n            return 'gold'\n        return s['object'][a['object']]['kind']\n    if a['to'] == s['object'][P['G']]['at']:\n        return 'gold'\n    return 'cell'"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    def goal_of(t):\n        gc = t['object'][P['G']]['at']\n        h = t['holding']\n        if h == P['G']:\n            return {t['agent']}\n        if gc in t['soft']:\n            if h is None:\n                return set(o['at'] for o in t['object'].values() if o['kind'] == 'bomb' and o['at'] is not None)\n            if t['object'][h]['kind'] == 'bomb':\n                return set(c for c in t['next'].get(gc, {}).values() if c in t['free'])\n            return {t['agent']}\n        return {gc}\n    return change(lambda t: dist(t, t['agent'], goal_of(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold",
+     "code": "def f(s, P):\n    if s['holding'] == P['G']:\n        return 'held'\n    if s['object'][P['G']]['at'] in s['soft']:\n        return 'soft'\n    return 'open'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    h = s['holding']\n    if h == P['G']:\n        goal = {s['agent']}\n    elif gc in s['soft']:\n        if h is None:\n            goal = set(o['at'] for o in s['object'].values() if o['kind'] == 'bomb' and o['at'] is not None)\n        elif s['object'][h]['kind'] == 'bomb':\n            goal = set(c for c in s['next'].get(gc, {}).values() if c in s['free'])\n        else:\n            goal = {s['agent']}\n    else:\n        goal = {gc}\n    d = dist(s, s['agent'], goal)\n    return 'at' if d.zero else 'away'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        if a['object'] == P['G']:\n            return 'gold'\n        return s['object'][a['object']]['kind']\n    if a['to'] == s['object'][P['G']]['at']:\n        return 'gold'\n    return 'cell'"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    def goal_of(t):\n        gc = t['object'][P['G']]['at']\n        h = t['holding']\n        if h == P['G']:\n            return {t['agent']}\n        if gc in t['soft']:\n            if h is None:\n                return set(o['at'] for o in t['object'].values() if o['kind'] == 'bomb' and o['at'] is not None)\n            if t['object'][h]['kind'] == 'bomb':\n                return set(c for c in t['next'].get(gc, {}).values() if c in t['free'])\n            return {t['agent']}\n        return {gc}\n    return change(lambda t: dist(t, t['agent'], goal_of(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    if s['holding'] == P['G']:\n        return 'done'\n    if s['object'][P['G']]['at'] not in s['soft']:\n        return 'open'\n    if s['holding'] is None:\n        return 'none'\n    return s['object'][s['holding']]['kind']"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    h = s['holding']\n    if h == P['G']:\n        goal = {s['agent']}\n    elif gc in s['soft']:\n        if h is None:\n            goal = set(o['at'] for o in s['object'].values() if o['kind'] == 'bomb' and o['at'] is not None)\n        elif s['object'][h]['kind'] == 'bomb':\n            goal = set(c for c in s['next'].get(gc, {}).values() if c in s['free'])\n        else:\n            goal = {s['agent']}\n    else:\n        goal = {gc}\n    d = dist(s, s['agent'], goal)\n    if d.zero:\n        return 'at'\n    if d.infinite:\n        return 'inf'\n    return 'away'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        if a['object'] == P['G']:\n            return 'gold'\n        return s['object'][a['object']]['kind']\n    if a['to'] == s['object'][P['G']]['at']:\n        return 'gold'\n    return 'cell'"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    def goal_of(t):\n        gc = t['object'][P['G']]['at']\n        h = t['holding']\n        if h == P['G']:\n            return {t['agent']}\n        if gc in t['soft']:\n            if h is None:\n                return set(o['at'] for o in t['object'].values() if o['kind'] == 'bomb' and o['at'] is not None)\n            if t['object'][h]['kind'] == 'bomb':\n                return set(c for c in t['next'].get(gc, {}).values() if c in t['free'])\n            return {t['agent']}\n        return {gc}\n    return change(lambda t: dist(t, t['agent'], goal_of(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold",
+     "code": "def f(s, P):\n    if s['holding'] == P['G']:\n        return 'held'\n    gc = s['object'][P['G']]['at']\n    if gc in s['soft']:\n        return 'soft'\n    if gc == s['agent']:\n        return 'here'\n    return 'open'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    h = s['holding']\n    if h == P['G']:\n        goal = {s['agent']}\n    elif gc in s['soft']:\n        if h is None:\n            goal = set(o['at'] for o in s['object'].values() if o['kind'] == 'bomb' and o['at'] is not None)\n        elif s['object'][h]['kind'] == 'bomb':\n            goal = set(c for c in s['next'].get(gc, {}).values() if c in s['free'])\n        else:\n            goal = {s['agent']}\n    else:\n        goal = {gc}\n    d = dist(s, s['agent'], goal)\n    if d.zero:\n        return 'at'\n    if d.infinite:\n        return 'inf'\n    return 'away'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'gold' if a['object'] == P['G'] else 'item'\n    return 'gold' if a['to'] == s['object'][P['G']]['at'] else 'cell'"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    def goal_of(t):\n        gc = t['object'][P['G']]['at']\n        h = t['holding']\n        if h == P['G']:\n            return {t['agent']}\n        if gc in t['soft']:\n            if h is None:\n                return set(o['at'] for o in t['object'].values() if o['kind'] == 'bomb' and o['at'] is not None)\n            if t['object'][h]['kind'] == 'bomb':\n                return set(c for c in t['next'].get(gc, {}).values() if c in t['free'])\n            return {t['agent']}\n        return {gc}\n    return change(lambda t: dist(t, t['agent'], goal_of(t)), s, a)"
+    }
+   ]
+  }
+ ]
+}
