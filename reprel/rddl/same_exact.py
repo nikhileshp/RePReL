@@ -299,7 +299,8 @@ def _job(j: tuple[str, str, int]) -> tuple:
         TASK, agents, seed)
 
 
-def method_codes(dom: str, version: str, trains: dict) -> dict[str, dict[str, gm.CodeFn]]:
+def method_codes(dom: str, version: str, trains: dict, res: dict
+                 ) -> dict[str, dict[str, gm.CodeFn]]:
     out: dict = {}
     files = {op: sr.d2l_file(version, dom, op) for op in OPS[dom]}
     d2l = {op: json.loads(f.read_text()) for op, f in files.items() if f.exists()}
@@ -307,14 +308,11 @@ def method_codes(dom: str, version: str, trains: dict) -> dict[str, dict[str, gm
         if all("features" in d2l.get(op, {}).get(kind, {}) for op in OPS[dom]):
             out[kind] = {op: sr.d2l_code(trains[op], version, d2l[op][kind]["features"])
                          for op in OPS[dom]}
-    for n in range(5):
-        hist = {op: [h for h in sp.scored(sr.HOME / "proposals", dom, op, version, n)
-                     if "error" not in h["result"]] for op in OPS[dom]}
-        if all(hist.values()):
-            for rule in RULES:
-                out[f"llm{rule}_{n}"] = {
-                    op: llm_code(dom, min(h, key=lambda x: pl.RULES[rule](x["result"]))["cand"])  # noqa: B023
-                    for op, h in hist.items()}
+    for n, hist in sr.llm_runs(dom, list(OPS[dom]), version, res).items():
+        for rule in RULES:
+            out[f"llm{rule}_{n}"] = {
+                op: llm_code(dom, min(h, key=lambda x: pl.RULES[rule](x["result"]))["cand"])  # noqa: B023
+                for op, h in hist.items()}
     return out
 
 
@@ -324,11 +322,10 @@ def score(dom: str, version: str, name: str, jobs: int, part: str) -> None:
     use(version)
     trains = {op: training(dom, op) for op in OPS[dom]}
     TASK = Task(dom, name)
-    f = sr.HOME / version / "score" / f"{dom}_{name}.json"
-    f.parent.mkdir(parents=True, exist_ok=True)
+    f = sr.score_file(version, f"{dom}_{name}")
     res = json.loads(f.read_text()) if f.exists() else {}
     if part != "grl":
-        for m, codes in method_codes(dom, version, trains).items():
+        for m, codes in method_codes(dom, version, trains, res).items():
             VALUES[m] = {op: gr.Values(trains[op], c) for op, c in codes.items()}
             res[f"{m}|train"] = {op: list(map(int, trains[op].score(c)))
                                  for op, c in codes.items()}

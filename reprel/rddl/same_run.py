@@ -14,6 +14,7 @@ from __future__ import annotations
 import functools
 import json
 import multiprocessing as mp
+import os
 import pickle
 import sys
 from pathlib import Path
@@ -31,6 +32,36 @@ from . import same_prompt as sp
 
 HOME = Path("results/studies/same_facts")
 K = 8
+PROPOSALS = os.environ.get("SAME_PROPOSALS", "proposals")  # the LLM runs to score, under HOME
+
+
+def score_file(version: str, name: str) -> Path:
+    """Scores are kept per set of LLM runs; a new set starts with the scores of D2L and GRL."""
+    old = HOME / version / "score" / f"{name}.json"
+    f = old if PROPOSALS == "proposals" else HOME / version / f"score_{PROPOSALS}" / f"{name}.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    if not f.exists() and old.exists():
+        f.write_text(json.dumps({k: x for k, x in json.loads(old.read_text()).items()
+                                 if not k.startswith("llm")}))
+    return f
+
+
+def llm_runs(name: str, ops: list[str], version: str, res: dict) -> dict[int, dict[str, list]]:
+    """Run -> operator -> its working candidates. A complete run without a working candidate for
+    some operator fails the whole task: it is noted in ``res`` and counts as 0."""
+    out = {}
+    for n in range(5):
+        hist = {op: sp.scored(HOME / PROPOSALS, name, op, version, n) for op in ops}
+        if not all(hist.values()):
+            print(name, version, "LLM run", n, "is not complete", flush=True)
+            continue
+        good = {op: [x for x in h if "error" not in x["result"]] for op, h in hist.items()}
+        if all(good.values()):
+            out[n] = good
+        else:
+            res[f"llm_{n}|failed"] = [op for op, h in good.items() if not h]
+            print(name, version, "LLM run", n, "has no working candidate:", res[f"llm_{n}|failed"])
+    return out
 
 
 def d2l_file(version: str, name: str, op: str, k: int = K) -> Path:
@@ -116,12 +147,10 @@ def score(name: str, version: str, jobs: int, modes: tuple[str, ...]) -> None:
             for op in ops:
                 gt.VALUES[kind, op] = gr.Values(
                     trains[op], d2l_code(trains[op], version, d2l[op][kind]["features"]))
-    for rule, key in pl.RULES.items():
-        for n in range(5):
-            hist = {op: [h for h in sp.scored(HOME / "proposals", name, op, version, n)
-                         if "error" not in h["result"]] for op in ops}
-            if not all(hist.values()):
-                continue
+    f = score_file(version, name)
+    res = json.loads(f.read_text()) if f.exists() else {}
+    for n, hist in llm_runs(name, ops, version, res).items():
+        for rule, key in pl.RULES.items():
             for op, h in hist.items():
                 for x in h:
                     x["result"]["growth"] = {"new": x["result"].get("new", 0)}
@@ -141,9 +170,7 @@ def score(name: str, version: str, jobs: int, modes: tuple[str, ...]) -> None:
                 gt.NETS[op, seed] = (inp, net)
         gm.DL = gm_dl
         methods.append("grl")
-    f = HOME / version / "score" / f"{name}.json"
-    f.parent.mkdir(parents=True, exist_ok=True)
-    res = json.loads(f.read_text()) if f.exists() else {}
+    f.write_text(json.dumps(res))
     todo = [(m, name, t, mode, s) for mode in modes for s in gr.SEEDS for t in gt.STARTS
             for m in methods if f"{m}|{t}|{mode}|{s}" not in res]
     with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:

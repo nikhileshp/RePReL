@@ -71,6 +71,15 @@ domains. The older Taxi and Box World numbers took the first one after learning,
 PDDL with refinement and Expert-written must be scored again this way before they share a table with
 the new runs. The gem is a predicate for D2L and GRL because the LLM is shown it.
 
+## Change after the first LLM runs (December 28, evening)
+
+307 of 1,560 LLM candidates crashed (MiniGrid 157 of 360, Box World 87 of 240), nearly all because
+the prompt did not say that `change` and `dist` take only the given state and action. The prompt and
+the error message now say it (f52d7148), and all 420 calls are made again in all seven domains. The
+first runs stay in `proposals/` and `score/`; the new ones are in `proposals_v2/` and
+`score_proposals_v2/` (`SAME_PROPOSALS=proposals_v2`). D2L and GRL are not run again. A run without a
+working candidate for some operator counts as 0; before, it was left out.
+
 ## Known before the runs
 
 - A hand-written rule on one distance (`studies/distances`) already reaches .88 and .92 (through) or
