@@ -122,6 +122,8 @@ def _cells(x: object) -> frozenset:
 
 def dist(s: View, start: str | Iterable | None, goal: str | Iterable | None) -> Distance:
     """The fewest steps from a cell of ``start`` to a cell of ``goal``."""
+    if not isinstance(s, View):
+        raise TypeError("dist: the first argument must be the given state, not one you built")
     n = _steps(s.graph, s.shut, _cells(goal))
     found = [n[c] for c in _cells(start) if c in n]
     return Distance(min(found) if found else None)
@@ -135,6 +137,9 @@ class Action(dict):
 
 def change(f, s: View, a: Action) -> str:  # noqa: ANN001
     """Whether the action lowers or raises the distance or count f."""
+    if not isinstance(s, View) or not hasattr(a, "after"):
+        raise TypeError("change: use it only in an action feature, with the given s and a; an "
+                        "action or state that you build yourself is not accepted")
     x, y = f(s), f(a.after)
     if isinstance(x, Distance) != isinstance(y, Distance):
         raise TypeError("change: f must always give a distance or always a count")
@@ -310,7 +315,9 @@ RULE = (
     "Of a distance you can read only .zero and .infinite, not the number, and two distances cannot "
     "be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps "
     "it the 'same', where f is a function of the state that returns a dist(...) or a count, for "
-    "example change(lambda t: dist(t, t['agent'], goal_cell), s, a).")
+    "example change(lambda t: dist(t, t['agent'], goal_cell), s, a). change works only with the "
+    "action a that an action feature is given: a state feature cannot use it, and neither function "
+    "accepts a state or an action that you build yourself.")
 FIXED = {"minigrid": "directions, colors, what is ahead, held, open or locked",
          "dungeon": "directions, kinds of enemies, hit points of one enemy, what is held",
          "office": "directions, the walls, what is held or delivered",
