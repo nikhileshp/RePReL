@@ -1,0 +1,104 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if h == P['P']:\n        return 'P'\n    return 'axe' if s['object'][h]['kind'] == 'axe' else 'other'"
+    },
+    {
+     "name": "where",
+     "code": "def f(s, P):\n    if s['holding'] == P['P']:\n        return 'held'\n    t = s['object'][P['P']]['at']\n    if t == s['agent']:\n        return 'here'\n    if dist(s, s['agent'], t).infinite:\n        return 'cut_off'\n    return 'reachable'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'none'\n    o = a['object']\n    if o == P['P']:\n        return 'P'\n    return 'axe' if s['object'][o]['kind'] == 'axe' else 'other'"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return False\n    return change(lambda u: dist(u, u['agent'], t), s, a) == 'down'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if h == P['P']:\n        return 'P'\n    return 'axe' if s['object'][h]['kind'] == 'axe' else 'other'"
+    },
+    {
+     "name": "where_adjacent",
+     "code": "def f(s, P):\n    if s['holding'] == P['P']:\n        return 'held'\n    t = s['object'][P['P']]['at']\n    if t == s['agent']:\n        return 'here'\n    if any(c == t for c in s.get('next', {}).get(s['agent'], {}).values()):\n        return 'adjacent'\n    if dist(s, s['agent'], t).infinite:\n        return 'cut_off'\n    return 'reachable'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'none'\n    o = a['object']\n    if o == P['P']:\n        return 'P'\n    return 'axe' if s['object'][o]['kind'] == 'axe' else 'other'"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return False\n    return change(lambda u: dist(u, u['agent'], t), s, a) == 'down'"
+    },
+    {
+     "name": "enters_target",
+     "code": "def g(s, P, a):\n    return a['name'] == 'move' and a.get('to') == s['object'][P['P']]['at']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_empty",
+     "code": "def f(s, P):\n    return s['holding'] is None"
+    },
+    {
+     "name": "where",
+     "code": "def f(s, P):\n    if s['holding'] == P['P']:\n        return 'held'\n    t = s['object'][P['P']]['at']\n    if t == s['agent']:\n        return 'here'\n    if dist(s, s['agent'], t).infinite:\n        return 'cut_off'\n    return 'reachable'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'none'\n    o = a['object']\n    if o == P['P']:\n        return 'P'\n    return 'axe' if s['object'][o]['kind'] == 'axe' else 'other'"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return False\n    return change(lambda u: dist(u, u['agent'], t), s, a) == 'down'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if h == P['P']:\n        return 'P'\n    return 'axe' if s['object'][h]['kind'] == 'axe' else 'other'"
+    },
+    {
+     "name": "where",
+     "code": "def f(s, P):\n    if s['holding'] == P['P']:\n        return 'held'\n    t = s['object'][P['P']]['at']\n    if t == s['agent']:\n        return 'here'\n    if dist(s, s['agent'], t).infinite:\n        return 'cut_off'\n    return 'reachable'"
+    },
+    {
+     "name": "axe_reach",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'axe':\n        return 'held'\n    cells = [o['at'] for o in s['object'].values() if o['kind'] == 'axe' and o['at'] is not None]\n    if not cells:\n        return 'none'\n    if dist(s, s['agent'], cells).infinite:\n        return 'cut_off'\n    return 'reachable'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'none'\n    o = a['object']\n    if o == P['P']:\n        return 'P'\n    return 'axe' if s['object'][o]['kind'] == 'axe' else 'other'"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    t = s['object'][P['P']]['at']\n    if t is None:\n        return False\n    return change(lambda u: dist(u, u['agent'], t), s, a) == 'down'"
+    },
+    {
+     "name": "closer_axe",
+     "code": "def g(s, P, a):\n    cells = [o['at'] for o in s['object'].values() if o['kind'] == 'axe' and o['at'] is not None]\n    if not cells:\n        return False\n    return change(lambda u: dist(u, u['agent'], cells), s, a) == 'down'"
+    }
+   ]
+  }
+ ]
+}
