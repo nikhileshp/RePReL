@@ -1,0 +1,128 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'done'\n    if k['held']:\n        return 'held'\n    if s['enemy'][k['enemy']]['dead']:\n        return 'dropped'\n    return 'alive'"
+    },
+    {
+     "name": "aim",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'far'\n    if k['held']:\n        t = s['door']\n    elif s['enemy'][k['enemy']]['dead']:\n        t = k['at']\n    else:\n        t = s['enemy'][k['enemy']]['at']\n    nxt = s['next'][s['agent']]\n    if t is None or t not in nxt.values():\n        return 'far'\n    return 'faced' if nxt.get(s['facing']) == t else 'side'"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    e = s['enemy'][s['key'][P['K']]['enemy']]\n    if e['dead']:\n        return 'none'\n    if not e['agitated']:\n        return 'calm'\n    return 'agitated_low' if e['hp'] <= 1 else 'agitated_high'"
+    },
+    {
+     "name": "agent_hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    K = P['K']\n    if a['name'] == 'attack':\n        return a['object'] == s['key'][K]['enemy']\n    if a['name'] == 'pickup':\n        return a['object'] == K\n    if a['name'] == 'unlock':\n        return True\n    return False"
+    },
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    for d, c in s['next'][s['agent']].items():\n        if c == a['to']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "tgt_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'same'\n    K = P['K']\n    k = s['key'][K]\n    if k['in_door']:\n        return 'same'\n    if k['held']:\n        def goal(t):\n            return [c for c in t['next'] if t['door'] in t['next'][c].values()]\n    elif s['enemy'][k['enemy']]['dead']:\n        def goal(t):\n            return t['key'][K]['at']\n    else:\n        def goal(t):\n            return t['enemy'][k['enemy']]['at']\n    return change(lambda t: dist(t, t['agent'], goal(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'done'\n    if k['held']:\n        return 'held'\n    if s['enemy'][k['enemy']]['dead']:\n        return 'dropped'\n    return 'alive'"
+    },
+    {
+     "name": "aim",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'far'\n    if k['held']:\n        t = s['door']\n    elif s['enemy'][k['enemy']]['dead']:\n        t = k['at']\n    else:\n        t = s['enemy'][k['enemy']]['at']\n    nxt = s['next'][s['agent']]\n    if t is None or t not in nxt.values():\n        return 'far'\n    return 'faced' if nxt.get(s['facing']) == t else 'side'"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    e = s['enemy'][s['key'][P['K']]['enemy']]\n    if e['dead']:\n        return 'none'\n    if not e['agitated']:\n        return 'calm'\n    return 'agitated_low' if e['hp'] <= 1 else 'agitated_high'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    K = P['K']\n    if a['name'] == 'attack':\n        return a['object'] == s['key'][K]['enemy']\n    if a['name'] == 'pickup':\n        return a['object'] == K\n    if a['name'] == 'unlock':\n        return True\n    return False"
+    },
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    for d, c in s['next'][s['agent']].items():\n        if c == a['to']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "tgt_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'same'\n    K = P['K']\n    k = s['key'][K]\n    if k['in_door']:\n        return 'same'\n    if k['held']:\n        def goal(t):\n            return [c for c in t['next'] if t['door'] in t['next'][c].values()]\n    elif s['enemy'][k['enemy']]['dead']:\n        def goal(t):\n            return t['key'][K]['at']\n    else:\n        def goal(t):\n            return t['enemy'][k['enemy']]['at']\n    return change(lambda t: dist(t, t['agent'], goal(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'done'\n    if k['held']:\n        return 'held'\n    if s['enemy'][k['enemy']]['dead']:\n        return 'dropped'\n    return 'alive'"
+    },
+    {
+     "name": "aim",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'far'\n    if k['held']:\n        t = s['door']\n    elif s['enemy'][k['enemy']]['dead']:\n        t = k['at']\n    else:\n        t = s['enemy'][k['enemy']]['at']\n    nxt = s['next'][s['agent']]\n    if t is None or t not in nxt.values():\n        return 'far'\n    return 'faced' if nxt.get(s['facing']) == t else 'side'"
+    },
+    {
+     "name": "agent_hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    K = P['K']\n    if a['name'] == 'attack':\n        return a['object'] == s['key'][K]['enemy']\n    if a['name'] == 'pickup':\n        return a['object'] == K\n    if a['name'] == 'unlock':\n        return True\n    return False"
+    },
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    for d, c in s['next'][s['agent']].items():\n        if c == a['to']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "tgt_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'same'\n    K = P['K']\n    k = s['key'][K]\n    if k['in_door']:\n        return 'same'\n    if k['held']:\n        def goal(t):\n            return [c for c in t['next'] if t['door'] in t['next'][c].values()]\n    elif s['enemy'][k['enemy']]['dead']:\n        def goal(t):\n            return t['key'][K]['at']\n    else:\n        def goal(t):\n            return t['enemy'][k['enemy']]['at']\n    return change(lambda t: dist(t, t['agent'], goal(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'done'\n    if k['held']:\n        return 'held'\n    if s['enemy'][k['enemy']]['dead']:\n        return 'dropped'\n    return 'alive'"
+    },
+    {
+     "name": "aim",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'far'\n    if k['held']:\n        t = s['door']\n    elif s['enemy'][k['enemy']]['dead']:\n        t = k['at']\n    else:\n        t = s['enemy'][k['enemy']]['at']\n    nxt = s['next'][s['agent']]\n    if t is None or t not in nxt.values():\n        return 'far'\n    return 'faced' if nxt.get(s['facing']) == t else 'side'"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    e = s['enemy'][s['key'][P['K']]['enemy']]\n    if e['dead']:\n        return 'none'\n    if not e['agitated']:\n        return 'calm'\n    return 'agitated_low' if e['hp'] <= 1 else 'agitated_high'"
+    },
+    {
+     "name": "agent_hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    for d, c in s['next'][s['agent']].items():\n        if c == a['to']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "tgt_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'same'\n    K = P['K']\n    k = s['key'][K]\n    if k['in_door']:\n        return 'same'\n    if k['held']:\n        def goal(t):\n            return [c for c in t['next'] if t['door'] in t['next'][c].values()]\n    elif s['enemy'][k['enemy']]['dead']:\n        def goal(t):\n            return t['key'][K]['at']\n    else:\n        def goal(t):\n            return t['enemy'][k['enemy']]['at']\n    return change(lambda t: dist(t, t['agent'], goal(t)), s, a)"
+    }
+   ]
+  }
+ ]
+}
