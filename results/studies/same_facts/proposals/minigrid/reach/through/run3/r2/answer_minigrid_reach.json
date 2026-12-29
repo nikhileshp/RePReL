@@ -1,0 +1,72 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "route",
+     "code": "def f(s, P):\n    goal = s['at'][P['G']]\n    if s['agent'] == goal:\n        return 'goal'\n    nb = s['next'][s['agent']]\n    dirs = ['east', 'south', 'west', 'north']\n    i = dirs.index(s['facing'])\n    def prog(k):\n        n = nb.get(dirs[(i + k) % 4])\n        if n is None or n not in s['free']:\n            return False\n        return change(lambda t: dist(t, t['agent'], goal), s, {'name': 'move', 'to': n}) == 'down'\n    for k, lab in [(0, 'ahead'), (1, 'right'), (3, 'left'), (2, 'back')]:\n        if prog(k):\n            return lab\n    if any(n in s['free'] for n in nb.values()):\n        return 'detour'\n    return 'stuck'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    goal = s['at'][P['G']]\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], goal), s, a) == 'down'\n    if a['name'] == 'turn':\n        n = s['next'][s['agent']].get(a['to'])\n        if n is None:\n            return False\n        return change(lambda t: dist(t, t['agent'], goal), s, {'name': 'move', 'to': n}) == 'down'\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "route",
+     "code": "def f(s, P):\n    goal = s['at'][P['G']]\n    if s['agent'] == goal:\n        return 'goal'\n    nb = s['next'][s['agent']]\n    dirs = ['east', 'south', 'west', 'north']\n    i = dirs.index(s['facing'])\n    def prog(k):\n        n = nb.get(dirs[(i + k) % 4])\n        if n is None or n not in s['free']:\n            return False\n        return change(lambda t: dist(t, t['agent'], goal), s, {'name': 'move', 'to': n}) == 'down'\n    for k, lab in [(0, 'ahead'), (1, 'right'), (3, 'left'), (2, 'back')]:\n        if prog(k):\n            return lab\n    if any(n in s['free'] for n in nb.values()):\n        return 'detour'\n    return 'stuck'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "side_progress",
+     "code": "def g(s, P, a):\n    goal = s['at'][P['G']]\n    dirs = ['east', 'south', 'west', 'north']\n    if a['name'] == 'move':\n        return 'fwd' if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down' else 'fwd_bad'\n    if a['name'] == 'turn':\n        rel = (dirs.index(a['to']) - dirs.index(s['facing'])) % 4\n        n = s['next'][s['agent']].get(a['to'])\n        ok = n is not None and change(lambda t: dist(t, t['agent'], goal), s, {'name': 'move', 'to': n}) == 'down'\n        return 'turn%d_%s' % (rel, 'good' if ok else 'bad')\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "ahead_ok",
+     "code": "def f(s, P):\n    goal = s['at'][P['G']]\n    n = s['next'][s['agent']].get(s['facing'])\n    if n is None or n not in s['free']:\n        return False\n    return change(lambda t: dist(t, t['agent'], goal), s, {'name': 'move', 'to': n}) == 'down'"
+    },
+    {
+     "name": "right_ok",
+     "code": "def f(s, P):\n    goal = s['at'][P['G']]\n    dirs = ['east', 'south', 'west', 'north']\n    d = dirs[(dirs.index(s['facing']) + 1) % 4]\n    n = s['next'][s['agent']].get(d)\n    if n is None or n not in s['free']:\n        return False\n    return change(lambda t: dist(t, t['agent'], goal), s, {'name': 'move', 'to': n}) == 'down'"
+    },
+    {
+     "name": "left_ok",
+     "code": "def f(s, P):\n    goal = s['at'][P['G']]\n    dirs = ['east', 'south', 'west', 'north']\n    d = dirs[(dirs.index(s['facing']) + 3) % 4]\n    n = s['next'][s['agent']].get(d)\n    if n is None or n not in s['free']:\n        return False\n    return change(lambda t: dist(t, t['agent'], goal), s, {'name': 'move', 'to': n}) == 'down'"
+    },
+    {
+     "name": "back_ok",
+     "code": "def f(s, P):\n    goal = s['at'][P['G']]\n    dirs = ['east', 'south', 'west', 'north']\n    d = dirs[(dirs.index(s['facing']) + 2) % 4]\n    n = s['next'][s['agent']].get(d)\n    if n is None or n not in s['free']:\n        return False\n    return change(lambda t: dist(t, t['agent'], goal), s, {'name': 'move', 'to': n}) == 'down'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    goal = s['at'][P['G']]\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], goal), s, a) == 'down'\n    if a['name'] == 'turn':\n        n = s['next'][s['agent']].get(a['to'])\n        if n is None:\n            return False\n        return change(lambda t: dist(t, t['agent'], goal), s, {'name': 'move', 'to': n}) == 'down'\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "route_any",
+     "code": "def f(s, P):\n    goal = s['at'][P['G']]\n    if s['agent'] == goal:\n        return 'goal'\n    nb = s['next'][s['agent']]\n    dirs = ['east', 'south', 'west', 'north']\n    i = dirs.index(s['facing'])\n    def prog(k):\n        n = nb.get(dirs[(i + k) % 4])\n        if n is None:\n            return False\n        return change(lambda t: dist(t, t['agent'], goal), s, {'name': 'move', 'to': n}) == 'down'\n    for k, lab in [(0, 'ahead'), (1, 'right'), (3, 'left'), (2, 'back')]:\n        if prog(k):\n            return lab\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    goal = s['at'][P['G']]\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], goal), s, a) == 'down'\n    if a['name'] == 'turn':\n        n = s['next'][s['agent']].get(a['to'])\n        if n is None:\n            return False\n        return change(lambda t: dist(t, t['agent'], goal), s, {'name': 'move', 'to': n}) == 'down'\n    return False"
+    }
+   ]
+  }
+ ]
+}
