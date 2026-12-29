@@ -1,0 +1,80 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    T = s['locks'][P]['at']\n    return T is not None and not dist(s, s['agent'], T).infinite"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    T = s['locks'][P]['at']\n    if T is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    },
+    {
+     "name": "collects",
+     "code": "def g(s, P, a):\n    return any(v['at'] == a['to'] and not v['locked'] for v in s['keys'].values())"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "safe_step",
+     "code": "def f(s, P):\n    T = s['locks'][P]['at']\n    if T is None:\n        return False\n    keys = {v['at'] for v in s['keys'].values() if v['at'] is not None and not v['locked']}\n    return any(n not in keys and change(lambda t: dist(t, t['agent'], T), s, {'name': 'move', 'to': n}) == 'down' for n in s['next'].get(s['agent'], {}).values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    T = s['locks'][P]['at']\n    if T is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    },
+    {
+     "name": "collects",
+     "code": "def g(s, P, a):\n    return any(v['at'] == a['to'] and not v['locked'] for v in s['keys'].values())"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "adjacent",
+     "code": "def f(s, P):\n    T = s['locks'][P]['at']\n    return T is not None and T in s['next'].get(s['agent'], {}).values()"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    T = s['locks'][P]['at']\n    if T is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    },
+    {
+     "name": "collects",
+     "code": "def g(s, P, a):\n    return any(v['at'] == a['to'] and not v['locked'] for v in s['keys'].values())"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "safe_down_count",
+     "code": "def f(s, P):\n    T = s['locks'][P]['at']\n    if T is None:\n        return 0\n    keys = {v['at'] for v in s['keys'].values() if v['at'] is not None and not v['locked']}\n    k = 0\n    for n in s['next'].get(s['agent'], {}).values():\n        if n not in keys and change(lambda t: dist(t, t['agent'], T), s, {'name': 'move', 'to': n}) == 'down':\n            k += 1\n    return min(k, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    T = s['locks'][P]['at']\n    if T is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    },
+    {
+     "name": "collects",
+     "code": "def g(s, P, a):\n    return any(v['at'] == a['to'] and not v['locked'] for v in s['keys'].values())"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    for d, n in s['next'].get(s['agent'], {}).items():\n        if n == a['to']:\n            return d\n    return 'none'"
+    }
+   ]
+  }
+ ]
+}

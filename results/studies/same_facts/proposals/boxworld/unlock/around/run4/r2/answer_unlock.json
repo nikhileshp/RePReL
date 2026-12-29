@@ -1,0 +1,92 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "open(L)",
+     "code": "def f(s, P):\n    return bool(s['locks'][P]['open'])"
+    },
+    {
+     "name": "reach_class(L)",
+     "code": "def f(s, P):\n    lock = s['locks'][P]['at']\n    if lock is None:\n        return 'open'\n    if lock == s['agent']:\n        return 'at'\n    if lock in s['next'].get(s['agent'], {}).values():\n        return 'adjacent'\n    if dist(s, s['agent'], lock).infinite:\n        return 'blocked'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward(L,a)",
+     "code": "def g(s, P, a):\n    lock = s['locks'][P]['at']\n    if lock is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], lock), s, a)"
+    },
+    {
+     "name": "steals(L,a)",
+     "code": "def g(s, P, a):\n    col = s['locks'][P]['colour']\n    for k in s['keys'].values():\n        if k['at'] is not None and k['at'] == a['to'] and not k['locked'] and k['colour'] != col:\n            return True\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "open(L)",
+     "code": "def f(s, P):\n    return bool(s['locks'][P]['open'])"
+    },
+    {
+     "name": "safe_reach_class(L)",
+     "code": "def f(s, P):\n    lock = s['locks'][P]['at']\n    if lock is None:\n        return 'open'\n    if lock == s['agent']:\n        return 'at'\n    if lock in s['next'].get(s['agent'], {}).values():\n        return 'adjacent'\n    col = s['locks'][P]['colour']\n    bad = set()\n    for k in s['keys'].values():\n        if k['at'] is not None and not k['locked'] and k['colour'] != col:\n            bad.add(k['at'])\n    u = {**s, 'free': set(s['free']) - bad}\n    if dist(u, s['agent'], lock).infinite:\n        return 'blocked'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_safe(L,a)",
+     "code": "def g(s, P, a):\n    lock = s['locks'][P]['at']\n    if lock is None:\n        return 'same'\n    col = s['locks'][P]['colour']\n    bad = set()\n    for k in s['keys'].values():\n        if k['at'] is not None and not k['locked'] and k['colour'] != col:\n            bad.add(k['at'])\n    def h(t):\n        u = {**t, 'free': set(t['free']) - bad}\n        return dist(u, t['agent'], lock)\n    return change(h, s, a)"
+    },
+    {
+     "name": "enters(L,a)",
+     "code": "def g(s, P, a):\n    return a['to'] == s['locks'][P]['at']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "open(L)",
+     "code": "def f(s, P):\n    return bool(s['locks'][P]['open'])"
+    },
+    {
+     "name": "lock_adjacent(L)",
+     "code": "def f(s, P):\n    lock = s['locks'][P]['at']\n    return lock is not None and lock in s['next'].get(s['agent'], {}).values()"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward(L,a)",
+     "code": "def g(s, P, a):\n    lock = s['locks'][P]['at']\n    if lock is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], lock), s, a)"
+    },
+    {
+     "name": "steals(L,a)",
+     "code": "def g(s, P, a):\n    col = s['locks'][P]['colour']\n    for k in s['keys'].values():\n        if k['at'] is not None and k['at'] == a['to'] and not k['locked'] and k['colour'] != col:\n            return True\n    return False"
+    },
+    {
+     "name": "enters(L,a)",
+     "code": "def g(s, P, a):\n    return a['to'] == s['locks'][P]['at']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "safe_reach_class(L)",
+     "code": "def f(s, P):\n    lock = s['locks'][P]['at']\n    if lock is None:\n        return 'open'\n    if lock == s['agent']:\n        return 'at'\n    if lock in s['next'].get(s['agent'], {}).values():\n        return 'adjacent'\n    col = s['locks'][P]['colour']\n    bad = set()\n    for k in s['keys'].values():\n        if k['at'] is not None and not k['locked'] and k['colour'] != col:\n            bad.add(k['at'])\n    u = {**s, 'free': set(s['free']) - bad}\n    if dist(u, s['agent'], lock).infinite:\n        return 'blocked'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_safe(L,a)",
+     "code": "def g(s, P, a):\n    lock = s['locks'][P]['at']\n    if lock is None:\n        return 'same'\n    col = s['locks'][P]['colour']\n    bad = set()\n    for k in s['keys'].values():\n        if k['at'] is not None and not k['locked'] and k['colour'] != col:\n            bad.add(k['at'])\n    def h(t):\n        u = {**t, 'free': set(t['free']) - bad}\n        return dist(u, t['agent'], lock)\n    return change(h, s, a)"
+    },
+    {
+     "name": "enters(L,a)",
+     "code": "def g(s, P, a):\n    return a['to'] == s['locks'][P]['at']"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,72 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "k_reachable",
+     "code": "def f(s, P):\n    c = s['keys'][P]['at']\n    if c is None:\n        return 'gone'\n    return dist(s, s['agent'], c).infinite"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_k",
+     "code": "def g(s, P, a):\n    c = s['keys'][P]['at']\n    if c is None:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], c), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "k_reachable",
+     "code": "def f(s, P):\n    c = s['keys'][P]['at']\n    if c is None:\n        return 'gone'\n    return dist(s, s['agent'], c).infinite"
+    },
+    {
+     "name": "helper_reachable",
+     "code": "def f(s, P):\n    cells = set()\n    for k in s['keys']:\n        v = s['keys'][k]\n        if k != P and v['at'] is not None and not v['locked'] and not v['own']:\n            cells.add(v['at'])\n    if not cells:\n        return 'none'\n    return dist(s, s['agent'], cells).infinite"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_k_or_helper",
+     "code": "def g(s, P, a):\n    c = s['keys'][P]['at']\n    if c is None:\n        return 'none'\n    if not dist(s, s['agent'], c).infinite:\n        return change(lambda t: dist(t, t['agent'], c), s, a)\n    cells = set()\n    for k in s['keys']:\n        v = s['keys'][k]\n        if k != P and v['at'] is not None and not v['locked'] and not v['own']:\n            cells.add(v['at'])\n    if not cells:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], cells), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "k_reachable",
+     "code": "def f(s, P):\n    c = s['keys'][P]['at']\n    if c is None:\n        return 'gone'\n    return dist(s, s['agent'], c).infinite"
+    },
+    {
+     "name": "useful_key_reachable",
+     "code": "def f(s, P):\n    closed = set()\n    for l in s['locks']:\n        if not s['locks'][l]['open']:\n            closed.add(s['locks'][l]['colour'])\n    cells = set()\n    for k in s['keys']:\n        v = s['keys'][k]\n        if k != P and v['at'] is not None and not v['locked'] and not v['own'] and v['colour'] in closed:\n            cells.add(v['at'])\n    if not cells:\n        return 'none'\n    return dist(s, s['agent'], cells).infinite"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_k_or_useful_key",
+     "code": "def g(s, P, a):\n    c = s['keys'][P]['at']\n    if c is None:\n        return 'none'\n    if not dist(s, s['agent'], c).infinite:\n        return change(lambda t: dist(t, t['agent'], c), s, a)\n    closed = set()\n    for l in s['locks']:\n        if not s['locks'][l]['open']:\n            closed.add(s['locks'][l]['colour'])\n    cells = set()\n    for k in s['keys']:\n        v = s['keys'][k]\n        if k != P and v['at'] is not None and not v['locked'] and not v['own'] and v['colour'] in closed:\n            cells.add(v['at'])\n    if not cells:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], cells), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "k_reachable_without_other_keys",
+     "code": "def f(s, P):\n    c = s['keys'][P]['at']\n    if c is None:\n        return 'gone'\n    others = set()\n    for k in s['keys']:\n        if k != P and s['keys'][k]['at'] is not None:\n            others.add(s['keys'][k]['at'])\n    t = dict(s)\n    t['free'] = set(s['free']) - others\n    return dist(t, t['agent'], c).infinite"
+    },
+    {
+     "name": "helper_reachable",
+     "code": "def f(s, P):\n    cells = set()\n    for k in s['keys']:\n        v = s['keys'][k]\n        if k != P and v['at'] is not None and not v['locked'] and not v['own']:\n            cells.add(v['at'])\n    if not cells:\n        return 'none'\n    return dist(s, s['agent'], cells).infinite"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_k_clean_or_helper",
+     "code": "def g(s, P, a):\n    c = s['keys'][P]['at']\n    if c is None:\n        return 'none'\n    def clean_k(t):\n        others = set()\n        for k in t['keys']:\n            if k != P and t['keys'][k]['at'] is not None:\n                others.add(t['keys'][k]['at'])\n        u = dict(t)\n        u['free'] = set(t['free']) - others\n        return dist(u, u['agent'], c)\n    if not clean_k(s).infinite:\n        return change(clean_k, s, a)\n    cells = set()\n    for k in s['keys']:\n        v = s['keys'][k]\n        if k != P and v['at'] is not None and not v['locked'] and not v['own']:\n            cells.add(v['at'])\n    if not cells:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], cells), s, a)"
+    }
+   ]
+  }
+ ]
+}
