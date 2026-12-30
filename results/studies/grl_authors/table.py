@@ -18,8 +18,8 @@ def table(version: str) -> list[str]:
         r = json.loads(f.read_text())
         runs.setdefault((r["domain"], r["mode"]), []).append(r)
     out = [f"## {version}", "", "| domain | learner | seeds | training steps (thousands) | "
-           "training maps, last part | training maps, network alone | test set | zero-shot | after 50,000 "
-           "steps |", "|" + "---|" * 9]
+           "training maps, last part | training maps, network alone | test set | "
+           "zero-shot | after 50,000 steps |", "|" + "---|" * 9]
     for (d, m), rs in runs.items():
         steps = [sum(x["steps"] for x in r["training"]) / 1000 for r in rs]
         head = (f"| {d} | {m} | {len(rs)} | {mean(steps):.0f} | "
