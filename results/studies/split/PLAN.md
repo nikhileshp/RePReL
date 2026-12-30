@@ -61,3 +61,12 @@ validation maps and undone if success does not rise. If this is run, the three c
 Seen for this proposal: CraftWorld, "through", validation maps with the seeds 800 to 803, zero-shot, 5 LLM runs,
 900 episodes each: 82 to 97 fail, all in loops of 2 to 4 ground states, so the size hardly differs. In
 four runs one abstract state of `go_to` is in 65 to 77% of the final loops, in the fifth two states.
+
+**CAT+RL in detail** (arXiv 2210.01955, read December 30; the UAI 2023 version was not compared). One abstract
+state at first; Q-learning over abstract states; every 100 episodes, if recent success is below .8, the
+policy is fixed for 100 episodes and all Q-values are logged; the abstract states with the largest normalized
+standard deviation (k-means into stable and unstable) are split, at most 1 to 20 per phase; the range of the
+variable that lowers the spread of the ground Q-values most is cut into equal parts, or all variables at once.
+No check that a split helped, no merging, no transfer to other maps is described. So the criterion there is the
+spread of the values, not of the TD errors as written above. Taken over from it, if this is run: refine only
+while success is below a fixed level.
