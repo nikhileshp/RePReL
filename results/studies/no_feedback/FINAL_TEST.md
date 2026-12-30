@@ -5,6 +5,8 @@ branch `same-facts-runs`), before any score on the fresh maps (`same_no_feedback
 method. It was written about 22:35 UTC, when some scores existed: between 21:55 and 22:38 a run had scored our method and D2L on the
 fresh maps of Office, Dungeon World, MiniGrid, CraftWorld and two sizes of Gold Miner. The session that ran it read them and passed
 no number on; they were not known here and did not change the rule. They are kept unused as a check of the final run.
+A second run had scored Offline and Staged (sample_efficiency, picks made before) on CraftWorld and part of Gold Miner since 22:15 UTC, by
+the second measure; nobody looked at these scores, and the run was started again with both measures.
 Known here: greedy D2L with slack (picked by the rule below, scored by the second measure) and GRL (second measure).
 Reason for this file: tables used two picks and two measures.
 
