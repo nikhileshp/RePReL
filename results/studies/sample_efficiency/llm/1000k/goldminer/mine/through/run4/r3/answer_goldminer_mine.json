@@ -1,0 +1,124 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_state",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'held'\n    if g in s['soft']:\n        return 'soft'\n    return 'free'"
+    },
+    {
+     "name": "gold_rel",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'held'\n    if g == s['agent']:\n        return 'here'\n    if g in tuple(s['next'].get(s['agent'], {}).values()):\n        return 'adj'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_G",
+     "code": "def g(s, P, a):\n    if 'object' in a:\n        return 'G' if a['object'] == P['G'] else 'other'\n    gc = s['object'][P['G']]['at']\n    return 'G' if a['to'] == gc else 'other'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'na'\n    if s['holding'] is None:\n        goal = set([o['at'] for o in s['object'].values() if o['kind'] != 'gold' and o['at'] is not None])\n    elif gc in s['soft']:\n        goal = set(s['next'].get(gc, {}).values())\n    else:\n        goal = set([gc])\n    if not goal:\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_state",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'held'\n    if g in s['soft']:\n        return 'soft'\n    return 'free'"
+    },
+    {
+     "name": "gold_rel",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'held'\n    if g == s['agent']:\n        return 'here'\n    if g in tuple(s['next'].get(s['agent'], {}).values()):\n        return 'adj'\n    return 'far'"
+    },
+    {
+     "name": "tool_rel",
+     "code": "def f(s, P):\n    if s['holding'] is not None:\n        return 'na'\n    cells = set([o['at'] for o in s['object'].values() if o['kind'] != 'gold' and o['at'] is not None])\n    if not cells:\n        return 'none'\n    d = dist(s, s['agent'], cells)\n    if d.zero:\n        return 'here'\n    if d.infinite:\n        return 'unreach'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_G",
+     "code": "def g(s, P, a):\n    if 'object' in a:\n        return 'G' if a['object'] == P['G'] else 'other'\n    gc = s['object'][P['G']]['at']\n    return 'G' if a['to'] == gc else 'other'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'na'\n    if s['holding'] is None:\n        goal = set([o['at'] for o in s['object'].values() if o['kind'] != 'gold' and o['at'] is not None])\n    elif gc in s['soft']:\n        goal = set(s['next'].get(gc, {}).values())\n    else:\n        goal = set([gc])\n    if not goal:\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_state",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'held'\n    if g in s['soft']:\n        return 'soft'\n    return 'free'"
+    },
+    {
+     "name": "gold_rel",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'held'\n    if g == s['agent']:\n        return 'here'\n    if g in tuple(s['next'].get(s['agent'], {}).values()):\n        return 'adj'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_G",
+     "code": "def g(s, P, a):\n    if 'object' in a:\n        return 'G' if a['object'] == P['G'] else 'other'\n    gc = s['object'][P['G']]['at']\n    return 'G' if a['to'] == gc else 'other'"
+    },
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if s['holding'] is None:\n        return 'tool'\n    return 'gold'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'na'\n    if s['holding'] is None:\n        goal = set([o['at'] for o in s['object'].values() if o['kind'] != 'gold' and o['at'] is not None])\n    elif gc in s['soft']:\n        goal = set(s['next'].get(gc, {}).values())\n    else:\n        goal = set([gc])\n    if not goal:\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_state",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'held'\n    if g in s['soft']:\n        return 'soft'\n    return 'free'"
+    },
+    {
+     "name": "gold_rel",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'held'\n    if g == s['agent']:\n        return 'here'\n    if g in tuple(s['next'].get(s['agent'], {}).values()):\n        return 'adj'\n    return 'far'"
+    },
+    {
+     "name": "tool_rel",
+     "code": "def f(s, P):\n    if s['holding'] is not None:\n        return 'na'\n    cells = set([o['at'] for o in s['object'].values() if o['kind'] != 'gold' and o['at'] is not None])\n    if not cells:\n        return 'none'\n    d = dist(s, s['agent'], cells)\n    if d.zero:\n        return 'here'\n    if d.infinite:\n        return 'unreach'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_G",
+     "code": "def g(s, P, a):\n    if 'object' in a:\n        return 'G' if a['object'] == P['G'] else 'other'\n    gc = s['object'][P['G']]['at']\n    return 'G' if a['to'] == gc else 'other'"
+    },
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if s['holding'] is None:\n        return 'tool'\n    return 'gold'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'na'\n    if s['holding'] is None:\n        goal = set([o['at'] for o in s['object'].values() if o['kind'] != 'gold' and o['at'] is not None])\n    elif gc in s['soft']:\n        goal = set(s['next'].get(gc, {}).values())\n    else:\n        goal = set([gc])\n    if not goal:\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  }
+ ]
+}
