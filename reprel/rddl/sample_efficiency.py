@@ -50,49 +50,65 @@ def training_maps(name: str) -> list[gd.Instance]:
     return out
 
 
+class Collector:
+    """Acts on the training maps by ground Q-learning and keeps, for each operator, the outcome of
+    every (member, row) that was tried (``seen``) and the members in which it started."""
+
+    def __init__(self, name: str) -> None:
+        self.task = task = gt.Task(name, "train", training_maps(name))
+        if name == "craftworld":
+            task.plan = gs.hammer_only(task.plan)
+        self.q: dict[str, dict[int, list[float]]] = {o: {} for o in task.ops}
+        self.seen: dict[str, Log] = {o: {} for o in task.ops}
+        self.starts: dict[str, list[int]] = {o: [] for o in task.ops}
+
+    def first(self, o: str, m: int) -> list[float]:
+        """The Q-values with which a state starts when it is met for the first time."""
+        return [gs.Q0] * len(self.task.envs[o].rows(m))
+
+    def values(self, o: str, m: int) -> list[float]:
+        if m not in self.q[o]:
+            self.q[o][m] = self.first(o, m)
+        return self.q[o][m]
+
+    def act(self, steps: int, rng: random.Random, layouts: list[int] | None = None) -> None:
+        """``steps`` environment steps, in episodes on ``layouts`` (all, if not given)."""
+        task, values = self.task, self.values
+        ks = list(range(len(task.layouts))) if layouts is None else layouts
+
+        def begin(node: gt.Node | str) -> gt.Node | str:
+            if node not in (gt.DONE, gt.FAILED):
+                self.starts[node[0]].append(node[1])
+            return node
+
+        def reset() -> gt.Node | str:
+            k = ks[rng.randrange(len(ks))]
+            return begin(task.enter(k, rng.choice(task.layouts[k])))
+
+        node, left = reset(), gs.HORIZON
+        for _ in range(steps):
+            while node in (gt.DONE, gt.FAILED) or not left:
+                node, left = reset(), gs.HORIZON
+            o, m = node
+            v = values(o, m)
+            if rng.random() < gs.EPSILON:
+                r = rng.randrange(len(v))
+            else:
+                top = max(v)
+                r = rng.choice([i for i, x in enumerate(v) if x >= top - 1e-12])
+            j, node = task.step(node, r)
+            self.seen[o][m, r] = j
+            v[r] = gs.ENDS[j] if j < 0 else gd.STEP_REWARD + gs.GAMMA * max(values(o, j))
+            left -= 1
+            if j == gd.SUCCESS:
+                begin(node)
+
+
 def collect(name: str, steps: int, seed: int) -> tuple[gt.Task, dict[str, Log], dict[str, list]]:
-    """The task as far as it was visited; for each operator the outcome of every (member, row) that
-    was tried, and the members in which the operator started."""
-    task = gt.Task(name, "train", training_maps(name))
-    if name == "craftworld":
-        task.plan = gs.hammer_only(task.plan)
-    rng = random.Random(seed)
-    q: dict[str, dict[int, list[float]]] = {o: {} for o in task.ops}
-    seen: dict[str, Log] = {o: {} for o in task.ops}
-    starts: dict[str, list[int]] = {o: [] for o in task.ops}
-
-    def values(o: str, m: int) -> list[float]:
-        if m not in q[o]:
-            q[o][m] = [gs.Q0] * len(task.envs[o].rows(m))
-        return q[o][m]
-
-    def begin(node: gt.Node | str) -> gt.Node | str:
-        if node not in (gt.DONE, gt.FAILED):
-            starts[node[0]].append(node[1])
-        return node
-
-    def reset() -> gt.Node | str:
-        k = rng.randrange(len(task.layouts))
-        return begin(task.enter(k, rng.choice(task.layouts[k])))
-
-    node, left = reset(), gs.HORIZON
-    for _ in range(steps):
-        while node in (gt.DONE, gt.FAILED) or not left:
-            node, left = reset(), gs.HORIZON
-        o, m = node
-        v = values(o, m)
-        if rng.random() < gs.EPSILON:
-            r = rng.randrange(len(v))
-        else:
-            top = max(v)
-            r = rng.choice([i for i, x in enumerate(v) if x >= top - 1e-12])
-        j, node = task.step(node, r)
-        seen[o][m, r] = j
-        v[r] = gs.ENDS[j] if j < 0 else gd.STEP_REWARD + gs.GAMMA * max(values(o, j))
-        left -= 1
-        if j == gd.SUCCESS:
-            begin(node)
-    return task, seen, starts
+    """The task as far as it was visited, and the log and the starts of every operator."""
+    c = Collector(name)
+    c.act(steps, random.Random(seed))
+    return c.task, c.seen, c.starts
 
 
 def kept(env: gd.Env, seen: Log) -> tuple[list[int], int]:

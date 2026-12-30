@@ -37,9 +37,14 @@ def rule(h: dict) -> tuple:
 
 def pool(out: Path, name: str, op: str, run: int) -> list[dict]:
     """The candidates that may be picked, best first by the rule so far."""
-    hs = [h for h in sp.scored(out, name, op, sl.VERSION, run) if "error" not in h["result"]]
+    hs = working(sp.scored(out, name, op, sl.VERSION, run))
     if not hs:
         raise ValueError(f"{name} {op} run {run}: no finished run with a working candidate")
+    return hs
+
+
+def working(hist: list[dict]) -> list[dict]:
+    hs = [h for h in hist if "error" not in h["result"]]
     return sorted([h for h in hs if h["result"]["unsafe"] == 0] or hs, key=rule)
 
 
@@ -106,8 +111,13 @@ def validate(task: gt.Task, cands: dict[str, list[Tried]], steps: int, seed: int
 def main(name: str, budget: int, run: int, plain: bool = False) -> dict:
     out = sl.out_dir(budget, plain)
     sl.use(budget, run, plain)
+    hist = {op: pool(out, name, op, run) for op in gt.OPS[name]}
+    return pick(name, budget, run, hist, out)
+
+
+def pick(name: str, budget: int, run: int, hist: dict[str, list[dict]], out: Path) -> dict:
+    """``hist``: the pool of every operator. The training data are those of ``same_prompt``."""
     task = gt.Task(name, MAPS[name])
-    hist = {op: pool(out, name, op, run) for op in task.ops}
     cands = {op: [Tried(gr.Values(sp.train_of(name, op), sp.gp.candidate_code(h["cand"])))
                   for h in hs] for op, hs in hist.items()}
     steps = budget - round(se.TRAIN_SHARE * budget)

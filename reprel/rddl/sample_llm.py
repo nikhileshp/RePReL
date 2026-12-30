@@ -38,18 +38,21 @@ def refined_file(name: str, op: str, budget: int, run: int) -> Path:
     return se.folder(name, budget, run) / f"refined_{op}.json"
 
 
-def refine(name: str, op: str, budget: int, run: int) -> dict:
+def refined(name: str, op: str, train: gm.Train) -> dict:
     """Written in the form that the prompt reads. Refine ends with the same check as the LLM's
     candidates get: a shared optimal abstract action in every abstract state."""
     t0 = time.time()
-    train = se.saved(name, op, budget, run)
     train.env.dom = gd.grid(name)
     rows, qs, key, phi, psi, pruned, conflicts, _ = gm.refine_and_prune(
         gm.lifted_table(train), lambda _: None, criterion="pi_star")  # Nick, Dec 30
     e = ab.evaluate_astar(rows, qs, phi, psi, key)
-    out = {f"{name}/{op}": {"phi": phi, "psi": psi, "states": e["abstract_states"],
-                            "unsafe": e["unsafe_states"], "pruned": [str(b) for b in pruned],
-                            "conflicts": conflicts, "seconds": round(time.time() - t0)}}
+    return {f"{name}/{op}": {"phi": phi, "psi": psi, "states": e["abstract_states"],
+                             "unsafe": e["unsafe_states"], "pruned": [str(b) for b in pruned],
+                             "conflicts": conflicts, "seconds": round(time.time() - t0)}}
+
+
+def refine(name: str, op: str, budget: int, run: int) -> dict:
+    out = refined(name, op, se.saved(name, op, budget, run))
     refined_file(name, op, budget, run).write_text(json.dumps(out, indent=1))
     print(json.dumps(out), flush=True)
     return out
