@@ -239,3 +239,17 @@ their atoms without the agent). 3 seeds, 1M steps, the checkpoints of the 1M-ste
 
 **3.** If a shrinking rate wins for `low`, it runs on the test maps up to 5M steps as an additional version. The
 curves with 0.01 are still reported.
+
+## Sixth addendum: distances "around", zero-shot
+
+Written December 30, 2026, before any of its scores. Reason: on the "new" CraftWorld maps nearly all failures of
+the "through" picks are loops, and in 84% of them an obstacle stands on every way that looks shorter. So that
+nobody picks the better version per domain, "around" is scored in all grid domains with two versions and
+unchanged rules: MiniGrid, Dungeon World, CraftWorld, Gold Miner (Office has one version and gets new rules).
+Zero-shot only, the "new" test maps, no "fresh" maps, no LLM call. The candidates are the saved ones made with
+"around" (5 runs); the pick uses the rule and maps of `held`: success of the operator within the normal limit on
+the validation maps, then the smallest unseen share, then the rule so far. Reported per domain: success of both
+versions within the normal limit (and twice the plan's steps), the difference with a 95% interval that
+resamples the maps (paired) and the runs of each version, and the share of failures that are loops: not
+solved within 300 steps and back in an earlier ground state. It is known that "around" was better in CraftWorld
+and worse in Gold Miner on the older maps. All four domains are reported.
