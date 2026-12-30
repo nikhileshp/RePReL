@@ -53,3 +53,11 @@ methods alike. For the loops: "there is a free neighbor cell that is closer to t
 cells and the distance.
 
 **Comparison, if it is run:** the unchanged abstraction; feedback about loops (A); splitting (B); A, then B.
+
+**Where to split (Nick, 23:41 UTC: worst state, largest value difference, or smallest loop?).** Proposed: the
+abstract state that is part of the final loop of most failed runs; ties by the largest lost value of the
+shared action; the question is the one that lowers that loss most; every split is checked on the
+validation maps and undone if success does not rise. If this is run, the three criteria are compared.
+Seen for this proposal: CraftWorld, "through", validation maps with the seeds 800 to 803, zero-shot, 5 LLM runs,
+900 episodes each: 82 to 97 fail, all in loops of 2 to 4 ground states, so the size hardly differs. In
+four runs one abstract state of `go_to` is in 65 to 77% of the final loops, in the fifth two states.
