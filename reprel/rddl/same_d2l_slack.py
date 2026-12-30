@@ -298,7 +298,8 @@ def test(dom: str, jobs: int) -> None:
         for key, x in res.items():
             if key.startswith(i + "|"):
                 by.setdefault(key.split("|")[1], []).append(x)
-        print(dom, f"{k:10}", i, {t: round(float(np.mean(x)), 3) for t, x in by.items()}, flush=True)
+        print(dom, f"{k:10}", i, {t: round(float(np.mean(x)), 3) for t, x in by.items()},
+              flush=True)
 
 
 if __name__ == "__main__":
