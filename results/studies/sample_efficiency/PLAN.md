@@ -115,7 +115,7 @@ No scratch learner was run on these maps, so it is not known whether these curve
 **Test maps changed before any score (Dec 30, 22:10 UTC).** Nick asked for more test maps. Fixed, Staged and every other method
 are tested on the "fresh" sets of `same_no_feedback.TESTS` (seeds from 600, 32 maps per size, 3 starts each) in place of seeds
 300 to 307 with 8 maps. No method was run on either. Intervals resample runs and maps. Code: `sample_test.py`. The picks are
-those of the validation maps, made before.
+those of the validation maps, made before. Main measure: within the normal step limit (`no_feedback/FINAL_TEST.md`).
 
 ## What changes for every method, so that no step is free
 

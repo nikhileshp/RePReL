@@ -6,7 +6,8 @@ No LLM call and no choice by the test maps.
     python -m reprel.rddl.sample_test test DOMAIN [jobs]
     python -m reprel.rddl.sample_test table
 
-``test/<domain>.json``: "<method>_<budget>k_run<n>|<set>|<seed>" -> the success on every map.
+``test/<domain>.json``: "<method>_<budget>k_run<n>|<set>|<seed>" -> the success on every map
+(normal step limit), and with "|twice" at the end within twice the plan's steps (FINAL_TEST.md).
 Other methods add their own keys to the same file.
 """
 
@@ -87,7 +88,7 @@ def test(dom: str, jobs: int) -> None:
     print(dom, len(todo), "jobs", flush=True)
     with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
         for (m, _, t, _, s), r in pool.imap_unordered(nf._per_map, todo):  # noqa: SLF001
-            res[f"{m}|{t}|{s}"] = r
+            res[f"{m}|{t}|{s}"], res[f"{m}|{t}|{s}|twice"] = r
             sv.write(f, res)
 
 
