@@ -511,10 +511,13 @@ def lifted_table(train: Train) -> SimpleNamespace:
     return SimpleNamespace(rows=rows, qs=qs, cols=clean, phi0=phi0, key=key, method=method)
 
 
-def refine_and_prune(t: SimpleNamespace, log=print, prune: bool = True) -> tuple:  # noqa: ANN001
+def refine_and_prune(t: SimpleNamespace, log=print, prune: bool = True,  # noqa: ANN001
+                     criterion: str = "a_star") -> tuple:
     """Refine, then Prune, on ``lifted_table``: (rows without the removed actions, Q-values, their
     key, phi, psi, removed abstract actions, conflicting rows left within an instance, phi0).
-    Without ``prune`` no action is removed and every other step is the same."""
+    Without ``prune`` no action is removed and every other step is the same. ``criterion``: what the
+    last step asks of merged states, "pi_star" for a shared optimal abstract action (the check of
+    the LLM's candidates), "a_star" for equal Q-values of it as well."""
     refine = partial(ab.refine, max_steps=12, log=log, by_instance=True)
     rows = t.rows
     phi, psi, _ = refine(rows, t.cols, t.phi0, list(ACTION_PREDICATE), fixed=ACTION_PREDICATE)
@@ -524,7 +527,7 @@ def refine_and_prune(t: SimpleNamespace, log=print, prune: bool = True) -> tuple
         rows = ab.restrict(rows, [k for k in range(len(rows)) if bs[k] not in pruned])
         phi, psi, _ = refine(rows, t.cols, t.phi0, psi, fixed=psi)  # psi names the removed
     conflicts = ab.n_conflicting(rows, phi, psi, by_instance=True)
-    phi, _ = ab.pi_refine(rows, t.qs, t.cols, phi, psi, t.key, log=log)
+    phi, _ = ab.pi_refine(rows, t.qs, t.cols, phi, psi, t.key, log=log, criterion=criterion)
     return rows, t.qs, t.key, phi, psi, list(pruned), conflicts, t.phi0
 
 

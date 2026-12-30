@@ -112,6 +112,10 @@ No scratch learner was run on these maps, so it is not known whether these curve
   it. Gold Miner has no second task, so its prompt does not have the sentence.
 - **The abstraction in the prompt** ("already found by selecting among the domain's own predicates") was
   refined on the full data. It is refined again on the data of each budget (for Staged, of each stage).
+  Its last step asks for the same thing as the check of the LLM's candidates, a shared optimal abstract action
+  (Nick, Dec 30: "Use the same check for refine"). Before, it also asked for equal Q-values of that action.
+  Nothing learns on the refined abstraction, so this has no effect on convergence. All 115 were computed again
+  before any LLM call; the median number of abstract states changes most for get at 100k steps (618 to 350).
   The prompt names only the map sizes seen so far. D2L's features are generated again too.
 - **Validation without the exact solver.** The pick used "within twice the fewest steps", which needs the
   solver. Here: the share of starts finished within the domain's step limit, ties by fewer steps, then the
