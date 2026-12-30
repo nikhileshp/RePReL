@@ -1,7 +1,8 @@
-# Sample efficiency, and training in stages
+# Sample efficiency, training in stages, and transfer
 
 Written Dec 30, 2026, before any run or LLM call. Asked by Nick ("Are we testing sample efficiency",
-"What changes would we have to do to make it online"). Status: waiting for Nick's approval.
+"What changes would we have to do to make it online"; "not just generalization but transfer"). Status: Nick, Dec 30, 16:07 UTC:
+"Then proceed". Step 0 is running; the LLM steps wait until he has seen the kept states.
 
 **Why.** Our main runs use 5.0M (Gold Miner) and 13.0M (CraftWorld) training steps, GRL's .15M to .45M,
 so they compare success on larger maps, not sample efficiency. With 10 times the episodes GRL's
@@ -12,6 +13,11 @@ zero-shot success stays at 0 to .01, but no study gives every method the same nu
 1. How many environment steps does each method need for zero-shot success on larger maps?
 2. Does training in stages from small to large maps, where the abstraction found so far starts the
    Q-values, need fewer steps than sampling all training maps at once?
+3. **Transfer:** does what was learned on the small maps make *learning* on a new map or a new task faster than
+   learning there from nothing, and does learning on keep what transferred?
+
+Questions 1 and 2 measure generalization: the trained policy acts on a new map and does not learn. Question 3
+measures learning there.
 
 ## Setting
 
@@ -51,6 +57,43 @@ candidate is safe and meets no new abstract state in this stage; (5) compute the
 the best candidate by the rule so far. Fixed always uses its 3 calls per operator, so Staged never
 gets more.
 
+## Transfer
+
+Source: each method trained with B = 1M (for ours the better of Fixed and Staged in question 2, chosen on the
+validation maps). Target: 300k more steps on the target maps, scored at 0, 1k, 2k, 5k, 10k, 20k, 50k, 100k, 200k, 300k.
+
+| Target | What is new |
+|---|---|
+| Larger maps: the test maps above, one learner per size | the size |
+| **New task: CraftWorld `make_bread`**, 8x8 and 10x10, 8 maps each (seeds 300 to 307) | carry the axe to the wheat instead of the hammer to the sticks. Same operators (pick, go_to), but the axe lets the agent through trees, which changes the best paths |
+
+Nothing is trained, asked or picked on `make_bread`. Gold Miner has no second task, so its transfer is to size only.
+
+| Learner on the target | Abstraction | Starting Q-values | Table |
+|---|---|---|---|
+| **Main** | trained | trained | ground |
+| Abstract (few-shot so far) | trained | trained | abstract |
+| Abstraction only | trained | none (one value for all) | abstract |
+| No learning | trained | trained | - |
+| Scratch (Direct above) | none | optimistic | ground |
+| D2L | its own | its own | ground |
+| GRL, trained and with a new network | its features | its network, or untrained | ground |
+
+Ground tables learn with rate 1 (the domains are deterministic), abstract tables with .1 as before, epsilon .1 for all;
+GRL keeps its settings. A ground state in an abstract state that training never saw starts optimistic. "Abstraction
+only" against "Abstract" shows whether the abstraction or the values transfer.
+
+**Known before.** So far learning on the new map *lowers* success. In `validation/test` and `validation/split`:
+
+| Mean success | Start | After 5k or 10k steps | End (50k or 100k) |
+|---|---|---|---|
+| Gold Miner 8x8, abstract table | .81 | .22 | .35 |
+| Gold Miner 8x8, ground table (one seed) | .81 | .62 | .54 |
+| CraftWorld 10x10, abstract table | .74 | .26 | .52 |
+| CraftWorld 10x10, ground table (one seed) | .70 | .57 | .63 |
+
+No scratch learner was run on these maps, so it is not known whether these curves are above learning from nothing.
+
 ## What changes for every method, so that no step is free
 
 - **One log for all operators.** So far each operator had its own collection and the steps of the others
@@ -80,6 +123,15 @@ drawn over total steps, with LLM calls per run in a separate column.
 3. **Stages help:** Staged minus Fixed is at least +.10 on average over 100k and 300k, and at least -.05 at 3M,
    mean of the two domains.
 
+4. **Positive transfer to larger maps:** the mean of Main's curve over the 300k target steps (log scale, from 1k) is at least .10
+   above Scratch, in both domains.
+5. **No harm:** Main after 300k steps is at most .05 below No learning, in both domains. If this fails, the text says that
+   the policy generalizes but learning on does not help.
+6. **Positive transfer to a new task:** as 4, on `make_bread`.
+
+For transfer also: the jump at the start, steps to .9, the lowest point, the end, and the same curves with the 1M source
+steps added (after how many target sizes training on the small maps has paid for itself).
+
 Also reported: states kept, share of kept states with the right optimal actions (exact solver, for
 the report only), safe share, candidate picked, LLM calls used, steps spent on validation.
 
@@ -93,10 +145,11 @@ tried after the result, marked exploratory: optimistic values for every untried 
 1. **LLM, Fixed:** 5 operators x 3 rounds x 5 runs x 4 budgets = 300 Haiku calls.
 2. **LLM, Staged:** at most 300 calls.
 3. D2L, GRL (2 domains x 2 versions x 4 budgets x 5 seeds = 80 runs), Direct. Then all test scores at once.
+4. Transfer, from the saved 1M runs. No LLM call.
 
 From earlier runs on this machine: 60 calls took 23 minutes with 4 workers and cost $0.65 at list price,
 so 600 take about 4 hours and $7. GRL needs about .7 hours per run at 3M steps, so about 20 core-hours in all.
-D2L's time at small budgets is not known.
+D2L's time at small budgets and the time of the transfer runs are not known; step 0 measures them.
 
 ## Code
 
@@ -104,17 +157,12 @@ D2L's time at small budgets is not known.
 - `same_prompt`: training data and refined abstraction passed in, instead of read from the fixed files.
 - `same_validate`: the validation described above, counting its steps.
 - `grl_authors.run`: a stage ends after a number of steps.
+- `grid_domains`: the `make_bread` maps and planner (the domain has the task; the grid study has only `build_house`).
+- `grid_task.learn`: scoring at chosen steps; a ground table per operator with given starting values.
 - New: `sample_efficiency.py` (the methods and budgets) and its table. The old paths stay as they are, so the saved
   results can still be made.
 
 ## Limits, known before
 
-Two domains, both deterministic. The planner and its operators are given to every method except GRL's whole-task
+Two domains, both deterministic. One new task, in one domain, with the same operators. The planner and its operators are given to every method except GRL's whole-task
 version. Five runs. The validation maps have been looked at before. LLM tokens have no price in steps.
-
-## Counted before any score (one seed, Gold Miner, one log for all operators, .9 B steps)
-
-States kept at distance 3: get 621, 2,157, 5,568; reach 53, 88, 230; mine 1,244, 7,033, 24,354 at B = 100k,
-300k, 1M. CraftWorld with its present log per operator: go_to 29 (50k own steps), 215 (150k), 341 (500k).
-The saved logs hold each transition once, without its time, so they cannot be cut: every budget is
-collected again (seconds to minutes).

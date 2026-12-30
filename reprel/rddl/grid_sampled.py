@@ -128,8 +128,9 @@ def replay(seen: dict[tuple[int, int], int]) -> dict[tuple[int, int], float]:
         v = new
 
 
-def trusted(seen: dict[tuple[int, int], int], actions: Callable[[int], int]) -> list[int]:
-    """The states with no state within NEAR steps that has an untried action or no logged path to
+def trusted(seen: dict[tuple[int, int], int], actions: Callable[[int], int], near: int = NEAR
+            ) -> list[int]:
+    """The states with no state within ``near`` steps that has an untried action or no logged path to
     the operator's success. ``actions``: how many actions apply in a state."""
     visited = dict.fromkeys(m for m, _ in seen)
     reached = visited | dict.fromkeys(j for j in seen.values() if j >= 0)
@@ -143,7 +144,7 @@ def trusted(seen: dict[tuple[int, int], int], actions: Callable[[int], int]) -> 
         todo += new
     bad = {m for m in reached
            if m not in good or any((m, r) not in seen for r in range(actions(m)))}
-    for _ in range(NEAR):
+    for _ in range(near):
         bad |= {m for (m, _), j in seen.items() if j in bad}
     return [m for m in visited if m not in bad]
 
