@@ -95,7 +95,8 @@ def model(train: gm.Train, exact: bool) -> tuple[np.ndarray, np.ndarray]:
 def problem(train: gm.Train, p: gm.Pool, exact: bool) -> ds.Problem:
     to, dist = model(train, exact)
     nxt = train.row_next
-    goal = d2.unique_rows((p.dst[nxt == gd.SUCCESS] != 0).astype(np.int8))[0]
+    goal = (p.dst[nxt == gd.SUCCESS] != 0).astype(np.int8)
+    goal = d2.unique_rows(goal)[0] if len(goal) else goal  # none in very small data
     live = d2.unique_rows(p.nz)[0]
     return ds.Problem(train.n, train.row_m, to, dist,
                       (3 * p.nz[train.row_m] + p.chg).astype(np.int8), train.row_name, goal, live,
