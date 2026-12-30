@@ -398,6 +398,13 @@ class Universe:
         return self._once(("inverse", id(r)), lambda: self.role(
             [(y, x) for x, row in enumerate(r) for y in bits(row)]))
 
+    def restrict(self, r: tuple, c: int) -> tuple:
+        def make() -> tuple:
+            x = tuple(row & c for row in r)
+            return self.same.setdefault(x, x)
+
+        return self._once(("restrict", id(r), c), make)
+
     def exists(self, r: tuple, c: int) -> int:
         return self._once(("exists", id(r), c), lambda: sum(
             1 << x for x, row in enumerate(r) if row & c))
@@ -485,6 +492,8 @@ class Encoder(A.dl.DescriptionLogicMLP):
                 v = u.every(value(t.r), value(t.c))
             elif kind == "InverseRole":
                 v = u.inverse(value(t.r))
+            elif kind == "RestrictRole":
+                v = u.restrict(value(t.r), value(t.c))
             else:
                 raise NotImplementedError(kind)
             done[t] = v
@@ -682,10 +691,18 @@ def make_features(name: str, version: str, op: str) -> None:
         print(name, op, version, len(f.read_text().splitlines()), "features", flush=True)
 
 
+def load(learners: dict, f: Path) -> None:
+    """The networks that ``run`` saved, for scoring on other maps."""
+    import torch
+
+    for o, p in torch.load(f).items():
+        learners[o].ran.q_nn._model.load_state_dict(p)
+
+
 def run(name: str, version: str, mode: str, seed: int, config: dict = CONFIG, tag: str = "",
-        scale: float = 1.0) -> dict:
+        scale: float = 1.0, test: bool = True) -> dict:
     """Training in three stages, then every test set zero-shot and few-shot. ``scale`` shortens
-    both for a trial."""
+    both for a trial. Without ``test`` only the networks are saved; they are the same."""
     t0 = time.time()
     random.seed(seed)
     np.random.seed(seed)
@@ -703,8 +720,17 @@ def run(name: str, version: str, mode: str, seed: int, config: dict = CONFIG, ta
                 x.begin(task.envs[o])
             n = episodes(task, learners, part, EPISODE_STEPS, count=round(EPISODES * scale))
             got = src.score(task, learners, [x for x in starts if x[0] in part], seed)
-            out["training"].append({"steps": n, "greedy": got, "seconds": round(time.time() - t0)})
+            out["training"].append({"steps": n, "steps_of": {o: x.t for o, x in learners.items()},
+                                    "greedy": got, "seconds": round(time.time() - t0)})
             print(name, mode, seed, out["training"][-1], flush=True)
+        out["steps"] = sum(x["steps"] for x in out["training"])  # each few-shot run adds STEPS
+        import torch
+
+        f = OUT / "nets" / version / f"{name}_{mode}_s{seed}{tag}.pt"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        torch.save({o: x.ran.q_nn._model.state_dict() for o, x in learners.items()}, f)
+        if not test:
+            return out
         fresh = {o: x.copy(task.envs[o]) for o, x in learners.items()}
         out["network_on_training"] = src.score(task, fresh, starts, seed)  # an empty table
         print(name, mode, seed, "network on training maps", out["network_on_training"], flush=True)
@@ -731,14 +757,15 @@ def run(name: str, version: str, mode: str, seed: int, config: dict = CONFIG, ta
 
 
 def main(argv: list[str]) -> int:
-    """features DOMAIN VERSION OP | run DOMAIN VERSION (operators|whole) SEED"""
+    """features DOMAIN VERSION OP | (run|nets) DOMAIN VERSION (operators|whole) SEED"""
     if argv[0] == "features":
         make_features(*argv[1:4])
-    else:
+    else:  # "nets" is "run" without the tests
         import torch
 
         torch.set_num_threads(1)
-        run(argv[1], argv[2], argv[3], int(argv[4]), {**CONFIG, "learning_rate": ALPHA}, RUN_TAG)
+        run(argv[1], argv[2], argv[3], int(argv[4]), {**CONFIG, "learning_rate": ALPHA}, RUN_TAG,
+            test=argv[0] == "run")
     return 0
 
 

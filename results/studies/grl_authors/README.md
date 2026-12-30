@@ -29,3 +29,8 @@ table) on all training layouts, `zero` and `few` the test sets as in `grid_task`
 Check on one of the paper's domains (Sysadmin, run 0, same Python environment, their unchanged
 scripts and configurations, zero-shot over 100 episodes): mean reward 528 on instance 5, where the
 curve in the paper's Figure 2 lies between about 520 and 585, and random actions get 447.
+
+`nets/<version>/` holds each run's networks (`grl_authors.load` reads them), so they can be scored
+on other maps or trained longer. A run gives the same network every time; `nets` in place of `run`
+trains it without the tests. `steps` is the number of environment steps of training, `steps_of` its
+share per operator; each few-shot curve adds 50,000 steps on the test set.
