@@ -1,4 +1,4 @@
-"""Safety against episode reward of the LLM's candidates (no LLM call): results/studies/no_loops/PLAN.md,
+"""Safety against episode reward of the LLM's candidates: results/studies/no_loops/PLAN.md,
 experiment 2. Reads ``same_measures`` and ``same_no_loops judge``.
 
     GRID_SAMPLED=1 BOXWORLD_NEW=1 python -m reprel.rddl.plot_safety_reward OUT.png [side]
@@ -79,7 +79,7 @@ def main(figure: str, side: str = "feedback") -> int:
     fig, ax = plt.subplots(2, 2, figsize=(7.2, 4.8), width_ratios=(1, 1.15))
     n = range(1, len(by_round(rows, "reward")) + 1)
     for w, color, word in (("unsafe", GREY, "in an unsafe abstract state (π*)"),
-                           ("lost", ORANGE, "policy can loop or fail")):
+                           ("lost", ORANGE, "policy can get stuck in a loop or fail")):
         y = [100 * v for v in by_round(rows, w)]
         ax[0, 0].plot(n, y, "o-", color=color, lw=1.8, ms=4, label=word)
     ax[0, 0].set(ylim=(0, None), ylabel="% of training states", xticks=list(n))
@@ -90,8 +90,8 @@ def main(figure: str, side: str = "feedback") -> int:
     ax[1, 0].set_ylim(np.floor(lo) - 1, 11)
     for a, w, word, color in ((ax[0, 1], "unsafe", "% of training states in an unsafe abstract "
                                "state (π*)", GREY),
-                              (ax[1, 1], "lost", "% of training states where the policy can loop "
-                               "or fail", ORANGE)):
+                              (ax[1, 1], "lost", "% of training states where the policy can get "
+                               "stuck in a loop or fail", ORANGE)):
         a.scatter([100 * r[w] for r in rows], [r["reward"] for r in rows], s=9, alpha=.35,
                   color=color, lw=0)
         c = np.mean(list(link(rows, w, "reward").values()))
