@@ -36,3 +36,7 @@ share per operator; each few-shot curve adds 50,000 steps on the test set.
 
 `paper_domains/run.sh` runs the four domains of their paper with their configurations, 10 runs, with
 random actions for comparison; `table.py` there makes the table.
+
+Short tasks (`run_short.sh`, `table_short.py`): the same maps, but the whole task starts 2, 4, 8 or
+16 steps from its end (`GRL_SHORT`), in training up to that many. Training stops after 50,000
+steps per part instead of 1,250 episodes, because short episodes would give the network few updates.
