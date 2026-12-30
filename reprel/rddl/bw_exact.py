@@ -57,6 +57,10 @@ LAYOUTS: dict[str, tuple[int, int, int]] = {
     **{f"seven_b3_s{s}": (s, 7, 3) for s in (20, 21)},
     **{f"eight_b4_s{s}": (s, 8, 4) for s in (22, 23)},
     **{f"ten_b2_s{s}": (s, 10, 2) for s in (24, 25)},
+    # the test of ``same_no_feedback``; no other study uses these maps
+    **{f"seven_b3_s{s}": (s, 7, 3) for s in (30, 31)},
+    **{f"eight_b4_s{s}": (s, 8, 4) for s in (32, 33)},
+    **{f"ten_b2_s{s}": (s, 10, 2) for s in (34, 35)},
 }
 SETS = {
     "train": ["six_b2_s0", "six_b2_s1", "six_b2_s2", "six_b2_s3"],
@@ -71,6 +75,9 @@ SETS = {
     "three new": ["seven_b3_s20", "seven_b3_s21"],
     "four new": ["eight_b4_s22", "eight_b4_s23"],
     "ten new": ["ten_b2_s24", "ten_b2_s25"],
+    "three fresh": ["seven_b3_s30", "seven_b3_s31"],
+    "four fresh": ["eight_b4_s32", "eight_b4_s33"],
+    "ten fresh": ["ten_b2_s34", "ten_b2_s35"],
 }
 
 
