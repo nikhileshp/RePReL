@@ -1,0 +1,128 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "holds",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_status",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    if gc in s['soft']:\n        return 'soft'\n    if gc in s['hard']:\n        return 'hard'\n    return 'free'"
+    },
+    {
+     "name": "gold_rel",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    if s['agent'] == gc:\n        return 'on'\n    if s['agent'] in s['next'].get(gc, {}).values():\n        return 'adj'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    h = s['holding']\n    hk = None if h is None else s['object'][h]['kind']\n    if hk == 'gold' or gc is None:\n        return 'none'\n    if hk == 'laser':\n        return 'drop'\n    if gc in s['free']:\n        return 'gold'\n    if hk == 'bomb':\n        return 'gold_adj'\n    return 'bomb'"
+    },
+    {
+     "name": "move_effect",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    h = s['holding']\n    hk = None if h is None else s['object'][h]['kind']\n    if a['name'] != 'move':\n        return 'na'\n    if hk == 'gold' or hk == 'laser' or gc is None:\n        return 'na'\n    if gc in s['free']:\n        T = [gc]\n    elif hk == 'bomb':\n        T = [c for c in s['next'].get(gc, {}).values() if c in s['free']]\n    else:\n        T = [s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'bomb']\n    if not T:\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'gold' if a['to'] == s['object'][P['G']]['at'] else 'cell'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holds",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_status",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    if gc in s['soft']:\n        return 'soft'\n    if gc in s['hard']:\n        return 'hard'\n    return 'free'"
+    },
+    {
+     "name": "gold_rel",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    if s['agent'] == gc:\n        return 'on'\n    if s['agent'] in s['next'].get(gc, {}).values():\n        return 'adj'\n    return 'far'"
+    },
+    {
+     "name": "bomb_here",
+     "code": "def f(s, P):\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'bomb':\n            return s['object'][o]['at'] == s['agent']\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    h = s['holding']\n    hk = None if h is None else s['object'][h]['kind']\n    if hk == 'gold' or gc is None:\n        return 'none'\n    if hk == 'laser':\n        return 'drop'\n    if gc in s['free']:\n        return 'gold'\n    if hk == 'bomb':\n        return 'gold_adj'\n    return 'bomb'"
+    },
+    {
+     "name": "move_effect",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    h = s['holding']\n    hk = None if h is None else s['object'][h]['kind']\n    if a['name'] != 'move':\n        return 'na'\n    if hk == 'gold' or hk == 'laser' or gc is None:\n        return 'na'\n    if gc in s['free']:\n        T = [gc]\n    elif hk == 'bomb':\n        T = [c for c in s['next'].get(gc, {}).values() if c in s['free']]\n    else:\n        T = [s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'bomb']\n    if not T:\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'gold' if a['to'] == s['object'][P['G']]['at'] else 'cell'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holds",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_status",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    if gc in s['soft']:\n        return 'soft'\n    if gc in s['hard']:\n        return 'hard'\n    return 'free'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    h = s['holding']\n    hk = None if h is None else s['object'][h]['kind']\n    if hk == 'gold' or gc is None:\n        return 'none'\n    if hk == 'laser':\n        return 'drop'\n    if gc in s['free']:\n        return 'gold'\n    if hk == 'bomb':\n        return 'gold_adj'\n    return 'bomb'"
+    },
+    {
+     "name": "move_effect",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    h = s['holding']\n    hk = None if h is None else s['object'][h]['kind']\n    if a['name'] != 'move':\n        return 'na'\n    if hk == 'gold' or hk == 'laser' or gc is None:\n        return 'na'\n    if gc in s['free']:\n        T = [gc]\n    elif hk == 'bomb':\n        T = [c for c in s['next'].get(gc, {}).values() if c in s['free']]\n    else:\n        T = [s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'bomb']\n    if not T:\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'gold' if a['to'] == s['object'][P['G']]['at'] else 'cell'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holds",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_status",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    if gc in s['soft']:\n        return 'soft'\n    if gc in s['hard']:\n        return 'hard'\n    return 'free'"
+    },
+    {
+     "name": "gold_rel",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    if s['agent'] == gc:\n        return 'on'\n    if s['agent'] in s['next'].get(gc, {}).values():\n        return 'adj'\n    return 'far'"
+    },
+    {
+     "name": "nb_hard",
+     "code": "def f(s, P):\n    nb = s['next'].get(s['agent'], {}).values()\n    return any(c in s['hard'] for c in nb)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    h = s['holding']\n    hk = None if h is None else s['object'][h]['kind']\n    if hk == 'gold' or gc is None:\n        return 'none'\n    if hk == 'laser':\n        return 'drop'\n    if gc in s['free']:\n        return 'gold'\n    if hk == 'bomb':\n        return 'gold_adj'\n    return 'bomb'"
+    },
+    {
+     "name": "move_effect",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    h = s['holding']\n    hk = None if h is None else s['object'][h]['kind']\n    if a['name'] != 'move':\n        return 'na'\n    if hk == 'gold' or hk == 'laser' or gc is None:\n        return 'na'\n    if gc in s['free']:\n        T = [gc]\n    elif hk == 'bomb':\n        T = [c for c in s['next'].get(gc, {}).values() if c in s['free']]\n    else:\n        T = [s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'bomb']\n    if not T:\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'gold' if a['to'] == s['object'][P['G']]['at'] else 'cell'"
+    }
+   ]
+  }
+ ]
+}

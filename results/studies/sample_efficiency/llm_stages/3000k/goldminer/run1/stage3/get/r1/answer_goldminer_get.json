@@ -1,0 +1,108 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    xk = s['object'][P['X']]['kind']\n    return 'X' if s['object'][h]['kind'] == xk else 'other'"
+    },
+    {
+     "name": "near",
+     "code": "def f(s, P):\n    c = s['object'][P['X']]['at']\n    if c is None:\n        return 'held'\n    return 'here' if dist(s, s['agent'], c).zero else 'away'"
+    },
+    {
+     "name": "soft",
+     "code": "def f(s, P):\n    a = s['agent']\n    if any(n in s['soft'] for n in s['next'][a].values()):\n        return 'here'\n    return 'none' if dist(s, a, s['soft']).infinite else 'reach'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    xk = s['object'][P['X']]['kind']\n    return 'X' if s['object'][a['object']]['kind'] == xk else 'other'"
+    },
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    x = s['object'][P['X']]\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'bomb' and x['kind'] == 'laser':\n        goal = s['soft']\n    else:\n        goal = x['at'] if x['at'] is not None else set()\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    xk = s['object'][P['X']]['kind']\n    return 'X' if s['object'][h]['kind'] == xk else 'other'"
+    },
+    {
+     "name": "near3",
+     "code": "def f(s, P):\n    c = s['object'][P['X']]['at']\n    if c is None:\n        return 'held'\n    if dist(s, s['agent'], c).zero:\n        return 'here'\n    return 'adj' if c in s['next'][s['agent']].values() else 'away'"
+    },
+    {
+     "name": "soft",
+     "code": "def f(s, P):\n    a = s['agent']\n    if any(n in s['soft'] for n in s['next'][a].values()):\n        return 'here'\n    return 'none' if dist(s, a, s['soft']).infinite else 'reach'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    xk = s['object'][P['X']]['kind']\n    return 'X' if s['object'][a['object']]['kind'] == xk else 'other'"
+    },
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    x = s['object'][P['X']]\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'bomb' and x['kind'] == 'laser':\n        goal = s['soft']\n    else:\n        goal = x['at'] if x['at'] is not None else set()\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    xk = s['object'][P['X']]['kind']\n    return 'X' if s['object'][h]['kind'] == xk else 'other'"
+    },
+    {
+     "name": "near",
+     "code": "def f(s, P):\n    c = s['object'][P['X']]['at']\n    if c is None:\n        return 'held'\n    return 'here' if dist(s, s['agent'], c).zero else 'away'"
+    },
+    {
+     "name": "adjsoft",
+     "code": "def f(s, P):\n    return 'yes' if any(n in s['soft'] for n in s['next'][s['agent']].values()) else 'no'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    return 'no' if dist(s, s['agent'], s['soft']).infinite else 'yes'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    xk = s['object'][P['X']]['kind']\n    return 'X' if s['object'][a['object']]['kind'] == xk else 'other'"
+    },
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    x = s['object'][P['X']]\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'bomb' and x['kind'] == 'laser':\n        goal = s['soft']\n    else:\n        goal = x['at'] if x['at'] is not None else set()\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    xk = s['object'][P['X']]['kind']\n    return 'X' if s['object'][h]['kind'] == xk else 'other'"
+    },
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    a = s['agent']\n    x = s['object'][P['X']]\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'bomb' and x['kind'] == 'laser':\n        if any(n in s['soft'] for n in s['next'][a].values()):\n            return 'soft_here'\n        return 'soft_none' if dist(s, a, s['soft']).infinite else 'soft_reach'\n    if x['at'] is None:\n        return 'held'\n    return 'here' if dist(s, a, x['at']).zero else 'away'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    xk = s['object'][P['X']]['kind']\n    return 'X' if s['object'][a['object']]['kind'] == xk else 'other'"
+    },
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    x = s['object'][P['X']]\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'bomb' and x['kind'] == 'laser':\n        goal = s['soft']\n    else:\n        goal = x['at'] if x['at'] is not None else set()\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  }
+ ]
+}
