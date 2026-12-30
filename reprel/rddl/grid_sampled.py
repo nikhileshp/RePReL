@@ -128,9 +128,10 @@ def replay(seen: dict[tuple[int, int], int]) -> dict[tuple[int, int], float]:
         v = new
 
 
-def trusted(seen: dict[tuple[int, int], int], actions: Callable[[int], int]) -> list[int]:
-    """The states with no state within NEAR steps that has an untried action or no logged path to
-    the operator's success. ``actions``: how many actions apply in a state."""
+def trusted(seen: dict[tuple[int, int], int], actions: Callable[[int], int], near: int = NEAR
+            ) -> list[int]:
+    """The states with no state within ``near`` steps that has an untried action or no logged path
+    to the operator's success. ``actions``: how many actions apply in a state."""
     visited = dict.fromkeys(m for m, _ in seen)
     reached = visited | dict.fromkeys(j for j in seen.values() if j >= 0)
     before: dict[int, list[int]] = {}
@@ -143,7 +144,7 @@ def trusted(seen: dict[tuple[int, int], int], actions: Callable[[int], int]) -> 
         todo += new
     bad = {m for m in reached
            if m not in good or any((m, r) not in seen for r in range(actions(m)))}
-    for _ in range(NEAR):
+    for _ in range(near):
         bad |= {m for (m, _), j in seen.items() if j in bad}
     return [m for m in visited if m not in bad]
 
@@ -174,18 +175,23 @@ def compare(t: gm.Train) -> dict:
             "q_error_mean": round(float(err.mean()), 5), "q_error_max": round(float(err.max()), 4)}
 
 
-def saved(name: str, op: str, seed: int = 0) -> gm.Train:
-    """The training data that ``main`` collected."""
-    load = lambda f: pickle.loads(place(name, f"{LEARNED_Q}/data", f).read_bytes())  # noqa: E731, S301
-    out = load(f"{name}_{op}_s{seed}.pkl")
-    env, seen, _ = load(f"{name}_{op}_s{seed}_log.pkl")
+def more_predicates(env: gd.Env, seen: dict, out: gm.Train) -> tuple:
+    """Members met while collecting that show predicates which no kept state shows."""
     known = {a.pred for _, s in out.env.members[:out.n] for a in s.atoms}
     more = []
     for m in {m for m, _ in seen}:
         if new := {a.pred for a in env.members[m][1].atoms} - known:
             known |= new
             more.append(env.members[m])
-    out.visited = tuple(more)
+    return tuple(more)
+
+
+def saved(name: str, op: str, seed: int = 0) -> gm.Train:
+    """The training data that ``main`` collected."""
+    load = lambda f: pickle.loads(place(name, f"{LEARNED_Q}/data", f).read_bytes())  # noqa: E731, S301
+    out = load(f"{name}_{op}_s{seed}.pkl")
+    env, seen, _ = load(f"{name}_{op}_s{seed}_log.pkl")
+    out.visited = more_predicates(env, seen, out)
     return out
 
 
