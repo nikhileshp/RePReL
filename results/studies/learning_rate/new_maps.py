@@ -24,12 +24,14 @@ the normal limit.
 
 from __future__ import annotations
 
+import fcntl
 import json
 import logging
 import multiprocessing as mp
 import random
 import re
 import sys
+import time
 from pathlib import Path
 
 import longer
@@ -101,7 +103,24 @@ def _state(part: str, j: tuple) -> Path:
                                                  + ".pkl")
 
 
+def wait_for_memory(gb: float = 14) -> None:
+    """Other programs on this machine grow: jobs start one after the other, and only when ``gb`` GB
+    are available."""
+    lock = Path("temp/start.lock")
+    lock.parent.mkdir(exist_ok=True)
+    with lock.open("w") as h:
+        fcntl.flock(h, fcntl.LOCK_EX)
+        while True:
+            info = dict(x.split(":") for x in Path("/proc/meminfo").read_text().splitlines())
+            free = int(info["MemAvailable"].split()[0]) / 2**20
+            if free > gb:
+                break
+            time.sleep(20)
+        time.sleep(8 if free < 3 * gb else 0)  # the job before gets its memory first
+
+
 def _long(j: tuple) -> tuple:
+    wait_for_memory()
     (dom, name, maps, setting, start, seed), steps, part = j
     agents = {op: base.Rate(v, setting, start) for op, v in PICKS[name].items()}
     task, starts = base.WORLD[maps]
