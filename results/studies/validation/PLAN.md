@@ -109,3 +109,13 @@ any score, and noted here.
   "paper" is now size 7 with D2L's own policy. The new test maps' scores for the first selections were known before
   this rerun, so it is reported as such. An operator that is still not finished is named, with its cost and lower
   bound. First results stay in `d2l_slack2/`, these are in `d2l_slack2_k7/`: `run_d2l_slack_k7.sh`.
+
+## Greedy D2L with slack (Dec 30, before any run)
+
+- Nick: "Is it possible to do d2l greedy with slack", then "Yes" to building it. `d2l_greedy_slack.py`; our own
+  variant, since the published D2L uses a solver. Sizes 4 to 8, the same training data, features, validation maps,
+  policy ("" and "+q") and pick rule as D2L with slack. No parameter is tuned on the validation or test maps.
+- **Rule.** CraftWorld and Gold Miner first (five operators). All seven domains and the new test maps are run only if
+  the mean over the five operators of the success within twice the fewest steps on the validation maps, each at its
+  best size, is higher than for the greedy selection with optimal transitions only (sizes 4 to 8). The larger number
+  of settings of the slack variant (10 against 5) favors it, so the comparison with "+q" only is reported too.
