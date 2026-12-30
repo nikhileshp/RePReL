@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import multiprocessing as mp
 import random
+import random
 import shutil
 import sys
 from pathlib import Path
@@ -29,6 +30,7 @@ from . import grid_run as gr
 from . import grid_task as gt
 from . import prompt_ablation as pa
 from . import prompt_larger as pl
+from . import same_d2l_slack as ds
 from . import same_exact as se
 from . import same_planar as sl
 from . import same_prompt as sp
@@ -42,7 +44,9 @@ OUT = HOME / "proposals"
 VERSION, MOST = "through", 160
 SIDES = ("feedback", "none")
 MORE, LAST, MOST_MORE = HOME / "proposals_more", 6, 240
-LOOPS = Path("results/studies/no_loops")
+FIXED = Path("results/studies/learning_rate/picks")  # the picks of every table (FINAL_TEST.md)
+MARK = ""  # "|twice": the second measure
+LOOPS, LESR = Path("results/studies/no_loops"), Path("results/studies/lesr")
 OPS = {**{d: list(gt.OPS[d]) for d in sv.TESTS}, **{d: list(x) for d, x in se.OPS.items()}}
 TESTS = {**{d: [t.replace("new", "fresh") if not t.startswith("new places") else
                 "new places fresh" for t in ts] for d, ts in sv.TESTS.items()},
@@ -51,8 +55,8 @@ TESTS = {**{d: [t.replace("new", "fresh") if not t.startswith("new places") else
 
 
 def home(side: str, dom: str) -> Path:
-    if side in ("more", "loops"):
-        return MORE if side == "more" else LOOPS / "proposals"
+    if side in ("more", "loops", "lesr"):
+        return {"more": MORE, "loops": LOOPS / "proposals", "lesr": LESR / "proposals"}[side]
     return OUT if side == "none" else sr.HOME / sv.PROPOSALS.get(dom, "proposals_v2")
 
 
@@ -165,14 +169,40 @@ def more(jobs: int) -> None:
 def shares(side: str, dom: str) -> dict:
     """run|operator|candidate -> its result on the validation maps (round 1 is the saved one)."""
     f = {"taxi": "taxi_through", "boxworld": "boxworld_through_new"}.get(dom, dom)
-    out = sv.read(sv.HOME / "validation" / f"{f}.json")
+    out = sv.read(sv.HOME / "validation" / f"{f}.json")  # "twice" only
+    for k, (done, unseen) in sv.read(FIXED / f"{dom}.json")["validation"].items():
+        kind, _, k = k.partition("|")
+        if kind == "llm":
+            out[k] = {**out[k], "done": done, "unseen": unseen}
     if side == "feedback":
         return out
     if side == "more":
         return out | sv.read(HOME / "validation_more" / f"{dom}.json")
     first = {k: v for k, v in out.items() if k.split("|")[2].startswith("r1")}
-    return first | sv.read(HOME / ("validation_loops" if side == "loops" else "validation")
+    return first | sv.read(HOME / ("validation" if side == "none" else f"validation_{side}")
                            / f"{dom}.json")
+
+
+CASES: dict = {}  # operator -> (environment, starts, normal step limit)
+
+
+def _validate(j: tuple) -> tuple:
+    """Success within the normal step limit ("done") and within twice the fewest steps."""
+    dom, n, op, h = j
+    code = se.llm_code(dom, h["cand"]) if dom in se.OPS else sp.gp.candidate_code(h["cand"])
+    t = gt.Table(gr.Values((sx if dom in se.OPS else sv).TRAIN[op], code), "zero")
+    return f"{n}|{op}|{sv.cid(h)}", alone(*CASES[op], t.best)
+
+
+def alone(env: gr.gd.Env, starts: list, limit: int, best) -> dict:  # noqa: ANN001
+    """``same_d2l_slack.alone``, asking the policy once per state."""
+    memo: dict = {}
+
+    def once(e: gr.gd.Env, m: int) -> list[int]:
+        if m not in memo:
+            memo[m] = best(e, m)
+        return memo[m]
+    return ds.alone(env, starts, limit, once)
 
 
 def validate(dom: str, jobs: int, side: str = "none") -> None:
@@ -183,31 +213,32 @@ def validate(dom: str, jobs: int, side: str = "none") -> None:
         if " " not in sx.SET["boxworld"]:
             raise SystemExit("set BOXWORLD_NEW=1, as for the saved candidates")
         sx.setup(dom, VERSION, sx.SET[dom])
-        sx.STARTS.update({op: sx.starts(env) for op, env in sx.TASK.env.items()})
+        CASES.update({op: (env, sx.starts(env), sx.TASK.horizon)
+                      for op, env in sx.TASK.env.items()})
     else:
         sr.use(VERSION)
         for op in OPS[dom]:
             sv.TRAIN[op] = gr.training(dom, op)
             env = gr.test_env(dom, op, sv.VALIDATION[dom])
-            sv.ENVS[op] = env, gr.test_starts(
-                env, sv.HOME / "validation" / f"starts_{dom}_{op}.json")
-    todo = [((dom,) * exact + (n, op, h)) for op in OPS[dom] for n in range(5)
+            CASES[op] = env, gr.test_starts(
+                env, sv.HOME / "validation" / f"starts_{dom}_{op}.json"), gt.HORIZON
+    todo = [(dom, n, op, h) for op in OPS[dom] for n in range(5)
             for h in history(side, dom, op, n)
             if h["round"] > (3 if side == "more" else 1) and works(h)
             and f"{n}|{op}|{sv.cid(h)}" not in res]
     with mp.get_context("fork").Pool(jobs, maxtasksperchild=4) as pool:
-        go = (sx if exact else sv)._validate  # noqa: SLF001
-        for n, op, c, r in pool.imap_unordered(go, todo):
-            res[f"{n}|{op}|{c}"] = r
+        for k, r in pool.imap_unordered(_validate, todo):
+            res[k] = r
             sv.write(f, res)
     print(dom, len(res), "new candidates", flush=True)
 
 
-def picks(side: str, dom: str, last: int = 3, by: str = "pi*"
+def picks(side: str, dom: str, last: int = 3, by: str = "any"
           ) -> dict[int, dict[str, dict] | None]:
-    """Run -> operator -> the candidate with the highest success on the validation maps, among the
-    safe ones if there are any. None if an operator has no working candidate: the task fails.
-    ``by`` "no loops": among those without a loop or a wrong end on the training data."""
+    """Run -> operator -> the candidate with the highest success on the validation maps within the
+    normal step limit, the rule of ``FIXED``. None if an operator has no working candidate: the
+    task fails. ``by`` "pi*": among the safe ones if there are any; "no loops": among those without
+    a loop or a wrong end on the training data if there are any."""
     val, out = shares(side, dom), {}
     test = sv.read(LOOPS / "test" / side / f"{dom}.json") if by == "no loops" else {}
     for n in range(5):
@@ -217,10 +248,10 @@ def picks(side: str, dom: str, last: int = 3, by: str = "pi*"
 
             def held(h: dict) -> tuple:
                 r = val[f"{n}|{op}|{sv.cid(h)}"]  # noqa: B023
-                return -round(r["twice"], 2), round(r["unseen"], 2), *pl.RULES[""](h["result"])
+                return -round(r["done"], 2), round(r["unseen"], 2), *pl.RULES[""](h["result"])
             if hs:
-                ok = [h for h in hs if (test[f"{n}|{op}|{sv.cid(h)}"]["bad"] if test else
-                                        h["result"]["unsafe"]) == 0]
+                ok = [h for h in hs if by != "any" and (
+                    test[f"{n}|{op}|{sv.cid(h)}"]["bad"] if test else h["result"]["unsafe"]) == 0]
                 got[op] = min(ok or hs, key=held)
         out[n] = got if len(got) == len(OPS[dom]) else None
     return out
@@ -232,12 +263,18 @@ def names_of(dom: str, which: str = "") -> dict[str, tuple[str, dict]]:
     "more": "upto<r>_run", the pick from the rounds up to r with feedback. With "loops": the runs
     with "no loops" as feedback, and "+" for the pick with the test "no loops" on every side."""
     out = {}
+    if which == "lesr":
+        for n, p in picks("lesr", dom).items():
+            if p:
+                out[f"lesr_{n}"] = f"lesr{n}:" + ",".join(sv.cid(p[op]) for op in OPS[dom]), p
+        return out
     if which == "loops":
-        for label, side, by in (("loops", "loops", "pi*"), *(
-                (f"{s}+", s, "no loops") for s in ("feedback", "none", "loops"))):
+        for label, side, by in ((s + mark, s, by) for s in ("feedback", "none", "loops")
+                                for mark, by in (("", "any"), ("*", "pi*"), ("+", "no loops"))
+                                if mark or s == "loops"):
             for n, p in picks(side, dom, 3, by).items():
                 if p:
-                    out[f"{label}_{n}"] = (f"{label}{n}:" + ",".join(
+                    out[f"{label}_{n}"] = (f"{side}{n}:" + ",".join(
                         sv.cid(p[op]) for op in OPS[dom]), p)
         return out
     for label, side, last in [(f"upto{r}", "more", r) for r in range(1, LAST + 1)] if which else (
@@ -279,18 +316,45 @@ def test(dom: str, jobs: int, which: str = "") -> None:
     print(len(todo), "jobs", flush=True)
     with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
         for (m, _, t, _, s), r in pool.imap_unordered(_per_map, todo):
-            res[f"{m}|{t}|{s}"] = r
+            res[f"{m}|{t}|{s}"], res[f"{m}|{t}|{s}|twice"] = r
             sv.write(f, res)
 
 
-def _per_map(j: tuple) -> tuple[tuple, list[float]]:
+def task_score(task: gt.Task, agents: dict, starts: list, seed: int) -> tuple[float, float]:
+    """Success within the normal step limit (the main measure) and within twice the plan's steps,
+    as ``new_maps.score`` of the learning rate study. The policies do not change."""
+    out, memo = [], {}
+    for k, (node, n) in enumerate(starts):
+        rng, end = random.Random(1000 * seed + k), 0
+        for t in range(1, gt.HORIZON + 1):
+            if node not in memo:
+                memo[node] = agents[node[0]].best(task.envs[node[0]], node[1])
+            if not memo[node]:
+                break
+            node = task.step(node, rng.choice(memo[node]))[1]
+            if node in (gt.DONE, gt.FAILED):
+                end = t if node == gt.DONE else 0
+                break
+        out.append((end > 0, 0 < end <= 2 * n))
+    done, twice = np.mean(out, 0)
+    return round(float(done), 4), round(float(twice), 4)
+
+
+def per_map(task: gt.Task, agents: dict, starts: list, seed: int) -> list[list[float]]:
+    """[success of every map, the same within twice the plan's steps]. ``starts``: those of
+    ``grid_task.saved_starts``."""
+    by: dict = {}
+    for k, s, n in starts:
+        by.setdefault(k, []).append((task.enter(k, s), n))
+    return [list(x) for x in zip(*(task_score(task, agents, by[k], seed) for k in sorted(by)),
+                                 strict=True)]
+
+
+def _per_map(j: tuple) -> tuple[tuple, list[list[float]]]:
     """``grid_task._job`` with the success of every map by itself."""
     method, name, t, mode, seed = j
-    task, by = gt.Task(name, t), {}
-    for k, s, n in gt.STARTS[t]:
-        by.setdefault(k, []).append((task.enter(k, s), n))
     agents = gt._agents(method, mode, name, seed)  # noqa: SLF001
-    return j, [gt.score(task, agents, by[k], (seed,))["done"] for k in sorted(by)]
+    return j, per_map(gt.Task(name, t), agents, gt.STARTS[t], seed)
 
 
 def whole(res: dict, ids: dict, names: list[str], dom: str) -> list[np.ndarray]:
@@ -299,7 +363,8 @@ def whole(res: dict, ids: dict, names: list[str], dom: str) -> list[np.ndarray]:
     its size (Taxi, Box World)."""
     sizes: dict = {}
     for t in TESTS[dom]:
-        got = [np.mean([np.atleast_1d(res[f"{ids[n]}|{t}|{s}"]) for s in gr.SEEDS], 0)
+        mark = "" if dom in se.OPS else MARK  # one measure in Taxi and Box World
+        got = [np.mean([np.atleast_1d(res[f"{ids[n]}|{t}|{s}{mark}"]) for s in gr.SEEDS], 0)
                if n in ids else None for n in names]
         maps = max((len(g) for g in got if g is not None), default=1)
         one = np.array([np.zeros(maps) if g is None else g for g in got])
@@ -370,7 +435,7 @@ def table() -> None:
                         for n in range(5)]
                 hs = [h for r in runs for h in r]
                 ok = [h["result"] for h in hs if works(h)]
-                v = [float(np.mean([val[f"{n}|{op}|{sv.cid(h)}"]["twice"] if works(h) else 0
+                v = [float(np.mean([val[f"{n}|{op}|{sv.cid(h)}"]["done"] if works(h) else 0
                                     for h in r])) for n, r in enumerate(runs)]
                 u = [float(np.mean([h["result"]["uncovered_share"] for h in r if works(h)] or [1]))
                      for r in runs]
@@ -397,7 +462,7 @@ def rounds(figure: str = "") -> None:
             hs = [history("more", dom, op, n) for n in range(5)]
 
             def v(n: int, h: dict) -> float:
-                return val[f"{n}|{op}|{sv.cid(h)}"]["twice"] if works(h) else 0.  # noqa: B023
+                return val[f"{n}|{op}|{sv.cid(h)}"]["done"] if works(h) else 0.  # noqa: B023
             for r in rs:
                 now = [[h for h in x if h["round"] == r] for x in hs]
                 far = [[h for h in x if h["round"] <= r] for x in hs]
@@ -470,6 +535,7 @@ def draw(rows: dict, figure: str) -> None:
 
 
 def main(argv: list[str]) -> int:
+    global MARK
     if not gr.SAMPLED:
         raise SystemExit("set GRID_SAMPLED=1")
     if argv[0] == "run":
@@ -477,6 +543,7 @@ def main(argv: list[str]) -> int:
     elif argv[0] == "more":
         more(int(argv[1]) if len(argv) > 1 else 6)
     elif argv[0] == "table":
+        MARK = "|twice" if "twice" in argv else ""
         table()
     elif argv[0] == "rounds":
         rounds(*argv[1:])

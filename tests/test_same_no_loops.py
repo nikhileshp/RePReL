@@ -67,3 +67,11 @@ def test_rank_puts_passing_candidates_first_and_errors_last():
     t = lambda bad, lost, n: {"test": {"bad": bad, "lost": lost, "abstract_states": n}}  # noqa: E731
     hs = [{"test": None}, t(1, .2, 3), t(0, 0, 9), t(5, .1, 90), t(0, 0, 4)]
     assert sorted(hs, key=nl.rank) == [hs[4], hs[2], hs[3], hs[1], hs[0]]
+
+
+def test_a_loop_that_a_draw_can_leave_is_no_loop():
+    p = line([[1, -1], [0], [3], [2], [2, 0]])  # 0 <-> 1 with a way out; 2 <-> 3 without; 4 may enter
+    rows = nl.np.arange(len(p.to))
+    ends = nl.reaches(p, rows, p.to[rows] == -1)
+    assert ends.tolist() == [True, True, False, False, True]
+    assert nl.reaches(p, rows, p.to[rows] == -2, ~ends).tolist() == [False, False, True, True, True]

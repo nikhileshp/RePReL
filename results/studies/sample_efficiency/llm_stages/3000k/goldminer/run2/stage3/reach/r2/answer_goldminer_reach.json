@@ -1,0 +1,128 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "neighbor_kinds",
+     "code": "def f(s, P):\n    nb = s['next'][s['agent']]\n    out = []\n    for d in ('north', 'south', 'east', 'west'):\n        if d not in nb:\n            out.append('wall')\n        else:\n            c = nb[d]\n            if c in s['free']:\n                out.append('free')\n            elif c in s['soft']:\n                out.append('soft')\n            elif c in s['hard']:\n                out.append('hard')\n            else:\n                out.append('other')\n    return tuple(out)"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    return gc is not None and gc in set(s['next'][s['agent']].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    goal = set(s['next'].get(gc, {}).values())\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    },
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    c = a['to']\n    if c in s['free']:\n        return 'free'\n    if c in s['soft']:\n        return 'soft'\n    if c in s['hard']:\n        return 'hard'\n    return 'other'"
+    },
+    {
+     "name": "targets_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return False\n    gc = s['object'][P['G']]['at']\n    return a['to'] == gc"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    return gc is not None and gc in set(s['next'][s['agent']].values())"
+    },
+    {
+     "name": "gold_nb_free",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    nb = s['next'].get(gc, {}).values()\n    return min(3, sum(1 for c in nb if c in s['free']))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    goal = set(s['next'].get(gc, {}).values())\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    },
+    {
+     "name": "targets_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return False\n    gc = s['object'][P['G']]['at']\n    return a['to'] == gc"
+    },
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    c = a['to']\n    if c in s['free']:\n        return 'free'\n    if c in s['soft']:\n        return 'soft'\n    if c in s['hard']:\n        return 'hard'\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "blocked",
+     "code": "def f(s, P):\n    nb = s['next'][s['agent']].values()\n    return not any(c in s['free'] for c in nb)"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    return gc is not None and gc in set(s['next'][s['agent']].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    goal = set(s['next'].get(gc, {}).values())\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    },
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    c = a['to']\n    if c in s['free']:\n        return 'free'\n    if c in s['soft']:\n        return 'soft'\n    if c in s['hard']:\n        return 'hard'\n    return 'other'"
+    },
+    {
+     "name": "targets_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return False\n    gc = s['object'][P['G']]['at']\n    return a['to'] == gc"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "has_soft_neighbor",
+     "code": "def f(s, P):\n    return any(c in s['soft'] for c in s['next'][s['agent']].values())"
+    },
+    {
+     "name": "has_hard_neighbor",
+     "code": "def f(s, P):\n    return any(c in s['hard'] for c in s['next'][s['agent']].values())"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    return gc is not None and gc in set(s['next'][s['agent']].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    goal = set(s['next'].get(gc, {}).values())\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    },
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    c = a['to']\n    if c in s['free']:\n        return 'free'\n    if c in s['soft']:\n        return 'soft'\n    if c in s['hard']:\n        return 'hard'\n    return 'other'"
+    },
+    {
+     "name": "targets_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return False\n    gc = s['object'][P['G']]['at']\n    return a['to'] == gc"
+    }
+   ]
+  }
+ ]
+}

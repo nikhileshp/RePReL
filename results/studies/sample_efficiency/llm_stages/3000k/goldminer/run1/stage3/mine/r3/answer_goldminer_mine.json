@@ -1,0 +1,128 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_state",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    if c in s['soft'] or c in s['hard']:\n        return 'rock'\n    return 'free'"
+    },
+    {
+     "name": "gold_pos",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    if s['agent'] == c:\n        return 'on'\n    if c in s['next'].get(s['agent'], {}).values():\n        return 'adj'\n    return 'far'"
+    },
+    {
+     "name": "supply_pos",
+     "code": "def f(s, P):\n    if s['holding'] is not None and s['object'][s['holding']]['kind'] == 'bomb':\n        return 'na'\n    bs = [o for o in s['object'] if s['object'][o]['kind'] == 'bomb']\n    if not bs:\n        return 'none'\n    c = s['object'][bs[0]]['at']\n    if c is None:\n        return 'none'\n    if s['agent'] == c:\n        return 'here'\n    if c in s['next'].get(s['agent'], {}).values():\n        return 'adj'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "tgt_kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup' or a['name'] == 'putdown':\n        return s['object'][a['object']]['kind']\n    gc = s['object'][P['G']]['at']\n    if a['to'] == gc:\n        return 'gold'\n    bs = [o for o in s['object'] if s['object'][o]['kind'] == 'bomb']\n    if bs and s['object'][bs[0]]['at'] == a['to']:\n        return 'supply'\n    return 'other'"
+    },
+    {
+     "name": "dir_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    if s['holding'] is not None and s['object'][s['holding']]['kind'] == 'bomb':\n        t = s['object'][P['G']]['at']\n    else:\n        bs = [o for o in s['object'] if s['object'][o]['kind'] == 'bomb']\n        t = s['object'][bs[0]]['at'] if bs else None\n    if t is None:\n        return 'na'\n    return change(lambda u: dist(u, u['agent'], t), s, a)"
+    },
+    {
+     "name": "adj_gold",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'na'\n    return 'yes' if c in s['next'].get(a['to'], {}).values() else 'no'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_state",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    if c in s['soft'] or c in s['hard']:\n        return 'rock'\n    return 'free'"
+    },
+    {
+     "name": "gold_pos",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    if s['agent'] == c:\n        return 'on'\n    if c in s['next'].get(s['agent'], {}).values():\n        return 'adj'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "tgt_kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup' or a['name'] == 'putdown':\n        return s['object'][a['object']]['kind']\n    gc = s['object'][P['G']]['at']\n    if a['to'] == gc:\n        return 'gold'\n    bs = [o for o in s['object'] if s['object'][o]['kind'] == 'bomb']\n    if bs and s['object'][bs[0]]['at'] == a['to']:\n        return 'supply'\n    return 'other'"
+    },
+    {
+     "name": "dir_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    if s['holding'] is not None and s['object'][s['holding']]['kind'] == 'bomb':\n        t = s['object'][P['G']]['at']\n    else:\n        bs = [o for o in s['object'] if s['object'][o]['kind'] == 'bomb']\n        t = s['object'][bs[0]]['at'] if bs else None\n    if t is None:\n        return 'na'\n    return change(lambda u: dist(u, u['agent'], t), s, a)"
+    },
+    {
+     "name": "adj_gold",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'na'\n    return 'yes' if c in s['next'].get(a['to'], {}).values() else 'no'"
+    },
+    {
+     "name": "exits",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    n = [c for c in s['next'].get(a['to'], {}).values() if c != s['agent'] and c in s['free']]\n    return min(len(n), 2)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_pos",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    if s['agent'] == c:\n        return 'on'\n    if c in s['next'].get(s['agent'], {}).values():\n        return 'adj'\n    return 'far'"
+    },
+    {
+     "name": "supply_pos",
+     "code": "def f(s, P):\n    if s['holding'] is not None and s['object'][s['holding']]['kind'] == 'bomb':\n        return 'na'\n    bs = [o for o in s['object'] if s['object'][o]['kind'] == 'bomb']\n    if not bs:\n        return 'none'\n    c = s['object'][bs[0]]['at']\n    if c is None:\n        return 'none'\n    if s['agent'] == c:\n        return 'here'\n    if c in s['next'].get(s['agent'], {}).values():\n        return 'adj'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "tgt_kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup' or a['name'] == 'putdown':\n        return s['object'][a['object']]['kind']\n    gc = s['object'][P['G']]['at']\n    if a['to'] == gc:\n        return 'gold'\n    bs = [o for o in s['object'] if s['object'][o]['kind'] == 'bomb']\n    if bs and s['object'][bs[0]]['at'] == a['to']:\n        return 'supply'\n    return 'other'"
+    },
+    {
+     "name": "dir_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    if s['holding'] is not None and s['object'][s['holding']]['kind'] == 'bomb':\n        t = s['object'][P['G']]['at']\n    else:\n        bs = [o for o in s['object'] if s['object'][o]['kind'] == 'bomb']\n        t = s['object'][bs[0]]['at'] if bs else None\n    if t is None:\n        return 'na'\n    return change(lambda u: dist(u, u['agent'], t), s, a)"
+    },
+    {
+     "name": "exits",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    n = [c for c in s['next'].get(a['to'], {}).values() if c != s['agent'] and c in s['free']]\n    return min(len(n), 2)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_state",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    if c in s['soft'] or c in s['hard']:\n        return 'rock'\n    return 'free'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "tgt_kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup' or a['name'] == 'putdown':\n        return s['object'][a['object']]['kind']\n    gc = s['object'][P['G']]['at']\n    if a['to'] == gc:\n        return 'gold'\n    bs = [o for o in s['object'] if s['object'][o]['kind'] == 'bomb']\n    if bs and s['object'][bs[0]]['at'] == a['to']:\n        return 'supply'\n    return 'other'"
+    },
+    {
+     "name": "dir_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    if s['holding'] is not None and s['object'][s['holding']]['kind'] == 'bomb':\n        t = s['object'][P['G']]['at']\n    else:\n        bs = [o for o in s['object'] if s['object'][o]['kind'] == 'bomb']\n        t = s['object'][bs[0]]['at'] if bs else None\n    if t is None:\n        return 'na'\n    return change(lambda u: dist(u, u['agent'], t), s, a)"
+    },
+    {
+     "name": "exits",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    n = [c for c in s['next'].get(a['to'], {}).values() if c != s['agent'] and c in s['free']]\n    return min(len(n), 2)"
+    }
+   ]
+  }
+ ]
+}
