@@ -1,8 +1,12 @@
 # One pick rule and one measure for every method on the fresh maps
 
-Fixed Dec 30, about 22:35 UTC, before anyone had looked at a score of our method on the fresh maps (`same_no_feedback.TESTS`). A scoring run of it and of D2L had been started at 21:44 UTC for the few-shot study; it was stopped at about 22:38 and its files were not opened. Already seen there:
-greedy D2L with slack (picked by the rule below, scored by the second measure) and GRL (second measure). Reason: tables used two
-picks and two measures.
+**When this was fixed.** For our method and the current D2L, the pick and the main measure were fixed in f4caaf88 (Dec 30, 21:44 UTC,
+branch `same-facts-runs`), before any score on the fresh maps (`same_no_feedback.TESTS`). This file extends the same rule to every
+method. It was written about 22:35 UTC, when some scores existed: between 21:55 and 22:38 a run had scored our method and D2L on the
+fresh maps of Office, Dungeon World, MiniGrid, CraftWorld and two sizes of Gold Miner. The session that ran it read them and passed
+no number on; they were not known here and did not change the rule. They are kept unused as a check of the final run.
+Known here: greedy D2L with slack (picked by the rule below, scored by the second measure) and GRL (second measure).
+Reason for this file: tables used two picks and two measures.
 
 **Pick, per operator and run:** the candidate with the highest success on the validation maps within the **normal step limit**,
 rounded to two decimals; ties by the smaller share of episodes that stop at an unseen abstract state, then the method's own
