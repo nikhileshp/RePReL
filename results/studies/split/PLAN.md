@@ -119,3 +119,28 @@ actions a with psi(s, a) = pi(phi(s)) at random; if there is none, the agent has
 - **delta-proper:** proper, and never more than delta times the fewest steps. `goal_reaching` tests delta = 2.
 - **Smallest proper refinement:** among all proper (phi', psi) in which phi' splits abstract states of phi, one with
   the fewest abstract states.
+
+## Literature for the definitions (December 30; to be checked again before it is cited in the paper)
+
+Read (HTML versions):
+- Frances, Bonet, Geffner, AAAI 2021, arXiv 2101.00692 (D2L): a policy solves a class if in every instance all
+  maximal trajectories end in a goal (Def. 5). Appendix B: their theory is satisfiable iff a policy over the
+  features solves the training instances from every state that is not a dead end. Minimized: the summed size of
+  the selected features, from an empty set. This is the nearest to our goal.
+- Bonet, Geffner, arXiv 2509.02794 (KR 2025 proceedings): a policy is **closed** (in every alive state it reaches it
+  has a transition), **safe** (it reaches no dead end), **acyclic**; Theorem 1: it solves P iff it is all three.
+- Bonet, De Giacomo, Geffner, Rubin, IJCAI 2017, arXiv 1909.12135: fair and strong cyclic solutions of a
+  non-deterministic abstraction; a fair solution of the abstraction solves a concrete problem if its fair
+  trajectories there are finite (Theorem 4).
+- Drexler, Fritzsche, Musayev, Staahlberg, arXiv 2612.08961: LLM writes a policy, counterexamples are states without
+  an action and cycles without a goal. Related to `no_loops`.
+- Mustakim, Lehnert, arXiv 2605.20272: small abstract state spaces and larger tasks; bounds on the value, no
+  condition about reaching the goal.
+Only from secondary sources: "proper policy" (Bertsekas and Tsitsiklis 1991); NP-hardness of the best memoryless policy
+(Littman 1994), which suggests that our smallest refinement is hard to find too; pi*-irrelevance (Li et al. 2006).
+Not readable: Kloessner and Hoffmann, SoCS 2021 (abstractions of stochastic shortest path problems).
+
+**Consequences.** (1) In this literature "safe" means "reaches no dead end". Our "pi*-safe" means something else, so
+the paper should not say "safe" for it; "pi*-consistent" would avoid the clash (a proposal). (2) Proper = closed,
+safe in their sense, and every loop is left with probability 1; "acyclic" is stricter. (3) No paper read here
+defines the smallest refinement of a given abstraction that is proper. That is not a proof that none exists.
