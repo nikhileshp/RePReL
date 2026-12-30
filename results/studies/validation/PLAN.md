@@ -52,3 +52,37 @@ Miner 8x8 and CraftWorld 10x10 only. Results in `longer/`.
 `same_split.py` (also exploratory): the abstraction may change on the new map. `split` started the
 split states from values that learning had already damaged and is kept only for the record;
 `split0` starts them from the training values. Results in `split/`.
+
+## Remaining domains, more validation maps, and D2L (written before any of these scores)
+
+No new LLM call. "through" only. Asked for by the project's coordinator on December 30, not by Nick.
+
+| | Validation | Test, all new maps |
+|---|---|---|
+| Dungeon World (`proposals_v3`, with the door) | large room, 2 enemies, 4 maps (seeds 100, 101) | large room, 2 enemies, 8 maps (200 to 202); 3 enemies, 8 maps (200 to 207) |
+| Office | 3 items, 4 maps (100 to 103) | 3 items, 8 maps (300 to 307); 6 items, 8 maps (400 to 407) |
+| Box World | 8x8, 2 boxes, 4 new maps (14 to 17) | 7x7 with 3 boxes (20, 21); 8x8 with 4 boxes (22, 23); 10x10 with 2 boxes (24, 25) |
+| Taxi, CraftWorld, MiniGrid, Gold Miner | as above | as above |
+
+The size of a Dungeon World and an Office map is fixed, so only the enemies and the items grow. Their
+validation maps were test maps before, and some of their scores are known (December 30).
+
+**Pick.** Validation picks among the safe candidates of the run and operator, and among all 12 if none
+is safe. Ties as before. Compared with the rule so far and the fewest abstract states.
+
+**Holds in the remaining domains** if validation is at most .05 below the rule so far in each of
+Dungeon World, Office and Box World. Over all seven domains the mean gain and its interval
+(resampling runs within each domain) are reported.
+
+**Gold Miner with 40 validation maps** (6x6, seeds 100 to 139) instead of 4; same test maps, whose
+scores for the old picks are known. Holds if success stays within .05 of the pick with 4 maps.
+
+**D2L.** It has one abstraction per setting, so its candidates are its settings: the greedy selection
+with features of size at most 4, 5, 6, 7 and 8, and the saved exact selection at size 8 (stopped at
+its 10-minute limit in most cases). Six per operator, against 12 for the LLM. Same validation maps, same
+pick (ties: smallest unseen share, then fewest uncovered pairs, then the smaller size). Compared with
+D2L as reported so far (greedy at size 8, and exact at size 8). All seven domains, 5 seeds for ties.
+D2L is not given new exact selections, and that is said wherever the numbers are used.
+
+If a Box World map is too large to build, it is replaced by the next seed or a smaller size before
+any score, and noted here.

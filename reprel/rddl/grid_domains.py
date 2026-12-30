@@ -178,11 +178,13 @@ DU_SETS = {
               ("small", (1, 1, 0), 1), ("small", (0, 1, 1), 1), ("small", (1, 0, 1), 1)],
     "large room": [("large", (1, 1, 0), 2), ("large", (0, 1, 1), 2)],
     "3 enemies": [("large", (1, 1, 1), 4)],
+    "large room new": [("large", (1, 1, 0), 3), ("large", (0, 1, 1), 3), ("large", (1, 0, 1), 2)],
+    "3 enemies new": [("large", (1, 1, 1), 8)],
 }
 
 
 def du_instances(op: str, set_name: str) -> list[Instance]:
-    first = 0 if set_name == "train" else 100
+    first = 0 if set_name == "train" else NEW_SEEDS[0] if set_name.endswith("new") else 100
     out = []
     for layout, (d, k, w), n in DU_SETS[set_name]:
         dom = du.DungeonDomain(layout=layout, dragons=d, skeletons=k, wraiths=w)
@@ -234,6 +236,8 @@ DUNGEON = Grid(
 OF_ITEMS = {"train": ("a", "mail", "coffee"), "new places": ("a", "mail", "coffee"),
             "6 items": ("a", "b", "c", "d", "mail", "coffee")}
 OF_SEEDS = {"train": range(4), "new places": range(100, 104), "6 items": range(200, 204)}
+for _old, _seeds in (("new places", range(300, 308)), ("6 items", range(400, 408))):
+    OF_ITEMS[f"{_old} new"], OF_SEEDS[f"{_old} new"] = OF_ITEMS[_old], _seeds
 
 
 def of_layout(items: tuple[str, ...], seed: int) -> State:
@@ -370,6 +374,7 @@ CRAFTWORLD = Grid(
 # set -> (rows, columns, seeds)
 GM_SETS = {"train": [(3, 3, 4), (3, 4, 4), (4, 3, 4), (4, 4, 2)],
            "6x6": [(6, 6, 20)], "8x8": [(8, 8, 20)], "6x6 few": [(6, 6, 4)],
+           "6x6 40": [(6, 6, 40)],
            "8x8 new": [(8, 8, 8)], "10x10 new": [(10, 10, 8)], "12x12 new": [(12, 12, 8)]}
 GM_PLAN = (("get", gold.LASER), ("reach", gold.GOLD), ("get", gold.BOMB), ("mine", gold.GOLD))
 

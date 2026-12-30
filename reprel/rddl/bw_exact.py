@@ -52,6 +52,11 @@ LAYOUTS: dict[str, tuple[int, int, int]] = {
     "nine_b5_s11": (11, 9, 5),
     "ten_b2_s12": (12, 10, 2),
     "twelve_b2_s13": (13, 12, 2),
+    # held-out validation (``same_validate_exact``); no other study uses these maps
+    **{f"eight_b2_s{s}": (s, 8, 2) for s in range(14, 18)},
+    **{f"seven_b3_s{s}": (s, 7, 3) for s in (20, 21)},
+    **{f"eight_b4_s{s}": (s, 8, 4) for s in (22, 23)},
+    **{f"ten_b2_s{s}": (s, 10, 2) for s in (24, 25)},
 }
 SETS = {
     "train": ["six_b2_s0", "six_b2_s1", "six_b2_s2", "six_b2_s3"],
@@ -62,6 +67,10 @@ SETS = {
     "five": ["nine_b5_s11"],
     "ten": ["ten_b2_s12"],
     "twelve": ["twelve_b2_s13"],
+    "eight few": [f"eight_b2_s{s}" for s in range(14, 18)],
+    "three new": ["seven_b3_s20", "seven_b3_s21"],
+    "four new": ["eight_b4_s22", "eight_b4_s23"],
+    "ten new": ["ten_b2_s24", "ten_b2_s25"],
 }
 
 
