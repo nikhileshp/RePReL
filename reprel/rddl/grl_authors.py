@@ -446,6 +446,9 @@ def bits(c: int) -> list[int]:
     return out
 
 
+KEEP = 100_000  # states whose feature values are kept
+
+
 class Encoder(A.dl.DescriptionLogicMLP):
     """Their encoding with a faster evaluation of the features (``test_grl_authors`` compares the
     two); each problem's results are kept."""
@@ -461,6 +464,8 @@ class Encoder(A.dl.DescriptionLogicMLP):
 
     def create_abstract_state(self, problem: Problem, state: S) -> Values:
         if state not in self._done:
+            if len(self._done) >= KEEP:  # long runs: the values are computed again when needed
+                self._done.clear()
             key = id(state.env), state.i  # the states kept here keep their environment
             if key not in self._known:
                 self._known[key] = Universe(
@@ -942,14 +947,82 @@ def run(name: str, version: str, mode: str, seed: int, config: dict = CONFIG, ta
     return out
 
 
+CHECKPOINTS = (0, 5_000, 10_000, 25_000, 50_000, 100_000, 200_000, 300_000, 500_000, 750_000,
+               1_000_000)  # the same as for the other methods
+
+
+def both_limits(task: gt.Task, learners: dict, starts: list, seed: int) -> list[float]:
+    """Success within HORIZON steps, and within twice the plan's steps."""
+    out, memo = [], {}
+    for k, (node, n) in enumerate(starts):
+        rng, end = random.Random(1000 * seed + k), 0
+        for t in range(1, max(gt.HORIZON, 2 * n) + 1):
+            if node not in memo:
+                memo[node] = learners[node[0]].best(task.envs[node[0]], node[1])
+            node = task.step(node, rng.choice(memo[node]))[1]
+            if node in (gt.DONE, gt.FAILED):
+                end = t if node == gt.DONE else 0
+                break
+        out.append((0 < end <= gt.HORIZON, 0 < end <= 2 * n))
+    return [round(float(x), 4) for x in np.mean(out, 0)]
+
+
+def few(name: str, version: str, mode: str, seed: int, set_name: str, most: int = CHECKPOINTS[-1]
+        ) -> dict:
+    """Learning on one test set for ``most`` steps from the networks ``run`` saved (GRL_FRESH=1:
+    from new networks). Written after every checkpoint. Grid domains: success with both limits;
+    Taxi and Box World: within the task's horizon."""
+    t0 = time.time()
+    config = {**CONFIG, "learning_rate": ALPHA}
+    f = OUT / "few" / version / f"{name}_{mode}_s{seed}{RUN_TAG}_{set_name.replace(' ', '_')}.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    out = {"domain": name, "version": version, "mode": mode, "seed": seed, "set": set_name,
+           "setup": SETUP, "config": config, "steps": [], "success": [], "seconds": [],
+           "finished": False}
+    with tempfile.TemporaryDirectory() as d:
+        src = source(name)
+        test = src.test(mode, set_name)
+        setups = {o: Setup(name, o, version, Path(d) / o) for o in ops(name, mode)}
+        learners = {o: Learner(s, network(s, feature_file(name, o, version), seed), test.envs[o],
+                               config) for o, s in setups.items()}
+        if not FRESH:
+            load(learners, OUT / "nets" / version / f"{name}_{mode}_s{seed}{RUN_TAG}.pt")
+        if name in PLANAR:
+            starts = src.starts(set_name)
+        else:
+            starts = [(test.enter(k, s), n) for k, s, n in gt.saved_starts(name, set_name)]
+        random.seed(seed)
+        np.random.seed(seed)
+
+        def after(step: int) -> None:
+            if step in CHECKPOINTS or step == most:
+                out["steps"].append(step)
+                out["success"].append([src.score(test, learners, starts, seed)[gt.DONE]] if
+                                      name in PLANAR else both_limits(test, learners, starts, seed))
+                out["seconds"].append(round(time.time() - t0))
+                out["finished"] = step == most
+                f.write_text(json.dumps(out))
+                print(name, mode, seed, set_name, step, out["success"][-1], out["seconds"][-1],
+                      flush=True)
+
+        after(0)
+        episodes(test, learners, list(range(len(test.layouts))), src.limit, steps=most,
+                 after=after)
+    return out
+
+
 def main(argv: list[str]) -> int:
-    """features DOMAIN VERSION OP | (run|nets) DOMAIN VERSION (operators|whole) SEED"""
+    """features DOMAIN VERSION OP | (run|nets) DOMAIN VERSION (operators|whole) SEED |
+    few DOMAIN VERSION (operators|whole) SEED TEST_SET"""
     if argv[0] == "features":
         make_features(*argv[1:4])
     else:  # "nets" is "run" without the tests
         import torch
 
         torch.set_num_threads(1)
+        if argv[0] == "few":
+            few(argv[1], argv[2], argv[3], int(argv[4]), argv[5])
+            return 0
         run(argv[1], argv[2], argv[3], int(argv[4]), {**CONFIG, "learning_rate": ALPHA}, RUN_TAG,
             test=argv[0] == "run")
     return 0

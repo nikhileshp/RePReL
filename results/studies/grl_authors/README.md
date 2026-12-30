@@ -46,3 +46,6 @@ nothing more at the end, -250 for a failure; 1.0, .8) or `positive` (our reward;
 without either name in their file used our reward with 1.0 and .8 and are out of date, as are their
 CraftWorld training maps (30 of the 39). `GRL_STEPS=N`: exactly N training steps, over all operators
 and a third per part.
+
+`run_few.sh`: learning on the new test maps (`same_validate.TESTS`) for 1M steps from the saved
+networks, scored at 11 checkpoints within 300 steps and within twice the plan's steps.
