@@ -1,0 +1,120 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'done'\n    if k['held']:\n        return 'held'\n    if s['enemy'][k['enemy']]['dead']:\n        return 'floor'\n    return 'alive'"
+    },
+    {
+     "name": "position",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['in_door'] or k['held']:\n        tgt = s['door']\n    elif e['dead']:\n        tgt = k['at']\n    else:\n        tgt = e['at']\n    nb = s['next'][s['agent']]\n    if tgt is None or tgt not in set(nb.values()):\n        return 'far'\n    if nb.get(s['facing']) == tgt:\n        return 'ready'\n    return 'turn'"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if e['dead'] or e['at'] is None or e['at'] not in set(s['next'][s['agent']].values()):\n        return 'none'\n    if e['hp'] <= 1:\n        return 'finisher'\n    if not e['agitated']:\n        return 'calm'\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(e['kind'], 3)\n    return 'lethal' if s['hp'] <= dmg else 'safe'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['in_door'] or k['held']:\n        tgt = s['door']\n    elif e['dead']:\n        tgt = k['at']\n    else:\n        tgt = e['at']\n    if tgt is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], tgt), s, a)"
+    },
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['in_door'] or k['held']:\n        tgt = s['door']\n    elif e['dead']:\n        tgt = k['at']\n    else:\n        tgt = e['at']\n    if a['name'] == 'move':\n        return 'face' if a['to'] == tgt else 'step'\n    if a['name'] == 'defend':\n        return 'none'\n    return 'param' if a['object'] in (k['enemy'], P['K'], s['door']) else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'done'\n    if k['held']:\n        return 'held'\n    if s['enemy'][k['enemy']]['dead']:\n        return 'floor'\n    return 'alive'"
+    },
+    {
+     "name": "position",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['in_door'] or k['held']:\n        tgt = s['door']\n    elif e['dead']:\n        tgt = k['at']\n    else:\n        tgt = e['at']\n    nb = s['next'][s['agent']]\n    if tgt is None or tgt not in set(nb.values()):\n        return 'far'\n    if nb.get(s['facing']) == tgt:\n        return 'ready'\n    return 'turn'"
+    },
+    {
+     "name": "strike",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if e['dead'] or e['at'] is None or not e['agitated']:\n        return 'none'\n    if e['at'] not in set(s['next'][s['agent']].values()):\n        return 'none'\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(e['kind'], 3)\n    return 'lethal' if s['hp'] <= dmg else 'safe'"
+    },
+    {
+     "name": "last_hit",
+     "code": "def f(s, P):\n    e = s['enemy'][s['key'][P['K']]['enemy']]\n    return (not e['dead']) and e['hp'] == 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['in_door'] or k['held']:\n        tgt = s['door']\n    elif e['dead']:\n        tgt = k['at']\n    else:\n        tgt = e['at']\n    if tgt is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], tgt), s, a)"
+    },
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['in_door'] or k['held']:\n        tgt = s['door']\n    elif e['dead']:\n        tgt = k['at']\n    else:\n        tgt = e['at']\n    if a['name'] == 'move':\n        return 'face' if a['to'] == tgt else 'step'\n    if a['name'] == 'defend':\n        return 'none'\n    return 'param' if a['object'] in (k['enemy'], P['K'], s['door']) else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'done'\n    if k['held']:\n        return 'held'\n    if s['enemy'][k['enemy']]['dead']:\n        return 'floor'\n    return 'alive'"
+    },
+    {
+     "name": "adjacent",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['in_door'] or k['held']:\n        tgt = s['door']\n    elif e['dead']:\n        tgt = k['at']\n    else:\n        tgt = e['at']\n    return tgt is not None and tgt in set(s['next'][s['agent']].values())"
+    },
+    {
+     "name": "faces",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['in_door'] or k['held']:\n        tgt = s['door']\n    elif e['dead']:\n        tgt = k['at']\n    else:\n        tgt = e['at']\n    return tgt is not None and s['next'][s['agent']].get(s['facing']) == tgt"
+    },
+    {
+     "name": "strike",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if e['dead'] or e['at'] is None or not e['agitated']:\n        return 'none'\n    if e['at'] not in set(s['next'][s['agent']].values()):\n        return 'none'\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(e['kind'], 3)\n    return 'lethal' if s['hp'] <= dmg else 'safe'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['in_door'] or k['held']:\n        tgt = s['door']\n    elif e['dead']:\n        tgt = k['at']\n    else:\n        tgt = e['at']\n    return tgt is None or not dist(s, s['agent'], tgt).infinite"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['in_door'] or k['held']:\n        tgt = s['door']\n    elif e['dead']:\n        tgt = k['at']\n    else:\n        tgt = e['at']\n    if tgt is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], tgt), s, a)"
+    },
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['in_door'] or k['held']:\n        tgt = s['door']\n    elif e['dead']:\n        tgt = k['at']\n    else:\n        tgt = e['at']\n    if a['name'] == 'move':\n        return 'face' if a['to'] == tgt else 'step'\n    if a['name'] == 'defend':\n        return 'none'\n    return 'param' if a['object'] in (k['enemy'], P['K'], s['door']) else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'done'\n    if k['held']:\n        return 'held'\n    if s['enemy'][k['enemy']]['dead']:\n        return 'floor'\n    return 'alive'"
+    },
+    {
+     "name": "position",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['in_door'] or k['held']:\n        tgt = s['door']\n    elif e['dead']:\n        tgt = k['at']\n    else:\n        tgt = e['at']\n    nb = s['next'][s['agent']]\n    if tgt is None or tgt not in set(nb.values()):\n        return 'far'\n    if nb.get(s['facing']) == tgt:\n        return 'ready'\n    return 'turn'"
+    },
+    {
+     "name": "strike",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if e['dead'] or e['at'] is None or not e['agitated']:\n        return 'none'\n    if e['at'] not in set(s['next'][s['agent']].values()):\n        return 'none'\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(e['kind'], 3)\n    return 'lethal' if s['hp'] <= dmg else 'safe'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['in_door'] or k['held']:\n        tgt = s['door']\n    elif e['dead']:\n        tgt = k['at']\n    else:\n        tgt = e['at']\n    if tgt is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], tgt), s, a)"
+    },
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['in_door'] or k['held']:\n        tgt = s['door']\n    elif e['dead']:\n        tgt = k['at']\n    else:\n        tgt = e['at']\n    if a['name'] == 'move':\n        return 'face' if a['to'] == tgt else 'step'\n    if a['name'] == 'defend':\n        return 'none'\n    return 'param' if a['object'] in (k['enemy'], P['K'], s['door']) else 'other'"
+    }
+   ]
+  }
+ ]
+}
