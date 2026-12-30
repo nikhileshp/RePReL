@@ -74,3 +74,16 @@ Where the plan left a choice, the one that favors LESR:
 - **Check, 20k steps of plain TD3** (training from step 5,000, for this check only): every step, reward, applicable action and end
   agrees with our environment (tests); 8.9 ms per step in Gold Miner and 12.6 in CraftWorld on the loaded PC, so 6.7 and 9.4
   core-hours per run. The reward at the end was -30.0 and -28.4 per episode, that is, almost no episode was finished.
+
+**Order, changed before any call or training run of the original (Dec 30, 22:54 UTC).** Because the check ended near the lowest reward:
+
+1. Plain TD3 first: 3 seeds x 300k steps per domain, no call. Share of finished episodes and reward per episode on all training maps
+   (at most 3 starts each, spread evenly) after 100k, 200k and 300k steps (`original/plain/`). `lesr_keep.py` keeps the network of every 100k steps; their
+   training code is unchanged.
+2. Then one run of LESR per domain (2 x 21 calls), with its three final networks.
+3. Per domain, over the 18 candidates of that first run: if none finishes more than 5% of the episodes on the training maps, the domain
+   stops there and is reported, because the rewards then tell the LLM nothing and more runs would only repeat it. Otherwise runs
+   2 and 3 follow. The LLM is not told the share of finished episodes; it gets what LESR gives it.
+4. The numbers of the first runs are reported in any case.
+5. Three of CraftWorld's 681 training starts are left out for LESR, because the task cannot be solved from them (in one the agent is
+   walled in and no action applies, which would have stopped the training).

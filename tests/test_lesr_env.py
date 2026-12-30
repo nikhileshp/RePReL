@@ -1,5 +1,7 @@
 """The environment of the original LESR agrees with ours, step by step."""
 
+import json
+
 import numpy as np
 import pytest
 
@@ -77,3 +79,31 @@ def test_answers_are_cut_and_screened():
                 "import numpy as np\nnp.lib.x\n", "().__class__\n"):
         with pytest.raises(ValueError):
             lo.screen(bad)
+
+
+@pytest.mark.parametrize("best, more", [(0.05, False), (0.06, True)])
+def test_more_runs_only_if_run_0_learned(tmp_path, monkeypatch, best, more):
+    monkeypatch.setattr(lo, "HOME", tmp_path)
+    for it in range(lo.ROUNDS):
+        d = tmp_path / "goldminer" / "run0" / f"round{it}"
+        d.mkdir(parents=True)
+        d.joinpath("scores.json").write_text(json.dumps(
+            [{"finished": best if (it, j) == (1, 2) else 0.0} for j in range(lo.SAMPLES)]))
+    assert lo.learned("goldminer") == more
+    if not more:  # stops before any call
+        monkeypatch.setattr(lo, "ask", lambda *_: pytest.fail("a call"))
+        monkeypatch.setattr(lo, "theirs", lambda *_: pytest.fail("a call"))
+        lo.search("goldminer", 1)
+
+
+def test_every_start_has_an_action():
+    assert [sum(len(i.starts) for i in le.training(d)) for d in DOMS] == [34, 678]
+    assert all(i.starts and all(any(i.sim.successors(s)) for s in i.starts)
+               for d in DOMS for i in (*le.training(d), *le.testing(d)))
+
+
+@pytest.mark.parametrize("dom", DOMS)
+def test_share_of_finished_training_episodes(dom):
+    rng = np.random.default_rng(0)
+    got = lo.on_training(dom, lambda _: rng.random(len(le.ACTIONS[dom])))
+    assert 0 < got["finished"] < 1 and -41 < got["reward"] < 11

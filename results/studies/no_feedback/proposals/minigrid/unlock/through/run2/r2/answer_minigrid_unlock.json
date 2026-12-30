@@ -1,0 +1,116 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "holding",
+     "code": "def f(s, P):\n    d = P['D']\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h != d and h != 'goal' and s['color'].get(h) == s['color'][d]:\n        return 'match'\n    return 'other'"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    d = P['D']\n    a = s['ahead']\n    if a == 'wall':\n        return 'wall'\n    if a == 'empty' or a == 'goal':\n        return 'free'\n    if a == d:\n        return 'door'\n    if s['color'].get(a) == s['color'][d]:\n        return 'key'\n    return 'obj'"
+    },
+    {
+     "name": "at_target",
+     "code": "def f(s, P):\n    d = P['D']\n    c = s['color'][d]\n    h = s['holding']\n    if h is not None and h != d and h != 'goal' and s['color'].get(h) == c:\n        cells = set(s['next'][s['at'][d]].values())\n    else:\n        ks = sorted(k for k in s['color'] if k != d and k != 'goal' and s['color'][k] == c)\n        kc = s['at'].get(ks[0]) if ks else None\n        if kc is None:\n            return 'no'\n        cells = set(s['next'].get(kc, {}).values())\n    return 'yes' if dist(s, s['agent'], cells).zero else 'no'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    d = P['D']\n    c = s['color'][d]\n    def cells(t):\n        h = t['holding']\n        if h is not None and h != d and h != 'goal' and t['color'].get(h) == c:\n            return set(t['next'][t['at'][d]].values())\n        ks = sorted(k for k in t['color'] if k != d and k != 'goal' and t['color'][k] == c)\n        kc = t['at'].get(ks[0]) if ks else None\n        if kc is None:\n            return set()\n        return set(t['next'].get(kc, {}).values())\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], cells(t)), s, a)\n    if a['name'] == 'turn':\n        return change(lambda t: 1 if t['color'].get(t['ahead']) == c else 0, s, a)\n    return 'na'"
+    },
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    d = P['D']\n    c = s['color'][d]\n    if a['name'] not in ('pickup', 'drop', 'toggle'):\n        return 'na'\n    o = a['object']\n    if o == d:\n        return 'door'\n    if o != 'goal' and s['color'].get(o) == c:\n        return 'key'\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_match",
+     "code": "def f(s, P):\n    d = P['D']\n    h = s['holding']\n    return 'yes' if h is not None and h != d and h != 'goal' and s['color'].get(h) == s['color'][d] else 'no'"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    d = P['D']\n    a = s['ahead']\n    if a == 'wall':\n        return 'wall'\n    if a == 'empty' or a == 'goal':\n        return 'free'\n    if a == d:\n        return 'door'\n    if s['color'].get(a) == s['color'][d]:\n        return 'key'\n    return 'obj'"
+    },
+    {
+     "name": "at_target",
+     "code": "def f(s, P):\n    d = P['D']\n    c = s['color'][d]\n    h = s['holding']\n    if h is not None and h != d and h != 'goal' and s['color'].get(h) == c:\n        cells = set(s['next'][s['at'][d]].values())\n    else:\n        ks = sorted(k for k in s['color'] if k != d and k != 'goal' and s['color'][k] == c)\n        kc = s['at'].get(ks[0]) if ks else None\n        if kc is None:\n            return 'no'\n        cells = set(s['next'].get(kc, {}).values())\n    return 'yes' if dist(s, s['agent'], cells).zero else 'no'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    d = P['D']\n    c = s['color'][d]\n    def cells(t):\n        h = t['holding']\n        if h is not None and h != d and h != 'goal' and t['color'].get(h) == c:\n            return set(t['next'][t['at'][d]].values())\n        ks = sorted(k for k in t['color'] if k != d and k != 'goal' and t['color'][k] == c)\n        kc = t['at'].get(ks[0]) if ks else None\n        if kc is None:\n            return set()\n        return set(t['next'].get(kc, {}).values())\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], cells(t)), s, a)\n    if a['name'] == 'turn':\n        return change(lambda t: 1 if t['color'].get(t['ahead']) == c else 0, s, a)\n    return 'na'"
+    },
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    d = P['D']\n    c = s['color'][d]\n    if a['name'] not in ('pickup', 'drop', 'toggle'):\n        return 'na'\n    o = a['object']\n    if o == d:\n        return 'door'\n    if o != 'goal' and s['color'].get(o) == c:\n        return 'key'\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding",
+     "code": "def f(s, P):\n    d = P['D']\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h != d and h != 'goal' and s['color'].get(h) == s['color'][d]:\n        return 'match'\n    return 'other'"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    d = P['D']\n    a = s['ahead']\n    if a == 'wall':\n        return 'wall'\n    if a == 'empty' or a == 'goal':\n        return 'free'\n    if a == d:\n        return 'door'\n    if s['color'].get(a) == s['color'][d]:\n        return 'key'\n    return 'obj'"
+    },
+    {
+     "name": "door_adj",
+     "code": "def f(s, P):\n    d = P['D']\n    cells = set(s['next'][s['at'][d]].values())\n    return 'yes' if dist(s, s['agent'], cells).zero else 'no'"
+    },
+    {
+     "name": "key_adj",
+     "code": "def f(s, P):\n    d = P['D']\n    c = s['color'][d]\n    ks = sorted(k for k in s['color'] if k != d and k != 'goal' and s['color'][k] == c)\n    kc = s['at'].get(ks[0]) if ks else None\n    if kc is None:\n        return 'no'\n    cells = set(s['next'].get(kc, {}).values())\n    return 'yes' if dist(s, s['agent'], cells).zero else 'no'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    d = P['D']\n    c = s['color'][d]\n    def cells(t):\n        h = t['holding']\n        if h is not None and h != d and h != 'goal' and t['color'].get(h) == c:\n            return set(t['next'][t['at'][d]].values())\n        ks = sorted(k for k in t['color'] if k != d and k != 'goal' and t['color'][k] == c)\n        kc = t['at'].get(ks[0]) if ks else None\n        if kc is None:\n            return set()\n        return set(t['next'].get(kc, {}).values())\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], cells(t)), s, a)\n    if a['name'] == 'turn':\n        return change(lambda t: 1 if t['color'].get(t['ahead']) == c else 0, s, a)\n    return 'na'"
+    },
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    d = P['D']\n    c = s['color'][d]\n    if a['name'] not in ('pickup', 'drop', 'toggle'):\n        return 'na'\n    o = a['object']\n    if o == d:\n        return 'door'\n    if o != 'goal' and s['color'].get(o) == c:\n        return 'key'\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding",
+     "code": "def f(s, P):\n    d = P['D']\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h != d and h != 'goal' and s['color'].get(h) == s['color'][d]:\n        return 'match'\n    return 'other'"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    d = P['D']\n    a = s['ahead']\n    if a == 'wall':\n        return 'wall'\n    if a == 'empty' or a == 'goal':\n        return 'free'\n    if a == d:\n        return 'door'\n    if s['color'].get(a) == s['color'][d]:\n        return 'key'\n    return 'obj'"
+    },
+    {
+     "name": "at_target",
+     "code": "def f(s, P):\n    d = P['D']\n    c = s['color'][d]\n    h = s['holding']\n    if h is not None and h != d and h != 'goal' and s['color'].get(h) == c:\n        cells = set(s['next'][s['at'][d]].values())\n    else:\n        ks = sorted(k for k in s['color'] if k != d and k != 'goal' and s['color'][k] == c)\n        kc = s['at'].get(ks[0]) if ks else None\n        if kc is None:\n            return 'no'\n        cells = set(s['next'].get(kc, {}).values())\n    return 'yes' if dist(s, s['agent'], cells).zero else 'no'"
+    },
+    {
+     "name": "door_adj",
+     "code": "def f(s, P):\n    d = P['D']\n    cells = set(s['next'][s['at'][d]].values())\n    return 'yes' if dist(s, s['agent'], cells).zero else 'no'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    d = P['D']\n    c = s['color'][d]\n    def cells(t):\n        h = t['holding']\n        if h is not None and h != d and h != 'goal' and t['color'].get(h) == c:\n            return set(t['next'][t['at'][d]].values())\n        ks = sorted(k for k in t['color'] if k != d and k != 'goal' and t['color'][k] == c)\n        kc = t['at'].get(ks[0]) if ks else None\n        if kc is None:\n            return set()\n        return set(t['next'].get(kc, {}).values())\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], cells(t)), s, a)\n    if a['name'] == 'turn':\n        return change(lambda t: 1 if t['color'].get(t['ahead']) == c else 0, s, a)\n    return 'na'"
+    },
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    d = P['D']\n    c = s['color'][d]\n    if a['name'] not in ('pickup', 'drop', 'toggle'):\n        return 'na'\n    o = a['object']\n    if o == d:\n        return 'door'\n    if o != 'goal' and s['color'].get(o) == c:\n        return 'key'\n    return 'other'"
+    }
+   ]
+  }
+ ]
+}
