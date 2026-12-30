@@ -1,5 +1,7 @@
 # GRL with the authors' code: paper check and 10 times more training
 
+OUT OF DATE: its own-domain part is from the first setup (see README); the runs are being repeated.
+
 ## Zero-shot on the four domains of the GRL paper
 
 10 runs, 100 episodes each, the authors' code and configurations. Paper values are read off the curves of its Figure 3 by eye. Higher is better.

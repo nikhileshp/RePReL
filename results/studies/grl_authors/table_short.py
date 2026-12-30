@@ -1,4 +1,4 @@
-"""runs/through/*_short*.json -> SHORT.md: success by the number of steps to the end, mean over
+"""runs/through/*_goal_short*.json -> SHORT.md: success by the number of steps to the end, mean over
 seeds [lowest, highest]; the network alone, zero-shot and few-shot, beside random actions."""
 
 import json
@@ -13,7 +13,7 @@ def cell(x: list[float]) -> str:
 
 
 runs: dict = {}
-for f in (HERE / "runs/through").glob("*_short*.json"):
+for f in (HERE / "runs/through").glob("*_goal_short*.json"):
     r = json.loads(f.read_text())
     runs.setdefault((r["domain"], r["mode"], int(f.stem.split("_short")[1])), []).append(r)
 out = ["# Success with short tasks", "", "Tasks start this many steps from "
