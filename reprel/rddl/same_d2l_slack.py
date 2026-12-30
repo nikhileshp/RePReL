@@ -169,25 +169,45 @@ TRAIN: dict = {}
 CASES: dict = {}
 
 
+def alone(env: gd.Env, starts: list[tuple[int, int]], limit: int, best) -> dict:  # noqa: ANN001
+    """The operator alone: the share of starts that end in success within the normal step limit
+    ("done") and within twice the fewest steps ("twice"), and that stop for want of an action."""
+    out = []
+    for seed in gr.SEEDS:
+        for k, (m, fewest) in enumerate(starts):
+            rng, how = random.Random(1000 * seed + k), (0, 0, 0)
+            for t in range(1, limit + 1):
+                rows = best(env, m)
+                if not rows:
+                    how = (0, 0, 1)
+                    break
+                m = env.outcome(env.rows(m)[rng.choice(rows)][1])
+                if m < 0:
+                    how = (int(m == gd.SUCCESS), int(m == gd.SUCCESS and t <= 2 * fewest), 0)
+                    break
+            out.append(how)
+    return dict(zip(("done", "twice", "unseen"), np.round(np.mean(out, 0), 4).tolist(),
+                    strict=True))
+
+
 def _validate(j: tuple) -> tuple:
     op, n, c = j
-    env, starts = CASES[op]
-    p = Policy(TRAIN[op], c, c["rule"])
-    return op, n, gr.share(env, starts, lambda m: p.best(env, m), gr.SEEDS)
+    return op, n, alone(*CASES[op], Policy(TRAIN[op], c, c["rule"]).best)
 
 
 def validate(dom: str, jobs: int) -> None:
     if dom in se.OPS:
         sx.setup(dom, V, sx.SET[dom])
         TRAIN.update(sx.TRAIN)
-        CASES.update({op: (env, sx.starts(env)) for op, env in sx.TASK.env.items()})
+        CASES.update({op: (env, sx.starts(env), sx.TASK.horizon)
+                      for op, env in sx.TASK.env.items()})
     else:
         setup(dom)
         for op in vd.ops(dom):
             TRAIN[op] = vd.training(dom, op)
             env = gr.test_env(dom, op, sv.VALIDATION[dom])
             f = sv.HOME / "validation" / f"starts_{dom}_{op}.json"
-            CASES[op] = env, gr.test_starts(env, f)
+            CASES[op] = env, gr.test_starts(env, f), gt.HORIZON
     res: dict = {}
     todo = [(op, n, c) for op, cs in candidates(dom).items() for n, c in cs.items()]
     with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pl:
@@ -199,16 +219,18 @@ def validate(dom: str, jobs: int) -> None:
 
 def picks(dom: str) -> dict[str, dict[str, str]]:
     """"paper": all features of size <= 8 and D2L's own policy. "held": per operator the highest
-    success on the validation maps, then fewer unseen states, then the fewest failing training
-    states, then the smaller size."""
+    success on the validation maps within the normal step limit, then fewer unseen states, then the
+    fewest failing training states, then the smaller size. "held-twice": the same with success
+    within twice the fewest steps, as a check."""
     val = sv.read(HOME / V / f"validation_{dom}.json")
-    got: dict = {"paper": {}, "held": {}}
+    got: dict = {"paper": {}, "held": {}, "held-twice": {}}
     for op, cs in candidates(dom).items():
-        def held(n: str) -> tuple:
+        def held(n: str, by: str = "done") -> tuple:
             r, c = val[f"{op}|{n}"], cs[n]  # noqa: B023
-            return (-round(r["twice"], 2), round(r["unseen"], 2),
+            return (-round(r[by], 2), round(r["unseen"], 2),
                     c["stuck"] + c["late"] + c["never"], n)
         got["held"][op] = min(cs, key=held)
+        got["held-twice"][op] = min(cs, key=lambda n: held(n, "twice"))  # noqa: B023
         got["paper"][op] = "k8" if "k8" in cs else max(n for n in cs if "+" not in n)
     return got
 
@@ -276,7 +298,7 @@ def test(dom: str, jobs: int) -> None:
         for key, x in res.items():
             if key.startswith(i + "|"):
                 by.setdefault(key.split("|")[1], []).append(x)
-        print(dom, f"{k:6}", i, {t: round(float(np.mean(x)), 3) for t, x in by.items()}, flush=True)
+        print(dom, f"{k:10}", i, {t: round(float(np.mean(x)), 3) for t, x in by.items()}, flush=True)
 
 
 if __name__ == "__main__":

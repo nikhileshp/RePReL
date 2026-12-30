@@ -93,7 +93,8 @@ any score, and noted here.
   The paper lets the solver choose them, as long as V falls along each and V*(s) <= V(s) <= 2 V*(s). Now
   `d2l_slack.py` does the same. Features of size at most 8 get 10 minutes, sizes 4 to 7 get 200 s each, one thread.
   D2L's own policy is used (any good transition, stop if there is none). A second rule takes the highest mean
-  Q-value where no transition is good. The size and the rule are picked on the validation maps, fixed before any test
+  Q-value where no transition is good. The size and the rule are picked on the validation maps, by success within the
+  normal step limit as for the LLM; the pick by twice the fewest steps is kept as a check. Fixed before any test
   score. "paper" is size 8 with D2L's own policy.
 - **Goal-reaching test** of every saved LLM candidate (Nick: "Do it for all domains. Also count the number of
   verification steps and the number of possible policies checked"): does some policy on the abstraction reach the
