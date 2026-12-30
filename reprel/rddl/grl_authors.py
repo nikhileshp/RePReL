@@ -23,6 +23,7 @@ import sys
 import tempfile
 import time
 import types
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -33,6 +34,7 @@ from . import grid_sampled as gs
 from . import grid_task as gt
 from . import same_facts as sf
 
+PLANAR = ("taxi", "boxworld")  # their exact models are read by ``grl_authors_planar``
 GHN = Path(os.environ.get("GHN", "GHN")).resolve()
 GENERATOR = GHN / "dependencies/d2l/src/generators"
 STAGES, EPISODES, EPISODE_STEPS = 3, 1250, 250
@@ -82,9 +84,10 @@ A = _load()
 
 
 def word(p: str) -> str:
-    """A predicate or action name for their parsers, which read an ending _g as "in the goal"."""
+    """A predicate or action name for their parsers, which read an ending _g as "in the goal" and
+    do not allow an object (Box World's gem) and a predicate with one name."""
     w = p.replace("-", "_").lower()
-    return w + "_" if w.endswith("_g") else w
+    return w + "_" if w.endswith("_g") or w == "gem" else w
 
 
 # ------------------------------------------------------------------------------ facts and files
@@ -167,17 +170,22 @@ class Setup:
 
     def __init__(self, name: str, op: str, version: str, folder: Path, steps: int = 100_000
                  ) -> None:
-        self.name, self.op, self.dom, self.folder = name, op, gd.grid(name), Path(folder)
+        self.name, self.op, self.folder = name, op, Path(folder)
         self.folder.mkdir(parents=True, exist_ok=True)
-        members, self.starts = visits(name, op, steps, 0)
-        if op == "task":
-            members = [(self._whole(e), i, s) for e, i, s in members]
-        self.facts = Facts(self.dom, op, members, version)
+        if name in PLANAR:
+            from . import grl_authors_planar as gp
+            self.dom, self.facts, shown, self.starts = gp.vocabulary(name, op, version)
+        else:
+            self.dom = gd.grid(name)
+            members, self.starts = visits(name, op, steps, 0)
+            if op == "task":
+                members = [(self._whole(e), i, s) for e, i, s in members]
+            self.facts = Facts(self.dom, op, members, version)
+            shown = ((s, a) for e, i, s in members for a, _ in e.instances[i].sim.successors(s))
         acts: dict[str, int] = {}
-        for e, i, s in members:
-            for a, _ in e.instances[i].sim.successors(s):
-                n, args = action(self.dom, s.types(), a)
-                acts.setdefault(n, len(args))
+        for s, a in shown:
+            n, args = action(self.dom, s.types(), a)
+            acts.setdefault(n, len(args))
         self.acts = dict(sorted(acts.items()))
         self.domain = self.folder / "grl.domain.pddl"
         self.domain.write_text(self._domain())
@@ -211,11 +219,15 @@ class Setup:
 
 # ------------------------------------------------------------------------- their problem and state
 class S(A.State):
-    """Their state, which knows its member. Two members are never equal."""
+    """Their state, which knows its member. Two members are never equal. The atoms are made when
+    they are read, because the states of a run would not fit in memory with them."""
 
-    def __init__(self, atoms: frozenset, env, i: int, m: int) -> None:  # noqa: ANN001
-        super().__init__(atoms)
-        self.env, self.i, self.m = env, i, m
+    def __init__(self, atoms, env, i: int, m: int) -> None:  # noqa: ANN001
+        super().__init__(())
+        self.atoms, self.env, self.i, self.m = atoms, env, i, m
+
+    def get_atom_set(self) -> frozenset:
+        return self.atoms()
 
     def __eq__(self, other: object) -> bool:
         return self is other
@@ -235,7 +247,7 @@ class Problem:
 
     def state(self, m: int) -> S:
         if m not in self._states:
-            self._states[m] = S(self.setup.facts.atoms(self.env, m), self.env,
+            self._states[m] = S(partial(self.setup.facts.atoms, self.env, m), self.env,
                                 self.env.members[m][0], m)
         return self._states[m]
 
@@ -290,8 +302,8 @@ class Walk(Problem):
             return self.state(j), gd.STEP_REWARD, False
         if t not in self._ends:
             f, i = self.setup.facts, self.env.members[s.m][0]
-            self._ends[t] = S(frozenset(f._keep(f.of(self.env, i, t) + f.static(self.env, i))),
-                              self.env, i, -1)
+            atoms = frozenset(f._keep(f.of(self.env, i, t) + f.static(self.env, i)))
+            self._ends[t] = S(lambda: atoms, self.env, i, -1)
         return self._ends[t], gd.STEP_REWARD, True
 
 
@@ -299,7 +311,7 @@ class Walk(Problem):
 def pick_layout(setup: Setup) -> tuple:
     """(environment, instance, members in which episodes start): the smallest training layout in
     which every kind of object of the training layouts occurs (else the most kinds)."""
-    if setup.op == "task":
+    if setup.op == "task" and setup.name not in PLANAR:
         env = Whole(setup.name, "train", gd.resets(setup.name, gt.OPS[setup.name][0]))
         first = {k: [env.enter(k, s)[1] for s in x] for k, x in enumerate(env.layouts)}
     else:
@@ -587,8 +599,9 @@ def episodes(task: gt.Task, learners: dict, layouts: list[int], limit: int,  # n
         for _ in range(limit):
             op, m = node
             r = learners[op].act(m)
-            j, node = task.step(node, r)
-            learners[op].learn(m, r, reward(j), j)
+            gain = getattr(task, "reward", None)
+            (j, node), before = task.step(node, r), node
+            learners[op].learn(m, r, gain(before, r, j) if gain else reward(j), j)
             t += 1
             if after:
                 after(t)
@@ -603,7 +616,40 @@ OUT = Path("results/studies/grl_authors")
 
 
 def ops(name: str, mode: str) -> list[str]:
+    if name in PLANAR:
+        from . import same_exact as se
+        return ["task"] if mode == "whole" else list(se.OPS[name])
     return ["task"] if mode == "whole" else gt.OPS[name]
+
+
+class Grids:
+    """The tasks, starts and scores of a grid domain."""
+
+    limit = gt.HORIZON
+
+    def __init__(self, name: str) -> None:
+        self.name, self.sets = name, gd.grid(name).tests
+
+    def train(self, mode: str) -> gt.Task:
+        return training_task(self.name, mode)
+
+    def test(self, mode: str, set_name: str) -> gt.Task:
+        return (Whole if mode == "whole" else gt.Task)(self.name, set_name)
+
+    def starts(self, set_name: str) -> list:
+        return gt.task_starts(self.train("operators") if set_name == "train" else
+                              self.test("operators", set_name))
+
+    @staticmethod
+    def score(task: gt.Task, learners: dict, starts: list, seed: int) -> dict:
+        return gt.score(task, learners, [(task.enter(k, s), n) for k, s, n in starts], (seed,))
+
+
+def source(name: str):  # noqa: ANN201
+    if name in PLANAR:
+        from . import grl_authors_planar as gp
+        return gp.Planar(name)
+    return Grids(name)
 
 
 def training_task(name: str, mode: str) -> gt.Task:
@@ -632,10 +678,6 @@ def make_features(name: str, version: str, op: str) -> None:
         print(name, op, version, len(f.read_text().splitlines()), "features", flush=True)
 
 
-def scores(task: gt.Task, learners: dict, starts: list, seed: int) -> dict:
-    return gt.score(task, learners, [(task.enter(k, s), n) for k, s, n in starts], (seed,))
-
-
 def run(name: str, version: str, mode: str, seed: int, config: dict = CONFIG, tag: str = "",
         scale: float = 1.0) -> dict:
     """Training in three stages, then every test set zero-shot and few-shot. ``scale`` shortens
@@ -646,30 +688,33 @@ def run(name: str, version: str, mode: str, seed: int, config: dict = CONFIG, ta
     out = {"domain": name, "version": version, "mode": mode, "seed": seed, "config": config,
            "training": [], "zero": {}, "few": {}}
     with tempfile.TemporaryDirectory() as d:
-        task = training_task(name, mode)
+        src = source(name)
+        task = src.train(mode)
         setups = {o: Setup(name, o, version, Path(d) / o) for o in ops(name, mode)}
         learners = {o: Learner(s, network(s, feature_file(name, o, version), seed), task.envs[o],
                                config) for o, s in setups.items()}
-        starts = gt.task_starts(training_task(name, "operators"))
+        starts = src.starts("train")
         for part in stages(task):
             for o, x in learners.items():
                 x.begin(task.envs[o])
             n = episodes(task, learners, part, EPISODE_STEPS, count=round(EPISODES * scale))
-            got = scores(task, learners, [x for x in starts if x[0] in part], seed)
+            got = src.score(task, learners, [x for x in starts if x[0] in part], seed)
             out["training"].append({"steps": n, "greedy": got, "seconds": round(time.time() - t0)})
             print(name, mode, seed, out["training"][-1], flush=True)
-        for t in gd.grid(name).tests:
-            test = (Whole if mode == "whole" else gt.Task)(name, t)
-            starts = gt.task_starts(gt.Task(name, t))
+        fresh = {o: x.copy(task.envs[o]) for o, x in learners.items()}
+        out["network_on_training"] = src.score(task, fresh, starts, seed)  # an empty table
+        print(name, mode, seed, "network on training maps", out["network_on_training"], flush=True)
+        for t in src.sets:
+            test, starts = src.test(mode, t), src.starts(t)
             new = {o: x.copy(test.envs[o]) for o, x in learners.items()}
-            out["zero"][t] = scores(test, new, starts, seed)
+            out["zero"][t] = src.score(test, new, starts, seed)
             curve = [out["zero"][t][gt.DONE]]
 
             def after(step: int, test=test, new=new, starts=starts, curve=curve) -> None:  # noqa: ANN001
                 if step % gt.gr.EVERY == 0:
-                    curve.append(scores(test, new, starts, seed)[gt.DONE])
+                    curve.append(src.score(test, new, starts, seed)[gt.DONE])
 
-            episodes(test, new, list(range(len(test.layouts))), gt.HORIZON,
+            episodes(test, new, list(range(len(test.layouts))), src.limit,
                      steps=round(gt.gr.STEPS * scale), after=after)
             out["few"][t] = curve
             print(name, mode, seed, t, out["zero"][t], curve, round(time.time() - t0), flush=True)

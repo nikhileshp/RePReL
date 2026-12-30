@@ -1,0 +1,27 @@
+# GRL with the authors' code
+
+GRL (Karia & Srivastava, IJCAI 2022) run with the authors' code on our domains, on the facts of
+`same_facts` (the same as the LLM and D2L), in two ways: `operators` (one learner per operator, the
+planner picks the operator) and `whole` (one learner on the whole task, no operators). Code:
+`reprel/rddl/grl_authors.py`, `grl_authors_planar.py`; checks: `tests/test_grl_authors.py`.
+
+    git clone -b ijcai-22 https://github.com/AAIR-lab/GHN && git -C GHN checkout 70d05c5c
+    export GHN=$PWD/GHN
+    PY=.venv-grl/bin/python JOBS=10 VERSIONS="through" bash results/studies/grl_authors/run_all.sh
+
+`features/<version>/` holds the output of their `d2l_features.py` (size up to 5, their default; no
+transitive closures, which the script drops). To make it again, build their generator (see their
+README), set `GHN_FEATUREGEN` to its folder and run `python -m reprel.rddl.grl_authors features
+DOMAIN VERSION OPERATOR` (`task` for the whole task).
+
+| | theirs in the paper's domains | here |
+|---|---|---|
+| network, replay, training interval, epochs | 64x3, 20,000, 32, 25 | the same |
+| learning rate, discount, episode length | .05/.9 or .3/1.0, 40 steps (no goals) | .8, 1.0, 250 steps, as in their goal-reaching configurations (Gripper, VisitAll) |
+| training | 3 problems, small to large, 1,250 episodes each | the training layouts, small to large, in 3 parts, 1,250 episodes each |
+| features | sampled from the first problem | sampled from the smallest layout that has every kind of object |
+| reward | the domain's | ours: -0.1 per step, +11 at the end, -11 for a failure |
+
+Every state comes from acting and resetting. In `runs/<version>/`, `training` is the greedy success
+on the layouts of each part right after it, `network_on_training` the network alone (an empty
+table) on all training layouts, `zero` and `few` the test sets as in `grid_task` and `same_exact`.
