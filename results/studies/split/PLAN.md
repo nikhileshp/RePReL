@@ -95,3 +95,27 @@ the condition and most of the code are those of D2L with slack, which selects fe
 states. (3) If the solver is too slow, split greedily where most states fail, then remove every split that is
 not needed. (4) If no set of questions is enough, report the states that are left: they need a new feature.
 **Limit:** proven only for the training states; larger maps are measured, not guaranteed.
+
+## Definitions (Nick, December 30, 23:44 UTC: "We need to define it")
+
+One operator; S its ground states, G its goal states, S+ the states from which G can be reached. phi maps a
+ground state to an abstract state, psi(s, a) a ground action to an abstract action. An abstract policy pi
+chooses one abstract action pi(x) for every abstract state x. It is carried out by drawing one of the ground
+actions a with psi(s, a) = pi(phi(s)) at random; if there is none, the agent has failed.
+
+- **pi\*-safe** (as so far): for every x there is one abstract action b, available in all s with phi(s) = x, such
+  that every ground action behind b is optimal in every such s. (Close to pi\*-irrelevance, Li, Walsh and Littman
+  2006, with actions abstracted too.)
+- **Proper policy:** from every s in S+, pi reaches G with probability 1. The usual term for stochastic shortest
+  path problems (Bertsekas and Tsitsiklis 1991); in planning, a strong cyclic solution.
+- **Proper abstraction:** (phi, psi) is proper if some abstract policy on it is proper. Our term; no earlier use
+  of it was found in a quick search. It replaces "goal-reaching" above. It is about the ground states: a
+  policy that is proper only in an abstract model is not enough.
+- **Check on finite data:** pi is proper if and only if from every state that it can visit from S+, G can still be
+  reached by following pi. So: no trap, that is no loop that no draw ever leaves, no wrong end, no state
+  without the action. This is the test of `no_loops` since 22:00 UTC, for one given policy.
+- **pi\*-safe implies proper** in our domains (deterministic, every step costs): each step is on a shortest
+  path. The reverse is false: a detour that still arrives is proper but not pi\*-safe.
+- **delta-proper:** proper, and never more than delta times the fewest steps. `goal_reaching` tests delta = 2.
+- **Smallest proper refinement:** among all proper (phi', psi) in which phi' splits abstract states of phi, one with
+  the fewest abstract states.
