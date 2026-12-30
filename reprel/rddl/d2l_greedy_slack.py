@@ -5,7 +5,7 @@ uses a solver (``d2l_slack``).
     python -m reprel.rddl.d2l_greedy_slack select DOMAIN OP [jobs]    # every size
     python -m reprel.rddl.d2l_greedy_slack validate DOMAIN [jobs]
     python -m reprel.rddl.d2l_greedy_slack test DOMAIN [jobs]
-    python -m reprel.rddl.d2l_greedy_slack fresh DOMAIN [jobs] [slack|solver|d2l]  # grid domains
+    python -m reprel.rddl.d2l_greedy_slack fresh DOMAIN [jobs] [slack|solver|d2l]
 
 ``d2l``'s greedy counts only optimal transitions as good. Here the good classes (transitions that
 the chosen features and the action's name do not tell apart) follow from the features:
@@ -32,6 +32,7 @@ from __future__ import annotations
 import json
 import multiprocessing as mp
 import os
+import random
 import sys
 import time
 from collections.abc import Callable
@@ -47,6 +48,7 @@ from . import same_d2l_slack as sd
 from . import same_exact as se
 from . import same_validate as sv
 from . import same_validate_d2l as vd
+from . import same_validate_exact as sx
 from .same_no_feedback import FIXED, TESTS, alone, per_map
 
 DRIFTS, SHORT, MOST = (1.0, .75, .5, .25), 16, 14
@@ -224,11 +226,32 @@ def _fresh(j: tuple) -> tuple:
     return t, s, per_map(gt.Task(dom, t), agents, sd.CASES["starts"][t], s)
 
 
+def _exact(j: tuple) -> tuple:
+    pick, s, method = j
+    agents = {op: best(sx.TASK.dom, op, n, method) for op, n in pick.items()}
+    return s, se.success(sx.TASK, agents, random.Random(s))
+
+
+def fresh_exact(dom: str, jobs: int, method: str, pick: dict, name: str, f: Path) -> None:
+    """Box World and Taxi: every set is one map with its solved model, one measure."""
+    res = sv.read(f)
+    for t in TESTS[dom]:
+        todo = [(pick, s, method) for s in gr.SEEDS if f"{name}|{t}|{s}" not in res]
+        if not todo:
+            continue
+        sx.setup(dom, sd.V, t)
+        sd.TRAIN.update(sx.TRAIN)
+        with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
+            for s, r in pool.imap_unordered(_exact, todo):
+                res[f"{name}|{t}|{s}"] = r
+                sv.write(f, res)
+        print(dom, method, t, round(float(np.mean([res[f"{name}|{t}|{s}"] for s in gr.SEEDS])), 3),
+              flush=True)
+
+
 def fresh(dom: str, jobs: int, method: str = "slack") -> None:
     """The validation pick on the larger test sets with both measures, the rule and the keys of
     results/studies/no_feedback/FINAL_TEST.md. "d2l": the greedy with optimal transitions only."""
-    if dom in se.OPS:
-        raise SystemExit("only the grid domains, the others need their models")
     sets, f = TESTS[dom], sd.HOME / sd.V / f"fresh_{dom}.json"
     if method == "d2l":
         f, own = (sv.HOME / "d2l" / f"{x}_{dom}.json" for x in ("fresh", "picks"))
@@ -237,6 +260,9 @@ def fresh(dom: str, jobs: int, method: str = "slack") -> None:
         pick = sd.picks(dom)["held"]
     pick = {op: pick[op] for op in vd.ops(dom)}
     name, res = ",".join(pick.values()), sv.read(f)
+    if dom in se.OPS:
+        fresh_exact(dom, jobs, method, pick, name, f)
+        return
     sd.setup(dom)
     with mp.get_context("fork").Pool(jobs) as pool:
         starts = pool.starmap(gt.saved_starts, [(dom, t) for t in sets])
