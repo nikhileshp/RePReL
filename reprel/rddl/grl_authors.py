@@ -1100,9 +1100,44 @@ def few(name: str, version: str, mode: str, seed: int, set_name: str, most: int 
     return out
 
 
+def zero(name: str, version: str, mode: str, set_name: str, seeds: range = range(5)) -> dict:
+    """Success of the saved networks, and of random actions ("random"), on every map of one test
+    set, without learning there: within twice the plan's steps (``score``; Taxi and Box World:
+    within the task's horizon) and, in the grid domains, within HORIZON steps ("horizon")."""
+    f = OUT / "zero" / version / f"{name}_{mode}{NET_TAG}_{set_name.replace(' ', '_')}.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    out = {"domain": name, "version": version, "mode": mode, "set": set_name, "score": {},
+           "horizon": {}}
+    with tempfile.TemporaryDirectory() as d:
+        src = source(name)
+        task, by = src.test(mode, set_name), {}
+        for x in src.starts(set_name) if name in PLANAR else gt.saved_starts(name, set_name):
+            by.setdefault(x[0], []).append(x)
+        maps = [by[k] for k in sorted(by)]
+        setups = {o: Setup(name, o, version, Path(d) / o) for o in ops(name, mode)}
+        for who in [*seeds, "random"]:
+            if who == "random":
+                learners, seed = dict.fromkeys(setups, Chance), 0
+            else:
+                seed = who
+                learners = {o: Learner(s, network(s, feature_file(name, o, version), seed),
+                                       task.envs[o], CONFIG) for o, s in setups.items()}
+                load(learners, OUT / "nets" / version / f"{name}_{mode}_s{seed}{NET_TAG}.pt")
+            out["score"][str(who)] = [src.score(task, learners, x, seed)[gt.DONE] for x in maps]
+            if name not in PLANAR:
+                out["horizon"][str(who)] = [both_limits(
+                    task, learners, [(task.enter(k, s), n) for k, s, n in x], seed)[0]
+                    for x in maps]
+            print(name, mode, set_name, who, len(maps), "maps", round(float(np.mean(
+                out["score"][str(who)])), 3), flush=True)
+    f.write_text(json.dumps(out))
+    return out
+
+
 def main(argv: list[str]) -> int:
     """features DOMAIN VERSION OP | (run|nets) DOMAIN VERSION (operators|whole) SEED |
-    few DOMAIN VERSION (operators|whole) SEED TEST_SET"""
+    few DOMAIN VERSION (operators|whole) SEED TEST_SET |
+    zero DOMAIN VERSION (operators|whole) TEST_SET"""
     if argv[0] == "features":
         make_features(*argv[1:4])
     else:  # "nets" is "run" without the tests
@@ -1111,6 +1146,9 @@ def main(argv: list[str]) -> int:
         torch.set_num_threads(1)
         if argv[0] == "few":
             few(argv[1], argv[2], argv[3], int(argv[4]), argv[5])
+            return 0
+        if argv[0] == "zero":
+            zero(*argv[1:5])
             return 0
         run(argv[1], argv[2], argv[3], int(argv[4]), {**CONFIG, "learning_rate": ALPHA}, RUN_TAG,
             test=argv[0] == "run")
