@@ -1,6 +1,6 @@
 # One pick rule and one measure for every method on the fresh maps
 
-Fixed Dec 30, 22:45 UTC, before any score of our method on the fresh maps (`same_no_feedback.TESTS`) existed. Already seen there:
+Fixed Dec 30, about 22:35 UTC, before anyone had looked at a score of our method on the fresh maps (`same_no_feedback.TESTS`). A scoring run of it and of D2L had been started at 21:44 UTC for the few-shot study; it was stopped at about 22:38 and its files were not opened. Already seen there:
 greedy D2L with slack (picked by the rule below, scored by the second measure) and GRL (second measure). Reason: tables used two
 picks and two measures.
 
