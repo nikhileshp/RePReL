@@ -5,7 +5,8 @@ imported from their own folder and not copied; only what the plan names is chang
     export LESR_HOME=/path/to/LESR PYTHONHASHSEED=0 GRID_SAMPLED=1 OMP_NUM_THREADS=1
     python -m reprel.rddl.lesr_original check DOMAIN [steps]    # no LLM: environment and time
     python -m reprel.rddl.lesr_original plain DOMAIN SEED       # TD3 on the plain state, no LLM
-    python -m reprel.rddl.lesr_original search DOMAIN RUN       # 21 calls and all trainings
+    python -m reprel.rddl.lesr_original search DOMAIN RUN       # 21 calls and all trainings; runs
+                                                                # 1 and 2 only if run 0 learned
     python -m reprel.rddl.lesr_original test DOMAIN             # new maps of the training sizes
     python -m reprel.rddl.lesr_original table
 """
@@ -22,6 +23,7 @@ import sys
 import tempfile
 import time
 import types
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -39,6 +41,7 @@ WORK = Path(os.environ.get("LESR_WORK", "/tmp/lesr_work")).resolve()  # networks
 SAMPLES, ROUNDS, RUNS, MOST = 6, 3, 3, 160  # K and I of the paper; MOST: calls, repeats included
 SMALL, FULL, SEEDS = 100_000, 300_000, 3  # N_small and N (theirs: 800k and 1M), final networks
 WEIGHT = 0.02  # of the intrinsic reward, theirs for MuJoCo
+ENOUGH = 0.05  # share of finished episodes that one candidate of run 0 must exceed for more runs
 TRIES = 12  # answers asked for in one round until SAMPLES of them run
 PLAIN = ("import numpy as np\n\n\ndef revise_state(s):\n    return s\n\n\n"
          "def intrinsic_reward(updated_s):\n    return 0.0\n")
@@ -164,12 +167,13 @@ def train(dom: str, code: Path, tag: str, steps: int, seed: int, w: float = WEIG
     (d / "results").mkdir(exist_ok=True)
     res, lip = d / f"{tag}_result.npy", d / f"{tag}_lipschitz.npy"
     if not lip.exists():
-        env = {**os.environ, "LESR_SEED": str(seed), "OMP_NUM_THREADS": "1",
+        env = {**os.environ, "LESR_SEED": str(seed), "LESR_HOME": str(lesr_home()),
+               "OMP_NUM_THREADS": "1",
                "PYTHONPATH": os.pathsep.join([str(code.parent.resolve()), str(Path.cwd())])}
         t0 = time.time()
         with (d / f"{tag}.log").open("w") as log:
             subprocess.run(
-                [sys.executable, str(lesr_home() / "lesr_train.py"), "--env",
+                [sys.executable, "-m", "reprel.rddl.lesr_keep", "--env",
                  f"reprel.rddl.lesr_env:{name(dom)}", "--revise_path", code.stem, "--version", tag,
                  "--sid_result_path", str(res), "--corr_result_path", str(lip), "--seed", str(seed),
                  "--max_timesteps", str(steps), "--intrinsic_w", str(w),
@@ -183,6 +187,10 @@ def train(dom: str, code: Path, tag: str, steps: int, seed: int, w: float = WEIG
 
 def search(dom: str, n: int, small: int = SMALL, full: int = FULL) -> None:
     """Their main loop for one run. Finished calls and trainings are reused."""
+    if n and not learned(dom):
+        print(f"{dom}: no candidate of run 0 finishes more than {ENOUGH:.0%} of the episodes on "
+              "the training maps; no further run", flush=True)
+        return
     main, d = theirs(dom), HOME / dom / f"run{n}"
     first, _ = main.init_prompt()
     dim, dialog = len(le.lines(dom)), [{"role": "user", "content": first}]
@@ -204,13 +212,16 @@ def search(dom: str, n: int, small: int = SMALL, full: int = FULL) -> None:
             f.write_text(code)
             codes.append(f)
             answers.append(answer)
-        got = [train(dom, f, f.stem, small, 1000 * n + 10 * it + j) for j, f in enumerate(codes)]
+        seeds = [1000 * n + 10 * it + j for j in range(len(codes))]
+        with ThreadPoolExecutor(int(os.environ.get("LESR_JOBS", 1))) as pool:
+            got = list(pool.map(lambda f, s: train(dom, f, f.stem, small, s), codes, seeds))
         scores = [g["score"] for g in got]
         j = int(np.argmax(scores))
         best.append((scores[j], str(codes[j])))
         (rd / "scores.json").write_text(json.dumps(
-            [{"code": f.name, "dimensions": m, **g} for f, m, g in zip(
-                codes, dims, got, strict=True)], indent=1))
+            [{"code": f.name, "dimensions": m, **g, **on_training(
+                dom, actor(dom, f.stem, s, f.read_text()))} for f, m, g, s in zip(
+                codes, dims, got, seeds, strict=True)], indent=1))  # the LLM is told only theirs
         print(f"{d} round {it}: scores {np.round(scores, 2).tolist()}", flush=True)
         ask_for, told = main.get_cot_prompt([f.read_text() for f in codes], scores, j,
                                             [g["lipschitz"] for g in got], dims, dim)
@@ -219,12 +230,30 @@ def search(dom: str, n: int, small: int = SMALL, full: int = FULL) -> None:
                           {"role": "user", "content": ask_for}], rd / "reply_hints.json"))
         dialog = [{"role": "user", "content": main.get_next_iteration_prompt(results, hints)}]
     code = Path(max(best)[1])
-    last = [train(dom, code, f"final_{dom}_{n}_{s}", full, 5000 + 100 * n + s)
-            for s in range(SEEDS)]
+    with ThreadPoolExecutor(int(os.environ.get("LESR_JOBS", 1))) as pool:
+        last = list(pool.map(lambda s: train(dom, code, f"final_{dom}_{n}_{s}", full,
+                                             5000 + 100 * n + s), range(SEEDS)))
     (d / "final.json").write_text(json.dumps(
         {"code": str(code), "scores": [x["score"] for x in last],
          "seconds": [x["seconds"] for x in last]}, indent=1))
     print(f"{d} final: {[round(x['score'], 2) for x in last]}", flush=True)
+
+
+def learned(dom: str) -> bool:
+    """Whether any of the 18 candidates of run 0 finishes more than ``ENOUGH`` of the episodes."""
+    files = [HOME / dom / "run0" / f"round{it}" / "scores.json" for it in range(ROUNDS)]
+    return max(x["finished"] for f in files for x in json.loads(f.read_text())) > ENOUGH
+
+
+def curve(dom: str, seed: int) -> list[dict]:
+    """Plain TD3 on the training maps after every 100k steps."""
+    tag = f"plain_{dom}_{seed}"
+    out = [{"steps": n, **on_training(dom, actor(dom, tag, 9000 + seed, PLAIN, n))}
+           for n in range(SMALL, FULL + 1, SMALL)]
+    f = HOME / "plain" / f"{dom}_{seed}.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(out, indent=1))
+    return out
 
 
 def plain(dom: str, seed: int, steps: int = FULL, tag: str = "plain", first: int = 25_000
@@ -236,8 +265,8 @@ def plain(dom: str, seed: int, steps: int = FULL, tag: str = "plain", first: int
 
 
 # ------------------------------------------------------------------ new maps of the training sizes
-def actor(dom: str, tag: str, seed: int, code: str):  # noqa: ANN201
-    """state -> scores, with the network as it was at the last step."""
+def actor(dom: str, tag: str, seed: int, code: str, steps: int = 0):  # noqa: ANN201
+    """state -> scores, with the network as it was after ``steps`` (0: the last step)."""
     import torch
 
     sys.path.insert(0, str(lesr_home()))
@@ -248,27 +277,44 @@ def actor(dom: str, tag: str, seed: int, code: str):  # noqa: ANN201
     exec(compile(code, "lesr", "exec"), space)  # noqa: S102 - screened
     dim = len(space["revise_state"](np.zeros(len(le.lines(dom)))))
     net = TD3.Actor(dim, len(le.ACTIONS[dom]), 1.0)
-    net.load_state_dict(torch.load(WORK / dom / "models" / f"{tag}_seed{seed}_actor",
-                                   map_location="cpu", weights_only=True))
+    f = f"{tag}_seed{seed}" + (f"_{steps}" if steps else "") + "_actor"
+    net.load_state_dict(torch.load(WORK / dom / "models" / f, map_location="cpu",
+                                   weights_only=True))
     return lambda s: net(torch.tensor(space["revise_state"](s).reshape(1, -1), dtype=torch.float32)
                          ).detach().numpy().ravel()
 
 
-def success(dom: str, act) -> list[float]:  # noqa: ANN001
-    """The share of starts that are done within the step limit, for every test map."""
+def play(dom: str, act, maps: list[tuple]) -> list[list[tuple[bool, float]]]:  # noqa: ANN001
+    """(done within the step limit, reward) of every start of every (map, starts)."""
     env, out = le.MapEnv(dom, seed=0), []
-    for i in le.testing(dom):
-        got = []
-        for s0 in i.starts:
-            s, how = env.start(i, s0), None
+    for i, starts in maps:
+        out.append([])
+        for s0 in starts:
+            s, how, total = env.start(i, s0), None, 0.0
             for _ in range(le.HORIZON):
-                s, _, over, _, info = env.step(act(s))
+                s, r, over, _, info = env.step(act(s))
+                total += r
                 if over:
                     how = info["end"]
                     break
-            got.append(how == "done")
-        out.append(float(np.mean(got)))
+            out[-1].append((how == "done", total))
     return out
+
+
+def success(dom: str, act) -> list[float]:  # noqa: ANN001
+    """The share of starts that are done, for every test map."""
+    return [float(np.mean([d for d, _ in x])) for x in play(
+        dom, act, [(i, i.starts) for i in le.testing(dom)])]
+
+
+def on_training(dom: str, act) -> dict[str, float]:  # noqa: ANN001
+    """Share of finished episodes and reward per episode on every training map, from at most three
+    starts that are spread evenly over the saved ones."""
+    maps = [(i, [i.starts[k] for k in sorted({0, len(i.starts) // 2, len(i.starts) - 1})])
+            for i in le.training(dom)]
+    x = [y for m in play(dom, act, maps) for y in m]
+    return {"finished": float(np.mean([d for d, _ in x])),
+            "reward": float(np.mean([r for _, r in x]))}
 
 
 def ours(dom: str) -> dict[str, list[float]]:
@@ -344,7 +390,8 @@ def main(argv: list[str]) -> int:
     if cmd == "check":
         check(a[0], int(a[1]) if len(a) > 1 else 20_000)
     elif cmd == "plain":
-        print(a[0], a[1], plain(a[0], int(a[1]))["score"], flush=True)
+        plain(a[0], int(a[1]))
+        print(a[0], a[1], curve(a[0], int(a[1])), flush=True)
     elif cmd == "search":
         search(a[0], int(a[1]))
     elif cmd == "test":

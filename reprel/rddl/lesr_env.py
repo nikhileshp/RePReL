@@ -130,11 +130,18 @@ def slot(dom: str, act: object) -> int:
 @cache
 def training(dom: str) -> tuple[gd.Instance, ...]:
     """Our training maps, each once. CraftWorld's maps without sticks train only the operator that
-    fetches the hammer; the whole task does not exist there, so LESR does not get them."""
+    fetches the hammer; the whole task does not exist there, so LESR does not get them. Nor does it
+    get the three starts from which the task cannot be solved (in one no action applies)."""
+    from . import grid_task as gt
     from . import sample_efficiency as se
 
-    return tuple(i for i in se.training_maps(dom)
-                 if dom == "goldminer" or i.starts[0].objects_of_type("sticks"))
+    out = []
+    for i in se.training_maps(dom):
+        if dom == "goldminer" or i.starts[0].objects_of_type("sticks"):
+            task = gt.Task(dom, "train", [i])
+            out.append(gd.Instance(i.key, i.sim, i.op, tuple(
+                s for s in i.starts if task.plan_steps(task.enter(0, s)) is not None)))
+    return tuple(out)
 
 
 @cache
