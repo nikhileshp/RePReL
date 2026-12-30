@@ -8,7 +8,7 @@ for v in ${VERSIONS:-through}; do for s in ${SEEDS:-0 1 2 3 4}; do
   for d in ${DOMAINS:-goldminer craftworld taxi boxworld dungeon office minigrid}; do
     [ "$v" = around ] && { [ $d = office ] || [ $d = taxi ]; } && continue
     for m in operators whole; do
-      [ -f $out/$v/${d}_${m}_s${s}${GRL_SIZE:+_k$GRL_SIZE}_goal${LONG:+_x$LONG}${GRL_FRESH:+_fresh}.json ] || echo "$d $v $m $s"
+      [ -f $out/$v/${d}_${m}_s${s}${GRL_SIZE:+_k$GRL_SIZE}_${GRL_SETUP:-g10}${LONG:+_x$LONG}${GRL_FRESH:+_fresh}.json ] || echo "$d $v $m $s"
     done; done; done; done |
   xargs -P "${JOBS:-4}" -L1 bash -c 'GRL_LONG=${LONG:-1} "$PY" -m reprel.rddl.grl_authors run $0 $1 $2 $3 \
     > "'"$logs"'/$1_$0_$2_s$3${GRL_SIZE:+_k$GRL_SIZE}${LONG:+_x$LONG}${GRL_FRESH:+_fresh}.log" 2>&1 || echo "FAILED $0 $1 $2 $3"'

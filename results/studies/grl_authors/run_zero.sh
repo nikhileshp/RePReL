@@ -15,7 +15,7 @@ import sys
 from reprel.rddl import grid_task as gt
 gt.saved_starts(sys.argv[1], sys.argv[2].replace(\"_\", \" \"))" $0 $1'
 for m in ${MODES:-operators whole}; do echo "$sets" | while read d t; do
-  [ -f $out/${d}_${m}_goal_$t.json ] || echo "$d $m $t"; done; done |
+  [ -f $out/${d}_${m}_${GRL_SETUP:-g10}_$t.json ] || echo "$d $m $t"; done; done |
   xargs -P "${JOBS:-4}" -L1 bash -c 'n=${2//_/ }; [ $0 = taxi ] && n=$2
     "$PY" -m reprel.rddl.grl_authors zero $0 through $1 "$n" > "$logs/zero_$0_$1_$2.log" 2>&1 \
     || echo "FAILED $0 $1 $2"'

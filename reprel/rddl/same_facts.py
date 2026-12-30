@@ -56,7 +56,7 @@ def blocked(dom: str, s: State) -> set:
     if dom == "goldminer":
         return {gd.cell(x) for x in names("soft_rock") | names("hard_rock")}
     if dom == "office":
-        return set()
+        return {gd.cell(x) for x in names("plant")}
     if dom == "minigrid":
         return {c for o, c in at.items() if o != "goal" and not (o == "door" and names("open"))}
     if dom == "dungeon":

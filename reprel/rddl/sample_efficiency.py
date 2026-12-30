@@ -98,7 +98,7 @@ class Collector:
                 r = rng.choice([i for i, x in enumerate(v) if x >= top - 1e-12])
             j, node = task.step(node, r)
             self.seen[o][m, r] = j
-            v[r] = gs.ENDS[j] if j < 0 else gd.STEP_REWARD + gs.GAMMA * max(values(o, j))
+            v[r] = gs.ENDS[j] if j < 0 else task.envs[o].reward(m, r) + gs.GAMMA * max(values(o, j))
             left -= 1
             if j == gd.SUCCESS:
                 begin(node)

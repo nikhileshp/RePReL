@@ -46,6 +46,15 @@ PLANAR = ("taxi", "boxworld")  # their exact models are read by ``grl_authors_pl
 GHN = Path(os.environ.get("GHN", "GHN")).resolve()
 GENERATOR = GHN / "dependencies/d2l/src/generators"
 STAGES, EPISODES, EPISODE_STEPS = 3, 1250, 250
+# (learning rate, discount) by GRL_SETUP. "g10" and "g09": the authors' two configurations, for
+# goal-reaching tasks and for tasks in which the agent can be lost, both with -1 per step, nothing
+# more at the goal, and a failed agent that stays where it is until the episode ends. Old setups:
+# "goal": "g10" with an end and a cost of 250 at a failure. "positive": as "g09" with our reward.
+# "mixed": "g10" with our reward (+11 at the end), a combination they never use.
+SETUPS = {"g10": (0.8, 1.0), "g09": (0.05, 0.9), "goal": (0.8, 1.0), "positive": (0.05, 0.9),
+          "mixed": (0.8, 1.0)}
+SETUP = os.environ.get("GRL_SETUP", "g10")
+STUCK, NOP = ("g10", "g09"), "nop"
 CONFIG = {"experiment_name": "grl", "learning_rate": 0.8, "gamma": 1.0, "epsilon": 0.1,
           "replay_memory_size": 20_000, "training_interval": 32, "batch_size": 32, "epochs": 25,
           "timesteps_per_episode": EPISODE_STEPS, "num_episodes": EPISODES,
@@ -194,6 +203,8 @@ class Setup:
         for s, a in shown:
             n, args = action(self.dom, s.types(), a)
             acts.setdefault(n, len(args))
+        if SETUP in STUCK:
+            acts[NOP] = 0
         self.acts = dict(sorted(acts.items()))
         self.domain = self.folder / "grl.domain.pddl"
         self.domain.write_text(self._domain())
@@ -230,9 +241,10 @@ class S(A.State):
     """Their state, which knows its member. Two members are never equal. The atoms are made when
     they are read, because the states of a run would not fit in memory with them."""
 
-    def __init__(self, atoms, env, i: int, m: int) -> None:  # noqa: ANN001
+    def __init__(self, atoms, env, i: int, m: int, end=None) -> None:  # noqa: ANN001
+        """``end``: the state, if the operator or the task failed there (``m`` is -1)."""
         super().__init__(())
-        self.atoms, self.env, self.i, self.m = atoms, env, i, m
+        self.atoms, self.env, self.i, self.m, self.end = atoms, env, i, m, end
 
     def get_atom_set(self) -> frozenset:
         return self.atoms()
@@ -252,6 +264,18 @@ class Problem:
         self._acts: dict[tuple, object] = {}
         self._states: dict[int, S] = {}
         self._rows: dict[int, list] = {}
+        self._lost: dict[tuple, S] = {}
+
+    def lost(self, i: int, t: State) -> S:
+        """The state ``t`` of instance ``i`` in which the agent failed and can only wait."""
+        if (i, t) not in self._lost:
+            f, env = self.setup.facts, self.env
+            self._lost[i, t] = S(lambda: frozenset(f._keep(f.of(env, i, t) + f.static(env, i))),
+                                 env, i, -1, t)
+        return self._lost[i, t]
+
+    def nop(self) -> object:
+        return self._acts.setdefault((NOP,), A.Action(f"({NOP})", (), NOP))
 
     def state(self, m: int) -> S:
         if m not in self._states:
@@ -274,7 +298,7 @@ class Problem:
         return self._rows[m]
 
     def get_applicable_actions(self, s: S) -> list:
-        return list(self.rows(s.m))
+        return list(self.rows(s.m)) if s.end is None else [self.nop()]
 
     def has_goals(self) -> bool:
         return False
@@ -582,11 +606,29 @@ class Learner:
     def learn(self, m: int, r: int, reward: float, j: int) -> None:
         """``j``: the next member, or below 0 if the operator or the task ended."""
         p, s, done = self.problem, self.problem.state(m), j < 0
-        a, t = p.rows(m)[r], None if done else p.state(j)
+        self._update(s, p.rows(m)[r], None if done else p.state(j), reward, done)
+        self._seen.pop(m, None)
+
+    def fail(self, m: int, r: int, reward: float, wait: int, replay: bool = True) -> None:
+        """The agent failed: it stays where it is and pays 1 for each of ``wait`` further steps, as
+        in the authors' Navigation and Crossing Traffic, where a lost agent stays lost. Without
+        ``replay`` these steps change the table but neither the replay memory nor the network."""
+        p = self.problem
+        t = p.lost(p.env.members[m][0], p.env.rows(m)[r][2])
+        self._update(p.state(m), p.rows(m)[r], t, reward, False)
+        self._seen.pop(m, None)
+        for _ in range(wait):
+            if replay:
+                a, _ = self.td.get_action(p, t, self.ran, self.ran, 0, 0, 0)
+                self._update(t, a, t, -1.0, False)
+            else:
+                self.td.td_update(p, t, p.nop(), t, -1.0, False, False, self.ran)
+
+    def _update(self, s: S, a: object, t: S | None, reward: float, done: bool) -> None:
+        p = self.problem
         self.td.td_update(p, s, a, t, reward, done, False, self.ran)
         self.td._replay_memory.append((s, a, t, reward, done, False))
         self.t += 1
-        self._seen.pop(m, None)
         if self.t % self.config["training_interval"] == 0:
             self.td.replay(p, self.ran, self.ran)
             self._seen.clear()
@@ -607,37 +649,39 @@ class Learner:
         return self._seen[m]
 
 
-# (learning rate, discount) by GRL_SETUP. "goal": the authors' goal-reaching configurations with
-# their reward, -1 per step and nothing more at the end; a failure, which their tasks do not have,
-# costs as much as an episode without an end. "positive": their configuration for positive
-# rewards with our reward. "mixed": the first runs, their goal-reaching configuration with our
-# reward (+11 at the end), a combination they never use; predictions far above 11 fade very slowly.
-SETUPS = {"goal": (0.8, 1.0), "positive": (0.05, 0.9), "mixed": (0.8, 1.0)}
-SETUP = os.environ.get("GRL_SETUP", "goal")
-
-
-def reward(j: int) -> float:
-    if SETUP == "goal":
-        return float(-EPISODE_STEPS if j == gd.FAILURE else -1)
-    return gs.ENDS.get(j, gd.STEP_REWARD)
+def reward(j: int, step: float = gd.STEP_REWARD) -> float:
+    """``step``: the environment's reward of the action itself. A normal step costs 1 (the authors'
+    reward for goal-reaching tasks) and Office's move onto a plant 11, 11 times a step as in the
+    environment."""
+    if SETUP in STUCK or SETUP == "goal":
+        fails = SETUP == "goal" and j == gd.FAILURE
+        return float(-EPISODE_STEPS if fails else round(-step / gd.STEP_REWARD, 6))
+    return gs.ENDS.get(j, step)
 
 
 def episodes(task: gt.Task, learners: dict, layouts: list[int], limit: int,  # noqa: ANN001
              count: int = 0, steps: int = 0, after=None) -> int:
     """Whole-task episodes from random starts of ``layouts``, until ``count`` episodes or
-    ``steps`` steps are done; every operator learns from its own steps. ``after(step)``."""
+    ``steps`` steps are done; every operator learns from its own steps. The steps that a failed
+    agent waits are not counted; with ``steps`` they are not replayed either. ``after(step)``."""
     done = t = 0
     while (done < count) if count else (t < steps):
         node = gt.FAILED
         while node in (gt.DONE, gt.FAILED) or not task.envs[node[0]].rows(node[1]):
             k = random.choice(layouts)
             node = task.enter(k, random.choice(task.layouts[k]))
-        for _ in range(limit):
+        for n in range(limit):
             op, m = node
             r = learners[op].act(m)
-            gain = None if SETUP == "goal" else getattr(task, "reward", None)
             (j, node), before = task.step(node, r), node
-            learners[op].learn(m, r, gain(before, r, j) if gain else reward(j), j)
+            if isinstance(task, gt.Task):
+                got = reward(j, task.envs[op].reward(m, r))
+            else:
+                got = reward(j) if SETUP in (*STUCK, "goal") else task.reward(before, r, j)
+            if j == gd.FAILURE and node == gt.FAILED and SETUP in STUCK:
+                learners[op].fail(m, r, got, limit - n - 1, replay=bool(count))
+            else:
+                learners[op].learn(m, r, got, j)
             t += 1
             if after:
                 after(t)
@@ -677,10 +721,9 @@ def ops(name: str, mode: str) -> list[str]:
 class Grids:
     """The tasks, starts and scores of a grid domain."""
 
-    limit = gt.HORIZON
-
     def __init__(self, name: str) -> None:
         self.name, self.sets = name, gd.grid(name).tests
+        self.limit = gt.LIMITS.get(name, gt.HORIZON)
 
     def train(self, mode: str) -> gt.Task:
         return training_task(self.name, mode)
@@ -884,10 +927,26 @@ def load(learners: dict, f: Path) -> None:
         learners[o].ran.q_nn._model.load_state_dict(p)
 
 
+def validate(name: str, mode: str, src, learners: dict, seed: int) -> dict:  # noqa: ANN001
+    """Success of the networks on the validation maps within the task's step limit ("limit") and
+    within twice the plan's steps ("twice"; not in Taxi and Box World), without learning there."""
+    from . import same_validate as sv
+    from . import same_validate_exact as se
+
+    t = (se.SET if name in PLANAR else sv.VALIDATION)[name]
+    test = src.test(mode, t)
+    new = {o: x.copy(test.envs[o]) for o, x in learners.items()}
+    if name in PLANAR:
+        return {"set": t, "limit": src.score(test, new, src.starts(t), seed)[gt.DONE]}
+    starts = [(test.enter(k, s), n) for k, s, n in gt.saved_starts(name, t)]
+    limit, twice = both_limits(test, new, starts, seed)
+    return {"set": t, "limit": limit, "twice": twice}
+
+
 def run(name: str, version: str, mode: str, seed: int, config: dict = CONFIG, tag: str = "",
         scale: float = 1.0, test: bool = True) -> dict:
     """Training in three stages, then every test set zero-shot and few-shot. ``scale`` shortens
-    both for a trial. Without ``test`` only the networks are saved; they are the same."""
+    both for a trial. Without ``test`` the networks are scored on the validation maps only."""
     t0 = time.time()
     random.seed(seed)
     np.random.seed(seed)
@@ -921,10 +980,16 @@ def run(name: str, version: str, mode: str, seed: int, config: dict = CONFIG, ta
         f = OUT / "nets" / version / f"{name}_{mode}_s{seed}{tag}.pt"
         f.parent.mkdir(parents=True, exist_ok=True)
         torch.save({o: x.ran.q_nn._model.state_dict() for o, x in learners.items()}, f)
-        if not test:
-            return out
         fresh = {o: x.copy(task.envs[o]) for o, x in learners.items()}
         out["network_on_training"] = src.score(task, fresh, starts, seed)  # an empty table
+        if not test:
+            out["validation"] = validate(name, mode, src, learners, seed)
+            out["seconds"] = round(time.time() - t0)
+            f = OUT / "choice" / version / f"{name}_{mode}_s{seed}{tag}.json"
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(json.dumps(out))
+            print(name, mode, seed, tag, out["validation"], out["seconds"], flush=True)
+            return out
         chance = dict.fromkeys(learners, Chance)
         out["random"] = {"training": src.score(task, chance, starts, seed)} if SHORT else {}
         print(name, mode, seed, "network on training maps", out["network_on_training"], flush=True)
@@ -1035,18 +1100,18 @@ def shrink(task: gt.Task) -> None:
 
 
 def both_limits(task: gt.Task, learners: dict, starts: list, seed: int) -> list[float]:
-    """Success within HORIZON steps, and within twice the plan's steps."""
+    """Success within the task's limit, and within twice the plan's steps."""
     out, memo = [], {}
     for k, (node, n) in enumerate(starts):
         rng, end = random.Random(1000 * seed + k), 0
-        for t in range(1, max(gt.HORIZON, 2 * n) + 1):
+        for t in range(1, max(task.limit, 2 * n) + 1):
             if node not in memo:
                 memo[node] = learners[node[0]].best(task.envs[node[0]], node[1])
             node = task.step(node, rng.choice(memo[node]))[1]
             if node in (gt.DONE, gt.FAILED):
                 end = t if node == gt.DONE else 0
                 break
-        out.append((0 < end <= gt.HORIZON, 0 < end <= 2 * n))
+        out.append((0 < end <= task.limit, 0 < end <= 2 * n))
     return [round(float(x), 4) for x in np.mean(out, 0)]
 
 
@@ -1060,11 +1125,12 @@ def save_state(f: Path, step: int, task: gt.Task, learners: dict) -> None:
            "rng": (random.getstate(), np.random.get_state(), torch.get_rng_state())}
     for o, x in learners.items():
         env, nn, new = task.envs[o], x.ran.q_nn, {}
-        n = lambda s, new=new: None if s is None else new.setdefault(s.m, len(new))  # noqa: E731
+        n = lambda s, new=new: None if s is None else new.setdefault(s, len(new))  # noqa: E731
         act = lambda a: (a.get_name(), *a.get_param_list())  # noqa: E731
         table = [(n(s), act(a), float(q)) for (s, a), q in x.td.q_table.items()]
         memory = [(n(s), act(a), n(t), *rest) for s, a, t, *rest in x.td._replay_memory]
-        out["ops"][o] = {"table": table, "memory": memory, "members": [env.members[m] for m in new],
+        out["ops"][o] = {"table": table, "memory": memory, "members": [
+            (s.i, s.end or env.members[s.m][1], s.end is not None) for s in new],
                          "starts": [i.starts for i in env.instances], "t": x.t,
                          "net": nn._model.state_dict(), "optimizer": nn._optimizer.state_dict()}
     f.parent.mkdir(parents=True, exist_ok=True)
@@ -1091,7 +1157,7 @@ def load_state(f: Path, task: gt.Task, learners: dict) -> int:
         env, learner = task.envs[o], learners[o]
         p, nn = learner.problem, learner.ran.q_nn
         add = env._add if hasattr(env, "_add") else lambda i, s, env=env: env.enter(i, s)[1]
-        states = [p.state(add(i, s)) for i, s in y["members"]]
+        states = [p.lost(i, s) if lost else p.state(add(i, s)) for i, s, lost in y["members"]]
 
         def act(a: tuple, p=p):  # noqa: ANN001, ANN202
             return p._acts.setdefault(a, A.Action(f"({' '.join(a)})", a[1:], a[0]))
@@ -1176,7 +1242,7 @@ def few(name: str, version: str, mode: str, seed: int, set_name: str, most: int 
 def zero(name: str, version: str, mode: str, set_name: str, seeds: range = range(5)) -> dict:
     """Success of the saved networks, and of random actions ("random"), on every map of one test
     set, without learning there: within twice the plan's steps (``score``; Taxi and Box World:
-    within the task's horizon) and, in the grid domains, within HORIZON steps ("horizon")."""
+    within the horizon) and, in the grid domains, within the task's step limit ("horizon")."""
     f = OUT / "zero" / version / f"{name}_{mode}{NET_TAG}_{set_name.replace(' ', '_')}.json"
     f.parent.mkdir(parents=True, exist_ok=True)
     out = {"domain": name, "version": version, "mode": mode, "set": set_name, "score": {},
@@ -1208,12 +1274,12 @@ def zero(name: str, version: str, mode: str, set_name: str, seeds: range = range
 
 
 def main(argv: list[str]) -> int:
-    """features DOMAIN VERSION OP | (run|nets) DOMAIN VERSION (operators|whole) SEED |
+    """features DOMAIN VERSION OP | (run|validate) DOMAIN VERSION (operators|whole) SEED |
     few DOMAIN VERSION (operators|whole) SEED TEST_SET |
     zero DOMAIN VERSION (operators|whole) TEST_SET"""
     if argv[0] == "features":
         make_features(*argv[1:4])
-    else:  # "nets" is "run" without the tests
+    else:  # "validate" is "run" with the validation maps instead of the tests
         import torch
 
         torch.set_num_threads(1)

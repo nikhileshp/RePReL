@@ -42,7 +42,7 @@ def few_50k(out: Path) -> None:
             print(dom, mode, "50k", y[:, -1].round(2), y[:, -1].mean().round(3))
         ax.set_title(name, loc="left")
         ax.set(xlim=(0, 50.5), ylim=(0, 1.02), xticks=range(0, 51, 10))
-    fig.supxlabel("Training steps on the test maps (thousands)", fontsize=9)
+    fig.supxlabel("Few-shot steps on the new maps (thousands)", fontsize=9)
     fig.supylabel("Success rate", fontsize=9)
     fig.legend(*axes.flat[0].get_legend_handles_labels(), loc="outside upper center", ncols=2)
     save(fig, out / "grl_few_shot_50k")
@@ -81,7 +81,7 @@ def few_1m(out: Path) -> None:
         row[0].set_ylabel(f"{LEARNERS[mode][0]}\n" * (len(modes) > 1) + "Success rate")
     for ax, dom in zip(axes[0], doms, strict=True):
         ax.set_title(NAMES[dom], loc="left", pad=44)
-    fig.supxlabel("Training steps on the test maps (millions)", fontsize=9)
+    fig.supxlabel("Few-shot steps on the new maps (millions)", fontsize=9)
     save(fig, out / "grl_few_shot_1m")
 
 

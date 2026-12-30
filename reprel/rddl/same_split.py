@@ -91,7 +91,8 @@ class Split(gt.Table):
         rows = [(at[m], r, j) for m, rs in self.tried.items() for r, j in rs.items()]
         i, j = np.array([x[0] for x in rows]), np.array([x[2] for x in rows])
         low = gd.STEP_REWARD / (1 - gr.GAMMA) - TERMINAL
-        reward = gd.STEP_REWARD + TERMINAL * ((j == gd.SUCCESS) * 1.0 - (j == gd.FAILURE))
+        reward = np.array([env.reward(m, r) for m, rs in self.tried.items() for r in rs]) + (
+            TERMINAL) * ((j == gd.SUCCESS) * 1.0 - (j == gd.FAILURE))
         to = np.array([at.get(int(x), -1) if x >= 0 else -1 for x in j])
         v = np.full(len(at), low)
         for _ in range(500):

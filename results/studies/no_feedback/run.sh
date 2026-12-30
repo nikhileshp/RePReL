@@ -14,7 +14,7 @@ fi
 for s in {three,four,ten}\ fresh\ {0..7}; do
   [ -f "results/boxworld/models/$s/model.pkl" ] || $PY -m reprel.rddl.bw_exact --set "$s" > "$LOG/build_${s// /_}.log" 2>&1
 done
-$PY -m reprel.rddl.taxi_new_maps fresh "$P" > "$LOG/build_taxi.log" 2>&1  # skips maps that are built
+$PY -m reprel.rddl.taxi_new_maps hard "$P" > "$LOG/build_taxi.log" 2>&1  # skips maps that are built
 for d in goldminer craftworld minigrid dungeon office taxi boxworld; do
   $PY -m reprel.rddl.same_no_feedback validate $d "$P" > "$LOG/$d.log" 2>&1
   $PY -m reprel.rddl.same_no_feedback test $d "$P" >> "$LOG/$d.log" 2>&1

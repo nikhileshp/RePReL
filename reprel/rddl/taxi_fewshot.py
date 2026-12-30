@@ -53,6 +53,9 @@ def is_start(state) -> bool:  # noqa: ANN001
 
 
 def task_horizon(model) -> int:  # noqa: ANN001
+    """Step limit of the whole task, at least twice the longest plan (121 steps on 12 x 12)."""
+    if len(model.states[0].objects_of_type("location")) > 36:
+        return 300
     return 2 * MAX_STEPS * len(model.states[0].objects_of_type("passenger"))
 
 
