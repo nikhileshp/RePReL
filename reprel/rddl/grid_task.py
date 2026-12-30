@@ -174,7 +174,8 @@ class Flat(Task):
                     j = gd.FAILURE
                 else:
                     j = gd.SUCCESS if self.finished(s, t) else self.enter(i, t)[1]
-                out.append((a, j, t))
+                # the member's own state, not an equal copy: long runs would not fit in memory
+                out.append((a, j, self.members[j][1] if j >= 0 else t))
         return self._rows[m]
 
     outcome = gd.Env.outcome
