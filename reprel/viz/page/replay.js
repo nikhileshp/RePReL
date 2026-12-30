@@ -24,7 +24,7 @@ const method = () => {
 
 function menus() {
   const fill = (id, items, value) => $(id).replaceChildren(...items.map(([v, t]) => { const o = el("option", t); o.value = v; o.selected = v === value; return o; }));
-  fill("domain", index.domains.map(d => [d.id, d.older ? `${d.title} (older runs)` : d.title]), domain().id);
+  fill("domain", index.domains.map(d => [d.id, d.older ? `${d.title} (older runs)` : d.redo ? `${d.title} (being redone)` : d.title]), domain().id);
   fill("set", domain().sets.map(s => [s.title, s.title]), set().title);
   $("set-name").textContent = domain().older ? "Operator and test set" : "Test map";
   const now = method();
@@ -87,8 +87,9 @@ function choose() {
   const share = method().success[want.mode], twice = method().twice[want.mode], pct = x => `${Math.round(x * 100)}%`;
   const limit = domain().older ? " within twice the fewest steps" : ["taxi", "boxworld"].includes(rec.domain) ? "" : ` within 300 steps (${pct(twice)} within twice the fewest)`;
   $("share").textContent = `${pct(share)} success${limit} over all test starts and 5 seeds, ${starts.length} starts recorded`;
-  const note = domain().older ? "These are the runs of December 24, with other facts and another pick rule than the current runs. They are not part of the current comparison." + (rec.note && " Retraining did not give exactly the saved numbers here: " + rec.note)
-    : method().version === "provisional" ? "The solver is selecting the features of this D2L again with more time, so these results will change." : "";
+  const notes = [domain().redo, domain().older ? "These are the runs of December 24, with other facts and another pick rule than the current runs. They are not part of the current comparison." + (rec.note && " Retraining did not give exactly the saved numbers here: " + rec.note)
+    : method().version === "provisional" ? "The solver is selecting the features of this D2L again with more time, so these results will change." : ""];
+  const note = notes.filter(Boolean).join(" ");
   $("note").hidden = !note; $("note").textContent = note;
   // a loop is a return to the same original state: again[t] is the earlier step with the state of step t
   const first = new Map();

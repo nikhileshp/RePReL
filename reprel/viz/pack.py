@@ -50,6 +50,9 @@ NAMES = {"d2l": "D2L (greedy)", "d2l_greedy_slack": "D2L (greedy) with slack",
 VERSIONS = {"d2l_slack": "provisional"}  # its features are being selected again
 LATER = {"GRL": "being rerun", "Expert-written": "not rerun yet",
          "PDDL with refinement": "not rerun yet"}
+REDO = {"office": "Office is being redone: a step onto a plant will be blocked and cost reward, "
+        "and the test maps get harder. These episodes are of the old version.",
+        "taxi": "Harder test maps for Taxi are being made. These episodes are on the old one."}
 OLD_METHODS = ("Ours", "PDDL with refinement", "D2L MaxSAT", "GRL", "No abstraction")
 # the K of D2L MaxSAT with the most success after few-shot; on a tie the best zero-shot, then K = 9
 BEST_K = {"blocksworld": 5, "hanoi": 9, "logistics": 9}
@@ -277,7 +280,8 @@ def entry(domain: str) -> tuple[dict, dict[str, str]]:
     old = domain in OLDER
     print(domain, {e["title"]: len(e["methods"]) for e in entries}, flush=True)
     return {"id": domain, "title": (CURRENT | OLDER)[domain], "older": old, "sets": entries,
-            "methods": OLD_METHODS if old else METHODS, "later": {} if old else LATER}, {
+            "methods": OLD_METHODS if old else METHODS, "later": {} if old else LATER,
+            "redo": REDO.get(domain, "")}, {
                 n: "[\n" + ",\n".join(ts) + "]\n" for n, ts in files.items()}
 
 
