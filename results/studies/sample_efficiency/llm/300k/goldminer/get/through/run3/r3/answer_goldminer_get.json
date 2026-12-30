@@ -1,0 +1,124 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "held_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "target_rel",
+     "code": "def f(s, P):\n    if s['holding'] == P['X']:\n        return 'held'\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return 'held'\n    if t == s['agent']:\n        return 'here'\n    if t in s['next'].get(s['agent'], {}).values():\n        return 'adjacent'\n    return 'far'"
+    },
+    {
+     "name": "stuck",
+     "code": "def f(s, P):\n    for c in s['next'].get(s['agent'], {}).values():\n        if c in s['free']:\n            return False\n    return True"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    tl = s['object'][P['X']]['at']\n    if a['name'] != 'move' or tl is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], tl), s, a)"
+    },
+    {
+     "name": "to_kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'free'\n    if a['name'] in ('fire', 'detonate'):\n        if a['to'] in s['hard']:\n            return 'hard'\n        if a['to'] in s['soft']:\n            return 'soft'\n        return 'free'\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    return a.get('object') == P['X']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "held_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "target_rel",
+     "code": "def f(s, P):\n    if s['holding'] == P['X']:\n        return 'held'\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return 'held'\n    if t == s['agent']:\n        return 'here'\n    if t in s['next'].get(s['agent'], {}).values():\n        return 'adjacent'\n    return 'far'"
+    },
+    {
+     "name": "rock_adj",
+     "code": "def f(s, P):\n    for c in s['next'].get(s['agent'], {}).values():\n        if c in s['soft'] or c in s['hard']:\n            return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    tl = s['object'][P['X']]['at']\n    if a['name'] != 'move' or tl is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], tl), s, a)"
+    },
+    {
+     "name": "to_kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'free'\n    if a['name'] in ('fire', 'detonate'):\n        if a['to'] in s['hard']:\n            return 'hard'\n        if a['to'] in s['soft']:\n            return 'soft'\n        return 'free'\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    return a.get('object') == P['X']"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    nb = s['next'].get(s['agent'], {})\n    for d in nb:\n        if nb[d] == a['to']:\n            return d\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "target_rel",
+     "code": "def f(s, P):\n    if s['holding'] == P['X']:\n        return 'held'\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return 'held'\n    if t == s['agent']:\n        return 'here'\n    if t in s['next'].get(s['agent'], {}).values():\n        return 'adjacent'\n    return 'far'"
+    },
+    {
+     "name": "rock_adj",
+     "code": "def f(s, P):\n    for c in s['next'].get(s['agent'], {}).values():\n        if c in s['soft'] or c in s['hard']:\n            return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    tl = s['object'][P['X']]['at']\n    if a['name'] != 'move' or tl is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], tl), s, a)"
+    },
+    {
+     "name": "to_kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'free'\n    if a['name'] in ('fire', 'detonate'):\n        if a['to'] in s['hard']:\n            return 'hard'\n        if a['to'] in s['soft']:\n            return 'soft'\n        return 'free'\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "to_target",
+     "code": "def g(s, P, a):\n    tl = s['object'][P['X']]['at']\n    c = a.get('to')\n    if c is None or tl is None:\n        return 'na'\n    if c == tl:\n        return 'target'\n    if tl in s['next'].get(c, {}).values():\n        return 'adjacent'\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "held_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "target_rel",
+     "code": "def f(s, P):\n    if s['holding'] == P['X']:\n        return 'held'\n    t = s['object'][P['X']]['at']\n    if t is None:\n        return 'held'\n    if t == s['agent']:\n        return 'here'\n    if t in s['next'].get(s['agent'], {}).values():\n        return 'adjacent'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    tl = s['object'][P['X']]['at']\n    if a['name'] != 'move' or tl is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], tl), s, a)"
+    },
+    {
+     "name": "to_kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'free'\n    if a['name'] in ('fire', 'detonate'):\n        if a['to'] in s['hard']:\n            return 'hard'\n        if a['to'] in s['soft']:\n            return 'soft'\n        return 'free'\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    return a.get('object') == P['X']"
+    },
+    {
+     "name": "to_target",
+     "code": "def g(s, P, a):\n    tl = s['object'][P['X']]['at']\n    c = a.get('to')\n    if c is None or tl is None:\n        return 'na'\n    if c == tl:\n        return 'target'\n    if tl in s['next'].get(c, {}).values():\n        return 'adjacent'\n    return 'other'"
+    }
+   ]
+  }
+ ]
+}
