@@ -40,6 +40,10 @@ def neighbors(dom: gd.Grid, s: State) -> list[tuple[str, tuple, tuple]]:
     """(direction, l, m) for every pair of neighboring cells with no wall on or between them."""
     solid, sides = walls(dom.name, s)
     cells = {gd.cell(x) for x in s.objects_of_type("location")} - solid
+    if dom.name == "dungeon":  # the door fills a gap in the wall: the agent faces it to unlock it
+        door = gd.where(s)["door"]
+        sides = {(c, d) for c, d in sides
+                 if (c[0] + dom.moves[d][0], c[1] + dom.moves[d][1]) != door}
     return [(d, c, (c[0] + u, c[1] + v)) for c in sorted(cells) for d, (u, v) in dom.moves.items()
             if (c[0] + u, c[1] + v) in cells and (c, d) not in sides]
 

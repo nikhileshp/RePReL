@@ -36,6 +36,23 @@ def test_moves_follow_the_facts(name, op):
     assert differs == (name != "office")
 
 
+@pytest.mark.parametrize(("name", "op"), DOMAINS)
+def test_every_object_can_be_reached(name, op):
+    if name == "minigrid":
+        pytest.importorskip("minigrid")
+    dom = gd.grid(name)
+    for layout in ("train", *dom.tests):
+        for inst in dom.instances(op, layout):
+            s = inst.starts[0]
+            near = {}
+            for _, c, n in sf.neighbors(dom, s):
+                near.setdefault(c, []).append(n)
+            seen = todo = [gd.where(s)[gd.AGENT]]
+            for c in todo:
+                todo += [n for n in near.get(c, []) if n not in seen]
+            assert set(gd.where(s).values()) <= set(seen)
+
+
 @pytest.mark.parametrize("version", sf.VERSIONS)
 def test_one_distance_is_the_same_for_the_llm_and_d2l_in_box_world(version):
     from reprel.rddl import bw_eval

@@ -99,7 +99,8 @@ def _graph(name: str, cells: frozenset, walls: frozenset) -> tuple[dict, dict]:
 
 def _key(dom: str, s: State) -> tuple:
     return (dom, frozenset(o for o in s.objects if o.type == "location"),
-            frozenset(s.atoms_with("wall")))
+            frozenset(s.atoms_with("wall")) | frozenset(
+                a for a in s.atoms_with("at") if dom == "dungeon" and a.args[0] == "door"))
 
 
 @functools.lru_cache(200_000)
