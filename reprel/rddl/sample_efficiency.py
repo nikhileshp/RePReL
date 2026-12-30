@@ -1,6 +1,7 @@
 """Sample efficiency (results/studies/sample_efficiency/PLAN.md), step 0: one log for all operators.
 
     python -m reprel.rddl.sample_efficiency collect <domain> <budget> <run>   # act, count, save
+    python -m reprel.rddl.sample_efficiency again <domain> <budget> <run>     # without exact check
     python -m reprel.rddl.sample_efficiency table                             # the kept states
 
 A budget B counts every environment step of the whole task: .9 B collect the log, .1 B are left
@@ -19,6 +20,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from . import grid_domains as gd
+from . import grid_methods as gm
 from . import grid_sampled as gs
 from . import grid_task as gt
 from .paths import RESULTS
@@ -107,8 +109,16 @@ def folder(name: str, budget: int, run: int) -> Path:
     return d
 
 
-def main(name: str, budget: int, run: int) -> int:
+def saved(name: str, op: str, budget: int, run: int) -> gm.Train:
+    """The training data of one run at one budget."""
+    return pickle.loads((folder(name, budget, run) / f"{op}.pkl").read_bytes())  # noqa: S301
+
+
+def main(name: str, budget: int, run: int, check: bool = True) -> int:
+    """``check``: compare with the exact solver; without it the numbers of an earlier check stay."""
     d, t0 = folder(name, budget, run), time.time()
+    f = d / "summary.json"
+    old = json.loads(f.read_text())["operators"] if f.exists() and not check else {}
     steps = round(TRAIN_SHARE * budget)
     task, seen, starts = collect(name, steps, seed_of(budget, run))
     res: dict = {"domain": name, "budget": budget, "run": run, "seed": seed_of(budget, run),
@@ -120,14 +130,20 @@ def main(name: str, budget: int, run: int) -> int:
                "kept": len(keep), "near": near}
         if keep:
             t = gs.train(env, seen[op], keep, starts[op])
+            t.visited = gs.more_predicates(env, seen[op], t)
             (d / f"{op}.pkl").write_bytes(pickle.dumps(t))
             # the exact solver needs too much memory in CraftWorld and is slow on the largest log
-            if name == "goldminer" and budget < BUDGETS[-1]:
+            if check and name == "goldminer" and budget < BUDGETS[-1]:
                 row["same_optimal_actions"] = gs.compare(t)["same_optimal_actions"]
+        if op in old:
+            if any(old[op][k] != row[k] for k in row):
+                raise ValueError(f"{name} {op} {budget} run {run}: the collection changed")
+            row = old[op]
         res["operators"][op] = row
         print(name, budget, run, op, json.dumps(row), flush=True)
-    res["seconds_with_check"] = round(time.time() - t0)
-    (d / "summary.json").write_text(json.dumps(res, indent=1))
+    if not old:
+        res["seconds_with_check"] = round(time.time() - t0)
+        f.write_text(json.dumps(res, indent=1))
     return 0
 
 
@@ -151,4 +167,5 @@ if __name__ == "__main__":
     from reprel.rddl import sample_efficiency as _m  # pickles name the module, not __main__
 
     a = sys.argv[1:]
-    raise SystemExit(_m.table() if a[0] == "table" else _m.main(a[1], int(a[2]), int(a[3])))
+    raise SystemExit(_m.table() if a[0] == "table" else
+                     _m.main(a[1], int(a[2]), int(a[3]), a[0] == "collect"))

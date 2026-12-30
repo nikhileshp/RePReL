@@ -98,13 +98,19 @@ No scratch learner was run on these maps, so it is not known whether these curve
 
 - **One log for all operators.** So far each operator had its own collection and the steps of the others
   were thrown away.
+- **One more sentence in CraftWorld's prompt** (Nick, Dec 30): "The test may also use another tool and another
+  target object, so features must not name the tool or the target." The new task uses the axe and wheat, and
+  23 of the 60 saved go_to candidates name the hammer or the sticks. At 1M steps the LLM is also asked without
+  it. Gold Miner has no second task, so its prompt does not have the sentence.
 - **The abstraction in the prompt** ("already found by selecting among the domain's own predicates") was
   refined on the full data. It is refined again on the data of each budget (for Staged, of each stage).
   The prompt names only the map sizes seen so far. D2L's features are generated again too.
 - **Validation without the exact solver.** The pick used "within twice the fewest steps", which needs the
   solver. Here: the share of starts finished within the domain's step limit, ties by fewer steps, then the
   rule so far. Candidates take turns, one start each, until 10% of B is spent; safe ones only, if
-  there are any. The test measure keeps "twice the fewest steps".
+  there are any. An episode is the whole task from a reset, since a later operator starts where the earlier
+  ones end; the operators take turns, and the others act with their best candidate so far. A trial
+  stops when a state comes back without a choice in between (a loop; the domains are deterministic). The test measure keeps "twice the fewest steps".
 - **Keep rule.** States with an untried action within 3 steps are left out. If fewer than 50 states of an
   operator are left, the distance goes to 2, 1, then 0. The same for Fixed, Staged and D2L; how often this
   happens is reported. If none are left at 0, the run counts as 0 at that budget.
@@ -143,19 +149,20 @@ tried after the result, marked exploratory: optimistic values for every untried 
 0. **No LLM.** Code and tests; collect the logs of Fixed at every budget and report the kept states. *Stop and
    show Nick:* if 100k keeps almost nothing, the budgets change here, before any success is seen.
 1. **LLM, Fixed:** 5 operators x 3 rounds x 5 runs x 4 budgets = 300 Haiku calls.
+   Without the added sentence: CraftWorld at 1M, 2 operators x 3 rounds x 5 runs = 30 calls more.
 2. **LLM, Staged:** at most 300 calls.
 3. D2L, GRL (2 domains x 2 versions x 4 budgets x 5 seeds = 80 runs), Direct. Then all test scores at once.
 4. Transfer, from the saved 1M runs. No LLM call.
 
 From earlier runs on this machine: 60 calls took 23 minutes with 4 workers and cost $0.65 at list price,
-so 600 take about 4 hours and $7. GRL needs about .7 hours per run at 3M steps, so about 20 core-hours in all.
+so 630 take about 4 hours and $7. GRL needs about .7 hours per run at 3M steps, so about 20 core-hours in all.
 D2L's time at small budgets and the time of the transfer runs are not known; step 0 measures them.
 
 ## Code
 
 - `grid_sampled.collect`: maps of one stage, starting Q-values, one log for all operators, kept between calls.
-- `same_prompt`: training data and refined abstraction passed in, instead of read from the fixed files.
-- `same_validate`: the validation described above, counting its steps.
+- `sample_llm.py` (written): the prompt, loop and scores of `same_prompt` on the data and refined abstraction of one budget.
+- `sample_validate.py` (written): the validation described above, counting its steps.
 - `grl_authors.run`: a stage ends after a number of steps.
 - `grid_domains`: the `make_bread` maps and planner (the domain has the task; the grid study has only `build_house`).
 - `grid_task.learn`: scoring at chosen steps; a ground table per operator with given starting values.
