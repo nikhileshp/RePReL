@@ -7,7 +7,9 @@ results/studies/validation), at paper size, as PDF and PNG.
 picked by validation (filled) and without it (open). ``few_shot_<domain>`` and
 ``few_shot_around_<domain>``: learning curves on the larger maps, with distances through and around
 obstacles, for the pick without validation. Ours: five LLM runs x five seeds, error over the run
-means. D2L: five seeds of one selection of features. ``numbers.md``: the values. GRL is left out
+means. D2L: five seeds of one selection of features. "D2L" counts only optimal transitions as good;
+"D2L with slack" also those on a plan of at most twice the fewest steps, and is a series of its own
+in ``zero_shot``, in each domain whose test is complete. ``numbers.md``: the values. GRL is left out
 until its rerun with the authors' code, and the other baselines until they are scored again.
 """
 
@@ -25,7 +27,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 SAME, HELD = Path("results/studies/same_facts"), Path("results/studies/validation")
-OURS, GREEDY, EXACT = "#D55E00", "#AA4499", "#0072B2"
+OURS, GREEDY, EXACT, SLACK = "#D55E00", "#AA4499", "#0072B2", "#117733"
 STEPS = np.arange(0, 50_001, 5_000)
 GRIDS = ("goldminer", "craftworld", "minigrid", "dungeon", "office")
 ZERO = {  # domain -> title and new test sets
@@ -86,25 +88,48 @@ def zero_d2l(domain: str, test: str) -> dict[bool, np.ndarray]:
             for held, rule in ((True, "held"), (False, "greedy8"))}
 
 
+def zero_slack(domain: str, test: str) -> dict[bool, np.ndarray] | None:
+    """None until the domain's test is complete. Without validation: size 8, D2L's own policy."""
+    folder = HELD / "d2l_slack2" / "through"
+    if not (folder / f"test_{domain}.json").exists():
+        return None
+    saved, picks = (load(folder / f"{x}_{domain}.json") for x in ("test", "picks"))
+    test = test if domain == "taxi" else test.replace("_", " ")
+    keys = {held: [f"{picks[rule]}|{test}|{s}" for s in range(5)]
+            for held, rule in ((True, "held"), (False, "paper"))}
+    if any(k not in saved for ks in keys.values() for k in ks):
+        return None
+    return {held: np.array([saved[k] for k in ks], float) for held, ks in keys.items()}
+
+
 def draw_zero(out: Path) -> list[str]:
-    fig = plt.figure(figsize=(7, 3.15))
-    grid = fig.add_gridspec(2, 12, left=.065, right=.99, top=.86, bottom=.11, wspace=1.1,
-                            hspace=.62)
+    methods = [("Ours", OURS, "o", zero_ours), ("D2L", GREEDY, "^", zero_d2l)]
+    results = {(m[0], d, t): m[3](d, t) for d, (_, ts) in ZERO.items() for t in ts
+               for m in (*methods, ("D2L with slack", SLACK, "D", zero_slack))}
+    slack = any(results["D2L with slack", d, t] for d, (_, ts) in ZERO.items() for t in ts)
+    if slack:
+        methods.append(("D2L with slack", SLACK, "D", zero_slack))
+    height, step = (3.35, .13) if slack else (3.15, .18)  # step: between a method's two marks
+    fig = plt.figure(figsize=(7, height))
+    grid = fig.add_gridspec(2, 12, left=.065, right=.99, top=1 - (.6 if slack else .44) / height,
+                            bottom=.35 / height, wspace=1.1, hspace=.62)
     place = [(0, 0, 3), (0, 3, 6), (0, 6, 9), (0, 9, 12), (1, 0, 3), (1, 3, 6), (1, 6, 9)]
     table, handles = [], {}
     for (domain, (title, tests)), (row, a, b) in zip(ZERO.items(), place, strict=True):
         ax = fig.add_subplot(grid[row, a:b])
         for i, (test, name) in enumerate(tests.items()):
-            for j, (label, color, marker, got) in enumerate((
-                    ("Ours", OURS, "o", zero_ours(domain, test)),
-                    ("D2L", GREEDY, "^", zero_d2l(domain, test)))):
+            for j, (label, color, marker, _) in enumerate(methods):
+                got = results[label, domain, test]
+                if got is None:
+                    continue
                 for held in (True, False):
                     mean, error = spread(got[held])
                     text = f"{label}, {'with' if held else 'without'} validation"
-                    x = i + (-.27, .09)[j] + (0 if held else .18)
+                    x = i + (2 * j + (not held) - len(methods) + .5) * step
                     handles[text] = ax.errorbar(
-                        x, mean, error, fmt=marker, color=color, ms=4.5, mew=.9, elinewidth=.9,
-                        mfc=color if held else "white", clip_on=False, zorder=3)
+                        x, mean, error, fmt=marker, color=color, ms=3.6 if marker == "D" else 4.5,
+                        mew=.9, elinewidth=.9, mfc=color if held else "white", clip_on=False,
+                        zorder=3)
                     table.append(f"| {title} | {name.replace(chr(10), ' ')} | {text} | "
                                  f"{mean:.2f} ± {error:.2f} |")
         ax.set_title(title, fontsize=8, pad=5)
@@ -112,11 +137,21 @@ def draw_zero(out: Path) -> list[str]:
         ax.set_xticks(range(len(tests)), tests.values())
         ax.tick_params(axis="x", length=0)
         style(ax, a == 0)
-    order = sorted(handles, key=lambda t: t.startswith("D2L"))
-    fig.legend([handles[t] for t in order], order, loc="upper center", ncols=4, frameon=False,
+    order = [f"{m[0]}, {held} validation" for m in methods for held in ("with", "without")]
+    fig.legend([handles[t] for t in order], order, loc="upper center",
+               ncols=3 if slack else 4, frameon=False,
                fontsize=8, bbox_to_anchor=(.5, 1), borderaxespad=.1, handletextpad=.3)
     save(fig, out, "zero_shot")
-    return ["## Zero-shot, new larger maps, distances through obstacles", "",
+    names = ("Ours", "D2L", "D2L with slack")
+    means = [f"| {title} | " + " | ".join(
+        "not finished" if any(results[m, d, t] is None for t in ts) else
+        f"{np.mean([results[m, d, t][held].mean() for t in ts]):.2f}"
+        for m in names for held in (True, False)) + " |" for d, (title, ts) in ZERO.items()]
+    return ["## Zero-shot, new larger maps, mean over the test sets", "",
+            "| Domain | " + " | ".join(f"{m}, {held} validation" for m in names
+                                       for held in ("with", "without")) + " |",
+            "|---" * 7 + "|", *means, "",
+            "## Zero-shot, new larger maps, distances through obstacles", "",
             "| Domain | Test set | Method | Success |", "|---|---|---|---|", *table, ""]
 
 
