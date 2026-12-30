@@ -110,8 +110,8 @@ def score(dom: str, version: str) -> None:
 def table() -> None:
     rng = np.random.default_rng(0)
     for k, what in enumerate(("normal step limit", "twice the plan's steps")):
-        print(f"\n{what}\n\n| domain | through | around | around - through | failures that are loops, "
-              "through | around |\n|---|---|---|---|---|---|")
+        print(f"\n{what}\n\n| domain | through | around | around - through | "
+              "failures that are loops, through | around |\n|---|---|---|---|---|---|")
         for dom in DOMAINS:
             share, draws, loops = {}, {}, {}
             sizes = nm.TESTS[dom]
