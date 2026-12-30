@@ -186,3 +186,10 @@ word for both: a **goal-reaching policy** (the literature's proper policy, cited
 probability 1 from every state from which it can be reached; a **goal-reaching abstraction** has at least one
 such policy, not necessarily the one we run. If only ours fails, another policy is enough; if none exists, the
 abstraction has to be split.
+
+**Names, final proposal (checked December 30, 23:58 UTC; replaces the paragraph above).** Policy: **proper**.
+"Goal-reaching policy" is common in RL for a policy trained to reach goals, without a guarantee (e.g. Zhai et al.,
+JAIR 2022). Abstraction: **goal-reaching** if at least one policy on it is proper; no established use found. Not
+"admissible abstraction": Vega-Brown and Roy, IJCAI 2018 (arXiv 1806.00805) use it for valid cost bounds, and
+admissible heuristics are often built from abstractions. We restrict "from every state" to the states from which
+the goal can be reached, which differs from the usual definition and has to be said.
