@@ -1,5 +1,5 @@
 """python plot_short.py FOLDER: success by the number of steps between a task's start and its end,
-without training on the test maps and after 50,000 steps on them. Mean of the two test sets of a
+zero-shot and after 50,000 few-shot steps on the new maps. Mean of the two test sets of a
 domain, then of the seeds; the band is the lowest and highest seed. Without Office, whose rules
 change."""
 
@@ -12,7 +12,7 @@ import numpy as np
 from plot import HERE, LEARNERS, NAMES, plt, save
 
 DOMAINS = ("craftworld", "minigrid", "goldminer", "dungeon")
-ROWS = (("zero", "No training on\nthese maps"), ("few", "After 50,000 steps\non these maps"))
+ROWS = (("zero", "Zero-shot"), ("few", "After 50,000\nfew-shot steps"))
 
 
 def main(out: Path) -> None:
