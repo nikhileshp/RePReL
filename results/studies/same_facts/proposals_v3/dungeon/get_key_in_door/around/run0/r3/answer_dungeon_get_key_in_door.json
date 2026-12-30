@@ -1,0 +1,156 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if not e['dead']:\n        return 'fight'\n    if k['held']:\n        return 'carry'\n    return 'fetch'"
+    },
+    {
+     "name": "target_agitated",
+     "code": "def f(s, P):\n    e = s['enemy'][s['key'][P['K']]['enemy']]\n    return (not e['dead']) and e['agitated']"
+    },
+    {
+     "name": "goal_state",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if not e['dead']:\n        goal = e['at']\n    elif k['held']:\n        goal = s['door']\n    else:\n        goal = k['at']\n    nb = s['next'].get(s['agent'], {})\n    near = set(nb.values())\n    if goal in near:\n        return 'faces' if nb.get(s['facing']) == goal else 'adjacent'\n    for c in near:\n        if goal in set(s['next'].get(c, {}).values()):\n            return 'two'\n    return 'far'"
+    },
+    {
+     "name": "agent_hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    near = set(s['next'].get(s['agent'], {}).values())\n    for e in s['enemy'].values():\n        if (not e['dead']) and e['agitated'] and e['at'] in near:\n            return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_subtask_object",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    k = s['key'][P['K']]\n    return o is not None and o in (P['K'], k['enemy'], s['door'])"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    for d, c in s['next'].get(s['agent'], {}).items():\n        if c == a['to']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if not e['dead']:\n        goal = e['at']\n    elif k['held']:\n        goal = s['door']\n    else:\n        goal = k['at']\n    if goal is None:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if not e['dead']:\n        return 'fight'\n    if k['held']:\n        return 'carry'\n    return 'fetch'"
+    },
+    {
+     "name": "goal_state",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if not e['dead']:\n        goal = e['at']\n    elif k['held']:\n        goal = s['door']\n    else:\n        goal = k['at']\n    nb = s['next'].get(s['agent'], {})\n    near = set(nb.values())\n    if goal in near:\n        return 'faces' if nb.get(s['facing']) == goal else 'adjacent'\n    for c in near:\n        if goal in set(s['next'].get(c, {}).values()):\n            return 'two'\n    return 'far'"
+    },
+    {
+     "name": "agent_hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    near = set(s['next'].get(s['agent'], {}).values())\n    for e in s['enemy'].values():\n        if (not e['dead']) and e['agitated'] and e['at'] in near:\n            return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_subtask_object",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    k = s['key'][P['K']]\n    return o is not None and o in (P['K'], k['enemy'], s['door'])"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    for d, c in s['next'].get(s['agent'], {}).items():\n        if c == a['to']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if not e['dead']:\n        goal = e['at']\n    elif k['held']:\n        goal = s['door']\n    else:\n        goal = k['at']\n    if goal is None:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if not e['dead']:\n        return 'fight'\n    if k['held']:\n        return 'carry'\n    return 'fetch'"
+    },
+    {
+     "name": "target_hp",
+     "code": "def f(s, P):\n    e = s['enemy'][s['key'][P['K']]['enemy']]\n    return 0 if e['dead'] else e['hp']"
+    },
+    {
+     "name": "goal_state",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if not e['dead']:\n        goal = e['at']\n    elif k['held']:\n        goal = s['door']\n    else:\n        goal = k['at']\n    nb = s['next'].get(s['agent'], {})\n    near = set(nb.values())\n    if goal in near:\n        return 'faces' if nb.get(s['facing']) == goal else 'adjacent'\n    for c in near:\n        if goal in set(s['next'].get(c, {}).values()):\n            return 'two'\n    return 'far'"
+    },
+    {
+     "name": "agent_hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    near = set(s['next'].get(s['agent'], {}).values())\n    for e in s['enemy'].values():\n        if (not e['dead']) and e['agitated'] and e['at'] in near:\n            return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_subtask_object",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    k = s['key'][P['K']]\n    return o is not None and o in (P['K'], k['enemy'], s['door'])"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    for d, c in s['next'].get(s['agent'], {}).items():\n        if c == a['to']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if not e['dead']:\n        goal = e['at']\n    elif k['held']:\n        goal = s['door']\n    else:\n        goal = k['at']\n    if goal is None:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if not e['dead']:\n        return 'fight'\n    if k['held']:\n        return 'carry'\n    return 'fetch'"
+    },
+    {
+     "name": "target_hp",
+     "code": "def f(s, P):\n    e = s['enemy'][s['key'][P['K']]['enemy']]\n    return 0 if e['dead'] else e['hp']"
+    },
+    {
+     "name": "target_agitated",
+     "code": "def f(s, P):\n    e = s['enemy'][s['key'][P['K']]['enemy']]\n    return (not e['dead']) and e['agitated']"
+    },
+    {
+     "name": "goal_state",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if not e['dead']:\n        goal = e['at']\n    elif k['held']:\n        goal = s['door']\n    else:\n        goal = k['at']\n    nb = s['next'].get(s['agent'], {})\n    near = set(nb.values())\n    if goal in near:\n        return 'faces' if nb.get(s['facing']) == goal else 'adjacent'\n    for c in near:\n        if goal in set(s['next'].get(c, {}).values()):\n            return 'two'\n    return 'far'"
+    },
+    {
+     "name": "agent_hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 3)"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    near = set(s['next'].get(s['agent'], {}).values())\n    for e in s['enemy'].values():\n        if (not e['dead']) and e['agitated'] and e['at'] in near:\n            return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_subtask_object",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    k = s['key'][P['K']]\n    return o is not None and o in (P['K'], k['enemy'], s['door'])"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    for d, c in s['next'].get(s['agent'], {}).items():\n        if c == a['to']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if not e['dead']:\n        goal = e['at']\n    elif k['held']:\n        goal = s['door']\n    else:\n        goal = k['at']\n    if goal is None:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  }
+ ]
+}
