@@ -41,6 +41,17 @@ def marks(text: str) -> tuple[int, ...]:
     return out
 
 
+def empty(code: Callable) -> None:
+    """Empties what a code of D2L's features (``grid_methods.dl_code``) keeps for every state."""
+    if code.__qualname__.startswith("dl_code."):
+        cells = dict(zip(code.__code__.co_freevars, code.__closure__, strict=True))
+        val = cells["val"].cell_contents
+        cells = dict(zip(val.__code__.co_freevars, val.__closure__, strict=True))
+        dl = cells["dl"].cell_contents
+        cells["memo"].cell_contents.clear()
+        dl._inst, dl._state, dl.cache = {}, {}, dl.dc.DenotationsCaches()  # noqa: SLF001
+
+
 class Ground(gt.Ground):
     """``grid_task.Ground`` for environments that forget: 16 * number of the state + number of the
     action in the order of the first visit. Keeps a hash per state (needs a fixed PYTHONHASHSEED to
@@ -82,6 +93,8 @@ class Grid:
                 e._add(*x)  # noqa: SLF001
             if hasattr(agents[o].v, "_pairs"):
                 agents[o].v._pairs = {}  # noqa: SLF001
+            if hasattr(agents[o].v, "code"):
+                empty(agents[o].v.code)
         return op, self.task.envs[op]._add(i, s)  # noqa: SLF001
 
     def first(self, rng: random.Random) -> tuple:
