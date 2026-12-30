@@ -70,3 +70,28 @@ variable that lowers the spread of the ground Q-values most is cut into equal pa
 No check that a split helped, no merging, no transfer to other maps is described. So the criterion there is the
 spread of the values, not of the TD errors as written above. Taken over from it, if this is run: refine only
 while success is below a fixed level.
+
+## The goal, as Nick put it (December 30, 23:42 UTC)
+
+"We want to find the smallest set of splits that would lead us to a safe policy (one that reaches the goal from
+all possible states)". This replaces the greedy criteria above as the definition; they remain as fast
+approximations. To avoid two meanings of "safe" (pi* safety is about shared optimal actions), the text says
+**goal-reaching**.
+
+**Problem.** Given an abstraction, a set of yes/no questions, and the training transitions of one operator: ask
+the fewest questions, each only inside one abstract state, so that a policy on the refined abstraction reaches
+the goal from every training state from which it can be reached. All ground actions behind a chosen abstract
+action must work, since one of them is drawn at random.
+
+**What is known already** (`validation/goal_reaching`, 955 saved candidates, reaching the goal within twice the
+fewest steps, which is stricter than reaching it at all): for all five picks of every operator in CraftWorld,
+MiniGrid, Dungeon World and Box World, and of `get` and `mine` in Gold Miner, it is proven that no policy
+on the abstraction does it. All five picks have one in Taxi, Office (old rules) and `reach` in Gold Miner.
+So in most operators another policy is not enough, the abstraction has to change.
+
+**Method.** (1) Test whether some policy is goal-reaching. (2) If not, find the fewest questions with a solver;
+the condition and most of the code are those of D2L with slack, which selects features from nothing
+(`d2l_slack.py`). Here the search starts from the LLM's or D2L's abstraction and may refine single abstract
+states. (3) If the solver is too slow, split greedily where most states fail, then remove every split that is
+not needed. (4) If no set of questions is enough, report the states that are left: they need a new feature.
+**Limit:** proven only for the training states; larger maps are measured, not guaranteed.
