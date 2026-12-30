@@ -5,14 +5,18 @@ limit, and the final test on new maps. No LLM call.
     python results/studies/learning_rate/new_maps.py choose DOMAIN [jobs]
     python results/studies/learning_rate/new_maps.py picks DOMAIN [jobs]
     python results/studies/learning_rate/new_maps.py final DOMAIN SETTING [jobs]
-    python results/studies/learning_rate/new_maps.py long DOMAIN SETTING [jobs] [checkpoints] [part]
+    python results/studies/learning_rate/new_maps.py long DOMAIN SETTING METHOD [jobs] [checkpoints]
+    python results/studies/learning_rate/new_maps.py slack DOMAIN [jobs]
     python results/studies/learning_rate/new_maps.py check DOMAIN SETTING [jobs]
     python results/studies/learning_rate/new_maps.py starts DOMAIN [jobs]
 
 ``starts`` (third addendum): more rates and the start ``low``, on the validation maps.
 
-``long`` (fourth addendum) has the validation picks only and saves after every checkpoint; the same
-command continues interrupted jobs. Checkpoints are "0,5000,..."; the last is the number of steps.
+``long`` (fourth addendum) has the validation picks of METHOD, llm, d2l or d2l-slack, and
+saves after every checkpoint; the same command continues interrupted jobs. Checkpoints are
+"0,5000,..."; the last is the number of steps. Its step 0 is the greedy policy of the starting
+values. D2L with slack has a zero-shot policy of its own, the transitions it calls good, which
+``slack`` scores (its validation pick and "paper").
 
 Every success is a pair [normal limit, twice the plan's steps]; in Taxi and Box World one number,
 the normal limit.
@@ -36,6 +40,7 @@ from reprel.rddl import grid_domains as gd
 from reprel.rddl import grid_run as gr
 from reprel.rddl import grid_task as gt
 from reprel.rddl import prompt_larger as pl
+from reprel.rddl import same_d2l_slack as ss
 from reprel.rddl import same_exact as se
 from reprel.rddl import same_prompt as sp
 from reprel.rddl import same_run as sr
@@ -48,6 +53,7 @@ VALIDATION = {**sv.VALIDATION, **sx.SET}
 TESTS = {**sv.TESTS, **sd.EXACT_TESTS}
 LLM_ONLY = True  # D2L is selected again with its paper's slack; its final test waits for that
 RATES = ("0.5/50", "1/1", "0.1", "0.1/250", "0.1/50", "0.1/10", "0.01", "0.001")
+LONG_RULES = {"llm": "held", "d2l": "d2l-held"}  # method -> its validation picks
 PICKS: dict = {}  # name -> operator -> training values
 CASES: dict = {}  # operator -> (environment, starts, step limit)
 TRAIN: dict = {}
@@ -259,16 +265,59 @@ def load(dom: str, final: bool, rules: tuple = ("now", "held")) -> None:
         p["d2l"] = {op: "greedy8" for op in d2l}
     for k in p:
         rule, _, n = k.partition("_")
-        if rule in rules:
+        if n and rule in rules:
             name = f"llm{n}:" + ",".join(p[k].values())
             PICKS.setdefault(name, None)
             PICKS[name] = PICKS[name] or {op: values(dom, op, "llm", next(
                 h for h in llm[int(n)][op] if sv.cid(h) == c)) for op, c in p[k].items()}
-        elif k in ("d2l", "d2l-held") and not (final and LLM_ONLY):
+        elif k in rules or (k in ("d2l", "d2l-held") and not (final and LLM_ONLY)):
             name = "d2l:" + ",".join(p[k].values())
             PICKS.setdefault(name, None)
             PICKS[name] = PICKS[name] or {op: values(dom, op, "d2l", d2l[op][c])
                                           for op, c in p[k].items()}
+
+
+def slack(dom: str) -> dict[str, dict[str, dict]]:
+    """Pick -> operator -> selection of D2L with slack; ``setup`` comes first."""
+    cs = ss.candidates(dom)
+    p = json.loads((ss.HOME / base.V / f"picks_{dom}.json").read_text())
+    return {k: {op: cs[op][n] for op, n in zip(cs, p[k].split(","), strict=True)}
+            for k in ("held", "paper")}
+
+
+def load_slack(dom: str) -> None:
+    setup(dom)
+    names = json.loads((ss.HOME / base.V / f"picks_{dom}.json").read_text())
+    PICKS[f"d2l-slack:{names['held']}"] = {
+        op: values(dom, op, "d2l", c) for op, c in slack(dom)["held"].items()}
+
+
+def _slack(j: tuple) -> tuple:
+    dom, pick, maps, seed = j
+    agents = {op: ss.Agent(ss.Policy(TRAIN[op], c, c["rule"])) for op, c in CASES[pick].items()}
+    task, starts = base.WORLD[maps]
+    if dom in EXACT:
+        return j, se.success(task, agents, random.Random(seed))
+    task = base._task(dom, maps)  # noqa: SLF001
+    starts = [(task.enter(k, s), n) for k, s, n in starts]
+    return j, score(task, agents, starts, (seed,))[gt.DONE]
+
+
+def slack_zero(dom: str, jobs: int) -> None:
+    """The zero-shot success of D2L with slack on the test maps, 5 seeds."""
+    setup(dom)
+    CASES.update(slack(dom))
+    for t in TESTS[dom]:
+        base.world(dom, t)
+    todo = [(dom, k, t, s) for k in CASES for t in TESTS[dom] for s in range(5)]
+    with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
+        res = {"|".join(map(str, j[1:])): r for j, r in pool.imap_unordered(_slack, todo)}
+    f = HOME / "slack_zero" / f"{dom}.json"
+    f.parent.mkdir(exist_ok=True)
+    f.write_text(json.dumps(dict(sorted(res.items())), indent=0))
+    for k in CASES:
+        print("SLACK", dom, k, {t: np.mean([res[f"{k}|{t}|{s}"] for s in range(5)], 0).tolist()
+                                for t in TESTS[dom]}, flush=True)
 
 
 def main(cmd: str, dom: str, *a: str) -> int:
@@ -288,14 +337,19 @@ def main(cmd: str, dom: str, *a: str) -> int:
         run(dom, "starts_validation", (VALIDATION[dom],),
             [(c, x) for c in RATES for x in ("warm", "scratch", "low")], range(3),
             int(a[0]) if a else 4)
+    elif cmd == "slack":
+        slack_zero(dom, int(a[0]) if a else 4)
     elif cmd == "check":
         load(dom, final=True, rules=("held",))
         check_long(dom, "final", [(a[0], "warm"), (a[0], "scratch")], int(a[1]))
     elif cmd == "long":
-        load(dom, final=True, rules=("held",))
-        c, jobs, steps, part = (*a, *("", "4", "", "long")[len(a):])
-        run_long(dom, part, TESTS[dom], [(c, "warm"), (c, "scratch")], range(5), int(jobs),
-                 longer.marks(steps) if steps else longer.LONG)
+        c, method, jobs, steps = (*a, *("", "llm", "4", "")[len(a):])
+        if method == "d2l-slack":
+            load_slack(dom)
+        else:
+            load(dom, final=True, rules=(LONG_RULES[method],))
+        run_long(dom, f"long_{method}", TESTS[dom], [(c, x) for x in ("warm", "low", "scratch")],
+                 range(5), int(jobs), longer.marks(steps) if steps else longer.LONG)
     return 0
 
 

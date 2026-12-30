@@ -32,7 +32,7 @@ def main(cmd: str, dom: str, *a: str) -> int:
     elif cmd == "check":
         nm.check_long(dom, "ground_final", [(a[0], "scratch")], int(a[1]))
     elif cmd == "long":
-        c, jobs, steps, part = (*a, *("", "4", "", "ground_long")[len(a):])
+        c, jobs, steps, part = (*a, *("", "4", "", "long_ground")[len(a):])
         nm.run_long(dom, part, nm.TESTS[dom], [(c, "scratch")], range(5), int(jobs),
                     longer.marks(steps) if steps else longer.LONG)
     else:

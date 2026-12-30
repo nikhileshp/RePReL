@@ -148,3 +148,31 @@ action, usually the right one, is corrected first and falls below the others.
 written independently on the same day. "Level" and `low` are the same start; the name is `low` from now
 on. The seven-domain comparison (`new_maps.py starts`, results in `starts_validation/`) has the three
 starts with the eight rates of the third addendum, so the three rates above are a part of it.
+
+## Fourth addendum: up to 1M steps
+
+Written December 30, 2026, before any run it describes and before the result of the seven-domain
+comparison of starts and rates was read. The 50,000-step results stay as they are.
+
+- **Steps and checkpoints**, agreed with the GRL runs, the same in every domain: 0, 5k, 10k, 25k, 50k,
+  100k, 200k, 300k, 500k, 750k, 1M.
+- **Maps:** the new test maps of the final test. **Success:** within the normal limit and within twice
+  the plan's steps (Taxi and Box World: normal limit). 5 seeds. "Through".
+- **Starts:** `warm`, `low`, `scratch`. All are reported, whatever the result. **Rate:** one for all
+  domains, methods and starts of the learners with an abstraction: the one of the three starts' eligible
+  rates with the highest mean over the three starts, seven domains and ten checkpoints in the validation
+  comparison (LLM), with its tie rule. The best rate per start is reported next to it.
+- **Learners, in this order:** LLM (validation pick, 5 runs) and no abstraction (from scratch, rate 1);
+  D2L with optimal steps only, its validation pick (`d2l-held`), left out of the final test above;
+  D2L with slack, its validation pick (`held` of `results/studies/validation/d2l_slack2`), each domain
+  when its pick exists. The two D2L versions are separate columns.
+- **D2L with slack, zero-shot:** its own policy, the transitions it calls good, for `held` and `paper`.
+  Learning starts from the mean training values on the same features, so step 0 of its curve is
+  another policy, and is reported separately.
+- **Order of the domains:** MiniGrid, CraftWorld, Gold Miner, then the rest.
+
+The learner is `longer.py`. It saves the random state, position, values, counts, pair ids and members
+after every checkpoint. Checked before the runs, one seed: with the old checkpoints all jobs of the seven
+domains (LLM validation picks, carried over and from scratch, `shrink`; no abstraction, rate 1) give
+exactly the saved 50,000-step curves; and a job stopped after 10,000 steps and continued in a new process
+ends at 20,000 steps in the same state as one that was not stopped.
