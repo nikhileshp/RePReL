@@ -3,7 +3,8 @@
 # (GRL_FRESH=1: from new networks; GRL_SHIFT=1: predictions lowered by their largest value on training
 # states; GRL_ALPHA=0.1: learning rate): 17 test sets x 2 learners x 5 seeds, seed by seed; finished
 # runs are skipped. PY, JOBS, LOGS as in run_all.sh.
-export GRL_FRESH GRL_SHIFT GRL_ALPHA; export PYTHONHASHSEED=0 GRID_SAMPLED=1 BOXWORLD_NEW=1 OMP_NUM_THREADS=1 PYTHONWARNINGS=ignore PYTHONPATH=$PWD
+# GRL_FEW_STEPS=5000000 continues the runs whose end is in states/, and starts the others anew.
+export GRL_FEW_STEPS=${GRL_FEW_STEPS:-1000000} GRL_FRESH GRL_SHIFT GRL_ALPHA; export PYTHONHASHSEED=0 GRID_SAMPLED=1 BOXWORLD_NEW=1 OMP_NUM_THREADS=1 PYTHONWARNINGS=ignore PYTHONPATH=$PWD
 out=results/studies/grl_authors/few/through; export logs=${LOGS:-/tmp/grl_authors_logs}; mkdir -p "$logs"
 # SETS: other test sets, one "domain set_with_underscores" per line
 sets=${SETS:-"craftworld 10x10_new
@@ -29,7 +30,7 @@ import sys
 from reprel.rddl import grid_task as gt
 gt.saved_starts(sys.argv[1], sys.argv[2].replace(\"_\", \" \"))" $0 $1'
 for s in ${SEEDS:-0 1 2 3 4}; do for m in ${MODES:-whole operators}; do echo "$sets" | while read d t; do
-  grep -qs '"finished": true' $out/${d}_${m}_s${s}${GRL_ALPHA:+_a$GRL_ALPHA}_goal${GRL_FRESH:+_fresh}${GRL_SHIFT:+_shift}_$t.json || echo "$d $m $s $t"
+  grep -qs "\"steps\": \[[0-9, ]*\b$GRL_FEW_STEPS\b" $out/${d}_${m}_s${s}${GRL_ALPHA:+_a$GRL_ALPHA}_goal${GRL_FRESH:+_fresh}${GRL_SHIFT:+_shift}_$t.json || echo "$d $m $s $t"
 done; done; done |
   xargs -P "${JOBS:-4}" -L1 bash -c 'n=${3//_/ }; [ $0 = taxi ] && n=$3
     "$PY" -m reprel.rddl.grl_authors few $0 through $1 $2 "$n" \
