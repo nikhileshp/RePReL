@@ -649,14 +649,16 @@ ALPHA = float(os.environ.get("GRL_ALPHA", SETUPS[SETUP][0]))
 CONFIG = {**CONFIG, "learning_rate": SETUPS[SETUP][0], "gamma": SETUPS[SETUP][1]}
 LONG = int(os.environ.get("GRL_LONG", "1"))  # times as many training episodes
 BUDGET = int(os.environ.get("GRL_STEPS", "0"))  # training steps of all operators and parts together
+SHIFT = os.environ.get("GRL_SHIFT") == "1"  # ``few``: predictions minus their largest in training
 FRESH = os.environ.get("GRL_FRESH") == "1"  # no training before the test sets
 SHORT = int(os.environ.get("GRL_SHORT", "0"))  # tasks that start this many steps from the end
 SHORT_STEPS = 50_000  # training steps per part with short tasks: the paper's 1,250 x 40
+NET_TAG = f"_{SETUP}"  # ``few`` learns from the networks of the main runs
 SIZE_TAG = "" if SIZE == 5 else f"_k{SIZE}"
 RUN_TAG = (SIZE_TAG + ("" if ALPHA == CONFIG["learning_rate"] else f"_a{ALPHA:g}")
            + ("" if SETUP == "mixed" else f"_{SETUP}")
            + ("" if LONG == 1 else f"_x{LONG}") + (f"_short{SHORT}" if SHORT else "")
-           + ("_fresh" if FRESH else "")
+           + ("_fresh" if FRESH else "") + ("_shift" if SHIFT else "")
            + (f"_n{BUDGET}" if BUDGET else ""))
 
 
@@ -951,6 +953,41 @@ CHECKPOINTS = (0, 5_000, 10_000, 25_000, 50_000, 100_000, 200_000, 300_000, 500_
                1_000_000)  # the same as for the other methods
 
 
+def largest(learner: Learner, env, states: list[int], count: int = 1000) -> float:  # noqa: ANN001
+    """The network's largest prediction on ``count`` of the training states."""
+    from generalized_learning.qlearning.evaluator.dqn_evaluator import DQNEvaluator
+
+    p, best = Problem(learner.setup, env), -np.inf
+    for m in random.Random(0).sample(states, min(count, len(states))):
+        q = np.zeros(len(p.rows(m)))
+        DQNEvaluator.update_q_values(p.rows(m), p.state(m), learner.ran.q_nn, p, q, 1.0)
+        best = max(best, float(q.max()))
+    learner.ran.get_abstraction().clear()
+    return best
+
+
+def lower(learner: Learner, by: float) -> None:
+    """Subtracts ``by`` from every prediction: the bias of the network's last layer."""
+    import torch
+
+    with torch.no_grad():
+        learner.ran.q_nn._model.linear_relu_stack[-1].bias -= by
+
+
+def walked(task: gt.Task, seed: int = 0, count: int = 200) -> dict[str, list[int]]:
+    """The states that random episodes visit in the training layouts, by operator."""
+    rng, seen = random.Random(seed), {o: {} for o in task.envs}
+    for _ in range(count):
+        k = rng.randrange(len(task.layouts))
+        node = task.enter(k, rng.choice(task.layouts[k]))
+        for _ in range(EPISODE_STEPS):
+            if node in (gt.DONE, gt.FAILED) or not task.envs[node[0]].rows(node[1]):
+                break
+            seen[node[0]][node[1]] = None
+            node = task.step(node, rng.randrange(len(task.envs[node[0]].rows(node[1]))))[1]
+    return {o: list(x) for o, x in seen.items()}
+
+
 def both_limits(task: gt.Task, learners: dict, starts: list, seed: int) -> list[float]:
     """Success within HORIZON steps, and within twice the plan's steps."""
     out, memo = [], {}
@@ -986,7 +1023,13 @@ def few(name: str, version: str, mode: str, seed: int, set_name: str, most: int 
         learners = {o: Learner(s, network(s, feature_file(name, o, version), seed), test.envs[o],
                                config) for o, s in setups.items()}
         if not FRESH:
-            load(learners, OUT / "nets" / version / f"{name}_{mode}_s{seed}{RUN_TAG}.pt")
+            load(learners, OUT / "nets" / version / f"{name}_{mode}_s{seed}{NET_TAG}.pt")
+        if SHIFT:
+            task = src.train(mode)
+            states = walked(task)
+            out["shift"] = {o: largest(x, task.envs[o], states[o]) for o, x in learners.items()}
+            for o, x in learners.items():
+                lower(x, out["shift"][o])
         if name in PLANAR:
             starts = src.starts(set_name)
         else:
