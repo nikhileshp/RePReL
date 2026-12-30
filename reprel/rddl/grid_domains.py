@@ -136,7 +136,8 @@ def _mg_starts(op: str, s: State) -> tuple[tuple[str, ...], list[State]]:
 # fewer layouts
 MG_SETS = {
     "train": [(6, 0, 4), (6, 1, 4), (8, 0, 12), (8, 1, 12)],
-    "16x16": [(16, 0, 4)], "3 extra keys": [(8, 3, 4)],
+    "16x16": [(16, 0, 4)], "3 extra keys": [(8, 3, 4)], "10x10 few": [(10, 1, 4)],
+    "12x12 new": [(12, 1, 8)], "16x16 new": [(16, 1, 8)], "20x20 new": [(20, 1, 8)],
 }
 MG_REACH = [(6, 0, 3), (6, 1, 1), (7, 0, 1), (8, 0, 1)]
 
@@ -144,7 +145,7 @@ MG_REACH = [(6, 0, 3), (6, 1, 1), (7, 0, 1), (8, 0, 1)]
 def mg_instances(op: str, set_name: str, layouts_of: str | None = None) -> list[Instance]:
     md, mp = _mg()
     spec = next(o for o in mp.DOOR_KEY_OPERATORS if o.name == op)
-    first = 0 if set_name == "train" else 100
+    first = 0 if set_name == "train" else NEW_SEEDS[0] if set_name.endswith("new") else 100
     out = []
     for size, extra, n in (MG_REACH if (layouts_of or op, set_name) == ("reach", "train")
                            else MG_SETS[set_name]):

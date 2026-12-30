@@ -26,9 +26,10 @@ from . import same_run as sr
 
 HOME = Path("results/studies/validation")
 VERSION = "through"
-VALIDATION = {"goldminer": "6x6 few", "craftworld": "8x8"}
+VALIDATION = {"goldminer": "6x6 few", "craftworld": "8x8", "minigrid": "10x10 few"}
 TESTS = {"goldminer": ("8x8 new", "10x10 new", "12x12 new"),
-         "craftworld": ("10x10 new", "12x12 new", "14x14 new")}
+         "craftworld": ("10x10 new", "12x12 new", "14x14 new"),
+         "minigrid": ("12x12 new", "16x16 new", "20x20 new")}
 TRAIN: dict = {}
 ENVS: dict = {}
 

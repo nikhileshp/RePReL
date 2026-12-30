@@ -34,3 +34,17 @@ Also reported: the best validation share when only the candidates of round 1, or
 may be picked.
 
 If a size is too slow, it is replaced by a smaller new one before its scores are seen, and noted here.
+
+## Added after the first two domains, before any MiniGrid score
+
+MiniGrid, because "fewest abstract states" did worse there than the rule so far (.79 against .98 on
+December 29). Zero-shot only. Validation: 10x10 with one extra key, 4 maps (seeds 100 to 103). Test:
+12x12, 16x16 and 20x20 with one extra key, 8 maps each (seeds 200 to 207). Same pick and measure. The
+question: does validation stay within .05 of the rule so far, where "fewest" does not?
+
+## Added after the first few-shot seed (exploratory, not in the plan)
+
+Nick asked for more few-shot steps, suspecting unseen abstract states. `same_longer.py` runs the
+same picks for 300,000 steps and counts the steps in abstract pairs that training never saw, and
+repeats 100,000 steps with a learning rate that shrinks (.1 * 1000 / (1000 + n)). One seed, Gold
+Miner 8x8 and CraftWorld 10x10 only. Results in `longer/`.
