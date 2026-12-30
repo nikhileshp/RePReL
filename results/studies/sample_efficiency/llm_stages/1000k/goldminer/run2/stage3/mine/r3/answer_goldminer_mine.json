@@ -1,0 +1,108 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    G = P['G']\n    h = s['holding']\n    hk = 'none' if h is None else s['object'].get(h, {}).get('kind', 'none')\n    at = s['object'].get(G, {}).get('at')\n    if h == G or at is None:\n        return 'done'\n    if at in s['soft']:\n        if hk == 'bomb':\n            return 'detonate'\n        if hk == 'none':\n            return 'fetch_bomb'\n        return 'drop_laser'\n    if hk == 'none':\n        return 'take_gold'\n    if hk == 'bomb':\n        return 'bomb_away'\n    return 'drop_laser'"
+    },
+    {
+     "name": "near_gold",
+     "code": "def f(s, P):\n    G = P['G']\n    at = s['object'].get(G, {}).get('at')\n    if at is None:\n        return 'none'\n    if at == s['agent']:\n        return 'here'\n    if at in s['next'].get(s['agent'], {}).values():\n        return 'adj'\n    return 'far'"
+    },
+    {
+     "name": "on_supply",
+     "code": "def f(s, P):\n    return any(o.get('kind') == 'bomb' and o.get('at') == s['agent'] for o in s['object'].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    G = P['G']\n    at = s['object'].get(G, {}).get('at')\n    if a['name'] == 'move':\n        h = s['holding']\n        hk = 'none' if h is None else s['object'].get(h, {}).get('kind', 'none')\n        if h == G or at is None:\n            return 'none'\n        if at in s['soft']:\n            if hk == 'bomb':\n                return 'gold_adj'\n            if hk == 'none':\n                return 'bomb'\n            return 'none'\n        if hk in ('none', 'bomb'):\n            return 'gold'\n        return 'none'\n    if a['name'] in ('detonate', 'fire'):\n        if a['to'] == at:\n            return a['name'] + '_gold'\n        return a['name'] + '_other'\n    return s['object'].get(a['object'], {}).get('kind', 'none')"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    G = P['G']\n    at = s['object'].get(G, {}).get('at')\n    if a['name'] != 'move':\n        return 'na'\n    h = s['holding']\n    hk = 'none' if h is None else s['object'].get(h, {}).get('kind', 'none')\n    if h == G or at is None:\n        return 'na'\n    if at in s['soft']:\n        if hk == 'bomb':\n            T = set(s['next'].get(at, {}).values())\n        elif hk == 'none':\n            T = set(o['at'] for o in s['object'].values() if o.get('kind') == 'bomb' and o.get('at') is not None)\n        else:\n            return 'na'\n    elif hk in ('none', 'bomb'):\n        T = {at}\n    else:\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'].get(h, {}).get('kind', 'none')"
+    },
+    {
+     "name": "gold_status",
+     "code": "def f(s, P):\n    G = P['G']\n    if s['holding'] == G:\n        return 'held'\n    at = s['object'].get(G, {}).get('at')\n    if at is None:\n        return 'gone'\n    if at in s['soft']:\n        return 'soft'\n    return 'free'"
+    },
+    {
+     "name": "near_gold",
+     "code": "def f(s, P):\n    G = P['G']\n    at = s['object'].get(G, {}).get('at')\n    if at is None:\n        return 'none'\n    if at == s['agent']:\n        return 'here'\n    if at in s['next'].get(s['agent'], {}).values():\n        return 'adj'\n    return 'far'"
+    },
+    {
+     "name": "on_supply",
+     "code": "def f(s, P):\n    return any(o.get('kind') == 'bomb' and o.get('at') == s['agent'] for o in s['object'].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    G = P['G']\n    at = s['object'].get(G, {}).get('at')\n    if a['name'] == 'move':\n        h = s['holding']\n        hk = 'none' if h is None else s['object'].get(h, {}).get('kind', 'none')\n        if h == G or at is None:\n            return 'none'\n        if at in s['soft']:\n            if hk == 'bomb':\n                return 'gold_adj'\n            if hk == 'none':\n                return 'bomb'\n            return 'none'\n        if hk in ('none', 'bomb'):\n            return 'gold'\n        return 'none'\n    if a['name'] in ('detonate', 'fire'):\n        if a['to'] == at:\n            return a['name'] + '_gold'\n        return a['name'] + '_other'\n    return s['object'].get(a['object'], {}).get('kind', 'none')"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    G = P['G']\n    at = s['object'].get(G, {}).get('at')\n    if a['name'] != 'move':\n        return 'na'\n    h = s['holding']\n    hk = 'none' if h is None else s['object'].get(h, {}).get('kind', 'none')\n    if h == G or at is None:\n        return 'na'\n    if at in s['soft']:\n        if hk == 'bomb':\n            T = set(s['next'].get(at, {}).values())\n        elif hk == 'none':\n            T = set(o['at'] for o in s['object'].values() if o.get('kind') == 'bomb' and o.get('at') is not None)\n        else:\n            return 'na'\n    elif hk in ('none', 'bomb'):\n        T = {at}\n    else:\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    G = P['G']\n    h = s['holding']\n    hk = 'none' if h is None else s['object'].get(h, {}).get('kind', 'none')\n    at = s['object'].get(G, {}).get('at')\n    if h == G or at is None:\n        return 'done'\n    if at in s['soft']:\n        if hk == 'bomb':\n            return 'detonate'\n        if hk == 'none':\n            return 'fetch_bomb'\n        return 'drop_laser'\n    if hk == 'none':\n        return 'take_gold'\n    if hk == 'bomb':\n        return 'bomb_away'\n    return 'drop_laser'"
+    },
+    {
+     "name": "near_gold",
+     "code": "def f(s, P):\n    G = P['G']\n    at = s['object'].get(G, {}).get('at')\n    if at is None:\n        return 'none'\n    if at == s['agent']:\n        return 'here'\n    if at in s['next'].get(s['agent'], {}).values():\n        return 'adj'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    G = P['G']\n    at = s['object'].get(G, {}).get('at')\n    if a['name'] == 'move':\n        h = s['holding']\n        hk = 'none' if h is None else s['object'].get(h, {}).get('kind', 'none')\n        if h == G or at is None:\n            return 'none'\n        if at in s['soft']:\n            if hk == 'bomb':\n                return 'gold_adj'\n            if hk == 'none':\n                return 'bomb'\n            return 'none'\n        if hk in ('none', 'bomb'):\n            return 'gold'\n        return 'none'\n    if a['name'] in ('detonate', 'fire'):\n        if a['to'] == at:\n            return a['name'] + '_gold'\n        return a['name'] + '_other'\n    return s['object'].get(a['object'], {}).get('kind', 'none')"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    G = P['G']\n    at = s['object'].get(G, {}).get('at')\n    if a['name'] != 'move':\n        return 'na'\n    h = s['holding']\n    hk = 'none' if h is None else s['object'].get(h, {}).get('kind', 'none')\n    if h == G or at is None:\n        return 'na'\n    if at in s['soft']:\n        if hk == 'bomb':\n            T = set(s['next'].get(at, {}).values())\n        elif hk == 'none':\n            T = set(o['at'] for o in s['object'].values() if o.get('kind') == 'bomb' and o.get('at') is not None)\n        else:\n            return 'na'\n    elif hk in ('none', 'bomb'):\n        T = {at}\n    else:\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'].get(h, {}).get('kind', 'none')"
+    },
+    {
+     "name": "gold_status",
+     "code": "def f(s, P):\n    G = P['G']\n    if s['holding'] == G:\n        return 'held'\n    at = s['object'].get(G, {}).get('at')\n    if at is None:\n        return 'gone'\n    if at in s['soft']:\n        return 'soft'\n    return 'free'"
+    },
+    {
+     "name": "near_gold",
+     "code": "def f(s, P):\n    G = P['G']\n    at = s['object'].get(G, {}).get('at')\n    if at is None:\n        return 'none'\n    if at == s['agent']:\n        return 'here'\n    if at in s['next'].get(s['agent'], {}).values():\n        return 'adj'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    G = P['G']\n    at = s['object'].get(G, {}).get('at')\n    if a['name'] == 'move':\n        h = s['holding']\n        hk = 'none' if h is None else s['object'].get(h, {}).get('kind', 'none')\n        if h == G or at is None:\n            return 'none'\n        if at in s['soft']:\n            if hk == 'bomb':\n                return 'gold_adj'\n            if hk == 'none':\n                return 'bomb'\n            return 'none'\n        if hk in ('none', 'bomb'):\n            return 'gold'\n        return 'none'\n    if a['name'] in ('detonate', 'fire'):\n        if a['to'] == at:\n            return a['name'] + '_gold'\n        return a['name'] + '_other'\n    return s['object'].get(a['object'], {}).get('kind', 'none')"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    G = P['G']\n    at = s['object'].get(G, {}).get('at')\n    if a['name'] != 'move':\n        return 'na'\n    h = s['holding']\n    hk = 'none' if h is None else s['object'].get(h, {}).get('kind', 'none')\n    if h == G or at is None:\n        return 'na'\n    if at in s['soft']:\n        if hk == 'bomb':\n            T = set(s['next'].get(at, {}).values())\n        elif hk == 'none':\n            T = set(o['at'] for o in s['object'].values() if o.get('kind') == 'bomb' and o.get('at') is not None)\n        else:\n            return 'na'\n    elif hk in ('none', 'bomb'):\n        T = {at}\n    else:\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    }
+   ]
+  }
+ ]
+}

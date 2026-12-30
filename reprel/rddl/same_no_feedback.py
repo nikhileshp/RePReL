@@ -1,0 +1,490 @@
+"""Does the feedback help? Rounds 2 and 3 of the saved LLM runs again with the prompt of round 1, so
+without earlier candidates, scores or counterexamples (results/studies/no_feedback/PLAN.md).
+
+    export GRID_SAMPLED=1 PYTHONHASHSEED=0 BOXWORLD_NEW=1 OMP_NUM_THREADS=1
+    python -m reprel.rddl.same_no_feedback run [jobs]              # at most 160 Haiku calls
+    python -m reprel.rddl.same_no_feedback validate DOMAIN [jobs]  # the new candidates
+    python -m reprel.rddl.same_no_feedback test DOMAIN [jobs]      # whole task, both sides
+    python -m reprel.rddl.same_no_feedback table
+    python -m reprel.rddl.same_no_feedback more [jobs]             # rounds 4 to 6 with feedback, at
+                                                                   # most 240 further calls
+    python -m reprel.rddl.same_no_feedback rounds [figure.png]     # every round
+
+``validate`` and ``test`` take a third argument: ``more`` for the rounds 4 to 6, ``loops`` for the
+runs with "no loops" as feedback (``same_no_loops``).
+"""
+
+from __future__ import annotations
+
+import json
+import multiprocessing as mp
+import random
+import shutil
+import sys
+from pathlib import Path
+
+import numpy as np
+
+from . import grid_run as gr
+from . import grid_task as gt
+from . import prompt_ablation as pa
+from . import prompt_larger as pl
+from . import same_exact as se
+from . import same_planar as sl
+from . import same_prompt as sp
+from . import same_run as sr
+from . import same_validate as sv
+from . import same_validate_exact as sx
+from . import taxi_new_maps as tn
+
+HOME = Path("results/studies/no_feedback")
+OUT = HOME / "proposals"
+VERSION, MOST = "through", 160
+SIDES = ("feedback", "none")
+MORE, LAST, MOST_MORE = HOME / "proposals_more", 6, 240
+LOOPS = Path("results/studies/no_loops")
+OPS = {**{d: list(gt.OPS[d]) for d in sv.TESTS}, **{d: list(x) for d, x in se.OPS.items()}}
+TESTS = {**{d: [t.replace("new", "fresh") if not t.startswith("new places") else
+                "new places fresh" for t in ts] for d, ts in sv.TESTS.items()},
+         "taxi": list(tn.FRESH),
+         "boxworld": [f"{w} fresh {k}" for w in ("three", "four", "ten") for k in range(8)]}
+
+
+def home(side: str, dom: str) -> Path:
+    if side in ("more", "loops"):
+        return MORE if side == "more" else LOOPS / "proposals"
+    return OUT if side == "none" else sr.HOME / sv.PROPOSALS.get(dom, "proposals_v2")
+
+
+def history(side: str, dom: str, op: str, n: int) -> list[dict]:
+    hs = pa.history(home(side, dom), dom, op, VERSION, n)
+    if {h["round"] for h in hs} != set(range(1, (LAST if side == "more" else 3) + 1)):
+        raise SystemExit(f"{side} {dom} {op} run {n} is not complete")
+    return hs
+
+
+def works(h: dict) -> bool:
+    return "error" not in h["result"]
+
+
+# ------------------------------------------------------------------ the calls
+def calls() -> int:
+    return len(list(OUT.glob("*/*/*/run*/r[23]/reply_*.json")))
+
+
+def ready(dom: str, op: str) -> None:
+    sl.data(dom, op) if dom in se.OPS else sp.train_of(dom, op)
+
+
+def score(dom: str, op: str, cand: dict) -> dict:
+    return sl.score(dom, op, cand) if dom in se.OPS else sp.score(dom, op, cand)
+
+
+def chain(job: tuple) -> str:
+    dom, op, n = job
+    sp.use(VERSION)
+    run, name = OUT / dom / op / VERSION / f"run{n}", pa.tag(dom, op)
+    try:
+        if not (run / "r1").exists():
+            shutil.copytree(home("feedback", dom) / dom / op / VERSION / f"run{n}" / "r1",
+                            run / "r1")
+        text = (run / "r1" / f"prompt_{name}.txt").read_text()
+        for r in (2, 3):
+            rd = run / f"r{r}"
+            f = rd / f"answer_{name}.json"
+            if not f.exists():
+                if calls() >= MOST:
+                    raise RuntimeError(f"{MOST} calls are used")
+                rd.mkdir(parents=True, exist_ok=True)
+                (rd / f"prompt_{name}.txt").write_text(text)
+                f.write_text(json.dumps(pa.ask(text, rd, name), indent=1))
+            res = [score(dom, op, c) for c in json.loads(f.read_text())["candidates"]]
+            (rd / f"scores_{name}.json").write_text(json.dumps(res, indent=1, default=list))
+    except Exception as e:  # noqa: BLE001 - the other runs go on
+        return f"{run} FAILED: {type(e).__name__}: {str(e)[:300]}"
+    return f"{run} ok"
+
+
+def run(jobs: int) -> None:
+    ops = [(d, o) for d in OPS for o in OPS[d]]
+    for d, o in ops:
+        ready(d, o)  # before the fork
+    todo = [(d, o, n) for n in range(5) for d, o in ops
+            if not (OUT / d / o / VERSION / f"run{n}/r3/scores_{pa.tag(d, o)}.json").exists()]
+    with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
+        for line in pool.imap_unordered(chain, todo):
+            print(line, flush=True)
+    print(calls(), "calls", flush=True)
+
+
+def more_chain(job: tuple) -> str:
+    """Rounds 4 to 6 of a saved run, with the prompt of ``same_prompt`` or ``same_planar``."""
+    dom, op, n = job
+    sp.use(VERSION)
+    run, name = MORE / dom / op / VERSION / f"run{n}", pa.tag(dom, op)
+    make = sl.prompt if dom in se.OPS else sp.prompt
+    saved = home("feedback", dom) / dom / op / VERSION / f"run{n}"
+    try:
+        for r in (1, 2, 3):
+            if r == 3:  # the saved prompt of round 3 must come out again
+                old = (saved / "r3" / f"prompt_{name}.txt").read_text()
+                if not (run / "r3").exists() and make(dom, op, VERSION, run).strip() != old.strip():
+                    raise ValueError("the prompt of round 3 is not the saved one")
+            if not (run / f"r{r}").exists():
+                shutil.copytree(saved / f"r{r}", run / f"r{r}")
+        for r in range(4, LAST + 1):
+            rd = run / f"r{r}"
+            f = rd / f"answer_{name}.json"
+            if (rd / f"scores_{name}.json").exists():
+                continue
+            if not f.exists():
+                if len(list(MORE.glob("*/*/*/run*/r[456]/reply_*.json"))) >= MOST_MORE:
+                    raise RuntimeError(f"{MOST_MORE} calls are used")
+                rd.mkdir(parents=True, exist_ok=True)
+                text = make(dom, op, VERSION, run)
+                (rd / f"prompt_{name}.txt").write_text(text)
+                f.write_text(json.dumps(pa.ask(text, rd, name), indent=1))
+            res = [score(dom, op, c) for c in json.loads(f.read_text())["candidates"]]
+            (rd / f"scores_{name}.json").write_text(json.dumps(res, indent=1, default=list))
+    except Exception as e:  # noqa: BLE001 - the other runs go on
+        return f"{run} FAILED: {type(e).__name__}: {str(e)[:300]}"
+    return f"{run} ok"
+
+
+def more(jobs: int) -> None:
+    ops = [(d, o) for d in OPS for o in OPS[d]]
+    for d, o in ops:
+        ready(d, o)
+    with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
+        for line in pool.imap_unordered(more_chain, [(d, o, n) for n in range(5)
+                                                     for d, o in ops]):
+            print(line, flush=True)
+
+
+# ------------------------------------------------------------------ validation maps
+def shares(side: str, dom: str) -> dict:
+    """run|operator|candidate -> its result on the validation maps (round 1 is the saved one)."""
+    f = {"taxi": "taxi_through", "boxworld": "boxworld_through_new"}.get(dom, dom)
+    out = sv.read(sv.HOME / "validation" / f"{f}.json")
+    if side == "feedback":
+        return out
+    if side == "more":
+        return out | sv.read(HOME / "validation_more" / f"{dom}.json")
+    first = {k: v for k, v in out.items() if k.split("|")[2].startswith("r1")}
+    return first | sv.read(HOME / ("validation_loops" if side == "loops" else "validation")
+                           / f"{dom}.json")
+
+
+def validate(dom: str, jobs: int, side: str = "none") -> None:
+    f = HOME / f"validation{'' if side == 'none' else '_' + side}" / f"{dom}.json"
+    res = sv.read(f)
+    exact = dom in se.OPS
+    if exact:
+        if " " not in sx.SET["boxworld"]:
+            raise SystemExit("set BOXWORLD_NEW=1, as for the saved candidates")
+        sx.setup(dom, VERSION, sx.SET[dom])
+        sx.STARTS.update({op: sx.starts(env) for op, env in sx.TASK.env.items()})
+    else:
+        sr.use(VERSION)
+        for op in OPS[dom]:
+            sv.TRAIN[op] = gr.training(dom, op)
+            env = gr.test_env(dom, op, sv.VALIDATION[dom])
+            sv.ENVS[op] = env, gr.test_starts(
+                env, sv.HOME / "validation" / f"starts_{dom}_{op}.json")
+    todo = [((dom,) * exact + (n, op, h)) for op in OPS[dom] for n in range(5)
+            for h in history(side, dom, op, n)
+            if h["round"] > (3 if side == "more" else 1) and works(h)
+            and f"{n}|{op}|{sv.cid(h)}" not in res]
+    with mp.get_context("fork").Pool(jobs, maxtasksperchild=4) as pool:
+        go = (sx if exact else sv)._validate  # noqa: SLF001
+        for n, op, c, r in pool.imap_unordered(go, todo):
+            res[f"{n}|{op}|{c}"] = r
+            sv.write(f, res)
+    print(dom, len(res), "new candidates", flush=True)
+
+
+def picks(side: str, dom: str, last: int = 3, by: str = "pi*"
+          ) -> dict[int, dict[str, dict] | None]:
+    """Run -> operator -> the candidate with the highest success on the validation maps, among the
+    safe ones if there are any. None if an operator has no working candidate: the task fails.
+    ``by`` "no loops": among those without a loop or a wrong end on the training data."""
+    val, out = shares(side, dom), {}
+    test = sv.read(LOOPS / "test" / side / f"{dom}.json") if by == "no loops" else {}
+    for n in range(5):
+        got = {}
+        for op in OPS[dom]:
+            hs = [h for h in history(side, dom, op, n) if works(h) and h["round"] <= last]
+
+            def held(h: dict) -> tuple:
+                r = val[f"{n}|{op}|{sv.cid(h)}"]  # noqa: B023
+                return -round(r["twice"], 2), round(r["unseen"], 2), *pl.RULES[""](h["result"])
+            if hs:
+                ok = [h for h in hs if (test[f"{n}|{op}|{sv.cid(h)}"]["bad"] if test else
+                                        h["result"]["unsafe"]) == 0]
+                got[op] = min(ok or hs, key=held)
+        out[n] = got if len(got) == len(OPS[dom]) else None
+    return out
+
+
+# ------------------------------------------------------------------ whole task, new maps
+def names_of(dom: str, which: str = "") -> dict[str, tuple[str, dict]]:
+    """"side_run" (all three rounds) and "first_run" (round 1, the same on both sides). With
+    "more": "upto<r>_run", the pick from the rounds up to r with feedback. With "loops": the runs
+    with "no loops" as feedback, and "+" for the pick with the test "no loops" on every side."""
+    out = {}
+    if which == "loops":
+        for label, side, by in (("loops", "loops", "pi*"), *(
+                (f"{s}+", s, "no loops") for s in ("feedback", "none", "loops"))):
+            for n, p in picks(side, dom, 3, by).items():
+                if p:
+                    out[f"{label}_{n}"] = (f"{label}{n}:" + ",".join(
+                        sv.cid(p[op]) for op in OPS[dom]), p)
+        return out
+    for label, side, last in [(f"upto{r}", "more", r) for r in range(1, LAST + 1)] if which else (
+            ("feedback", "feedback", 3), ("none", "none", 3), ("first", "feedback", 1)):
+        for n, p in picks(side, dom, last).items():
+            if p:
+                out[f"{label}_{n}"] = (f"{'' if which else label}{n}:" + ",".join(
+                    sv.cid(p[op]) for op in OPS[dom]), p)
+    return out
+
+
+def test(dom: str, jobs: int, which: str = "") -> None:
+    f = HOME / (f"test_{which}" if which else "test") / f"{dom}.json"
+    res, names = sv.read(f), names_of(dom, which)
+    sv.write(f.with_name(f"{dom}_picks.json"), {k: i for k, (i, _) in names.items()})
+    once = dict(names.values())  # rounds with the same pick share its scores
+    if dom in se.OPS:
+        for t in TESTS[dom]:
+            sx.setup(dom, VERSION, t)
+            todo = [(dom, i, p, s) for i, p in once.items() for s in gr.SEEDS
+                    if f"{i}|{t}|{s}" not in res]
+            with mp.get_context("fork").Pool(jobs) as pool:
+                for i, s, r in pool.imap_unordered(sx._test, todo):  # noqa: SLF001
+                    res[f"{i}|{t}|{s}"] = r
+                    sv.write(f, res)
+            print(dom, t, "done", flush=True)
+        return
+    sr.use(VERSION)
+    gt.STARTS = {t: gt.saved_starts(dom, t) for t in TESTS[dom]}
+    gt.VALUES = {}
+    sv.TRAIN.update({op: gr.training(dom, op) for op in OPS[dom]})
+    with mp.get_context("fork").Pool(jobs) as pool:
+        for m, op, cand, x in pool.imap_unordered(sv._values, [  # noqa: SLF001
+                (i, op, h["cand"]) for i, p in once.items() for op, h in p.items()]):
+            gt.VALUES[m, op] = v = gr.Values.__new__(gr.Values)
+            vars(v).update(x, code=sv.sp.gp.candidate_code(cand))
+    todo = [(i, dom, t, "zero", s) for s in gr.SEEDS for t in TESTS[dom]
+            for i in once if f"{i}|{t}|{s}" not in res]
+    print(len(todo), "jobs", flush=True)
+    with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
+        for (m, _, t, _, s), r in pool.imap_unordered(_per_map, todo):
+            res[f"{m}|{t}|{s}"] = r
+            sv.write(f, res)
+
+
+def _per_map(j: tuple) -> tuple[tuple, list[float]]:
+    """``grid_task._job`` with the success of every map by itself."""
+    method, name, t, mode, seed = j
+    task, by = gt.Task(name, t), {}
+    for k, s, n in gt.STARTS[t]:
+        by.setdefault(k, []).append((task.enter(k, s), n))
+    agents = gt._agents(method, mode, name, seed)  # noqa: SLF001
+    return j, [gt.score(task, agents, by[k], (seed,))["done"] for k in sorted(by)]
+
+
+def whole(res: dict, ids: dict, names: list[str], dom: str) -> list[np.ndarray]:
+    """For every size of the domain [run, map] success, mean over the seeds. ``names``: the five
+    runs' names in ``ids``; a run that is not there solves nothing. A set of one map is a map of
+    its size (Taxi, Box World)."""
+    sizes: dict = {}
+    for t in TESTS[dom]:
+        got = [np.mean([np.atleast_1d(res[f"{ids[n]}|{t}|{s}"]) for s in gr.SEEDS], 0)
+               if n in ids else None for n in names]
+        maps = max((len(g) for g in got if g is not None), default=1)
+        one = np.array([np.zeros(maps) if g is None else g for g in got])
+        key = "six" if dom == "taxi" else t.rsplit(" ", 1)[0] if dom == "boxworld" else t
+        sizes.setdefault(key, []).append(one)
+    return [np.concatenate(x, 1) for x in sizes.values()]
+
+
+def middle(sizes: list[np.ndarray]) -> float:
+    return float(np.mean([x.mean() for x in sizes]))
+
+
+def both(diffs: list[list[np.ndarray]]) -> tuple[float, float, float]:
+    """Mean over domains of the mean over sizes, and its 95% interval from resampling the runs of
+    every domain and the maps of every size together."""
+    rng, draws = np.random.default_rng(0), []
+    for sizes in diffs:
+        n = len(sizes[0])
+        runs = rng.integers(0, n, (4000, n))
+        some = []
+        for x in sizes:
+            maps = rng.integers(0, x.shape[1], (4000, x.shape[1]))
+            some.append(np.array([x[r][:, m].mean() for r, m in zip(runs, maps, strict=True)]))
+        draws.append(np.mean(some, 0))
+    lo, hi = np.percentile(np.mean(draws, 0), [2.5, 97.5])
+    return float(np.mean([middle(x) for x in diffs])), float(lo), float(hi)
+
+
+# ------------------------------------------------------------------ the table
+def interval(diffs: list[list[float]]) -> tuple[float, float, float]:
+    """Mean over groups of the mean paired difference of the runs, and its 95% interval from
+    resampling runs within each group."""
+    rng = np.random.default_rng(0)
+    draws = np.mean([np.array(d)[rng.integers(0, len(d), (20_000, len(d)))].mean(1)
+                     for d in diffs], 0)
+    return (float(np.mean([np.mean(d) for d in diffs])),
+            *(float(x) for x in np.percentile(draws, [2.5, 97.5])))
+
+
+def table() -> None:
+    show = lambda x: "{:+.3f} [{:+.3f}, {:+.3f}]".format(*interval(x))  # noqa: E731
+    task: dict = {"feedback": [], "none": [], "first": []}
+    print("| Domain | Round 1 | 12, no feedback | 12, feedback |\n|---|---|---|---|")
+    for dom in OPS:
+        f = HOME / "test" / f"{dom}.json"
+        if not f.exists():
+            print(f"| {dom} | not run |")
+            continue
+        res, ids = sv.read(f), sv.read(f.with_name(f"{dom}_picks.json"))
+        for side, w in task.items():
+            w.append(whole(res, ids, [f"{side}_{n}" for n in range(5)], dom))
+        print(f"| {dom} | " + " | ".join(f"{middle(task[s][-1]):.3f}"
+                                         for s in ("first", "none", "feedback")) + " |")
+    print("\nMain measure, whole task on fresh maps (intervals from resampling runs and maps):")
+    for a, b in (("feedback", "none"), ("none", "first"), ("feedback", "first")):
+        print(f"  {a} minus {b}:", "{:+.3f} [{:+.3f}, {:+.3f}]".format(*both(
+            [[x - y for x, y in zip(u, v, strict=True)]
+             for u, v in zip(task[a], task[b], strict=True)])))
+    per: dict = {}
+    print("\n| Operator | crashed | safe | unsafe share | validation, mean of rounds 2-3 |")
+    print("|---|---|---|---|---|")
+    for dom in OPS:
+        for op in OPS[dom]:
+            cells = []
+            for side in reversed(SIDES):
+                val = shares(side, dom)
+                runs = [[h for h in history(side, dom, op, n) if h["round"] > 1]
+                        for n in range(5)]
+                hs = [h for r in runs for h in r]
+                ok = [h["result"] for h in hs if works(h)]
+                v = [float(np.mean([val[f"{n}|{op}|{sv.cid(h)}"]["twice"] if works(h) else 0
+                                    for h in r])) for n, r in enumerate(runs)]
+                u = [float(np.mean([h["result"]["uncovered_share"] for h in r if works(h)] or [1]))
+                     for r in runs]
+                per.setdefault(side, []).append((v, u))
+                cells.append((len(hs) - len(ok), sum(r["unsafe"] == 0 for r in ok), np.mean(u),
+                              np.mean(v)))
+            print(f"| {dom} {op} | " + " | ".join(
+                f"{a:{w}} / {b:{w}}" for a, b, w in zip(*cells, ("d", "d", ".3f", ".3f"),
+                                                        strict=True)) + " |")
+    print("(no feedback / feedback)")
+    for k, what in enumerate(("validation success", "unsafe share")):
+        print(f"  {what}, feedback minus none:", show([
+            [x - y for x, y in zip(a[k], b[k], strict=True)]
+            for a, b in zip(per["feedback"], per["none"], strict=True)]))
+
+
+def rounds(figure: str = "") -> None:
+    """Every round with feedback: its 4 candidates, and the pick from all rounds so far."""
+    rs = range(1, LAST + 1)
+    rows: dict = {}
+    for dom in OPS:
+        val = shares("more", dom)
+        for op in OPS[dom]:
+            hs = [history("more", dom, op, n) for n in range(5)]
+
+            def v(n: int, h: dict) -> float:
+                return val[f"{n}|{op}|{sv.cid(h)}"]["twice"] if works(h) else 0.  # noqa: B023
+            for r in rs:
+                now = [[h for h in x if h["round"] == r] for x in hs]
+                far = [[h for h in x if h["round"] <= r] for x in hs]
+                for what, y in (
+                        ("mean of the round", [np.mean([v(n, h) for h in x])
+                                               for n, x in enumerate(now)]),
+                        ("best of the round", [max(v(n, h) for h in x)
+                                               for n, x in enumerate(now)]),
+                        ("best so far", [max(v(n, h) for h in x) for n, x in enumerate(far)]),
+                        ("unsafe share of the round", [np.mean(
+                            [h["result"]["uncovered_share"] for h in x if works(h)] or [1])
+                            for x in now]),
+                        ("smallest unsafe share so far", [min(
+                            [h["result"]["uncovered_share"] for h in x if works(h)] or [1])
+                            for x in far]),
+                        ("runs with a safe one so far", [float(any(
+                            works(h) and h["result"]["unsafe"] == 0 for h in x)) for x in far])):
+                    rows.setdefault(what, {}).setdefault((dom, op), []).append(
+                        [float(z) for z in y])
+        f = HOME / "test_more" / f"{dom}.json"
+        if f.exists():
+            res, ids = sv.read(f), sv.read(f.with_name(f"{dom}_picks.json"))
+            rows.setdefault("whole task, fresh maps, pick so far", {})[dom, ""] = [
+                np.mean([x.mean(1) for x in whole(
+                    res, ids, [f"upto{r}_{n}" for n in range(5)], dom)], 0).tolist() for r in rs]
+    for what, by in rows.items():
+        print(f"\n| {what} | " + " | ".join(map(str, rs)) + " |\n|" + "---|" * (LAST + 1))
+        for k, x in by.items():
+            print(f"| {' '.join(k)} | " + " | ".join(f"{np.mean(y):.2f}" for y in x) + " |")
+        print("| mean | " + " | ".join(
+            f"{np.mean([x[r - 1] for x in by.values()]):.3f}" for r in rs) + " |")
+        for a, b in ((3, 1), (6, 1), (6, 3)):
+            print(f"round {a} minus {b}: " + "{:+.3f} [{:+.3f}, {:+.3f}]".format(*interval(
+                [[p - q for p, q in zip(x[a - 1], x[b - 1], strict=True)] for x in by.values()])))
+    if figure:
+        draw(rows, figure)
+
+
+def draw(rows: dict, figure: str) -> None:
+    import matplotlib as mpl
+    mpl.use("Agg")
+    import matplotlib.pyplot as plt
+
+    mpl.rcParams.update({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False})
+    fig, axes = plt.subplots(2, 4, figsize=(7.2, 3.6), sharex=True, sharey=True)
+    title = {"goldminer": "Gold Miner", "craftworld": "CraftWorld", "minigrid": "MiniGrid",
+             "dungeon": "Dungeon World", "office": "Office", "taxi": "Taxi",
+             "boxworld": "Box World"}
+    whole = rows.get("whole task, fresh maps, pick so far", {})
+    rs = range(1, LAST + 1)
+    for ax, dom in zip(axes.flat, [*OPS, ""], strict=True):
+        for what, color, label in (
+                ("mean of the round", "#8a8a8a", "4 candidates of the round, mean"),
+                ("best of the round", "#2a6fbb", "4 candidates of the round, best")):
+            x = [y for (d, _), y in rows[what].items() if dom in ("", d)]
+            ax.plot(rs, np.mean(x, (0, 2)), "o-", ms=3, lw=1.3, color=color, label=label)
+        x = [y for (d, _), y in whole.items() if dom in ("", d)]
+        if x:
+            ax.plot(rs, np.mean(x, (0, 2)), "s-", ms=3, lw=1.6, color="#c8511b",
+                    label="whole task, larger maps, pick so far")
+        ax.set_title(title.get(dom, "Mean"), fontsize=8)
+        ax.set_ylim(0, 1.04)
+        ax.set_xticks(rs)
+    fig.supxlabel("round", fontsize=8)
+    fig.supylabel("success", fontsize=8)
+    fig.legend(*axes.flat[0].get_legend_handles_labels(), loc="upper center", ncol=3,
+               frameon=False, fontsize=7)
+    fig.tight_layout(rect=(0, 0, 1, .94))
+    fig.savefig(figure, dpi=250)
+
+
+def main(argv: list[str]) -> int:
+    if not gr.SAMPLED:
+        raise SystemExit("set GRID_SAMPLED=1")
+    if argv[0] == "run":
+        run(int(argv[1]) if len(argv) > 1 else 6)
+    elif argv[0] == "more":
+        more(int(argv[1]) if len(argv) > 1 else 6)
+    elif argv[0] == "table":
+        table()
+    elif argv[0] == "rounds":
+        rounds(*argv[1:])
+    else:
+        {"validate": validate, "test": test}[argv[0]](
+            argv[1], int(argv[2]) if len(argv) > 2 else 4, *argv[3:])
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
