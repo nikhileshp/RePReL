@@ -10,7 +10,8 @@ without earlier candidates, scores or counterexamples (results/studies/no_feedba
                                                                    # most 240 further calls
     python -m reprel.rddl.same_no_feedback rounds [figure.png]     # every round
 
-``validate`` and ``test`` take a third argument, ``more``, for the rounds 4 to 6.
+``validate`` and ``test`` take a third argument: ``more`` for the rounds 4 to 6, ``loops`` for the
+runs with "no loops" as feedback (``same_no_loops``).
 """
 
 from __future__ import annotations
@@ -41,6 +42,7 @@ OUT = HOME / "proposals"
 VERSION, MOST = "through", 160
 SIDES = ("feedback", "none")
 MORE, LAST, MOST_MORE = HOME / "proposals_more", 6, 240
+LOOPS = Path("results/studies/no_loops")
 OPS = {**{d: list(gt.OPS[d]) for d in sv.TESTS}, **{d: list(x) for d, x in se.OPS.items()}}
 TESTS = {**{d: [t.replace("new", "fresh") if not t.startswith("new places") else
                 "new places fresh" for t in ts] for d, ts in sv.TESTS.items()},
@@ -49,8 +51,8 @@ TESTS = {**{d: [t.replace("new", "fresh") if not t.startswith("new places") else
 
 
 def home(side: str, dom: str) -> Path:
-    if side == "more":
-        return MORE
+    if side in ("more", "loops"):
+        return MORE if side == "more" else LOOPS / "proposals"
     return OUT if side == "none" else sr.HOME / sv.PROPOSALS.get(dom, "proposals_v2")
 
 
@@ -169,11 +171,12 @@ def shares(side: str, dom: str) -> dict:
     if side == "more":
         return out | sv.read(HOME / "validation_more" / f"{dom}.json")
     first = {k: v for k, v in out.items() if k.split("|")[2].startswith("r1")}
-    return first | sv.read(HOME / "validation" / f"{dom}.json")
+    return first | sv.read(HOME / ("validation_loops" if side == "loops" else "validation")
+                           / f"{dom}.json")
 
 
 def validate(dom: str, jobs: int, side: str = "none") -> None:
-    f = HOME / ("validation_more" if side == "more" else "validation") / f"{dom}.json"
+    f = HOME / f"validation{'' if side == 'none' else '_' + side}" / f"{dom}.json"
     res = sv.read(f)
     exact = dom in se.OPS
     if exact:
@@ -200,10 +203,13 @@ def validate(dom: str, jobs: int, side: str = "none") -> None:
     print(dom, len(res), "new candidates", flush=True)
 
 
-def picks(side: str, dom: str, last: int = 3) -> dict[int, dict[str, dict] | None]:
+def picks(side: str, dom: str, last: int = 3, by: str = "pi*"
+          ) -> dict[int, dict[str, dict] | None]:
     """Run -> operator -> the candidate with the highest success on the validation maps, among the
-    safe ones if there are any. None if an operator has no working candidate: the task fails."""
+    safe ones if there are any. None if an operator has no working candidate: the task fails.
+    ``by`` "no loops": among those without a loop or a wrong end on the training data."""
     val, out = shares(side, dom), {}
+    test = sv.read(LOOPS / "test" / side / f"{dom}.json") if by == "no loops" else {}
     for n in range(5):
         got = {}
         for op in OPS[dom]:
@@ -213,7 +219,9 @@ def picks(side: str, dom: str, last: int = 3) -> dict[int, dict[str, dict] | Non
                 r = val[f"{n}|{op}|{sv.cid(h)}"]  # noqa: B023
                 return -round(r["twice"], 2), round(r["unseen"], 2), *pl.RULES[""](h["result"])
             if hs:
-                got[op] = min([h for h in hs if h["result"]["unsafe"] == 0] or hs, key=held)
+                ok = [h for h in hs if (test[f"{n}|{op}|{sv.cid(h)}"]["bad"] if test else
+                                        h["result"]["unsafe"]) == 0]
+                got[op] = min(ok or hs, key=held)
         out[n] = got if len(got) == len(OPS[dom]) else None
     return out
 
@@ -221,8 +229,17 @@ def picks(side: str, dom: str, last: int = 3) -> dict[int, dict[str, dict] | Non
 # ------------------------------------------------------------------ whole task, new maps
 def names_of(dom: str, which: str = "") -> dict[str, tuple[str, dict]]:
     """"side_run" (all three rounds) and "first_run" (round 1, the same on both sides). With
-    "more": "upto<r>_run", the pick from the rounds up to r with feedback."""
+    "more": "upto<r>_run", the pick from the rounds up to r with feedback. With "loops": the runs
+    with "no loops" as feedback, and "+" for the pick with the test "no loops" on every side."""
     out = {}
+    if which == "loops":
+        for label, side, by in (("loops", "loops", "pi*"), *(
+                (f"{s}+", s, "no loops") for s in ("feedback", "none", "loops"))):
+            for n, p in picks(side, dom, 3, by).items():
+                if p:
+                    out[f"{label}_{n}"] = (f"{label}{n}:" + ",".join(
+                        sv.cid(p[op]) for op in OPS[dom]), p)
+        return out
     for label, side, last in [(f"upto{r}", "more", r) for r in range(1, LAST + 1)] if which else (
             ("feedback", "feedback", 3), ("none", "none", 3), ("first", "feedback", 1)):
         for n, p in picks(side, dom, last).items():
@@ -233,7 +250,7 @@ def names_of(dom: str, which: str = "") -> dict[str, tuple[str, dict]]:
 
 
 def test(dom: str, jobs: int, which: str = "") -> None:
-    f = HOME / ("test_more" if which else "test") / f"{dom}.json"
+    f = HOME / (f"test_{which}" if which else "test") / f"{dom}.json"
     res, names = sv.read(f), names_of(dom, which)
     sv.write(f.with_name(f"{dom}_picks.json"), {k: i for k, (i, _) in names.items()})
     once = dict(names.values())  # rounds with the same pick share its scores
