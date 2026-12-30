@@ -3,13 +3,14 @@ const $ = id => document.getElementById(id), KEEP = "policy-replay";
 const MODE = {zero: ["Zero-shot", "training values only"], warm: ["Few-shot", "after 50,000 Q-learning steps"],
   cold: ["From scratch", "50,000 Q-learning steps"]};
 const END = {done: "Solved", slow: "Ran out of steps", failed: "Failed",
-  unseen: "Stopped: this abstract state never occurred in training"};
+  unseen: "Stopped: this abstract state never occurred in training",
+  nogood: "Stopped: D2L calls none of the actions good in this abstract state"};
 const CARRY = {holding: "Holding", carrying: "Carrying", own: "Has", with: "Carrying", in: "In the vehicle", delivered: "Delivered",
   in_door: "Used in the door", open: "Open", docked: "Docked"};
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
 
-let index, rec, episode, step = 0, timer = 0, asked = 0, held = {};
-let want = {domain: "boxworld", set: "6x6, new layouts", method: "Ours", version: "", mode: "zero", seed: 0, start: 0};
+let index, rec, episode, again = [], step = 0, timer = 0, asked = 0, held = {};
+let want = {domain: "minigrid", set: "12x12", method: "Ours", version: "", mode: "zero", seed: 0, start: 0};
 try { want = {...want, ...JSON.parse(localStorage[KEEP] || "{}")}; } catch { /* storage is optional */ }
 const remember = () => { try { localStorage[KEEP] = JSON.stringify(want); } catch { /* optional */ } };
 
@@ -23,13 +24,13 @@ const method = () => {
 
 function menus() {
   const fill = (id, items, value) => $(id).replaceChildren(...items.map(([v, t]) => { const o = el("option", t); o.value = v; o.selected = v === value; return o; }));
-  fill("domain", index.domains.map(d => [d.id, d.title]), domain().id);
+  fill("domain", index.domains.map(d => [d.id, d.older ? `${d.title} (older runs)` : d.title]), domain().id);
   fill("set", domain().sets.map(s => [s.title, s.title]), set().title);
-  $("set-name").textContent = ["blocksworld", "hanoi", "logistics"].includes(domain().id) ? "Operator and test set" : "Test map";
+  $("set-name").textContent = domain().older ? "Operator and test set" : "Test map";
   const now = method();
-  $("method").replaceChildren(...index.methods.map(name => {
+  $("method").replaceChildren(...domain().methods.map(name => {
     const mine = versions(name), one = mine.length === 1 && mine[0].version;
-    const o = el("option", one ? `${name}, ${one}` : mine.length ? name : `${name} (${domain().missing.includes(name) ? "not defined yet" : "being added"})`);
+    const o = el("option", one ? `${name}, ${one}` : mine.length ? name : `${name} (${domain().later[name] || "not run"})`);
     o.value = name; o.disabled = !versions(name).length; o.selected = name === now.method;
     return o;
   }));
@@ -84,8 +85,13 @@ function choose() {
   $("grid").style.gridTemplateColumns = `56px repeat(${starts.length},minmax(0,1fr))`;
   $("grid").replaceChildren(...out);
   const share = method().success[want.mode];
-  $("share").textContent = `${Math.round(share * 100)}% ${rec.domain === "taxi" || rec.domain === "boxworld" ? "success" : "success within twice the fewest steps"} over all test starts and 5 seeds, ${starts.length} starts recorded`;
-  $("note").hidden = !rec.note; $("note").textContent = rec.note && "Retraining did not give exactly the saved numbers here: " + rec.note;
+  $("share").textContent = `${Math.round(share * 100)}% success${domain().older ? " within twice the fewest steps" : ""} over all test starts and 5 seeds, ${starts.length} starts recorded`;
+  const note = domain().older ? "These are the runs of December 24, with other facts and another pick rule than the current runs. They are not part of the current comparison." + (rec.note && " Retraining did not give exactly the saved numbers here: " + rec.note)
+    : method().version === "provisional" ? "The features of D2L with slack are being selected again with more time, so these results will change." : "";
+  $("note").hidden = !note; $("note").textContent = note;
+  // a loop is a return to the same original state: again[t] is the earlier step with the state of step t
+  const first = new Map();
+  again = episode[6].map(([d], t) => { const k = rec.decisions[d][2].join(); if (first.has(k)) return first.get(k); first.set(k, t); });
   const steps = episode[6];
   $("time").max = frames() - 1; step = 0;
   const parts = [];
@@ -118,9 +124,11 @@ function show() {
   $("time").value = step; $("time").ariaValueText = `Step ${step}`;
   $("clock").textContent = `${step} / ${frames() - 1}`;
   const last = step === frames() - 1;
-  $("ending").textContent = last ? END[episode[4]] : !episode[3] ? "" : ["taxi", "boxworld", "blocksworld", "hanoi", "logistics"].includes(rec.domain)
+  const loop = again.findIndex(t => t !== undefined), back = again[step];
+  $("ending").textContent = last ? END[episode[4]] + (episode[4] === "slow" && loop > 0 ? `. Loop: step ${loop} is back in the state of step ${again[loop]}` : "")
+    : back !== undefined ? `Loop: the same original state as in step ${back}` : !episode[3] ? "" : ["taxi", "boxworld", "blocksworld", "hanoi", "logistics"].includes(rec.domain)
     ? `Fewest steps possible from this start: ${episode[3]}` : `Steps with every operator done in its fewest: ${episode[3]}`;
-  $("ending").className = last ? (episode[4] === "done" ? "done-t" : "bad-t") : "";
+  $("ending").className = last ? (episode[4] === "done" ? "done-t" : "bad-t") : back !== undefined ? "bad-t" : "";
   $("back").disabled = !step; $("next").disabled = last;
   $("operator").replaceChildren(...(over ? [last && episode[4] === "done" ? "Finished" : "Last state"] : op ? ["Operator: ", el("b", op)] : ["No operator: one policy for the whole task"]));
   let seenSteps = 0;
@@ -153,9 +161,9 @@ function show() {
     $("phi").replaceChildren(...rows);
   }
 
-  const nums = q.filter(v => v !== null), hi = Math.max(...nums), lo = Math.min(...nums);
+  const nums = q.filter(v => typeof v === "number"), hi = Math.max(...nums), lo = Math.min(...nums);
   $("actions").tBodies[0].replaceChildren(...(over ? [] : actions.map(([g, b, k], i) => {
-    const r = el("tr", undefined, i === act ? "took" : ""), a = el("td"), v = el("td", q[i] === null ? "not seen" : q[i].toFixed(2));
+    const r = el("tr", undefined, i === act ? "took" : ""), a = el("td"), v = el("td", q[i] === null ? "not seen" : typeof q[i] === "string" ? q[i] : q[i].toFixed(2));
     if (b < 0) a.append(el("i", "same as the original"));
     else {
       const w = rec.acts[b];
@@ -165,10 +173,10 @@ function show() {
       } else w.forEach((s, j) => { if (j) a.append(el("br")); if (features.psi[j] && features.psi[j] !== "name") { const i = el("i"); i.append(feature(features, "psi", features.psi[j]), " "); a.append(i); } a.append(s); });
       if (!k) a.append(el("br"), el("i", "not seen in training"));
     }
-    if (q[i] !== null) { const bar = el("span", undefined, "bar"); bar.style.width = `${hi > lo ? 6 + 94 * (q[i] - lo) / (hi - lo) : 100}%`; v.append(bar); }
+    if (typeof q[i] === "number") { const bar = el("span", undefined, "bar"); bar.style.width = `${hi > lo ? 6 + 94 * (q[i] - lo) / (hi - lo) : 100}%`; v.append(bar); }
     r.append(el("td", g), a, v); return r;
   })));
-  $("qnote").textContent = over ? "" : (want.mode === "zero" ? "Q-values learned on the training maps." : "Q-values after learning on this map.")
+  $("qnote").textContent = over ? "" : !nums.length ? "D2L's own rule: it takes a random one of the actions whose abstract action it calls good." : (want.mode === "zero" && method().method === "D2L with slack" ? "D2L calls no action good here, so the highest training value decides. " : "") + (want.mode === "zero" ? "Q-values learned on the training maps." : "Q-values after learning on this map.")
     + " Bars run from the lowest to the highest value in this state." + (features.signs ? " An arrow shows a feature that the action raises or lowers." : "");
 }
 
