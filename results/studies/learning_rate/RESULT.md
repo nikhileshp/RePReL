@@ -83,3 +83,20 @@ tables show it.
 
 **Validation picks with the normal limit** (`picks/`): 12 of the LLM's 80 differ from the saved picks
 (MiniGrid 8 of 15, CraftWorld 2 of 10, Gold Miner 2 of 15, none elsewhere); D2L's are the same.
+
+## Learner without abstraction: choice on the validation maps, committed before its test
+
+Mean over the ten checkpoints, 3 seeds, normal limit (last checkpoint in brackets).
+
+| domain | 0.1 | shrink | 1 |
+|---|---|---|---|
+| minigrid | .015 (.04) | .015 (.04) | .088 (.11) |
+| dungeon | 0 (0) | 0 (0) | 0 (0) |
+| craftworld | .336 (.78) | .303 (.68) | .358 (.63) |
+| goldminer | 0 (0) | 0 (0) | 0 (0) |
+| boxworld | .334 (.48) | .305 (.48) | .510 (.57) |
+| office | .002 (0) | .001 (0) | .015 (.04) |
+| taxi | .002 (0) | .002 (0) | .026 (.09) |
+| **mean of 7** | **.098** | **.090** | **.143** |
+
+**Chosen: 1.**
