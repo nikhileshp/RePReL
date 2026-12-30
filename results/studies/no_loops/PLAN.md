@@ -9,7 +9,7 @@ states and also show safety vs episode reward".
 | | Loop so far (pi*) | Relaxed (no loops) |
 |---|---|---|
 | Test of a candidate | every abstract state has an abstract action that is optimal in all its states | the policy reaches the end from every training state: no loop, no wrong end |
-| Told as the goal | the same | the same |
+| Goal told to the LLM | some abstract action is optimal in all states of every abstract state | the agent ends the subtask from every training state without loops; the way need not be the shortest |
 | Score and rank of earlier candidates | share of training states without a shared optimal action | share of training states from which the policy can loop or fail |
 | Counterexamples | pairs of merged states without a shared optimal action | loops of the policy (at most 3, up to 4 states each), then actions that make the operator fail |
 
