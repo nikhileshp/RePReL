@@ -233,6 +233,36 @@ def validate(dom: str, jobs: int, side: str = "none") -> None:
     print(dom, len(res), "new candidates", flush=True)
 
 
+def fix(dom: str, jobs: int) -> None:
+    """Ours on the validation maps, all three rounds, and its picks, for a domain whose rules are
+    new: writes the domain's file in ``FIXED`` ("held_n" = ``picks``, "now_n" = the rule on the
+    training data alone). D2L's picks come from its own runs."""
+    f, saved = sv.HOME / "validation" / f"{dom}.json", FIXED / f"{dom}.json"
+    if saved.exists():
+        raise SystemExit(f"{saved} exists")
+    sr.use(VERSION)
+    for op in OPS[dom]:
+        sv.TRAIN[op] = gr.training(dom, op)
+        env = gr.test_env(dom, op, sv.VALIDATION[dom])
+        CASES[op] = env, gr.test_starts(
+            env, sv.HOME / "validation" / f"starts_{dom}_{op}.json"), gt.HORIZON
+    hs = {(n, op): [h for h in history("feedback", dom, op, n) if works(h)]
+          for n in range(5) for op in OPS[dom]}
+    with mp.get_context("fork").Pool(jobs, maxtasksperchild=4) as pool:
+        res = dict(pool.imap_unordered(_validate, [(dom, n, op, h) for (n, op), x in hs.items()
+                                                   for h in x]))
+    sv.write(f, res)
+    out = {"validation": {f"llm|{k}": [r["done"], r["unseen"]] for k, r in sorted(res.items())}}
+    sv.write(saved, out)
+    held = picks("feedback", dom)
+    for n in range(5):
+        if held[n]:
+            out[f"held_{n}"] = {op: sv.cid(h) for op, h in held[n].items()}
+            out[f"now_{n}"] = {op: sv.cid(min(hs[n, op], key=lambda h: pl.RULES[""](h["result"])))
+                               for op in OPS[dom]}
+    sv.write(saved, out)
+
+
 def picks(side: str, dom: str, last: int = 3, by: str = "any"
           ) -> dict[int, dict[str, dict] | None]:
     """Run -> operator -> the candidate with the highest success on the validation maps within the
@@ -548,7 +578,7 @@ def main(argv: list[str]) -> int:
     elif argv[0] == "rounds":
         rounds(*argv[1:])
     else:
-        {"validate": validate, "test": test}[argv[0]](
+        {"validate": validate, "test": test, "fix": fix}[argv[0]](
             argv[1], int(argv[2]) if len(argv) > 2 else 4, *argv[3:])
     return 0
 

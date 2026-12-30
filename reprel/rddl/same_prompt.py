@@ -35,7 +35,7 @@ from .taxi_v1_propose import SAFE_BUILTINS
 
 ABSTRACTIONS = Path("results/studies/action_predicates/abstractions.json")
 ONE_SIZE = {"dungeon"}  # one training map size: no share of new states
-ROUNDS, NEAR = 3, 2
+ROUNDS, NEAR, MOST = 3, 2, 10**6
 _WAYS = {"north": (-1, 0), "south": (1, 0), "west": (0, -1), "east": (0, 1)}
 PLANAR = {"taxi": _WAYS, "boxworld": _WAYS}
 
@@ -443,6 +443,8 @@ def chain(job: tuple) -> str:
             rd.mkdir(parents=True, exist_ok=True)
             text = prompt(dom, op, version, run)
             (rd / f"prompt_{name}.txt").write_text(text)
+            if len(list(out.glob(f"{dom}/*/*/run*/r*/reply_*.json"))) >= MOST:
+                raise RuntimeError(f"{MOST} calls are used in {dom}")
             ans = pa.ask(text, rd, name)
             (rd / f"answer_{name}.json").write_text(json.dumps(ans, indent=1))
             res = [score(dom, op, c) for c in ans["candidates"]]
@@ -470,6 +472,8 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--ops", nargs="*", default=[f"{d}/{o}" for d, o in gd.OPS])
     a.add_argument("--runs", default="0-4")
     a.add_argument("--jobs", type=int, default=8)
+    a.add_argument("--versions", nargs="*", default=list(sf.VERSIONS))
+    a.add_argument("--most", type=int, default=10**6, help="stop at this many saved replies")
     a = ap.parse_args(argv)
     if a.cmd == "show":
         use(a.version)
@@ -482,7 +486,9 @@ def main(argv: list[str] | None = None) -> int:
     for d, o in ops:
         train_of(d, o)  # before the fork
     jobs = [(d, o, v, n, a.out) for n in range(lo, hi + 1) for d, o in ops
-            for v in sf.VERSIONS]
+            for v in a.versions]
+    global MOST
+    MOST = a.most
     with mp.get_context("fork").Pool(a.jobs, maxtasksperchild=1) as pool:
         for line in pool.imap_unordered(chain, jobs):
             print(line, flush=True)

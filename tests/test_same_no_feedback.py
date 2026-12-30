@@ -105,7 +105,7 @@ def test_whole_gives_every_map_and_both_resamples_maps(monkeypatch):
     assert (lo, hi) == (0, 1)
 
 
-@pytest.mark.parametrize("dom", list(nf.OPS))
+@pytest.mark.parametrize("dom", [d for d in nf.OPS if (nf.FIXED / f"{d}.json").exists()])
 def test_our_picks_are_the_fixed_ones(dom):
     fixed = json.loads((nf.FIXED / f"{dom}.json").read_text())
     for n, p in nf.picks("feedback", dom).items():
