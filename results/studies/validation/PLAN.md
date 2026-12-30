@@ -126,3 +126,5 @@ any score, and noted here.
   left out. Second version: values within .01 count as equal, then the fewest classes, and a feature has to add .01.
   Both versions are kept (`d2l_greedy_slack2`, `d2l_greedy_slack2_tol`), and the validation maps choose one version for
   all domains.
+- **Version chosen on the validation maps, before any test score:** the second (tolerance .01). It is at least level
+  with the first in all operators of CraftWorld, Gold Miner (`get`, `reach`), MiniGrid, Dungeon World and Office.
