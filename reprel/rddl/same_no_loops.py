@@ -226,8 +226,8 @@ def prompt(dom: str, op: str, run: Path) -> str:
         lines.append(
             f"{tag}: state {[f['name'] for f in h['cand'].get('phi', [])]}, action "
             f"{[f['name'] for f in h['cand'].get('psi', [])]}: {t['abstract_states']} states, bad "
-            f"{t['bad']}, from {100 * t['lost']:.1f}% of the training states the agent can get into "
-            f"a loop forever or fail, mean dev {r['mean_dev']:.3g}" + (
+            f"{t['bad']}, from {100 * t['lost']:.1f}% of the training states the agent can get "
+            f"into a loop forever or fail, mean dev {r['mean_dev']:.3g}" + (
                 f"; {100 * r['new']:.1f}% of the states on the largest training maps are in an "
                 "abstract state that never occurs on the smaller training maps"
                 if "new" in r else ""))
