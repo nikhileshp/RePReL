@@ -28,3 +28,58 @@ Success on the whole task, mean over the ten checkpoints (3 seeds; LLM: 5 runs).
 | lowest pair | | | 0.000 | 0.000 | 0.000 |
 
 **Chosen: `shrink`**, a = 0.1 / (1 + n / 50), by the rule of the plan (highest mean, ahead by more than .005).
+
+## Choice on the validation maps (addendum), committed before the final test
+
+Maps: the held-out validation maps of `results/studies/validation`. Mean over the ten checkpoints, 3 seeds, LLM
+(rule so far, 5 runs) and D2L greedy (size 8). The normal limit decides.
+
+normal limit
+
+| domain | method | start | 0.1 | 0.01 | shrink |
+|---|---|---|---|---|---|
+| minigrid | LLM | 0.802 | 0.696 | 0.619 | 0.775 |
+| minigrid | D2L | 0.000 | 0.000 | 0.000 | 0.000 |
+| dungeon | LLM | 0.870 | 0.855 | 0.656 | 0.899 |
+| dungeon | D2L | 0.000 | 0.000 | 0.000 | 0.000 |
+| craftworld | LLM | 1.000 | 0.837 | 0.852 | 0.961 |
+| craftworld | D2L | 0.980 | 0.366 | 0.373 | 0.675 |
+| goldminer | LLM | 0.677 | 0.658 | 0.277 | 0.396 |
+| goldminer | D2L | 0.000 | 0.220 | 0.000 | 0.080 |
+| boxworld | LLM | 0.558 | 0.822 | 0.995 | 1.000 |
+| boxworld | D2L | 0.774 | 0.012 | 0.000 | 0.000 |
+| office | LLM | 1.000 | 0.730 | 1.000 | 1.000 |
+| office | D2L | 0.500 | 0.530 | 0.764 | 0.733 |
+| taxi | LLM | 1.000 | 0.686 | 0.594 | 0.765 |
+| taxi | D2L | 1.000 | 0.776 | 0.400 | 1.000 |
+| **mean of 14** | | | **0.513** | **0.466** | **0.592** |
+| mean, LLM | | | 0.755 | 0.713 | 0.828 |
+| mean, D2L | | | 0.272 | 0.220 | 0.356 |
+
+twice the plan's steps
+
+| domain | method | start | 0.1 | 0.01 | shrink |
+|---|---|---|---|---|---|
+| minigrid | LLM | 0.801 | 0.691 | 0.618 | 0.773 |
+| minigrid | D2L | 0.000 | 0.000 | 0.000 | 0.000 |
+| dungeon | LLM | 0.870 | 0.855 | 0.656 | 0.899 |
+| dungeon | D2L | 0.000 | 0.000 | 0.000 | 0.000 |
+| craftworld | LLM | 0.871 | 0.713 | 0.740 | 0.844 |
+| craftworld | D2L | 0.703 | 0.335 | 0.353 | 0.615 |
+| goldminer | LLM | 0.647 | 0.593 | 0.254 | 0.388 |
+| goldminer | D2L | 0.000 | 0.220 | 0.000 | 0.078 |
+| boxworld | LLM | 0.558 | 0.822 | 0.995 | 1.000 |
+| boxworld | D2L | 0.774 | 0.012 | 0.000 | 0.000 |
+| office | LLM | 1.000 | 0.729 | 1.000 | 1.000 |
+| office | D2L | 0.443 | 0.530 | 0.764 | 0.733 |
+| taxi | LLM | 1.000 | 0.686 | 0.594 | 0.765 |
+| taxi | D2L | 1.000 | 0.776 | 0.400 | 1.000 |
+| **mean of 14** | | | **0.497** | **0.455** | **0.578** |
+| mean, LLM | | | 0.727 | 0.694 | 0.810 |
+| mean, D2L | | | 0.268 | 0.217 | 0.347 |
+
+**Chosen again: `shrink`**, under both measures. In Taxi and Box World only the normal limit exists; both
+tables show it.
+
+**Validation picks with the normal limit** (`picks/`): 12 of the LLM's 80 differ from the saved picks
+(MiniGrid 8 of 15, CraftWorld 2 of 10, Gold Miner 2 of 15, none elsewhere); D2L's are the same.

@@ -1,0 +1,221 @@
+"""The addendum of PLAN.md: the choice on validation maps, the validation pick with the normal step
+limit, and the final test on new maps. No LLM call.
+
+    export GRID_SAMPLED=1 PYTHONHASHSEED=0 PYTHONPATH=. OMP_NUM_THREADS=1 BOXWORLD_NEW=1
+    python results/studies/learning_rate/new_maps.py choose DOMAIN [jobs]
+    python results/studies/learning_rate/new_maps.py picks DOMAIN [jobs]
+    python results/studies/learning_rate/new_maps.py final DOMAIN SETTING [jobs]
+
+Every success is a pair [normal limit, twice the plan's steps]; in Taxi and Box World one number, the
+normal limit.
+"""
+
+from __future__ import annotations
+
+import json
+import multiprocessing as mp
+import random
+import sys
+
+import numpy as np
+import run as base
+
+from reprel.rddl import grid_domains as gd
+from reprel.rddl import grid_run as gr
+from reprel.rddl import grid_task as gt
+from reprel.rddl import prompt_larger as pl
+from reprel.rddl import same_exact as se
+from reprel.rddl import same_prompt as sp
+from reprel.rddl import same_run as sr
+from reprel.rddl import same_validate as sv
+from reprel.rddl import same_validate_d2l as sd
+from reprel.rddl import same_validate_exact as sx
+
+HOME, EXACT = base.HOME, base.EXACT
+VALIDATION = {**sv.VALIDATION, **sx.SET}
+TESTS = {**sv.TESTS, **sd.EXACT_TESTS}
+PICKS: dict = {}  # name -> operator -> training values
+CASES: dict = {}  # operator -> (environment, starts, step limit)
+TRAIN: dict = {}
+
+
+def score(task: gt.Task, agents: dict, starts: list, seeds: tuple) -> dict:
+    """``grid_task.score`` with both limits. The policy does not change during a call."""
+    out, memo = [], {}
+    for seed in seeds:
+        for k, (node, n) in enumerate(starts):
+            rng, end = random.Random(1000 * seed + k), 0
+            for t in range(1, max(gt.HORIZON, 2 * n) + 1):
+                if node not in memo:
+                    memo[node] = agents[node[0]].best(task.envs[node[0]], node[1])
+                if not memo[node]:
+                    break
+                node = task.step(node, rng.choice(memo[node]))[1]
+                if node in (gt.DONE, gt.FAILED):
+                    end = t if node == gt.DONE else 0
+                    break
+            out.append((0 < end <= gt.HORIZON, 0 < end <= 2 * n))
+    return {gt.DONE: [round(float(x), 4) for x in np.mean(out, 0)]}
+
+
+def _job(j: tuple) -> tuple:
+    dom, name, maps, setting, start, seed = j
+    vs = PICKS[name]
+    if start == "zero":
+        agents = {op: gt.Table(v, "zero") for op, v in vs.items()}
+    else:
+        agents = {op: base.Rate(v, setting, start) for op, v in vs.items()}
+    task, starts = base.WORLD[maps]
+    if dom in EXACT:
+        return j, (se.success(task, agents, random.Random(seed)) if start == "zero"
+                   else se.learn(task, agents, seed))
+    gt.score = score
+    task = base._task(dom, maps)  # noqa: SLF001
+    starts = [(task.enter(k, s), n) for k, s, n in starts]
+    return j, (score(task, agents, starts, (seed,))[gt.DONE] if start == "zero"
+               else gt.learn(task, agents, starts, seed))
+
+
+def run(dom: str, part: str, maps: tuple, cases: list, seeds: range, jobs: int) -> None:
+    f = HOME / part / f"{dom}.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    res = json.loads(f.read_text()) if f.exists() else {}
+    for t in maps:
+        base.world(dom, t)
+    todo = [(dom, p, t, c, start, s) for s in seeds for c, start in cases for t in maps
+            for p in PICKS if f"{p}|{t}|{c}|{start}|{s}" not in res]
+    print(dom, len(PICKS), "different picks,", len(todo), "jobs", flush=True)
+    with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
+        for (_, *k), r in pool.imap_unordered(_job, todo):
+            res["|".join(map(str, k))] = r
+            f.write_text(json.dumps(res))
+            print(*k, r if k[3] == "zero" else (r[0], r[-1]), flush=True)
+
+
+# ------------------------------------------------------------------ the validation pick
+def setup(dom: str) -> tuple[dict, dict]:
+    """(run -> operator -> working LLM candidates, operator -> name -> D2L's selections)."""
+    sr.PROPOSALS = "proposals_v3" if dom == "dungeon" else "proposals_v2"
+    (se if dom in EXACT else sr).use(base.V)
+    ops = list(se.OPS[dom]) if dom in EXACT else gt.OPS[dom]
+    TRAIN.update({op: sd.training(dom, op) for op in ops})
+    return sr.llm_runs(dom, ops, base.V, {}), sd.candidates(dom)
+
+
+def values(dom: str, op: str, kind: str, c: dict) -> gr.Values:
+    if kind == "d2l":
+        code = sr.d2l_code(TRAIN[op], base.V, c["features"])
+    else:
+        code = se.llm_code(dom, c["cand"]) if dom in EXACT else sp.gp.candidate_code(c["cand"])
+    return gr.Values(TRAIN[op], code)
+
+
+def _alone(j: tuple) -> tuple:
+    """Share of the operator's starts that end in success, and that stop at an unseen state."""
+    dom, kind, n, op, name, c = j
+    env, starts, limit = CASES[op]
+    t, memo, out = gt.Table(values(dom, op, kind, c), "zero"), {}, []
+    for seed in gr.SEEDS:
+        for k, m in enumerate(starts):
+            rng, how = random.Random(1000 * seed + k), (0, 0)
+            for _ in range(limit):
+                if m not in memo:
+                    memo[m] = t.best(env, m)
+                if not memo[m]:
+                    how = (0, 1)
+                    break
+                m = env.outcome(env.rows(m)[rng.choice(memo[m])][1])
+                if m < 0:
+                    how = (int(m == gd.SUCCESS), 0)
+                    break
+            out.append(how)
+    return kind, n, op, name, [round(float(x), 4) for x in np.mean(out, 0)]
+
+
+def cases(dom: str) -> None:
+    if dom in EXACT:
+        task = se.Task(dom, VALIDATION[dom])
+        CASES.update({op: (e, [m for m, _ in sx.starts(e)], task.horizon)
+                      for op, e in task.env.items()})
+        return
+    for op in gt.OPS[dom]:
+        env = gr.test_env(dom, op, VALIDATION[dom])
+        f = sv.HOME / "validation" / f"starts_{dom}_{op}.json"
+        CASES[op] = env, [m for m, _ in gr.test_starts(env, f)], gt.HORIZON
+
+
+def picks(dom: str, jobs: int) -> None:
+    llm, d2l = setup(dom)
+    cases(dom)
+    todo = [(dom, "llm", n, op, sv.cid(h), h) for n, ops in llm.items() for op, hs in ops.items()
+            for h in hs]
+    todo += [(dom, "d2l", 0, op, k, c) for op, cs in d2l.items() for k, c in cs.items()]
+    with mp.get_context("fork").Pool(jobs) as pool:
+        got = {(k, n, op, name): r for k, n, op, name, r in pool.imap_unordered(_alone, todo)}
+    old = {k: {op: sv.cid(h) for op, h in p.items()} for k, p in (
+        sx.picks(dom, base.V) if dom in EXACT else sv.picks(dom)).items()}
+    out: dict = {"validation": {"|".join(map(str, k)): r for k, r in sorted(got.items())}}
+    for n, ops in llm.items():
+        rank = {op: lambda h, op=op, n=n: (
+            -round(got["llm", n, op, sv.cid(h)][0], 2), round(got["llm", n, op, sv.cid(h)][1], 2),
+            *pl.RULES[""](h["result"])) for op in ops}
+        out[f"now_{n}"] = {op: sv.cid(min(hs, key=lambda h: pl.RULES[""](h["result"])))
+                           for op, hs in ops.items()}
+        out[f"held_{n}"] = {op: sv.cid(min(hs, key=rank[op])) for op, hs in ops.items()}
+        out[f"saved_{n}"] = old[f"{'held-all' if dom in EXACT else 'held3'}_{n}"]
+    out["d2l"] = {op: "greedy8" for op in d2l}
+    out["d2l-held"] = {op: min(cs, key=lambda k, op=op, cs=cs: (
+        -round(got["d2l", 0, op, k][0], 2), round(got["d2l", 0, op, k][1], 2),
+        cs[k]["uncovered"], k[-1])) for op, cs in d2l.items()}
+    out["d2l-saved"] = sd.picks(dom)["held"]
+    f = HOME / "picks" / f"{dom}.json"
+    f.parent.mkdir(exist_ok=True)
+    f.write_text(json.dumps(out, indent=1))
+    diff = [(n, op) for n in llm for op in out[f"held_{n}"]
+            if out[f"held_{n}"][op] != out[f"saved_{n}"][op]]
+    print("PICKS", dom, "LLM differs from the saved pick in", len(diff), "of",
+          sum(len(o) for o in llm.values()), diff, "| D2L", out["d2l-held"], "saved",
+          out["d2l-saved"], flush=True)
+
+
+# ------------------------------------------------------------------ the runs
+def load(dom: str, final: bool) -> None:
+    """Fills ``PICKS``; equal picks of one run are scored once, under "run:candidates"."""
+    llm, d2l = setup(dom)
+    if final:
+        p = json.loads((HOME / "picks" / f"{dom}.json").read_text())
+    else:
+        p = {f"now_{n}": {op: sv.cid(min(hs, key=lambda h: pl.RULES[""](h["result"])))
+                          for op, hs in ops.items()} for n, ops in llm.items()}
+        p["d2l"] = {op: "greedy8" for op in d2l}
+    for k in p:
+        rule, _, n = k.partition("_")
+        if rule in ("now", "held"):
+            name = f"llm{n}:" + ",".join(p[k].values())
+            PICKS.setdefault(name, None)
+            PICKS[name] = PICKS[name] or {op: values(dom, op, "llm", next(
+                h for h in llm[int(n)][op] if sv.cid(h) == c)) for op, c in p[k].items()}
+        elif k in ("d2l", "d2l-held"):
+            name = "d2l:" + ",".join(p[k].values())
+            PICKS.setdefault(name, None)
+            PICKS[name] = PICKS[name] or {op: values(dom, op, "d2l", d2l[op][c])
+                                          for op, c in p[k].items()}
+
+
+def main(cmd: str, dom: str, *a: str) -> int:
+    if cmd == "picks":
+        picks(dom, int(a[0]) if a else 4)
+    elif cmd == "choose":
+        load(dom, final=False)
+        run(dom, "choose_validation", (VALIDATION[dom],), [(c, "warm") for c in base.SETTINGS],
+            range(3), int(a[0]) if a else 4)
+    elif cmd == "final":
+        load(dom, final=True)
+        c = a[0]
+        todo = [("-", "zero"), (c, "warm"), (c, "scratch")] + [("0.1", "warm")] * (c != "0.1")
+        run(dom, "final", TESTS[dom], todo, range(5), int(a[1]) if len(a) > 1 else 4)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(*sys.argv[1:]))
