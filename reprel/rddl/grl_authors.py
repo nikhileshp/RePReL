@@ -624,8 +624,10 @@ def episodes(task: gt.Task, learners: dict, layouts: list[int], limit: int,  # n
 OUT = Path("results/studies/grl_authors")
 SIZE = int(os.environ.get("GRL_SIZE", "5"))  # 5 is theirs; others are for sensitivity checks
 ALPHA = float(os.environ.get("GRL_ALPHA", CONFIG["learning_rate"]))
+LONG = int(os.environ.get("GRL_LONG", "1"))  # times as many training episodes
 SIZE_TAG = "" if SIZE == 5 else f"_k{SIZE}"
-RUN_TAG = SIZE_TAG + ("" if ALPHA == CONFIG["learning_rate"] else f"_a{ALPHA:g}")
+RUN_TAG = (SIZE_TAG + ("" if ALPHA == CONFIG["learning_rate"] else f"_a{ALPHA:g}")
+           + ("" if LONG == 1 else f"_x{LONG}"))
 
 
 def ops(name: str, mode: str) -> list[str]:
@@ -718,7 +720,7 @@ def run(name: str, version: str, mode: str, seed: int, config: dict = CONFIG, ta
         for part in stages(task):
             for o, x in learners.items():
                 x.begin(task.envs[o])
-            n = episodes(task, learners, part, EPISODE_STEPS, count=round(EPISODES * scale))
+            n = episodes(task, learners, part, EPISODE_STEPS, count=round(EPISODES * LONG * scale))
             got = src.score(task, learners, [x for x in starts if x[0] in part], seed)
             out["training"].append({"steps": n, "steps_of": {o: x.t for o, x in learners.items()},
                                     "greedy": got, "seconds": round(time.time() - t0)})
