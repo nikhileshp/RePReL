@@ -9,7 +9,7 @@ limit, and the final test on new maps. No LLM call.
     python results/studies/learning_rate/new_maps.py check DOMAIN SETTING [jobs]
     python results/studies/learning_rate/new_maps.py starts DOMAIN [jobs]
 
-``starts`` (third addendum): more rates and the start "level", on the validation maps.
+``starts`` (third addendum): more rates and the start ``low``, on the validation maps.
 
 ``long`` (fourth addendum) has the validation picks only and saves after every checkpoint; the same
 command continues interrupted jobs. Checkpoints are "0,5000,..."; the last is the number of steps.
@@ -286,7 +286,7 @@ def main(cmd: str, dom: str, *a: str) -> int:
     elif cmd == "starts":
         load(dom, final=True, rules=("held",))
         run(dom, "starts_validation", (VALIDATION[dom],),
-            [(c, x) for c in RATES for x in ("warm", "scratch", "level")], range(3),
+            [(c, x) for c in RATES for x in ("warm", "scratch", "low")], range(3),
             int(a[0]) if a else 4)
     elif cmd == "check":
         load(dom, final=True, rules=("held",))

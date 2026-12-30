@@ -130,3 +130,21 @@ seven domains; within .005, the one with the higher worst domain. A rate so smal
 changes keeps the zero-shot success without learning; 0.001 is in the list to show this, and is
 not eligible. Whether "level" is used in the final comparison is Nick's decision, because it changes the
 start of every method that carries values over. No test map is used here.
+
+## Addendum: values lowered at the start (Dec 30)
+Nick: "Why is learning from scratch doing better than few shot ... If the learning rate is the reason
+change it". Traces on two new test maps (MiniGrid 16x16, CraftWorld 10x10, `trace_values.py`) show
+that the values from the training maps are above the true values of the larger maps. The most used
+action, usually the right one, is corrected first and falls below the others.
+
+- New start `low`: per operator, every carried-over value (and the default of unseen pairs) minus the
+  operator's largest value. The order, and so the zero-shot policy, does not change.
+- Choice on the VALIDATION maps only (`lowered_start.py`): starts `warm`, `low`, `scratch`; rates
+  .1, .01, .1/(1+n/50); validation pick, 5 runs. One start and one rate for all domains: the best mean.
+- Then the test maps, up to 1M steps, for `warm`, `low` and `scratch`; all three are reported,
+  whatever the result. The idea came from looking at test maps, which has to be said with the result.
+
+**Note, before any result of the seven-domain comparison was read.** This addendum and the third were
+written independently on the same day. "Level" and `low` are the same start; the name is `low` from now
+on. The seven-domain comparison (`new_maps.py starts`, results in `starts_validation/`) has the three
+starts with the eight rates of the third addendum, so the three rates above are a part of it.

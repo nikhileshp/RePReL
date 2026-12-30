@@ -38,7 +38,7 @@ WORLD: dict = {}  # maps -> (task, starts), set before the fork
 
 class Rate(gt.Table):
     """A table with one of the learning rates: "a", or "a/c" for a / (1 + n / c); ``shrink`` is
-    "0.1/50". ``start``: ``warm`` = training values, ``scratch`` = every value 0, ``level`` =
+    "0.1/50". ``start``: ``warm`` = training values, ``scratch`` = every value 0, ``low`` =
     training values minus their maximum, so that the order stays and no value is above 0."""
 
     def __init__(self, v: gr.Values, setting: str, start: str) -> None:
@@ -49,7 +49,7 @@ class Rate(gt.Table):
         self.default = 0.0 if self.scratch else v.default
         if self.scratch:
             self.q = {}
-        elif start == "level":
+        elif start == "low":
             top = max(self.q.values())
             self.q = {p: x - top for p, x in self.q.items()}
             self.default -= top
