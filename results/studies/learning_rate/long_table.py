@@ -1,6 +1,8 @@
 """python results/studies/learning_rate/long_table.py [twice]: the runs up to 1M steps on the new
-test maps (PLAN.md, fourth addendum), mean over maps, runs and seeds. Success within the normal
-limit or, with ``twice``, within twice the plan's steps."""
+test maps (PLAN.md, fourth addendum), over maps, runs and seeds. Success within the normal limit
+or, with ``twice``, within twice the plan's steps. Every domain has a line with the mean and one
+with the median of its curves. "Fell": curves that are below .30 at a checkpoint after one with .30
+or more; "low at end": curves below .30 at the last checkpoint."""
 
 import json
 import sys
@@ -10,29 +12,42 @@ import numpy as np
 
 HOME = Path(__file__).parent
 DOMAINS = ("minigrid", "craftworld", "goldminer", "dungeon", "boxworld")
+LOW = 0.3
+
+
+def curves(part: str, dom: str, start: str, twice: bool) -> tuple[list[int], np.ndarray]:
+    """The checkpoints and [curve, checkpoint] success."""
+    f = HOME / part / f"{dom}.json"
+    res = json.loads(f.read_text()) if f.exists() else {"steps": []}
+    return res["steps"], np.array([
+        [x[int(twice)] if isinstance(x, list) else x for x in v]
+        for k, v in res.items() if k != "steps" and k.split("|")[3] == start])
+
+
+def fell(x: np.ndarray) -> int:
+    was_high = np.maximum.accumulate(x >= LOW, 1)[:, :-1]
+    return int((was_high & (x[:, 1:] < LOW)).any(1).sum())
 
 
 def main(twice: bool) -> None:
+    line = lambda v: " | ".join(f"{y:.2f}" for y in v)  # noqa: E731
     for part in ("long_llm", "long_ground", "long_d2l", "long_d2l-slack"):
         for start in ("low", "scratch", "warm"):
-            rows = []
-            for d in DOMAINS:
-                f = HOME / part / f"{d}.json"
-                res = json.loads(f.read_text()) if f.exists() else {}
-                r = {k: [x[int(twice)] if isinstance(x, list) else x for x in v]
-                     for k, v in res.items() if k != "steps" and k.split("|")[3] == start}
-                if r:
-                    m = np.mean(list(r.values()), 0)
-                    rows.append((d, len(r), res["steps"], m))
-            if rows:
-                print(f"\n{part} {start}\n\n| domain | curves | "
-                      + " | ".join(f"{s // 1000}k" for s in rows[0][2]) + " |\n"
-                      + "|---" * (len(rows[0][2]) + 2) + "|")
-                for d, n, _, m in rows:
-                    print(f"| {d} | {n} | " + " | ".join(f"{x:.2f}" for x in m) + " |")
-                if len(rows) == len(DOMAINS):
-                    print("| **mean** | | " + " | ".join(
-                        f"{x:.2f}" for x in np.mean([m for *_, m in rows], 0)) + " |")
+            data = {d: curves(part, d, start, twice) for d in DOMAINS}
+            data = {d: (s, x) for d, (s, x) in data.items() if len(x)}
+            if not data:
+                continue
+            steps = next(iter(data.values()))[0]
+            print(f"\n{part} {start}\n\n| domain | curves | | "
+                  + " | ".join(f"{s // 1000}k" for s in steps) + " | fell | low at end |\n"
+                  + "|---" * (len(steps) + 5) + "|")
+            for d, (_, x) in data.items():
+                print(f"| {d} | {len(x)} | mean | {line(x.mean(0))} | {fell(x)} | "
+                      f"{(x[:, -1] < LOW).sum()} |")
+                print(f"| | | median | {line(np.median(x, 0))} | | |")
+            if len(data) == len(DOMAINS):
+                print(f"| **mean** | | mean | "
+                      f"{line(np.mean([x.mean(0) for _, x in data.values()], 0))} | | |")
 
 
 if __name__ == "__main__":
