@@ -20,6 +20,7 @@ import importlib.machinery
 import itertools
 import json
 import os
+import pickle
 import random
 import re
 import shutil
@@ -954,7 +955,8 @@ def run(name: str, version: str, mode: str, seed: int, config: dict = CONFIG, ta
 
 
 CHECKPOINTS = (0, 5_000, 10_000, 25_000, 50_000, 100_000, 200_000, 300_000, 500_000, 750_000,
-               1_000_000)  # the same as for the other methods
+               1_000_000, 1_500_000, 2_000_000, 3_000_000, 4_000_000, 5_000_000)
+MOST = int(os.environ.get("GRL_FEW_STEPS", "1000000"))  # steps of ``few``; as the other methods
 
 
 def largest(learner: Learner, env, states: list[int], count: int = 1000) -> float:  # noqa: ANN001
@@ -1048,11 +1050,70 @@ def both_limits(task: gt.Task, learners: dict, starts: list, seed: int) -> list[
     return [round(float(x), 4) for x in np.mean(out, 0)]
 
 
-def few(name: str, version: str, mode: str, seed: int, set_name: str, most: int = CHECKPOINTS[-1]
-        ) -> dict:
+def save_state(f: Path, step: int, task: gt.Task, learners: dict) -> None:
+    """What learning on a grid task depends on, so that ``load_state`` can continue it: tables,
+    replay memories, networks with their optimizers, and the random states."""
+    import torch
+
+    shrink(task)
+    out = {"step": step, "inst": list(getattr(task, "_inst", ())), "ops": {},
+           "rng": (random.getstate(), np.random.get_state(), torch.get_rng_state())}
+    for o, x in learners.items():
+        env, nn, new = task.envs[o], x.ran.q_nn, {}
+        n = lambda s, new=new: None if s is None else new.setdefault(s.m, len(new))  # noqa: E731
+        act = lambda a: (a.get_name(), *a.get_param_list())  # noqa: E731
+        table = [(n(s), act(a), float(q)) for (s, a), q in x.td.q_table.items()]
+        memory = [(n(s), act(a), n(t), *rest) for s, a, t, *rest in x.td._replay_memory]
+        out["ops"][o] = {"table": table, "memory": memory, "members": [env.members[m] for m in new],
+                         "starts": [i.starts for i in env.instances], "t": x.t,
+                         "net": nn._model.state_dict(), "optimizer": nn._optimizer.state_dict()}
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.with_suffix(".new").write_bytes(pickle.dumps(out))
+    f.with_suffix(".new").replace(f)
+
+
+def load_state(f: Path, task: gt.Task, learners: dict) -> int:
+    """Puts a saved state into a new task and new learners; returns the step."""
+    import torch
+
+    x = pickle.loads(f.read_bytes())  # noqa: S301 - written by ``save_state``
+    for op, layout, args in x["inst"]:
+        if (op, layout, args) not in task._inst:
+            env = task.envs[op]
+            n = task._inst[op, layout, args] = len(env.instances)
+            task.layout[op].append(layout)
+            env.instances.append(gd.Instance(f"{layout}_{args}", task.sims[layout],
+                                             env.dom.operators[op].instantiate(args),
+                                             x["ops"][op]["starts"][n]))
+    if list(task._inst) != x["inst"]:
+        raise ValueError(f"{f} began with other starts")
+    for o, y in x["ops"].items():
+        env, learner = task.envs[o], learners[o]
+        p, nn = learner.problem, learner.ran.q_nn
+        add = env._add if hasattr(env, "_add") else lambda i, s, env=env: env.enter(i, s)[1]
+        states = [p.state(add(i, s)) for i, s in y["members"]]
+
+        def act(a: tuple, p=p):  # noqa: ANN001, ANN202
+            return p._acts.setdefault(a, A.Action(f"({' '.join(a)})", a[1:], a[0]))
+
+        learner.td.q_table = {(states[m], act(a)): q for m, a, q in y["table"]}
+        learner.td._replay_memory.extend(
+            (states[m], act(a), None if t is None else states[t], *rest)
+            for m, a, t, *rest in y["memory"])
+        nn._model.load_state_dict(y["net"])
+        nn._optimizer.load_state_dict(y["optimizer"])
+        learner.t, learner._seen = y["t"], {}
+    random.setstate(x["rng"][0])
+    np.random.set_state(x["rng"][1])
+    torch.set_rng_state(x["rng"][2])
+    return x["step"]
+
+
+def few(name: str, version: str, mode: str, seed: int, set_name: str, most: int = MOST) -> dict:
     """Learning on one test set for ``most`` steps from the networks ``run`` saved (GRL_FRESH=1:
     from new networks). Written after every checkpoint. Grid domains: success with both limits;
-    Taxi and Box World: within the task's horizon."""
+    Taxi and Box World: within the task's horizon. In the grid domains the end is saved (states/),
+    and a call with a higher ``most`` continues there, with a new episode."""
     t0 = time.time()
     config = {**CONFIG, "learning_rate": ALPHA}
     f = OUT / "few" / version / f"{name}_{mode}_s{seed}{RUN_TAG}_{set_name.replace(' ', '_')}.json"
@@ -1080,8 +1141,17 @@ def few(name: str, version: str, mode: str, seed: int, set_name: str, most: int 
             starts = [(test.enter(k, s), n) for k, s, n in gt.saved_starts(name, set_name)]
         random.seed(seed)
         np.random.seed(seed)
+        state, done = OUT / "states" / version / f"{f.stem}.pkl", 0
+        if state.exists():
+            done, out = load_state(state, test, learners), json.loads(f.read_text())
+            if done not in out["steps"] or done >= most:
+                raise ValueError(f"{state} is at step {done}, {f} at {out['steps']}, asked {most}")
+            kept = out["steps"].index(done) + 1  # a continued run that was stopped has more
+            out |= {x: out[x][:kept] for x in ("steps", "success", "seconds")}
+            t0 -= out["seconds"][-1]
 
-        def after(step: int) -> None:
+        def after(t: int) -> None:
+            step = done + t
             if step % SHRINK_EVERY == 0:
                 shrink(test)
             if step in CHECKPOINTS or step == most:
@@ -1094,15 +1164,53 @@ def few(name: str, version: str, mode: str, seed: int, set_name: str, most: int 
                 print(name, mode, seed, set_name, step, out["success"][-1], out["seconds"][-1],
                       flush=True)
 
-        after(0)
-        episodes(test, learners, list(range(len(test.layouts))), src.limit, steps=most,
+        if not done:
+            after(0)
+        episodes(test, learners, list(range(len(test.layouts))), src.limit, steps=most - done,
                  after=after)
+        if name not in PLANAR:
+            save_state(state, most, test, learners)
+    return out
+
+
+def zero(name: str, version: str, mode: str, set_name: str, seeds: range = range(5)) -> dict:
+    """Success of the saved networks, and of random actions ("random"), on every map of one test
+    set, without learning there: within twice the plan's steps (``score``; Taxi and Box World:
+    within the task's horizon) and, in the grid domains, within HORIZON steps ("horizon")."""
+    f = OUT / "zero" / version / f"{name}_{mode}{NET_TAG}_{set_name.replace(' ', '_')}.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    out = {"domain": name, "version": version, "mode": mode, "set": set_name, "score": {},
+           "horizon": {}}
+    with tempfile.TemporaryDirectory() as d:
+        src = source(name)
+        task, by = src.test(mode, set_name), {}
+        for x in src.starts(set_name) if name in PLANAR else gt.saved_starts(name, set_name):
+            by.setdefault(x[0], []).append(x)
+        maps = [by[k] for k in sorted(by)]
+        setups = {o: Setup(name, o, version, Path(d) / o) for o in ops(name, mode)}
+        for who in [*seeds, "random"]:
+            if who == "random":
+                learners, seed = dict.fromkeys(setups, Chance), 0
+            else:
+                seed = who
+                learners = {o: Learner(s, network(s, feature_file(name, o, version), seed),
+                                       task.envs[o], CONFIG) for o, s in setups.items()}
+                load(learners, OUT / "nets" / version / f"{name}_{mode}_s{seed}{NET_TAG}.pt")
+            out["score"][str(who)] = [src.score(task, learners, x, seed)[gt.DONE] for x in maps]
+            if name not in PLANAR:
+                out["horizon"][str(who)] = [both_limits(
+                    task, learners, [(task.enter(k, s), n) for k, s, n in x], seed)[0]
+                    for x in maps]
+            print(name, mode, set_name, who, len(maps), "maps", round(float(np.mean(
+                out["score"][str(who)])), 3), flush=True)
+    f.write_text(json.dumps(out))
     return out
 
 
 def main(argv: list[str]) -> int:
     """features DOMAIN VERSION OP | (run|nets) DOMAIN VERSION (operators|whole) SEED |
-    few DOMAIN VERSION (operators|whole) SEED TEST_SET"""
+    few DOMAIN VERSION (operators|whole) SEED TEST_SET |
+    zero DOMAIN VERSION (operators|whole) TEST_SET"""
     if argv[0] == "features":
         make_features(*argv[1:4])
     else:  # "nets" is "run" without the tests
@@ -1111,6 +1219,9 @@ def main(argv: list[str]) -> int:
         torch.set_num_threads(1)
         if argv[0] == "few":
             few(argv[1], argv[2], argv[3], int(argv[4]), argv[5])
+            return 0
+        if argv[0] == "zero":
+            zero(*argv[1:5])
             return 0
         run(argv[1], argv[2], argv[3], int(argv[4]), {**CONFIG, "learning_rate": ALPHA}, RUN_TAG,
             test=argv[0] == "run")

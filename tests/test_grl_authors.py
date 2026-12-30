@@ -112,3 +112,37 @@ def test_shrunk_states_are_the_same() -> None:
     assert [hash(s) for _, s in x.members] == [hash(s) for _, s in y.members]
     assert all(x._add(i, s) == m for m, (i, s) in enumerate(y.members))
     assert [x.rows(m) for m in range(len(y.members))] == [y.rows(m) for m in range(len(y.members))]
+
+
+@pytest.mark.parametrize("mode", ["whole", "operators"])
+def test_saved_learning_continues(mode: str, tmp_path) -> None:  # noqa: ANN001
+    """After ``load_state`` the tables, memories, networks and greedy actions are the saved ones."""
+    name, set_name = "goldminer", "8x8 new"
+
+    def new() -> tuple:
+        test = g.source(name).test(mode, set_name)
+        test.enter(0, test.layouts[0][0])  # as the starts of the scoring
+        setups = {o: g.Setup(name, o, "through", tmp_path / o) for o in g.ops(name, mode)}
+        return test, {o: g.Learner(s, g.network(s, g.feature_file(name, o, "through"), 0),
+                                   test.envs[o], g.CONFIG) for o, s in setups.items()}
+
+    def table(x) -> dict:  # noqa: ANN001
+        return {(x.problem.env.members[s.m], str(a)): q for (s, a), q in x.td.q_table.items()}
+
+    a, x = new()
+    random.seed(0)
+    g.episodes(a, x, list(range(len(a.layouts))), g.source(name).limit, steps=600)
+    g.save_state(tmp_path / "s.pkl", 600, a, x)
+    after = random.random()
+    b, y = new()
+    assert g.load_state(tmp_path / "s.pkl", b, y) == 600
+    assert random.random() == after
+    for o in x:
+        assert table(x[o]) == table(y[o])
+        assert [(s.i, str(c), *z) for s, c, _, *z in x[o].td._replay_memory] == [
+            (s.i, str(c), *z) for s, c, _, *z in y[o].td._replay_memory]
+        for (s, _), (t, _) in zip(x[o].td.q_table, y[o].td.q_table, strict=True):
+            old, now = (e.problem.rows(m.m) for e, m in ((x[o], s), (y[o], t)))
+            assert {str(old[r]) for r in x[o].best(a.envs[o], s.m)} == {
+                str(now[r]) for r in y[o].best(b.envs[o], t.m)}
+    g.episodes(b, y, list(range(len(b.layouts))), g.source(name).limit, steps=100)
