@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import multiprocessing as mp
+import os
 import random
 import shutil
 import sys
@@ -47,6 +48,7 @@ FIXED = Path("results/studies/learning_rate/picks")  # the picks of every table 
 MARK = ""  # "|twice": the second measure
 LOOPS, LESR = Path("results/studies/no_loops"), Path("results/studies/lesr")
 OPS = {**{d: list(gt.OPS[d]) for d in sv.TESTS}, **{d: list(x) for d, x in se.OPS.items()}}
+OPS = {d: x for d, x in OPS.items() if d not in os.environ.get("SKIP", "").split()}  # domains
 TESTS = {**{d: [t.replace("new", "fresh") for t in ts] for d, ts in sv.TESTS.items()},
          "taxi": list(tn.HARD),
          "boxworld": [f"{w} fresh {k}" for w in ("three", "four", "ten") for k in range(8)]}

@@ -1,0 +1,100 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if s['locked']:\n        return 'locked'\n    return 'closed'"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    x = s['ahead']\n    if x == 'wall' or x == 'empty':\n        return x\n    if x == P['G']:\n        return 'goal'\n    if x == 'door':\n        return 'door'\n    return 'key'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    goal = s['at'][P['G']]\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], goal), s, a)\n    if a['name'] == 'turn':\n        return change(lambda t: dist(t, t['next'][t['agent']].get(t['facing'], t['agent']), goal), s, a)\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if s['locked']:\n        return 'locked'\n    return 'closed'"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    x = s['ahead']\n    if x == 'wall' or x == 'empty':\n        return x\n    if x == P['G']:\n        return 'goal'\n    if x == 'door':\n        return 'door'\n    return 'key'"
+    },
+    {
+     "name": "goal_dirs",
+     "code": "def f(s, P):\n    goal = s['at'][P['G']]\n    res = []\n    for d in ['north', 'east', 'south', 'west']:\n        n = s['next'][s['agent']].get(d)\n        if n is None:\n            continue\n        near = [n] + list(s['next'].get(n, {}).values())\n        if dist(s, near, goal).zero:\n            res.append(d)\n    return tuple(res)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    goal = s['at'][P['G']]\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], goal), s, a)\n    if a['name'] == 'turn':\n        return change(lambda t: dist(t, t['next'][t['agent']].get(t['facing'], t['agent']), goal), s, a)\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    x = s['ahead']\n    if x == 'wall' or x == 'empty':\n        return x\n    if x == P['G']:\n        return 'goal'\n    if x == 'door':\n        return 'door'\n    return 'key'"
+    },
+    {
+     "name": "goal_dirs",
+     "code": "def f(s, P):\n    goal = s['at'][P['G']]\n    res = []\n    for d in ['north', 'east', 'south', 'west']:\n        n = s['next'][s['agent']].get(d)\n        if n is None:\n            continue\n        near = [n] + list(s['next'].get(n, {}).values())\n        if dist(s, near, goal).zero:\n            res.append(d)\n    return tuple(res)"
+    },
+    {
+     "name": "on_door",
+     "code": "def f(s, P):\n    return dist(s, s['agent'], s['at']['door']).zero"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    goal = s['at'][P['G']]\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'na'\n    goal = s['at'][P['G']]\n    n = s['next'][s['agent']].get(a['to'])\n    if n is None:\n        return 'wall'\n    near = [n] + list(s['next'].get(n, {}).values())\n    if dist(s, near, goal).zero:\n        return 'toward'\n    return 'away'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if s['locked']:\n        return 'locked'\n    return 'closed'"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    x = s['ahead']\n    if x == 'wall' or x == 'empty':\n        return x\n    if x == P['G']:\n        return 'goal'\n    if x == 'door':\n        return 'door'\n    return 'key'"
+    },
+    {
+     "name": "goal_dirs",
+     "code": "def f(s, P):\n    goal = s['at'][P['G']]\n    res = []\n    for d in ['north', 'east', 'south', 'west']:\n        n = s['next'][s['agent']].get(d)\n        if n is None:\n            continue\n        near = [n] + list(s['next'].get(n, {}).values())\n        if dist(s, near, goal).zero:\n            res.append(d)\n    return tuple(res)"
+    },
+    {
+     "name": "facing",
+     "code": "def f(s, P):\n    return s['facing']"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    goal = s['at'][P['G']]\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    },
+    {
+     "name": "turn_rel",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'na'\n    order = ['north', 'east', 'south', 'west']\n    k = (order.index(a['to']) - order.index(s['facing'])) % 4\n    return ['same', 'right', 'back', 'left'][k]"
+    }
+   ]
+  }
+ ]
+}
