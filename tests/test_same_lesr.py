@@ -12,11 +12,13 @@ from reprel.rddl import same_no_loops as nl
 
 
 def test_lipschitz_constant():
-    assert le.lipschitz([0, 1, 3], [0., 2., 3.]) == 2  # 2/1 and 1/2
-    assert le.lipschitz([3, 0, 1], [3., 0., 2.]) == 2  # the order in the episode doesn't matter
-    assert le.lipschitz(["a", "b", "a"], [1., 5., 2.]) == 4
-    assert le.lipschitz(["a", "a"], [1., 5.]) == 0 == le.lipschitz([2, 2], [1., 5.])
-    assert le.lipschitz([True, False], [1., 4.]) == 3
+    near = lambda x: pytest.approx(x)  # noqa: E731
+    assert le.lipschitz([0, 1, 3], [0., 2., 3.]) == near(2 / 1.01)  # and 1 / 2.01
+    assert le.lipschitz([3, 0, 1], [3., 0., 2.]) == near(2 / 1.01)  # sorted by the feature
+    assert le.lipschitz(["a", "b"], [1., 5.]) == near(4 / 1.01)
+    assert le.lipschitz(["a", "a"], [1., 5.]) == near(400) == le.lipschitz([2, 2], [1., 5.])
+    assert le.lipschitz([True, False, True], [1., 4., 1.5]) == near(50)  # the two equal values
+    assert le.lipschitz([1], [3.]) == 0
     assert le.returns([0., 0., 1.]) == pytest.approx([.99 ** 2, .99, 1])
 
 
