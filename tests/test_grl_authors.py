@@ -55,13 +55,20 @@ def test_loop(setup, features, monkeypatch):  # noqa: ANN001, ANN201
     config = {**g.CONFIG, "num_episodes": 50, "timesteps_per_episode": 60}
     env = g.Whole(NAME, "train", gd.gm_resets("train"))
     walk = g.Walk(setup, env, 0, [env.enter(0, s)[1] for s in env.layouts[0]])
-    step = walk.apply_action
+    step, acts = walk.apply_action, walk.get_applicable_actions
 
     def apply_action(a, s):  # noqa: ANN001, ANN202
+        if s.end is not None:  # lost: the agent can only wait
+            return s, -1.0, False
+        _, j, t = env.rows(s.m)[walk.rows(s.m).index(a)]
+        if j == g.gd.FAILURE:
+            return walk.lost(env.members[s.m][0], t), -1.0, False
         t, _, done = step(a, s)
-        return t, g.reward(env.rows(s.m)[walk.rows(s.m).index(a)][1]), done
+        return t, -1.0, done
 
     monkeypatch.setattr(walk, "apply_action", apply_action)
+    monkeypatch.setattr(walk, "get_applicable_actions",
+                        lambda s: [walk.nop()] if s.end is not None else acts(s))
     ran = g.network(setup, features, 3)
     td = g.A.TD(None, config)
     td.q_table = {}
@@ -82,8 +89,10 @@ def test_loop(setup, features, monkeypatch):  # noqa: ANN001, ANN201
     choice(env2.layouts[0])  # their loop asks once more for the initial state
     torch.manual_seed(9)
     g.episodes(env2, {"task": mine}, [0], 60, count=50)
-    tables = [{(s.m, str(a)): v for (s, a), v in t.items()} for t in (td.q_table, mine.td.q_table)]
+    tables = [{(s.m, s.end, str(a)): v for (s, a), v in t.items()}
+              for t in (td.q_table, mine.td.q_table)]
     assert len(tables[0]) > 500
+    assert any(end is not None for _, end, _ in tables[0])
     assert tables[0] == tables[1]
     for x, y in zip(ran.q_nn._model.parameters(), mine.ran.q_nn._model.parameters(), strict=True):
         assert torch.equal(x, y)
@@ -127,7 +136,8 @@ def test_saved_learning_continues(mode: str, tmp_path) -> None:  # noqa: ANN001
                                    test.envs[o], g.CONFIG) for o, s in setups.items()}
 
     def table(x) -> dict:  # noqa: ANN001
-        return {(x.problem.env.members[s.m], str(a)): q for (s, a), q in x.td.q_table.items()}
+        return {(s.end or x.problem.env.members[s.m], str(a)): q
+                for (s, a), q in x.td.q_table.items()}
 
     a, x = new()
     random.seed(0)
@@ -142,7 +152,22 @@ def test_saved_learning_continues(mode: str, tmp_path) -> None:  # noqa: ANN001
         assert [(s.i, str(c), *z) for s, c, _, *z in x[o].td._replay_memory] == [
             (s.i, str(c), *z) for s, c, _, *z in y[o].td._replay_memory]
         for (s, _), (t, _) in zip(x[o].td.q_table, y[o].td.q_table, strict=True):
+            if s.end is not None:
+                assert s.end == t.end
+                continue
             old, now = (e.problem.rows(m.m) for e, m in ((x[o], s), (y[o], t)))
             assert {str(old[r]) for r in x[o].best(a.envs[o], s.m)} == {
                 str(now[r]) for r in y[o].best(b.envs[o], t.m)}
     g.episodes(b, y, list(range(len(b.layouts))), g.source(name).limit, steps=100)
+
+
+def test_office_plant_costs_eleven_steps() -> None:
+    t = g.training_task("office", "whole")
+    assert len(t.layouts) == 12
+    got = set()
+    for k in range(len(t.layouts)):
+        for s in t.layouts[k][:5]:
+            m = t.enter(k, s)[1]
+            for r, (_, j, _) in enumerate(t.rows(m)):
+                got.add((j == m, g.reward(j, t.reward(m, r))))
+    assert got == {(False, -1.0), (True, -11.0)}

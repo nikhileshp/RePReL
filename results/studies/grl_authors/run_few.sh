@@ -18,8 +18,9 @@ minigrid 16x16_new
 minigrid 20x20_new
 dungeon large_room_new
 dungeon 3_enemies_new
-office new_places_new
-office 6_items_new
+office 15x12_new
+office 18x15_new
+office 21x18_new
 boxworld three_new
 boxworld four_new
 boxworld ten_new
@@ -30,7 +31,7 @@ import sys
 from reprel.rddl import grid_task as gt
 gt.saved_starts(sys.argv[1], sys.argv[2].replace(\"_\", \" \"))" $0 $1'
 for s in ${SEEDS:-0 1 2 3 4}; do for m in ${MODES:-whole operators}; do echo "$sets" | while read d t; do
-  grep -qs "\"steps\": \[[0-9, ]*\b$GRL_FEW_STEPS\b" $out/${d}_${m}_s${s}${GRL_ALPHA:+_a$GRL_ALPHA}_goal${GRL_FRESH:+_fresh}${GRL_SHIFT:+_shift}_$t.json || echo "$d $m $s $t"
+  grep -qs "\"steps\": \[[0-9, ]*\b$GRL_FEW_STEPS\b" $out/${d}_${m}_s${s}${GRL_ALPHA:+_a$GRL_ALPHA}_${GRL_SETUP:-g10}${GRL_FRESH:+_fresh}${GRL_SHIFT:+_shift}_$t.json || echo "$d $m $s $t"
 done; done; done |
   xargs -P "${JOBS:-4}" -L1 bash -c 'n=${3//_/ }; [ $0 = taxi ] && n=$3
     "$PY" -m reprel.rddl.grl_authors few $0 through $1 $2 "$n" \

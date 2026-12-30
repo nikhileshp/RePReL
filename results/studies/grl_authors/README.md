@@ -17,10 +17,10 @@ DOMAIN VERSION OPERATOR` (`task` for the whole task).
 | | theirs in the paper's domains | here |
 |---|---|---|
 | network, replay, training interval, epochs | 64x3, 20,000, 32, 25 | the same |
-| learning rate, discount, episode length | .05/.9 or .3/1.0, 40 steps (no goals) | .8, 1.0, 250 steps, as in their goal-reaching configurations (Gripper, VisitAll) |
+| learning rate, discount, episode length | .05/.9 or .3/1.0, 40 steps (no goals) | 250 steps; .8/1.0 or .05/.9, see `GRL_SETUP` |
 | training | 3 problems, small to large, 1,250 episodes each | the training layouts, small to large, in 3 parts, 1,250 episodes each |
 | features | sampled from the first problem | sampled from the smallest layout that has every kind of object |
-| reward | the domain's | ours: -0.1 per step, +11 at the end, -11 for a failure |
+| reward | the domain's | -1 per step (Office, onto a plant: -11), as in their goal-reaching tasks |
 
 Every state comes from acting and resetting. In `runs/<version>/`, `training` is the greedy success
 on the layouts of each part right after it, `network_on_training` the network alone (an empty
@@ -30,8 +30,8 @@ CHECKS.md: the setup on the four domains of their paper (it agrees with their Fi
 domains with 10 times as many training episodes (`GRL_LONG=10`).
 
 `nets/<version>/` holds each run's networks (`grl_authors.load` reads them), so they can be scored
-on other maps or trained longer. A run gives the same network every time; `nets` in place of `run`
-trains it without the tests. `steps` is the number of environment steps of training, `steps_of` its
+on other maps or trained longer. A run gives the same network every time; `validate` in place of
+`run` scores it on the validation maps only. `steps` is the number of environment steps of training, `steps_of` its
 share per operator; each few-shot curve adds 50,000 steps on the test set.
 
 `paper_domains/run.sh` runs the four domains of their paper with their configurations, 10 runs, with
@@ -41,10 +41,21 @@ Short tasks (`run_short.sh`, `table_short.py`): the same maps, but the whole tas
 16 steps from its end (`GRL_SHORT`), in training up to that many. Training stops after 50,000
 steps per part instead of 1,250 episodes, because short episodes would give the network few updates.
 
-`GRL_SETUP` picks the authors' pair of reward, discount and learning rate: `goal` (-1 per step,
-nothing more at the end, -250 for a failure; 1.0, .8) or `positive` (our reward; .9, .05). The runs
-without either name in their file used our reward with 1.0 and .8 and are out of date, as are their
-CraftWorld training maps (30 of the 39). `GRL_STEPS=N`: exactly N training steps, over all operators
+`GRL_SETUP` picks one of the authors' two settings, both with -1 per step and nothing more at the
+goal: `g10` (discount 1.0, rate .8; their goal-reaching tasks) or `g09` (discount .9, rate .05; their
+tasks in which an agent can be lost, such as Navigation). Their episodes end only at the goal or at
+the step limit. So after a failure the agent stays where it is, can only wait, and pays 1 per step
+until the episode's limit. On the new maps (`few`) these waiting steps change the table, but they are
+not counted as learning steps and not replayed; in training they are ordinary steps.
+
+`CHOICE.md` (`run_choice.sh`, `choice.py`): the setting and the feature size (4 to 7) of each domain
+and learner, chosen by zero-shot success on the validation maps. The authors fix the size at 5 and
+call it "a tunable hyperparameter".
+
+OUT OF DATE: files with `_goal` in their name (size 5, a cost of 250 at a failure) and those without
+a setting (our reward with 1.0 and .8; 30 of CraftWorld's 39 training maps); RESULT.md, ZERO.md,
+SHORT.md and the figures are made from them. All Office files but the features use its old rules.
+`GRL_STEPS=N`: exactly N training steps, over all operators
 and a third per part.
 
 `run_few.sh`: learning on the new test maps (`same_validate.TESTS`) for 1M steps from the saved
