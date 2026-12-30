@@ -14,7 +14,9 @@ that need TensorFlow or Java, which this pipeline never calls, are replaced by e
 from __future__ import annotations
 
 import copy
+import heapq
 import importlib.machinery
+import itertools
 import json
 import os
 import random
@@ -28,6 +30,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
+
+from reprel.planning.planner import PlanningFailure
 
 from . import grid_domains as gd
 from . import grid_sampled as gs
@@ -625,9 +629,11 @@ OUT = Path("results/studies/grl_authors")
 SIZE = int(os.environ.get("GRL_SIZE", "5"))  # 5 is theirs; others are for sensitivity checks
 ALPHA = float(os.environ.get("GRL_ALPHA", CONFIG["learning_rate"]))
 LONG = int(os.environ.get("GRL_LONG", "1"))  # times as many training episodes
+SHORT = int(os.environ.get("GRL_SHORT", "0"))  # tasks that start this many steps from the end
+SHORT_STEPS = 50_000  # training steps per part with short tasks: the paper's 1,250 x 40
 SIZE_TAG = "" if SIZE == 5 else f"_k{SIZE}"
 RUN_TAG = (SIZE_TAG + ("" if ALPHA == CONFIG["learning_rate"] else f"_a{ALPHA:g}")
-           + ("" if LONG == 1 else f"_x{LONG}"))
+           + ("" if LONG == 1 else f"_x{LONG}") + (f"_short{SHORT}" if SHORT else ""))
 
 
 def ops(name: str, mode: str) -> list[str]:
@@ -660,7 +666,145 @@ class Grids:
         return gt.score(task, learners, [(task.enter(k, s), n) for k, s, n in starts], (seed,))
 
 
+def path(env: gd.Env, m: int, cap: int = 60_000) -> list | None:
+    """``gd.shortest`` with every state on the way, the first and the last included."""
+    i, s0 = env.members[m]
+    b, sim = env.binding(m), env.instances[i].sim
+    best, before, ends, tick = {s0: 0}, {}, {}, itertools.count()
+    queue = [(env.dom.bound(env.op, s0, b), next(tick), 0, s0, None)]
+    while queue and len(best) < cap:
+        _, _, g, s, end = heapq.heappop(queue)
+        if end is not None:
+            out = [end, s]
+            while out[-1] != s0:
+                out.append(before[out[-1]])
+            return out[::-1]
+        if g > best[s]:
+            continue
+        for _, t in sim.successors(s):
+            e = env.end(i, t)
+            if e == gd.SUCCESS and t not in ends:
+                ends[t] = g + 1
+                heapq.heappush(queue, (g + 1, -1 - next(tick), g + 1, s, t))
+            elif e is None and g + 1 < best.get(t, 10**9):
+                best[t], before[t] = g + 1, s
+                heapq.heappush(queue, (g + 1 + env.dom.bound(env.op, t, b), next(tick), g + 1, t,
+                                       None))
+    return None
+
+
+class Short(Grids):
+    """The same maps, but the whole task starts ``steps`` steps from its end, counted along the
+    plan with every operator done in its fewest steps. Training: 1 to ``steps`` steps from the end.
+    The count is used to define the tasks only; no learner sees it."""
+
+    def __init__(self, name: str, steps: int, per_layout: int = 25) -> None:
+        super().__init__(name)
+        self.steps, self.per_layout, self._ways = steps, per_layout, {}
+
+    def ways(self, set_name: str) -> list[list]:
+        """For every layout, the states of the way from each of some starts to the end."""
+        if set_name not in self._ways:
+            task = training_task(self.name, "operators") if set_name == "train" else gt.Task(
+                self.name, set_name)
+            rng, out = random.Random(0), []
+            count = max(self.per_layout, 0 if set_name == "train" else
+                        gt.N_STARTS // len(task.layouts))
+            for k, starts in enumerate(task.layouts):
+                out.append([])
+                for s in rng.sample(list(starts), len(starts)):
+                    node, way = task.enter(k, s), []
+                    while node not in (gt.DONE, gt.FAILED):
+                        op, m = node
+                        part = path(task.envs[op], m)
+                        if part is None:
+                            node = gt.FAILED
+                            break
+                        way += part[:-1]
+                        node = task.enter(k, part[-1])
+                    if node == gt.DONE:
+                        out[-1].append(way)
+                    if len(out[-1]) == count:
+                        break
+            self._ways[set_name] = out
+        return self._ways[set_name]
+
+    def near(self, set_name: str) -> list[dict]:
+        """For every layout, states and their steps to the end (at most ``steps``): the ends of the
+        ways and what random walks from there visit."""
+        if ("near", set_name) not in self._ways:
+            n, rng, out = self.steps, random.Random(1), []
+            task = training_task(self.name, "operators") if set_name == "train" else gt.Task(
+                self.name, set_name)
+            for k, ways in enumerate(self.ways(set_name)):
+                out.append(found := {})
+                far = set()
+
+                def begins(s, k=k):  # noqa: ANN001, ANN202
+                    try:
+                        node = task.enter(k, s)
+                        return None if node in (gt.DONE, gt.FAILED) else node
+                    except PlanningFailure:  # a random walk can make the task impossible
+                        return None
+
+                for way in ways:
+                    for m, s in enumerate(way[:-n - 1:-1], 1):
+                        if begins(s):
+                            found[s] = min(m, found.get(s, m))
+                for _ in range(40 if ways else 0):
+                    if sum(x == n for x in found.values()) >= self.per_layout:
+                        break
+                    s = rng.choice(list(found))
+                    for _ in range(2 * n + 1):
+                        if s not in found and s not in far:
+                            node = begins(s)
+                            m = task.plan_steps(node) if node else None
+                            if m is not None and 0 < m <= n:
+                                found[s] = m
+                            else:
+                                far.add(s)
+                        if s in far or len(found) > 20 * self.per_layout:
+                            break
+                        s = rng.choice(task.sims[k].successors(s))[1]
+            self._ways["near", set_name] = out
+        return self._ways["near", set_name]
+
+    def _shorten(self, task: gt.Task, set_name: str, exact: bool) -> gt.Task:
+        """The starts of ``task`` replaced; the layouts keep their numbers."""
+        task.layouts = [[s for s, m in x.items() if not exact or m == self.steps]
+                        for x in self.near(set_name)]
+        return task
+
+    def train(self, mode: str) -> gt.Task:
+        return self._shorten(super().train(mode), "train", exact=False)
+
+    def test(self, mode: str, set_name: str) -> gt.Task:
+        return self._shorten(super().test(mode, set_name), set_name, exact=True)
+
+    def starts(self, set_name: str) -> list:
+        """(layout, state, steps): exactly ``steps`` from the end; in training layouts whose
+        whole task is shorter, as far as they go."""
+        near = self.near(set_name)
+        rng, out = random.Random(0), []
+        for k, x in enumerate(near):
+            far = self.steps if set_name != "train" else max(x.values(), default=0)
+            pool = [s for s, m in x.items() if m == far]
+            most = max(gt.N_STARTS // len(near), 1)
+            out += [(k, s, x[s]) for s in rng.sample(pool, min(most, len(pool)))]
+        return out
+
+
+class Chance:
+    """Random actions."""
+
+    @staticmethod
+    def best(env, m: int) -> list[int]:  # noqa: ANN001
+        return list(range(len(env.rows(m))))
+
+
 def source(name: str):  # noqa: ANN201
+    if SHORT:
+        return Short(name, SHORT)
     if name in PLANAR:
         from . import grl_authors_planar as gp
         return gp.Planar(name)
@@ -720,7 +864,10 @@ def run(name: str, version: str, mode: str, seed: int, config: dict = CONFIG, ta
         for part in stages(task):
             for o, x in learners.items():
                 x.begin(task.envs[o])
-            n = episodes(task, learners, part, EPISODE_STEPS, count=round(EPISODES * LONG * scale))
+            much = ({"steps": round(SHORT_STEPS * LONG * scale)} if SHORT else
+                    {"count": round(EPISODES * LONG * scale)})
+            n = episodes(task, learners, [k for k in part if task.layouts[k]], EPISODE_STEPS,
+                         **much)
             got = src.score(task, learners, [x for x in starts if x[0] in part], seed)
             out["training"].append({"steps": n, "steps_of": {o: x.t for o, x in learners.items()},
                                     "greedy": got, "seconds": round(time.time() - t0)})
@@ -735,18 +882,24 @@ def run(name: str, version: str, mode: str, seed: int, config: dict = CONFIG, ta
             return out
         fresh = {o: x.copy(task.envs[o]) for o, x in learners.items()}
         out["network_on_training"] = src.score(task, fresh, starts, seed)  # an empty table
+        chance = dict.fromkeys(learners, Chance)
+        out["random"] = {"training": src.score(task, chance, starts, seed)} if SHORT else {}
         print(name, mode, seed, "network on training maps", out["network_on_training"], flush=True)
         for t in src.sets:
             test, starts = src.test(mode, t), src.starts(t)
+            if not starts:  # no task of this length in the set
+                continue
             new = {o: x.copy(test.envs[o]) for o, x in learners.items()}
             out["zero"][t] = src.score(test, new, starts, seed)
             curve = [out["zero"][t][gt.DONE]]
+            if SHORT:
+                out["random"][t] = src.score(test, chance, starts, seed)
 
             def after(step: int, test=test, new=new, starts=starts, curve=curve) -> None:  # noqa: ANN001
                 if step % gt.gr.EVERY == 0:
                     curve.append(src.score(test, new, starts, seed)[gt.DONE])
 
-            episodes(test, new, list(range(len(test.layouts))), src.limit,
+            episodes(test, new, [k for k, x in enumerate(test.layouts) if x], src.limit,
                      steps=round(gt.gr.STEPS * scale), after=after)
             out["few"][t] = curve
             print(name, mode, seed, t, out["zero"][t], curve, round(time.time() - t0), flush=True)
