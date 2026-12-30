@@ -23,3 +23,16 @@ Exploratory, one seed (`longer_summary.py`, `split_summary.py`): success at 60k 
 | Split at counterexamples on the new map (`split0`) | .56 | .51 |
 | Split everything | .59 | .54 |
 | No split, shrinking learning rate | .68 | .46 |
+
+## Validating all candidates or only the safe ones
+
+Same picks both ways in every run that has a safe candidate: Taxi (through), Box World (around),
+CraftWorld go_to (around). Every safe candidate scores 1.00 in validation there, and ties go to the
+safe one. In Taxi, validation also avoids one bad pick (six_walls_2p: fewest states .81, both 1.00).
+In the other domains no run has a safe candidate, so the two ways are the same by definition.
+
+## Loops (`same_loops.py`, `loops/`)
+
+Greedy rollouts of every candidate on the training and validation maps, by how they fail. Nearly
+every loop passes through an unsafe abstract state, but 84% to 98% of the training states are in
+one, so that alone says little.
