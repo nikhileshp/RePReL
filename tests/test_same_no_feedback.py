@@ -60,3 +60,22 @@ def test_fresh_maps_are_not_the_earlier_ones():
 def test_interval_pairs_the_runs():
     mean, lo, hi = nf.interval([[.1, .1], [.3, .3]])
     assert mean == pytest.approx(.2) and lo == pytest.approx(.2) and hi == pytest.approx(.2)
+
+
+def test_more_rounds_go_on_from_the_saved_run(out, monkeypatch, tmp_path):
+    monkeypatch.setattr(nf, "MORE", tmp_path / "more")
+    saved = nf.home("feedback", "goldminer") / "goldminer/reach/through/run0"
+    texts = []
+
+    def ask(text, rd, name):
+        texts.append(text)
+        (rd / f"reply_{name}_a1.json").write_text("{}")
+        return answer(saved, int(rd.name[1:]) - 3, name)
+    monkeypatch.setattr(pa, "ask", ask)
+    line = nf.more_chain(("goldminer", "reach", 0))
+    assert line.endswith("ok"), line
+    assert len(texts) == 3 and all("Earlier candidates" in t for t in texts)
+    hs = nf.history("more", "goldminer", "reach", 0)
+    assert len(hs) == 24
+    assert [h["result"] for h in hs[12:]] == [h["result"] for h in hs[:12]]
+    assert not (saved / "r4").exists()

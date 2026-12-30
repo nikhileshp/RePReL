@@ -31,3 +31,14 @@ unsafe training states, mean over the candidates of rounds 2 and 3; safe and cra
 **Limits, known before.** Five runs a side. The feedback side was asked one to two days earlier. Office and Taxi are at 1.00
 already, so a gain cannot show there; the mean over all seven domains is therefore a cautious measure, and the table
 gives every domain.
+
+## Rounds 4 to 6 with feedback (Dec 30, before any of these calls)
+
+Nick, 21:23 UTC: "Do more rounds and show". Every saved run goes on for three more rounds with the same feedback: 16
+operators x 5 runs x 3 = at most 240 further Haiku calls, repeats included (`same_no_feedback more`). Rounds 1 to 3 are the
+saved ones, and the rebuilt prompt of round 3 must equal the saved one.
+
+**Shown for every round:** its 4 candidates (mean and best success on the validation maps, share of unsafe training
+states), which compares rounds at an equal number of candidates; and the pick from all rounds so far on the whole task,
+fresh larger maps, which mixes feedback with having more candidates. The first kind answers the question.
+**More rounds help** if the mean success of round 6 minus round 3 is at least +.05 with an interval above 0.
