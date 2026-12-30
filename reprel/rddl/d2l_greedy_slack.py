@@ -5,6 +5,7 @@ uses a solver (``d2l_slack``).
     python -m reprel.rddl.d2l_greedy_slack select DOMAIN OP [jobs]    # every size
     python -m reprel.rddl.d2l_greedy_slack validate DOMAIN [jobs]
     python -m reprel.rddl.d2l_greedy_slack test DOMAIN [jobs]
+    python -m reprel.rddl.d2l_greedy_slack fresh DOMAIN [jobs]   # grid domains, 32 maps per size
 
 ``d2l``'s greedy counts only optimal transitions as good. Here the good classes (transitions that
 the chosen features and the action's name do not tell apart) follow from the features:
@@ -40,10 +41,13 @@ import numpy as np
 
 from . import d2l_slack as ds
 from . import goal_reaching as goal
+from . import grid_run as gr
+from . import grid_task as gt
 from . import same_d2l_slack as sd
 from . import same_exact as se
 from . import same_validate as sv
 from . import same_validate_d2l as vd
+from .same_no_feedback import TESTS
 
 DRIFTS, SHORT, MOST = (1.0, .75, .5, .25), 16, 14
 TOL = float(os.environ.get("D2L_TOL", "0.01"))
@@ -176,6 +180,41 @@ def select(dom: str, op: str, jobs: int) -> None:
         sv.write(home(tol) / sd.V / f"{dom}_{op}.json", r)
 
 
+def _fresh(j: tuple) -> tuple:
+    """One seed's success on every map of a set, as ``same_no_feedback._per_map``."""
+    names, t, s = j
+    dom = sd.CASES["dom"]
+    task, by, cs = gt.Task(dom, t), {}, sd.candidates(dom)
+    agents = {op: sd.Agent(sd.Policy(sd.TRAIN[op], cs[op][n], cs[op][n]["rule"]))
+              for op, n in names.items()}
+    for k, x, n in sd.CASES["starts"][t]:
+        by.setdefault(k, []).append((task.enter(k, x), n))
+    return t, s, [gt.score(task, agents, by[k], (s,))["done"] for k in sorted(by)]
+
+
+def fresh(dom: str, jobs: int) -> None:
+    """The validation pick on the larger test sets, ``same_no_feedback.TESTS``."""
+    if dom in se.OPS:
+        raise SystemExit("only the grid domains, the others need their models")
+    pick, sets = sd.picks(dom)["held"], TESTS[dom]
+    name, f = ",".join(pick.values()), sd.HOME / sd.V / f"fresh_{dom}.json"
+    res = sv.read(f)
+    sd.setup(dom)
+    with mp.get_context("fork").Pool(jobs) as pool:
+        starts = pool.starmap(gt.saved_starts, [(dom, t) for t in sets])
+    sd.CASES.update(dom=dom, starts=dict(zip(sets, starts, strict=True)))
+    sd.TRAIN.update({op: vd.training(dom, op) for op in vd.ops(dom)})
+    todo = [(pick, t, s) for t in sets for s in gr.SEEDS if f"{name}|{t}|{s}" not in res]
+    with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
+        for t, s, r in pool.imap_unordered(_fresh, todo):
+            res[f"{name}|{t}|{s}"] = r
+            sv.write(f, res)
+    for t in sets:
+        x = np.mean([res[f"{name}|{t}|{s}"] for s in gr.SEEDS], 0)
+        print(f"{dom} {t}: {x.mean():.3f} on {len(x)} maps, {len(sd.CASES['starts'][t])} starts",
+              flush=True)
+
+
 if __name__ == "__main__":
     sd.HOME = home(TOL)
     sd.cheapest = lambda cs: {n: c for n, c in sorted(cs.items()) if c["features"]}
@@ -183,4 +222,4 @@ if __name__ == "__main__":
     if cmd == "select":
         select(name, a[0], int(a[1]) if len(a) > 1 else 4)
     else:
-        {"validate": sd.validate, "test": sd.test}[cmd](name, int(a[0]) if a else 4)
+        {"validate": sd.validate, "test": sd.test, "fresh": fresh}[cmd](name, int(a[0]) if a else 4)
