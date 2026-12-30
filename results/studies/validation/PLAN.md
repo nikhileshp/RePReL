@@ -48,3 +48,7 @@ Nick asked for more few-shot steps, suspecting unseen abstract states. `same_lon
 same picks for 300,000 steps and counts the steps in abstract pairs that training never saw, and
 repeats 100,000 steps with a learning rate that shrinks (.1 * 1000 / (1000 + n)). One seed, Gold
 Miner 8x8 and CraftWorld 10x10 only. Results in `longer/`.
+
+`same_split.py` (also exploratory): the abstraction may change on the new map. `split` started the
+split states from values that learning had already damaged and is kept only for the record;
+`split0` starts them from the training values. Results in `split/`.
