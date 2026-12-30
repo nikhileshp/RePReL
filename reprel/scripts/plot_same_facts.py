@@ -4,12 +4,13 @@ results/studies/validation), at paper size, as PDF and PNG.
     python -m reprel.scripts.plot_same_facts <output folder>
 
 ``zero_shot``: success without learning on new larger maps, one panel per domain, for the candidate
-picked by validation (filled) and without it (open). ``few_shot_<domain>`` and
+picked by validation; ``numbers.md`` also has the pick without it. ``few_shot_<domain>`` and
 ``few_shot_around_<domain>``: learning curves on the larger maps, with distances through and around
 obstacles, for the pick without validation. Ours: five LLM runs x five seeds, error over the run
-means. D2L: five seeds of one selection of features. "D2L" counts only optimal transitions as good;
-"D2L with slack" also those on a plan of at most twice the fewest steps, and is a series of its own
-in ``zero_shot``, in each domain whose test is complete. ``numbers.md``: the values. GRL is left out
+means. D2L: five seeds of one selection of features. "D2L (greedy)": greedy choice of
+features, only optimal transitions are good. "D2L (greedy, slack)": greedy, and good are those that
+reach the goal within twice the fewest steps (``d2l_greedy_slack``). "D2L with slack": the solver of
+the paper with the same slack. ``numbers.md``: the values. GRL is left out
 until its rerun with the authors' code, and the other baselines until they are scored again.
 """
 
@@ -18,6 +19,7 @@ from __future__ import annotations
 import json
 import sys
 from collections import defaultdict
+from functools import partial
 from pathlib import Path
 
 import matplotlib as mpl
@@ -88,26 +90,27 @@ def zero_ours(domain: str, test: str) -> dict[bool, np.ndarray]:
     return out
 
 
-def zero_d2l(domain: str, test: str) -> dict[bool, np.ndarray]:
-    saved = load(HELD / "d2l" / f"test_{domain}.json")
-    picks = load(HELD / "d2l" / f"picks_{domain}.json")
-    test = test if domain == "taxi" else test.replace("_", " ")
-    return {held: np.array([saved[f"{picks[rule]}|{test}|{s}"] for s in range(5)], float)
-            for held, rule in ((True, "held"), (False, "greedy8"))}
-
-
-def zero_slack(domain: str, test: str) -> dict[bool, np.ndarray] | None:
-    """None until the domain's test is complete. Without validation: size 8, D2L's own policy."""
-    folder = HELD / "d2l_slack2" / "through"
-    if not (folder / f"test_{domain}.json").exists():
+def zero_d2l(folder: str, plain: str, domain: str, test: str) -> dict[bool, np.ndarray] | None:
+    """The same for a version of D2L, one value per seed; None until the domain's test is complete.
+    ``plain``: its pick without validation, features of size <= 8."""
+    home = HELD / folder
+    if not (home / f"test_{domain}.json").exists():
         return None
-    saved, picks = (load(folder / f"{x}_{domain}.json") for x in ("test", "picks"))
+    saved, picks = (load(home / f"{x}_{domain}.json") for x in ("test", "picks"))
     test = test if domain == "taxi" else test.replace("_", " ")
     keys = {held: [f"{picks[rule]}|{test}|{s}" for s in range(5)]
-            for held, rule in ((True, "held"), (False, "paper"))}
+            for held, rule in ((True, "held"), (False, plain))}
     if any(k not in saved for ks in keys.values() for k in ks):
         return None
     return {held: np.array([saved[k] for k in ks], float) for held, ks in keys.items()}
+
+
+METHODS = {  # name -> color, marker, values
+    "Ours": (OURS, "o", zero_ours),
+    "D2L (greedy)": (GREEDY, "^", partial(zero_d2l, "d2l", "greedy8")),
+    "D2L (greedy, slack)": (EXACT, "s", partial(zero_d2l, "d2l_greedy_slack2_tol/through",
+                                                "paper")),
+    "D2L with slack": (SLACK, "D", partial(zero_d2l, "d2l_slack2/through", "paper"))}
 
 
 def stopped(domain: str, held: bool) -> bool:
@@ -119,55 +122,47 @@ def stopped(domain: str, held: bool) -> bool:
 
 
 def draw_zero(out: Path) -> list[str]:
-    methods = [("Ours", OURS, "o", zero_ours), ("D2L", GREEDY, "^", zero_d2l)]
-    results = {(m[0], d, t): m[3](d, t) for d, (_, ts) in ZERO.items() for t in ts
-               for m in (*methods, ("D2L with slack", SLACK, "D", zero_slack))}
-    slack = any(results["D2L with slack", d, t] for d, (_, ts) in ZERO.items() for t in ts)
-    if slack:
-        methods.append(("D2L with slack", SLACK, "D", zero_slack))
-    height, step = (3.35, .13) if slack else (3.15, .18)  # step: between a method's two marks
-    fig = plt.figure(figsize=(7, height))
-    grid = fig.add_gridspec(2, 12, left=.065, right=.99, top=1 - (.6 if slack else .44) / height,
-                            bottom=.35 / height, wspace=1.1, hspace=.62)
+    results = {(m, d, t): f(d, t) for d, (_, ts) in ZERO.items() for t in ts
+               for m, (*_, f) in METHODS.items()}
+    fig = plt.figure(figsize=(7, 3.15))
+    grid = fig.add_gridspec(2, 12, left=.065, right=.99, top=.86, bottom=.11, wspace=1.1,
+                            hspace=.62)
     place = [(0, 0, 3), (0, 3, 6), (0, 6, 9), (0, 9, 12), (1, 0, 3), (1, 3, 6), (1, 6, 9)]
     table, handles = [], {}
     for (domain, (title, tests)), (row, a, b) in zip(ZERO.items(), place, strict=True):
         ax = fig.add_subplot(grid[row, a:b])
         for i, (test, name) in enumerate(tests.items()):
-            for j, (label, color, marker, _) in enumerate(methods):
+            for j, (label, (color, marker, _)) in enumerate(METHODS.items()):
                 got = results[label, domain, test]
                 if got is None:
                     continue
                 for held in (True, False):
                     mean, error = spread(got[held])
-                    text = f"{label}, {'with' if held else 'without'} validation"
-                    x = i + (2 * j + (not held) - len(methods) + .5) * step
-                    handles[text] = ax.errorbar(
-                        x, mean, error, fmt=marker, color=color, ms=3.6 if marker == "D" else 4.5,
-                        mew=.9, elinewidth=.9, mfc=color if held else "white", clip_on=False,
-                        zorder=3)
-                    table.append(f"| {title} | {name.replace(chr(10), ' ')} | {text} | "
+                    table.append(f"| {title} | {name.replace(chr(10), ' ')} | {label}, "
+                                 f"{'with' if held else 'without'} validation | "
                                  f"{mean:.2f} ± {error:.2f} |")
+                mean, error = spread(got[True])
+                handles[label] = ax.errorbar(
+                    i + (j - 1.5) * .19, mean, error, fmt=marker, color=color, mew=.9,
+                    elinewidth=.9, ms=3.8 if marker in "sD" else 4.5, clip_on=False, zorder=3)
         ax.set_title(title, fontsize=8, pad=5)
         ax.set_xlim(-.5, len(tests) - .5)
         ax.set_xticks(range(len(tests)), tests.values())
         ax.tick_params(axis="x", length=0)
         style(ax, a == 0)
-    order = [f"{m[0]}, {held} validation" for m in methods for held in ("with", "without")]
-    fig.legend([handles[t] for t in order], order, loc="upper center",
-               ncols=3 if slack else 4, frameon=False,
+    order = [m for m in METHODS if m in handles]
+    fig.legend([handles[m] for m in order], order, loc="upper center", ncols=4, frameon=False,
                fontsize=8, bbox_to_anchor=(.5, 1), borderaxespad=.1, handletextpad=.3)
     save(fig, out, "zero_shot")
-    names = ("Ours", "D2L", "D2L with slack")
     means = [f"| {title} | " + " | ".join(
         "not finished" if any(results[m, d, t] is None for t in ts) else
         f"{np.mean([results[m, d, t][held].mean() for t in ts]):.2f}"
         + (" *" if m == "D2L with slack" and stopped(d, held) else "")
-        for m in names for held in (True, False)) + " |" for d, (title, ts) in ZERO.items()]
+        for m in METHODS for held in (True, False)) + " |" for d, (title, ts) in ZERO.items()]
     return ["## Zero-shot, new larger maps, mean over the test sets", "",
-            "| Domain | " + " | ".join(f"{m}, {held} validation" for m in names
+            "| Domain | " + " | ".join(f"{m}, {held} validation" for m in METHODS
                                        for held in ("with", "without")) + " |",
-            "|---" * 7 + "|", *means, "",
+            "|---" * (1 + 2 * len(METHODS)) + "|", *means, "",
             "\\* The solver reached its time limit for at least one operator: its features satisfy "
             "all rules but are not proven to be the cheapest.", "",
             "## Zero-shot, new larger maps, distances through obstacles", "",
