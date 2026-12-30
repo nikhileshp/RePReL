@@ -34,3 +34,6 @@ curve in the paper's Figure 2 lies between about 520 and 585, and random actions
 on other maps or trained longer. A run gives the same network every time; `nets` in place of `run`
 trains it without the tests. `steps` is the number of environment steps of training, `steps_of` its
 share per operator; each few-shot curve adds 50,000 steps on the test set.
+
+`paper_domains/run.sh` runs the four domains of their paper with their configurations, 10 runs, with
+random actions for comparison; `table.py` there makes the table.
