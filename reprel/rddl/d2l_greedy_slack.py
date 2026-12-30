@@ -47,7 +47,7 @@ from . import same_d2l_slack as sd
 from . import same_exact as se
 from . import same_validate as sv
 from . import same_validate_d2l as vd
-from .same_no_feedback import FIXED, TESTS, per_map
+from .same_no_feedback import FIXED, TESTS, alone, per_map
 
 DRIFTS, SHORT, MOST = (1.0, .75, .5, .25), 16, 14
 TOL = float(os.environ.get("D2L_TOL", "0.01"))
@@ -189,6 +189,34 @@ def best(dom: str, op: str, name: str, method: str) -> gt.Table:
     return sd.Agent(sd.Policy(sd.TRAIN[op], c, c["rule"]))
 
 
+def _alone(j: tuple) -> tuple:
+    dom, op, n = j
+    return op, n, alone(*sd.CASES[op], best(dom, op, n, "d2l").best)
+
+
+def validate_d2l(dom: str, jobs: int) -> None:
+    """The greedy without slack on the validation maps of a grid domain whose rules are new, and
+    its pick, ``FINAL_TEST.md``: normal step limit, fewer unseen states, own training score."""
+    sd.setup(dom)
+    for op in vd.ops(dom):
+        sd.TRAIN[op] = vd.training(dom, op)
+        env = gr.test_env(dom, op, sv.VALIDATION[dom])
+        f = sv.HOME / "validation" / f"starts_{dom}_{op}.json"
+        sd.CASES[op] = env, gr.test_starts(env, f), gt.HORIZON
+    cs = vd.candidates(dom)
+    with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
+        res = {(op, n): r for op, n, r in pool.imap_unordered(
+            _alone, [(dom, op, n) for op in cs for n in cs[op]])}
+    pick = {op: min(cs[op], key=lambda n, op=op: (
+        -round(res[op, n]["done"], 2), round(res[op, n]["unseen"], 2), cs[op][n]["uncovered"],
+        n[-1])) for op in cs}
+    sv.write(sv.HOME / "d2l" / f"validation_{dom}.json",
+             {"|".join(k): r for k, r in sorted(res.items())})
+    sv.write(sv.HOME / "d2l" / f"picks_{dom}.json", {"d2l-held": pick})
+    for k, r in sorted(res.items()):
+        print(dom, *k, r, "PICK" if pick[k[0]] == k[1] else "", flush=True)
+
+
 def _fresh(j: tuple) -> tuple:
     pick, t, s, method = j
     dom = sd.CASES["dom"]
@@ -201,10 +229,12 @@ def fresh(dom: str, jobs: int, method: str = "slack") -> None:
     results/studies/no_feedback/FINAL_TEST.md. "d2l": the greedy with optimal transitions only."""
     if dom in se.OPS:
         raise SystemExit("only the grid domains, the others need their models")
-    pick, sets = sd.picks(dom)["held"], TESTS[dom]
-    f = sd.HOME / sd.V / f"fresh_{dom}.json"
+    sets, f = TESTS[dom], sd.HOME / sd.V / f"fresh_{dom}.json"
     if method == "d2l":
-        pick, f = sv.read(FIXED / f"{dom}.json")["d2l-held"], sv.HOME / "d2l" / f"fresh_{dom}.json"
+        f, own = (sv.HOME / "d2l" / f"{x}_{dom}.json" for x in ("fresh", "picks"))
+        pick = {**sv.read(own), **sv.read(FIXED / f"{dom}.json")}["d2l-held"]
+    else:
+        pick = sd.picks(dom)["held"]
     pick = {op: pick[op] for op in vd.ops(dom)}
     name, res = ",".join(pick.values()), sv.read(f)
     sd.setup(dom)
@@ -233,5 +263,6 @@ if __name__ == "__main__":
     if cmd == "select":
         select(name, a[0], int(a[1]) if len(a) > 1 else 4)
     else:
-        {"validate": sd.validate, "test": sd.test, "fresh": fresh}[cmd](
-            name, int(a[0]) if a else 4, *a[1:])
+        run = {"validate": sd.validate, "validate-d2l": validate_d2l, "test": sd.test,
+               "fresh": fresh}[cmd]
+        run(name, int(a[0]) if a else 4, *a[1:])
