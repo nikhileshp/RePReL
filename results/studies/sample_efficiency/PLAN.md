@@ -112,6 +112,11 @@ Both were chosen on the validation maps in the study of the learning rate.
 
 No scratch learner was run on these maps, so it is not known whether these curves are above learning from nothing.
 
+**Test maps changed before any score (Dec 30, 22:10 UTC).** Nick asked for more test maps. Fixed, Staged and every other method
+are tested on the "fresh" sets of `same_no_feedback.TESTS` (seeds from 600, 32 maps per size, 3 starts each) in place of seeds
+300 to 307 with 8 maps. No method was run on either. Intervals resample runs and maps. Code: `sample_test.py`. The picks are
+those of the validation maps, made before.
+
 ## What changes for every method, so that no step is free
 
 - **One log for all operators.** So far each operator had its own collection and the steps of the others
