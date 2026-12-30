@@ -100,7 +100,7 @@ def collect(name: str, op: str, steps: int, seed: int, log: Callable = print
         j, node = task.step(node, r)
         if o == op:
             seen[m, r] = j
-        v[r] = ENDS[j] if j < 0 else gd.STEP_REWARD + GAMMA * max(values(o, j))
+        v[r] = ENDS[j] if j < 0 else task.envs[o].reward(m, r) + GAMMA * max(values(o, j))
         left -= 1
         if j == gd.SUCCESS and node[0] == op:
             starts.append(node[1])
@@ -110,14 +110,17 @@ def collect(name: str, op: str, steps: int, seed: int, log: Callable = print
     return task.envs[op], seen, starts
 
 
-def replay(seen: dict[tuple[int, int], int]) -> dict[tuple[int, int], float]:
-    """Q-learning over the logged transitions until nothing changes."""
+def replay(seen: dict[tuple[int, int], int], reward: Callable[[int, int], float] | None = None
+           ) -> dict[tuple[int, int], float]:
+    """Q-learning over the logged transitions until nothing changes. ``reward``: that of a (member,
+    row), the step's if not given."""
     keys = list(seen)
     ids = {m: i for i, m in enumerate(dict.fromkeys(m for m, _ in keys))}
     src = np.array([ids[m] for m, _ in keys])
     out = np.array([seen[k] for k in keys])
     known = np.array([ids.get(j, -1) if j >= 0 else -1 for j in out.tolist()])
-    r = np.array([ENDS.get(j, gd.STEP_REWARD) for j in out.tolist()])
+    r = np.array([ENDS[j] if j < 0 else reward(*k) if reward else gd.STEP_REWARD
+                  for k, j in zip(keys, out.tolist(), strict=True)])
     v = np.zeros(len(ids))
     while True:
         q = r + GAMMA * np.where(known >= 0, v[known], 0.0)
@@ -151,7 +154,7 @@ def trusted(seen: dict[tuple[int, int], int], actions: Callable[[int], int], nea
 
 def train(env: gd.Env, seen: dict, keep: list[int], starts: list[int]) -> gm.Train:
     """The kept states as training data, with ``train.starts`` the operator's starts among them."""
-    q = replay(seen)
+    q = replay(seen, env.reward)
     small = gd.Env(env.dom, env.op, [])
     small.instances = [replace(i) for i in env.instances]
     new = {m: small._add(*env.members[m]) for m in keep}

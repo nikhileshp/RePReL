@@ -46,7 +46,8 @@ TOL = 1e-6
 def build_set(name: str) -> Path:
     layouts_fn, passengers = TEST_SETS[name]
     layouts = layouts_fn()
-    models = [tx.build(n, passengers, log_every=0) for n in layouts]
+    fast = "_h" in name  # maps larger than 6 x 6 (``taxi_new_maps.HARD``)
+    models = [tx.build(n, passengers, log_every=0, fast=fast) for n in layouts]
     model = models[0] if len(models) == 1 else tx.merge(models, name)
     model.layouts = layouts  # type: ignore[attr-defined]
     qs = {}

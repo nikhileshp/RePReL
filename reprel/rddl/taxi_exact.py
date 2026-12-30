@@ -69,10 +69,37 @@ def start_states(dom: TaxiDomain) -> list[State]:
     return out
 
 
-def build(layout: str, passengers: int, log_every: int = 5000) -> ExactModel:
+def successors(dom: TaxiDomain, s: State) -> list[tuple[str, State, float, bool]]:
+    """(action, next state, reward, episode done) of every legal action, as the RDDL simulator gives
+    them for a taxi that neither slips nor is fickle, in its order (``tests/test_taxi_sizes.py``).
+    About 300 times faster, which the maps larger than 6 x 6 need."""
+    taxi = TaxiDomain._taxi_location(s)
+    here = tuple(int(x) for x in taxi.split("_")[1:])
+    step, illegal, carried = dom.cfg.step_reward, dom.cfg.illegal_reward, dom._carried(s)
+    out = []
+    for c in sorted(n for d in dom.actions[:4] if not dom.grid.is_blocked(
+            n := dom.grid.neighbour(here, d))):
+        out.append((f"move({loc_name(c)})", s.with_atoms(
+            add=[Atom("at", (TAXI, loc_name(c)))], remove=[Atom("at", (TAXI, taxi))]), step, False))
+    people = sorted(s.objects_of_type("passenger"), key=lambda p: int(p[1:]))
+    for p in people:
+        at = Atom("at", (p, taxi))
+        ok = carried is None and s.holds(at) and not s.holds(Atom("delivered", (p,)))
+        t = s.with_atoms(add=[Atom("in", (p, TAXI))], remove=[at]) if ok else s
+        out.append((f"pickup({p})", t, step if ok else step + illegal, False))
+    for p in people:
+        ok = carried == p and s.holds(Atom("dest", (p, taxi)))
+        t = s.with_atoms(add=[Atom("delivered", (p,)), Atom("at", (p, taxi))],
+                         remove=[Atom("in", (p, TAXI))]) if ok else s
+        out.append((f"drop({p})", t, step if ok else step + illegal, dom.is_success(t)))
+    return out
+
+
+def build(layout: str, passengers: int, log_every: int = 5000, fast: bool = False) -> ExactModel:
+    """``fast``: with ``successors`` in place of the RDDL simulator."""
     dom = TaxiDomain(num_passengers=passengers, layout=layout)
     starts = start_states(dom)
-    env = make_env(dom, starts[0], INSTANCE_DIR / f"{layout}_{passengers}p.rddl")
+    env = None if fast else make_env(dom, starts[0], INSTANCE_DIR / f"{layout}_{passengers}p.rddl")
     model = ExactModel(layout, passengers, [], {})
     todo: deque[State] = deque()
     for s in starts:
@@ -88,8 +115,8 @@ def build(layout: str, passengers: int, log_every: int = 5000) -> ExactModel:
             model.moves.append([])
         if dom.is_success(s):
             continue
-        for a in env.legal_in(s):
-            nxt, r, done = env.transition(s, a)
+        for a, nxt, r, done in successors(dom, s) if fast else (
+                (a, *env.transition(s, a)) for a in env.legal_in(s)):
             if nxt not in model.index:
                 model.index[nxt] = len(model.states)
                 model.states.append(nxt)

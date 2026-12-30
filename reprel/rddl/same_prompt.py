@@ -34,8 +34,7 @@ from .prompt_larger import swap
 from .taxi_v1_propose import SAFE_BUILTINS
 
 ABSTRACTIONS = Path("results/studies/action_predicates/abstractions.json")
-ONE_VERSION = {"office"}  # walls are its only obstacles, so both versions are the same
-ONE_SIZE = {"office", "dungeon"}  # one training map size: no share of new states
+ONE_SIZE = {"dungeon"}  # one training map size: no share of new states
 ROUNDS, NEAR = 3, 2
 _WAYS = {"north": (-1, 0), "south": (1, 0), "west": (0, -1), "east": (0, 1)}
 PLANAR = {"taxi": _WAYS, "boxworld": _WAYS}
@@ -168,8 +167,7 @@ def view(dom: gd.Grid, s: State) -> View:
     blocked = sf.blocked(dom.name, s)
     solid, _ = sf.walls(dom.name, s)
     out["next"] = _graph(*key)[0]
-    if dom.name != "office":
-        out["free"] = frozenset(n for c, n in call.items() if c not in blocked | solid)
+    out["free"] = frozenset(n for c, n in call.items() if c not in blocked | solid)
     if dom.name == "goldminer":
         for k in ("soft", "hard"):
             out[k] = frozenset(call[gd.cell(a.args[0])] for a in s.atoms_with(f"{k}_rock"))
@@ -257,16 +255,19 @@ a = {{"name": "move", "to": cell}}   # an adjacent cell, free or not
   | {{"name": "defend", "object": None}}''',
         "a larger room, also with more enemies"),
     "office": (
-        "Office World: a map with rooms separated by thin walls between cells. " + _START +
+        "Office World: a map with rooms separated by thin walls between cells, with doors in "
+        "them, and plants in the middle of some rooms. " + _START +
         "Directions: up, down, left, right. "
-        "move(c) enters the adjacent cell c; no move crosses a wall. Entering the cell "
-        "of an item takes it; entering the office delivers the held mail and coffee. Coffee can be "
-        "on two cells.",
+        "move(c) enters the adjacent cell c; no move crosses a wall. The agent cannot enter the "
+        "cell of a plant: a move onto it leaves the agent where it is and costs 1.1 instead of "
+        "0.1. Entering the cell of an item takes it; entering the office delivers the held mail "
+        "and coffee. Coffee can be on two cells.",
         f'''s = {{"agent": cell, "item": {{i: [cells where item i is]}},
      "with": [items], "delivered": [items], "office": cell,
-     {_CELLS}}}
-a = {{"name": "move", "to": cell}}   # an adjacent cell with no wall in between''',
-        "new placements on the same map, also with more items"),
+     {_CELLS}
+     {_FREE}}}   # every cell without a plant
+a = {{"name": "move", "to": cell}}   # an adjacent cell with no wall in between, free or not''',
+        "larger maps with other walls, doors and plants, also with more items"),
     "craftworld": (
         "CraftWorld: a square grid with rocks, trees, a hammer, an axe, sticks, wheat and bread. " +
         _START + "Directions: north, south, west, east. "
@@ -321,7 +322,7 @@ RULE = (
     "accepts a state or an action that you build yourself.")
 FIXED = {"minigrid": "directions, colors, what is ahead, held, open or locked",
          "dungeon": "directions, kinds of enemies, hit points of one enemy, what is held",
-         "office": "directions, the walls, what is held or delivered",
+         "office": "directions, what is held or delivered",
          "craftworld": 'the kinds of objects, what is held and "used"',
          "goldminer": "the kinds of objects, the kinds of rock and what is held"}
 
@@ -329,7 +330,7 @@ FIXED = {"minigrid": "directions, colors, what is ahead, held, open or locked",
 def growing(dom: str) -> str:
     more = {"goldminer": "", "office": "Items lie on other cells, and there can be more of them. "}
     return (
-        "What changes in the test. " + ("" if dom == "office" else "There are more cells. ")
+        "What changes in the test. There are more cells. "
         + more.get(dom, "There are more objects. ")
         + f"These do not change: {FIXED[dom]}. The agent has learned nothing for an abstract state "
         "that never occurred in training, so it fails there. That happens when a state feature "
@@ -481,7 +482,7 @@ def main(argv: list[str] | None = None) -> int:
     for d, o in ops:
         train_of(d, o)  # before the fork
     jobs = [(d, o, v, n, a.out) for n in range(lo, hi + 1) for d, o in ops
-            for v in (sf.VERSIONS[:1] if d in ONE_VERSION else sf.VERSIONS)]
+            for v in sf.VERSIONS]
     with mp.get_context("fork").Pool(a.jobs, maxtasksperchild=1) as pool:
         for line in pool.imap_unordered(chain, jobs):
             print(line, flush=True)

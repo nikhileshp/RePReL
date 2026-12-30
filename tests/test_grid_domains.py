@@ -8,7 +8,7 @@ from reprel.rddl import grid_methods as gm
 from reprel.rddl import grid_propose as gp
 from reprel.rddl.taxi_exact import GAMMA, TERMINAL_REWARD
 
-SMALL = {"minigrid": "6x6", "dungeon": "small_010", "office": "3i_s0", "craftworld": "4x4_0",
+SMALL = {"minigrid": "6x6", "dungeon": "small_010", "office": "6x6_s0", "craftworld": "4x4_0",
          "goldminer": "3x3_s0"}
 
 

@@ -9,8 +9,9 @@
 // Changes from the Python environment:
 //  * A move into a wall is inapplicable (the Python environment allowed it: no change, -11).
 //  * The office is a property of a cell, not also an item that the agent holds.
-//  * No terminal reward; operator rewards come from the HTN wrapper. PLANT-REWARD (-10 per
-//    plant entered there) is 0 by default: no operator of the comparison depends on plants.
+//  * No terminal reward; operator rewards come from the HTN wrapper.
+//  * A move onto a plant is prevented: the agent stays where it is and gets PLANT-REWARD on top of
+//    the step's reward (there it entered the cell; the same ratio, -10 to -1 per step).
 ////////////////////////////////////////////////////////////////////
 domain office {
 
@@ -33,22 +34,24 @@ domain office {
     GOAL-DELIVERED(item) : { non-fluent, bool, default = false };
     EPISODE-ENDS       : { non-fluent, bool, default = false };  // stop when the goal holds
     STEP-REWARD        : { non-fluent, real, default = -0.1 };
-    PLANT-REWARD       : { non-fluent, real, default = 0.0 };
+    PLANT-REWARD       : { non-fluent, real, default = -1.0 };
 
     agent-at(loc)      : { state-fluent, bool, default = false };
     with(item)         : { state-fluent, bool, default = false };
     delivered(item)    : { state-fluent, bool, default = false };
 
     in-office          : { interm-fluent, bool };  // the agent enters the office
+    bumped             : { interm-fluent, bool };  // the agent moves against a plant
 
     move(loc)          : { action-fluent, bool, default = false };
   };
 
   cpfs {
-    in-office = exists_{?c : loc}[move(?c) ^ OFFICE(?c)];
-    agent-at'(?c) = move(?c);
+    in-office = exists_{?c : loc}[move(?c) ^ ~PLANT(?c) ^ OFFICE(?c)];
+    bumped = exists_{?c : loc}[move(?c) ^ PLANT(?c)];
+    agent-at'(?c) = if (bumped) then agent-at(?c) else move(?c);
     with'(?x) = (with(?x) ^ ~(in-office ^ DELIVERABLE(?x)))
-                | (exists_{?c : loc}[move(?c) ^ AT(?x, ?c)]);
+                | (exists_{?c : loc}[move(?c) ^ ~PLANT(?c) ^ AT(?x, ?c)]);
     delivered'(?x) = delivered(?x) | (in-office ^ DELIVERABLE(?x) ^ with(?x));
   };
 

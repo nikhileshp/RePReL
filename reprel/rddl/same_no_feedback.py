@@ -19,7 +19,6 @@ from __future__ import annotations
 import json
 import multiprocessing as mp
 import random
-import random
 import shutil
 import sys
 from pathlib import Path
@@ -48,9 +47,8 @@ FIXED = Path("results/studies/learning_rate/picks")  # the picks of every table 
 MARK = ""  # "|twice": the second measure
 LOOPS, LESR = Path("results/studies/no_loops"), Path("results/studies/lesr")
 OPS = {**{d: list(gt.OPS[d]) for d in sv.TESTS}, **{d: list(x) for d, x in se.OPS.items()}}
-TESTS = {**{d: [t.replace("new", "fresh") if not t.startswith("new places") else
-                "new places fresh" for t in ts] for d, ts in sv.TESTS.items()},
-         "taxi": list(tn.FRESH),
+TESTS = {**{d: [t.replace("new", "fresh") for t in ts] for d, ts in sv.TESTS.items()},
+         "taxi": list(tn.HARD),
          "boxworld": [f"{w} fresh {k}" for w in ("three", "four", "ten") for k in range(8)]}
 
 
@@ -326,7 +324,7 @@ def task_score(task: gt.Task, agents: dict, starts: list, seed: int) -> tuple[fl
     out, memo = [], {}
     for k, (node, n) in enumerate(starts):
         rng, end = random.Random(1000 * seed + k), 0
-        for t in range(1, gt.HORIZON + 1):
+        for t in range(1, task.limit + 1):
             if node not in memo:
                 memo[node] = agents[node[0]].best(task.envs[node[0]], node[1])
             if not memo[node]:

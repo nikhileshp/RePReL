@@ -11,7 +11,7 @@ from reprel.rddl import grid_sim as gs
 LAYOUTS = {
     "craftworld": [{"size": 4, "min_extra": 0, "max_extra": 1}, {"size": 6}],
     "minigrid": [{"size": 6, "num_distractors": 1}, {"size": 8, "num_distractors": 3}],
-    "office": [{"random_items": True, "random_office": True}],
+    "office": [{"random_items": True, "random_office": True, "plants_block": True}],
     "dungeon": [{"layout": "small", "dragons": 1, "skeletons": 1},
                 {"layout": "large", "dragons": 1, "skeletons": 1, "wraiths": 1}],
 }
@@ -80,7 +80,8 @@ def test_same_as_the_rddl_simulator(tmp_path, name, k):
             for a, t in want.items():
                 got, r, done = env.transition(s, a)
                 assert got == t, a
-                assert r == pytest.approx(-0.1)
+                assert r == pytest.approx(sim.reward(next(x for x, _ in sim.successors(s)
+                                                          if str(x) == a)))
                 assert done == (name == "dungeon" and gs.Atom("hp", ("agent", "hp0")) in t.atoms)
                 n += 1
     assert n > 40

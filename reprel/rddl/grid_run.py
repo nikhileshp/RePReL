@@ -239,8 +239,9 @@ def curve(v: Values, env: gd.Env, starts: list[tuple[int, int]], warm: bool, see
         else:
             top = max(get(k, default) for k in ps)
             p = rng.choice(sorted({k for k in ps if get(k, default) == top}))
-        j = env.outcome(env.rows(s)[rng.choice([r for r, k in enumerate(ps) if k == p])][1])
-        target = gd.STEP_REWARD + (
+        r = rng.choice([r for r, k in enumerate(ps) if k == p])
+        j = env.outcome(env.rows(s)[r][1])
+        target = env.reward(s, r) + (
             TERMINAL_REWARD if j == gd.SUCCESS else -TERMINAL_REWARD if j == gd.FAILURE else
             GAMMA * max(get(k, default) for k in v.pairs(env, j)))
         old = get(p, default)

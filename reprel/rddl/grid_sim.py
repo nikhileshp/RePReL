@@ -28,7 +28,7 @@ from . import goldminer_model as gold
 from .bridge import Adapter, AtomMap, RDDLEnv, write_instance
 
 AGENT, GOAL, DOOR = "agent", "goal", "door"
-STEP_REWARD = -0.1
+STEP_REWARD, PLANT_REWARD = -0.1, -1.0  # Office: added when the agent moves against a plant
 MG_DIRS = ("east", "south", "west", "north")  # clockwise
 MG_VEC = {"east": (1, 0), "south": (0, 1), "west": (-1, 0), "north": (0, -1)}
 VEC = {"craftworld": cw.MOVES, "minigrid": MG_VEC, "office": of.DIRECTIONS, "dungeon": du.MOVES,
@@ -79,6 +79,10 @@ class Sim:
     def successors(self, s: State) -> list[tuple[Act, State]]:
         """The applicable actions, in a fixed order, with their next states."""
         raise NotImplementedError
+
+    def reward(self, a: Act) -> float:  # noqa: ARG002
+        """The environment's reward of an action."""
+        return STEP_REWARD
 
     @staticmethod
     def positions(s: State) -> dict[str, Cell]:
@@ -180,11 +184,15 @@ class Office(Sim):
             if a.args[0] != AGENT:
                 self.items.setdefault(cell(a.args[1]), []).append(a.args[0])
         self.office = {cell(a.args[0]) for a in s0.atoms_with("office")}
+        self.plants = {cell(a.args[0]) for a in s0.atoms_with("plant")}
 
     def successors(self, s: State) -> list[tuple[Act, State]]:
         me = next(cell(a.args[1]) for a in s.atoms_with("at") if a.args[0] == AGENT)
         out = []
         for d, c in self.next[me]:
+            if c in self.plants:  # prevented: the agent stays
+                out.append((Act("move", (loc(c),), d), s))
+                continue
             add = [_at(AGENT, c), *(Atom("with", (x,)) for x in self.items.get(c, ()))]
             remove = [_at(AGENT, me)]
             if c in self.office:
@@ -194,6 +202,9 @@ class Office(Sim):
                         add.append(Atom("delivered", (x,)))
             out.append((Act("move", (loc(c),), d), s.with_atoms(add=add, remove=remove)))
         return out
+
+    def reward(self, a: Act) -> float:
+        return STEP_REWARD + PLANT_REWARD * (cell(a.args[0]) in self.plants)
 
 
 class Dungeon(Sim):

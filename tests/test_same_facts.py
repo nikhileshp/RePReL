@@ -33,7 +33,7 @@ def test_moves_follow_the_facts(name, op):
                 assert to == near - shut
             assert steps(dom, s, "around") <= steps(dom, s, "through")
             differs |= steps(dom, s, "around") != steps(dom, s, "through")
-    assert differs == (name != "office")
+    assert differs
 
 
 @pytest.mark.parametrize(("name", "op"), DOMAINS)
