@@ -96,6 +96,8 @@ any score, and noted here.
   Q-value where no transition is good. The size and the rule are picked on the validation maps, by success within the
   normal step limit as for the LLM; the pick by twice the fewest steps is kept as a check. Fixed before any test
   score. "paper" is size 8 with D2L's own policy.
+  Where a larger size ran out of time with a more expensive selection than a smaller size, the smaller one's is
+  used for it (its features are in the larger pool). Added before any validation or test score was made.
 - **Goal-reaching test** of every saved LLM candidate (Nick: "Do it for all domains. Also count the number of
   verification steps and the number of possible policies checked"): does some policy on the abstraction reach the
   goal from every training state within twice the fewest steps? `goal_reaching.py` defines the groups and counts.

@@ -159,10 +159,23 @@ class Policy:
         return self.memo[key]
 
 
+def cheapest(found: dict[str, dict]) -> dict[str, dict]:
+    """Size -> its selection. The features of a smaller size are in the pool of a larger one, so
+    where the larger search ran out of time with a more expensive selection, or left out more
+    states, the smaller size's selection is the larger one's too ("from")."""
+    got: dict[str, dict] = {}
+    for n in sorted(found):  # k4 to k8
+        for m, c in list(got.items()) + [(n, found[n])]:
+            if c["features"] and (n not in got or (c["states_left_out"], c["cost"])
+                                  < (got[n]["states_left_out"], got[n]["cost"])):
+                got[n] = {**c, "from": c.get("from", m)}
+    return got
+
+
 def candidates(dom: str) -> dict[str, dict[str, dict]]:
     """Operator -> size and rule -> the selection. A size without any feature is left out."""
-    return {op: {n + rule: {**c, "rule": rule} for n, c in sorted(sv.read(out(dom, op)).items())
-                 if c["features"] for rule in RULES} for op in vd.ops(dom)}
+    return {op: {n + rule: {**c, "rule": rule} for n, c in cheapest(sv.read(out(dom, op))).items()
+                 for rule in RULES} for op in vd.ops(dom)}
 
 
 TRAIN: dict = {}
