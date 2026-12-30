@@ -1,0 +1,120 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "at_target",
+     "code": "def f(s, P):\n    t = s['object'][P['X']]['at']\n    return t is not None and t == s['agent']"
+    },
+    {
+     "name": "bomb_ready",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None or s['object'][h]['kind'] != 'bomb':\n        return False\n    return any(n in s['soft'] for n in s['next'][s['agent']].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    return a['name'] in ('pickup', 'putdown') and a['object'] == P['X']"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    name = a['name']\n    def goal(t):\n        tgt = t['object'][P['X']]['at']\n        h = t['holding']\n        if h is not None and h != P['X'] and t['object'][h]['kind'] == 'bomb':\n            return dist(t, t['agent'], t['soft'])\n        if tgt is None:\n            return dist(t, t['agent'], t['agent'])\n        return dist(t, t['agent'], tgt)\n    if name == 'move':\n        return change(goal, s, a)\n    return change(lambda t: 1 if t['holding'] is not None else 0, s, a)"
+    },
+    {
+     "name": "dead_end",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    c = a['to']\n    rock = set(s['soft']) | set(s['hard'])\n    nbrs = list(s['next'][c].values()) if c in s['next'] else []\n    exit_ok = any(n != s['agent'] and n not in rock for n in nbrs)\n    tgt = s['object'][P['X']]['at']\n    h = s['holding']\n    bomb_held = h is not None and h != P['X'] and s['object'][h]['kind'] == 'bomb'\n    at_goal = c == tgt or (bomb_held and any(n in s['soft'] for n in nbrs))\n    return not (exit_ok or at_goal)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "at_target",
+     "code": "def f(s, P):\n    t = s['object'][P['X']]['at']\n    return t is not None and t == s['agent']"
+    },
+    {
+     "name": "bomb_ready",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None or s['object'][h]['kind'] != 'bomb':\n        return False\n    return any(n in s['soft'] for n in s['next'][s['agent']].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    return a['name'] in ('pickup', 'putdown') and a['object'] == P['X']"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    name = a['name']\n    def goal(t):\n        tgt = t['object'][P['X']]['at']\n        h = t['holding']\n        if h is not None and h != P['X'] and t['object'][h]['kind'] == 'bomb':\n            return dist(t, t['agent'], t['soft'])\n        if tgt is None:\n            return dist(t, t['agent'], t['agent'])\n        return dist(t, t['agent'], tgt)\n    if name == 'move':\n        return change(goal, s, a)\n    return change(lambda t: 1 if t['holding'] is not None else 0, s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "at_target",
+     "code": "def f(s, P):\n    t = s['object'][P['X']]['at']\n    return t is not None and t == s['agent']"
+    },
+    {
+     "name": "target_adjacent",
+     "code": "def f(s, P):\n    t = s['object'][P['X']]['at']\n    if t is None or t == s['agent']:\n        return False\n    return any(n == t for n in s['next'][s['agent']].values())"
+    },
+    {
+     "name": "bomb_ready",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None or s['object'][h]['kind'] != 'bomb':\n        return False\n    return any(n in s['soft'] for n in s['next'][s['agent']].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    return a['name'] in ('pickup', 'putdown') and a['object'] == P['X']"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    name = a['name']\n    def goal(t):\n        tgt = t['object'][P['X']]['at']\n        h = t['holding']\n        if h is not None and h != P['X'] and t['object'][h]['kind'] == 'bomb':\n            return dist(t, t['agent'], t['soft'])\n        if tgt is None:\n            return dist(t, t['agent'], t['agent'])\n        return dist(t, t['agent'], tgt)\n    if name == 'move':\n        return change(goal, s, a)\n    return change(lambda t: 1 if t['holding'] is not None else 0, s, a)"
+    },
+    {
+     "name": "dead_end",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    c = a['to']\n    rock = set(s['soft']) | set(s['hard'])\n    nbrs = list(s['next'][c].values()) if c in s['next'] else []\n    exit_ok = any(n != s['agent'] and n not in rock for n in nbrs)\n    tgt = s['object'][P['X']]['at']\n    h = s['holding']\n    bomb_held = h is not None and h != P['X'] and s['object'][h]['kind'] == 'bomb'\n    at_goal = c == tgt or (bomb_held and any(n in s['soft'] for n in nbrs))\n    return not (exit_ok or at_goal)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "at_target",
+     "code": "def f(s, P):\n    t = s['object'][P['X']]['at']\n    return t is not None and t == s['agent']"
+    },
+    {
+     "name": "bomb_ready",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None or s['object'][h]['kind'] != 'bomb':\n        return False\n    return any(n in s['soft'] for n in s['next'][s['agent']].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    return a['name'] in ('pickup', 'putdown') and a['object'] == P['X']"
+    },
+    {
+     "name": "toward_target",
+     "code": "def g(s, P, a):\n    name = a['name']\n    def goal(t):\n        tgt = t['object'][P['X']]['at']\n        if tgt is None:\n            return dist(t, t['agent'], t['agent'])\n        return dist(t, t['agent'], tgt)\n    if name == 'move':\n        return change(goal, s, a)\n    return change(lambda t: 1 if t['holding'] is not None else 0, s, a)"
+    }
+   ]
+  }
+ ]
+}
