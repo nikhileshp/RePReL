@@ -38,6 +38,32 @@ ENVS: dict = {}
 TRAIN: dict = {}
 
 
+def remember() -> None:
+    """The states and actions that the features see are the same for every candidate: they are made
+    once per process and operator, at most two environments (training and validation) at a time. Results equal those without it (179 Gold Miner candidates)."""
+    gp, kept = sv.sp.gp, {}
+
+    def once(f, env: gd.Env, m: int, *a: object) -> object:  # noqa: ANN001
+        if id(env) not in kept:
+            if len(kept) == 2:
+                kept.clear()
+            kept[id(env)] = {}
+        d = kept[id(env)]
+        if m not in d:
+            d[m] = f(env, m, *a)
+        return d[m]
+    acts, view, seen = gp.acts, gp.view, {}
+
+    def one(dom: gd.Grid, s: object) -> object:
+        if len(seen) > 60_000:
+            seen.clear()
+        if s not in seen:
+            seen[s] = view(dom, s)
+        return seen[s]
+    gp.acts = lambda env, m, old=False: once(acts, env, m, old)
+    gp.view = one
+
+
 def rollout(env: gd.Env, m: int, fewest: int, best, rng: random.Random) -> tuple:  # noqa: ANN001
     seen, back, total = {m}, False, 0.
     for _ in range(4 * fewest + 10):
@@ -82,6 +108,7 @@ def setup(dom: str) -> None:
         sx.setup(dom, nf.VERSION, sx.SET[dom])
     else:
         sr.use(nf.VERSION)
+        remember()
     for op in nf.OPS[dom]:
         train = TRAIN[op] = sx.TRAIN[op] if exact else gr.training(dom, op)
         if exact:
@@ -109,7 +136,7 @@ def run(dom: str, side: str, jobs: int) -> None:
     todo = [(dom, n, op, h) for op in nf.OPS[dom] for n in range(5)
             for h in nf.history(side, dom, op, n) if h["round"] >= FIRST[side] and nf.works(h)
             and f"{n}|{op}|{sv.cid(h)}" not in res]
-    with mp.get_context("fork").Pool(jobs, maxtasksperchild=4) as pool:
+    with mp.get_context("fork").Pool(jobs) as pool:
         for k, r in pool.imap_unordered(_job, todo):
             res[k] = r
             sv.write(f, res)

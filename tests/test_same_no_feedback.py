@@ -49,10 +49,14 @@ def test_fresh_maps_are_not_the_earlier_ones():
     from reprel.rddl import bw_exact as bx
     from reprel.rddl import grid_domains as gd
     seeds = {s: {k for k, *_ in gd.gm_layouts(f"8x8 {s}")} for s in ("new", "fresh")}
-    assert len(seeds["fresh"]) == 8 and not seeds["new"] & seeds["fresh"]
+    assert len(seeds["fresh"]) == 32 and not seeds["new"] & seeds["fresh"]
     for d in nf.sv.TESTS:
         for t in nf.TESTS[d]:
             assert t.endswith("fresh")
+    from reprel.rddl import taxi_new_maps as tn
+    assert len(nf.TESTS["boxworld"]) == 24 and set(nf.TESTS["boxworld"]) <= bx.SETS.keys()
+    assert not {*tn.layouts().values()} & {*tn.layouts(tn.FRESH, 30, tuple(
+        tn.layouts().values())).values()}
     old = {n for k, v in bx.SETS.items() if "fresh" not in k for n in v}
     assert not old & {n for k, v in bx.SETS.items() if "fresh" in k for n in v}
 
@@ -79,3 +83,22 @@ def test_more_rounds_go_on_from_the_saved_run(out, monkeypatch, tmp_path):
     assert len(hs) == 24
     assert [h["result"] for h in hs[12:]] == [h["result"] for h in hs[:12]]
     assert not (saved / "r4").exists()
+
+
+def test_whole_gives_every_map_and_both_resamples_maps(monkeypatch):
+    monkeypatch.setitem(nf.TESTS, "office", ["a", "b"])
+    monkeypatch.setitem(nf.TESTS, "boxworld", ["three fresh 0", "three fresh 1", "ten fresh 0"])
+    res = {f"x{n}|{t}|{s}": [n / 10, 1.] for n in range(5) for t in "ab" for s in nf.gr.SEEDS}
+    ids = {f"p_{n}": f"x{n}" for n in range(4)}  # run 4 has no working candidate
+    got = nf.whole(res, ids, [f"p_{n}" for n in range(5)], "office")
+    assert [g.shape for g in got] == [(5, 2)] * 2 and got[0][4].tolist() == [0, 0]
+    assert got[0][3] == pytest.approx([.3, 1])
+    one = {f"x{n}|{t}|{s}": .5 for n in range(5) for t in nf.TESTS["boxworld"]
+           for s in nf.gr.SEEDS}
+    assert [g.shape for g in nf.whole(one, ids, [f"p_{n}" for n in range(5)], "boxworld")] == [
+        (5, 2), (5, 1)]
+    mean, lo, hi = nf.both([[got[0]]])
+    assert mean == pytest.approx(got[0].mean()) and lo < mean < hi
+    flat = nf.np.array([[0., 1.]] * 5)  # all runs alike: only the maps differ
+    _, lo, hi = nf.both([[flat]])
+    assert (lo, hi) == (0, 1)

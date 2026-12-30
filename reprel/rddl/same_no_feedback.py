@@ -46,8 +46,8 @@ LOOPS = Path("results/studies/no_loops")
 OPS = {**{d: list(gt.OPS[d]) for d in sv.TESTS}, **{d: list(x) for d, x in se.OPS.items()}}
 TESTS = {**{d: [t.replace("new", "fresh") if not t.startswith("new places") else
                 "new places fresh" for t in ts] for d, ts in sv.TESTS.items()},
-         "taxi": [m for m in tn.MAPS if m.startswith("six")],
-         "boxworld": ["three fresh", "four fresh", "ten fresh"]}
+         "taxi": list(tn.FRESH),
+         "boxworld": [f"{w} fresh {k}" for w in ("three", "four", "ten") for k in range(8)]}
 
 
 def home(side: str, dom: str) -> Path:
@@ -278,9 +278,54 @@ def test(dom: str, jobs: int, which: str = "") -> None:
             for i in once if f"{i}|{t}|{s}" not in res]
     print(len(todo), "jobs", flush=True)
     with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
-        for (m, _, t, _, s), r in pool.imap_unordered(gt._job, todo):  # noqa: SLF001
-            res[f"{m}|{t}|{s}"] = r["done"]
+        for (m, _, t, _, s), r in pool.imap_unordered(_per_map, todo):
+            res[f"{m}|{t}|{s}"] = r
             sv.write(f, res)
+
+
+def _per_map(j: tuple) -> tuple[tuple, list[float]]:
+    """``grid_task._job`` with the success of every map by itself."""
+    method, name, t, mode, seed = j
+    task, by = gt.Task(name, t), {}
+    for k, s, n in gt.STARTS[t]:
+        by.setdefault(k, []).append((task.enter(k, s), n))
+    agents = gt._agents(method, mode, name, seed)  # noqa: SLF001
+    return j, [gt.score(task, agents, by[k], (seed,))["done"] for k in sorted(by)]
+
+
+def whole(res: dict, ids: dict, names: list[str], dom: str) -> list[np.ndarray]:
+    """For every size of the domain [run, map] success, mean over the seeds. ``names``: the five
+    runs' names in ``ids``; a run that is not there solves nothing. A set of one map is a map of
+    its size (Taxi, Box World)."""
+    sizes: dict = {}
+    for t in TESTS[dom]:
+        got = [np.mean([np.atleast_1d(res[f"{ids[n]}|{t}|{s}"]) for s in gr.SEEDS], 0)
+               if n in ids else None for n in names]
+        maps = max((len(g) for g in got if g is not None), default=1)
+        one = np.array([np.zeros(maps) if g is None else g for g in got])
+        key = "six" if dom == "taxi" else t.rsplit(" ", 1)[0] if dom == "boxworld" else t
+        sizes.setdefault(key, []).append(one)
+    return [np.concatenate(x, 1) for x in sizes.values()]
+
+
+def middle(sizes: list[np.ndarray]) -> float:
+    return float(np.mean([x.mean() for x in sizes]))
+
+
+def both(diffs: list[list[np.ndarray]]) -> tuple[float, float, float]:
+    """Mean over domains of the mean over sizes, and its 95% interval from resampling the runs of
+    every domain and the maps of every size together."""
+    rng, draws = np.random.default_rng(0), []
+    for sizes in diffs:
+        n = len(sizes[0])
+        runs = rng.integers(0, n, (4000, n))
+        some = []
+        for x in sizes:
+            maps = rng.integers(0, x.shape[1], (4000, x.shape[1]))
+            some.append(np.array([x[r][:, m].mean() for r, m in zip(runs, maps, strict=True)]))
+        draws.append(np.mean(some, 0))
+    lo, hi = np.percentile(np.mean(draws, 0), [2.5, 97.5])
+    return float(np.mean([middle(x) for x in diffs])), float(lo), float(hi)
 
 
 # ------------------------------------------------------------------ the table
@@ -296,7 +341,7 @@ def interval(diffs: list[list[float]]) -> tuple[float, float, float]:
 
 def table() -> None:
     show = lambda x: "{:+.3f} [{:+.3f}, {:+.3f}]".format(*interval(x))  # noqa: E731
-    whole: dict = {"feedback": [], "none": [], "first": []}
+    task: dict = {"feedback": [], "none": [], "first": []}
     print("| Domain | Round 1 | 12, no feedback | 12, feedback |\n|---|---|---|---|")
     for dom in OPS:
         f = HOME / "test" / f"{dom}.json"
@@ -304,17 +349,15 @@ def table() -> None:
             print(f"| {dom} | not run |")
             continue
         res, ids = sv.read(f), sv.read(f.with_name(f"{dom}_picks.json"))
-        for side, w in whole.items():
-            w.append([np.mean([res[f"{ids[f'{side}_{n}']}|{t}|{s}"] for t in TESTS[dom]
-                               for s in gr.SEEDS]) if f"{side}_{n}" in ids else 0.
-                      for n in range(5)])
-        print(f"| {dom} | " + " | ".join(f"{np.mean(whole[s][-1]):.3f}"
+        for side, w in task.items():
+            w.append(whole(res, ids, [f"{side}_{n}" for n in range(5)], dom))
+        print(f"| {dom} | " + " | ".join(f"{middle(task[s][-1]):.3f}"
                                          for s in ("first", "none", "feedback")) + " |")
-    minus = lambda a, b: [[x - y for x, y in zip(u, v, strict=True)]  # noqa: E731
-                          for u, v in zip(whole[a], whole[b], strict=True)]
-    print("\nMain measure, whole task on fresh maps:")
+    print("\nMain measure, whole task on fresh maps (intervals from resampling runs and maps):")
     for a, b in (("feedback", "none"), ("none", "first"), ("feedback", "first")):
-        print(f"  {a} minus {b}:", show(minus(a, b)))
+        print(f"  {a} minus {b}:", "{:+.3f} [{:+.3f}, {:+.3f}]".format(*both(
+            [[x - y for x, y in zip(u, v, strict=True)]
+             for u, v in zip(task[a], task[b], strict=True)])))
     per: dict = {}
     print("\n| Operator | crashed | safe | unsafe share | validation, mean of rounds 2-3 |")
     print("|---|---|---|---|---|")
@@ -377,9 +420,9 @@ def rounds(figure: str = "") -> None:
         f = HOME / "test_more" / f"{dom}.json"
         if f.exists():
             res, ids = sv.read(f), sv.read(f.with_name(f"{dom}_picks.json"))
-            rows.setdefault("whole task, fresh maps, pick so far", {})[dom, ""] = [[float(np.mean(
-                [res[f"{ids[f'upto{r}_{n}']}|{t}|{s}"] for t in TESTS[dom] for s in gr.SEEDS]))
-                if f"upto{r}_{n}" in ids else 0. for n in range(5)] for r in rs]
+            rows.setdefault("whole task, fresh maps, pick so far", {})[dom, ""] = [
+                np.mean([x.mean(1) for x in whole(
+                    res, ids, [f"upto{r}_{n}" for n in range(5)], dom)], 0).tolist() for r in rs]
     for what, by in rows.items():
         print(f"\n| {what} | " + " | ".join(map(str, rs)) + " |\n|" + "---|" * (LAST + 1))
         for k, x in by.items():

@@ -35,6 +35,7 @@ from . import grid_methods as gm
 from . import prompt_ablation as pa
 from . import same_d2l_slack as sd
 from . import same_exact as se
+from . import same_measures
 from . import same_no_feedback as nf
 from . import same_planar as sl
 from . import same_prompt as sp
@@ -281,12 +282,14 @@ def judge_all(dom: str, jobs: int, side: str = "feedback") -> None:
     f = HOME / "test" / side / f"{dom}.json"
     res = sv.read(f)
     sd.setup(dom)
+    if dom not in se.OPS:
+        same_measures.remember()
     for op in nf.OPS[dom]:
         data(dom, op)
     todo = [(side, dom, op, n, h) for op in nf.OPS[dom] for n in range(5)
             for h in nf.history(side, dom, op, n)
             if nf.works(h) and f"{n}|{op}|{sv.cid(h)}" not in res]
-    with mp.get_context("fork").Pool(jobs, maxtasksperchild=8) as pool:
+    with mp.get_context("fork").Pool(jobs) as pool:
         for k, r in pool.imap_unordered(_judge, todo):
             res[k] = r
             sv.write(f, res)
@@ -310,20 +313,19 @@ def table() -> None:
         res = old | new
         sides = ("feedback", "none", "loops")
         for name in (*sides, *(f"{s}+" for s in sides)):
-            whole.setdefault(name, {})[dom] = [float(np.mean(
-                [res[f"{ids[f'{name}_{n}']}|{t}|{s}"] for t in nf.TESTS[dom] for s in nf.gr.SEEDS]))
-                if f"{name}_{n}" in ids else 0. for n in range(5)]
+            whole.setdefault(name, {})[dom] = nf.whole(
+                res, ids, [f"{name}_{n}" for n in range(5)], dom)
     words = {"none": "none", "feedback": "pi*", "loops": "no loops"}
     print("| Domain | " + " | ".join(
         f"feedback {words[k.rstrip('+')]}, test {'no loops' if k.endswith('+') else 'pi*'}"
         for k in whole) + " |\n|" + "---|" * (len(whole) + 1))
     for dom in next(iter(whole.values())):
-        print(f"| {dom} | " + " | ".join(f"{np.mean(w[dom]):.3f}" for w in whole.values()) + " |")
+        print(f"| {dom} | " + " | ".join(f"{nf.middle(w[dom]):.3f}" for w in whole.values()) + " |")
     print("| mean | " + " | ".join(
-        f"{np.mean(list(w.values())):.3f}" for w in whole.values()) + " |")
+        f"{np.mean([nf.middle(x) for x in w.values()]):.3f}" for w in whole.values()) + " |")
     for a, b in (("loops+", "feedback"), ("loops+", "feedback+"), ("loops+", "none+"),
                  ("feedback+", "feedback")):
-        print(f"{a} minus {b}: " + "{:+.3f} [{:+.3f}, {:+.3f}]".format(*nf.interval(
+        print(f"{a} minus {b}: " + "{:+.3f} [{:+.3f}, {:+.3f}]".format(*nf.both(
             [[x - y for x, y in zip(whole[a][d], whole[b][d], strict=True)] for d in whole[a]])))
 
 

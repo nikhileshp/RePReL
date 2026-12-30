@@ -139,7 +139,8 @@ MG_SETS = {
     "16x16": [(16, 0, 4)], "3 extra keys": [(8, 3, 4)], "10x10 few": [(10, 1, 4)],
     "12x12 new": [(12, 1, 8)], "16x16 new": [(16, 1, 8)], "20x20 new": [(20, 1, 8)],
 }
-MG_SETS |= {k.replace("new", "fresh"): v for k, v in MG_SETS.items() if k.endswith("new")}
+MG_SETS |= {k.replace("new", "fresh"): [(*x[:-1], 32) for x in v] for k, v in MG_SETS.items()
+            if k.endswith("new")}
 MG_REACH = [(6, 0, 3), (6, 1, 1), (7, 0, 1), (8, 0, 1)]
 
 
@@ -182,7 +183,8 @@ DU_SETS = {
     "large room new": [("large", (1, 1, 0), 3), ("large", (0, 1, 1), 3), ("large", (1, 0, 1), 2)],
     "3 enemies new": [("large", (1, 1, 1), 8)],
 }
-DU_SETS |= {k.replace("new", "fresh"): v for k, v in DU_SETS.items() if k.endswith("new")}
+DU_SETS |= {k.replace("new", "fresh"): [(*x[:-1], 32) for x in v] for k, v in DU_SETS.items()
+            if k.endswith("new")}
 
 
 def du_instances(op: str, set_name: str) -> list[Instance]:
@@ -240,7 +242,7 @@ OF_ITEMS = {"train": ("a", "mail", "coffee"), "new places": ("a", "mail", "coffe
 OF_SEEDS = {"train": range(4), "new places": range(100, 104), "6 items": range(200, 204)}
 for _old, _seeds in (("new places", range(300, 308)), ("6 items", range(400, 408))):
     OF_ITEMS[f"{_old} new"], OF_SEEDS[f"{_old} new"] = OF_ITEMS[_old], _seeds
-    OF_ITEMS[f"{_old} fresh"], OF_SEEDS[f"{_old} fresh"] = OF_ITEMS[_old], range(600, 608)
+    OF_ITEMS[f"{_old} fresh"], OF_SEEDS[f"{_old} fresh"] = OF_ITEMS[_old], range(600, 632)
 
 
 def of_layout(items: tuple[str, ...], seed: int) -> State:
@@ -305,9 +307,9 @@ CW_TESTS = {"8x8": (8, 8, 14), "10x10": (10, 15, 25),  # size, extra objects (th
             "10x10 new": (10, 15, 25), "12x12 new": (12, 22, 36), "14x14 new": (14, 30, 49)}
 CW_TESTS |= {k.replace("new", "fresh"): v for k, v in CW_TESTS.items() if k.endswith("new")}
 # Sets of held-out validation (``same_validate``): 8 maps that no other study has used. A set named
-# "... fresh" is drawn like "... new" with other seeds (``same_no_feedback``).
+# "... fresh" is drawn like "... new" with other seeds and has 32 maps (``same_no_feedback``).
 NEW_SEEDS = range(200, 208)
-FRESH_SEEDS = range(600, 608)
+FRESH_SEEDS = range(600, 632)
 
 
 def first_seed(set_name: str) -> int:
@@ -342,7 +344,8 @@ def cw_instances(op: str, set_name: str, layouts_of: str | None = None) -> list[
         dom = cw.CraftWorldDomain(size=n, min_extra=lo, max_extra=hi)
         layouts = []
         first = first_seed(set_name)
-        for seed in range(first, first + (4 if first == 100 else 8)):
+        for seed in range(first, first + (
+                4 if first == 100 else len(FRESH_SEEDS) if first == FRESH_SEEDS[0] else 8)):
             s = dom.reset(np.random.default_rng(seed))
             s = s.with_atoms(remove=[Atom("at", (AGENT, cw.loc_name(where(s)[AGENT]))), *(
                 a for a in s.atoms if a.pred in cw.DYNAMIC_PREDS)])
@@ -388,7 +391,8 @@ GM_SETS = {"train": [(3, 3, 4), (3, 4, 4), (4, 3, 4), (4, 4, 2)],
            "6x6": [(6, 6, 20)], "8x8": [(8, 8, 20)], "6x6 few": [(6, 6, 4)],
            "6x6 40": [(6, 6, 40)],
            "8x8 new": [(8, 8, 8)], "10x10 new": [(10, 10, 8)], "12x12 new": [(12, 12, 8)]}
-GM_SETS |= {k.replace("new", "fresh"): v for k, v in GM_SETS.items() if k.endswith("new")}
+GM_SETS |= {k.replace("new", "fresh"): [(*x[:-1], 32) for x in v] for k, v in GM_SETS.items()
+            if k.endswith("new")}
 GM_PLAN = (("get", gold.LASER), ("reach", gold.GOLD), ("get", gold.BOMB), ("mine", gold.GOLD))
 
 
