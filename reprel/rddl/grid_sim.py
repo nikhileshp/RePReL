@@ -13,7 +13,7 @@ Layouts (``layout_*``) are those of the original environments' resets.
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -25,6 +25,7 @@ from reprel.domains import dungeon as du
 from reprel.domains import office as of
 
 from . import goldminer_model as gold
+from . import taxifuel_model as tf
 from .bridge import Adapter, AtomMap, RDDLEnv, write_instance
 
 AGENT, GOAL, DOOR = "agent", "goal", "door"
@@ -32,7 +33,7 @@ STEP_REWARD, PLANT_REWARD = -0.1, -1.0  # Office: added when the agent moves aga
 MG_DIRS = ("east", "south", "west", "north")  # clockwise
 MG_VEC = {"east": (1, 0), "south": (0, 1), "west": (-1, 0), "north": (0, -1)}
 VEC = {"craftworld": cw.MOVES, "minigrid": MG_VEC, "office": of.DIRECTIONS, "dungeon": du.MOVES,
-       "goldminer": gold.MOVES}
+       "goldminer": gold.MOVES, "taxifuel": tf.MOVES}
 Cell = tuple[int, int]
 
 
@@ -300,7 +301,35 @@ class GoldMiner(Sim):
         return out
 
 
-SIMS = {c.name: c for c in (CraftWorld, MiniGrid, Office, Dungeon, GoldMiner)}
+class TaxiFuel(Sim):
+    name = "taxifuel"
+
+    def successors(self, s: State) -> list[tuple[Act, State]]:
+        at = self.positions(s)
+        me = at.pop(AGENT)
+        fuel, tank = tf.level(s, "fuel"), tf.level(s, "tank")
+        inside = next((a.args[0] for a in s.atoms_with("carried")), None)
+        done = {a.args[0] for a in s.atoms_with("delivered")}
+        out, before = [], Atom("fuel", (f"f{fuel}",))
+        for d, c in self.around(me) if fuel else ():
+            out.append((Act("move", (loc(c),), d), s.with_atoms(
+                add=[_at(AGENT, c), Atom("fuel", (f"f{fuel - 1}",))],
+                remove=[_at(AGENT, me), before])))
+        if inside is None:
+            for p in sorted(p for p, c in at.items() if c == me and p not in done):
+                out.append((Act("pickup", (p,)), s.with_atoms(
+                    add=[Atom("carried", (p,))], remove=[_at(p, me)])))
+        elif s.holds(Atom("dest", (inside, loc(me)))):
+            out.append((Act("drop", (inside,)), s.with_atoms(
+                add=[Atom("delivered", (inside,)), _at(inside, me)],
+                remove=[Atom("carried", (inside,))])))
+        if fuel < tank and s.holds(Atom("station", (loc(me),))):
+            out.append((Act("refuel"), s.with_atoms(
+                add=[Atom("fuel", (f"f{tank}",))], remove=[before])))
+        return out
+
+
+SIMS = {c.name: c for c in (CraftWorld, MiniGrid, Office, Dungeon, GoldMiner, TaxiFuel)}
 
 
 # --------------------------------------------------------------------------------- RDDL side
@@ -339,6 +368,12 @@ ADAPTERS = {
         "BOMB": AtomMap("bomb", (0,)), "soft-rock": AtomMap("soft_rock", (0,)),
         "hard-rock": AtomMap("hard_rock", (0,)),
     }, types={**_LOC, "thing": gold.kind}, extra_objects=_AGENT),
+    "taxifuel": Adapter("taxifuel", {
+        "taxi-at": AtomMap("at", (AGENT, 0)), "at": AtomMap("at", (0, 1)),
+        "DEST": AtomMap("dest", (0, 1)), "STATION": AtomMap("station", (0,)),
+        "fuel": AtomMap("fuel", (), level="f", zero=True), "TANK": AtomMap("tank", (), level="f"),
+        **{p: AtomMap(p, (0,)) for p in ("carried", "delivered")},
+    }, types=_LOC, extra_objects=_AGENT),  # and the levels of the tank (``rddl_env``)
 }
 
 
@@ -365,6 +400,9 @@ def write(name: str, s: State, path: str | Path, goal: Iterable[Atom] = (), ends
     elif name == "goldminer":
         objects["thing"] = sorted(names("tool") + names("gold"))
         nf += [f"GOLD({x})" for x in names("gold")]
+    elif name == "taxifuel":
+        objects["passenger"] = names("passenger")
+        nf += [f"HOME-DIST({loc(c)}) = {n}" for c, n in sorted(tf.home(s).items())]
     else:
         objects |= {"enemy": names("enemy"), "key": names("key"), "door": names("door"),
                     "kind": names("kind")}
@@ -408,7 +446,11 @@ def _fluent_args(m: AtomMap, a: Atom, kind: dict[str, str], fluent: str, name: s
 
 def rddl_env(name: str, s: State, path: str | Path, goal: Iterable[Atom] = (), ends: bool = False
              ) -> RDDLEnv:
-    return RDDLEnv(ADAPTERS[name], write(name, s, path, goal, ends))
+    adapter = ADAPTERS[name]
+    if name == "taxifuel":
+        adapter = replace(adapter, extra_objects=(*adapter.extra_objects, *(
+            o for o in s.objects if o.type == "level")))
+    return RDDLEnv(adapter, write(name, s, path, goal, ends))
 
 
 # ------------------------------------------------------------------------------ from Python states

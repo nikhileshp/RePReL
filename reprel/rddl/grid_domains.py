@@ -10,6 +10,8 @@ holds and it is not finished:
   office      pickup(X), deliver(X)                train 6x6 and 9x6    test 15x12 to 21x18, 6 items
   craftworld  pick(P), go_to(P)                    train 4x4 to 6x6     test 8x8, 10x10
   goldminer   get(X), reach(G), mine(G)            train 3x3 to 4x4     test 6x6, 8x8
+  taxifuel    pickup(P), drop(P)                   train 4x4 to 6x6     test 10x10 to 20x20; the tank
+              holds 12 units in training and another number in every other map
 
 ``Env`` explores an instance step by step, so a test instance is never enumerated (an 8x8
 CraftWorld has millions of states); training instances are explored completely and solved exactly
@@ -24,6 +26,7 @@ from __future__ import annotations
 
 import heapq
 import itertools
+import random
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from functools import cache
@@ -42,6 +45,7 @@ from reprel.planning.operators import OperatorInstance, OperatorSpec
 
 from . import goldminer_model as gold
 from . import office_maps
+from . import taxifuel_model as tf
 from .grid_sim import SENSORS, SIMS, Act, Sim, convert
 from .taxi_exact import GAMMA, TERMINAL_REWARD
 
@@ -436,6 +440,56 @@ GOLDMINER = Grid(
     gm_instances, ("6x6", "8x8"), gold.bound, 100)  # the laser, the bomb and the gold are constants
 
 
+# ---------------------------------------------------------------------------- Taxi with fuel
+# set -> (size, seeds, passengers, places to wait at and to go to, tank); tank None: drawn per map
+TF_SETS = {
+    "train": [(4, 6, 2, 4, tf.TANK), (5, 6, 2, 4, tf.TANK), (6, 6, 2, 4, tf.TANK)],
+    "8x8": [(8, 8, 2, 4, None)],
+    "10x10 new": [(10, 8, 2, 4, None)], "12x12 new": [(12, 8, 2, 4, None)],
+    "10x10 8 places new": [(10, 8, 2, 8, None)],
+    "20x20 4 passengers new": [(20, 8, 4, 4, None)]}
+TF_SETS |= {k.replace("new", "fresh"): [(n, 32, *x) for n, _, *x in v] for k, v in TF_SETS.items()
+            if k.endswith("new")}
+TF_STARTS = 200  # per map outside of training; there: every cell with every amount of fuel
+
+
+def tf_instances(op: str, set_name: str) -> list[Instance]:
+    """The passengers before P are delivered already, as in the plan."""
+    first, out = first_seed(set_name), []
+    for n, seeds, k, places, tank in TF_SETS[set_name]:
+        for seed in range(first, first + seeds):
+            base = tf.layout(n, seed, tank, k, places)
+            goal = {a.args[0]: a.args[1] for a in base.atoms_with("dest")}
+            wait = {a.args[0]: a.args[1] for a in base.atoms_with("at")}
+            pairs = [(c, f) for c, far in sorted(tf.home(base).items())
+                     for f in range(far, tf.level(base, "tank") + 1)]
+            if set_name != "train":
+                pairs = random.Random(seed).sample(pairs, min(TF_STARTS, len(pairs)))
+            for p in sorted(wait):
+                mine = [Atom("at", (p, wait[p]))]
+                s = base if op == "pickup" else base.with_atoms(
+                    add=[Atom("carried", (p,))], remove=mine)
+                before = [q for q in wait if q < p]
+                s = s.with_atoms(remove=[Atom("at", (q, wait[q])) for q in before]).with_atoms(
+                    add=[x for q in before for x in (
+                        Atom("at", (q, goal[q])), Atom("delivered", (q,)))])
+                out.append(instance("taxifuel", f"{n}x{n}_{places}_{k}_s{seed}_{p}",
+                                    tf.OPERATORS[op].instantiate((p,)),
+                                    [tf.place(s, c, f) for c, f in pairs]))
+    return out
+
+
+def tf_bound(op: str, s: State, b: dict) -> int:
+    pred = "at" if op == "pickup" else "dest"
+    goal = next(cell(a.args[1]) for a in s.atoms_with(pred) if a.args[0] == b["P"])
+    return _dist(where(s)[AGENT], goal) + 1
+
+
+TAXIFUEL = Grid(
+    "taxifuel", tf.PREDICATES, tf.STATIC, frozenset({"dir", "level"}), tf.MOVES, tf.OPERATORS,
+    tf_instances, ("10x10 new", "12x12 new"), tf_bound, 100, frozenset({"passenger"}))
+
+
 def resets(name: str, op: str) -> list[Instance]:
     """The training layouts of ``op`` after a normal reset: the states in which the plan's first
     operator starts, with the agent on any free cell."""
@@ -452,20 +506,24 @@ def resets(name: str, op: str) -> list[Instance]:
 @cache
 def grid(name: str) -> Grid:
     return minigrid() if name == "minigrid" else {
-        g.name: g for g in (DUNGEON, OFFICE, CRAFTWORLD, GOLDMINER)}[name]
+        g.name: g for g in (DUNGEON, OFFICE, CRAFTWORLD, GOLDMINER, TAXIFUEL)}[name]
 
 
-NAMES = ("minigrid", "dungeon", "office", "craftworld", "goldminer")
+NAMES = ("minigrid", "dungeon", "office", "craftworld", "goldminer", "taxifuel")
 OPS = [(n, op) for n, ops in (
     ("minigrid", ("pickup", "unlock", "reach")), ("dungeon", ("attack_enemy", "get_key_in_door")),
     ("office", ("pickup", "deliver")), ("craftworld", ("pick", "go_to")),
-    ("goldminer", ("get", "reach", "mine"))) for op in ops]
+    ("goldminer", ("get", "reach", "mine")),
+    ("taxifuel", ("pickup", "drop"))) for op in ops]
 
 
 def lost(name: str, s: State) -> bool:
-    """The task can no longer be done: the Dungeon's agent is dead or the gold destroyed."""
+    """The task can no longer be done: the Dungeon's agent is dead, the gold destroyed, or the
+    taxi without the fuel to drive to the station."""
     if name == "dungeon":
         return s.holds(Atom("hp", (AGENT, "hp0")))
+    if name == "taxifuel":
+        return tf.lost(s)
     return name == "goldminer" and gold.place(s, gold.GOLD) is None and gold.held(s) != gold.GOLD
 
 

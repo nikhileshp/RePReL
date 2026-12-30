@@ -27,7 +27,7 @@ from . import same_run as sr
 HOME = Path("results/studies/validation")
 VERSION = "through"
 VALIDATION = {"goldminer": "6x6 few", "craftworld": "8x8", "minigrid": "10x10 few",
-              "dungeon": "large room", "office": "12x9"}
+              "dungeon": "large room", "office": "12x9", "taxifuel": "8x8"}
 if os.environ.get("GOLDMINER_40"):  # 40 validation maps instead of 4
     HOME, VALIDATION["goldminer"] = HOME / "goldminer_40", "6x6 40"
 PROPOSALS = {"dungeon": "proposals_v3"}  # with the door among the neighbors; else proposals_v2
@@ -35,7 +35,8 @@ TESTS = {"goldminer": ("8x8 new", "10x10 new", "12x12 new"),
          "craftworld": ("10x10 new", "12x12 new", "14x14 new"),
          "minigrid": ("12x12 new", "16x16 new", "20x20 new"),
          "dungeon": ("large room new", "3 enemies new"),
-         "office": ("15x12 new", "18x15 new", "21x18 new")}
+         "office": ("15x12 new", "18x15 new", "21x18 new"),
+         "taxifuel": ("10x10 new", "12x12 new", "10x10 8 places new", "20x20 4 passengers new")}
 TRAIN: dict = {}
 ENVS: dict = {}
 

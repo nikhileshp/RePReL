@@ -40,6 +40,7 @@ TEST_SETS = {
     "six_open_2p": (lambda: tx.register_test_layouts()[:1], 2),
     "six_walls_2p": (lambda: tx.register_test_layouts()[1:], 2),
 }
+TASKS: dict[str, int] = {}  # map -> choices of passengers in its model; all of them if absent
 TOL = 1e-6
 
 
@@ -47,7 +48,7 @@ def build_set(name: str) -> Path:
     layouts_fn, passengers = TEST_SETS[name]
     layouts = layouts_fn()
     fast = "_h" in name  # maps larger than 6 x 6 (``taxi_new_maps.HARD``)
-    models = [tx.build(n, passengers, log_every=0, fast=fast) for n in layouts]
+    models = [tx.build(n, passengers, log_every=0, fast=fast, tasks=TASKS.get(n)) for n in layouts]
     model = models[0] if len(models) == 1 else tx.merge(models, name)
     model.layouts = layouts  # type: ignore[attr-defined]
     qs = {}

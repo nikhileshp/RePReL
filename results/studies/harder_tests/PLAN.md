@@ -1,6 +1,6 @@
 # Office with blocking plants, and larger test maps for Office and Taxi
 
-Asked for by Nick on Dec 30. The maps below were fixed before any method was scored on them.
+Asked for by Nick on Dec 30. Taxi has two more test sizes since: see `../taxi_fuel/PLAN.md`. The maps below were fixed before any method was scored on them.
 
 ## Office
 

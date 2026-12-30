@@ -42,10 +42,11 @@ PLANAR = {"taxi": _WAYS, "boxworld": _WAYS}
 
 # ------------------------------------------------------------------ the state given to the code
 class View(dict):
-    """The state as a dict; ``graph`` and ``shut`` are for ``dist`` only."""
+    """The state as a dict; ``graph`` and ``shut`` are for ``dist``, ``fuel`` for ``enough``."""
 
     graph: tuple
     shut: frozenset
+    fuel: int | None = None
 
 
 class Distance:
@@ -129,6 +130,17 @@ def dist(s: View, start: str | Iterable | None, goal: str | Iterable | None) -> 
     return Distance(min(found) if found else None)
 
 
+def enough(s: View, *stops: str | Iterable | None) -> bool:
+    """Whether the fuel covers the steps from the first stop to the second, from there to the third
+    and so on."""
+    if not isinstance(s, View) or s.fuel is None:
+        raise TypeError("enough: the first argument must be the given state, not one you built")
+    if len(stops) < 2:
+        raise TypeError("enough: give at least two stops, each a cell or a collection of cells")
+    legs = [dist(s, a, b)._n for a, b in zip(stops, stops[1:], strict=False)]  # noqa: SLF001
+    return None not in legs and s.fuel >= sum(legs)
+
+
 class Action(dict):
     """The action as a dict; ``after`` is for ``change`` only."""
 
@@ -171,6 +183,8 @@ def view(dom: gd.Grid, s: State) -> View:
     if dom.name == "goldminer":
         for k in ("soft", "hard"):
             out[k] = frozenset(call[gd.cell(a.args[0])] for a in s.atoms_with(f"{k}_rock"))
+    if dom.name == "taxifuel":
+        out.fuel = out["fuel"]
     here = gd.where(s)[gd.AGENT]
     out.graph = key
     out.shut = frozenset(call[c] for c in blocked if c in call and c != here
@@ -194,7 +208,7 @@ def compile_fn(code: str):  # noqa: ANN201
         raise ValueError("names that start with an underscore are not available")
     if re.search(r"""['"]c\d+['"]""", code):
         raise ValueError("a feature must not name a cell")
-    env: dict = {"__builtins__": SAFE_BUILTINS, "dist": dist, "change": change}
+    env: dict = {"__builtins__": SAFE_BUILTINS, "dist": dist, "change": change, "enough": enough}
     known = set(env)
     exec(code, env)  # noqa: S102 - proposer code, restricted builtins
     fns = [v for k, v in env.items() if callable(v) and k not in known]
@@ -304,6 +318,21 @@ a = {{"name": "move", "to": cell}} | {{"name": "pickup" | "drop", "object": obje
 a = {{"name": "move" | "fire" | "detonate", "to": cell}}   # an adjacent cell
   | {{"name": "pickup" | "putdown", "object": object}}''',
         "maps larger than every training map"),
+    "taxifuel": (
+        "Taxi with fuel: a taxi on a grid with walls brings passengers to their destinations, one "
+        "at a time. " + _START + "Directions: north, south, west, east. "
+        "move(c) enters the adjacent cell c and uses one unit of fuel. refuel, on "
+        "the station's cell, fills the tank. pickup(p) takes the passenger p on the taxi's cell "
+        "(empty taxi); drop(p) works only on the destination of p. The task is lost as soon as "
+        "the fuel is not enough to drive to the station.",
+        f'''s = {{"agent": cell,                            # the taxi
+     "passengers": {{p: {{"at": cell or None,     # None while in the taxi
+                        "dest": cell, "in_taxi": bool, "delivered": bool}}}},
+     "station": cell, "fuel": int, "tank": int,   # units now, and of a full tank
+     {_CELLS}}}
+a = {{"name": "move", "to": cell}}   # an adjacent cell
+  | {{"name": "pickup" | "drop", "object": passenger}} | {{"name": "refuel", "object": None}}''',
+        "larger maps, a tank of another size, more passengers and more places where they wait"),
 }
 COUNTS = {
     "through": "Steps go from a cell to a neighboring cell and never through a wall. Other "
@@ -320,15 +349,23 @@ RULE = (
     "example change(lambda t: dist(t, t['agent'], goal_cell), s, a). change works only with the "
     "action a that an action feature is given: a state feature cannot use it, and neither function "
     "accepts a state or an action that you build yourself.")
+ENOUGH = (
+    " A third function is given for the fuel. enough(s, X, Y) says whether s['fuel'] is at least "
+    "the steps from X to Y, and enough(s, X, Y, Z) whether it is at least the steps from X to Y "
+    "plus those from Y to Z, and so on, each a cell or a collection of cells. It returns True or "
+    "False, works in state and action features, and accepts no state that you build yourself.")
 FIXED = {"minigrid": "directions, colors, what is ahead, held, open or locked",
          "dungeon": "directions, kinds of enemies, hit points of one enemy, what is held",
          "office": "directions, what is held or delivered",
          "craftworld": 'the kinds of objects, what is held and "used"',
-         "goldminer": "the kinds of objects, the kinds of rock and what is held"}
+         "goldminer": "the kinds of objects, the kinds of rock and what is held",
+         "taxifuel": "directions, whether a passenger is in the taxi or delivered"}
 
 
 def growing(dom: str) -> str:
-    more = {"goldminer": "", "office": "Items lie on other cells, and there can be more of them. "}
+    more = {"goldminer": "", "office": "Items lie on other cells, and there can be more of them. ",
+            "taxifuel": "The tank has another size, so s['fuel'] and s['tank'] take other values. "
+                        "There can be more passengers. "}
     return (
         "What changes in the test. There are more cells. "
         + more.get(dom, "There are more objects. ")
@@ -345,7 +382,8 @@ def prompt(dom: str, op: str, version: str, run: Path) -> str:
     text = swap(text, old[0], new[0])
     text = swap(text, old[1], new[1])
     text = swap(text, f"Test: {old[3]}. So", f"Test: {new[2]}. So")
-    text = swap(text, gp.RULE, RULE.format(counts=COUNTS[version]))
+    text = swap(text, gp.RULE, RULE.format(counts=COUNTS[version])
+                + ENOUGH * (dom == "taxifuel"))
     text = swap(text, " Coordinate differences are allowed, also capped ones.", "")
     text = swap(text, "exact Q*" if dom != "goldminer" else "learned Q-values",
                 "learned Q-values")
@@ -469,7 +507,8 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("version", choices=sf.VERSIONS)
     a = sub.add_parser("run")
     a.add_argument("out", type=Path)
-    a.add_argument("--ops", nargs="*", default=[f"{d}/{o}" for d, o in gd.OPS])
+    a.add_argument("--ops", nargs="*", default=[
+        f"{d}/{o}" for d, o in gd.OPS if d != "taxifuel"])
     a.add_argument("--runs", default="0-4")
     a.add_argument("--jobs", type=int, default=8)
     a.add_argument("--versions", nargs="*", default=list(sf.VERSIONS))

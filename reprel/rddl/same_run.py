@@ -90,11 +90,15 @@ class DL(sf.DL):
         plain, wrap = self.factory, kind
 
         class Factory:
-            parse_boolean = staticmethod(plain.parse_boolean)
+            @staticmethod
+            def parse_boolean(n: str):  # noqa: ANN205
+                return sf.Enough.parse(self, n) if n.startswith(sf.Enough.HEAD) else (
+                    plain.parse_boolean(n))
 
             @staticmethod
             def parse_numerical(n: str) -> sf.Feature:
-                return wrap(plain.parse_numerical(n))
+                return wrap(sf.Level(self, n) if n in ("n_fuel", "n_tank") else
+                            plain.parse_numerical(n))
         self.parser = Factory
 
 

@@ -54,7 +54,7 @@ def test_fresh_maps_are_not_the_earlier_ones():
         for t in nf.TESTS[d]:
             assert t.endswith("fresh")
     from reprel.rddl import taxi_new_maps as tn
-    assert nf.TESTS["taxi"] == list(tn.HARD)
+    assert nf.TESTS["taxi"] == list(tn.LARGE)
     assert len(nf.TESTS["boxworld"]) == 24 and set(nf.TESTS["boxworld"]) <= bx.SETS.keys()
     assert not {*tn.layouts().values()} & {*tn.layouts(tn.FRESH, 30, tuple(
         tn.layouts().values())).values()}

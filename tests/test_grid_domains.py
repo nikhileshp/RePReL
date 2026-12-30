@@ -9,7 +9,7 @@ from reprel.rddl import grid_propose as gp
 from reprel.rddl.taxi_exact import GAMMA, TERMINAL_REWARD
 
 SMALL = {"minigrid": "6x6", "dungeon": "small_010", "office": "6x6_s0", "craftworld": "4x4_0",
-         "goldminer": "3x3_s0"}
+         "goldminer": "3x3_s0", "taxifuel": "4x4_4_2_s0"}
 
 
 def small_env(name: str, op: str) -> gd.Env:
@@ -38,7 +38,7 @@ def test_value_agrees_with_fewest_steps(name: str, op: str) -> None:
 
 
 def test_test_instances_are_new_layouts() -> None:
-    for name in ("dungeon", "office", "craftworld", "goldminer"):
+    for name in ("dungeon", "office", "craftworld", "goldminer", "taxifuel"):
         g = gd.grid(name)
         for op in g.operators:
             seen = {s for i in g.instances(op, "train") for s in i.starts}
