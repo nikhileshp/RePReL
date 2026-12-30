@@ -1,0 +1,100 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    info = s['enemy'][P['E']]\n    c = info['at']\n    if c is None:\n        return 'far'\n    n = s['next'][s['agent']]\n    if n.get(s['facing']) != c:\n        return 'adjacent' if c in n.values() else 'far'\n    if info['agitated'] and info['hp'] > 1:\n        return 'hold'\n    return 'strike'"
+    },
+    {
+     "name": "threat_adjacent",
+     "code": "def f(s, P):\n    adj = set(s['next'][s['agent']].values())\n    for e in s['enemy']:\n        info = s['enemy'][e]\n        if e != P['E'] and not info['dead'] and info['at'] in adj and info['agitated']:\n            return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    c = s['enemy'][P['E']]['at']\n    if a['to'] == c:\n        return 'turn'\n    d = change(lambda t: dist(t, t['agent'], c), s, a)\n    return 'closer' if d == 'down' else 'other'"
+    },
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    if a['name'] == 'attack':\n        return a['object'] == P['E']\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "engage",
+     "code": "def f(s, P):\n    c = s['enemy'][P['E']]['at']\n    if c is None:\n        return 'far'\n    n = s['next'][s['agent']]\n    if n.get(s['facing']) == c:\n        return 'facing'\n    return 'adjacent' if c in n.values() else 'far'"
+    },
+    {
+     "name": "hp_one",
+     "code": "def f(s, P):\n    return s['enemy'][P['E']]['hp'] <= 1"
+    },
+    {
+     "name": "agitated_E",
+     "code": "def f(s, P):\n    return bool(s['enemy'][P['E']]['agitated'])"
+    },
+    {
+     "name": "threat_adjacent",
+     "code": "def f(s, P):\n    adj = set(s['next'][s['agent']].values())\n    for e in s['enemy']:\n        info = s['enemy'][e]\n        if e != P['E'] and not info['dead'] and info['at'] in adj and info['agitated']:\n            return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    c = s['enemy'][P['E']]['at']\n    if a['to'] == c:\n        return 'turn'\n    d = change(lambda t: dist(t, t['agent'], c), s, a)\n    return 'closer' if d == 'down' else 'other'"
+    },
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    if a['name'] == 'attack':\n        return a['object'] == P['E']\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    info = s['enemy'][P['E']]\n    c = info['at']\n    if c is None:\n        return 'far'\n    n = s['next'][s['agent']]\n    if n.get(s['facing']) != c:\n        return 'adjacent' if c in n.values() else 'far'\n    if info['agitated'] and info['hp'] > 1:\n        return 'hold'\n    return 'strike'"
+    },
+    {
+     "name": "threat_level",
+     "code": "def f(s, P):\n    adj = set(s['next'][s['agent']].values())\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    total = 0\n    for e in s['enemy']:\n        info = s['enemy'][e]\n        if e != P['E'] and not info['dead'] and info['at'] in adj and info['agitated']:\n            total += dmg.get(info['kind'], 1)\n    if total == 0:\n        return 'none'\n    return 'lethal' if total >= s['hp'] else 'hit'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    c = s['enemy'][P['E']]['at']\n    if a['to'] == c:\n        return 'turn'\n    d = change(lambda t: dist(t, t['agent'], c), s, a)\n    return 'closer' if d == 'down' else 'other'"
+    },
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    if a['name'] == 'attack':\n        return a['object'] == P['E']\n    return 'na'"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        for d in s['next'][s['agent']]:\n            if s['next'][s['agent']][d] == a['to']:\n                return d\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    info = s['enemy'][P['E']]\n    c = info['at']\n    if c is None:\n        return 'far'\n    n = s['next'][s['agent']]\n    if n.get(s['facing']) != c:\n        return 'adjacent' if c in n.values() else 'far'\n    if info['agitated'] and info['hp'] > 1:\n        return 'hold'\n    return 'strike'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    c = s['enemy'][P['E']]['at']\n    if a['to'] == c:\n        return 'turn'\n    d = change(lambda t: dist(t, t['agent'], c), s, a)\n    return 'closer' if d == 'down' else 'other'"
+    },
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    if a['name'] == 'attack':\n        return a['object'] == P['E']\n    return 'na'"
+    }
+   ]
+  }
+ ]
+}

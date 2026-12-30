@@ -1,0 +1,156 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_state",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    if s['agent'] == gc:\n        return 'agent'\n    if gc in s['soft']:\n        return 'soft'\n    if gc in s['hard']:\n        return 'hard'\n    return 'clear'"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return False\n    return any(c == gc for c in s['next'].get(s['agent'], {}).values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    if a['object'] == P['G']:\n        return 'G'\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    c = a['to']\n    if c == s['object'][P['G']]['at']:\n        return 'gold'\n    if c in s['soft']:\n        return 'soft'\n    if c in s['hard']:\n        return 'hard'\n    return 'free'"
+    },
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if gc is None or 'to' not in a:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], gc), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_state",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    if s['agent'] == gc:\n        return 'agent'\n    if gc in s['soft']:\n        return 'soft'\n    if gc in s['hard']:\n        return 'hard'\n    return 'clear'"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return False\n    return any(c == gc for c in s['next'].get(s['agent'], {}).values())"
+    },
+    {
+     "name": "nbr_soft",
+     "code": "def f(s, P):\n    return sum(1 for c in s['next'].get(s['agent'], {}).values() if c in s['soft'])"
+    },
+    {
+     "name": "nbr_hard",
+     "code": "def f(s, P):\n    return sum(1 for c in s['next'].get(s['agent'], {}).values() if c in s['hard'])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    if a['object'] == P['G']:\n        return 'G'\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    c = a['to']\n    if c == s['object'][P['G']]['at']:\n        return 'gold'\n    if c in s['soft']:\n        return 'soft'\n    if c in s['hard']:\n        return 'hard'\n    return 'free'"
+    },
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if gc is None or 'to' not in a:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], gc), s, a)"
+    },
+    {
+     "name": "to_gold_adj",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if gc is None or 'to' not in a:\n        return False\n    return any(c == gc for c in s['next'].get(a['to'], {}).values())"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_state",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    if s['agent'] == gc:\n        return 'agent'\n    if gc in s['soft']:\n        return 'soft'\n    if gc in s['hard']:\n        return 'hard'\n    return 'clear'"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return False\n    return any(c == gc for c in s['next'].get(s['agent'], {}).values())"
+    },
+    {
+     "name": "supply_here",
+     "code": "def f(s, P):\n    return any(s['object'][o]['at'] == s['agent'] for o in s['object'] if s['object'][o]['kind'] == 'bomb')"
+    },
+    {
+     "name": "laser_place",
+     "code": "def f(s, P):\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'laser':\n            if s['holding'] == o:\n                return 'held'\n            if s['object'][o]['at'] == s['agent']:\n                return 'here'\n            return 'away'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    if a['object'] == P['G']:\n        return 'G'\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    c = a['to']\n    if c == s['object'][P['G']]['at']:\n        return 'gold'\n    if c in s['soft']:\n        return 'soft'\n    if c in s['hard']:\n        return 'hard'\n    return 'free'"
+    },
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if gc is None or 'to' not in a:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], gc), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_state",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    if s['agent'] == gc:\n        return 'agent'\n    if gc in s['soft']:\n        return 'soft'\n    if gc in s['hard']:\n        return 'hard'\n    return 'clear'"
+    },
+    {
+     "name": "soft_adj",
+     "code": "def f(s, P):\n    return any(c in s['soft'] for c in s['next'].get(s['agent'], {}).values())"
+    },
+    {
+     "name": "hard_adj",
+     "code": "def f(s, P):\n    return any(c in s['hard'] for c in s['next'].get(s['agent'], {}).values())"
+    },
+    {
+     "name": "supply_here",
+     "code": "def f(s, P):\n    return any(s['object'][o]['at'] == s['agent'] for o in s['object'] if s['object'][o]['kind'] == 'bomb')"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    if a['object'] == P['G']:\n        return 'G'\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    c = a['to']\n    if c == s['object'][P['G']]['at']:\n        return 'gold'\n    if c in s['soft']:\n        return 'soft'\n    if c in s['hard']:\n        return 'hard'\n    return 'free'"
+    },
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if gc is None or 'to' not in a:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], gc), s, a)"
+    },
+    {
+     "name": "to_gold_adj",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if gc is None or 'to' not in a:\n        return False\n    return any(c == gc for c in s['next'].get(a['to'], {}).values())"
+    }
+   ]
+  }
+ ]
+}

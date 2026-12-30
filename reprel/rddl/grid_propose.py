@@ -92,8 +92,8 @@ a = {{"name": "move", "to": (r, c)}}   # an adjacent cell, free or not
      "blocked": {(d1, d2): [directions]}}   # 5x5 patch: the blocked directions of cell
                                             # agent + (d1, d2); (0, 0) is the agent's own cell
 a = {"name": "move", "to": (x, y)}   # an adjacent cell with no wall in between''',
-        "4 placements of 3 items and the office on the same map",
-        "new placements, with 3 and with 6 items",
+        "12 maps of 4 or 6 rooms with 3 items and the office",
+        "larger maps, with 6 items",
         {"pickup": "take item X", "deliver": "bring the held item X to the office"}),
     "craftworld": (
         "CraftWorld: a square grid with rocks, trees, a hammer, an axe, sticks, wheat and bread. A "
