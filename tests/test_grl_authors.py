@@ -1,0 +1,89 @@
+"""GRL with the authors' code: our faster encoding and our loop against theirs. Needs GHN."""
+
+import os
+import random
+import sys
+from types import SimpleNamespace
+
+import pytest
+
+pytest.importorskip("torch")
+if not os.environ.get("GHN"):
+    pytest.skip("set GHN to a clone of the authors' code", allow_module_level=True)
+
+import torch  # noqa: E402
+
+from reprel.rddl import grid_domains as gd  # noqa: E402
+from reprel.rddl import grl_authors as g  # noqa: E402
+
+NAME = "goldminer"
+
+
+@pytest.fixture(scope="module")
+def setup(tmp_path_factory):  # noqa: ANN001, ANN201
+    return g.Setup(NAME, "task", "through", tmp_path_factory.mktemp("grl"), 20_000)
+
+
+@pytest.fixture(scope="module")
+def features(setup):  # noqa: ANN001, ANN201
+    f = g.feature_file(NAME, "task", "through")
+    assert f.exists()
+    return f
+
+
+@pytest.mark.parametrize("set_name", ["train", "6x6", "8x8"])
+def test_encoding(setup, features, set_name):  # noqa: ANN001, ANN201
+    ours = g.network(setup, features, 0)
+    theirs = g.network(setup, features, 0, g.A.dl.DescriptionLogicMLP)
+    env = g.Whole(NAME, set_name, gd.gm_resets("train") if set_name == "train" else None)
+    p, m, rng = g.Problem(setup, env, 0), env.enter(0, env.layouts[0][0])[1], random.Random(1)
+    for k in range(200):
+        if k % 20 == 0:
+            for a in p.rows(m):
+                x, y = (r.get_abstraction().encode_nn_input(
+                    r.q_nn.nn_input_call_set, action=a,
+                    abstract_state=r.get_abstraction().create_abstract_state(p, p.state(m)))
+                    for r in (ours, theirs))
+                for part in ours.q_nn.nn_inputs:
+                    assert x.decode(part).tolist() == y.decode(part).tolist()
+        j = rng.choice(env.rows(m))[1]
+        m = j if j >= 0 else env.enter(0, rng.choice(env.layouts[0]))[1]
+
+
+def test_loop(setup, features, monkeypatch):  # noqa: ANN001, ANN201
+    """Equal seeds give the table and the network of ``qlearn_with_episode_limit``."""
+    config = {**g.CONFIG, "num_episodes": 50, "timesteps_per_episode": 60}
+    env = g.Whole(NAME, "train", gd.gm_resets("train"))
+    walk = g.Walk(setup, env, 0, [env.enter(0, s)[1] for s in env.layouts[0]])
+    step = walk.apply_action
+
+    def apply_action(a, s):  # noqa: ANN001, ANN202
+        t, _, done = step(a, s)
+        return t, g.reward(env.rows(s.m)[walk.rows(s.m).index(a)][1]), done
+
+    monkeypatch.setattr(walk, "apply_action", apply_action)
+    ran = g.network(setup, features, 3)
+    td = g.A.TD(None, config)
+    td.q_table = {}
+    monkeypatch.setattr(sys.modules[type(td).__module__].problem_instance, "create_problem",
+                        lambda *_: walk)
+    log = SimpleNamespace(add_data=lambda *_: None)
+    random.seed(5)
+    torch.manual_seed(9)
+    td.qlearn_with_episode_limit(setup.domain, setup.domain, ran, ran, None, log, log)
+
+    env2 = g.Whole(NAME, "train", gd.gm_resets("train"))
+    for s in env2.layouts[0]:
+        env2.enter(0, s)
+    mine = g.Learner(setup, g.network(setup, features, 3), env2, config)
+    choice = random.choice  # their loop does not draw a layout
+    monkeypatch.setattr(g.random, "choice", lambda x: 0 if x == [0] else choice(x))
+    random.seed(5)
+    choice(env2.layouts[0])  # their loop asks once more for the initial state
+    torch.manual_seed(9)
+    g.episodes(env2, {"task": mine}, [0], 60, count=50)
+    tables = [{(s.m, str(a)): v for (s, a), v in t.items()} for t in (td.q_table, mine.td.q_table)]
+    assert len(tables[0]) > 500
+    assert tables[0] == tables[1]
+    for x, y in zip(ran.q_nn._model.parameters(), mine.ran.q_nn._model.parameters(), strict=True):
+        assert torch.equal(x, y)

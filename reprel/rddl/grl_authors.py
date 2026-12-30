@@ -1,0 +1,746 @@
+"""GRL (Karia & Srivastava, IJCAI 2022) with the authors' code, on the grid domains.
+
+    git clone -b ijcai-22 https://github.com/AAIR-lab/GHN   (commit 70d05c5c, used unchanged)
+    export GHN=/path/to/GHN PYTHONHASHSEED=0 GRID_SAMPLED=1
+
+Theirs: the feature generator and its script (``scripts/d2l_features.py``), the encoding of states
+and actions (``DescriptionLogicMLP``), the network (``TorchGenericQ``) and the learner
+(``AbstractTD``: a table over ground states and actions whose missing entries are read from the
+network, and replay). Ours: ``Problem``, which hands them the states, actions and rewards of our
+simulators, the loop over episodes, and the scoring. Nothing in their folder is changed; the parts
+that need TensorFlow or Java, which this pipeline never calls, are replaced by empty modules.
+"""
+
+from __future__ import annotations
+
+import copy
+import importlib.machinery
+import json
+import os
+import random
+import shutil
+import sys
+import tempfile
+import time
+import types
+from functools import partial
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+
+from . import grid_domains as gd
+from . import grid_sampled as gs
+from . import grid_task as gt
+from . import same_facts as sf
+
+PLANAR = ("taxi", "boxworld")  # their exact models are read by ``grl_authors_planar``
+GHN = Path(os.environ.get("GHN", "GHN")).resolve()
+GENERATOR = GHN / "dependencies/d2l/src/generators"
+STAGES, EPISODES, EPISODE_STEPS = 3, 1250, 250
+CONFIG = {"experiment_name": "grl", "learning_rate": 0.8, "gamma": 1.0, "epsilon": 0.1,
+          "replay_memory_size": 20_000, "training_interval": 32, "batch_size": 32, "epochs": 25,
+          "timesteps_per_episode": EPISODE_STEPS, "num_episodes": EPISODES,
+          "episodes_per_epoch": 50, "simulator_type": "rddl", "nn_type": "torch_generic",
+          "nn_name": "grl"}
+
+
+def _load() -> SimpleNamespace:
+    """The authors' modules."""
+    if not (GHN / "generalized_learning").is_dir():
+        raise RuntimeError("set GHN to a clone of the authors' code")
+
+    class Empty(types.ModuleType):
+        __path__: list = []
+
+        def __getattr__(self, name: str):  # noqa: ANN204
+            if name.startswith("__"):
+                raise AttributeError(name)
+            return object if name == "Sequence" else Empty(f"{self.__name__}.{name}")
+
+        def __call__(self, *a, **k):  # noqa: ANN002, ANN003, ANN204
+            return self
+
+    for n in ("tensorflow", "tensorflow.keras", "tensorflow.keras.utils",
+              "generalized_learning.util.rddl", "util.rddl"):
+        sys.modules[n] = Empty(n)
+        sys.modules[n].__spec__ = importlib.machinery.ModuleSpec(n, None)
+    for p in (GHN, GHN / "generalized_learning", GHN / "scripts",
+              GHN / "dependencies/fast-downward_stochastic", GHN / "dependencies/d2l/src",
+              GHN / "dependencies/tarski/src"):
+        sys.path.append(str(p))
+    from generalized_learning.abstraction import description_logic as dl
+    from generalized_learning.concretized import problem
+    from generalized_learning.concretized.action import StochasticAction
+    from generalized_learning.concretized.state import State
+    from generalized_learning.qlearning.abstract_td import AbstractTD
+    from generalized_learning.qlearning.ran import RAN
+    from pddl import Atom
+    return SimpleNamespace(dl=dl, problem=problem, Action=StochasticAction, State=State,
+                           TD=AbstractTD, RAN=RAN, Atom=Atom)
+
+
+A = _load()
+
+
+def word(p: str) -> str:
+    """A predicate or action name for their parsers, which read an ending _g as "in the goal" and
+    do not allow an object (Box World's gem) and a predicate with one name."""
+    w = p.replace("-", "_").lower()
+    return w + "_" if w.endswith("_g") or w == "gem" else w
+
+
+# ------------------------------------------------------------------------------ facts and files
+class Whole(gt.Flat):
+    """The whole task as one environment with the interface of ``gd.Env``."""
+
+    op = "task"
+
+    def __init__(self, name: str, set_name: str, resets: list | None = None) -> None:
+        gt.Task.__init__(self, name, set_name, resets)
+        self.name, self.dom = name, gd.grid(name)
+        self.members, self._index, self._rows = [], {}, {}
+        none = SimpleNamespace(spec=SimpleNamespace(roles=(), name="task"), args=())
+        self.instances = [gd.Instance(str(k), sim, none, tuple(s)) for k, (sim, s) in
+                          enumerate(zip(self.sims, self.layouts, strict=True))]
+        self.ops, self.envs = ["task"], {"task": self}
+
+
+class Facts(sf.Facts):
+    """``same_facts`` for one operator or the whole task (``op`` = "task"). Office's goal is a fact
+    of the whole task; in the other domains the state shows it."""
+
+    def __init__(self, dom: gd.Grid, op: str, members: list, version: str) -> None:
+        """``members``: (environment, instance, state) of every state visited in training."""
+        self.version, self._pairs, self.dom = version, {}, dom
+        self.types = sorted({o.type for e, i, _ in members for o in e.instances[i].starts[0].objects
+                             if o.type not in {*dom.constants, "agent", "location", "color"}})
+        self.roles = () if op == "task" else dom.operators[op].roles
+        self.arity, self._cache, self._fixed = {}, {}, {}
+        self.unseen: set[str] = set()
+        for e, i, s in members:
+            for p, args in self.of(e, i, s):
+                self.arity.setdefault(p, args)
+        self.arity = {p: len(x) for p, x in self.arity.items()}
+        for e, i, _ in members:
+            for p, args in self.static(e, i):
+                self.arity.setdefault(p, len(args))
+
+    def static(self, env, i: int) -> list:  # noqa: ANN001
+        out = super().static(env, i)
+        if self.dom.name == "office" and not self.roles:
+            out += [("goal-delivered" if x in gd.of.DELIVERABLE else "goal-with", (x,))
+                    for x in env.instances[i].starts[0].objects_of_type("item")]
+        return out
+
+    def atoms(self, env, m: int) -> frozenset:  # noqa: ANN001
+        i, s = env.members[m]
+        if (id(env), i) not in self._fixed:
+            self._fixed[id(env), i] = self._keep(self.static(env, i))
+        return frozenset(self._keep(self.of(env, i, s)) + self._fixed[id(env), i])
+
+    def _keep(self, facts: list) -> list:
+        self.unseen |= {p for p, _ in facts if p not in self.arity}
+        return [A.Atom(word(p), x) for p, x in facts if p in self.arity]
+
+
+def action(dom: gd.Grid, kinds: dict, a) -> tuple[str, list[str]]:  # noqa: ANN001
+    """(name, objects): a constant argument becomes part of the name, as in the facts."""
+    fixed = [x for x in a.args if kinds[x] in dom.constants]
+    return word("-".join([a.name, *fixed])), [x for x in a.args if kinds[x] not in dom.constants]
+
+
+def things(dom: gd.Grid, s) -> list[str]:  # noqa: ANN001
+    return sorted(o.name for o in s.objects if o.type not in dom.constants and o.type != "agent")
+
+
+def visits(name: str, op: str, steps: int, seed: int) -> tuple[list, list]:
+    """((environment, instance, state) of every state visited while acting in the training
+    layouts, (environment, member) of the starts of ``op``). ``op`` = "task": of every operator."""
+    members, starts = [], []
+    for o in gt.OPS[name] if op == "task" else [op]:
+        env, seen, first = gs.collect(name, o, steps, seed, lambda *_: None)
+        members += [(env, *env.members[m]) for m in dict.fromkeys(m for m, _ in seen)]
+        starts += [(env, m) for m in dict.fromkeys(first)]
+    return members, starts
+
+
+class Setup:
+    """Vocabulary, domain file and problem files of one operator or of the whole task."""
+
+    def __init__(self, name: str, op: str, version: str, folder: Path, steps: int = 100_000
+                 ) -> None:
+        self.name, self.op, self.folder = name, op, Path(folder)
+        self.folder.mkdir(parents=True, exist_ok=True)
+        if name in PLANAR:
+            from . import grl_authors_planar as gp
+            self.dom, self.facts, shown, self.starts = gp.vocabulary(name, op, version)
+        else:
+            self.dom = gd.grid(name)
+            members, self.starts = visits(name, op, steps, 0)
+            if op == "task":
+                members = [(self._whole(e), i, s) for e, i, s in members]
+            self.facts = Facts(self.dom, op, members, version)
+            shown = ((s, a) for e, i, s in members for a, _ in e.instances[i].sim.successors(s))
+        acts: dict[str, int] = {}
+        for s, a in shown:
+            n, args = action(self.dom, s.types(), a)
+            acts.setdefault(n, len(args))
+        self.acts = dict(sorted(acts.items()))
+        self.domain = self.folder / "grl.domain.pddl"
+        self.domain.write_text(self._domain())
+        self._files: dict[tuple, Path] = {}
+
+    @staticmethod
+    def _whole(e):  # noqa: ANN001, ANN205
+        """``e`` without its operator, so that the operator's objects give no facts."""
+        if not hasattr(e, "bare"):
+            none = SimpleNamespace(spec=SimpleNamespace(roles=(), name="task"), args=())
+            e.bare = SimpleNamespace(instances=[gd.Instance(x.key, x.sim, none, x.starts)
+                                                for x in e.instances])
+        return e.bare
+
+    def _domain(self) -> str:
+        var = lambda n: " ".join(f"?p{k} - object" for k in range(n))  # noqa: E731
+        preds = "\n".join(f"    ({word(p)} {var(n)})" for p, n in sorted(self.facts.arity.items()))
+        acts = "\n".join(f"(:action {a}\n    :parameters ({var(n)})\n    :precondition (and)\n"
+                         "    :effect (and))" for a, n in self.acts.items())
+        return (f"(define (domain grl)\n(:requirements :typing)\n(:types)\n(:predicates\n{preds})\n"
+                f"{acts})\n")
+
+    def problem_file(self, s) -> Path:  # noqa: ANN001
+        objs = tuple(things(self.dom, s))
+        if objs not in self._files:
+            f = self._files[objs] = self.folder / f"grl_{len(self._files)}.problem.pddl"
+            f.write_text("(define (problem p)\n(:domain grl)\n(:objects "
+                         + " ".join(objs) + " - object)\n(:init)\n(:goal (and)))\n")
+        return self._files[objs]
+
+
+# ------------------------------------------------------------------------- their problem and state
+class S(A.State):
+    """Their state, which knows its member. Two members are never equal. The atoms are made when
+    they are read, because the states of a run would not fit in memory with them."""
+
+    def __init__(self, atoms, env, i: int, m: int) -> None:  # noqa: ANN001
+        super().__init__(())
+        self.atoms, self.env, self.i, self.m = atoms, env, i, m
+
+    def get_atom_set(self) -> frozenset:
+        return self.atoms()
+
+    def __eq__(self, other: object) -> bool:
+        return self is other
+
+    __hash__ = object.__hash__
+
+
+class Problem:
+    """An environment with the interface of their ``RDDLProblem``. ``i``: the instance whose
+    problem file is given; only their own encoder and feature script read it."""
+
+    def __init__(self, setup: Setup, env, i: int = 0) -> None:  # noqa: ANN001
+        self.setup, self.env, self.i = setup, env, i
+        self._acts: dict[tuple, object] = {}
+        self._states: dict[int, S] = {}
+        self._rows: dict[int, list] = {}
+
+    def state(self, m: int) -> S:
+        if m not in self._states:
+            self._states[m] = S(partial(self.setup.facts.atoms, self.env, m), self.env,
+                                self.env.members[m][0], m)
+        return self._states[m]
+
+    def rows(self, m: int) -> list:
+        """Their actions, in the order of the member's rows."""
+        if m not in self._rows:
+            kinds, out = self.env.members[m][1].types(), []
+            for a, _, _ in self.env.rows(m):
+                n, args = action(self.setup.dom, kinds, a)
+                if n not in self.setup.acts:
+                    raise KeyError(f"training never showed the action {n}")
+                if (n, *args) not in self._acts:
+                    self._acts[n, *args] = A.Action(f"({' '.join([n, *args])})", args, n)
+                out.append(self._acts[n, *args])
+            self._rows[m] = out
+        return self._rows[m]
+
+    def get_applicable_actions(self, s: S) -> list:
+        return list(self.rows(s.m))
+
+    def has_goals(self) -> bool:
+        return False
+
+    def is_goal_satisfied(self, s: S) -> bool:  # noqa: ARG002
+        return False
+
+    def get_domain_filepath(self) -> Path:
+        return self.setup.domain
+
+    def get_problem_filepath(self) -> Path:
+        return self.setup.problem_file(self.env.instances[self.i].starts[0])
+
+
+class Walk(Problem):
+    """The problem from which their script samples states: an episode starts in a random start of
+    one layout; a state in which the operator or the task ended has no actions."""
+
+    def __init__(self, setup: Setup, env, i: int, starts: list[int]) -> None:  # noqa: ANN001
+        super().__init__(setup, env, i)
+        self.starts, self._ends = starts, {}
+
+    def get_initial_state(self) -> S:
+        return self.state(random.choice(self.starts))
+
+    def get_applicable_actions(self, s: S) -> list:
+        return [] if s.m < 0 else super().get_applicable_actions(s)
+
+    def apply_action(self, a, s: S) -> tuple:  # noqa: ANN001
+        r = self.rows(s.m).index(a)
+        _, j, t = self.env.rows(s.m)[r]
+        if j >= 0:
+            return self.state(j), gd.STEP_REWARD, False
+        if t not in self._ends:
+            f, i = self.setup.facts, self.env.members[s.m][0]
+            atoms = frozenset(f._keep(f.of(self.env, i, t) + f.static(self.env, i)))
+            self._ends[t] = S(lambda: atoms, self.env, i, -1)
+        return self._ends[t], gd.STEP_REWARD, True
+
+
+# ----------------------------------------------------------------------------------- features
+def pick_layout(setup: Setup) -> tuple:
+    """(environment, instance, members in which episodes start): the smallest training layout in
+    which every kind of object of the training layouts occurs (else the most kinds)."""
+    if setup.op == "task" and setup.name not in PLANAR:
+        env = Whole(setup.name, "train", gd.resets(setup.name, gt.OPS[setup.name][0]))
+        first = {k: [env.enter(k, s)[1] for s in x] for k, x in enumerate(env.layouts)}
+    else:
+        env, first = setup.starts[0][0], {}
+        for _, m in setup.starts:
+            first.setdefault(env.members[m][0], []).append(m)
+
+    def key(i: int) -> tuple:
+        s = env.instances[i].starts[0]
+        return -len({o.type for o in s.objects}), len(s.objects), -len(first[i]), i
+
+    i = min(first, key=key)
+    return env, i, first[i]
+
+
+def features(setup: Setup, size: int = 5, episodes: int = 250, steps: int = 500, seed: int = 0
+             ) -> Path:
+    """Runs their ``d2l_features.py``; returns the feature file."""
+    import runpy
+
+    import d2l_sampler  # theirs
+    import rddl_to_pddl_converter as conv  # theirs
+    from sltp import featuregen  # theirs
+
+    walk = Walk(setup, *pick_layout(setup))
+    fake = {setup.folder / "x.domain.rddl": setup.domain,
+            setup.folder / "x.problem.rddl": walk.get_problem_filepath()}
+    old = d2l_sampler.problem_instance.create_problem, conv.clean_rddl_file, sys.argv
+    exe = Path(os.environ.get("GHN_FEATUREGEN", GENERATOR)).resolve()
+    call = featuregen.invoke_cpp_generator
+
+    def generate(config):  # noqa: ANN001, ANN202
+        config.generators_path = str(exe)
+        return call(config)
+
+    try:
+        d2l_sampler.problem_instance.create_problem = lambda *_: walk
+        conv.clean_rddl_file = lambda d, f, _: fake[Path(d) / f]
+        featuregen.invoke_cpp_generator = generate
+        domain, problem = fake
+        sys.argv = ["d2l_features.py", "--domain-file", str(domain), "--problem-file", str(problem),
+                    "--num-episodes", str(episodes), "--num-transitions", str(steps),
+                    "--max-concept-size", str(size)]
+        random.seed(seed)
+        runpy.run_path(str(GHN / "scripts/d2l_features.py"), run_name="__main__")
+    finally:
+        d2l_sampler.problem_instance.create_problem, conv.clean_rddl_file, sys.argv = old
+        featuregen.invoke_cpp_generator = call
+    return setup.folder / "features.io"
+
+
+# ------------------------------------------------------------------------------------ learning
+class Values:
+    """The value of every feature in one state, and the objects of its concept (a set of bits)."""
+
+    def __init__(self, vector: np.ndarray, concepts: list[int], index: dict[str, int]) -> None:
+        self.vector, self.concepts, self.index = vector, concepts, index
+
+
+class Universe:
+    """The objects of one problem. A concept is an integer with one bit per object, a role a tuple
+    with one such integer per object; every result is kept."""
+
+    def __init__(self, objects: list[str]) -> None:
+        self.index = {x: k for k, x in enumerate(sorted(objects))}
+        self.n = len(self.index)
+        self.all = (1 << self.n) - 1
+        self.kept: dict[tuple, object] = {}
+        self.same: dict[tuple, tuple] = {}
+
+    def role(self, pairs: list[tuple[int, int]]) -> tuple:
+        rows = [0] * self.n
+        for x, y in pairs:
+            rows[x] |= 1 << y
+        r = tuple(rows)
+        return self.same.setdefault(r, r)
+
+    def _once(self, key: tuple, f):  # noqa: ANN001, ANN202
+        if key not in self.kept:
+            self.kept[key] = f()
+        return self.kept[key]
+
+    def inverse(self, r: tuple) -> tuple:
+        return self._once(("inverse", id(r)), lambda: self.role(
+            [(y, x) for x, row in enumerate(r) for y in bits(row)]))
+
+    def exists(self, r: tuple, c: int) -> int:
+        return self._once(("exists", id(r), c), lambda: sum(
+            1 << x for x, row in enumerate(r) if row & c))
+
+    def every(self, r: tuple, c: int) -> int:
+        return self._once(("every", id(r), c), lambda: sum(
+            1 << x for x, row in enumerate(r) if not row & ~c))
+
+    def distance(self, c1: int, r: tuple, c2: int) -> int:
+        """The fewest steps along ``r`` from ``c1`` to ``c2``, 0 if there is none (as encoded)."""
+        d = self._once(("to", id(r), c2), lambda: self._to(r, c2))
+        return min((d[x] for x in bits(c1) if x in d), default=0)
+
+    def _to(self, r: tuple, c: int) -> dict[int, int]:
+        back, d, now, k = self.inverse(r), dict.fromkeys(bits(c), 0), c, 0
+        seen = c
+        while now:
+            k, new = k + 1, 0
+            for x in bits(now):
+                new |= back[x]
+            now = new & ~seen
+            seen |= now
+            d.update(dict.fromkeys(bits(now), k))
+        return d
+
+
+def bits(c: int) -> list[int]:
+    out = []
+    while c:
+        low = c & -c
+        out.append(low.bit_length() - 1)
+        c ^= low
+    return out
+
+
+class Encoder(A.dl.DescriptionLogicMLP):
+    """Their encoding with a faster evaluation of the features (``test_grl_authors`` compares the
+    two); each problem's results are kept."""
+
+    def __init__(self, *a, **k) -> None:  # noqa: ANN002, ANN003
+        super().__init__(*a, **k)
+        self.clear()
+
+    def clear(self) -> None:
+        super().clear()
+        self._known: dict[tuple, Universe] = {}
+        self._done: dict[S, Values] = {}
+
+    def create_abstract_state(self, problem: Problem, state: S) -> Values:
+        if state not in self._done:
+            key = id(state.env), state.i  # the states kept here keep their environment
+            if key not in self._known:
+                self._known[key] = Universe(
+                    things(problem.setup.dom, state.env.instances[state.i].starts[0]))
+            self._done[state] = self._values(self._known[key], state)
+        return self._done[state]
+
+    def _values(self, u: Universe, state: S) -> Values:
+        facts: dict[str, list] = {}
+        for a in state.get_atom_set():
+            facts.setdefault(a.predicate, []).append(tuple(u.index[x] for x in a.args))
+        done: dict = {}
+
+        def value(t):  # noqa: ANN001, ANN202
+            if t in done:
+                return done[t]
+            kind = type(t).__name__
+            if kind == "PrimitiveConcept":
+                v = 0
+                for (x,) in facts.get(t.name, ()):
+                    v |= 1 << x
+            elif kind == "PrimitiveRole":
+                v = u.role(facts.get(t.name, []))
+            elif kind == "UniversalConcept":
+                v = u.all
+            elif kind == "EmptyConcept":
+                v = 0
+            elif kind == "NotConcept":
+                v = u.all & ~value(t.c)
+            elif kind == "AndConcept":
+                v = value(t.c1) & value(t.c2)
+            elif kind == "ExistsConcept":
+                v = u.exists(value(t.r), value(t.c))
+            elif kind == "ForallConcept":
+                v = u.every(value(t.r), value(t.c))
+            elif kind == "InverseRole":
+                v = u.inverse(value(t.r))
+            else:
+                raise NotImplementedError(kind)
+            done[t] = v
+            return v
+
+        vector, concepts = np.zeros(len(self._features)), []
+        for k, f in enumerate(self._features):
+            kind, c = type(f).__name__, 0
+            if kind == "NullaryAtomFeature":
+                vector[k] = f.atom.name in facts
+            elif kind == "MinDistanceFeature":
+                vector[k] = u.distance(value(f.c1), value(f.r), value(f.c2))
+            else:
+                c = value(f.c)
+                vector[k] = c.bit_count() if kind == "ConceptCardinalityFeature" else c > 0
+            concepts.append(c)
+        return Values(vector, concepts, u.index)
+
+    def _encode_state(self, nn_pkg, **kwargs) -> None:  # noqa: ANN001, ANN003
+        nn_pkg.encode("state", kwargs["abstract_state"].vector)
+
+    def _encode_action_params(self, nn_pkg, **kwargs) -> None:  # noqa: ANN001, ANN003
+        v, objs = kwargs["abstract_state"], kwargs["action"].get_param_list()
+        for i in range(self._max_action_params):
+            x = v.index[objs[i]] if i < len(objs) else None
+            nn_pkg.encode(f"action_param_{i}", np.zeros(len(v.concepts)) if x is None else
+                          np.array([float(c >> x & 1) for c in v.concepts]))
+
+
+def network(setup: Setup, feature_file: Path, seed: int, encoder: type = Encoder):  # noqa: ANN201
+    """Their RAN: the encoder and a new Q-network."""
+    import torch
+
+    torch.manual_seed(seed)
+    old = A.dl.DescriptionLogic.get_feature_filepath, A.dl.DescriptionLogicMLP.create
+    A.dl.DescriptionLogic.get_feature_filepath = staticmethod(lambda _: str(feature_file))
+    A.dl.DescriptionLogicMLP.create = staticmethod(lambda d, p, **k: encoder(d, p, **k))
+    try:
+        return A.RAN.get_instance("description_logic_mlp", setup.domain, None, "torch_generic",
+                                  "grl", feature_file="given")
+    finally:
+        A.dl.DescriptionLogic.get_feature_filepath, A.dl.DescriptionLogicMLP.create = old
+
+
+class Learner:
+    """Their learner, ``AbstractTD``, with the interface of the agents of ``grid_task``. A table
+    entry that is missing is the network's prediction."""
+
+    def __init__(self, setup: Setup, ran, env, config: dict) -> None:  # noqa: ANN001
+        self.setup, self.ran, self.config = setup, ran, config
+        self.begin(env)
+
+    def begin(self, env) -> None:  # noqa: ANN001
+        """A new problem: an empty table and replay memory; the network stays."""
+        self.td = A.TD(None, self.config)
+        self.td.q_table = {}
+        self.problem = Problem(self.setup, env)
+        self.ran.get_abstraction().clear()
+        self.t, self._seen = 0, {}
+
+    def copy(self, env) -> Learner:  # noqa: ANN001
+        """The same network, to be trained further on another problem."""
+        self.ran.get_abstraction().clear()
+        return Learner(self.setup, copy.deepcopy(self.ran), env, self.config)
+
+    def act(self, m: int) -> int:
+        a, _ = self.td.get_action(self.problem, self.problem.state(m), self.ran, self.ran, 0, 0, 0)
+        return self.problem.rows(m).index(a)
+
+    def learn(self, m: int, r: int, reward: float, j: int) -> None:
+        """``j``: the next member, or below 0 if the operator or the task ended."""
+        p, s, done = self.problem, self.problem.state(m), j < 0
+        a, t = p.rows(m)[r], None if done else p.state(j)
+        self.td.td_update(p, s, a, t, reward, done, False, self.ran)
+        self.td._replay_memory.append((s, a, t, reward, done, False))
+        self.t += 1
+        self._seen.pop(m, None)
+        if self.t % self.config["training_interval"] == 0:
+            self.td.replay(p, self.ran, self.ran)
+            self._seen.clear()
+
+    def best(self, env, m: int) -> list[int]:  # noqa: ANN001, ARG002
+        """The greedy actions. What is predicted here is not written into the table."""
+        if m not in self._seen:
+            p = self.problem
+            s, acts = p.state(m), p.rows(m)
+            if (s, acts[0]) in self.td.q_table:
+                q = np.array([self.td.q_table[s, a] for a in acts])
+            else:
+                from generalized_learning.qlearning.evaluator.dqn_evaluator import DQNEvaluator
+                q = np.zeros(len(acts))
+                DQNEvaluator.update_q_values(acts, s, self.ran.q_nn, p, q, 1.0)
+            q = np.round(q, 9)
+            self._seen[m] = np.flatnonzero(q == q.max()).tolist()
+        return self._seen[m]
+
+
+def reward(j: int) -> float:
+    return gs.ENDS.get(j, gd.STEP_REWARD)
+
+
+def episodes(task: gt.Task, learners: dict, layouts: list[int], limit: int,  # noqa: ANN001
+             count: int = 0, steps: int = 0, after=None) -> int:
+    """Whole-task episodes from random starts of ``layouts``, until ``count`` episodes or
+    ``steps`` steps are done; every operator learns from its own steps. ``after(step)``."""
+    done = t = 0
+    while (done < count) if count else (t < steps):
+        node = gt.FAILED
+        while node in (gt.DONE, gt.FAILED) or not task.envs[node[0]].rows(node[1]):
+            k = random.choice(layouts)
+            node = task.enter(k, random.choice(task.layouts[k]))
+        for _ in range(limit):
+            op, m = node
+            r = learners[op].act(m)
+            gain = getattr(task, "reward", None)
+            (j, node), before = task.step(node, r), node
+            learners[op].learn(m, r, gain(before, r, j) if gain else reward(j), j)
+            t += 1
+            if after:
+                after(t)
+            if node in (gt.DONE, gt.FAILED) or (steps and t >= steps):
+                break
+        done += 1
+    return t
+
+
+# --------------------------------------------------------------------------------------- runs
+OUT = Path("results/studies/grl_authors")
+SIZE = int(os.environ.get("GRL_SIZE", "5"))  # 5 is theirs; others are for sensitivity checks
+ALPHA = float(os.environ.get("GRL_ALPHA", CONFIG["learning_rate"]))
+SIZE_TAG = "" if SIZE == 5 else f"_k{SIZE}"
+RUN_TAG = SIZE_TAG + ("" if ALPHA == CONFIG["learning_rate"] else f"_a{ALPHA:g}")
+
+
+def ops(name: str, mode: str) -> list[str]:
+    if name in PLANAR:
+        from . import same_exact as se
+        return ["task"] if mode == "whole" else list(se.OPS[name])
+    return ["task"] if mode == "whole" else gt.OPS[name]
+
+
+class Grids:
+    """The tasks, starts and scores of a grid domain."""
+
+    limit = gt.HORIZON
+
+    def __init__(self, name: str) -> None:
+        self.name, self.sets = name, gd.grid(name).tests
+
+    def train(self, mode: str) -> gt.Task:
+        return training_task(self.name, mode)
+
+    def test(self, mode: str, set_name: str) -> gt.Task:
+        return (Whole if mode == "whole" else gt.Task)(self.name, set_name)
+
+    def starts(self, set_name: str) -> list:
+        return gt.task_starts(self.train("operators") if set_name == "train" else
+                              self.test("operators", set_name))
+
+    @staticmethod
+    def score(task: gt.Task, learners: dict, starts: list, seed: int) -> dict:
+        return gt.score(task, learners, [(task.enter(k, s), n) for k, s, n in starts], (seed,))
+
+
+def source(name: str):  # noqa: ANN201
+    if name in PLANAR:
+        from . import grl_authors_planar as gp
+        return gp.Planar(name)
+    return Grids(name)
+
+
+def training_task(name: str, mode: str) -> gt.Task:
+    """The task on every training layout of its operators, small to large."""
+    layouts = [i for o in gt.OPS[name] for i in gd.resets(name, o)]
+    layouts.sort(key=lambda i: len(i.starts[0].objects))
+    task = (Whole if mode == "whole" else gt.Task)(name, "train", layouts)
+    if name == "craftworld":
+        task.plan = gs.hammer_only(task.plan)
+    return task
+
+
+def stages(task: gt.Task) -> list[list[int]]:
+    return [x.tolist() for x in np.array_split(np.arange(len(task.layouts)), STAGES)]
+
+
+def feature_file(name: str, op: str, version: str) -> Path:
+    return OUT / "features" / version / f"{name}_{op}{SIZE_TAG}.io"
+
+
+def make_features(name: str, version: str, op: str) -> None:
+    with tempfile.TemporaryDirectory() as d:
+        f = feature_file(name, op, version)
+        f.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(features(Setup(name, op, version, Path(d)), SIZE), f)
+        print(name, op, version, len(f.read_text().splitlines()), "features", flush=True)
+
+
+def run(name: str, version: str, mode: str, seed: int, config: dict = CONFIG, tag: str = "",
+        scale: float = 1.0) -> dict:
+    """Training in three stages, then every test set zero-shot and few-shot. ``scale`` shortens
+    both for a trial."""
+    t0 = time.time()
+    random.seed(seed)
+    np.random.seed(seed)
+    out = {"domain": name, "version": version, "mode": mode, "seed": seed, "config": config,
+           "training": [], "zero": {}, "few": {}}
+    with tempfile.TemporaryDirectory() as d:
+        src = source(name)
+        task = src.train(mode)
+        setups = {o: Setup(name, o, version, Path(d) / o) for o in ops(name, mode)}
+        learners = {o: Learner(s, network(s, feature_file(name, o, version), seed), task.envs[o],
+                               config) for o, s in setups.items()}
+        starts = src.starts("train")
+        for part in stages(task):
+            for o, x in learners.items():
+                x.begin(task.envs[o])
+            n = episodes(task, learners, part, EPISODE_STEPS, count=round(EPISODES * scale))
+            got = src.score(task, learners, [x for x in starts if x[0] in part], seed)
+            out["training"].append({"steps": n, "greedy": got, "seconds": round(time.time() - t0)})
+            print(name, mode, seed, out["training"][-1], flush=True)
+        fresh = {o: x.copy(task.envs[o]) for o, x in learners.items()}
+        out["network_on_training"] = src.score(task, fresh, starts, seed)  # an empty table
+        print(name, mode, seed, "network on training maps", out["network_on_training"], flush=True)
+        for t in src.sets:
+            test, starts = src.test(mode, t), src.starts(t)
+            new = {o: x.copy(test.envs[o]) for o, x in learners.items()}
+            out["zero"][t] = src.score(test, new, starts, seed)
+            curve = [out["zero"][t][gt.DONE]]
+
+            def after(step: int, test=test, new=new, starts=starts, curve=curve) -> None:  # noqa: ANN001
+                if step % gt.gr.EVERY == 0:
+                    curve.append(src.score(test, new, starts, seed)[gt.DONE])
+
+            episodes(test, new, list(range(len(test.layouts))), src.limit,
+                     steps=round(gt.gr.STEPS * scale), after=after)
+            out["few"][t] = curve
+            print(name, mode, seed, t, out["zero"][t], curve, round(time.time() - t0), flush=True)
+        out["unseen_facts"] = sorted(set().union(*(s.facts.unseen for s in setups.values())))
+    out["seconds"] = round(time.time() - t0)
+    f = OUT / "runs" / version / f"{name}_{mode}_s{seed}{tag}.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(out))
+    return out
+
+
+def main(argv: list[str]) -> int:
+    """features DOMAIN VERSION OP | run DOMAIN VERSION (operators|whole) SEED"""
+    if argv[0] == "features":
+        make_features(*argv[1:4])
+    else:
+        import torch
+
+        torch.set_num_threads(1)
+        run(argv[1], argv[2], argv[3], int(argv[4]), {**CONFIG, "learning_rate": ALPHA}, RUN_TAG)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
