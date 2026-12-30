@@ -136,3 +136,12 @@ def test_chance_of_a_random_choice():
     # goal A B goal: from A both ways are taken at random, from B only the way back to A
     p = problem([0, 0, 1, 1], [-1, 1, 0, -1], [[0], [1], [1], [0]], [1])
     assert chance(p, np.array([True, True, True, False])).tolist() == [.5, .5]
+
+
+def test_a_larger_pool_is_never_worse():
+    from reprel.rddl.same_d2l_slack import cheapest
+
+    c = lambda cost, left=0: {"features": ["f"], "cost": cost, "states_left_out": left}  # noqa: E731
+    got = cheapest({"k4": c(3, 5), "k6": c(4), "k7": c(53), "k8": {**c(0), "features": []}})
+    assert {n: (x["cost"], x["from"]) for n, x in got.items()} == {
+        "k4": (3, "k4"), "k6": (4, "k6"), "k7": (4, "k6"), "k8": (4, "k6")}

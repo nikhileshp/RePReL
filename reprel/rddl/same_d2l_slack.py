@@ -3,12 +3,16 @@ maps and the new test maps. Its candidates are the feature sizes 4 to 8, as befo
 
     export GRID_SAMPLED=1 PYTHONHASHSEED=0 BOXWORLD_NEW=1
     python -m reprel.rddl.same_d2l_slack select DOMAIN OP [seconds] [workers] [sizes]
+    python -m reprel.rddl.same_d2l_slack redo DOMAIN OP SIZE [seconds] [workers]
     python -m reprel.rddl.same_d2l_slack validate DOMAIN [jobs]
     python -m reprel.rddl.same_d2l_slack test DOMAIN [jobs]
 
 The policy is D2L's own: a random one of the actions whose class is good, and a stop if there is
 none. "+q": where there is none, the action with the highest mean Q-value among those that
 training showed. Which of the two and which size is used is picked on the validation maps.
+
+``D2L_TAG=_k7`` keeps a second set of results with sizes 4 to 7: ``redo`` copies the first set and
+searches a size that the solver did not finish there again with more time.
 """
 
 from __future__ import annotations
@@ -38,7 +42,8 @@ from .taxi_exact import GAMMA, TERMINAL_REWARD
 
 V = os.environ.get("SAME_VERSION", "through")
 DELTA = int(os.environ.get("D2L_DELTA", "2"))
-HOME = sv.HOME / f"d2l_slack{DELTA}"
+FIRST = sv.HOME / f"d2l_slack{DELTA}"
+HOME = sv.HOME / f"d2l_slack{DELTA}{os.environ.get('D2L_TAG', '')}"
 KS = (4, 5, 6, 7, 8)
 RULES = ("", "+q")
 
@@ -105,9 +110,35 @@ def setup(dom: str) -> None:
     (se if dom in se.OPS else sr).use(V)
 
 
-def select(dom: str, op: str, seconds: float, workers: int, sizes: tuple[int, ...]) -> None:
+def redo(dom: str, op: str, k: int, seconds: float, workers: int) -> None:
+    """Copies the first set up to size k. If the solver did not finish size k there, searches it
+    again from every selection that is known. A size that has been redone is not run again."""
+    if HOME == FIRST:
+        raise SystemExit("set D2L_TAG, so that the first results are kept")
+    first, now = sv.read(FIRST / V / f"{dom}_{op}.json"), sv.read(out(dom, op))
+    done = lambda n: first[n]["status"] == "OPTIMUM"  # noqa: E731
+    rank = lambda c: (c["states_left_out"], c["cost"])  # noqa: E731
+    small, large = f"k{k - 1}", f"k{k + 1}"
+    if done(small) and done(large) and rank(first[small]) == rank(first[large]) and \
+            not first[small]["states_left_out"]:
+        first[f"k{k}"] = {**first[small], "from": small}  # the optimum lies between equal ones
+    todo = not done(f"k{k}") and f"k{k}" not in now
+    keep = {n: c for n, c in first.items() if int(n[1:]) < k or (int(n[1:]) == k and not todo)}
+    sv.write(out(dom, op), {**keep, **now})
+    if todo:
+        select(dom, op, seconds, workers, (k,), same=True)
+        now = sv.read(out(dom, op))
+        if not now[f"k{k}"]["features"] or rank(first[f"k{k}"]) < rank(now[f"k{k}"]):
+            sv.write(out(dom, op), {**now, f"k{k}": {
+                **first[f"k{k}"], "from": "first set",
+                "again": {n: y for n, y in now[f"k{k}"].items() if n not in ("good", "features")}}})
+
+
+def select(dom: str, op: str, seconds: float, workers: int, sizes: tuple[int, ...],
+           same: bool = False) -> None:
     """Small sizes first: a size starts from the features of the size before it and from the saved
-    selection with optimal transitions only. Sizes under 8 get a third of ``seconds``."""
+    selection with optimal transitions only. Sizes under 8 get a third of ``seconds``, or all of it
+    with ``same``."""
     setup(dom)
     train = vd.training(dom, op)
     p = pool(train, dom, op, max(sizes))
@@ -118,13 +149,14 @@ def select(dom: str, op: str, seconds: float, workers: int, sizes: tuple[int, ..
     for k in sizes:
         at = np.flatnonzero(size <= k)
         index = {names[c]: i for i, c in enumerate(at)}
-        starts = [strict, *(x["features"] for x in sv.read(out(dom, op)).values())]
+        starts = [strict, *(x["features"] for f in dict.fromkeys(
+            (FIRST / V / f"{dom}_{op}.json", out(dom, op))) for x in sv.read(f).values())]
         t0 = time.time()
         r = ds.search(ds.Problem(**{**vars(whole), "codes": whole.codes[:, at],
                                     "goal": whole.goal[:, at], "live": whole.live[:, at],
                                     "cost": size[at]}),
                       [[index[n] for n in fs] for fs in starts if fs and set(fs) <= set(index)],
-                      DELTA, seconds if k == 8 else seconds / 3, workers,
+                      DELTA, seconds if k == 8 or same else seconds / 3, workers,
                       log=lambda s: print(s, flush=True))
         cols = r.pop("chosen", [])
         good = [[str(train.actions[a]), *c] for a, *c in r.pop("good", [])]
@@ -159,10 +191,23 @@ class Policy:
         return self.memo[key]
 
 
+def cheapest(found: dict[str, dict]) -> dict[str, dict]:
+    """Size -> its selection. The features of a smaller size are in the pool of a larger one, so
+    where the larger search ran out of time with a more expensive selection, or left out more
+    states, the smaller size's selection is the larger one's too ("from")."""
+    got: dict[str, dict] = {}
+    for n in sorted(found):  # k4 to k8
+        for m, c in list(got.items()) + [(n, found[n])]:
+            if c["features"] and (n not in got or (c["states_left_out"], c["cost"])
+                                  < (got[n]["states_left_out"], got[n]["cost"])):
+                got[n] = {**c, "from": c.get("from", m)}
+    return got
+
+
 def candidates(dom: str) -> dict[str, dict[str, dict]]:
     """Operator -> size and rule -> the selection. A size without any feature is left out."""
-    return {op: {n + rule: {**c, "rule": rule} for n, c in sorted(sv.read(out(dom, op)).items())
-                 if c["features"] for rule in RULES} for op in vd.ops(dom)}
+    return {op: {n + rule: {**c, "rule": rule} for n, c in cheapest(sv.read(out(dom, op))).items()
+                 for rule in RULES} for op in vd.ops(dom)}
 
 
 TRAIN: dict = {}
@@ -307,5 +352,8 @@ if __name__ == "__main__":
     if cmd == "select":
         select(name, a[0], float(a[1]) if len(a) > 1 else 600, int(a[2]) if len(a) > 2 else 4,
                tuple(int(x) for x in a[3].split(",")) if len(a) > 3 else KS)
+    elif cmd == "redo":
+        redo(name, a[0], int(a[1]), float(a[2]) if len(a) > 2 else 7200,
+             int(a[3]) if len(a) > 3 else 4)
     else:
         {"validate": validate, "test": test}[cmd](name, int(a[0]) if a else 4)

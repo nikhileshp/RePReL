@@ -1,0 +1,160 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "north",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    N = set(s['next'].get(C, {}).values())\n    n = s['next'][s['agent']].get('north')\n    if n is None:\n        return 'wall'\n    if n == C:\n        return 'gold'\n    if n in s['free']:\n        return 'free_goal' if n in N else 'free'\n    return 'rock_goal' if n in N else 'rock'"
+    },
+    {
+     "name": "south",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    N = set(s['next'].get(C, {}).values())\n    n = s['next'][s['agent']].get('south')\n    if n is None:\n        return 'wall'\n    if n == C:\n        return 'gold'\n    if n in s['free']:\n        return 'free_goal' if n in N else 'free'\n    return 'rock_goal' if n in N else 'rock'"
+    },
+    {
+     "name": "east",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    N = set(s['next'].get(C, {}).values())\n    n = s['next'][s['agent']].get('east')\n    if n is None:\n        return 'wall'\n    if n == C:\n        return 'gold'\n    if n in s['free']:\n        return 'free_goal' if n in N else 'free'\n    return 'rock_goal' if n in N else 'rock'"
+    },
+    {
+     "name": "west",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    N = set(s['next'].get(C, {}).values())\n    n = s['next'][s['agent']].get('west')\n    if n is None:\n        return 'wall'\n    if n == C:\n        return 'gold'\n    if n in s['free']:\n        return 'free_goal' if n in N else 'free'\n    return 'rock_goal' if n in N else 'rock'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return s['object'][a['object']]['kind']\n    C = s['object'][P['G']]['at']\n    N = set(s['next'].get(C, {}).values())\n    t = a['to']\n    if t == C:\n        return 'gold'\n    if t in s['free']:\n        return 'free_goal' if t in N else 'free'\n    return 'rock_goal' if t in N else 'rock'"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    for d, c in s['next'][s['agent']].items():\n        if c == a['to']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    C = s['object'][P['G']]['at']\n    return change(lambda t: dist(t, t['agent'], C), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "goal_step",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    N = set(s['next'].get(C, {}).values())\n    return len(N & set(s['next'][s['agent']].values())) > 0"
+    },
+    {
+     "name": "north",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    n = s['next'][s['agent']].get('north')\n    if n is None:\n        return 'wall'\n    if n == C:\n        return 'gold'\n    return 'free' if n in s['free'] else 'rock'"
+    },
+    {
+     "name": "south",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    n = s['next'][s['agent']].get('south')\n    if n is None:\n        return 'wall'\n    if n == C:\n        return 'gold'\n    return 'free' if n in s['free'] else 'rock'"
+    },
+    {
+     "name": "east",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    n = s['next'][s['agent']].get('east')\n    if n is None:\n        return 'wall'\n    if n == C:\n        return 'gold'\n    return 'free' if n in s['free'] else 'rock'"
+    },
+    {
+     "name": "west",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    n = s['next'][s['agent']].get('west')\n    if n is None:\n        return 'wall'\n    if n == C:\n        return 'gold'\n    return 'free' if n in s['free'] else 'rock'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return s['object'][a['object']]['kind']\n    C = s['object'][P['G']]['at']\n    N = set(s['next'].get(C, {}).values())\n    t = a['to']\n    if t == C:\n        return 'gold'\n    if t in s['free']:\n        return 'free_goal' if t in N else 'free'\n    return 'rock_goal' if t in N else 'rock'"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    for d, c in s['next'][s['agent']].items():\n        if c == a['to']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    C = s['object'][P['G']]['at']\n    return change(lambda t: dist(t, t['agent'], C), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_adj",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    return C in set(s['next'][s['agent']].values())"
+    },
+    {
+     "name": "n_free",
+     "code": "def f(s, P):\n    return sum(1 for c in s['next'][s['agent']].values() if c in s['free'])"
+    },
+    {
+     "name": "n_rock",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    return sum(1 for c in s['next'][s['agent']].values() if c != C and (c in s['soft'] or c in s['hard']))"
+    },
+    {
+     "name": "goal_step",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    N = set(s['next'].get(C, {}).values())\n    return len(N & set(s['next'][s['agent']].values())) > 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return s['object'][a['object']]['kind']\n    C = s['object'][P['G']]['at']\n    N = set(s['next'].get(C, {}).values())\n    t = a['to']\n    if t == C:\n        return 'gold'\n    if t in s['free']:\n        return 'free_goal' if t in N else 'free'\n    return 'rock_goal' if t in N else 'rock'"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    for d, c in s['next'][s['agent']].items():\n        if c == a['to']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    C = s['object'][P['G']]['at']\n    return change(lambda t: dist(t, t['agent'], C), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "laser_in_hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and s['object'][h]['kind'] == 'laser'"
+    },
+    {
+     "name": "goal_step",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    N = set(s['next'].get(C, {}).values())\n    return len(N & set(s['next'][s['agent']].values())) > 0"
+    },
+    {
+     "name": "north",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    n = s['next'][s['agent']].get('north')\n    if n is None:\n        return 'blocked'\n    if n == C:\n        return 'gold'\n    return 'open' if n in s['free'] else 'blocked'"
+    },
+    {
+     "name": "south",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    n = s['next'][s['agent']].get('south')\n    if n is None:\n        return 'blocked'\n    if n == C:\n        return 'gold'\n    return 'open' if n in s['free'] else 'blocked'"
+    },
+    {
+     "name": "east",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    n = s['next'][s['agent']].get('east')\n    if n is None:\n        return 'blocked'\n    if n == C:\n        return 'gold'\n    return 'open' if n in s['free'] else 'blocked'"
+    },
+    {
+     "name": "west",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    n = s['next'][s['agent']].get('west')\n    if n is None:\n        return 'blocked'\n    if n == C:\n        return 'gold'\n    return 'open' if n in s['free'] else 'blocked'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return s['object'][a['object']]['kind']\n    C = s['object'][P['G']]['at']\n    N = set(s['next'].get(C, {}).values())\n    t = a['to']\n    if t == C:\n        return 'gold'\n    if t in s['free']:\n        return 'free_goal' if t in N else 'free'\n    return 'rock_goal' if t in N else 'rock'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    C = s['object'][P['G']]['at']\n    return change(lambda t: dist(t, t['agent'], C), s, a)"
+    }
+   ]
+  }
+ ]
+}

@@ -96,7 +96,16 @@ any score, and noted here.
   Q-value where no transition is good. The size and the rule are picked on the validation maps, by success within the
   normal step limit as for the LLM; the pick by twice the fewest steps is kept as a check. Fixed before any test
   score. "paper" is size 8 with D2L's own policy.
+  Where a larger size ran out of time with a more expensive selection than a smaller size, the smaller one's is
+  used for it (its features are in the larger pool). Added before any validation or test score was made.
 - **Goal-reaching test** of every saved LLM candidate (Nick: "Do it for all domains. Also count the number of
   verification steps and the number of possible policies checked"): does some policy on the abstraction reach the
   goal from every training state within twice the fewest steps? `goal_reaching.py` defines the groups and counts.
 - Both: `run_d2l_slack.sh`.
+- **D2L with slack again, size 7 and more time** (Nick, Dec 30, after the first scores: "Either reduce feature size or
+  increase time and rerun"). Both are done: features of size at most 7, and 2 hours with 4 threads for the 7 of 16
+  operators whose size 7 was not finished in 200 s with one thread. Not smaller than 7, because the distance from the
+  agent to the operator's object has size 7. Sizes 4 to 7 are the candidates; pick and tests as above.
+  "paper" is now size 7 with D2L's own policy. The new test maps' scores for the first selections were known before
+  this rerun, so it is reported as such. An operator that is still not finished is named, with its cost and lower
+  bound. First results stay in `d2l_slack2/`, these are in `d2l_slack2_k7/`: `run_d2l_slack_k7.sh`.
