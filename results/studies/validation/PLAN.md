@@ -102,3 +102,10 @@ any score, and noted here.
   verification steps and the number of possible policies checked"): does some policy on the abstraction reach the
   goal from every training state within twice the fewest steps? `goal_reaching.py` defines the groups and counts.
 - Both: `run_d2l_slack.sh`.
+- **D2L with slack again, size 7 and more time** (Nick, Dec 30, after the first scores: "Either reduce feature size or
+  increase time and rerun"). Both are done: features of size at most 7, and 2 hours with 4 threads for the 7 of 16
+  operators whose size 7 was not finished in 200 s with one thread. Not smaller than 7, because the distance from the
+  agent to the operator's object has size 7. Sizes 4 to 7 are the candidates; pick and tests as above.
+  "paper" is now size 7 with D2L's own policy. The new test maps' scores for the first selections were known before
+  this rerun, so it is reported as such. An operator that is still not finished is named, with its cost and lower
+  bound. First results stay in `d2l_slack2/`, these are in `d2l_slack2_k7/`: `run_d2l_slack_k7.sh`.
