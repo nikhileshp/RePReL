@@ -14,12 +14,14 @@ that need TensorFlow or Java, which this pipeline never calls, are replaced by e
 from __future__ import annotations
 
 import copy
+import dataclasses
 import heapq
 import importlib.machinery
 import itertools
 import json
 import os
 import random
+import re
 import shutil
 import sys
 import tempfile
@@ -595,7 +597,18 @@ class Learner:
         return self._seen[m]
 
 
+# (learning rate, discount) by GRL_SETUP. "goal": the authors' goal-reaching configurations with
+# their reward, -1 per step and nothing more at the end; a failure, which their tasks do not have,
+# costs as much as an episode without an end. "positive": their configuration for positive
+# rewards with our reward. "mixed": the first runs, their goal-reaching configuration with our
+# reward (+11 at the end), a combination they never use; predictions far above 11 fade very slowly.
+SETUPS = {"goal": (0.8, 1.0), "positive": (0.05, 0.9), "mixed": (0.8, 1.0)}
+SETUP = os.environ.get("GRL_SETUP", "goal")
+
+
 def reward(j: int) -> float:
+    if SETUP == "goal":
+        return float(-EPISODE_STEPS if j == gd.FAILURE else -1)
     return gs.ENDS.get(j, gd.STEP_REWARD)
 
 
@@ -612,7 +625,7 @@ def episodes(task: gt.Task, learners: dict, layouts: list[int], limit: int,  # n
         for _ in range(limit):
             op, m = node
             r = learners[op].act(m)
-            gain = getattr(task, "reward", None)
+            gain = None if SETUP == "goal" else getattr(task, "reward", None)
             (j, node), before = task.step(node, r), node
             learners[op].learn(m, r, gain(before, r, j) if gain else reward(j), j)
             t += 1
@@ -627,13 +640,17 @@ def episodes(task: gt.Task, learners: dict, layouts: list[int], limit: int,  # n
 # --------------------------------------------------------------------------------------- runs
 OUT = Path("results/studies/grl_authors")
 SIZE = int(os.environ.get("GRL_SIZE", "5"))  # 5 is theirs; others are for sensitivity checks
-ALPHA = float(os.environ.get("GRL_ALPHA", CONFIG["learning_rate"]))
+ALPHA = float(os.environ.get("GRL_ALPHA", SETUPS[SETUP][0]))
+CONFIG = {**CONFIG, "learning_rate": SETUPS[SETUP][0], "gamma": SETUPS[SETUP][1]}
 LONG = int(os.environ.get("GRL_LONG", "1"))  # times as many training episodes
+BUDGET = int(os.environ.get("GRL_STEPS", "0"))  # training steps of all operators and parts together
 SHORT = int(os.environ.get("GRL_SHORT", "0"))  # tasks that start this many steps from the end
 SHORT_STEPS = 50_000  # training steps per part with short tasks: the paper's 1,250 x 40
 SIZE_TAG = "" if SIZE == 5 else f"_k{SIZE}"
 RUN_TAG = (SIZE_TAG + ("" if ALPHA == CONFIG["learning_rate"] else f"_a{ALPHA:g}")
-           + ("" if LONG == 1 else f"_x{LONG}") + (f"_short{SHORT}" if SHORT else ""))
+           + ("" if SETUP == "mixed" else f"_{SETUP}")
+           + ("" if LONG == 1 else f"_x{LONG}") + (f"_short{SHORT}" if SHORT else "")
+           + (f"_n{BUDGET}" if BUDGET else ""))
 
 
 def ops(name: str, mode: str) -> list[str]:
@@ -813,7 +830,15 @@ def source(name: str):  # noqa: ANN201
 
 def training_task(name: str, mode: str) -> gt.Task:
     """The task on every training layout of its operators, small to large."""
-    layouts = [i for o in gt.OPS[name] for i in gd.resets(name, o)]
+    layouts, keys, starts = [], set(), set()
+    for o in gt.OPS[name]:
+        for i in gd.resets(name, o):
+            key = o, re.match(r".*_s\d+", i.key).group()
+            if key not in keys and frozenset(i.starts) not in starts:
+                # CraftWorld's pick and go_to use one key for two maps: name them apart
+                layouts.append(dataclasses.replace(i, key=f"{o}-{i.key}"))
+                starts.add(frozenset(i.starts))
+            keys.add(key)
     layouts.sort(key=lambda i: len(i.starts[0].objects))
     task = (Whole if mode == "whole" else gt.Task)(name, "train", layouts)
     if name == "craftworld":
@@ -853,6 +878,7 @@ def run(name: str, version: str, mode: str, seed: int, config: dict = CONFIG, ta
     random.seed(seed)
     np.random.seed(seed)
     out = {"domain": name, "version": version, "mode": mode, "seed": seed, "config": config,
+           "setup": SETUP,
            "training": [], "zero": {}, "few": {}}
     with tempfile.TemporaryDirectory() as d:
         src = source(name)
@@ -864,7 +890,10 @@ def run(name: str, version: str, mode: str, seed: int, config: dict = CONFIG, ta
         for part in stages(task):
             for o, x in learners.items():
                 x.begin(task.envs[o])
-            much = ({"steps": round(SHORT_STEPS * LONG * scale)} if SHORT else
+            k = len(out["training"])
+            left = BUDGET * (k + 1) // STAGES - BUDGET * k // STAGES
+            much = ({"steps": round(left * scale)} if BUDGET else
+                    {"steps": round(SHORT_STEPS * LONG * scale)} if SHORT else
                     {"count": round(EPISODES * LONG * scale)})
             n = episodes(task, learners, [k for k in part if task.layouts[k]], EPISODE_STEPS,
                          **much)

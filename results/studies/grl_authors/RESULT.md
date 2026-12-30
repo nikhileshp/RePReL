@@ -1,5 +1,7 @@
 # GRL with the authors' code: success on the whole task
 
+OUT OF DATE: these numbers are from the first setup (see README); the runs are being repeated.
+
 Mean over seeds [lowest seed, highest seed]. Made by table.py.
 
 ## through

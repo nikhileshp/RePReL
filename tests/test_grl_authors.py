@@ -87,3 +87,9 @@ def test_loop(setup, features, monkeypatch):  # noqa: ANN001, ANN201
     assert tables[0] == tables[1]
     for x, y in zip(ran.q_nn._model.parameters(), mine.ran.q_nn._model.parameters(), strict=True):
         assert torch.equal(x, y)
+
+
+def test_training_maps():
+    """CraftWorld's two operators use one key for different maps; none may be lost."""
+    assert len(g.training_task("craftworld", "whole").layouts) == 39
+    assert len(g.training_task("minigrid", "whole").layouts) == 33

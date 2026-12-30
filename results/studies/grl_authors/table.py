@@ -14,7 +14,7 @@ def cell(x: list[float]) -> str:
 
 def table(version: str) -> list[str]:
     runs: dict = {}
-    for f in sorted((HERE / "runs" / version).glob("*_s?.json")):
+    for f in sorted((HERE / "runs" / version).glob("*_s?_goal.json")):
         r = json.loads(f.read_text())
         runs.setdefault((r["domain"], r["mode"]), []).append(r)
     out = [f"## {version}", "", "| domain | learner | seeds | training steps (thousands) | "
