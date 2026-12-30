@@ -200,3 +200,7 @@ and jobs are resumed from 50,000 steps on.
 The checks with the final code, before the first test run: 187 of 187 curves of the first 50,000 steps
 equal the saved ones, and 21 of 21 jobs (three learners, seven domains) stopped after 65,000 steps and
 continued in a new process equal the ones not stopped at 110,000 steps, with their whole state.
+
+**D2L with slack is on hold** (Dec 30, 20:56Z): its selection hit the time limit of the solver and is
+repeated, so the picks can change. None of its 1M-step runs had started. The zero-shot scores of Office and
+CraftWorld made with the first picks are kept in `slack_zero_before_repeat/` and are not results.
