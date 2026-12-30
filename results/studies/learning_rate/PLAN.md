@@ -196,3 +196,7 @@ table without abstraction keeps the names of a state's actions. A first version 
 them by position, which was wrong; the check against the saved curves found it, before any test run.
 Because of this, the first 50,000 steps are checked against the saved curves with the final code again,
 and jobs are resumed from 50,000 steps on.
+
+The checks with the final code, before the first test run: 187 of 187 curves of the first 50,000 steps
+equal the saved ones, and 21 of 21 jobs (three learners, seven domains) stopped after 65,000 steps and
+continued in a new process equal the ones not stopped at 110,000 steps, with their whole state.

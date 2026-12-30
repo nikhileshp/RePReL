@@ -5,7 +5,7 @@ limit, and the final test on new maps. No LLM call.
     python results/studies/learning_rate/new_maps.py choose DOMAIN [jobs]
     python results/studies/learning_rate/new_maps.py picks DOMAIN [jobs]
     python results/studies/learning_rate/new_maps.py final DOMAIN SETTING [jobs]
-    python results/studies/learning_rate/new_maps.py long DOMAIN SETTING METHOD [jobs] [checkpoints]
+    python results/studies/learning_rate/new_maps.py long DOMAIN SETTING METHOD STARTS [jobs]
     python results/studies/learning_rate/new_maps.py slack DOMAIN [jobs]
     python results/studies/learning_rate/new_maps.py check DOMAIN SETTING [jobs]
     python results/studies/learning_rate/new_maps.py starts DOMAIN [jobs]
@@ -13,8 +13,8 @@ limit, and the final test on new maps. No LLM call.
 ``starts`` (third addendum): more rates and the start ``low``, on the validation maps.
 
 ``long`` (fourth addendum) has the validation picks of METHOD, llm, d2l or d2l-slack, and
-saves after every checkpoint; the same command continues interrupted jobs. Checkpoints are
-"0,5000,..."; the last is the number of steps. Its step 0 is the greedy policy of the starting
+saves after every checkpoint of ``longer.LONG``; the same command continues interrupted jobs. STARTS
+is "low", "low,scratch" and so on. Its step 0 is the greedy policy of the starting
 values. D2L with slack has a zero-shot policy of its own, the transitions it calls good, which
 ``slack`` scores (its validation pick and "paper").
 
@@ -138,7 +138,7 @@ def run_long(dom: str, part: str, maps: tuple, cases: list, seeds: range, jobs: 
             new = f.with_suffix(".new")
             new.write_text(json.dumps(res))
             new.replace(f)
-            _state(part, k).unlink()
+            _state(part, k).unlink(missing_ok=True)
             print(*k, r[0], r[-1], flush=True)
     return res
 
@@ -343,13 +343,13 @@ def main(cmd: str, dom: str, *a: str) -> int:
         load(dom, final=True, rules=("held",))
         check_long(dom, "final", [(a[0], "warm"), (a[0], "scratch")], int(a[1]))
     elif cmd == "long":
-        c, method, jobs, steps = (*a, *("", "llm", "4", "")[len(a):])
+        c, method, starts, jobs = (*a, *("", "llm", "low", "4")[len(a):])
         if method == "d2l-slack":
             load_slack(dom)
         else:
             load(dom, final=True, rules=(LONG_RULES[method],))
-        run_long(dom, f"long_{method}", TESTS[dom], [(c, x) for x in ("warm", "low", "scratch")],
-                 range(5), int(jobs), longer.marks(steps) if steps else longer.LONG)
+        run_long(dom, f"long_{method}", TESTS[dom], [(c, x) for x in starts.split(",")], range(5),
+                 int(jobs), longer.LONG)
     return 0
 
 

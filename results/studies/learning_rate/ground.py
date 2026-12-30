@@ -26,6 +26,8 @@ def main(cmd: str, dom: str, *a: str) -> int:
     (se if exact else sr).use(nm.base.V)
     # ``grid_task.Ground``: entry 16 * member + action; a member is an operator call and a state
     nm.PICKS["ground"] = {op: gt.Ground() for op in (se.OPS[dom] if exact else gt.OPS[dom])}
+    if cmd in ("check", "long") and not exact:
+        nm.PICKS["ground"] = {op: longer.Ground() for op in gt.OPS[dom]}
     if cmd == "choose":
         nm.run(dom, "ground_validation", (nm.VALIDATION[dom],),
                [(c, "scratch") for c in SETTINGS], range(3), int(a[0]) if a else 4)
