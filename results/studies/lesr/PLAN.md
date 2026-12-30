@@ -62,7 +62,7 @@ Fixed before any run:
 Where the plan left a choice, the one that favors LESR:
 
 - **State:** rows and columns of the agent and of the things that exist once, flags for what is held, and one 0/1 entry per kind and
-  cell of the largest training map (Gold Miner 45 entries, CraftWorld 226). Coordinates make distances easy to write.
+  cell of the largest training map (Gold Miner 45 entries, CraftWorld 227). Coordinates make distances easy to write.
 - **Actions:** one score per direction and kind of action (Gold Miner 16, CraftWorld 6), which is one per ground action that can apply
   to the agent's cell, so the network does not have to learn it again for every cell.
 - **Training maps:** all 14 of Gold Miner; of CraftWorld's 39 those with sticks, because the whole task does not exist on the others.
