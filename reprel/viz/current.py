@@ -4,11 +4,12 @@ picks of ``results/studies/learning_rate/picks`` and the new test maps.
     export GRID_SAMPLED=1 PYTHONHASHSEED=0 OMP_NUM_THREADS=1 BOXWORLD_NEW=1
     python -m reprel.viz.current <domain> [jobs] [zero|warm|cold ...]
 
-``zero``: Ours, D2L and D2L with slack, compared with the saved zero-shot scores. ``warm``: the same
+``zero``: Ours and the versions of D2L, compared with the saved zero-shot scores. ``warm``: the same
 after 50,000 steps with the start and rate chosen on the validation maps (training values minus the
 largest one, .01); its checkpoints are kept in ``curves/`` of the store, to be compared with the
 runs up to 1M steps. ``cold``: no abstraction, compared with the saved curves. A score that differs
-from the saved one stops the program. ``D2L_TAG`` names the set of selections with slack.
+from the saved one stops the program. ``D2L_TAG`` names the solver's set of selections with
+slack; the greedy ones are in ``d2l_greedy_slack2_tol`` (branch claude/project-thread-whdgno).
 """
 
 from __future__ import annotations
@@ -46,7 +47,8 @@ STEPS = tuple(t for t in longer.LONG if t <= gr.STEPS)
 MODES = ("zero", "warm", "cold")
 NAMES: dict[str, str] = {}  # method as recorded -> name of its pick in the saved results
 VALUES: dict[str, dict] = {}  # method -> operator -> training values
-POLICIES: dict = {}  # operator -> selection, D2L with slack
+POLICIES: dict = {}  # method -> operator -> selection, the versions of D2L with slack
+SLACK = {"d2l_slack": ss.HOME / ss.V, "d2l_greedy_slack": sv.HOME / "d2l_greedy_slack2_tol" / ss.V}
 FEATURES: dict[str, dict] = {}
 
 
@@ -77,6 +79,14 @@ def of_d2l(c: dict) -> dict:
     return {"phi": c["features"], "psi": ["name", "sign of each change"]}
 
 
+def with_slack(dom: str, op: str, home: Path, pick: str) -> dict:
+    """The selection of a pick such as "k7+q" (features of size <= 7, rule "+q")."""
+    k, plus, rule = pick.partition("+")
+    found = json.loads((home / f"{dom}_{op}.json").read_text())
+    found = ss.cheapest(found) if home == SLACK["d2l_slack"] else found
+    return {**found[k], "rule": plus + rule}
+
+
 def load(dom: str) -> None:
     llm, d2l = nm.setup(dom)
     p = json.loads((STUDY / "picks" / f"{dom}.json").read_text())
@@ -88,9 +98,11 @@ def load(dom: str) -> None:
         FEATURES[f"llm_{n}"] = {op: of_llm(c["cand"]) for op, c in cs.items()}
     cs = {op: d2l[op][c] for op, c in p["d2l-held"].items()}
     NAMES["d2l"] = ",".join(p["d2l-held"].values())
-    POLICIES.update(nm.slack(dom)["held"])
-    NAMES["d2l_slack"] = ",".join(ss.picks(dom)["held"].values())
-    for m, of in (("d2l", cs), ("d2l_slack", POLICIES)):
+    for m, home in SLACK.items():
+        NAMES[m] = json.loads((home / f"picks_{dom}.json").read_text())["held"]
+        POLICIES[m] = {op: with_slack(dom, op, home, x)
+                       for op, x in zip(cs, NAMES[m].split(","), strict=True)}
+    for m, of in (("d2l", cs), *POLICIES.items()):
         VALUES[m] = {op: nm.values(dom, op, "d2l", c) for op, c in of.items()}
         FEATURES[m] = {op: of_d2l(c) for op, c in of.items()}
     NAMES["none"] = "ground"
@@ -105,9 +117,9 @@ def agents_of(method: str, mode: str) -> dict:
         return {op: nm.base.Rate(v, GROUND_RATE, "scratch") for op, v in vs.items()}
     if mode == "warm":
         return {op: nm.base.Rate(v, RATE, START) for op, v in vs.items()}
-    if method == "d2l_slack":
+    if method in SLACK:
         return {op: Slack(ss.Policy(nm.TRAIN[op], c, c["rule"]), vs[op])
-                for op, c in POLICIES.items()}
+                for op, c in POLICIES[method].items()}
     return {op: gt.Table(v, "zero") for op, v in vs.items()}
 
 
@@ -118,7 +130,7 @@ def saved(dom: str, method: str, t: str, mode: str, seed: int) -> tuple[int, obj
         x = f[f"{NAMES[method]}|{t}|-|zero|{seed}"]
         return 0, x if dom in nm.EXACT else x[0]
     if mode == "zero":
-        home = sv.HOME / "d2l" if method == "d2l" else ss.HOME / ss.V
+        home = SLACK.get(method, sv.HOME / "d2l")
         return 1, json.loads((home / f"test_{dom}.json").read_text())[
             f"{NAMES[method]}|{t}|{seed}"]
     if mode == "cold":
@@ -163,7 +175,7 @@ def decide(env: gd.Env, m: int, agent: gt.Table, name: str, layout: str) -> tupl
 
 
 def stopped(d: rc.Decision, method: str) -> str:
-    return "nogood" if method == "d2l_slack" and d.seen else "unseen"
+    return "nogood" if method in SLACK and d.seen else "unseen"
 
 
 class Grids:

@@ -84,10 +84,11 @@ function choose() {
   }
   $("grid").style.gridTemplateColumns = `56px repeat(${starts.length},minmax(0,1fr))`;
   $("grid").replaceChildren(...out);
-  const share = method().success[want.mode];
-  $("share").textContent = `${Math.round(share * 100)}% success${domain().older ? " within twice the fewest steps" : ""} over all test starts and 5 seeds, ${starts.length} starts recorded`;
+  const share = method().success[want.mode], twice = method().twice[want.mode], pct = x => `${Math.round(x * 100)}%`;
+  const limit = domain().older ? " within twice the fewest steps" : ["taxi", "boxworld"].includes(rec.domain) ? "" : ` within 300 steps (${pct(twice)} within twice the fewest)`;
+  $("share").textContent = `${pct(share)} success${limit} over all test starts and 5 seeds, ${starts.length} starts recorded`;
   const note = domain().older ? "These are the runs of December 24, with other facts and another pick rule than the current runs. They are not part of the current comparison." + (rec.note && " Retraining did not give exactly the saved numbers here: " + rec.note)
-    : method().version === "provisional" ? "The features of D2L with slack are being selected again with more time, so these results will change." : "";
+    : method().version === "provisional" ? "The solver is selecting the features of this D2L again with more time, so these results will change." : "";
   $("note").hidden = !note; $("note").textContent = note;
   // a loop is a return to the same original state: again[t] is the earlier step with the state of step t
   const first = new Map();
@@ -176,7 +177,7 @@ function show() {
     if (typeof q[i] === "number") { const bar = el("span", undefined, "bar"); bar.style.width = `${hi > lo ? 6 + 94 * (q[i] - lo) / (hi - lo) : 100}%`; v.append(bar); }
     r.append(el("td", g), a, v); return r;
   })));
-  $("qnote").textContent = over ? "" : !nums.length ? "D2L's own rule: it takes a random one of the actions whose abstract action it calls good." : (want.mode === "zero" && method().method === "D2L with slack" ? "D2L calls no action good here, so the highest training value decides. " : "") + (want.mode === "zero" ? "Q-values learned on the training maps." : "Q-values after learning on this map.")
+  $("qnote").textContent = over ? "" : !nums.length ? "D2L's own rule: it takes a random one of the actions whose abstract action it calls good." : (want.mode === "zero" && method().method.endsWith("with slack") ? "D2L calls no action good here, so the highest training value decides. " : "") + (want.mode === "zero" ? "Q-values learned on the training maps." : "Q-values after learning on this map.")
     + " Bars run from the lowest to the highest value in this state." + (features.signs ? " An arrow shows a feature that the action raises or lowers." : "");
 }
 

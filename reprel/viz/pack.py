@@ -43,9 +43,10 @@ SETS = {
 WORDS = {"blocks6": "6 blocks", "disks6": "6 disks", "disks7": "7 disks",
          "c4b3": "4 cities, 3 boxes", "c6b4": "6 cities, 4 boxes"}
 # the same methods in the same order for every domain; where one has versions, a second menu
-METHODS = ("Ours", "D2L (greedy)", "D2L with slack", "GRL", "Expert-written",
-           "PDDL with refinement", "No abstraction")
-NAMES = {"d2l": "D2L (greedy)", "d2l_slack": "D2L with slack", "none": "No abstraction"}
+METHODS = ("Ours", "D2L (greedy)", "D2L (greedy) with slack", "D2L with slack", "GRL",
+           "Expert-written", "PDDL with refinement", "No abstraction")
+NAMES = {"d2l": "D2L (greedy)", "d2l_greedy_slack": "D2L (greedy) with slack",
+         "d2l_slack": "D2L with slack", "none": "No abstraction"}
 VERSIONS = {"d2l_slack": "provisional"}  # its features are being selected again
 LATER = {"GRL": "being rerun", "Expert-written": "not rerun yet",
          "PDDL with refinement": "not rerun yet"}
@@ -241,9 +242,11 @@ def recordings(domain: str) -> Iterator[rc.Recording]:
     yield from map(together, by.values())
 
 
-def share(v: float | list) -> float:
-    """Current runs have [within the step limit, within twice the plan's steps]."""
-    return v[0] if isinstance(v, list) else v
+def shares(r: rc.Recording, i: int) -> dict[str, float]:
+    """Mode -> mean over the seeds. Current runs have [within the step limit, within twice the
+    plan's steps]; the older ones only the second."""
+    return {m: round(sum(x[i] if isinstance(x, list) else x for x in v.values()) / len(v), 3)
+            for m, v in sorted(r.success.items(), reverse=True)}
 
 
 def file_name(*parts: str) -> str:
@@ -258,9 +261,8 @@ def entry(domain: str) -> tuple[dict, dict[str, str]]:
             continue
         place, group, version = named
         sets.setdefault(r.set, []).append((place, {
-            "method": group, "version": version, "success": {
-                m: round(sum(map(share, v.values())) / len(v), 3)
-                for m, v in sorted(r.success.items(), reverse=True)}}, _lines(pack(r))))
+            "method": group, "version": version, "success": shares(r, 0),
+            "twice": shares(r, 1)}, _lines(pack(r))))
     entries, files = [], {}
     for s in [s for s in SETS.get(domain, sets) if s in sets]:
         rows = sorted(sets[s], key=lambda x: x[0])
