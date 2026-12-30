@@ -30,3 +30,26 @@ errors vary without any need for a split. So two criteria are compared:
 The failures and errors come from the validation maps only, never from "new" or "fresh" maps. If "through"
 features cannot express the difference (a blocked way), that is a result: then the error finds the place, but
 the feature has to come from the LLM or from "around".
+
+## Already seen, December 30 (no part of this plan has run)
+
+**On hold.** Whether splitting is tested at all is decided after the results of `no_loops` (feedback about loops).
+
+**A pilot by another Claude session, reported by it at 23:37 UTC, not run or checked here.** CraftWorld,
+"through", LLM runs 0 to 3, new validation maps 10x10, 12x12 and 14x14, zero-shot. Splits were chosen on the
+training states from the LLM's saved features, up to 40. Mean success .90 before; .75 with splits by the lost
+value of the shared action; .74 with splits by the spread of the Q-values. In `pick`, the lost-value split
+found nothing useful in runs 1 to 3. So splitting with the saved features, chosen on the small training
+maps, made the abstraction worse. The plan above differs in where the errors come from (learning on larger
+maps) and in keeping a split only if the validation maps improve; it uses the same features.
+
+**The saved features cannot express the cause of the loops.** 1,298 states of the validation maps with the seeds
+800 to 803, `pick`, object at least two cells away; "blocked" = no free step comes closer (2.7% of them). Of
+the 53 different state features in the LLM's saved answers for `pick`, the best one alone explains 33% of
+the entropy of "blocked" (number of blocked neighbor cells), the next kind 28% (which directions are free).
+
+**Idea, instead of or before new LLM calls:** combine facts that are there already by fixed rules, for all
+methods alike. For the loops: "there is a free neighbor cell that is closer to the object", from the free
+cells and the distance.
+
+**Comparison, if it is run:** the unchanged abstraction; feedback about loops (A); splitting (B); A, then B.
