@@ -59,5 +59,6 @@ for dom, name in NAMES.items():
 text.append(f"| Mean of {len(total['whole'])} domains | | " + " | ".join(
     show(total[m]) for m in ("operators", "whole")) + " | | |")
 text += ["", "| size | maps | per operator | whole task | per operator, within twice "
-         "the plan's steps | whole task, within twice the plan's steps |", "|" + "---|" * 6, *detail, ""]
+         "the plan's steps | whole task, within twice the plan's steps |",
+         "|" + "---|" * 6, *detail, ""]
 (HERE / "ZERO.md").write_text("\n".join(text))
