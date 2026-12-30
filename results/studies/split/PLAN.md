@@ -180,3 +180,9 @@ no given start. Their SAT encodings are candidates for our solver step. NP-compl
 **Names now:** pi\*-irrelevance (with abstract actions); proper policy; a **goal-reaching** abstraction admits a
 proper policy. "Goal-reaching policy" is used in goal-conditioned RL for policies that reach given goals, so the
 definition has to stand next to the name.
+
+**Names, simplified (Nick, December 30, 23:56 UTC: "Admits a proper policy is basically goal-reaching policy").** One
+word for both: a **goal-reaching policy** (the literature's proper policy, cited once) reaches the goal with
+probability 1 from every state from which it can be reached; a **goal-reaching abstraction** has at least one
+such policy, not necessarily the one we run. If only ours fails, another policy is enough; if none exists, the
+abstraction has to be split.
