@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import multiprocessing as mp
+import os
 import sys
 import time
 from pathlib import Path
@@ -26,10 +27,16 @@ from . import same_run as sr
 
 HOME = Path("results/studies/validation")
 VERSION = "through"
-VALIDATION = {"goldminer": "6x6 few", "craftworld": "8x8", "minigrid": "10x10 few"}
+VALIDATION = {"goldminer": "6x6 few", "craftworld": "8x8", "minigrid": "10x10 few",
+              "dungeon": "large room", "office": "new places"}
+if os.environ.get("GOLDMINER_40"):  # 40 validation maps instead of 4
+    HOME, VALIDATION["goldminer"] = HOME / "goldminer_40", "6x6 40"
+PROPOSALS = {"dungeon": "proposals_v3"}  # with the door among the neighbors; else proposals_v2
 TESTS = {"goldminer": ("8x8 new", "10x10 new", "12x12 new"),
          "craftworld": ("10x10 new", "12x12 new", "14x14 new"),
-         "minigrid": ("12x12 new", "16x16 new", "20x20 new")}
+         "minigrid": ("12x12 new", "16x16 new", "20x20 new"),
+         "dungeon": ("large room new", "3 enemies new"),
+         "office": ("new places new", "6 items new")}
 TRAIN: dict = {}
 ENVS: dict = {}
 
@@ -145,9 +152,10 @@ def starts(name: str, t: str) -> None:
 
 
 def main(argv: list[str]) -> int:
-    if not gr.SAMPLED or sr.PROPOSALS != "proposals_v2":
-        raise SystemExit("set GRID_SAMPLED=1 and SAME_PROPOSALS=proposals_v2")
     cmd, name, *a = argv
+    want = PROPOSALS.get(name, "proposals_v2")
+    if not gr.SAMPLED or sr.PROPOSALS != want:
+        raise SystemExit(f"set GRID_SAMPLED=1 and SAME_PROPOSALS={want}")
     if cmd == "starts":
         starts(name, a[0])
     elif cmd == "validate":

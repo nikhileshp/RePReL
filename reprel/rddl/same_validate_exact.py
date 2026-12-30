@@ -12,6 +12,7 @@ the whole task's model in which the plan starts it, up to twice its fewest steps
 from __future__ import annotations
 
 import multiprocessing as mp
+import os
 import random
 import sys
 
@@ -26,6 +27,8 @@ from . import same_run as sr
 from . import same_validate as sv
 
 SET = {"taxi": "five_2p", "boxworld": "eight"}
+if os.environ.get("BOXWORLD_NEW"):  # 4 new validation maps instead of 1
+    SET["boxworld"] = "eight few"
 N = 200
 TRAIN: dict = {}
 TASK: se.Task
@@ -44,6 +47,12 @@ def fewest(env: se.Env) -> np.ndarray:
         if np.array_equal(new, d):
             return d
         d = new
+
+
+def starts(env: se.Env) -> list[tuple[int, int]]:
+    d = fewest(env)
+    ok = np.flatnonzero(np.isfinite(d))
+    return [(int(m), int(d[m])) for m in np.random.default_rng(0).permutation(ok)[:N]]
 
 
 def _values(dom: str, op: str, h: dict) -> gr.Values:
@@ -74,13 +83,8 @@ def candidates(dom: str, version: str) -> dict:
 
 def validate(dom: str, version: str, jobs: int) -> None:
     setup(dom, version, SET[dom])
-    for op, env in TASK.env.items():
-        d = fewest(env)
-        ok = np.flatnonzero(np.isfinite(d))
-        pick = np.random.default_rng(0).permutation(ok)[:N]
-        STARTS[op] = [(int(m), int(d[m])) for m in pick]
-        print(op, len(ok), "states, used", len(pick), flush=True)
-    f = sv.HOME / "validation" / f"{dom}_{version}.json"
+    STARTS.update({op: starts(env) for op, env in TASK.env.items()})
+    f = sv.HOME / "validation" / f"{dom}_{version}{'_new' * (' ' in SET[dom])}.json"
     res = sv.read(f)
     todo = [(dom, n, op, h) for n, ops in candidates(dom, version).items()
             for op, hs in ops.items() for h in hs if f"{n}|{op}|{sv.cid(h)}" not in res]
@@ -92,7 +96,7 @@ def validate(dom: str, version: str, jobs: int) -> None:
 
 
 def picks(dom: str, version: str) -> dict[str, dict[str, dict]]:
-    val = sv.read(sv.HOME / "validation" / f"{dom}_{version}.json")
+    val = sv.read(sv.HOME / "validation" / f"{dom}_{version}{'_new' * (' ' in SET[dom])}.json")
     out: dict = {}
     for n, ops in candidates(dom, version).items():
         for op, hs in ops.items():
@@ -118,11 +122,11 @@ def test(dom: str, version: str, name: str, jobs: int) -> None:
     ps = picks(dom, version)
     names = {k: f"{k.rpartition('_')[2]}:" + ",".join(sv.cid(p[op]) for op in se.OPS[dom])
              for k, p in ps.items()}
-    sv.write(sv.HOME / "test" / f"{dom}_{version}_picks.json", {k: {
+    sv.write(sv.HOME / "test" / f"{dom}_{version}{'_new' * (' ' in SET[dom])}_picks.json", {k: {
         "id": names[k], "safe": {op: h["result"]["unsafe"] == 0 for op, h in p.items()},
         "states": {op: h["result"]["abstract_states"] for op, h in p.items()}}
         for k, p in ps.items()})
-    f = sv.HOME / "test" / f"{dom}_{version}_{name}.json"
+    f = sv.HOME / "test" / f"{dom}_{version}_{name.replace(' ', '_')}.json"
     res = sv.read(f)
     todo = {(names[k], s): (dom, names[k], p, s) for k, p in ps.items() for s in gr.SEEDS
             if f"{names[k]}|{s}" not in res}
