@@ -144,3 +144,39 @@ Not readable: Kloessner and Hoffmann, SoCS 2021 (abstractions of stochastic shor
 the paper should not say "safe" for it; "pi*-consistent" would avoid the clash (a proposal). (2) Proper = closed,
 safe in their sense, and every loop is left with probability 1; "acyclic" is stricter. (3) No paper read here
 defines the smallest refinement of a given abstraction that is proper. That is not a proof that none exists.
+
+## Literature, second and thorough check (December 30; replaces what the first check says about names and novelty)
+
+**Read in the original:**
+- Li, Walsh, Littman 2006, Sec. 3.3, type 5: a **pi\*-irrelevance** abstraction is one in which every abstract class
+  has an action that is optimal for all states of the class. That IS our pi\*-safety on states; ours also
+  abstracts actions. So the established name is used, not "pi\*-safe" and not the "pi\*-consistent" proposed above.
+- Andre, Russell, AAAI 2002: an abstraction is **safe** if optimal solutions of the abstract space are optimal in the
+  original one (they credit Amarel 1968). Haslum 2007 (slides read): abstracting a variable away is safe if every
+  abstract solution can be refined. Bonet, Geffner 2025: a policy is safe if it reaches no dead end. Three meanings,
+  none exactly ours: avoid the word.
+- Bertsekas, arXiv 1711.10129: **proper** policies reach the end state in a finite expected number of steps.
+  Cohen et al., arXiv 2002.09869, Def. 1: with probability 1 from any state. In finite problems the same.
+- Kloessner, Hoffmann, SoCS 2021: searched by terms; no abstraction is called proper there.
+**Quoted by a search result from the working paper of 1988/1990 (LIDS-P-1815):** Bertsekas and Tsitsiklis define a
+proper stationary policy as one that leads to the destination with probability one from every initial node.
+
+**Nearest to our goal, missed in the first check:**
+- **Chatterjee, Chmelik, Topcu, "Sensor Synthesis for POMDPs with Reachability Objectives", ICAPS 2018, arXiv
+  1710.00675.** Given a partly defined observation function, add at most nu observations so that a policy with
+  at most mu memory states reaches the target with probability 1 (Problem 1). NP-complete for fixed bounds
+  (Theorem 1), solved with a SAT encoding. An abstraction is an observation function, so with mu = 1 this is
+  close to "the fewest splits for a proper policy".
+- Konsta, Lluch Lafuente, Matheja, arXiv 2405.10768: the fewest observations that keep the optimal expected reward;
+  NP-complete for positional deterministic strategies.
+- Frances, Bonet, Geffner, AAAI 2021 (D2L): the cheapest features for a policy that solves all training instances.
+
+**So the plain problem, fewest observations for a sure policy, is not new.** What none of these three has
+together: a start from a given (LLM) abstraction that is refined; splits by relational features shared by all
+instances, so that the result is used on larger ones; abstract actions; success from every state from which
+the goal can be reached (the sensor paper: from the initial state). D2L has shared features and all states, but
+no given start. Their SAT encodings are candidates for our solver step. NP-completeness of ours is likely, not proven.
+
+**Names now:** pi\*-irrelevance (with abstract actions); proper policy; a **goal-reaching** abstraction admits a
+proper policy. "Goal-reaching policy" is used in goal-conditioned RL for policies that reach given goals, so the
+definition has to stand next to the name.
