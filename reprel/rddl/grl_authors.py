@@ -995,6 +995,11 @@ def few(name: str, version: str, mode: str, seed: int, set_name: str, most: int 
         np.random.seed(seed)
 
         def after(step: int) -> None:
+            if step % 25_000 == 0:  # the states' lookup tables; they are made again when needed
+                for env in test.envs.values():
+                    for s in [*(s for _, s in env.members), *getattr(env, "_ends", ())]:
+                        for x in ("_by_pred", "_type_index", "_by_type"):
+                            s.__dict__.pop(x, None)
             if step in CHECKPOINTS or step == most:
                 out["steps"].append(step)
                 out["success"].append([src.score(test, learners, starts, seed)[gt.DONE]] if
