@@ -49,8 +49,10 @@ MARK = ""  # "|twice": the second measure
 LOOPS, LESR = Path("results/studies/no_loops"), Path("results/studies/lesr")
 OPS = {**{d: list(gt.OPS[d]) for d in sv.TESTS}, **{d: list(x) for d, x in se.OPS.items()}}
 OPS = {d: x for d, x in OPS.items() if d not in os.environ.get("SKIP", "").split()}  # domains
+if "taxifuel" not in os.environ.get("WITH", "").split():  # its LLM calls are not approved yet
+    OPS.pop("taxifuel", None)
 TESTS = {**{d: [t.replace("new", "fresh") for t in ts] for d, ts in sv.TESTS.items()},
-         "taxi": list(tn.HARD),
+         "taxi": list(tn.LARGE),
          "boxworld": [f"{w} fresh {k}" for w in ("three", "four", "ten") for k in range(8)]}
 
 
@@ -537,13 +539,13 @@ def draw(rows: dict, figure: str) -> None:
     import matplotlib.pyplot as plt
 
     mpl.rcParams.update({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False})
-    fig, axes = plt.subplots(2, 4, figsize=(7.2, 3.6), sharex=True, sharey=True)
+    fig, axes = plt.subplots(2, len(OPS) // 2 + 1, figsize=(7.2, 3.6), sharex=True, sharey=True)
     title = {"goldminer": "Gold Miner", "craftworld": "CraftWorld", "minigrid": "MiniGrid",
              "dungeon": "Dungeon World", "office": "Office", "taxi": "Taxi",
-             "boxworld": "Box World"}
+             "boxworld": "Box World", "taxifuel": "Taxi with fuel"}
     whole = rows.get("whole task, fresh maps, pick so far", {})
     rs = range(1, LAST + 1)
-    for ax, dom in zip(axes.flat, [*OPS, ""], strict=True):
+    for ax, dom in zip(axes.flat, [*OPS, ""], strict=False):
         for what, color, label in (
                 ("mean of the round", "#8a8a8a", "4 candidates of the round, mean"),
                 ("best of the round", "#2a6fbb", "4 candidates of the round, best")):

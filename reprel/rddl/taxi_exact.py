@@ -52,15 +52,21 @@ class ExactModel:
     moves: list[list[tuple[str, int, float, bool]]] = field(default_factory=list)
 
 
-def start_states(dom: TaxiDomain) -> list[State]:
+def start_states(dom: TaxiDomain, tasks: int | None = None) -> list[State]:
     base = dom.reset(np.random.default_rng(0))
     static = frozenset(a for a in base.atoms if a.pred == "wall")
     depots = [loc_name(dom.grid.depots[k]) for k in sorted(dom.grid.depots)]
     pairs = [(a, b) for a in depots for b in depots if a != b]
     cells = [loc_name(c) for c in sorted(dom.grid.free_cells)]
-    out = []
+    out, n = [], dom.cfg.num_passengers
+    if tasks is None:
+        combos = list(itertools.product(pairs, repeat=n))
+    else:
+        rng = np.random.default_rng([ord(c) for c in dom.cfg.layout])
+        combos = [tuple(pairs[int(k)] for k in rng.integers(len(pairs), size=n))
+                  for _ in range(tasks)]
     for taxi in cells:
-        for combo in itertools.product(pairs, repeat=dom.cfg.num_passengers):
+        for combo in combos:
             atoms = set(static) | {Atom("at", (TAXI, taxi))}
             for i, (pick, dest) in enumerate(combo, start=1):
                 p = passenger_name(i)
@@ -95,10 +101,12 @@ def successors(dom: TaxiDomain, s: State) -> list[tuple[str, State, float, bool]
     return out
 
 
-def build(layout: str, passengers: int, log_every: int = 5000, fast: bool = False) -> ExactModel:
-    """``fast``: with ``successors`` in place of the RDDL simulator."""
+def build(layout: str, passengers: int, log_every: int = 5000, fast: bool = False,
+          tasks: int | None = None) -> ExactModel:
+    """``fast``: with ``successors`` in place of the RDDL simulator. ``tasks``: with this many random
+    choices of where the passengers wait and want to go, instead of all."""
     dom = TaxiDomain(num_passengers=passengers, layout=layout)
-    starts = start_states(dom)
+    starts = start_states(dom, tasks)
     env = None if fast else make_env(dom, starts[0], INSTANCE_DIR / f"{layout}_{passengers}p.rddl")
     model = ExactModel(layout, passengers, [], {})
     todo: deque[State] = deque()
