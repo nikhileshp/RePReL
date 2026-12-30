@@ -4,8 +4,7 @@ larger maps (results/studies/validation/PLAN.md). No LLM call.
     export GRID_SAMPLED=1 PYTHONHASHSEED=0 SAME_PROPOSALS=proposals_v2
     python -m reprel.rddl.same_validate starts DOMAIN SET               # builds one set of maps
     python -m reprel.rddl.same_validate validate DOMAIN [jobs]          # every candidate
-    python -m reprel.rddl.same_validate test DOMAIN zero|warm [jobs]    # the picks, whole task
-    python -m reprel.rddl.same_validate table
+    python -m reprel.rddl.same_validate test DOMAIN zero|warm [jobs] [seeds]  # the picks, whole task
 """
 
 from __future__ import annotations
@@ -97,25 +96,34 @@ def picks(name: str) -> dict[str, dict[str, dict]]:
     return {k: v for k, v in out.items() if len(v) == len(gt.OPS[name])}
 
 
-def test(name: str, mode: str, jobs: int) -> None:
+def _values(j: tuple) -> tuple:
+    m, op, cand = j
+    v = gr.Values(TRAIN[op], sp.gp.candidate_code(cand))
+    return m, op, cand, {k: x for k, x in vars(v).items() if k != "code"}
+
+
+def test(name: str, mode: str, jobs: int, seeds: int = 5) -> None:
     """Runs whose picks are the same share their scores."""
     sr.use(VERSION)
     f = HOME / "test" / f"{name}_{mode}.json"
     res = read(f)
     gt.STARTS = {t: gt.saved_starts(name, t) for t in TESTS[name]}
     gt.VALUES = {}
-    trains = {op: gr.training(name, op) for op in gt.OPS[name]}
-    names = {}
+    TRAIN.update({op: gr.training(name, op) for op in gt.OPS[name]})
+    names, new = {}, {}
     for k, p in picks(name).items():
-        if mode == "warm" and k.partition("_")[0] not in ("now", "held3"):
+        if mode == "warm" and k.partition("_")[0] not in ("now", "now-fewest", "held3"):
             continue
         run = k.rpartition("_")[2]
         names[k] = m = f"{run}:" + ",".join(cid(p[op]) for op in gt.OPS[name])
         for op, h in p.items():
-            if (m, op) not in gt.VALUES:
-                gt.VALUES[m, op] = gr.Values(trains[op], sp.gp.candidate_code(h["cand"]))
+            new[m, op] = h["cand"]
+    with mp.get_context("fork").Pool(jobs) as pool:
+        for m, op, cand, x in pool.imap_unordered(_values, [(*k, c) for k, c in new.items()]):
+            gt.VALUES[m, op] = v = gr.Values.__new__(gr.Values)
+            vars(v).update(x, code=sp.gp.candidate_code(cand))
     write(HOME / "test" / f"{name}_{mode}_picks.json", names)
-    todo = [(m, name, t, mode, s) for s in gr.SEEDS for t in TESTS[name]
+    todo = [(m, name, t, mode, s) for s in gr.SEEDS[:seeds] for t in TESTS[name]
             for m in sorted(set(names.values())) if f"{m}|{t}|{s}" not in res]
     print(len(todo), "jobs", flush=True)
     t0 = time.time()
@@ -144,7 +152,7 @@ def main(argv: list[str]) -> int:
     elif cmd == "validate":
         validate(name, int(a[0]) if a else 4)
     elif cmd == "test":
-        test(name, a[0], int(a[1]) if len(a) > 1 else 4)
+        test(name, a[0], int(a[1]) if len(a) > 1 else 4, int(a[2]) if len(a) > 2 else 5)
     else:
         raise SystemExit(__doc__)
     return 0
