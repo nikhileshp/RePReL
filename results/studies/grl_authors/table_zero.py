@@ -31,8 +31,8 @@ def show(x: list[list[np.ndarray]]) -> str:
 
 text = ["# GRL with the authors' code: zero-shot on the fresh maps", "",
         "Success of the whole task without learning on the test maps, within twice the plan's "
-        "steps (Taxi and Box World: within the task's horizon). Five networks; mean over the sizes, 95% "
-        "interval from resampling networks and maps. Made by table_zero.py.", "",
+        "steps (Taxi and Box World: within the task's horizon). Five networks; mean over the "
+        "sizes, 95% interval from resampling networks and maps. Made by table_zero.py.", "",
         "| domain | maps | per operator | whole task | random actions, per operator | "
         "highest single network, any size |", "|" + "---|" * 6]
 nets, rand, detail, total = [str(s) for s in range(5)], ["random"], [], {}
