@@ -59,7 +59,10 @@ def layouts(maps: dict[str, tuple[int, int]] = MAPS, seed: int = 24,
 
 
 layouts()
-tg.TEST_SETS.update({name: (lambda name=name: [name], 2) for name in MAPS})
+# the test of ``same_no_feedback``: 6x6 maps that no other study uses
+FRESH = {f"six_f{k}": (6, 8) for k in range(12)}
+layouts(FRESH, 30, tuple(layouts().values()))
+tg.TEST_SETS.update({name: (lambda name=name: [name], 2) for name in (*MAPS, *FRESH)})
 
 
 def candidate_id(rule: str, op: str, run: int) -> tuple[int, int, int]:
@@ -146,6 +149,12 @@ def main(argv: list[str]) -> int:
     if argv[0] == "build":
         DIR.mkdir(parents=True, exist_ok=True)
         (DIR / "maps.json").write_text(json.dumps(layouts(), indent=1))
+    if argv[0] == "fresh":
+        todo = [s for s in FRESH if not (tx.OUT / f"models/gen_{s}/summary.json").exists()]
+        with mp.get_context("spawn").Pool(n) as pool:
+            for _ in pool.imap(tg.build_set, todo, chunksize=1):
+                pass
+        return 0
     todo = jobs() if argv[0] == "run" else [
         s for s in MAPS if not (tx.OUT / f"models/gen_{s}/summary.json").exists()]
     with mp.get_context("spawn").Pool(n) as pool:

@@ -1,0 +1,144 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "agent_zone",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    z0 = set(s['next'].get(gc, {}).values())\n    z1 = set(z0)\n    for c in z0:\n        z1.update(s['next'].get(c, {}).values())\n    z2 = set(z1)\n    for c in z1:\n        z2.update(s['next'].get(c, {}).values())\n    a = s['agent']\n    return 0 if a in z0 else 1 if a in z1 else 2 if a in z2 else 3"
+    },
+    {
+     "name": "free_zone",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    z0 = set(s['next'].get(gc, {}).values())\n    z1 = set(z0)\n    for c in z0:\n        z1.update(s['next'].get(c, {}).values())\n    z2 = set(z1)\n    for c in z1:\n        z2.update(s['next'].get(c, {}).values())\n    best = 4\n    for n in s['next'].get(s['agent'], {}).values():\n        if n in s['free']:\n            best = min(best, 0 if n in z0 else 1 if n in z1 else 2 if n in z2 else 3)\n    return best"
+    },
+    {
+     "name": "rock_zone",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    z0 = set(s['next'].get(gc, {}).values())\n    z1 = set(z0)\n    for c in z0:\n        z1.update(s['next'].get(c, {}).values())\n    z2 = set(z1)\n    for c in z1:\n        z2.update(s['next'].get(c, {}).values())\n    best = 4\n    for n in s['next'].get(s['agent'], {}).values():\n        if n != gc and (n in s['soft'] or n in s['hard']):\n            best = min(best, 0 if n in z0 else 1 if n in z1 else 2 if n in z2 else 3)\n    return best"
+    },
+    {
+     "name": "held_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    gc = s['object'][P['G']]['at']\n    z0 = set(s['next'].get(gc, {}).values())\n    return change(lambda t: dist(t, t['agent'], z0), s, a)"
+    },
+    {
+     "name": "target_zone",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    gc = s['object'][P['G']]['at']\n    z0 = set(s['next'].get(gc, {}).values())\n    z1 = set(z0)\n    for c in z0:\n        z1.update(s['next'].get(c, {}).values())\n    z2 = set(z1)\n    for c in z1:\n        z2.update(s['next'].get(c, {}).values())\n    t = a['to']\n    return 0 if t in z0 else 1 if t in z1 else 2 if t in z2 else 3"
+    },
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    t = a['to']\n    if t == s['object'][P['G']]['at']:\n        return 'gold'\n    if t in s['soft']:\n        return 'soft'\n    if t in s['hard']:\n        return 'hard'\n    return 'free'"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "agent_zone",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    z0 = set(s['next'].get(gc, {}).values())\n    z1 = set(z0)\n    for c in z0:\n        z1.update(s['next'].get(c, {}).values())\n    z2 = set(z1)\n    for c in z1:\n        z2.update(s['next'].get(c, {}).values())\n    a = s['agent']\n    return 0 if a in z0 else 1 if a in z1 else 2 if a in z2 else 3"
+    },
+    {
+     "name": "free_zone",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    z0 = set(s['next'].get(gc, {}).values())\n    z1 = set(z0)\n    for c in z0:\n        z1.update(s['next'].get(c, {}).values())\n    z2 = set(z1)\n    for c in z1:\n        z2.update(s['next'].get(c, {}).values())\n    best = 4\n    for n in s['next'].get(s['agent'], {}).values():\n        if n in s['free']:\n            best = min(best, 0 if n in z0 else 1 if n in z1 else 2 if n in z2 else 3)\n    return best"
+    },
+    {
+     "name": "held_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    gc = s['object'][P['G']]['at']\n    z0 = set(s['next'].get(gc, {}).values())\n    return change(lambda t: dist(t, t['agent'], z0), s, a)"
+    },
+    {
+     "name": "target_zone",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    gc = s['object'][P['G']]['at']\n    z0 = set(s['next'].get(gc, {}).values())\n    z1 = set(z0)\n    for c in z0:\n        z1.update(s['next'].get(c, {}).values())\n    z2 = set(z1)\n    for c in z1:\n        z2.update(s['next'].get(c, {}).values())\n    t = a['to']\n    return 0 if t in z0 else 1 if t in z1 else 2 if t in z2 else 3"
+    },
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    t = a['to']\n    if t == s['object'][P['G']]['at']:\n        return 'gold'\n    if t in s['soft']:\n        return 'soft'\n    if t in s['hard']:\n        return 'hard'\n    return 'free'"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "agent_zone",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    z0 = set(s['next'].get(gc, {}).values())\n    z1 = set(z0)\n    for c in z0:\n        z1.update(s['next'].get(c, {}).values())\n    z2 = set(z1)\n    for c in z1:\n        z2.update(s['next'].get(c, {}).values())\n    a = s['agent']\n    return 0 if a in z0 else 1 if a in z1 else 2 if a in z2 else 3"
+    },
+    {
+     "name": "free_zone",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    z0 = set(s['next'].get(gc, {}).values())\n    z1 = set(z0)\n    for c in z0:\n        z1.update(s['next'].get(c, {}).values())\n    z2 = set(z1)\n    for c in z1:\n        z2.update(s['next'].get(c, {}).values())\n    best = 4\n    for n in s['next'].get(s['agent'], {}).values():\n        if n in s['free']:\n            best = min(best, 0 if n in z0 else 1 if n in z1 else 2 if n in z2 else 3)\n    return best"
+    },
+    {
+     "name": "rock_zone",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    z0 = set(s['next'].get(gc, {}).values())\n    z1 = set(z0)\n    for c in z0:\n        z1.update(s['next'].get(c, {}).values())\n    z2 = set(z1)\n    for c in z1:\n        z2.update(s['next'].get(c, {}).values())\n    best = 4\n    for n in s['next'].get(s['agent'], {}).values():\n        if n != gc and (n in s['soft'] or n in s['hard']):\n            best = min(best, 0 if n in z0 else 1 if n in z1 else 2 if n in z2 else 3)\n    return best"
+    },
+    {
+     "name": "held_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_zone",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    gc = s['object'][P['G']]['at']\n    z0 = set(s['next'].get(gc, {}).values())\n    z1 = set(z0)\n    for c in z0:\n        z1.update(s['next'].get(c, {}).values())\n    z2 = set(z1)\n    for c in z1:\n        z2.update(s['next'].get(c, {}).values())\n    t = a['to']\n    return 0 if t in z0 else 1 if t in z1 else 2 if t in z2 else 3"
+    },
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    t = a['to']\n    if t == s['object'][P['G']]['at']:\n        return 'gold'\n    if t in s['soft']:\n        return 'soft'\n    if t in s['hard']:\n        return 'hard'\n    return 'free'"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "agent_zone",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    z0 = set(s['next'].get(gc, {}).values())\n    z1 = set(z0)\n    for c in z0:\n        z1.update(s['next'].get(c, {}).values())\n    z2 = set(z1)\n    for c in z1:\n        z2.update(s['next'].get(c, {}).values())\n    a = s['agent']\n    return 0 if a in z0 else 1 if a in z1 else 2 if a in z2 else 3"
+    },
+    {
+     "name": "free_zone",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    z0 = set(s['next'].get(gc, {}).values())\n    z1 = set(z0)\n    for c in z0:\n        z1.update(s['next'].get(c, {}).values())\n    z2 = set(z1)\n    for c in z1:\n        z2.update(s['next'].get(c, {}).values())\n    best = 4\n    for n in s['next'].get(s['agent'], {}).values():\n        if n in s['free']:\n            best = min(best, 0 if n in z0 else 1 if n in z1 else 2 if n in z2 else 3)\n    return best"
+    },
+    {
+     "name": "rock_zone",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    z0 = set(s['next'].get(gc, {}).values())\n    z1 = set(z0)\n    for c in z0:\n        z1.update(s['next'].get(c, {}).values())\n    z2 = set(z1)\n    for c in z1:\n        z2.update(s['next'].get(c, {}).values())\n    best = 4\n    for n in s['next'].get(s['agent'], {}).values():\n        if n != gc and (n in s['soft'] or n in s['hard']):\n            best = min(best, 0 if n in z0 else 1 if n in z1 else 2 if n in z2 else 3)\n    return best"
+    },
+    {
+     "name": "held_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    gc = s['object'][P['G']]['at']\n    z0 = set(s['next'].get(gc, {}).values())\n    return change(lambda t: dist(t, t['agent'], z0), s, a)"
+    },
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    t = a['to']\n    if t == s['object'][P['G']]['at']:\n        return 'gold'\n    if t in s['soft']:\n        return 'soft'\n    if t in s['hard']:\n        return 'hard'\n    return 'free'"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  }
+ ]
+}

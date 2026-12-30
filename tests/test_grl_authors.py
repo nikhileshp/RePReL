@@ -93,3 +93,22 @@ def test_training_maps():
     """CraftWorld's two operators use one key for different maps; none may be lost."""
     assert len(g.training_task("craftworld", "whole").layouts) == 39
     assert len(g.training_task("minigrid", "whole").layouts) == 33
+
+
+def test_shrunk_states_are_the_same() -> None:
+    """``shrink`` frees memory and changes neither the states nor what they lead to."""
+    a, b = (g.gt.Task("goldminer", "8x8 new") for _ in range(2))
+    for t in (a, b):
+        node = t.enter(0, t.layouts[0][0])
+        env, n = t.envs[node[0]], 0
+        while n < min(200, len(env.members)):
+            env.rows(n)
+            n += 1
+        if t is a:
+            g.shrink(t)
+    x, y = a.envs[node[0]], b.envs[node[0]]
+    assert any(type(s) is g.Small for _, s in x.members)
+    assert x.members == y.members
+    assert [hash(s) for _, s in x.members] == [hash(s) for _, s in y.members]
+    assert all(x._add(i, s) == m for m, (i, s) in enumerate(y.members))
+    assert [x.rows(m) for m in range(len(y.members))] == [y.rows(m) for m in range(len(y.members))]
