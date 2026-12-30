@@ -57,3 +57,20 @@ Fixed before any run:
 - **Check first.** One 20k-step run of plain TD3 on one map: the reward, the mask of applicable actions and the end of an episode agree
   with our environment on every step, and the time per step is measured. If a domain-run would take over 12 core-hours, stop and report.
 - **Fewer steps than theirs**, stated in the paper: 100k and 300k in place of 800k and 1M.
+
+**Written with the adapter, before any call (Dec 30, 23:00 UTC).** Code: `lesr_env.py`, `lesr_original.py`, tests `test_lesr_env.py`.
+Where the plan left a choice, the one that favors LESR:
+
+- **State:** rows and columns of the agent and of the things that exist once, flags for what is held, and one 0/1 entry per kind and
+  cell of the largest training map (Gold Miner 45 entries, CraftWorld 226). Coordinates make distances easy to write.
+- **Actions:** one score per direction and kind of action (Gold Miner 16, CraftWorld 6), which is one per ground action that can apply
+  to the agent's cell, so the network does not have to learn it again for every cell.
+- **Training maps:** all 14 of Gold Miner; of CraftWorld's 39 those with sticks, because the whole task does not exist on the others.
+- **Checks of an answer:** on 1,500 states of the environment, not on one random vector, so that no training breaks later. A bad answer
+  is asked again (at most 12 answers per round). Only numpy may be imported.
+- **Their files are unchanged.** `lesr_main.py` gives the prompts and `lesr_train.py` trains (one process each, no tmux). Haiku gets
+  their chat as one text and has no temperature setting. Their final networks are trained with the same command.
+- **Kept from theirs:** 25,000 random steps before the training starts, so a candidate with 100k steps learns for 75k.
+- **Check, 20k steps of plain TD3** (training from step 5,000, for this check only): every step, reward, applicable action and end
+  agrees with our environment (tests); 8.9 ms per step in Gold Miner and 12.6 in CraftWorld on the loaded PC, so 6.7 and 9.4
+  core-hours per run. The reward at the end was -30.0 and -28.4 per episode, that is, almost no episode was finished.
