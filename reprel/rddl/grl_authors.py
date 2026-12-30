@@ -33,6 +33,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
+from reprel.core.state import State
 from reprel.planning.planner import PlanningFailure
 
 from . import grid_domains as gd
@@ -446,7 +447,8 @@ def bits(c: int) -> list[int]:
     return out
 
 
-KEEP = 100_000  # states whose feature values are kept
+KEEP = 30_000  # states whose feature values are kept
+SHRINK_EVERY = 10_000  # steps of ``few``
 
 
 class Encoder(A.dl.DescriptionLogicMLP):
@@ -466,6 +468,7 @@ class Encoder(A.dl.DescriptionLogicMLP):
         if state not in self._done:
             if len(self._done) >= KEEP:  # long runs: the values are computed again when needed
                 self._done.clear()
+                self._known.clear()
             key = id(state.env), state.i  # the states kept here keep their environment
             if key not in self._known:
                 self._known[key] = Universe(
@@ -521,6 +524,7 @@ class Encoder(A.dl.DescriptionLogicMLP):
                 c = value(f.c)
                 vector[k] = c.bit_count() if kind == "ConceptCardinalityFeature" else c > 0
             concepts.append(c)
+        value = None  # it refers to itself, so that its memory would be freed late
         return Values(vector, concepts, u.index)
 
     def _encode_state(self, nn_pkg, **kwargs) -> None:  # noqa: ANN001, ANN003
@@ -988,6 +992,46 @@ def walked(task: gt.Task, seed: int = 0, count: int = 200) -> dict[str, list[int
     return {o: list(x) for o, x in seen.items()}
 
 
+class Small(State):
+    """A state that keeps only how its atoms differ from another state's. ``shrink`` turns the
+    states of a long run into this class; they stay the same objects."""
+
+    @property
+    def atoms(self) -> frozenset:
+        d = self.__dict__
+        return (d["base"] - d["minus"]) | d["plus"]
+
+    def __hash__(self) -> int:
+        return self.__dict__["hash"]
+
+    def __eq__(self, other: object) -> bool:
+        return self is other or (isinstance(other, State) and hash(self) == hash(other)
+                                 and self.atoms == other.atoms and self.objects == other.objects)
+
+
+def shrink(task: gt.Task) -> None:
+    """Frees most of the memory of the visited states, 8 to 18 KB each: their lookup tables, which
+    are made again when needed, and the atoms that a state shares with the first of its layout."""
+    known: dict = {}
+    for env in task.envs.values():
+        bases: dict = {}
+        for i, s in [*env.members, *((None, s) for s in getattr(env, "_ends", ()))]:
+            d = s.__dict__
+            for x in ("_by_pred", "_type_index", "_by_type"):
+                d.pop(x, None)
+            if type(s) is not State:
+                continue
+            base = bases.setdefault(s.objects if i is None else i, s.atoms)
+            if base is s.atoms:
+                continue
+            small = {"hash": hash(s), "base": base,
+                     "plus": frozenset(known.setdefault(a, a) for a in s.atoms - base),
+                     "minus": frozenset(known.setdefault(a, a) for a in base - s.atoms)}
+            del d["atoms"]
+            d.update(small)
+            object.__setattr__(s, "__class__", Small)
+
+
 def both_limits(task: gt.Task, learners: dict, starts: list, seed: int) -> list[float]:
     """Success within HORIZON steps, and within twice the plan's steps."""
     out, memo = [], {}
@@ -1038,11 +1082,8 @@ def few(name: str, version: str, mode: str, seed: int, set_name: str, most: int 
         np.random.seed(seed)
 
         def after(step: int) -> None:
-            if step % 25_000 == 0:  # the states' lookup tables; they are made again when needed
-                for env in test.envs.values():
-                    for s in [*(s for _, s in env.members), *getattr(env, "_ends", ())]:
-                        for x in ("_by_pred", "_type_index", "_by_type"):
-                            s.__dict__.pop(x, None)
+            if step % SHRINK_EVERY == 0:
+                shrink(test)
             if step in CHECKPOINTS or step == most:
                 out["steps"].append(step)
                 out["success"].append([src.score(test, learners, starts, seed)[gt.DONE]] if
