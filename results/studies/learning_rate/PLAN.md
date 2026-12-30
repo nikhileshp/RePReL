@@ -99,3 +99,16 @@ others; entries of different maps are separate.
 - **Test:** the chosen setting, new test maps, 5 seeds.
 - **D2L:** skipped in the final test from Gold Miner on, because D2L is being selected again with the
   slack of its paper. Its finished numbers are kept as "old D2L, optimal steps only".
+
+## Addendum: values lowered at the start (Dec 30)
+Nick: "Why is learning from scratch doing better than few shot ... If the learning rate is the reason
+change it". Traces on two new test maps (MiniGrid 16x16, CraftWorld 10x10, `trace_values.py`) show
+that the values from the training maps are above the true values of the larger maps. The most used
+action, usually the right one, is corrected first and falls below the others.
+
+- New start `low`: per operator, every carried-over value (and the default of unseen pairs) minus the
+  operator's largest value. The order, and so the zero-shot policy, does not change.
+- Choice on the VALIDATION maps only (`lowered_start.py`): starts `warm`, `low`, `scratch`; rates
+  .1, .01, .1/(1+n/50); validation pick, 5 runs. One start and one rate for all domains: the best mean.
+- Then the test maps, up to 1M steps, for `warm`, `low` and `scratch`; all three are reported,
+  whatever the result. The idea came from looking at test maps, which has to be said with the result.
