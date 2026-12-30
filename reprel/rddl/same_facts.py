@@ -8,6 +8,9 @@ version:
   around    also: l can be entered now, or the agent is on it. So only cells on the way have to be
             free; a target inside a rock is reachable once a free cell next to it is.
 
+Taxi with fuel has one more fact, ``enough``: whether the fuel covers the steps from X to Y plus
+those from Y to Z. Without it no method could relate the fuel to a distance.
+
 Row and column numbers are not facts, and neither is DLPlan's ``r_til_c``, whose counts give the
 agent's row and column.
 """
@@ -20,6 +23,7 @@ from reprel.core.state import State
 
 from . import grid_domains as gd
 from . import grid_methods as gm
+from . import taxifuel_model as tf
 
 VERSIONS = ("through", "around")
 FAR = 30_000  # an infinite distance, so that values fit in 16 bits
@@ -53,6 +57,8 @@ def blocked(dom: str, s: State) -> set:
     names = lambda p: {a.args[0] for a in s.atoms_with(p)}  # noqa: E731
     at = gd.where(s)
     at.pop(gd.AGENT)
+    if dom == "taxifuel":
+        return set()
     if dom == "goldminer":
         return {gd.cell(x) for x in names("soft_rock") | names("hard_rock")}
     if dom == "office":
@@ -117,6 +123,59 @@ class Feature:
         return str(self.f)
 
 
+class Level:
+    """The units of fuel, or of a full tank."""
+
+    def __init__(self, dl: DL, name: str) -> None:
+        self.levels, self.name = dl.levels, name
+
+    def evaluate(self, state, *_) -> int:  # noqa: ANN001, ANN002
+        return self.levels[state.get_index()][self.name == "n_tank"]
+
+    def compute_complexity(self) -> int:
+        return 1
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class Enough:
+    """Whether the fuel is at least the sum of one or two distances, the second from where the first
+    ends. As large as a distance over the same sets."""
+
+    HEAD, START = "b_enough(", "n_concept_distance("
+
+    def __init__(self, dl: DL, legs: list) -> None:
+        self.levels, self.legs = dl.levels, legs
+
+    def evaluate(self, state, *cache) -> int:  # noqa: ANN001, ANN002
+        n = [int(f.evaluate(state, *cache)) for f in self.legs]
+        return int(max(n) < FAR and self.levels[state.get_index()][0] >= sum(n))
+
+    def compute_complexity(self) -> int:
+        n = [f.compute_complexity() for f in self.legs]
+        return sum(n) if len(n) == 1 else sum(n) - 2 - _size(self.legs[0], 1)
+
+    def __str__(self) -> str:
+        return self.HEAD + ";".join(map(str, self.legs)) + ")"
+
+    @staticmethod
+    def parse(dl: DL, name: str) -> Enough:
+        legs = name[len(Enough.HEAD):-1].split(";")
+        return Enough(dl, [dl.factory0.parse_numerical(x) for x in legs])
+
+
+def ends(distance: str) -> tuple[str, str]:
+    """The two sets of a distance feature's name."""
+    a, b = distance[len(Enough.START):-1].split(",r_primitive(step,0,1),")
+    return a, b
+
+
+def _size(distance: object, k: int) -> int:
+    """How many set and role constructors the k-th set has."""
+    return ends(str(distance))[k].count("(")
+
+
 class DL(gm.DL):
     """``grid_methods.DL`` on these facts, with ``Dist[c1; step; c2]``."""
 
@@ -127,6 +186,26 @@ class DL(gm.DL):
             super().__init__(train)
         finally:
             gm.Facts = facts  # type: ignore[misc]
+        self.factory0 = self.factory
+        self.fuel, self.levels = train.env.dom.name == "taxifuel", {}
+
+    def state(self, env: gd.Env, i: int, s: State):  # noqa: ANN201
+        out = super().state(env, i, s)
+        if self.fuel:
+            self.levels[out.get_index()] = tf.level(s, "fuel"), tf.level(s, "tank")
+        return out
+
+    def more(self, features: list, k: int) -> list:
+        """The fuel features of size <= k over the sets of the distance features."""
+        far = [f for f in features if str(f).startswith(Enough.START)]
+        start: dict = {}
+        for f in far:
+            start.setdefault(ends(str(f))[0], []).append(f)
+        out = [Enough(self, [f]) for f in far] + [
+            Enough(self, [f, g]) for f in far for g in start.get(ends(str(f))[1], ())
+            if ends(str(g))[1] != ends(str(f))[1]]
+        return [Level(self, "n_fuel"), Level(self, "n_tank"),
+                *(f for f in out if f.compute_complexity() <= k)]
 
     def generate(self, train: gm.Train, k: int, sample: int = gm.SAMPLE, limit: int = 2_000_000,
                  seconds: int = 7200) -> list:
@@ -151,4 +230,5 @@ class DL(gm.DL):
         bools, nums, _, _ = got
         keep = [f for f in [*bools, *nums] if "distance" not in str(f)
                 or "_distance(" in str(f) and ",r_primitive(step,0,1)," in str(f)]
+        keep += self.more(keep, k) if self.fuel else []
         return [Feature(f) for f in sorted(keep, key=lambda f: (f.compute_complexity(), str(f)))]
