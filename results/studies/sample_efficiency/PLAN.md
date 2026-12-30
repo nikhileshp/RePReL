@@ -97,6 +97,10 @@ pair (results/studies/learning_rate, branch same-facts-runs; chosen without our 
 GRL keeps its settings. A ground state in an abstract state that training never saw starts optimistic. "Abstraction
 only" against "Abstract" shows whether the abstraction or the values transfer.
 
+Changed on Dec 30, 20:01 UTC, before any transfer run (Nick: "So normalize the values but keep order the same"): on abstract tables,
+carried-over values start lower by each operator's largest value and learn with rate .01; learning from nothing uses .1 / (1 + n / 250).
+Both were chosen on the validation maps in the study of the learning rate.
+
 **Known before.** So far learning on the new map *lowers* success. In `validation/test` and `validation/split`:
 
 | Mean success | Start | After 5k or 10k steps | End (50k or 100k) |
