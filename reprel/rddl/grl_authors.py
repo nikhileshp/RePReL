@@ -653,8 +653,8 @@ SHIFT = os.environ.get("GRL_SHIFT") == "1"  # ``few``: predictions minus their l
 FRESH = os.environ.get("GRL_FRESH") == "1"  # no training before the test sets
 SHORT = int(os.environ.get("GRL_SHORT", "0"))  # tasks that start this many steps from the end
 SHORT_STEPS = 50_000  # training steps per part with short tasks: the paper's 1,250 x 40
-NET_TAG = f"_{SETUP}"  # ``few`` learns from the networks of the main runs
 SIZE_TAG = "" if SIZE == 5 else f"_k{SIZE}"
+NET_TAG = f"{SIZE_TAG}_{SETUP}"  # ``few`` learns from the networks of the main runs
 RUN_TAG = (SIZE_TAG + ("" if ALPHA == CONFIG["learning_rate"] else f"_a{ALPHA:g}")
            + ("" if SETUP == "mixed" else f"_{SETUP}")
            + ("" if LONG == 1 else f"_x{LONG}") + (f"_short{SHORT}" if SHORT else "")
