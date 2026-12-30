@@ -14,12 +14,14 @@ that need TensorFlow or Java, which this pipeline never calls, are replaced by e
 from __future__ import annotations
 
 import copy
+import dataclasses
 import heapq
 import importlib.machinery
 import itertools
 import json
 import os
 import random
+import re
 import shutil
 import sys
 import tempfile
@@ -596,9 +598,9 @@ class Learner:
 
 
 # (learning rate, discount) by GRL_SETUP. "goal": the authors' goal-reaching configurations with
-# their reward, -1 per step and nothing more at the end; a failure, which their tasks do not have, costs
-# as much as an episode without an end. "positive": their configuration for positive rewards with
-# our reward. "mixed": the first runs, their goal-reaching configuration with our reward (+11 at the
+# their reward, -1 per step and nothing more at the end; a failure, which their tasks do not have,
+# costs as much as an episode without an end. "positive": their configuration for positive
+# rewards with our reward. "mixed": the first runs, their goal-reaching configuration with our reward (+11 at the
 # end), a combination they never use; predictions far above 11 fade very slowly with it.
 SETUPS = {"goal": (0.8, 1.0), "positive": (0.05, 0.9), "mixed": (0.8, 1.0)}
 SETUP = os.environ.get("GRL_SETUP", "goal")
@@ -826,7 +828,15 @@ def source(name: str):  # noqa: ANN201
 
 def training_task(name: str, mode: str) -> gt.Task:
     """The task on every training layout of its operators, small to large."""
-    layouts = [i for o in gt.OPS[name] for i in gd.resets(name, o)]
+    layouts, keys, starts = [], set(), set()
+    for o in gt.OPS[name]:
+        for i in gd.resets(name, o):
+            key = o, re.match(r".*_s\d+", i.key).group()
+            if key not in keys and frozenset(i.starts) not in starts:
+                # CraftWorld's pick and go_to use one key for two maps: name them apart
+                layouts.append(dataclasses.replace(i, key=f"{o}-{i.key}"))
+                starts.add(frozenset(i.starts))
+            keys.add(key)
     layouts.sort(key=lambda i: len(i.starts[0].objects))
     task = (Whole if mode == "whole" else gt.Task)(name, "train", layouts)
     if name == "craftworld":
