@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 HOME = Path(__file__).parent
-DOMAINS = ("minigrid", "craftworld", "goldminer", "dungeon", "office", "boxworld", "taxi")
+DOMAINS = ("minigrid", "craftworld", "goldminer", "dungeon", "boxworld")
 
 
 def main(twice: bool) -> None:

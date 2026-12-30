@@ -204,3 +204,9 @@ continued in a new process equal the ones not stopped at 110,000 steps, with the
 **D2L with slack is on hold** (Dec 30, 20:56Z): its selection hit the time limit of the solver and is
 repeated, so the picks can change. None of its 1M-step runs had started. The zero-shot scores of Office and
 CraftWorld made with the first picks are kept in `slack_zero_before_repeat/` and are not results.
+
+**Office and Taxi are out of the 1M-step runs** (Dec 30, 22:55 UTC), for all methods and starts: Office gets
+new rules (plants block and cost), and both get harder test maps. None of their 1M-step jobs had started. The
+other five domains go on in the same order, and means over domains are over these five. The finished
+50,000-step results stay (`final/`, `ground_final/`, the validation comparisons), with these marks:
+Office is "old rules", Taxi is "old test maps". The rates were chosen with both domains included.
