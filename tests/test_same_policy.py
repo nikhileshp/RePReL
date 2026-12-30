@@ -87,4 +87,4 @@ def test_a_policy_on_the_whole_task(monkeypatch, tmp_path):
     po.CASES["starts"] = {t: gt.saved_starts("craftworld", t)[:4]}
     ops = nf.OPS["craftworld"]
     got = [po._grid(("craftworld", "x", dict.fromkeys(ops, c), t, 0))[3] for c in (NONE, ANY)]
-    assert np.mean(got[0]) == 0 and len(got[0]) == len(got[1])
+    assert np.mean(got[0]) == 0 and np.shape(got[0]) == np.shape(got[1])

@@ -54,3 +54,6 @@ share an abstract action, and a draw often ends such a loop: in MiniGrid's `unlo
 candidates (rank correlation with the reward on the validation maps, within an operator, 16 operators): pi* -.36, every loop
 -.52, loops that are never left -.65. Chosen on these saved candidates, so the correlation of the new candidates is the
 fair number. Also reported: the chance of not reaching the end within twice the fewest steps (-.71).
+
+**Dec 30, 22:45 UTC, before any score on the fresh maps:** pick rule and measure are those of `no_feedback/FINAL_TEST.md`. The picks no
+longer prefer safe candidates; picking with the pi* test or the no loops test first is reported as extra columns.

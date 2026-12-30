@@ -24,8 +24,8 @@ candidates, and the LLM is told each one's reward and the Lipschitz constant of 
   features (it grows with the map), the separate call in which the LLM writes suggestions, the code of the earlier candidates (our prompt
   shows the features' names), and K = 6 (4 here, as ours).
 - **Calls:** 16 operators x 5 runs x rounds 2 and 3 = 160 Haiku calls.
-- **Main number:** whole task on the "fresh" maps, ours minus adapted LESR with the same pick rule (safe candidates first, then
-  success on the validation maps), 95% interval over runs and maps. Second: LESR's pick without safety.
+- **Main number:** whole task on the "fresh" maps, ours minus adapted LESR with the same pick rule (no_feedback/FINAL_TEST.md:
+  success on the validation maps), 95% interval over runs and maps.
 
     bash results/studies/lesr/run.sh 4
 

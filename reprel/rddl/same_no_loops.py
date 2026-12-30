@@ -331,19 +331,21 @@ def table() -> None:
             continue
         res = old | new
         sides = ("feedback", "none", "loops")
-        for name in (*sides, *(f"{s}+" for s in sides)):
+        for name in (s + mark for mark in ("", "*", "+") for s in sides):
             whole.setdefault(name, {})[dom] = nf.whole(
                 res, ids, [f"{name}_{n}" for n in range(5)], dom)
     words = {"none": "none", "feedback": "pi*", "loops": "no loops"}
     print("| Domain | " + " | ".join(
-        f"feedback {words[k.rstrip('+')]}, test {'no loops' if k.endswith('+') else 'pi*'}"
+        f"feedback {words[k.rstrip('*+')]}, test "
+        f"{'no loops' if k.endswith('+') else 'pi*' if k.endswith('*') else 'none'}"
         for k in whole) + " |\n|" + "---|" * (len(whole) + 1))
     for dom in next(iter(whole.values())):
         print(f"| {dom} | " + " | ".join(f"{nf.middle(w[dom]):.3f}" for w in whole.values()) + " |")
     print("| mean | " + " | ".join(
         f"{np.mean([nf.middle(x) for x in w.values()]):.3f}" for w in whole.values()) + " |")
-    for a, b in (("loops+", "feedback"), ("loops+", "feedback+"), ("loops+", "none+"),
-                 ("feedback+", "feedback")):
+    for a, b in (("loops", "feedback"), ("loops", "none"), ("feedback", "none"),
+                 ("loops+", "feedback*"), ("feedback+", "feedback*"), ("feedback+", "feedback"),
+                 ("feedback*", "feedback")):
         print(f"{a} minus {b}: " + "{:+.3f} [{:+.3f}, {:+.3f}]".format(*nf.both(
             [[x - y for x, y in zip(whole[a][d], whole[b][d], strict=True)] for d in whole[a]])))
 
@@ -354,6 +356,7 @@ def main(argv: list[str]) -> int:
     if argv[0] == "run":
         run_all(int(argv[1]) if len(argv) > 1 else 2)
     elif argv[0] == "table":
+        nf.MARK = "|twice" if "twice" in argv else ""
         table()
     elif argv[0] == "judge":
         judge_all(argv[1], int(argv[2]) if len(argv) > 2 else 4, *argv[3:])

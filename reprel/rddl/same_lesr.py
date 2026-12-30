@@ -206,14 +206,12 @@ def run_all(jobs: int) -> None:
 
 
 def table() -> None:
-    """Whole task on the new maps. "lesr": picked like ours (safe candidates first), so that only
-    the feedback differs. "lesr-any": picked by success on the validation maps alone."""
-    diffs: dict = {"lesr": [], "lesr-any": []}
-    print("| Domain | Ours | LESR feedback, our pick | LESR feedback, pick without safety |\n"
-          "|---|---|---|---|")
+    """Whole task on the new maps, both picked by success on the validation maps."""
+    diffs: dict = {"lesr": []}
+    print("| Domain | Ours | LESR's feedback in our loop |\n|---|---|---|")
     for dom in nf.OPS:
         side = {}
-        for what, tag in (("feedback", "test"), ("lesr", "test_lesr"), ("lesr-any", "test_lesr")):
+        for what, tag in (("feedback", "test"), ("lesr", "test_lesr")):
             res = sv.read(nf.HOME / tag / f"{dom}.json")
             ids = sv.read(nf.HOME / tag / f"{dom}_picks.json")
             side[what] = nf.whole(res, ids, [f"{what}_{n}" for n in range(5)], dom)
@@ -238,6 +236,7 @@ def main(argv: list[str]) -> int:
     elif cmd == "run":
         run_all(int(a[0]) if a else 2)
     elif cmd == "table":
+        nf.MARK = "|twice" if "twice" in a else ""
         table()
     else:
         raise SystemExit(__doc__)
