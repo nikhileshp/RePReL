@@ -40,6 +40,14 @@ ZERO = {  # domain -> title and new test sets
     "boxworld": ("Box World", {"three_new": "3\nboxes", "four_new": "4\nboxes",
                                "ten_new": "10×10"}),
     "taxi": ("Taxi", {"six_walls_2p": "6×6,\nwalls"})}
+OPS = {  # domain -> operators, in the order of the picks
+    "goldminer": ("get", "reach", "mine"),
+    "craftworld": ("pick", "go_to"),
+    "minigrid": ("pickup", "unlock", "reach"),
+    "dungeon": ("attack_enemy", "get_key_in_door"),
+    "office": ("pickup", "deliver"),
+    "boxworld": ("pick_key", "unlock"),
+    "taxi": ("pickup", "drop")}
 FEW = {  # domain -> test sets
     "goldminer": {"6x6": "6×6", "8x8": "8×8"}, "craftworld": {"8x8": "8×8", "10x10": "10×10"},
     "minigrid": {"3 extra keys": "3 extra keys", "16x16": "16×16"},
@@ -102,6 +110,14 @@ def zero_slack(domain: str, test: str) -> dict[bool, np.ndarray] | None:
     return {held: np.array([saved[k] for k in ks], float) for held, ks in keys.items()}
 
 
+def stopped(domain: str, held: bool) -> bool:
+    """Whether the solver ran out of time on a selection that "D2L with slack" uses there."""
+    folder = HELD / "d2l_slack2" / "through"
+    names = load(folder / f"picks_{domain}.json")["held" if held else "paper"].split(",")
+    return any(load(folder / f"{domain}_{op}.json")[n.removesuffix("+q")]["status"] != "OPTIMUM"
+               for op, n in zip(OPS[domain], names, strict=True))
+
+
 def draw_zero(out: Path) -> list[str]:
     methods = [("Ours", OURS, "o", zero_ours), ("D2L", GREEDY, "^", zero_d2l)]
     results = {(m[0], d, t): m[3](d, t) for d, (_, ts) in ZERO.items() for t in ts
@@ -146,11 +162,14 @@ def draw_zero(out: Path) -> list[str]:
     means = [f"| {title} | " + " | ".join(
         "not finished" if any(results[m, d, t] is None for t in ts) else
         f"{np.mean([results[m, d, t][held].mean() for t in ts]):.2f}"
+        + (" *" if m == "D2L with slack" and stopped(d, held) else "")
         for m in names for held in (True, False)) + " |" for d, (title, ts) in ZERO.items()]
     return ["## Zero-shot, new larger maps, mean over the test sets", "",
             "| Domain | " + " | ".join(f"{m}, {held} validation" for m in names
                                        for held in ("with", "without")) + " |",
             "|---" * 7 + "|", *means, "",
+            "\\* The solver reached its time limit for at least one operator: its features satisfy "
+            "all rules but are not proven to be the cheapest.", "",
             "## Zero-shot, new larger maps, distances through obstacles", "",
             "| Domain | Test set | Method | Success |", "|---|---|---|---|", *table, ""]
 
