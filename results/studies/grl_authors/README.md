@@ -26,9 +26,8 @@ Every state comes from acting and resetting. In `runs/<version>/`, `training` is
 on the layouts of each part right after it, `network_on_training` the network alone (an empty
 table) on all training layouts, `zero` and `few` the test sets as in `grid_task` and `same_exact`.
 
-Check on one of the paper's domains (Sysadmin, run 0, same Python environment, their unchanged
-scripts and configurations, zero-shot over 100 episodes): mean reward 528 on instance 5, where the
-curve in the paper's Figure 2 lies between about 520 and 585, and random actions get 447.
+CHECKS.md: the setup on the four domains of their paper (it agrees with their Figure 3), and our
+domains with 10 times as many training episodes (`GRL_LONG=10`).
 
 `nets/<version>/` holds each run's networks (`grl_authors.load` reads them), so they can be scored
 on other maps or trained longer. A run gives the same network every time; `nets` in place of `run`
