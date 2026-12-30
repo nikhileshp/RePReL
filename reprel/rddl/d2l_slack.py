@@ -370,12 +370,12 @@ def search(p: Problem, starts: list[list[int]], delta: int = 2, seconds: float =
     n = len(p.cost)
     while (left := seconds - (time.time() - t0)) > 2 and best["cost"] > bound:
         rest = np.setdiff1d(np.arange(n), best["chosen"])
-        w = prefer[rest] / prefer[rest].sum()
-        more = rng.choice(rest, min(size, len(rest)), replace=False, p=w)
+        more = rng.choice(rest, min(size, len(rest)), replace=False,
+                          p=prefer[rest] / prefer[rest].sum()) if len(rest) else rest
         at = np.sort(np.concatenate([best["chosen"], more])).astype(int)
         part = Problem(**{**vars(p), "codes": p.codes[:, at], "goal": p.goal[:, at],
                           "live": p.live[:, at], "cost": p.cost[at]})
-        limit = min(left, max(20.0, seconds / 15))
+        limit = left if len(at) == n else min(left, max(20.0, seconds / 15))
         r = select(part, delta, limit, workers, seed + tries, lambda _: None,
                    upper=best["cost"] - 1)
         tries += 1

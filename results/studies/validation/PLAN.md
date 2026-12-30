@@ -86,3 +86,16 @@ D2L is not given new exact selections, and that is said wherever the numbers are
 
 If a Box World map is too large to build, it is replaced by the next seed or a smaller size before
 any score, and noted here.
+
+## D2L with its slack, and goal-reaching abstractions (Dec 30)
+
+- **D2L again** (Nick: "Rerun d2l and use that d2l slack"). Our selection counted only optimal transitions as good.
+  The paper lets the solver choose them, as long as V falls along each and V*(s) <= V(s) <= 2 V*(s). Now
+  `d2l_slack.py` does the same. Features of size at most 8 get 10 minutes, sizes 4 to 7 get 200 s each, one thread.
+  D2L's own policy is used (any good transition, stop if there is none). A second rule takes the highest mean
+  Q-value where no transition is good. The size and the rule are picked on the validation maps, fixed before any test
+  score. "paper" is size 8 with D2L's own policy.
+- **Goal-reaching test** of every saved LLM candidate (Nick: "Do it for all domains. Also count the number of
+  verification steps and the number of possible policies checked"): does some policy on the abstraction reach the
+  goal from every training state within twice the fewest steps? `goal_reaching.py` defines the groups and counts.
+- Both: `run_d2l_slack.sh`.
