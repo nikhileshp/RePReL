@@ -25,3 +25,7 @@ DOMAIN VERSION OPERATOR` (`task` for the whole task).
 Every state comes from acting and resetting. In `runs/<version>/`, `training` is the greedy success
 on the layouts of each part right after it, `network_on_training` the network alone (an empty
 table) on all training layouts, `zero` and `few` the test sets as in `grid_task` and `same_exact`.
+
+Check on one of the paper's domains (Sysadmin, run 0, same Python environment, their unchanged
+scripts and configurations, zero-shot over 100 episodes): mean reward 528 on instance 5, where the
+curve in the paper's Figure 2 lies between about 520 and 585, and random actions get 447.
