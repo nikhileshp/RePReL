@@ -595,7 +595,18 @@ class Learner:
         return self._seen[m]
 
 
+# (learning rate, discount) by GRL_SETUP. "goal": the authors' goal-reaching configurations with
+# their reward, -1 per step and nothing more at the end; a failure, which their tasks do not have, costs
+# as much as an episode without an end. "positive": their configuration for positive rewards with
+# our reward. "mixed": the first runs, their goal-reaching configuration with our reward (+11 at the
+# end), a combination they never use; predictions far above 11 fade very slowly with it.
+SETUPS = {"goal": (0.8, 1.0), "positive": (0.05, 0.9), "mixed": (0.8, 1.0)}
+SETUP = os.environ.get("GRL_SETUP", "goal")
+
+
 def reward(j: int) -> float:
+    if SETUP == "goal":
+        return float(-EPISODE_STEPS if j == gd.FAILURE else -1)
     return gs.ENDS.get(j, gd.STEP_REWARD)
 
 
@@ -612,7 +623,7 @@ def episodes(task: gt.Task, learners: dict, layouts: list[int], limit: int,  # n
         for _ in range(limit):
             op, m = node
             r = learners[op].act(m)
-            gain = getattr(task, "reward", None)
+            gain = None if SETUP == "goal" else getattr(task, "reward", None)
             (j, node), before = task.step(node, r), node
             learners[op].learn(m, r, gain(before, r, j) if gain else reward(j), j)
             t += 1
@@ -627,12 +638,14 @@ def episodes(task: gt.Task, learners: dict, layouts: list[int], limit: int,  # n
 # --------------------------------------------------------------------------------------- runs
 OUT = Path("results/studies/grl_authors")
 SIZE = int(os.environ.get("GRL_SIZE", "5"))  # 5 is theirs; others are for sensitivity checks
-ALPHA = float(os.environ.get("GRL_ALPHA", CONFIG["learning_rate"]))
+ALPHA = float(os.environ.get("GRL_ALPHA", SETUPS[SETUP][0]))
+CONFIG = {**CONFIG, "learning_rate": SETUPS[SETUP][0], "gamma": SETUPS[SETUP][1]}
 LONG = int(os.environ.get("GRL_LONG", "1"))  # times as many training episodes
 SHORT = int(os.environ.get("GRL_SHORT", "0"))  # tasks that start this many steps from the end
 SHORT_STEPS = 50_000  # training steps per part with short tasks: the paper's 1,250 x 40
 SIZE_TAG = "" if SIZE == 5 else f"_k{SIZE}"
 RUN_TAG = (SIZE_TAG + ("" if ALPHA == CONFIG["learning_rate"] else f"_a{ALPHA:g}")
+           + ("" if SETUP == "mixed" else f"_{SETUP}")
            + ("" if LONG == 1 else f"_x{LONG}") + (f"_short{SHORT}" if SHORT else ""))
 
 
@@ -853,6 +866,7 @@ def run(name: str, version: str, mode: str, seed: int, config: dict = CONFIG, ta
     random.seed(seed)
     np.random.seed(seed)
     out = {"domain": name, "version": version, "mode": mode, "seed": seed, "config": config,
+           "setup": SETUP,
            "training": [], "zero": {}, "few": {}}
     with tempfile.TemporaryDirectory() as d:
         src = source(name)
