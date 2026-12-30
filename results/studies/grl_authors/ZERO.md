@@ -1,21 +1,21 @@
 # GRL with the authors' code: zero-shot on the fresh maps
 
-Success of the whole task without learning on the test maps, within twice the plan's steps (Taxi and Box World: within the task's horizon). Five networks; mean over the sizes, 95% interval from resampling networks and maps. Made by table_zero.py.
+Success of the whole task without learning on the test maps, within the normal step limit: 300 steps, in Taxi and Box World the task's horizon (results/studies/no_feedback/FINAL_TEST.md). Five networks; mean over the sizes, 95% interval from resampling networks and maps. Made by table_zero.py.
 
 | domain | maps | per operator | whole task | random actions, per operator | highest single network, any size |
 |---|---|---|---|---|---|
-| MiniGrid | 96 | 0.000 [0.000, 0.000] | 0.008 [0.001, 0.020] | 0.000 | 0.042 |
-| Dungeon World | 128 | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | 0.000 | 0.000 |
-| CraftWorld | 96 | 0.022 [0.007, 0.042] | 0.029 [0.012, 0.049] | 0.000 | 0.094 |
+| MiniGrid | 96 | 0.000 [0.000, 0.000] | 0.008 [0.001, 0.022] | 0.000 | 0.042 |
+| Dungeon World | 128 | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | 0.005 | 0.000 |
+| CraftWorld | 96 | 0.022 [0.007, 0.042] | 0.029 [0.012, 0.049] | 0.010 | 0.094 |
 | Gold Miner | 96 | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | 0.000 | 0.000 |
 | Box World | not run | | | | |
-| Office | 64 | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | 0.000 | 0.000 |
+| Office | 64 | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | 0.016 | 0.000 |
 | Taxi | not run | | | | |
 | Mean of 5 domains | | 0.004 [0.001, 0.009] | 0.007 [0.003, 0.012] | | |
 
-| size | maps | per operator | whole task | per operator, within 300 steps | whole task, within 300 steps |
+| size | maps | per operator | whole task | per operator, within twice the plan's steps | whole task, within twice the plan's steps |
 |---|---|---|---|---|---|
-| MiniGrid 12x12 | 32 | 0.000 | 0.010 | 0.000 | 0.012 |
+| MiniGrid 12x12 | 32 | 0.000 | 0.012 | 0.000 | 0.010 |
 | MiniGrid 16x16 | 32 | 0.000 | 0.010 | 0.000 | 0.010 |
 | MiniGrid 20x20 | 32 | 0.000 | 0.002 | 0.000 | 0.002 |
 | Dungeon World large room | 96 | 0.000 | 0.000 | 0.000 | 0.000 |
