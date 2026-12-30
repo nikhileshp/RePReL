@@ -16,18 +16,31 @@ candidates, and the LLM is told each one's reward and the Lipschitz constant of 
 | Order of earlier candidates | safe first | most reward first |
 
 - **Lipschitz constant:** the paper has a version for rewards that come only at the end ("LESR with Discounted Return"), which
-  is used here: within an episode, the largest change of the discounted return per change of the feature, averaged over
-  episodes. Our features are often words and not numbers; two different words count as 1 apart.
+  is used here, with the formula of their code (commit 5ebab422): sort an episode's states by the feature and take the
+  largest |change of the return| / (|change of the feature| + .01) between neighbors. Two states with the same value and
+  different returns therefore give a large constant. Averaged over episodes (their code: a running average with weight .005 on
+  the immediate reward; it has no version for the discounted return). Words are numbered in the order of their first occurrence.
 - **Left out:** the intrinsic reward (all methods here share the same sampled data and Q-values), the raw state next to the
-  features (it grows with the map), the separate call in which the LLM writes suggestions, and K = 6 (4 here, as ours).
+  features (it grows with the map), the separate call in which the LLM writes suggestions, the code of the earlier candidates (our prompt
+  shows the features' names), and K = 6 (4 here, as ours).
 - **Calls:** 16 operators x 5 runs x rounds 2 and 3 = 160 Haiku calls.
-- **Main number:** whole task on the "fresh" maps, ours minus adapted LESR with the same pick rule (safe candidates first, then
-  success on the validation maps), 95% interval over runs and maps. Second: LESR's pick without safety.
+- **Main number:** whole task on the "fresh" maps, ours minus adapted LESR with the same pick rule (no_feedback/FINAL_TEST.md:
+  success on the validation maps), 95% interval over runs and maps.
 
     bash results/studies/lesr/run.sh 4
 
 ## Original version
 
-Their code and prompts with our environments behind their interface; to be specified here after reading their code. Its network
-takes a state of fixed size, so it is trained and tested on the training map sizes and compared there with ours. It has no zero-shot
-number for larger maps. No call and no training before this section is written.
+Their code (github.com/thu-rllab/LESR, commit 5ebab422, no license: run from its own folder, not copied here), their prompts,
+their loop: K = 6, I = 3, the state with the new features appended, the intrinsic reward, TD3. **Size of the experiment: Nick's
+choice (card of Dec 30); nothing starts before.** What has to change in any case, and has to be named in the paper:
+
+- **Actions.** Their TD3 has continuous actions only. The network gives one score per ground action of the map, and the
+  applicable action with the highest score is taken.
+- **State.** A numeric vector of the whole map with one entry per fact (fixed map size and number of objects), one line of text
+  per entry, and the whole task with no operators, as LESR has none.
+- **LLM.** Haiku in place of gpt-4-1106-preview, as for all our LLM methods. 21 calls per domain and run.
+- **Steps.** 800k steps for each of 18 candidates and 5 x 1M at the end take about 56 core-hours per domain and run on this PC
+  (10 ms per step, measured on their Swimmer), so fewer steps: 100k per candidate and 3 x 300k at the end, about 7.5 core-hours.
+- **Test.** New maps of the training size, the whole task; ours is scored on the same maps. Environment steps are reported for
+  both (LESR: 1.8M in the search). No number for larger maps.

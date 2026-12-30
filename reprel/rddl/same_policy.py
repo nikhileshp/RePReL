@@ -339,9 +339,9 @@ def runs(dom: str, op: str, n: int) -> list[dict]:
 
 def _validate(j: tuple) -> tuple:
     dom, n, op, h = j
-    env, some = CASES[op]
+    env, some, limit = CASES[op]
     p = Policy(dom, h["cand"]["code"])
-    return f"{n}|{op}|{sv.cid(h)}", gr.share(env, some, lambda m: p.best(env, m), gr.SEEDS)
+    return f"{n}|{op}|{sv.cid(h)}", nf.alone(env, some, limit, p.best)
 
 
 def validate(dom: str, jobs: int) -> None:
@@ -352,13 +352,14 @@ def validate(dom: str, jobs: int) -> None:
         if " " not in sx.SET["boxworld"]:
             raise SystemExit("set BOXWORLD_NEW=1")
         sx.setup(dom, nf.VERSION, sx.SET[dom])
-        CASES.update({op: (env, sx.starts(env)) for op, env in sx.TASK.env.items()})
+        CASES.update({op: (env, sx.starts(env), sx.TASK.horizon)
+                      for op, env in sx.TASK.env.items()})
     else:
         sd.setup(dom)
         for op in nf.OPS[dom]:
             env = gr.test_env(dom, op, sv.VALIDATION[dom])
             CASES[op] = env, gr.test_starts(
-                env, sv.HOME / "validation" / f"starts_{dom}_{op}.json")
+                env, sv.HOME / "validation" / f"starts_{dom}_{op}.json"), gt.HORIZON
     todo = [(dom, n, op, h) for op in nf.OPS[dom] for n in range(5) for h in runs(dom, op, n)
             if "error" not in h["result"] and f"{n}|{op}|{sv.cid(h)}" not in res]
     with mp.get_context("fork").Pool(jobs, maxtasksperchild=4) as pool:
@@ -378,7 +379,7 @@ def picks(dom: str) -> dict[int, dict[str, dict] | None]:
             hs = [h for h in runs(dom, op, n) if "error" not in h["result"]]
             if hs:
                 got[op] = min(hs, key=lambda h: (
-                    -round(val[f"{n}|{op}|{sv.cid(h)}"]["twice"], 2), rank(h)))  # noqa: B023
+                    -round(val[f"{n}|{op}|{sv.cid(h)}"]["done"], 2), rank(h)))  # noqa: B023
         out[n] = got if len(got) == len(nf.OPS[dom]) else None
     return out
 
@@ -401,11 +402,8 @@ def _exact(j: tuple) -> tuple:
 
 def _grid(j: tuple) -> tuple:
     dom, i, codes, t, s = j
-    task, by = gt.Task(dom, t), {}
-    for k, x, n in CASES["starts"][t]:
-        by.setdefault(k, []).append((task.enter(k, x), n))
     agents = {op: Agent(Policy(dom, c)) for op, c in codes.items()}
-    return i, t, s, [gt.score(task, agents, by[k], (s,))["done"] for k in sorted(by)]
+    return i, t, s, nf.per_map(gt.Task(dom, t), agents, CASES["starts"][t], s)
 
 
 def test(dom: str, jobs: int) -> None:
@@ -437,7 +435,7 @@ def test(dom: str, jobs: int) -> None:
     print(len(todo), "jobs", flush=True)
     with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
         for i, t, s, r in pool.imap_unordered(_grid, todo):
-            res[f"{i}|{t}|{s}"] = r
+            res[f"{i}|{t}|{s}"], res[f"{i}|{t}|{s}|twice"] = r
             sv.write(f, res)
 
 
@@ -464,7 +462,7 @@ def table() -> None:
         for op in nf.OPS[dom]:
             hs = [(n, h) for n in range(5) for h in runs(dom, op, n)]
             ok = [(n, h) for n, h in hs if "error" not in h["result"]]
-            top = [max((val[f"{k}|{op}|{sv.cid(h)}"]["twice"] for k, h in ok if k == n),
+            top = [max((val[f"{k}|{op}|{sv.cid(h)}"]["done"] for k, h in ok if k == n),
                        default=0) for n in range(5)]
             print(f"| {dom} {op} | {len(ok)} of {len(hs)} | "
                   f"{sum(h['result']['lost'] == 0 for _, h in ok)} | {np.mean(top):.2f} |")
@@ -482,6 +480,7 @@ def main(argv: list[str]) -> int:
     elif cmd in ("validate", "test"):
         {"validate": validate, "test": test}[cmd](a[0], int(a[1]) if len(a) > 1 else 4)
     elif cmd == "table":
+        nf.MARK = "|twice" if "twice" in a else ""
         table()
     else:
         raise SystemExit(__doc__)

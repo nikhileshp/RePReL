@@ -18,7 +18,7 @@ adaptation, not their code: our environments have no PDDL model that a learner m
 | Q-values | learned from the sampled data | none, and none are shown |
 | The refined abstraction in the prompt | shown | not shown (it was found with Q-values) |
 | Feedback | unsafe abstract states with examples | share of training states from which the agent gets stuck in a loop, fails or gives up; reward per episode; up to the same number of examples; code of the best policy |
-| Pick | success on the validation maps, safe candidates first | success on the same validation maps and starts, ties by the training maps |
+| Pick (no_feedback/FINAL_TEST.md) | success on the validation maps | the same maps, starts and limit, ties by the training maps |
 | Test | whole task, zero-shot, the "fresh" maps | the same maps, starts, seeds and limit of steps |
 
 Two points favor the baseline: it sees the code of its best policy (our prompt shows the features' names only), and its

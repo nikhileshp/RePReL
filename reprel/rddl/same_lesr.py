@@ -69,19 +69,16 @@ def returns(rewards: list[float]) -> list[float]:
 
 
 def lipschitz(values: list, g: list[float]) -> float:
-    """The largest change of the discounted return per change of the feature within an episode.
-    Numbers: between neighbors in sorted order, as in the paper. Other values have no distance;
-    two different ones count as 1 apart."""
-    if all(isinstance(v, int | float) for v in values):
-        some = sorted(zip(map(float, values), g, strict=True))
-        gaps = [(abs(y - b), x - a) for (a, b), (x, y) in zip(some, some[1:], strict=False)]
-    else:
-        low: dict = {}
-        high: dict = {}
-        for v, x in zip(map(repr, values), g, strict=True):
-            low[v], high[v] = min(x, low.get(v, x)), max(x, high.get(v, x))
-        gaps = [(max(high[a] - low[b], high[b] - low[a]), 1) for a in low for b in low if a < b]
-    return max((abs(y) / x for y, x in gaps if x > 0), default=0.)
+    """The largest |change of the discounted return| / (|change of the feature| + .01) between
+    neighbors when the states of an episode are sorted by the feature, as in LESR's code. States
+    with the same value and different returns are neighbors too, so they raise it strongly. Words
+    are numbered in the order in which they first occur."""
+    if not all(isinstance(v, int | float) for v in values):
+        code: dict = {}
+        values = [code.setdefault(repr(v), len(code)) for v in values]
+    some = sorted(zip(map(float, values), g, strict=True), key=lambda x: x[0])  # stable
+    return max((abs(y - b) / (x - a + .01)
+                for (a, b), (x, y) in zip(some, some[1:], strict=False)), default=0.)
 
 
 def judge(dom: str, op: str, cand: dict) -> dict:
@@ -146,8 +143,9 @@ def prompt(dom: str, op: str, run: Path) -> str:
                    "it depends on concrete cells or objects.")
     lines = ["", "Earlier candidates, most reward first. A policy was learned with each one. The "
              "Lipschitz constant of a state feature is the largest change of the discounted return "
-             "per change of the feature within an episode, mean over episodes. A lower one means "
-             "that the return depends more smoothly on the feature, which makes learning easier. "
+             "per change of the feature within an episode, mean over episodes; states with the "
+             "same value and very different returns make it large. A lower one means that the "
+             "return depends more smoothly on the feature, which makes learning easier. "
              "Find out why the candidates with little reward fail and why some constants are "
              "large, then improve on them:"]
     for h in history(run, dom, op)[:8]:
@@ -208,14 +206,12 @@ def run_all(jobs: int) -> None:
 
 
 def table() -> None:
-    """Whole task on the new maps. "lesr": picked like ours (safe candidates first), so that only
-    the feedback differs. "lesr-any": picked by success on the validation maps alone."""
-    diffs: dict = {"lesr": [], "lesr-any": []}
-    print("| Domain | Ours | LESR feedback, our pick | LESR feedback, pick without safety |\n"
-          "|---|---|---|---|")
+    """Whole task on the new maps, both picked by success on the validation maps."""
+    diffs: dict = {"lesr": []}
+    print("| Domain | Ours | LESR's feedback in our loop |\n|---|---|---|")
     for dom in nf.OPS:
         side = {}
-        for what, tag in (("feedback", "test"), ("lesr", "test_lesr"), ("lesr-any", "test_lesr")):
+        for what, tag in (("feedback", "test"), ("lesr", "test_lesr")):
             res = sv.read(nf.HOME / tag / f"{dom}.json")
             ids = sv.read(nf.HOME / tag / f"{dom}_picks.json")
             side[what] = nf.whole(res, ids, [f"{what}_{n}" for n in range(5)], dom)
@@ -240,6 +236,7 @@ def main(argv: list[str]) -> int:
     elif cmd == "run":
         run_all(int(a[0]) if a else 2)
     elif cmd == "table":
+        nf.MARK = "|twice" if "twice" in a else ""
         table()
     else:
         raise SystemExit(__doc__)

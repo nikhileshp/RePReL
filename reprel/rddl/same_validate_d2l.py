@@ -36,8 +36,11 @@ def ops(dom: str) -> list[str]:
     return list(se.OPS[dom]) if dom in se.OPS else gt.OPS[dom]
 
 
+_grid_training = gr.training  # ``same_exact.use`` replaces it for the whole process
+
+
 def training(dom: str, op: str) -> gm.Train:
-    return se.training(dom, op) if dom in se.OPS else gr.training(dom, op)
+    return (se.training if dom in se.OPS else _grid_training)(dom, op)
 
 
 def out(dom: str, op: str):  # noqa: ANN201
