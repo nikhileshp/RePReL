@@ -182,3 +182,17 @@ the values but keep order the same". `low` (minus the operator's largest value, 
 few-shot version of the LLM and of both D2L versions; `scratch` and `warm` are comparisons. The rate is
 the eligible one with the highest mean of `low` over the seven domains and ten checkpoints (within .005:
 the higher worst domain). Order of the 1M-step runs: `low`, `scratch`, `warm`.
+
+**Rates, after the validation comparison and before any test run.** Every start has its own best eligible
+rate of the validation maps, one per start for all domains and for the LLM and both D2L versions: `low`
+0.01 (.975), `scratch` 0.1/250 (.881), `warm` 0.5/50 (.879); no abstraction: 1, as chosen before. This
+replaces "the rate of `low` for all starts". Order: `low`, `scratch`, no abstraction, `warm`; within each,
+MiniGrid, CraftWorld, Gold Miner, then the rest; the LLM first, then D2L, then D2L with slack.
+
+**Memory.** Every visited state was kept, which takes too much memory in 1M steps. From step 50,000 on the
+grid environments forget the states every 20,000 steps and build them again when needed. The actions of
+such a state can come in another order, which changes only the random choice between equal values; the
+table without abstraction keeps the names of a state's actions. A first version of this change identified
+them by position, which was wrong; the check against the saved curves found it, before any test run.
+Because of this, the first 50,000 steps are checked against the saved curves with the final code again,
+and jobs are resumed from 50,000 steps on.
