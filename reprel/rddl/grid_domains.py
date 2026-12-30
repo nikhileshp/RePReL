@@ -293,7 +293,10 @@ CW_GOTO = [(4, "axe sticks rock tree wheat bread"), (5, "axe sticks rock tree wh
            (6, "axe sticks sticks rock rock tree tree wheat bread"),
            (6, "axe sticks rock tree tree tree wheat bread bread"),
            (6, "axe sticks sticks rock rock rock tree tree wheat wheat bread")]
-CW_TESTS = {"8x8": (8, 8, 14), "10x10": (10, 15, 25)}  # size, extra objects (the original's 15-25)
+CW_TESTS = {"8x8": (8, 8, 14), "10x10": (10, 15, 25),  # size, extra objects (the original's 15-25)
+            "10x10 new": (10, 15, 25), "12x12 new": (12, 22, 36), "14x14 new": (14, 30, 49)}
+# Sets of held-out validation (``same_validate``): 8 maps that no other study has used.
+NEW_SEEDS = range(200, 208)
 
 
 def cw_layout(size: int, kinds: str, seed: int) -> tuple[cw.CraftWorldDomain, State]:
@@ -322,7 +325,7 @@ def cw_instances(op: str, set_name: str, layouts_of: str | None = None) -> list[
         n, lo, hi = CW_TESTS[set_name]
         dom = cw.CraftWorldDomain(size=n, min_extra=lo, max_extra=hi)
         layouts = []
-        for seed in range(100, 104):
+        for seed in NEW_SEEDS if set_name.endswith("new") else range(100, 104):
             s = dom.reset(np.random.default_rng(seed))
             s = s.with_atoms(remove=[Atom("at", (AGENT, cw.loc_name(where(s)[AGENT]))), *(
                 a for a in s.atoms if a.pred in cw.DYNAMIC_PREDS)])
@@ -365,13 +368,14 @@ CRAFTWORLD = Grid(
 # ---------------------------------------------------------------------------- Gold Miner
 # set -> (rows, columns, seeds)
 GM_SETS = {"train": [(3, 3, 4), (3, 4, 4), (4, 3, 4), (4, 4, 2)],
-           "6x6": [(6, 6, 20)], "8x8": [(8, 8, 20)]}
+           "6x6": [(6, 6, 20)], "8x8": [(8, 8, 20)], "6x6 few": [(6, 6, 4)],
+           "8x8 new": [(8, 8, 8)], "10x10 new": [(10, 10, 8)], "12x12 new": [(12, 12, 8)]}
 GM_PLAN = (("get", gold.LASER), ("reach", gold.GOLD), ("get", gold.BOMB), ("mine", gold.GOLD))
 
 
 def gm_layouts(set_name: str) -> list[tuple[str, State, tuple[int, int]]]:
     """(key, map without the robot, the generator's cell of the robot)."""
-    first = 0 if set_name == "train" else 100
+    first = 0 if set_name == "train" else NEW_SEEDS[0] if set_name.endswith("new") else 100
     return [(f"{r}x{c}_s{seed}", *gold.layout(r, c, seed)) for r, c, n in GM_SETS[set_name]
             for seed in range(first, first + n)]
 
