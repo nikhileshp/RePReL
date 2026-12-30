@@ -144,8 +144,8 @@ def prompt(dom: str, op: str, run: Path) -> str:
     lines = ["", "Earlier candidates, most reward first. A policy was learned with each one. The "
              "Lipschitz constant of a state feature is the largest change of the discounted return "
              "per change of the feature within an episode, mean over episodes; states with the "
-             "same value and very different returns make it large. A lower one means that the return "
-             "depends more smoothly on the feature, which makes learning easier. "
+             "same value and very different returns make it large. A lower one means that the "
+             "return depends more smoothly on the feature, which makes learning easier. "
              "Find out why the candidates with little reward fail and why some constants are "
              "large, then improve on them:"]
     for h in history(run, dom, op)[:8]:
