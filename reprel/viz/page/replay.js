@@ -50,17 +50,17 @@ function menus() {
 
 async function load() {
   stop(); menus(); remember();
-  const mine = ++asked, {file, methods} = set(), at = methods.indexOf(method());
+  const mine = ++asked, {file} = method();
   if (held.file !== file) $("ending").textContent = "Loading the episodes…";
   try {
     if (held.file !== file) {
       const r = await fetch(file);
       if (!r.ok) throw new Error(r.status);
-      const all = await r.json();
+      const got = await r.json();
       if (mine !== asked) return;
-      held = {file, all};
+      held = {file, got};
     }
-    rec = held.all[at]; choose();
+    rec = held.got; choose();
   } catch { if (mine === asked) $("ending").textContent = "These episodes could not be loaded. Choose the method again to retry."; }
 }
 

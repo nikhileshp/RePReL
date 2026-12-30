@@ -2,9 +2,9 @@
 
     PYTHONHASHSEED=0 GRID_SAMPLED=1 python -m reprel.viz.pack <folder> [domain ...]
 
-Writes ``index.json`` (domains, test sets, methods, success), one JSON file per test set under
-``episodes/`` and the page itself. With domains named, the index keeps the others as they are. In a
-recording file every atom, abstract action, decision and
+Writes ``index.json`` (domains, test sets, methods, success), one JSON file per test set and method
+under ``episodes/`` and the page itself. With domains named, the index keeps the others as they are.
+In a recording file every atom, abstract action, decision and
 row of Q-values stands once and is referred to by its position.
 """
 
@@ -260,10 +260,11 @@ def entry(domain: str) -> tuple[dict, dict[str, str]]:
     entries, files = [], {}
     for s in [s for s in SETS.get(domain, sets) if s in sets]:
         rows = sorted(sets[s], key=lambda x: x[0])
-        name = "episodes/" + re.sub(r"[^a-z0-9]+", "-", f"{domain} {s}".lower()) + ".json"
-        files[name] = "[\n" + ",\n".join(t for *_, t in rows) + "]\n"
-        entries.append({"title": set_title(domain, s), "file": name,
-                        "methods": [m for _, m, _ in rows]})
+        for _, m, text in rows:
+            m["file"] = "episodes/" + re.sub(r"[^a-z0-9]+", "-", " ".join(
+                (domain, s, m["method"], m["version"])).lower()).strip("-") + ".json"
+            files[m["file"]] = text
+        entries.append({"title": set_title(domain, s), "methods": [m for _, m, _ in rows]})
     old = domain in OLDER
     print(domain, {e["title"]: len(e["methods"]) for e in entries}, flush=True)
     return {"id": domain, "title": (CURRENT | OLDER)[domain], "older": old, "sets": entries,
