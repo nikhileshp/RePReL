@@ -16,7 +16,7 @@ SAVED = Path("results/studies/same_facts/proposals_v2")
 STEPS = 20_000
 
 
-@pytest.fixture(params=se.NAMES)
+@pytest.fixture(params=se.TRANSFER)
 def name(request, monkeypatch, tmp_path):
     """A domain with the data of a short collection in the place of the 100k budget."""
     for k in ("train_of", "growing", "ABSTRACTIONS"):
@@ -48,7 +48,7 @@ def test_prompt_scores_and_validation_use_the_budgets_data(name, monkeypatch):
         texts = [(run / f"r{r}/prompt_{name}_{op}.txt").read_text() for r in (1, 2, 3)]
         for text in texts:
             assert f"It has {refined['states']} abstract states" in text
-            assert (sl.OTHER_TASK in text) == (name == "craftworld")
+            assert (sl.OTHER_TASK in text) == (name != "goldminer")
         assert "Earlier candidates" not in texts[0] and "Earlier candidates" in texts[1]
         for h in sp.scored(sl.out_dir(100_000, False), name, op, "through", 0):
             assert "error" in h["result"] or h["result"]["abstract_states"] <= kept

@@ -26,6 +26,7 @@ from . import grid_task as gt
 from .paths import RESULTS
 
 NAMES, BUDGETS, RUNS = ("goldminer", "craftworld"), (100_000, 300_000, 1_000_000, 3_000_000), 5
+TRANSFER = (*NAMES, "minigrid")  # MiniGrid only at 1M steps, for its different task
 TRAIN_SHARE, FEWEST = 0.9, 50  # a smaller ``near`` is used while an operator keeps fewer states
 OUT = RESULTS / "studies/sample_efficiency"
 Log = dict[tuple[int, int], int]
@@ -36,9 +37,9 @@ def seed_of(budget: int, run: int) -> int:
 
 
 def training_maps(name: str) -> list[gd.Instance]:
-    """The training maps of every operator, each once. CraftWorld has a set for each operator, and
-    the same key can name a different map in each."""
-    if name != "craftworld":
+    """The training maps of every operator, each once. CraftWorld and MiniGrid have a set for each
+    operator, and in CraftWorld the same key can name a different map in each."""
+    if name == "goldminer":
         return gd.resets(name, gt.OPS[name][0])
     out, known = [], set()
     for op in gt.OPS[name]:

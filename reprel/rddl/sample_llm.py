@@ -30,7 +30,7 @@ from . import sample_efficiency as se
 VERSION = "through"
 OTHER_TASK = ("The test may also use another tool and another target object, so features must not "
               "name the tool or the target.")  # Nick, Dec 30
-SECOND_TASK = ("craftworld",)
+SECOND_TASK = ("craftworld", "minigrid")
 GROWING = sp.growing
 
 

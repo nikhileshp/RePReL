@@ -66,8 +66,15 @@ validation maps). Target: 300k more steps on the target maps, scored at 0, 1k, 2
 |---|---|
 | Larger maps: the test maps above, one learner per size | the size |
 | **New task: CraftWorld `make_bread`**, 8x8 and 10x10, 8 maps each (seeds 300 to 307) | carry the axe to the wheat instead of the hammer to the sticks. Same operators (pick, go_to), but the axe lets the agent through trees, which changes the best paths |
+| **New task: MiniGrid `unlock_pickup`** (added Dec 30, Nick), 1 and 3 extra objects, 8 maps each (seeds 300 to 307) | pick up an object behind the locked door. Training (`door_key`): walk to the goal behind it |
 
-Nothing is trained, asked or picked on `make_bread`. Gold Miner has no second task, so its transfer is to size only.
+The new task is the main target, larger maps are the second. Nothing is trained, asked or picked on the new
+tasks. Gold Miner has no second task, so its transfer is to size only. MiniGrid is only in the transfer study: its
+source data are 1M steps on the maps of `door_key` (9/10 training, validation on "10x10 few").
+
+`unlock_pickup` needs the operator `drop` (the key has to be put down first), which training does not have, so
+every method learns it from nothing. It fails if the key is put down next to the door: there it can block the way.
+Chosen over `key_corridor`, whose other doors no training map has and our simulator does not support.
 
 | Learner on the target | Abstraction | Starting Q-values | Table |
 |---|---|---|---|
@@ -79,7 +86,8 @@ Nothing is trained, asked or picked on `make_bread`. Gold Miner has no second ta
 | D2L | its own | its own | ground |
 | GRL, trained and with a new network | its features | its network, or untrained | ground |
 
-Ground tables learn with rate 1 (the domains are deterministic), abstract tables with .1 as before, epsilon .1 for all;
+Ground tables learn with rate 1 (the domains are deterministic), abstract tables with .1 / (1 + n / 50), n the updates of the
+pair (results/studies/learning_rate, branch same-facts-runs; chosen without our test maps), epsilon .1 for all;
 GRL keeps its settings. A ground state in an abstract state that training never saw starts optimistic. "Abstraction
 only" against "Abstract" shows whether the abstraction or the values transfer.
 
@@ -98,7 +106,7 @@ No scratch learner was run on these maps, so it is not known whether these curve
 
 - **One log for all operators.** So far each operator had its own collection and the steps of the others
   were thrown away.
-- **One more sentence in CraftWorld's prompt** (Nick, Dec 30): "The test may also use another tool and another
+- **One more sentence in CraftWorld's and MiniGrid's prompt** (Nick, Dec 30): "The test may also use another tool and another
   target object, so features must not name the tool or the target." The new task uses the axe and wheat, and
   23 of the 60 saved go_to candidates name the hammer or the sticks. At 1M steps the LLM is also asked without
   it. Gold Miner has no second task, so its prompt does not have the sentence.
@@ -150,12 +158,13 @@ tried after the result, marked exploratory: optimistic values for every untried 
    show Nick:* if 100k keeps almost nothing, the budgets change here, before any success is seen.
 1. **LLM, Fixed:** 5 operators x 3 rounds x 5 runs x 4 budgets = 300 Haiku calls.
    Without the added sentence: CraftWorld at 1M, 2 operators x 3 rounds x 5 runs = 30 calls more.
+   MiniGrid at 1M: 3 x 3 x 5 = 45 calls. Nick approved these 375 calls on Dec 30.
 2. **LLM, Staged:** at most 300 calls.
 3. D2L, GRL (2 domains x 2 versions x 4 budgets x 5 seeds = 80 runs), Direct. Then all test scores at once.
 4. Transfer, from the saved 1M runs. No LLM call.
 
 From earlier runs on this machine: 60 calls took 23 minutes with 4 workers and cost $0.65 at list price,
-so 630 take about 4 hours and $7. GRL needs about .7 hours per run at 3M steps, so about 20 core-hours in all.
+so 675 take about 4.5 hours and $7. GRL needs about .7 hours per run at 3M steps, so about 20 core-hours in all.
 D2L's time at small budgets and the time of the transfer runs are not known; step 0 measures them.
 
 ## Code

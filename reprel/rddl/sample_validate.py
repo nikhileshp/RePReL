@@ -27,7 +27,7 @@ from . import same_validate as sv
 from . import sample_efficiency as se
 from . import sample_llm as sl
 
-MAPS = {"goldminer": "6x6 few", "craftworld": "8x8"}
+MAPS = {"goldminer": "6x6 few", "craftworld": "8x8", "minigrid": "10x10 few"}
 
 
 def rule(h: dict) -> tuple:

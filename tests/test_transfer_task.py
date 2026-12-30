@@ -29,3 +29,21 @@ def test_make_bread_takes_the_axe_to_the_wheat():
             assert any(True for _ in end.atoms_with("baked"))
             assert not any(True for _ in end.atoms_with("built"))
     assert solved >= 6
+
+
+def test_unlock_pickup_puts_the_key_down_and_takes_the_target():
+    for name in tt.OBJECTS:
+        task = tt.Pickup(name)
+        assert len(task.layouts) == 8
+        rng = random.Random(0)
+        for k, layout in enumerate(task.layouts):
+            node, ops = task.enter(k, rng.choice(layout)), []
+            while node not in (gt.DONE, gt.FAILED):
+                op, m = node
+                env = task.envs[op]
+                ops.append(op)
+                end = gd.shortest(env, m)[1]
+                node = task.enter(k, end)
+            assert node == gt.DONE and ops == ["pickup", "unlock", "drop", "pickup"]
+            taken = next(a.args[0] for a in end.atoms_with("carrying"))
+            assert task.target[tt.fixed(end)].args == (taken,)
