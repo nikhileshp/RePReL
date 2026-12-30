@@ -5,18 +5,30 @@ limit, and the final test on new maps. No LLM call.
     python results/studies/learning_rate/new_maps.py choose DOMAIN [jobs]
     python results/studies/learning_rate/new_maps.py picks DOMAIN [jobs]
     python results/studies/learning_rate/new_maps.py final DOMAIN SETTING [jobs]
+    python results/studies/learning_rate/new_maps.py long DOMAIN SETTING [jobs] [checkpoints] [part]
+    python results/studies/learning_rate/new_maps.py check DOMAIN SETTING [jobs]
+    python results/studies/learning_rate/new_maps.py starts DOMAIN [jobs]
 
-Every success is a pair [normal limit, twice the plan's steps]; in Taxi and Box World one number, the
-normal limit.
+``starts`` (third addendum): more rates and the start "level", on the validation maps.
+
+``long`` (fourth addendum) has the validation picks only and saves after every checkpoint; the same
+command continues interrupted jobs. Checkpoints are "0,5000,..."; the last is the number of steps.
+
+Every success is a pair [normal limit, twice the plan's steps]; in Taxi and Box World one number,
+the normal limit.
 """
 
 from __future__ import annotations
 
 import json
+import logging
 import multiprocessing as mp
 import random
+import re
 import sys
+from pathlib import Path
 
+import longer
 import numpy as np
 import run as base
 
@@ -35,6 +47,7 @@ HOME, EXACT = base.HOME, base.EXACT
 VALIDATION = {**sv.VALIDATION, **sx.SET}
 TESTS = {**sv.TESTS, **sd.EXACT_TESTS}
 LLM_ONLY = True  # D2L is selected again with its paper's slack; its final test waits for that
+RATES = ("0.5/50", "1/1", "0.1", "0.1/250", "0.1/50", "0.1/10", "0.01", "0.001")
 PICKS: dict = {}  # name -> operator -> training values
 CASES: dict = {}  # operator -> (environment, starts, step limit)
 TRAIN: dict = {}
@@ -75,6 +88,61 @@ def _job(j: tuple) -> tuple:
     starts = [(task.enter(k, s), n) for k, s, n in starts]
     return j, (score(task, agents, starts, (seed,))[gt.DONE] if start == "zero"
                else gt.learn(task, agents, starts, seed))
+
+
+def _state(part: str, j: tuple) -> Path:
+    return Path("temp/few_shot_state") / part / (re.sub(r"[^\w.,-]+", "_", "_".join(map(str, j)))
+                                                 + ".pkl")
+
+
+def _long(j: tuple) -> tuple:
+    (dom, name, maps, setting, start, seed), steps, part = j
+    agents = {op: base.Rate(v, setting, start) for op, v in PICKS[name].items()}
+    task, starts = base.WORLD[maps]
+    if dom in EXACT:
+        world = longer.Exact(task)
+
+        def success() -> float:
+            return se.success(task, agents, random.Random(seed))
+    else:
+        task = base._task(dom, maps)  # noqa: SLF001
+        world, starts = longer.Grid(task), [(task.enter(k, s), n) for k, s, n in starts]
+
+        def success() -> list[float]:
+            return score(task, agents, starts, (seed,))[gt.DONE]
+    return j[0], longer.learn(world, agents, success, seed, steps, _state(part, j[0]))
+
+
+def run_long(dom: str, part: str, maps: tuple, cases: list, seeds: range, jobs: int,
+             steps: tuple[int, ...]) -> dict:
+    """``run`` with checkpoints ``steps``; a job's saved state goes when its curve is written."""
+    f = HOME / part / f"{dom}.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    res = json.loads(f.read_text()) if f.exists() else {"steps": list(steps)}
+    if res["steps"] != list(steps):
+        raise ValueError(f"{f} has other checkpoints")
+    for t in maps:
+        base.world(dom, t)
+    todo = [((dom, p, t, c, start, s), steps, part) for s in seeds for c, start in cases
+            for t in maps for p in PICKS if f"{p}|{t}|{c}|{start}|{s}" not in res]
+    print(dom, part, len(PICKS), "different picks,", len(todo), "jobs", flush=True)
+    with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
+        for k, r in pool.imap_unordered(_long, todo):
+            res["|".join(map(str, k[1:]))] = r
+            new = f.with_suffix(".new")
+            new.write_text(json.dumps(res))
+            new.replace(f)
+            _state(part, k).unlink()
+            print(*k, r[0], r[-1], flush=True)
+    return res
+
+
+def check_long(dom: str, old: str, cases: list, jobs: int) -> None:
+    """Do the first 50,000 steps give the curves saved in ``old``? One seed."""
+    res = run_long(dom, f"{old}_check", TESTS[dom], cases, range(1), jobs, longer.OLD)
+    was = json.loads((HOME / old / f"{dom}.json").read_text())
+    same = [res[k] == was[k] for k in res if k != "steps"]
+    print("CHECK", dom, old, sum(same), "of", len(same), "curves equal the saved ones", flush=True)
 
 
 def run(dom: str, part: str, maps: tuple, cases: list, seeds: range, jobs: int) -> None:
@@ -180,7 +248,7 @@ def picks(dom: str, jobs: int) -> None:
 
 
 # ------------------------------------------------------------------ the runs
-def load(dom: str, final: bool) -> None:
+def load(dom: str, final: bool, rules: tuple = ("now", "held")) -> None:
     """Fills ``PICKS``; equal picks of one run are scored once, under "run:candidates"."""
     llm, d2l = setup(dom)
     if final:
@@ -191,7 +259,7 @@ def load(dom: str, final: bool) -> None:
         p["d2l"] = {op: "greedy8" for op in d2l}
     for k in p:
         rule, _, n = k.partition("_")
-        if rule in ("now", "held"):
+        if rule in rules:
             name = f"llm{n}:" + ",".join(p[k].values())
             PICKS.setdefault(name, None)
             PICKS[name] = PICKS[name] or {op: values(dom, op, "llm", next(
@@ -215,8 +283,22 @@ def main(cmd: str, dom: str, *a: str) -> int:
         c = a[0]
         todo = [("-", "zero"), (c, "warm"), (c, "scratch")] + [("0.1", "warm")] * (c != "0.1")
         run(dom, "final", TESTS[dom], todo, range(5), int(a[1]) if len(a) > 1 else 4)
+    elif cmd == "starts":
+        load(dom, final=True, rules=("held",))
+        run(dom, "starts_validation", (VALIDATION[dom],),
+            [(c, x) for c in RATES for x in ("warm", "scratch", "level")], range(3),
+            int(a[0]) if a else 4)
+    elif cmd == "check":
+        load(dom, final=True, rules=("held",))
+        check_long(dom, "final", [(a[0], "warm"), (a[0], "scratch")], int(a[1]))
+    elif cmd == "long":
+        load(dom, final=True, rules=("held",))
+        c, jobs, steps, part = (*a, *("", "4", "", "long")[len(a):])
+        run_long(dom, part, TESTS[dom], [(c, "warm"), (c, "scratch")], range(5), int(jobs),
+                 longer.marks(steps) if steps else longer.LONG)
     return 0
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     raise SystemExit(main(*sys.argv[1:]))

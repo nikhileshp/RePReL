@@ -3,12 +3,15 @@
     export GRID_SAMPLED=1 PYTHONHASHSEED=0 PYTHONPATH=. OMP_NUM_THREADS=1 BOXWORLD_NEW=1
     python results/studies/learning_rate/ground.py choose DOMAIN [jobs]
     python results/studies/learning_rate/ground.py final DOMAIN SETTING [jobs]
+    python results/studies/learning_rate/ground.py long DOMAIN SETTING [jobs] [checkpoints] [part]
 """
 
 from __future__ import annotations
 
+import logging
 import sys
 
+import longer
 import new_maps as nm
 
 from reprel.rddl import grid_task as gt
@@ -26,6 +29,12 @@ def main(cmd: str, dom: str, *a: str) -> int:
     if cmd == "choose":
         nm.run(dom, "ground_validation", (nm.VALIDATION[dom],),
                [(c, "scratch") for c in SETTINGS], range(3), int(a[0]) if a else 4)
+    elif cmd == "check":
+        nm.check_long(dom, "ground_final", [(a[0], "scratch")], int(a[1]))
+    elif cmd == "long":
+        c, jobs, steps, part = (*a, *("", "4", "", "ground_long")[len(a):])
+        nm.run_long(dom, part, nm.TESTS[dom], [(c, "scratch")], range(5), int(jobs),
+                    longer.marks(steps) if steps else longer.LONG)
     else:
         nm.run(dom, "ground_final", nm.TESTS[dom], [(a[0], "scratch")], range(5),
                int(a[1]) if len(a) > 1 else 4)
@@ -33,4 +42,5 @@ def main(cmd: str, dom: str, *a: str) -> int:
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     raise SystemExit(main(*sys.argv[1:]))

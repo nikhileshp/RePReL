@@ -99,3 +99,34 @@ others; entries of different maps are separate.
 - **Test:** the chosen setting, new test maps, 5 seeds.
 - **D2L:** skipped in the final test from Gold Miner on, because D2L is being selected again with the
   slack of its paper. Its finished numbers are kept as "old D2L, optimal steps only".
+
+## Third addendum: why carried-over values can be worse than a start from zero, and more rates
+
+Written December 30, 2026, before the runs it describes. Nick, Dec 30: why does learning from scratch
+do better than few-shot; if the learning rate is the reason, change it and use the best one.
+
+**Already seen.** In the final test, from scratch ends above the carried-over start in MiniGrid and
+slightly in CraftWorld 10x10 and 14x14 (`shrink`). A trace on MiniGrid's validation map (validation picks, 5
+runs, 3 seeds, `shrink`) gave this success after 0 / 1,000 / 5,000 / 50,000 steps:
+
+| start | 0 | 1,000 | 5,000 | 50,000 |
+|---|---|---|---|---|
+| training values | .84 | .49 | .64 | .92 |
+| zero | .00 | .07 | .51 | .84 |
+| training values, rate 0.01 | .84 | .81 | .29 | .58 |
+| training values minus their maximum ("level") | .84 | .91 | .89 | .83 |
+
+**Hypothesis.** The order of the training values is right, but they are too high for the new map. The
+pair the policy uses is corrected downwards first, falls below wrong pairs that were not tried yet, and
+these must be tried one after the other. If so, "level" (same order, nothing above 0) avoids the drop at
+any reasonable rate, and no rate alone does.
+
+**Runs.** Validation maps of all seven domains, validation picks of the LLM (5 runs), 3 seeds, 50,000
+steps, normal limit. Starts: training values, zero, "level". Rates a / (1 + n / c), written a/c, or
+constant: 0.5/50, 1/1, 0.1, 0.1/250, 0.1/50 (= `shrink`), 0.1/10, 0.01, 0.001.
+
+**Choice.** For each start, the rate with the highest mean over the ten checkpoints after step 0 and the
+seven domains; within .005, the one with the higher worst domain. A rate so small that the policy hardly
+changes keeps the zero-shot success without learning; 0.001 is in the list to show this, and is
+not eligible. Whether "level" is used in the final comparison is Nick's decision, because it changes the
+start of every method that carries values over. No test map is used here.

@@ -37,16 +37,25 @@ WORLD: dict = {}  # maps -> (task, starts), set before the fork
 
 
 class Rate(gt.Table):
-    """A table with one of the learning rates; from scratch every value starts at 0."""
+    """A table with one of the learning rates: "a", or "a/c" for a / (1 + n / c); ``shrink`` is
+    "0.1/50". ``start``: ``warm`` = training values, ``scratch`` = every value 0, ``level`` =
+    training values minus their maximum, so that the order stays and no value is above 0."""
 
     def __init__(self, v: gr.Values, setting: str, start: str) -> None:
         super().__init__(v, "warm")
         self.setting, self.scratch, self.n = setting, start == "scratch", {}
+        a, _, c = ("0.1/50" if setting == "shrink" else setting).partition("/")
+        self.a, self.c = float(a), float(c) if c else None
+        self.default = 0.0 if self.scratch else v.default
         if self.scratch:
             self.q = {}
+        elif start == "level":
+            top = max(self.q.values())
+            self.q = {p: x - top for p, x in self.q.items()}
+            self.default -= top
 
     def value(self, p: int) -> float:
-        return self.q.get(p, 0.0 if self.scratch else self.v.default)
+        return self.q.get(p, self.default)
 
     def values(self, env: gd.Env, m: int) -> list[float]:
         return [self.value(p) for p in self.v.pairs(env, m)]
@@ -63,7 +72,7 @@ class Rate(gt.Table):
     def learn(self, env: gd.Env, m: int, r: int, target: float) -> None:
         p = self.v.pairs(env, m)[r]
         self.n[p] = self.n.get(p, 0) + 1
-        a = 0.1 / (1 + self.n[p] / 50) if self.setting == "shrink" else float(self.setting)
+        a = self.a if self.c is None else self.a / (1 + self.n[p] / self.c)
         self.q[p] = self.value(p) + a * (target - self.value(p))
 
 
