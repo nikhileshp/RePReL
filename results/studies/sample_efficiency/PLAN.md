@@ -57,6 +57,12 @@ candidate is safe and meets no new abstract state in this stage; (5) compute the
 the best candidate by the rule so far. Fixed always uses its 3 calls per operator, so Staged never
 gets more.
 
+Details fixed before the first call (`sample_stages.py`): a stage is one number of cells (Gold Miner 3x3; 3x4 and 4x3; 4x4.
+CraftWorld 4x4; 5x5; 6x6), each with the same number of steps. "Best candidate" is over all candidates that work, safe or not.
+An abstract action that never occurred in a known abstract state also starts optimistic. If no kept state lies on the
+stage's maps, the LLM is asked. The first prompt has no share of new abstract states, since there is one map size. The final pick
+is that of Fixed: the 12 candidates scored on the data of all stages, the same validation maps, seeds and steps.
+
 ## Transfer
 
 Source: each method trained with B = 1M (for ours the better of Fixed and Staged in question 2, chosen on the
@@ -163,7 +169,8 @@ tried after the result, marked exploratory: optimistic values for every untried 
 1. **LLM, Fixed:** 5 operators x 3 rounds x 5 runs x 4 budgets = 300 Haiku calls.
    Without the added sentence: CraftWorld at 1M, 2 operators x 3 rounds x 5 runs = 30 calls more.
    MiniGrid at 1M: 3 x 3 x 5 = 45 calls. Nick approved these 375 calls on Dec 30.
-2. **LLM, Staged:** at most 300 calls.
+2. **LLM, Staged:** at most 300 calls. Nick, Dec 30, 19:55 UTC: "Actually do the larger test with 300 calls" (all four
+   budgets; a minute earlier he had chosen 100k and 300k only).
 3. D2L, GRL (2 domains x 2 versions x 4 budgets x 5 seeds = 80 runs), Direct. Then all test scores at once.
 4. Transfer, from the saved 1M runs. No LLM call.
 
@@ -175,6 +182,7 @@ D2L's time at small budgets and the time of the transfer runs are not known; ste
 
 - `grid_sampled.collect`: maps of one stage, starting Q-values, one log for all operators, kept between calls.
 - `sample_llm.py` (written): the prompt, loop and scores of `same_prompt` on the data and refined abstraction of one budget.
+- `sample_stages.py` (written): the method Staged; `run_stages.sh` runs it.
 - `sample_validate.py` (written): the validation described above, counting its steps.
 - `grl_authors.run`: a stage ends after a number of steps.
 - `grid_domains`: the `make_bread` maps and planner (the domain has the task; the grid study has only `build_house`).
