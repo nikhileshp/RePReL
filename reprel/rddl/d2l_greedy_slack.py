@@ -2,7 +2,7 @@
 uses a solver (``d2l_slack``).
 
     export GRID_SAMPLED=1 PYTHONHASHSEED=0 BOXWORLD_NEW=1
-    python -m reprel.rddl.d2l_greedy_slack select DOMAIN OP SIZE
+    python -m reprel.rddl.d2l_greedy_slack select DOMAIN OP [jobs]    # every size
     python -m reprel.rddl.d2l_greedy_slack validate DOMAIN [jobs]
     python -m reprel.rddl.d2l_greedy_slack test DOMAIN [jobs]
 
@@ -20,15 +20,21 @@ A step looks at every feature of the pool with a quick score (states with a clas
 1 / delta), takes the best ``SHORT`` to the full value, and adds the best. It stops when all states
 are solved for sure, or when no feature raises the value or the quick score. At the end the solver
 looks for a policy on the chosen features that solves every state (``d2l_slack.exists``). Maps,
+Two tolerances: with ``TOL`` = 0 the highest value wins. With .01, values that round to the same
+hundredth count as equal, the fewest classes win (as the fewest abstract states do in the greedy of
+``planning_d2l``), and a feature has to raise the value by .01. ``D2L_TOL`` picks one of the two;
 picks and rules are those of ``same_d2l_slack``.
 """
 
 from __future__ import annotations
 
 import json
+import multiprocessing as mp
+import os
 import sys
 import time
 from collections.abc import Callable
+from pathlib import Path
 
 import numpy as np
 
@@ -40,7 +46,11 @@ from . import same_validate as sv
 from . import same_validate_d2l as vd
 
 DRIFTS, SHORT, MOST = (1.0, .75, .5, .25), 16, 14
-HOME = sv.HOME / f"d2l_greedy_slack{sd.DELTA}"
+TOL = float(os.environ.get("D2L_TOL", "0.01"))
+
+
+def home(tol: float) -> Path:
+    return sv.HOME / f"d2l_greedy_slack{sd.DELTA}{'_tol' if tol else ''}"
 
 
 class Judge:
@@ -80,24 +90,31 @@ class Judge:
 
 
 def refine(g: np.ndarray, code: np.ndarray) -> np.ndarray:
-    return np.unique(g * 6 + code, return_inverse=True)[1].reshape(-1)
+    x = g * 6 + code
+    return (np.cumsum(np.bincount(x) > 0) - 1)[x]
 
 
-def greedy(p: ds.Problem, delta: int = 2, log: Callable = print) -> dict:
+def greedy(p: ds.Problem, delta: int = 2, log: Callable = print, tol: float = 0,
+           among: np.ndarray | None = None) -> dict:
     j = Judge(p, delta)
     g = np.unique(p.name, return_inverse=True)[1].reshape(-1)
     chosen: list[int] = []
+    among = np.arange(len(p.cost)) if among is None else among
     now = (max(j.value(g)[0], 0.), j.quick(g))
     while now[0] < 1 - 1e-9 and len(chosen) < MOST:
         t0 = time.time()
-        quick = np.array([-1 if f in chosen else j.quick(refine(g, p.codes[:, f]))
-                          for f in range(len(p.cost))])
+        quick = np.array([-1 if f in chosen else j.quick(g * 6 + p.codes[:, f]) for f in among])
         # the best by quick score, cheap features first
-        short = [f for f in np.lexsort((p.cost, -quick))[:SHORT].tolist() if quick[f] >= 0]
-        full = [(round(j.value(refine(g, p.codes[:, f]))[0], 6), int(quick[f]), -int(p.cost[f]),
-                 -f) for f in short]
-        v, q, _, f = max(full)
-        if v <= now[0] + 1e-6 and q <= now[1]:
+        short = [i for i in np.lexsort((p.cost[among], -quick))[:SHORT] if quick[i] >= 0]
+        full = []
+        for i in short:
+            f = int(among[i])
+            h = refine(g, p.codes[:, f])
+            v = j.value(h)[0]
+            key = (round(v / tol), -int(h.max())) if tol else (round(v, 6), 0)
+            full.append((*key, int(quick[i]), -int(p.cost[f]), -f, v))
+        *_, q, _, f, v = max(full)
+        if v <= now[0] + max(tol, 1e-6) and (q <= now[1] or (tol and now[0] > 0)):
             break
         chosen.append(-f)
         g, now = refine(g, p.codes[:, -f]), (v, q)
@@ -125,34 +142,45 @@ def finish(p: ds.Problem, r: dict, delta: int, seconds: float) -> dict:
                 p.name[good], p.codes[good][:, cols].tolist(), strict=True)})}
 
 
-def select(dom: str, op: str, k: int) -> None:
+DATA: tuple
+
+
+def _select(kt: tuple[int, float]) -> tuple:
+    (k, tol), (p, _, _) = kt, DATA
+    t0, lines = time.time(), []
+    r = greedy(p, sd.DELTA, lines.append, tol, np.flatnonzero(p.cost <= k))
+    r = finish(p, r, sd.DELTA, 60)
+    r |= {"pool": int((p.cost <= k).sum()), "seconds": round(time.time() - t0, 1)}
+    return k, tol, r, lines
+
+
+def select(dom: str, op: str, jobs: int) -> None:
+    """The features of size <= 8 hold those of every smaller size."""
+    global DATA
     sd.setup(dom)
     train = vd.training(dom, op)
-    pl = sd.pool(train, dom, op, k)
+    pl = sd.pool(train, dom, op, max(sd.KS))
     p = sd.problem(train, pl, dom in se.OPS)
-    t0 = time.time()
-    r = greedy(p, sd.DELTA, lambda s: print(s, flush=True))
-    r = finish(p, r, sd.DELTA, 60)
-    cols, good = r.pop("chosen"), r.pop("good")
-    r = {"pool": len(p.cost), "features": [str(pl.feats[c]) for c in cols],
-         "good": [[str(train.actions[a]), *c] for a, *c in good], **r,
-         "seconds": round(time.time() - t0, 1)}
-    print(dom, op, k, json.dumps({x: y for x, y in r.items() if x != "good"}), flush=True)
-    sv.write(HOME / sd.V / "sizes" / f"{dom}_{op}_{k}.json", r)
-
-
-def gather(dom: str) -> None:
-    """One file per operator, as ``same_d2l_slack`` reads them."""
-    for op in vd.ops(dom):
-        fs = {f"k{k}": HOME / sd.V / "sizes" / f"{dom}_{op}_{k}.json" for k in sd.KS}
-        sv.write(sd.out(dom, op), {n: json.loads(f.read_text()) for n, f in fs.items()})
+    p.codes = np.asfortranarray(p.codes)
+    DATA = p, pl, train
+    todo = [(k, tol) for k in sorted(sd.KS, reverse=True) for tol in (0, .01)]
+    got: dict = {0: {}, .01: {}}
+    with mp.get_context("fork").Pool(jobs) as pool:
+        for k, tol, r, lines in pool.imap_unordered(_select, todo):
+            cols, good = r.pop("chosen"), r.pop("good")
+            got[tol][f"k{k}"] = {"features": [str(pl.feats[c]) for c in cols],
+                                 "good": [[str(train.actions[a]), *c] for a, *c in good], **r}
+            print(f"{dom} {op} {k} {tol}: {len(cols)} features", json.dumps(r), *lines, sep="\n",
+                  flush=True)
+    for tol, r in got.items():
+        sv.write(home(tol) / sd.V / f"{dom}_{op}.json", r)
 
 
 if __name__ == "__main__":
-    sd.HOME = HOME
+    sd.HOME = home(TOL)
+    sd.cheapest = lambda cs: {n: c for n, c in sorted(cs.items()) if c["features"]}
     cmd, name, *a = sys.argv[1:]
     if cmd == "select":
-        select(name, a[0], int(a[1]))
+        select(name, a[0], int(a[1]) if len(a) > 1 else 4)
     else:
-        gather(name)
         {"validate": sd.validate, "test": sd.test}[cmd](name, int(a[0]) if a else 4)

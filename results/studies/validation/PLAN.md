@@ -119,3 +119,10 @@ any score, and noted here.
   the mean over the five operators of the success within twice the fewest steps on the validation maps, each at its
   best size, is higher than for the greedy selection with optimal transitions only (sizes 4 to 8). The larger number
   of settings of the slack variant (10 against 5) favors it, so the comparison with "+q" only is reported too.
+- **Changed after the first validation scores of CraftWorld, before any test score.** The first version took the
+  highest value (success of the policy on the training states). For `go_to` it chose the distance to the sticks over
+  the distance to P, for one or two training states more, and reached .41 on the validation maps; `pick` reached .84.
+  The greedy selection with optimal transitions breaks ties by the fewest abstract states, which the first version
+  left out. Second version: values within .01 count as equal, then the fewest classes, and a feature has to add .01.
+  Both versions are kept (`d2l_greedy_slack2`, `d2l_greedy_slack2_tol`), and the validation maps choose one version for
+  all domains.
