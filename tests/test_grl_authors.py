@@ -91,4 +91,5 @@ def test_loop(setup, features, monkeypatch):  # noqa: ANN001, ANN201
 
 def test_training_maps():
     """CraftWorld's two operators use one key for different maps; none may be lost."""
-    assert [len(g.training_task(n, "whole").layouts) for n in ("craftworld", "minigrid")] == [39, 33]
+    assert len(g.training_task("craftworld", "whole").layouts) == 39
+    assert len(g.training_task("minigrid", "whole").layouts) == 33

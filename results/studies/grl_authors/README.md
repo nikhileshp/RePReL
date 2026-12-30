@@ -40,3 +40,9 @@ random actions for comparison; `table.py` there makes the table.
 Short tasks (`run_short.sh`, `table_short.py`): the same maps, but the whole task starts 2, 4, 8 or
 16 steps from its end (`GRL_SHORT`), in training up to that many. Training stops after 50,000
 steps per part instead of 1,250 episodes, because short episodes would give the network few updates.
+
+`GRL_SETUP` picks the authors' pair of reward, discount and learning rate: `goal` (-1 per step,
+nothing more at the end, -250 for a failure; 1.0, .8) or `positive` (our reward; .9, .05). The runs
+without either name in their file used our reward with 1.0 and .8 and are out of date, as are their
+CraftWorld training maps (30 of the 39). `GRL_STEPS=N`: exactly N training steps, over all operators
+and a third per part.

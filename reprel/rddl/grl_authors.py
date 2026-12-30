@@ -600,8 +600,8 @@ class Learner:
 # (learning rate, discount) by GRL_SETUP. "goal": the authors' goal-reaching configurations with
 # their reward, -1 per step and nothing more at the end; a failure, which their tasks do not have,
 # costs as much as an episode without an end. "positive": their configuration for positive
-# rewards with our reward. "mixed": the first runs, their goal-reaching configuration with our reward (+11 at the
-# end), a combination they never use; predictions far above 11 fade very slowly with it.
+# rewards with our reward. "mixed": the first runs, their goal-reaching configuration with our
+# reward (+11 at the end), a combination they never use; predictions far above 11 fade very slowly.
 SETUPS = {"goal": (0.8, 1.0), "positive": (0.05, 0.9), "mixed": (0.8, 1.0)}
 SETUP = os.environ.get("GRL_SETUP", "goal")
 
@@ -643,12 +643,14 @@ SIZE = int(os.environ.get("GRL_SIZE", "5"))  # 5 is theirs; others are for sensi
 ALPHA = float(os.environ.get("GRL_ALPHA", SETUPS[SETUP][0]))
 CONFIG = {**CONFIG, "learning_rate": SETUPS[SETUP][0], "gamma": SETUPS[SETUP][1]}
 LONG = int(os.environ.get("GRL_LONG", "1"))  # times as many training episodes
+BUDGET = int(os.environ.get("GRL_STEPS", "0"))  # training steps of all operators and parts together
 SHORT = int(os.environ.get("GRL_SHORT", "0"))  # tasks that start this many steps from the end
 SHORT_STEPS = 50_000  # training steps per part with short tasks: the paper's 1,250 x 40
 SIZE_TAG = "" if SIZE == 5 else f"_k{SIZE}"
 RUN_TAG = (SIZE_TAG + ("" if ALPHA == CONFIG["learning_rate"] else f"_a{ALPHA:g}")
            + ("" if SETUP == "mixed" else f"_{SETUP}")
-           + ("" if LONG == 1 else f"_x{LONG}") + (f"_short{SHORT}" if SHORT else ""))
+           + ("" if LONG == 1 else f"_x{LONG}") + (f"_short{SHORT}" if SHORT else "")
+           + (f"_n{BUDGET}" if BUDGET else ""))
 
 
 def ops(name: str, mode: str) -> list[str]:
@@ -888,7 +890,10 @@ def run(name: str, version: str, mode: str, seed: int, config: dict = CONFIG, ta
         for part in stages(task):
             for o, x in learners.items():
                 x.begin(task.envs[o])
-            much = ({"steps": round(SHORT_STEPS * LONG * scale)} if SHORT else
+            k = len(out["training"])
+            left = BUDGET * (k + 1) // STAGES - BUDGET * k // STAGES
+            much = ({"steps": round(left * scale)} if BUDGET else
+                    {"steps": round(SHORT_STEPS * LONG * scale)} if SHORT else
                     {"count": round(EPISODES * LONG * scale)})
             n = episodes(task, learners, [k for k in part if task.layouts[k]], EPISODE_STEPS,
                          **much)
