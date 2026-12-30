@@ -210,3 +210,32 @@ new rules (plants block and cost), and both get harder test maps. None of their 
 other five domains go on in the same order, and means over domains are over these five. The finished
 50,000-step results stay (`final/`, `ground_final/`, the validation comparisons), with these marks:
 Office is "old rules", Taxi is "old test maps". The rates were chosen with both domains included.
+
+## Fifth addendum: 5M steps, and a shrinking rate for the lowered start
+
+Written December 30, 2026, before any run it describes. Nick, 23:07 UTC: "You can add more steps in these big
+environments to show that learning will level off later". Seen before: the 1M-step curves of the lowered
+start in MiniGrid and CraftWorld and 10 curves of Gold Miner. In CraftWorld 48 of 75 curves fall below
+.30 at some checkpoint and 7 are there at 1M steps; the others stay near zero-shot. So it is open whether
+learning levels off with a constant rate; the result is reported either way.
+
+**1. Up to 5M steps.** Test maps, picks, starts and rates of the fourth addendum, further checkpoints 1.5M, 2M,
+3M, 4M, 5M. Order: CraftWorld with `low` (0.01), 5 seeds, all 75 curves; then `scratch` (0.1/250) and no
+abstraction (1). MiniGrid and Gold Miner after that, 3 seeds first. A job goes on from its state at 1M
+steps if that was kept, else it starts again, and its first 1M steps must equal the saved curve.
+
+**2. A shrinking rate, chosen without test maps.** Validation maps of the test maps' sizes: CraftWorld 10x10,
+12x12, 14x14; MiniGrid 14x14, 18x18; Gold Miner 8x8, 10x10; 4 maps each, drawn like the "new" sets with the
+seeds 800 to 803. None of them occurs in a training, validation, test, "new" or "fresh" set (compared by
+their atoms without the agent). 3 seeds, 1M steps, the checkpoints of the 1M-step runs, normal limit.
+- `low`, for the LLM (validation picks, 5 runs) and for D2L with optimal steps only (`d2l-held`): 0.01;
+  0.01/(1+n/1000); 0.01/(1+n/10000), n = updates of the entry. D2L with slack later, when its picks are final.
+- `scratch`, LLM: its own rate 0.1/(1+n/250), which shrinks already, and the two longer tails
+  0.1/(1+n/1000) and 0.1/(1+n/10000).
+- **Choice:** every method and start its own rate, one for all domains: the highest mean success over the
+  checkpoints from 200k on, mean over sizes, then domains. If two are within .005, the one with fewer curves
+  below .30 at 1M steps. Also reported: that share, and the mean absolute change between neighboring
+  checkpoints from 200k on.
+
+**3.** If a shrinking rate wins for `low`, it runs on the test maps up to 5M steps as an additional version. The
+curves with 0.01 are still reported.

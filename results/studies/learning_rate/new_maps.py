@@ -6,6 +6,8 @@ limit, and the final test on new maps. No LLM call.
     python results/studies/learning_rate/new_maps.py picks DOMAIN [jobs]
     python results/studies/learning_rate/new_maps.py final DOMAIN SETTING [jobs]
     python results/studies/learning_rate/new_maps.py long DOMAIN SETTING METHOD STARTS [jobs]
+    python results/studies/learning_rate/new_maps.py more DOMAIN SETTING METHOD STARTS JOBS SEEDS
+    python results/studies/learning_rate/new_maps.py rates DOMAIN METHOD [jobs]
     python results/studies/learning_rate/new_maps.py slack DOMAIN [jobs]
     python results/studies/learning_rate/new_maps.py check DOMAIN SETTING [jobs]
     python results/studies/learning_rate/new_maps.py starts DOMAIN [jobs]
@@ -17,6 +19,9 @@ saves after every checkpoint of ``longer.LONG``; the same command continues inte
 is "low", "low,scratch" and so on. Its step 0 is the greedy policy of the starting
 values. D2L with slack has a zero-shot policy of its own, the transitions it calls good, which
 ``slack`` scores (its validation pick and "paper").
+
+``more`` (fifth addendum) goes on from there to ``longer.MORE``. ``rates`` compares shrinking rates
+on validation maps as large as the test maps, ``RATE_MAPS``.
 
 Every success is a pair [normal limit, twice the plan's steps]; in Taxi and Box World one number,
 the normal limit.
@@ -30,6 +35,7 @@ import logging
 import multiprocessing as mp
 import random
 import re
+import shutil
 import sys
 import time
 from pathlib import Path
@@ -56,6 +62,12 @@ TESTS = {**sv.TESTS, **sd.EXACT_TESTS}
 LLM_ONLY = True  # D2L is selected again with its paper's slack; its final test waits for that
 RATES = ("0.5/50", "1/1", "0.1", "0.1/250", "0.1/50", "0.1/10", "0.01", "0.001")
 LONG_RULES = {"llm": "held", "d2l": "d2l-held"}  # method -> its validation picks
+RATE_MAPS = {"craftworld": ("10x10 rates new", "12x12 rates new", "14x14 rates new"),
+             "minigrid": ("14x14 rates new", "18x18 rates new"),
+             "goldminer": ("8x8 rates new", "10x10 rates new")}
+LOW_RATES = [("0.01", "low"), ("0.01/1000", "low"), ("0.01/10000", "low")]
+RATE_CASES = {"d2l": LOW_RATES, "llm": LOW_RATES + [
+    ("0.1/250", "scratch"), ("0.1/1000", "scratch"), ("0.1/10000", "scratch")]}
 PICKS: dict = {}  # name -> operator -> training values
 CASES: dict = {}  # operator -> (environment, starts, step limit)
 TRAIN: dict = {}
@@ -135,12 +147,17 @@ def _long(j: tuple) -> tuple:
 
         def success() -> list[float]:
             return score(task, agents, starts, (seed,))[gt.DONE]
-    return j[0], longer.learn(world, agents, success, seed, steps, _state(part, j[0]))
+    f = _state(part, j[0])
+    old = _state(part.replace("more_", "long_"), j[0])
+    if not f.exists() and old.exists():  # goes on from the shorter run
+        f.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(old, f)
+    return j[0], longer.learn(world, agents, success, seed, steps, f)
 
 
 def run_long(dom: str, part: str, maps: tuple, cases: list, seeds: range, jobs: int,
              steps: tuple[int, ...]) -> dict:
-    """``run`` with checkpoints ``steps``; a job's saved state goes when its curve is written."""
+    """``run`` with checkpoints ``steps``. The last saved state of a job stays, for more steps."""
     f = HOME / part / f"{dom}.json"
     f.parent.mkdir(parents=True, exist_ok=True)
     res = json.loads(f.read_text()) if f.exists() else {"steps": list(steps)}
@@ -157,7 +174,6 @@ def run_long(dom: str, part: str, maps: tuple, cases: list, seeds: range, jobs: 
             new = f.with_suffix(".new")
             new.write_text(json.dumps(res))
             new.replace(f)
-            _state(part, k).unlink(missing_ok=True)
             print(*k, r[0], r[-1], flush=True)
     return res
 
@@ -273,6 +289,18 @@ def picks(dom: str, jobs: int) -> None:
 
 
 # ------------------------------------------------------------------ the runs
+def rate_maps() -> None:
+    """Makes ``RATE_MAPS`` known to ``grid_domains``: like the "new" sets, 4 maps with the seeds 800
+    to 803. From now on this process must not build a test set."""
+    gd.NEW_SEEDS = range(800, 804)
+    for t in RATE_MAPS["craftworld"]:
+        gd.CW_TESTS[t] = gd.CW_TESTS[t.replace("rates ", "")]
+    for t, n in zip(RATE_MAPS["minigrid"], (14, 18), strict=True):
+        gd.MG_SETS[t] = [(n, 1, 4)]
+    for t, n in zip(RATE_MAPS["goldminer"], (8, 10), strict=True):
+        gd.GM_SETS[t] = [(n, n, 4)]
+
+
 def load(dom: str, final: bool, rules: tuple = ("now", "held")) -> None:
     """Fills ``PICKS``; equal picks of one run are scored once, under "run:candidates"."""
     llm, d2l = setup(dom)
@@ -361,14 +389,19 @@ def main(cmd: str, dom: str, *a: str) -> int:
     elif cmd == "check":
         load(dom, final=True, rules=("held",))
         check_long(dom, "final", [(a[0], "warm"), (a[0], "scratch")], int(a[1]))
-    elif cmd == "long":
-        c, method, starts, jobs = (*a, *("", "llm", "low", "4")[len(a):])
+    elif cmd in ("long", "more"):
+        c, method, starts, jobs, seeds = (*a, *("", "llm", "low", "4", "5")[len(a):])
         if method == "d2l-slack":
             load_slack(dom)
         else:
             load(dom, final=True, rules=(LONG_RULES[method],))
-        run_long(dom, f"long_{method}", TESTS[dom], [(c, x) for x in starts.split(",")], range(5),
-                 int(jobs), longer.LONG)
+        run_long(dom, f"{cmd}_{method}", TESTS[dom], [(c, x) for x in starts.split(",")],
+                 range(int(seeds)), int(jobs), longer.LONG if cmd == "long" else longer.MORE)
+    elif cmd == "rates":
+        rate_maps()
+        load(dom, final=True, rules=(LONG_RULES[a[0]],))
+        run_long(dom, f"rates_{a[0]}", RATE_MAPS[dom], RATE_CASES[a[0]], range(3),
+                 int(a[1]) if len(a) > 1 else 4, longer.LONG)
     return 0
 
 

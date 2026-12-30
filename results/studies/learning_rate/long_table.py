@@ -29,9 +29,18 @@ def fell(x: np.ndarray) -> int:
     return int((was_high & (x[:, 1:] < LOW)).any(1).sum())
 
 
+def same(part: str, dom: str, start: str) -> str:
+    """How many of the longer curves begin with the saved curve up to 1M steps."""
+    new, old = (json.loads((HOME / p / f"{dom}.json").read_text())
+                for p in (part, part.replace("more", "long")))
+    ks = [k for k in new if k in old and k != "steps" and k.split("|")[3] == start]
+    return f"{sum(new[k][:len(old[k])] == old[k] for k in ks)} of {len(ks)}"
+
+
 def main(twice: bool) -> None:
     line = lambda v: " | ".join(f"{y:.2f}" for y in v)  # noqa: E731
-    for part in ("long_llm", "long_ground", "long_d2l", "long_d2l-slack"):
+    for part in (f"{x}_{m}" for x in ("long", "more")
+                 for m in ("llm", "ground", "d2l", "d2l-slack")):
         for start in ("low", "scratch", "warm"):
             data = {d: curves(part, d, start, twice) for d in DOMAINS}
             data = {d: (s, x) for d, (s, x) in data.items() if len(x)}
@@ -45,6 +54,8 @@ def main(twice: bool) -> None:
                 print(f"| {d} | {len(x)} | mean | {line(x.mean(0))} | {fell(x)} | "
                       f"{(x[:, -1] < LOW).sum()} |")
                 print(f"| | | median | {line(np.median(x, 0))} | | |")
+                if part.startswith("more"):
+                    print(f"| | | first 1M steps as before | {same(part, d, start)} |")
             if len(data) == len(DOMAINS):
                 print(f"| **mean** | | mean | "
                       f"{line(np.mean([x.mean(0) for _, x in data.values()], 0))} | | |")

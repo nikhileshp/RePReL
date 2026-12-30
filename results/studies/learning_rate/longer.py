@@ -31,6 +31,7 @@ logger = logging.getLogger(__name__)
 FORGET, EXACT_UNTIL = 20_000, 50_000
 OLD = tuple(range(0, 50_001, 5_000))
 LONG = (0, 5_000, 10_000, 25_000, 50_000, 100_000, 200_000, 300_000, 500_000, 750_000, 1_000_000)
+MORE = (*LONG, 1_500_000, 2_000_000, 3_000_000, 4_000_000, 5_000_000)
 
 
 def marks(text: str) -> tuple[int, ...]:
