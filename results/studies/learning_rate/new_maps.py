@@ -34,6 +34,7 @@ from reprel.rddl import same_validate_exact as sx
 HOME, EXACT = base.HOME, base.EXACT
 VALIDATION = {**sv.VALIDATION, **sx.SET}
 TESTS = {**sv.TESTS, **sd.EXACT_TESTS}
+LLM_ONLY = True  # D2L is selected again with its paper's slack; its final test waits for that
 PICKS: dict = {}  # name -> operator -> training values
 CASES: dict = {}  # operator -> (environment, starts, step limit)
 TRAIN: dict = {}
@@ -195,7 +196,7 @@ def load(dom: str, final: bool) -> None:
             PICKS.setdefault(name, None)
             PICKS[name] = PICKS[name] or {op: values(dom, op, "llm", next(
                 h for h in llm[int(n)][op] if sv.cid(h) == c)) for op, c in p[k].items()}
-        elif k in ("d2l", "d2l-held"):
+        elif k in ("d2l", "d2l-held") and not (final and LLM_ONLY):
             name = "d2l:" + ",".join(p[k].values())
             PICKS.setdefault(name, None)
             PICKS[name] = PICKS[name] or {op: values(dom, op, "d2l", d2l[op][c])

@@ -81,3 +81,21 @@ six_walls_2p (used before; there is no new Taxi map).
   study's order (D2L). Reported: how many picks differ from the saved ones.
 - Zero-shot; few-shot with 0.1, with the chosen setting, and with the chosen setting from scratch.
   5 seeds, whole curves, both measures. If 0.1 is chosen, one few-shot column is left out.
+
+## Second addendum: a learner without abstraction
+
+Written December 30, 2026, before any of its runs, after the first three domains of the final test
+(Dungeon World, CraftWorld, Office) had been seen: there the LLM's abstraction from scratch was nearly
+as good as with transfer. This baseline shows what the abstraction itself gives.
+
+Q-learning with one table entry per real state, operator call and action; every value starts at 0.
+Same operator sequence, rewards, exploration 0.1, discount 0.99, 50,000 steps, checkpoints, starts, maps
+and both success measures as the other methods. The new maps of a set are learned together, as for the
+others; entries of different maps are separate.
+
+- **Rates:** 0.1, `shrink` = 0.1 / (1 + n / 50), and 1 (the domains are deterministic).
+- **Choice:** one setting for all seven domains, on the validation maps, 3 seeds, highest mean over the
+  ten checkpoints and seven domains with the normal limit. All three numbers are reported.
+- **Test:** the chosen setting, new test maps, 5 seeds.
+- **D2L:** skipped in the final test from Gold Miner on, because D2L is being selected again with the
+  slack of its paper. Its finished numbers are kept as "old D2L, optimal steps only".
