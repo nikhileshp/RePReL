@@ -32,8 +32,9 @@ candidates, and the LLM is told each one's reward and the Lipschitz constant of 
 ## Original version
 
 Their code (github.com/thu-rllab/LESR, commit 5ebab422, no license: run from its own folder, not copied here), their prompts,
-their loop: K = 6, I = 3, the state with the new features appended, the intrinsic reward, TD3. **Size of the experiment: Nick's
-choice (card of Dec 30); nothing starts before.** What has to change in any case, and has to be named in the paper:
+their loop: K = 6, I = 3, the state with the new features appended, the intrinsic reward, TD3. **Size (Nick, Dec 30, 22:40 UTC, card):
+Gold Miner and CraftWorld**, 3 runs each: 2 x 3 x 21 = 126 Haiku calls when every answer works, at most 160 with their retries.
+What has to change in any case, and has to be named in the paper:
 
 - **Actions.** Their TD3 has continuous actions only. The network gives one score per ground action of the map, and the
   applicable action with the highest score is taken.
@@ -44,3 +45,15 @@ choice (card of Dec 30); nothing starts before.** What has to change in any case
   (10 ms per step, measured on their Swimmer), so fewer steps: 100k per candidate and 3 x 300k at the end, about 7.5 core-hours.
 - **Test.** New maps of the training size, the whole task; ours is scored on the same maps. Environment steps are reported for
   both (LESR: 1.8M in the search). No number for larger maps.
+
+Fixed before any run:
+
+- **Reward and data.** The reward of the whole task as in our environment, no shaping of ours. The training maps are ours, one
+  drawn at every reset. The hidden layers, learning rates, noise and intrinsic reward weight stay as in their code.
+- **Without the LLM.** The same TD3 on the plain state (300k steps, 3 seeds per domain, no call). LESR's own paper compares with it. If both
+  stay at 0, the learner with this few steps is the likely reason, and we say so and do not write that LESR's features fail.
+- **Test maps.** 32 maps of the training size with up to 3 starts, seeds not used anywhere else, whole task within 300 steps.
+  Ours (picks held_0 to held_4), and random applicable actions, on the same maps. Final networks as they are at the last step.
+- **Check first.** One 20k-step run of plain TD3 on one map: the reward, the mask of applicable actions and the end of an episode agree
+  with our environment on every step, and the time per step is measured. If a domain-run would take over 12 core-hours, stop and report.
+- **Fewer steps than theirs**, stated in the paper: 100k and 300k in place of 800k and 1M.
