@@ -613,6 +613,10 @@ def episodes(task: gt.Task, learners: dict, layouts: list[int], limit: int,  # n
 
 # --------------------------------------------------------------------------------------- runs
 OUT = Path("results/studies/grl_authors")
+SIZE = int(os.environ.get("GRL_SIZE", "5"))  # 5 is theirs; others are for sensitivity checks
+ALPHA = float(os.environ.get("GRL_ALPHA", CONFIG["learning_rate"]))
+SIZE_TAG = "" if SIZE == 5 else f"_k{SIZE}"
+RUN_TAG = SIZE_TAG + ("" if ALPHA == CONFIG["learning_rate"] else f"_a{ALPHA:g}")
 
 
 def ops(name: str, mode: str) -> list[str]:
@@ -667,14 +671,14 @@ def stages(task: gt.Task) -> list[list[int]]:
 
 
 def feature_file(name: str, op: str, version: str) -> Path:
-    return OUT / "features" / version / f"{name}_{op}.io"
+    return OUT / "features" / version / f"{name}_{op}{SIZE_TAG}.io"
 
 
 def make_features(name: str, version: str, op: str) -> None:
     with tempfile.TemporaryDirectory() as d:
         f = feature_file(name, op, version)
         f.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(features(Setup(name, op, version, Path(d))), f)
+        shutil.copy(features(Setup(name, op, version, Path(d)), SIZE), f)
         print(name, op, version, len(f.read_text().splitlines()), "features", flush=True)
 
 
@@ -734,7 +738,7 @@ def main(argv: list[str]) -> int:
         import torch
 
         torch.set_num_threads(1)
-        run(argv[1], argv[2], argv[3], int(argv[4]))
+        run(argv[1], argv[2], argv[3], int(argv[4]), {**CONFIG, "learning_rate": ALPHA}, RUN_TAG)
     return 0
 
 
