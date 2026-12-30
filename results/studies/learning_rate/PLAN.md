@@ -176,3 +176,9 @@ after every checkpoint. Checked before the runs, one seed: with the old checkpoi
 domains (LLM validation picks, carried over and from scratch, `shrink`; no abstraction, rate 1) give
 exactly the saved 50,000-step curves; and a job stopped after 10,000 steps and continued in a new process
 ends at 20,000 steps in the same state as one that was not stopped.
+
+**Change, before the result of the seven-domain comparison was read.** Nick, Dec 30, 20:01Z: "So normalize
+the values but keep order the same". `low` (minus the operator's largest value, no rescaling) is the main
+few-shot version of the LLM and of both D2L versions; `scratch` and `warm` are comparisons. The rate is
+the eligible one with the highest mean of `low` over the seven domains and ten checkpoints (within .005:
+the higher worst domain). Order of the 1M-step runs: `low`, `scratch`, `warm`.
