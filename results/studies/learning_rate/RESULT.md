@@ -100,3 +100,93 @@ Mean over the ten checkpoints, 3 seeds, normal limit (last checkpoint in bracket
 | **mean of 7** | **.098** | **.090** | **.143** |
 
 **Chosen: 1.**
+
+## Final test
+
+**Maps:** the new test maps of `results/studies/validation` (Taxi: six_walls_2p, used before; Box World: 2
+maps per set). LLM: 5 runs x 5 seeds, "through". `now`: the rule so far; `held`: the validation pick with
+the normal step limit. Few-shot: 50,000 steps, success at the last checkpoint / mean over the ten
+checkpoints after step 0. From scratch: same abstraction, every value starts at 0. No abstraction: one
+entry per real state, rate 1, from scratch.
+
+### Normal step limit
+
+| domain | pick | zero-shot | 0.1: last / mean | shrink: last / mean | shrink, from scratch: last / mean | no abstraction: last / mean |
+|---|---|---|---|---|---|---|
+| minigrid | now | 0.79 | 0.62 / 0.37 | 0.45 / 0.32 | 0.62 / 0.45 | 0.01 / 0.01 |
+| minigrid | held | 0.80 | 0.70 / 0.53 | 0.53 / 0.41 | 0.69 / 0.58 | 0.01 / 0.01 |
+| dungeon | now | 0.75 | 0.75 / 0.71 | 0.98 / 0.91 | 0.93 / 0.79 | 0.00 / 0.00 |
+| dungeon | held | 0.90 | 0.80 / 0.73 | 1.00 / 0.94 | 0.94 / 0.83 | 0.00 / 0.00 |
+| craftworld | now | 0.88 | 0.63 / 0.56 | 0.85 / 0.83 | 0.90 / 0.88 | 0.16 / 0.09 |
+| craftworld | held | 0.92 | 0.65 / 0.58 | 0.86 / 0.85 | 0.91 / 0.89 | 0.16 / 0.09 |
+| goldminer | now | 0.51 | 0.33 / 0.25 | 0.16 / 0.11 | 0.17 / 0.11 | 0.00 / 0.00 |
+| goldminer | held | 0.97 | 0.48 / 0.37 | 0.21 / 0.21 | 0.17 / 0.11 | 0.00 / 0.00 |
+| boxworld | now | 0.53 | 0.67 / 0.70 | 0.97 / 0.96 | 0.95 / 0.92 | 0.58 / 0.55 |
+| boxworld | held | 0.96 | 0.78 / 0.68 | 0.98 / 0.98 | 0.98 / 0.96 | 0.58 / 0.55 |
+| office | now | 1.00 | 0.65 / 0.62 | 1.00 / 1.00 | 1.00 / 0.98 | 0.01 / 0.01 |
+| office | held | 1.00 | 0.65 / 0.62 | 1.00 / 1.00 | 1.00 / 0.98 | 0.01 / 0.01 |
+| taxi | now | 1.00 | 0.58 / 0.55 | 0.83 / 0.84 | 0.54 / 0.54 | 0.00 / 0.00 |
+| taxi | held | 1.00 | 0.57 / 0.54 | 0.82 / 0.83 | 0.50 / 0.53 | 0.00 / 0.00 |
+| **mean of 7** | now | 0.78 | 0.60 / 0.54 | 0.75 / 0.71 | 0.73 / 0.67 | 0.11 / 0.09 |
+| **mean of 7** | held | 0.93 | 0.66 / 0.58 | 0.77 / 0.74 | 0.74 / 0.70 | 0.11 / 0.09 |
+
+### Within twice the plan's steps (Taxi and Box World: normal limit)
+
+| domain | pick | zero-shot | 0.1: last / mean | shrink: last / mean | shrink, from scratch: last / mean | no abstraction: last / mean |
+|---|---|---|---|---|---|---|
+| minigrid | now | 0.79 | 0.62 / 0.37 | 0.45 / 0.32 | 0.62 / 0.45 | 0.00 / 0.00 |
+| minigrid | held | 0.80 | 0.70 / 0.53 | 0.52 / 0.41 | 0.69 / 0.58 | 0.00 / 0.00 |
+| dungeon | now | 0.75 | 0.75 / 0.71 | 0.97 / 0.91 | 0.92 / 0.78 | 0.00 / 0.00 |
+| dungeon | held | 0.90 | 0.80 / 0.73 | 0.99 / 0.94 | 0.94 / 0.83 | 0.00 / 0.00 |
+| craftworld | now | 0.82 | 0.56 / 0.50 | 0.78 / 0.77 | 0.82 / 0.80 | 0.12 / 0.05 |
+| craftworld | held | 0.86 | 0.59 / 0.52 | 0.81 / 0.80 | 0.84 / 0.82 | 0.12 / 0.05 |
+| goldminer | now | 0.45 | 0.29 / 0.22 | 0.16 / 0.11 | 0.17 / 0.11 | 0.00 / 0.00 |
+| goldminer | held | 0.91 | 0.46 / 0.33 | 0.20 / 0.20 | 0.16 / 0.10 | 0.00 / 0.00 |
+| boxworld | now | 0.53 | 0.67 / 0.70 | 0.97 / 0.96 | 0.95 / 0.92 | 0.58 / 0.55 |
+| boxworld | held | 0.96 | 0.78 / 0.68 | 0.98 / 0.98 | 0.98 / 0.96 | 0.58 / 0.55 |
+| office | now | 1.00 | 0.65 / 0.62 | 1.00 / 1.00 | 1.00 / 0.98 | 0.00 / 0.00 |
+| office | held | 1.00 | 0.65 / 0.62 | 1.00 / 1.00 | 1.00 / 0.98 | 0.00 / 0.00 |
+| taxi | now | 1.00 | 0.58 / 0.55 | 0.83 / 0.84 | 0.54 / 0.54 | 0.00 / 0.00 |
+| taxi | held | 1.00 | 0.57 / 0.54 | 0.82 / 0.83 | 0.50 / 0.53 | 0.00 / 0.00 |
+| **mean of 7** | now | 0.76 | 0.59 / 0.52 | 0.74 / 0.70 | 0.72 / 0.66 | 0.10 / 0.09 |
+| **mean of 7** | held | 0.92 | 0.65 / 0.56 | 0.76 / 0.73 | 0.73 / 0.69 | 0.10 / 0.09 |
+
+### Differences, mean of the seven domains, 95% interval from resampling the LLM runs (normal limit)
+
+| comparison | rule so far | validation pick |
+|---|---|---|
+| few-shot (mean of the curve): shrink - 0.1 | +.175 [+.148, +.201] | +.167 [+.137, +.196] |
+| few-shot, shrink: with transfer - from scratch | +.044 [+.015, +.071] | +.047 [+.014, +.078] |
+| few-shot, shrink - zero-shot | -.068 [-.140, +.001] | -.190 [-.245, -.145] |
+| zero-shot: validation pick - rule so far | | +.155 [+.094, +.217] |
+
+- **The shrinking rate is better on average, not everywhere:** worse than 0.1 in Gold Miner and MiniGrid.
+- **Learning on the new maps does not pay off on average.** With the validation pick, zero-shot is higher
+  than any few-shot column. Gold Miner falls from .97 to .21, MiniGrid from .80 to .41, Taxi from 1.00
+  to .83; Dungeon World gains .05, the others stay within .08.
+- **Most of few-shot comes from the abstraction:** .70 from scratch with it, .09 without any. The
+  transferred values add .05 on average: much in Taxi, some in Dungeon World and Gold Miner, and they
+  hurt in MiniGrid.
+- The intervals resample LLM runs, not maps. Why Gold Miner and MiniGrid fall was not tested.
+- "No abstraction" has 50,000 steps like the others; with many more it would learn too.
+
+### Old D2L, optimal steps only
+
+To be replaced: D2L is being selected again with the slack of its paper. Complete for three domains
+(Gold Miner has 14 single jobs in `final/`). Normal step limit.
+
+| domain | pick | zero-shot | 0.1: last / mean | shrink: last / mean | shrink, from scratch: last / mean | no abstraction: last / mean |
+|---|---|---|---|---|---|---|
+| dungeon | d2l | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| dungeon | d2l-held | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| craftworld | d2l | 0.75 | 0.42 / 0.36 | 0.75 / 0.72 | 0.66 / 0.62 | 0.16 / 0.09 |
+| craftworld | d2l-held | 0.79 | 0.21 / 0.35 | 0.77 / 0.73 | 0.69 / 0.64 | 0.16 / 0.09 |
+| office | d2l | 0.49 | 0.27 / 0.31 | 0.78 / 0.70 | 0.84 / 0.75 | 0.01 / 0.01 |
+| office | d2l-held | 0.88 | 0.25 / 0.43 | 1.00 / 0.99 | 0.97 / 0.96 | 0.01 / 0.01 |
+| **mean of 3** | d2l | 0.41 | 0.23 / 0.22 | 0.51 / 0.47 | 0.50 / 0.46 | 0.06 / 0.03 |
+| **mean of 3** | d2l-held | 0.56 | 0.15 / 0.26 | 0.59 / 0.57 | 0.55 / 0.53 | 0.06 / 0.03 |
+
+### Usual test maps
+
+`test/` holds the first test run (setting chosen on training maps) on the usual maps of `same_facts`:
+complete for CraftWorld and Dungeon World, 6 jobs for Office. It is not used in any table.
