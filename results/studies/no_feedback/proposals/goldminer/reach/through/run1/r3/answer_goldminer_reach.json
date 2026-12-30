@@ -1,0 +1,96 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "east_status",
+     "code": "def f(s, P):\n    e = s['next'][s['agent']].get('east')\n    if e is None:\n        return 'wall'\n    if e in s['free']:\n        return 'free'\n    if e in s['hard']:\n        return 'hard'\n    return 'soft'"
+    },
+    {
+     "name": "free_target_cells",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    return min(2, len(set(s['next'].get(C, {}).values()) & s['free']))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], set(t['next'].get(t['object'][P['G']]['at'], {}).values())), s, a)"
+    },
+    {
+     "name": "fire_direction",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    for d in ['north', 'south', 'east', 'west']:\n        if s['next'][s['agent']].get(d) == a['to']:\n            return d\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "neighbor_status",
+     "code": "def f(s, P):\n    out = []\n    for d in ['north', 'south', 'east', 'west']:\n        c = s['next'][s['agent']].get(d)\n        if c is None:\n            out.append('wall')\n        elif c in s['free']:\n            out.append('free')\n        elif c in s['hard']:\n            out.append('hard')\n        else:\n            out.append('soft')\n    return tuple(out)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], set(t['next'].get(t['object'][P['G']]['at'], {}).values())), s, a)"
+    },
+    {
+     "name": "fire_on_gold_neighbor",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire':\n        return 'na'\n    C = s['object'][P['G']]['at']\n    return a['to'] in set(s['next'].get(C, {}).values())"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "east_status",
+     "code": "def f(s, P):\n    e = s['next'][s['agent']].get('east')\n    if e is None:\n        return 'wall'\n    if e in s['free']:\n        return 'free'\n    if e in s['hard']:\n        return 'hard'\n    return 'soft'"
+    },
+    {
+     "name": "free_neighbor_count",
+     "code": "def f(s, P):\n    n = 0\n    for c in s['next'][s['agent']].values():\n        if c in s['free']:\n            n = n + 1\n    return min(n, 2)"
+    },
+    {
+     "name": "free_target_cells",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    return min(2, len(set(s['next'].get(C, {}).values()) & s['free']))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], set(t['next'].get(t['object'][P['G']]['at'], {}).values())), s, a)"
+    },
+    {
+     "name": "fire_direction",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    for d in ['north', 'south', 'east', 'west']:\n        if s['next'][s['agent']].get(d) == a['to']:\n            return d\n    return 'na'"
+    },
+    {
+     "name": "fire_on_gold_neighbor",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire':\n        return 'na'\n    C = s['object'][P['G']]['at']\n    return a['to'] in set(s['next'].get(C, {}).values())"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "free_target_cells",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    return min(2, len(set(s['next'].get(C, {}).values()) & s['free']))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], set(t['next'].get(t['object'][P['G']]['at'], {}).values())), s, a)"
+    },
+    {
+     "name": "fire_on_gold_neighbor",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire':\n        return 'na'\n    C = s['object'][P['G']]['at']\n    return a['to'] in set(s['next'].get(C, {}).values())"
+    },
+    {
+     "name": "fire_rock_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire':\n        return 'na'\n    if a['to'] in s['hard']:\n        return 'hard'\n    return 'soft'"
+    }
+   ]
+  }
+ ]
+}
