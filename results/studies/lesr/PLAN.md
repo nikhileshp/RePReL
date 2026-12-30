@@ -32,8 +32,9 @@ candidates, and the LLM is told each one's reward and the Lipschitz constant of 
 ## Original version
 
 Their code (github.com/thu-rllab/LESR, commit 5ebab422, no license: run from its own folder, not copied here), their prompts,
-their loop: K = 6, I = 3, the state with the new features appended, the intrinsic reward, TD3. **Size of the experiment: Nick's
-choice (card of Dec 30); nothing starts before.** What has to change in any case, and has to be named in the paper:
+their loop: K = 6, I = 3, the state with the new features appended, the intrinsic reward, TD3. **Size (Nick, Dec 30, 22:40 UTC, card):
+Gold Miner and CraftWorld**, 3 runs each: 2 x 3 x 21 = 126 Haiku calls when every answer works, at most 160 with their retries.
+What has to change in any case, and has to be named in the paper:
 
 - **Actions.** Their TD3 has continuous actions only. The network gives one score per ground action of the map, and the
   applicable action with the highest score is taken.
@@ -44,3 +45,45 @@ choice (card of Dec 30); nothing starts before.** What has to change in any case
   (10 ms per step, measured on their Swimmer), so fewer steps: 100k per candidate and 3 x 300k at the end, about 7.5 core-hours.
 - **Test.** New maps of the training size, the whole task; ours is scored on the same maps. Environment steps are reported for
   both (LESR: 1.8M in the search). No number for larger maps.
+
+Fixed before any run:
+
+- **Reward and data.** The reward of the whole task as in our environment, no shaping of ours. The training maps are ours, one
+  drawn at every reset. The hidden layers, learning rates, noise and intrinsic reward weight stay as in their code.
+- **Without the LLM.** The same TD3 on the plain state (300k steps, 3 seeds per domain, no call). LESR's own paper compares with it. If both
+  stay at 0, the learner with this few steps is the likely reason, and we say so and do not write that LESR's features fail.
+- **Test maps.** 32 maps of the training size with up to 3 starts, seeds not used anywhere else, whole task within 300 steps.
+  Ours (picks held_0 to held_4), and random applicable actions, on the same maps. Final networks as they are at the last step.
+- **Check first.** One 20k-step run of plain TD3 on one map: the reward, the mask of applicable actions and the end of an episode agree
+  with our environment on every step, and the time per step is measured. If a domain-run would take over 12 core-hours, stop and report.
+- **Fewer steps than theirs**, stated in the paper: 100k and 300k in place of 800k and 1M.
+
+**Written with the adapter, before any call (Dec 30, 23:00 UTC).** Code: `lesr_env.py`, `lesr_original.py`, tests `test_lesr_env.py`.
+Where the plan left a choice, the one that favors LESR:
+
+- **State:** rows and columns of the agent and of the things that exist once, flags for what is held, and one 0/1 entry per kind and
+  cell of the largest training map (Gold Miner 45 entries, CraftWorld 227). Coordinates make distances easy to write.
+- **Actions:** one score per direction and kind of action (Gold Miner 16, CraftWorld 6), which is one per ground action that can apply
+  to the agent's cell, so the network does not have to learn it again for every cell.
+- **Training maps:** all 14 of Gold Miner; of CraftWorld's 39 those with sticks, because the whole task does not exist on the others.
+- **Checks of an answer:** on 1,500 states of the environment, not on one random vector, so that no training breaks later. A bad answer
+  is asked again (at most 12 answers per round). Only numpy may be imported.
+- **Their files are unchanged.** `lesr_main.py` gives the prompts and `lesr_train.py` trains (one process each, no tmux). Haiku gets
+  their chat as one text and has no temperature setting. Their final networks are trained with the same command.
+- **Kept from theirs:** 25,000 random steps before the training starts, so a candidate with 100k steps learns for 75k.
+- **Check, 20k steps of plain TD3** (training from step 5,000, for this check only): every step, reward, applicable action and end
+  agrees with our environment (tests); 8.9 ms per step in Gold Miner and 12.6 in CraftWorld on the loaded PC, so 6.7 and 9.4
+  core-hours per run. The reward at the end was -30.0 and -28.4 per episode, that is, almost no episode was finished.
+
+**Order, changed before any call or training run of the original (Dec 30, 22:54 UTC).** Because the check ended near the lowest reward:
+
+1. Plain TD3 first: 3 seeds x 300k steps per domain, no call. Share of finished episodes and reward per episode on all training maps
+   (at most 3 starts each, spread evenly) after 100k, 200k and 300k steps (`original/plain/`). `lesr_keep.py` keeps the network of every 100k steps; their
+   training code is unchanged.
+2. Then one run of LESR per domain (2 x 21 calls), with its three final networks.
+3. Per domain, over the 18 candidates of that first run: if none finishes more than 5% of the episodes on the training maps, the domain
+   stops there and is reported, because the rewards then tell the LLM nothing and more runs would only repeat it. Otherwise runs
+   2 and 3 follow. The LLM is not told the share of finished episodes; it gets what LESR gives it.
+4. The numbers of the first runs are reported in any case.
+5. Three of CraftWorld's 681 training starts are left out for LESR, because the task cannot be solved from them (in one the agent is
+   walled in and no action applies, which would have stopped the training).

@@ -1,0 +1,116 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_status",
+     "code": "def f(s, P):\n    G = P['G']\n    if s['holding'] == G:\n        return 'held'\n    c = s['object'][G]['at']\n    if c == s['agent']:\n        return 'here'\n    if c in s['soft']:\n        return 'buried'\n    return 'exposed'"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    return c is not None and c in s['next'].get(s['agent'], {}).values()"
+    }
+   ],
+   "psi": [
+    {
+     "name": "targets_gold",
+     "code": "def g(s, P, a):\n    if 'to' in a:\n        return a['to'] == s['object'][P['G']]['at']\n    return a['object'] == P['G']"
+    },
+    {
+     "name": "progress_to_gold",
+     "code": "def g(s, P, a):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], c), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_status",
+     "code": "def f(s, P):\n    G = P['G']\n    if s['holding'] == G:\n        return 'held'\n    c = s['object'][G]['at']\n    if c == s['agent']:\n        return 'here'\n    if c in s['soft']:\n        return 'buried'\n    return 'exposed'"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    return c is not None and c in s['next'].get(s['agent'], {}).values()"
+    },
+    {
+     "name": "laser_location",
+     "code": "def f(s, P):\n    for o in s['object'].values():\n        if o['kind'] == 'laser':\n            if o['at'] is None:\n                return 'held'\n            if o['at'] == s['agent']:\n                return 'here'\n            return 'away'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction_and_targets_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return ('', a['object'] == P['G'])\n    d = ''\n    for k, v in s['next'][s['agent']].items():\n        if v == a['to']:\n            d = k\n    return (d, a['to'] == s['object'][P['G']]['at'])"
+    },
+    {
+     "name": "progress_to_gold",
+     "code": "def g(s, P, a):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], c), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_status",
+     "code": "def f(s, P):\n    G = P['G']\n    if s['holding'] == G:\n        return 'held'\n    c = s['object'][G]['at']\n    if c == s['agent']:\n        return 'here'\n    if c in s['soft']:\n        return 'buried'\n    return 'exposed'"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    return c is not None and c in s['next'].get(s['agent'], {}).values()"
+    },
+    {
+     "name": "rock_neighbor_count",
+     "code": "def f(s, P):\n    n = 0\n    for c in s['next'].get(s['agent'], {}).values():\n        if c in s['soft'] or c in s['hard']:\n            n += 1\n    return n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "targets_gold",
+     "code": "def g(s, P, a):\n    if 'to' in a:\n        return a['to'] == s['object'][P['G']]['at']\n    return a['object'] == P['G']"
+    },
+    {
+     "name": "progress_to_gold",
+     "code": "def g(s, P, a):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], c), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_status",
+     "code": "def f(s, P):\n    G = P['G']\n    if s['holding'] == G:\n        return 'held'\n    c = s['object'][G]['at']\n    if c == s['agent']:\n        return 'here'\n    if c in s['soft']:\n        return 'buried'\n    return 'exposed'"
+    },
+    {
+     "name": "neighbor_rock_by_direction",
+     "code": "def f(s, P):\n    nb = s['next'].get(s['agent'], {})\n    out = []\n    for d in ['north', 'south', 'west', 'east']:\n        if d not in nb:\n            out.append('wall')\n        elif nb[d] in s['hard']:\n            out.append('hard')\n        elif nb[d] in s['soft']:\n            out.append('soft')\n        else:\n            out.append('free')\n    return tuple(out)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction_and_targets_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return ('', a['object'] == P['G'])\n    d = ''\n    for k, v in s['next'][s['agent']].items():\n        if v == a['to']:\n            d = k\n    return (d, a['to'] == s['object'][P['G']]['at'])"
+    },
+    {
+     "name": "progress_to_gold",
+     "code": "def g(s, P, a):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], c), s, a)"
+    }
+   ]
+  }
+ ]
+}

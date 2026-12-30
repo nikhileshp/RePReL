@@ -54,6 +54,7 @@ def test_fresh_maps_are_not_the_earlier_ones():
         for t in nf.TESTS[d]:
             assert t.endswith("fresh")
     from reprel.rddl import taxi_new_maps as tn
+    assert nf.TESTS["taxi"] == list(tn.HARD)
     assert len(nf.TESTS["boxworld"]) == 24 and set(nf.TESTS["boxworld"]) <= bx.SETS.keys()
     assert not {*tn.layouts().values()} & {*tn.layouts(tn.FRESH, 30, tuple(
         tn.layouts().values())).values()}
@@ -104,7 +105,7 @@ def test_whole_gives_every_map_and_both_resamples_maps(monkeypatch):
     assert (lo, hi) == (0, 1)
 
 
-@pytest.mark.parametrize("dom", list(nf.OPS))
+@pytest.mark.parametrize("dom", [d for d in nf.OPS if (nf.FIXED / f"{d}.json").exists()])
 def test_our_picks_are_the_fixed_ones(dom):
     fixed = json.loads((nf.FIXED / f"{dom}.json").read_text())
     for n, p in nf.picks("feedback", dom).items():

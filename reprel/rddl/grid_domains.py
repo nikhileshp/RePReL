@@ -7,7 +7,7 @@ holds and it is not finished:
 
   minigrid    pickup(X), unlock(D), reach(G)       train 6x6 to 8x8     test 16x16, 3 extra keys
   dungeon     attack_enemy(E), get_key_in_door(K)  train small room     test large room, 3 enemies
-  office      pickup(X), deliver(X)                train 3 items        test new places, 6 items
+  office      pickup(X), deliver(X)                train 6x6 and 9x6    test 15x12 to 21x18, 6 items
   craftworld  pick(P), go_to(P)                    train 4x4 to 6x6     test 8x8, 10x10
   goldminer   get(X), reach(G), mine(G)            train 3x3 to 4x4     test 6x6, 8x8
 
@@ -41,6 +41,7 @@ from reprel.domains.office_planning import OFFICE_OPERATORS
 from reprel.planning.operators import OperatorInstance, OperatorSpec
 
 from . import goldminer_model as gold
+from . import office_maps
 from .grid_sim import SENSORS, SIMS, Act, Sim, convert
 from .taxi_exact import GAMMA, TERMINAL_REWARD
 
@@ -237,41 +238,34 @@ DUNGEON = Grid(
 
 
 # ---------------------------------------------------------------------------- Office World
-OF_ITEMS = {"train": ("a", "mail", "coffee"), "new places": ("a", "mail", "coffee"),
-            "6 items": ("a", "b", "c", "d", "mail", "coffee")}
-OF_SEEDS = {"train": range(4), "new places": range(100, 104), "6 items": range(200, 204)}
-for _old, _seeds in (("new places", range(300, 308)), ("6 items", range(400, 408))):
-    OF_ITEMS[f"{_old} new"], OF_SEEDS[f"{_old} new"] = OF_ITEMS[_old], _seeds
-    OF_ITEMS[f"{_old} fresh"], OF_SEEDS[f"{_old} fresh"] = OF_ITEMS[_old], range(600, 632)
-
-
-def of_layout(items: tuple[str, ...], seed: int) -> State:
-    """The Office map with ``items`` and the office on cells drawn with ``seed`` (coffee on two,
-    as in the original; none on a plant), and the agent not placed."""
-    dom = of.OfficeDomain(random_items=True, random_office=True)
-    cells = [(x, y) for x in range(of.WIDTH) for y in range(of.HEIGHT) if (x, y) not in of.PLANTS]
-    names = [i for i in (*items, "office") for _ in range(2 if i == "coffee" else 1)]
-    pick = np.random.default_rng(seed).choice(len(cells), len(names), replace=False)
-    atoms = {Atom("at", (n, of.loc_name(cells[k]))) for n, k in zip(names, pick, strict=True)}
-    atoms.add(Atom("office", (of.loc_name(cells[pick[-1]]),)))
-    objects = frozenset(o for o in dom._objects if o.type != "item" or o.name in names)
-    return State(dom._static | atoms, objects)
+# set -> (rooms across and up, seeds, items). The maps follow the rules of the original 12 x 9 map
+# (``office_maps``); its size is the held-out validation's.
+OF_ITEMS = {3: ("a", "mail", "coffee"), 6: ("a", "b", "c", "d", "mail", "coffee")}
+OF_SETS = {
+    "train": [((2, 2), 6, 3), ((3, 2), 6, 3)], "12x9": [((4, 3), 4, 3)],
+    "15x12 new": [((5, 4), 8, 6)], "18x15 new": [((6, 5), 8, 6)], "21x18 new": [((7, 6), 8, 6)]}
+OF_SETS |= {k.replace("new", "fresh"): [(r, 32, n) for r, _, n in v] for k, v in OF_SETS.items()
+            if k.endswith("new")}
 
 
 def of_instances(op: str, set_name: str) -> list[Instance]:
     spec = next(o for o in OFFICE_OPERATORS if o.name == op)
-    items = OF_ITEMS[set_name]
+    first = first_seed(set_name)
     out = []
-    for seed in OF_SEEDS[set_name]:
-        base = of_layout(items, seed)
-        for x in items if op == "pickup" else of.DELIVERABLE:
-            mine = {a.args[1] for a in base.atoms_with("at")
-                    if a.args[0] == (x if op == "pickup" else "office")}
-            extra = [] if op == "pickup" else [Atom("with", (x,))]
-            starts = [base.with_atoms(add=[Atom("at", (AGENT, loc)), *extra])
-                      for loc in sorted(base.objects_of_type("location")) if loc not in mine]
-            out.append(instance("office", f"{len(items)}i_s{seed}_{x}", spec.instantiate((x,)),
-                                starts))
+    for rooms, n, k in OF_SETS[set_name]:
+        for seed in range(first, first + n):
+            base = office_maps.layout(rooms, OF_ITEMS[k], seed)
+            plants = {a.args[0] for a in base.atoms_with("plant")}
+            size = "x".join(str(office_maps.ROOM * r) for r in rooms)
+            for x in OF_ITEMS[k] if op == "pickup" else of.DELIVERABLE:
+                mine = {a.args[1] for a in base.atoms_with("at")
+                        if a.args[0] == (x if op == "pickup" else "office")}
+                extra = [] if op == "pickup" else [Atom("with", (x,))]
+                starts = [base.with_atoms(add=[Atom("at", (AGENT, loc)), *extra])
+                          for loc in sorted(base.objects_of_type("location"))
+                          if loc not in mine | plants]
+                out.append(instance("office", f"{size}_s{seed}_{x}", spec.instantiate((x,)),
+                                    starts))
     return out
 
 
@@ -284,7 +278,7 @@ def of_bound(op: str, s: State, b: dict) -> int:
 
 OFFICE = Grid(
     "office", of.OfficeDomain.predicates, of.OfficeDomain.static_predicates, frozenset({"dir"}),
-    of.DIRECTIONS, {o.name: o for o in OFFICE_OPERATORS}, of_instances, ("new places", "6 items"),
+    of.DIRECTIONS, {o.name: o for o in OFFICE_OPERATORS}, of_instances, ("12x9",),
     of_bound, 100, frozenset({"item"}))
 
 
@@ -524,9 +518,9 @@ class Env:
             self._rows[m] = r
         return r
 
-    def reward(self, m: int, r: int) -> float:  # noqa: ARG002
+    def reward(self, m: int, r: int) -> float:
         """The environment's reward of row ``r`` of member ``m``."""
-        return STEP_REWARD
+        return self.instances[self.members[m][0]].sim.reward(self.rows(m)[r][0])
 
     def outcome(self, j: int) -> int:
         """``j``, or FAILURE if no action applies in member ``j``: CraftWorld's agent can hold a
@@ -555,7 +549,8 @@ def solve(env: Env) -> np.ndarray:
     """Exact Q* of every row of a completely explored ``env`` (rows in member order)."""
     m = np.array([m for m in range(len(env.members)) for _ in env.rows(m)])
     j = np.array([j for m in range(len(env.members)) for _, j, _ in env.rows(m)])
-    r = STEP_REWARD + TERMINAL_REWARD * ((j == SUCCESS) * 1.0 - (j == FAILURE))
+    r = np.array([env.reward(m, r) for m in range(len(env.members)) for r in range(
+        len(env.rows(m)))]) + TERMINAL_REWARD * ((j == SUCCESS) * 1.0 - (j == FAILURE))
     v = np.zeros(len(env.members))
     while True:
         q = r + GAMMA * np.where(j >= 0, v[np.maximum(j, 0)], 0.0)

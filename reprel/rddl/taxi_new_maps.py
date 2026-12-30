@@ -3,6 +3,7 @@
     PYTHONHASHSEED=0 python -m reprel.rddl.taxi_new_maps build [jobs]
     PYTHONHASHSEED=0 python -m reprel.rddl.taxi_new_maps run [jobs]
     python -m reprel.rddl.taxi_new_maps table
+    PYTHONHASHSEED=0 python -m reprel.rddl.taxi_new_maps hard [jobs]   # 8x8, 10x10, 12x12
 
 Four 5 x 5 maps with 5 random wall cells and four 6 x 6 maps with 8, two passengers, the depots in
 the corners, drawn with one fixed seed. The rules are the keys of ``proposal_picks.picks``. Whole
@@ -62,7 +63,11 @@ layouts()
 # the test of ``same_no_feedback``: 6x6 maps that no other study uses
 FRESH = {f"six_f{k}": (6, 8) for k in range(12)}
 layouts(FRESH, 30, tuple(layouts().values()))
-tg.TEST_SETS.update({name: (lambda name=name: [name], 2) for name in (*MAPS, *FRESH)})
+# larger test maps with the same share of wall cells (8 of 36), 12 per size
+HARD = {f"{word}_h{k}": (n, round(n * n * 8 / 36)) for word, n in (
+    ("eight", 8), ("ten", 10), ("twelve", 12)) for k in range(12)}
+layouts(HARD, 31)
+tg.TEST_SETS.update({name: (lambda name=name: [name], 2) for name in (*MAPS, *FRESH, *HARD)})
 
 
 def candidate_id(rule: str, op: str, run: int) -> tuple[int, int, int]:
@@ -149,8 +154,8 @@ def main(argv: list[str]) -> int:
     if argv[0] == "build":
         DIR.mkdir(parents=True, exist_ok=True)
         (DIR / "maps.json").write_text(json.dumps(layouts(), indent=1))
-    if argv[0] == "fresh":
-        todo = [s for s in FRESH if not (tx.OUT / f"models/gen_{s}/summary.json").exists()]
+    if argv[0] in ("fresh", "hard"):
+        todo = [s for s in (FRESH if argv[0] == "fresh" else HARD) if not (tx.OUT / f"models/gen_{s}/summary.json").exists()]
         with mp.get_context("spawn").Pool(n) as pool:
             for _ in pool.imap(tg.build_set, todo, chunksize=1):
                 pass
