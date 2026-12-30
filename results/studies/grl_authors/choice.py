@@ -33,7 +33,7 @@ def scores() -> dict:
     """(domain, learner, setting, size) -> (validation, training, seeds)."""
     runs: dict = {}
     for f in sorted((HERE / "choice/through").glob("*.json")):
-        d, m, s, k, g = re.match(r"([a-z]+)_([a-z]+)_s(\d)(?:_k(\d))?_(g\d+|goal)$", f.stem).groups()
+        d, m, s, k, g = re.match(r"([a-z]+)_([a-z]+)_s(\d)(?:_k(\d))?_(g..|goal)$", f.stem).groups()
         if int(s) < SEEDS:
             r = json.loads(f.read_text())
             runs.setdefault((d, m, g, int(k or 5)), []).append(
