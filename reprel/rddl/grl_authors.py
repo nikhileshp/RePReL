@@ -644,12 +644,14 @@ ALPHA = float(os.environ.get("GRL_ALPHA", SETUPS[SETUP][0]))
 CONFIG = {**CONFIG, "learning_rate": SETUPS[SETUP][0], "gamma": SETUPS[SETUP][1]}
 LONG = int(os.environ.get("GRL_LONG", "1"))  # times as many training episodes
 BUDGET = int(os.environ.get("GRL_STEPS", "0"))  # training steps of all operators and parts together
+FRESH = os.environ.get("GRL_FRESH") == "1"  # no training before the test sets
 SHORT = int(os.environ.get("GRL_SHORT", "0"))  # tasks that start this many steps from the end
 SHORT_STEPS = 50_000  # training steps per part with short tasks: the paper's 1,250 x 40
 SIZE_TAG = "" if SIZE == 5 else f"_k{SIZE}"
 RUN_TAG = (SIZE_TAG + ("" if ALPHA == CONFIG["learning_rate"] else f"_a{ALPHA:g}")
            + ("" if SETUP == "mixed" else f"_{SETUP}")
            + ("" if LONG == 1 else f"_x{LONG}") + (f"_short{SHORT}" if SHORT else "")
+           + ("_fresh" if FRESH else "")
            + (f"_n{BUDGET}" if BUDGET else ""))
 
 
@@ -887,7 +889,7 @@ def run(name: str, version: str, mode: str, seed: int, config: dict = CONFIG, ta
         learners = {o: Learner(s, network(s, feature_file(name, o, version), seed), task.envs[o],
                                config) for o, s in setups.items()}
         starts = src.starts("train")
-        for part in stages(task):
+        for part in [] if FRESH else stages(task):
             for o, x in learners.items():
                 x.begin(task.envs[o])
             k = len(out["training"])

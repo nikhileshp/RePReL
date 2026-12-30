@@ -1,6 +1,6 @@
 # GRL with the authors' code: success on the whole task
 
-Mean over seeds [lowest seed, highest seed]. Made by table.py.
+Setup "goal" (README). Mean over seeds [lowest seed, highest seed]. Made by table.py.
 
 ## through
 

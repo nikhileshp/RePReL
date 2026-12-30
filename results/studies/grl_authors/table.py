@@ -33,7 +33,8 @@ def table(version: str) -> list[str]:
 
 
 text = ["# GRL with the authors' code: success on the whole task", "",
-        "Mean over seeds [lowest seed, highest seed]. Made by table.py.", ""]
+        "Setup \"goal\" (README). Mean over seeds [lowest seed, highest seed]. Made by "
+        "table.py.", ""]
 for v in sys.argv[1:] or ["through"]:
     text += table(v)
 (HERE / "RESULT.md").write_text("\n".join(text))
