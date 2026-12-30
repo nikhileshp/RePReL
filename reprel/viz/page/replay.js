@@ -50,7 +50,7 @@ function menus() {
 
 async function load() {
   stop(); menus(); remember();
-  const mine = ++asked, {file} = method();
+  const mine = ++asked, {file, at} = method();
   if (held.file !== file) $("ending").textContent = "Loading the episodes…";
   try {
     if (held.file !== file) {
@@ -60,7 +60,7 @@ async function load() {
       if (mine !== asked) return;
       held = {file, got};
     }
-    rec = held.got; choose();
+    rec = held.got[at]; choose();
   } catch { if (mine === asked) $("ending").textContent = "These episodes could not be loaded. Choose the method again to retry."; }
 }
 

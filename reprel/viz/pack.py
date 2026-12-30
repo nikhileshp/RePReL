@@ -3,8 +3,8 @@
     PYTHONHASHSEED=0 GRID_SAMPLED=1 python -m reprel.viz.pack <folder> [domain ...]
 
 Writes ``index.json`` (domains, test sets, methods, success), one JSON file per test set and method
-under ``episodes/`` and the page itself. With domains named, the index keeps the others as they are.
-In a recording file every atom, abstract action, decision and
+(per test set in the older domains) under ``episodes/`` and the page itself. With domains named, the
+index keeps the others as they are. In a recording file every atom, abstract action, decision and
 row of Q-values stands once and is referred to by its position.
 """
 
@@ -246,6 +246,10 @@ def share(v: float | list) -> float:
     return v[0] if isinstance(v, list) else v
 
 
+def file_name(*parts: str) -> str:
+    return "episodes/" + re.sub(r"[^a-z0-9]+", "-", " ".join(parts).lower()).strip("-") + ".json"
+
+
 def entry(domain: str) -> tuple[dict, dict[str, str]]:
     """The domain's part of the index, and its episode files."""
     sets: dict[str, list] = {}
@@ -260,15 +264,19 @@ def entry(domain: str) -> tuple[dict, dict[str, str]]:
     entries, files = [], {}
     for s in [s for s in SETS.get(domain, sets) if s in sets]:
         rows = sorted(sets[s], key=lambda x: x[0])
-        for _, m, text in rows:
-            m["file"] = "episodes/" + re.sub(r"[^a-z0-9]+", "-", " ".join(
-                (domain, s, m["method"], m["version"])).lower()).strip("-") + ".json"
-            files[m["file"]] = text
+        for at, (_, m, text) in enumerate(rows):
+            if domain in OLDER:  # small: all methods of a set in one file
+                m["file"], m["at"] = file_name(domain, s), at
+                files.setdefault(m["file"], []).append(text)
+            else:
+                m["file"], m["at"] = file_name(domain, s, m["method"], m["version"]), 0
+                files[m["file"]] = [text]
         entries.append({"title": set_title(domain, s), "methods": [m for _, m, _ in rows]})
     old = domain in OLDER
     print(domain, {e["title"]: len(e["methods"]) for e in entries}, flush=True)
     return {"id": domain, "title": (CURRENT | OLDER)[domain], "older": old, "sets": entries,
-            "methods": OLD_METHODS if old else METHODS, "later": {} if old else LATER}, files
+            "methods": OLD_METHODS if old else METHODS, "later": {} if old else LATER}, {
+                n: "[\n" + ",\n".join(ts) + "]\n" for n, ts in files.items()}
 
 
 def main(argv: list[str]) -> int:
