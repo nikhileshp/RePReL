@@ -40,7 +40,7 @@ among the candidates that pass the loop check (`../learning_rate/loop_free/`). D
 | CraftWorld | 1.00 | .98 [.95, 1.00] | 1.00 | |
 | MiniGrid | 1.00 | .00 | .75 [.49, .97] | .63 .99 .93 .24 .97 |
 | Dungeon World | .90 [.82, .97] | .00 | .46 [.22, .69] | .33 .47 .81 .64 .05 |
-| Office | LLM calls done, not scored yet | 1.00 | 1.00 | |
+| Office | 1.00 | 1.00 | 1.00 | |
 | Box World | 1.00 | 1.00 | 1.00 | one run, complete data |
 | Taxi | .95 | 1.00 | 1.00 | nothing in the way, same as "through" |
 
