@@ -4,15 +4,14 @@
     python results/studies/learning_rate/fresh_long.py run DOMAIN METHOD START [jobs] [steps]
     python results/studies/learning_rate/fresh_long.py check          # an old curve, 50,000 steps
     python results/studies/learning_rate/fresh_long.py still DOMAIN   # rate 0: a constant score
-    python results/studies/learning_rate/fresh_long.py table [twice] [around]
+    python results/studies/learning_rate/fresh_long.py table [twice]
 
 METHOD: llm ("through", picks not filtered for loops), llm-around (the main picks, loop-free by
 "plan starts": PLAN.md, eleventh addendum), d2l, d2l-slack (needs D2L_TAG=_k7) or ground (no
 abstraction, START scratch). Steps: 1M (default) or 5M; 5M goes on from the saved states. In the
 grid domains the 32 maps of a set are 4 groups of 8, by their seeds, and "10x10 fresh#2" is the
 third group; the seed of the learner is the number of the group. In Box World every map is learned
-alone, with the seed (number of the map) modulo 4. ``table`` shows llm-around only with "around":
-its scores stay closed until Nick has confirmed the distance.
+alone, with the seed (number of the map) modulo 4. d2l-around: the picks of ``d2l_around.py``.
 """
 
 from __future__ import annotations
@@ -155,6 +154,12 @@ def run(dom: str, method: str, start: str, jobs: int, steps: str, only: int | No
     else:
         if method == "llm-around":
             load_around(dom)
+        elif method == "d2l-around":
+            import d2l_around as da  # sets the version for the whole process
+
+            da.use()
+            nm.setup(dom)
+            nm.PICKS["d2l-around"] = da.values(dom, "held")
         elif method == "d2l-slack":
             nm.load_slack(dom)
         else:
@@ -210,10 +215,10 @@ def still(dom: str) -> None:
         print("STILL", dom, pick, all(x == zero[0] for x in curve), zero, curve, flush=True)
 
 
-def table(twice: bool, around: bool) -> None:
+def table(twice: bool) -> None:
     """Mean over the groups or maps of a size and the runs, then over the sizes."""
     for steps in ("fresh", "fresh5M"):
-        for method in (*["llm-around"] * around, "llm", "ground", "d2l", "d2l-slack"):
+        for method in ("llm-around", "llm", "ground", "d2l-around", "d2l", "d2l-slack"):
             for start in RATE:
                 rows = []
                 for dom in lt.DOMAINS:
@@ -249,4 +254,4 @@ if __name__ == "__main__":
     elif cmd == "still":
         still(a[0])
     else:
-        table("twice" in a, "around" in a)
+        table("twice" in a)

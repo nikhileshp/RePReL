@@ -460,3 +460,11 @@ distance) in the original paper".
 - **Confirmed by Nick, December 31, 08:26 UTC** (written 08:26 UTC, before any final score of "around" was computed): "show both distances but main
   is around". Main method "around"; "through" is shown next to it in every table and figure, also for the baselines where they
   have both. The scores of "around" are therefore no longer closed once they are computed.
+- **D2L for "around"** (written 08:27 UTC, before its final scores): the same choice as for "through" (`d2l-held`): greedy selections
+  of sizes 4 to 8 and the exact one of size 8, per operator the one with the highest validation success, then the smaller share of
+  unseen states, then the training score. Sizes 4 to 7 come from the saved pool without a solver (`d2l_around.py`). This is
+  the D2L row for both distances; the choice by larger maps compares the greedy selections of size 8, as written in the
+  ninth addendum. D2L has one selection and no loop filter.
+- **Final table:** "around" and "through" under the same rule (plan starts, a run without a complete pick is 0), "through" with
+  the old picks (validation only, not filtered for loops: those of its learning curves), the comparison rules, and D2L.
+- **Queue:** "around" normalized first; then from scratch and no abstraction; then the remaining parts for both distances.
