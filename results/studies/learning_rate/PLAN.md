@@ -455,3 +455,5 @@ distance) in the original paper".
   groups, steps, seeds) come before the remaining "through" parts (rate choice, not normalized, 5M). From scratch uses
   the "around" picks; no abstraction does not depend on the distance. The rate .01 is kept; it was chosen with "through" on the
   "rates new" maps.
+- **Closed scores** (added before any was computed): the final scores of "around", zero-shot and learning curves, are computed but
+  not opened, printed, pushed or reported until Nick has confirmed the main distance.

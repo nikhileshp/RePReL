@@ -4,13 +4,15 @@
     python results/studies/learning_rate/fresh_long.py run DOMAIN METHOD START [jobs] [steps]
     python results/studies/learning_rate/fresh_long.py check          # an old curve, 50,000 steps
     python results/studies/learning_rate/fresh_long.py still DOMAIN   # rate 0: a constant score
-    python results/studies/learning_rate/fresh_long.py table [twice]
+    python results/studies/learning_rate/fresh_long.py table [twice] [around]
 
-METHOD: llm, d2l, d2l-slack (needs D2L_TAG=_k7) or ground (no abstraction, START scratch). Steps:
-1M (default) or 5M; 5M goes on from the saved states. In the grid domains the 32 maps of a set are 4
-groups of 8, by their seeds, and "10x10 fresh#2" is the third group; the seed of the learner is the
-number of the group. In Box World every map is learned alone, with the seed (number of the map)
-modulo 4.
+METHOD: llm ("through", picks not filtered for loops), llm-around (the main picks, loop-free by
+"plan starts": PLAN.md, eleventh addendum), d2l, d2l-slack (needs D2L_TAG=_k7) or ground (no
+abstraction, START scratch). Steps: 1M (default) or 5M; 5M goes on from the saved states. In the
+grid domains the 32 maps of a set are 4 groups of 8, by their seeds, and "10x10 fresh#2" is the
+third group; the seed of the learner is the number of the group. In Box World every map is learned
+alone, with the seed (number of the map) modulo 4. ``table`` shows llm-around only with "around":
+its scores stay closed until Nick has confirmed the distance.
 """
 
 from __future__ import annotations
@@ -131,6 +133,19 @@ def _pool(dom: str, f: object, todo: list, jobs: int) -> None:
             print(*k, r[0], r[-1], flush=True)
 
 
+def load_around(dom: str) -> None:
+    import loop_free as lf  # sets the version for the whole process
+
+    lf.use("around", dom)
+    nm.sd.candidates = lambda _: {}
+    nm.setup(dom)
+    p = json.loads((lf.OUT / f"picks_{dom}_around_plans.json").read_text())["picks"]
+    for n, pick in p.items():
+        hs = {op: {lf.sv.cid(h): h for h in lf.history(dom, op, int(n))} for op in pick}
+        nm.PICKS[f"llm{n}:" + ",".join(pick.values())] = {
+            op: nm.values(dom, op, "llm", hs[op][c]) for op, c in pick.items()}
+
+
 def run(dom: str, method: str, start: str, jobs: int, steps: str, only: int | None = None
         ) -> None:
     if method == "ground":
@@ -138,7 +153,9 @@ def run(dom: str, method: str, start: str, jobs: int, steps: str, only: int | No
         make = gt.Ground if dom in nm.EXACT else longer.Ground
         nm.PICKS["ground"] = {op: make() for op in nf.OPS[dom]}
     else:
-        if method == "d2l-slack":
+        if method == "llm-around":
+            load_around(dom)
+        elif method == "d2l-slack":
             nm.load_slack(dom)
         else:
             nm.load(dom, final=True, rules=(nm.LONG_RULES[method],))
@@ -193,10 +210,10 @@ def still(dom: str) -> None:
         print("STILL", dom, pick, all(x == zero[0] for x in curve), zero, curve, flush=True)
 
 
-def table(twice: bool) -> None:
+def table(twice: bool, around: bool) -> None:
     """Mean over the groups or maps of a size and the runs, then over the sizes."""
     for steps in ("fresh", "fresh5M"):
-        for method in ("llm", "ground", "d2l", "d2l-slack"):
+        for method in (*["llm-around"] * around, "llm", "ground", "d2l", "d2l-slack"):
             for start in RATE:
                 rows = []
                 for dom in lt.DOMAINS:
@@ -232,4 +249,4 @@ if __name__ == "__main__":
     elif cmd == "still":
         still(a[0])
     else:
-        table("twice" in a)
+        table("twice" in a, "around" in a)
