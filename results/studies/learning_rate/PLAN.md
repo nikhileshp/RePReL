@@ -356,3 +356,42 @@ fails in an unseen state; the learner gives it the mean training value and goes 
 second group: .79 zero-shot, .88 at the first checkpoint; 5 states differ, all with unseen pairs). The check now
 compares with the policy that gives unseen pairs the mean value, which must be equal, and prints the zero-shot score next
 to it. Both are reported where they differ.
+
+## Tenth addendum: only loop-free candidates reach validation and test; "around" asks the LLM again
+
+Written December 31, 2026, 03:57 UTC, before the calls. Decided by Nick: "Only candidates that have no loops in training
+should be passed to test or to validation" (03:41 UTC) and "Ask the LLM again" where a run has none (03:43 UTC; at most 42
+Haiku calls, only for "around").
+
+**Known when the rule was set:** the scores of both versions on the old test maps, and those of "through" on the final maps.
+Not known: any score of "around" on the final maps, and any score on the choice maps of the ninth addendum.
+
+- **Test:** `same_no_loops.judge` on the training maps, `bad` = 0: in no abstract state does the policy with the highest
+  mean values go round a loop that it never leaves, or fail the subtask.
+- **State before the calls** (runs of 5 with a loop-free candidate, rounds 1 to 3, `loop_free/test`):
+
+| Domain | operator | "through" | "around" |
+|---|---|---|---|
+| MiniGrid | pickup, unlock, reach | 1, 0, 0 | 5, 5, 0 |
+| Dungeon World | attack_enemy, get_key_in_door | 0, 0 | 5, 4 |
+| CraftWorld | pick, go_to | 5, 2 | 5, 5 |
+| Gold Miner | get, reach, mine | 1, 5, 0 | 2, 5, 0 |
+| Box World | pick_key, unlock | 0, 5 | 5, 5 |
+
+  Complete runs: "through" 2 of 25 (CraftWorld), "around" 14 of 25 (Dungeon World 4, CraftWorld 5, Box World 5).
+- **Calls:** rounds 4 to 6 for the 14 cases without one: MiniGrid reach (5 runs), Gold Miner mine (5) and get (runs 1, 2, 3),
+  Dungeon World get_key_in_door (run 0). Prompt of `same_no_loops`: goal, scores and example loops of this test over all earlier
+  candidates of the run. A case stops at the first round with a loop-free candidate. At most 42 calls, unusable answers
+  included. Checked: with the version set to "around", all 14 saved prompts of round 3 come out again. The
+  saved rounds are copied to `loop_free/proposals`, not changed. "Through" gets no new rounds.
+- **Pick** (both versions in the extra row): of the loop-free candidates the one with the highest success on the small
+  validation maps (two decimals), then the fewest abstract states, then the earlier one.
+- **A run without a loop-free candidate for one operator has failed:** success 0 on the whole task. The table says how many.
+- **Extra row "larger maps choose the distance"** (replaces the picks of the ninth addendum; maps and rule stay): a version
+  whose run is not complete cannot be chosen; if neither is complete, the run has failed. As "through" has 2 complete runs,
+  this row can differ from "around" in CraftWorld only. Changed picks are scored on the choice maps again.
+- **Row "no validation":** loop-free, then the fewest abstract states, then the earlier one.
+- **D2L** has one selection per version and no candidates to filter; its rule of the ninth addendum stays.
+- **Order:** calls, test, picks, choice maps; commit picks and choices; only then the final maps.
+- **Not changed:** the learning curves of the main method ("through", picks `held`) go on. Of their 60 picks 14 are loop-free
+  by this test, so they do not follow the new rule. The tables have to say so until Nick decides about them.
