@@ -433,3 +433,25 @@ under the old rule, but **before any score of "around" on the final maps.** No n
   "through" 5 of 25 (CraftWorld runs 0, 1, 3, 4; Dungeon World run 2). So a real choice exists in these 5 runs only.
 - **Also reported:** in failed episodes the way they fail (loop, step limit without a loop, unseen abstract state, failed task)
   and the operator in which they end; not for Box World, whose exact scoring gives the success only.
+
+## Eleventh addendum: the main distance is "around", unless the original papers say otherwise
+
+Written December 31, 2026, 08:17 UTC, before any "around" score on the final maps (none has been computed). Nick, 08:16 UTC: "use around
+mainly but we will need to decide later since i need to check if the baselines do the exact same (shortest path
+distance) in the original paper".
+
+- **Main:** "around" with the loop filter "plan starts" (tenth addendum). **Comparisons:** "through" and "larger validation maps
+  choose". **The final choice depends on Nick's check of the D2L and GRL papers, not on scores.** Opening the scores before that
+  check is therefore said openly wherever the main method is named.
+- **What the papers say** (arXiv 2101.00692, appendix "From concepts to features"; arXiv 2204.12665, "Relational Abstraction"):
+  D2L's feature is Distance(C1, R:C, C2), the shortest chain of R-steps from an object in C1 to one in C2 on which every object
+  after the first is in C. So the pool holds distances with and without a condition on the way, and the learner
+  selects: the learned policy for Reward uses Distance(at, adjacent:unblocked, reward), that for Delivery
+  Distance(C_t, adjacent, C). GRL takes its features from the D2L system.
+- **Two differences to our versions.** (1) We give one of the two relations per version, not both. (2) In our "around" only the
+  cells on the way must be free and the target may be blocked; in Distance(at, adjacent:unblocked, X) the target must be unblocked
+  too.
+- **Learning curves:** the part that runs is finished. Then new curves for "around" (main pick set, normalized start, same maps,
+  groups, steps, seeds) come before the remaining "through" parts (rate choice, not normalized, 5M). From scratch uses
+  the "around" picks; no abstraction does not depend on the distance. The rate .01 is kept; it was chosen with "through" on the
+  "rates new" maps.
