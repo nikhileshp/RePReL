@@ -193,3 +193,10 @@ JAIR 2022). Abstraction: **goal-reaching** if at least one policy on it is prope
 "admissible abstraction": Vega-Brown and Roy, IJCAI 2018 (arXiv 1806.00805) use it for valid cost bounds, and
 admissible heuristics are often built from abstractions. We restrict "from every state" to the states from which
 the goal can be reached, which differs from the usual definition and has to be said.
+
+**For which instances? (Nick, December 31, 00:04 UTC).** The definition is relative to a set MM of instances of the
+relational MDP: an abstraction is **goal-reaching on MM** if there is ONE abstract policy that is proper in every
+instance of MM (exists a policy, for all instances; not a policy per instance). MM = training instances: checked, and
+the splits are chosen for it. MM = unseen larger instances: measured as success. MM = all instances: the aim, only
+with a proof, e.g. a distance that every step lowers. `goal_reaching` takes all training instances of an operator
+together, one operator at a time, within twice the fewest steps. A failure there is a failure for all instances too.
