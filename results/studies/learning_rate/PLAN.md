@@ -395,3 +395,19 @@ Not known: any score of "around" on the final maps, and any score on the choice 
 - **Order:** calls, test, picks, choice maps; commit picks and choices; only then the final maps.
 - **Not changed:** the learning curves of the main method ("through", picks `held`) go on. Of their 60 picks 14 are loop-free
   by this test, so they do not follow the new rule. The tables have to say so until Nick decides about them.
+
+**Added December 31, 04:46 UTC, before any score of "around" on the final maps and on the choice maps: a second pick set for
+"around", "starts only".** The main rule stays "every training state"; Nick has been asked which of the two should hold and
+has not answered. **This test was suggested after looking at the validation results** of the saved candidates, and
+after the main rule had left MiniGrid and Gold Miner without a complete run. It is reported as a row of its own.
+
+- **Test:** as the main one, but a loop or failure counts only if the policy can get into it from a state in which the operator
+  starts: the starts of its training instances (`grid_domains.Env(...).starts`, matched by state and binding). In
+  Box World every state is such a start, so there both tests are the same.
+- **Candidates:** rounds 1 to 3 only. Same pick and tie rule, also for "no validation".
+- **Result of the test:** every operator has a passing candidate in all 5 runs, so all 25 runs are complete (main rule: 14).
+- **Weak spot:** in Gold Miner these starts are few (mine 14 of 50420 states, reach 13, get 28), and in the whole task the
+  operator begins elsewhere, after the operators before it. From the 1228 states where the plans of the training data
+  begin "mine", 4, 1, 3, 4 and 7 of the 12 candidates per run pass; from the 14 starts all 12 do. The share from the plans'
+  starts is saved (`plan_starts`) and reported, but does not decide anything.
+- Both pick sets are committed before the final maps, and both are scored there.

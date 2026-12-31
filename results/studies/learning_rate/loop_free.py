@@ -3,10 +3,11 @@ LLM is asked again where a run has none (PLAN.md, tenth addendum).
 
     export GRID_SAMPLED=1 PYTHONHASHSEED=0 PYTHONPATH=. OMP_NUM_THREADS=1 BOXWORLD_NEW=1
     python results/studies/learning_rate/loop_free.py judge VERSION     # test/VERSION.json
+    python results/studies/learning_rate/loop_free.py starts            # test/around_starts.json
     python results/studies/learning_rate/loop_free.py same              # the saved prompts again?
     python results/studies/learning_rate/loop_free.py show DOMAIN OP RUN   # prompt of round 4
     python results/studies/learning_rate/loop_free.py ask [jobs]        # at most 42 Haiku calls
-    python results/studies/learning_rate/loop_free.py picks DOMAIN VERSION
+    python results/studies/learning_rate/loop_free.py picks DOMAIN VERSION [starts]
     python results/studies/learning_rate/loop_free.py count
 """
 
@@ -22,7 +23,11 @@ import tempfile
 from pathlib import Path
 
 import new_maps as nm
+import numpy as np
 
+from reprel.rddl import d2l_slack as ds
+from reprel.rddl import goal_reaching as gl
+from reprel.rddl import grid_domains as gd
 from reprel.rddl import prompt_ablation as pa
 from reprel.rddl import same_d2l_slack as sd
 from reprel.rddl import same_exact as se
@@ -81,10 +86,71 @@ def judge(version: str) -> None:
             print(version, dom, op, "loop-free candidates per run", free, flush=True)
 
 
-def free(dom: str, op: str, n: int) -> list[dict]:
-    """The loop-free candidates of a run, in the order they were proposed."""
-    t = json.loads((OUT / "test" / f"{nf.VERSION}.json").read_text())
-    return [h for h in history(dom, op, n) if t[f"{dom}|{n}|{op}|{sv.cid(h)}"]["bad"] == 0]
+def begins(dom: str, op: str) -> tuple[np.ndarray, np.ndarray]:
+    """[training state] whether the operator starts in it: in one of its training instances, and
+    where a plan for the whole task began it (reported only). Box World: every state."""
+    train, _ = nl.data(dom, op)
+    if dom in se.OPS:
+        return np.ones(train.n, bool), np.ones(train.n, bool)
+
+    def key(env: gd.Env, m: int) -> tuple:
+        return env.members[m][1], tuple(sorted(env.binding(m).items()))
+    env = gd.Env(gd.grid(dom), op, gd.grid(dom).instances(op, "train"))
+    here = {key(env, m) for m in env.starts}
+    plan = np.zeros(train.n, bool)
+    plan[list(train.episodes())] = True
+    return np.array([key(train.env, m) in here for m in range(train.n)]), plan
+
+
+def lost(dom: str, op: str, cand: dict) -> np.ndarray:
+    """[training state] whether the policy can get from it into a loop that it never leaves, or
+    fail: "lost" of ``same_no_loops.judge``, whose steps these are, per state."""
+    train, p = nl.data(dom, op)
+    code = se.llm_code(dom, cand) if dom in se.OPS else sp.gp.candidate_code(cand)
+    x, b = gl.groups(train, code)
+    q = np.round(np.bincount(b, weights=train.row_q) / np.bincount(b), 9)
+    top = np.full(train.n, -np.inf)
+    np.maximum.at(top, train.row_m, q[b])
+    alive, rows = p.dist[:p.n] < ds.DEAD, np.flatnonzero(q[b] == top[train.row_m])
+    shut = ~nl.reaches(p, rows, (p.to[rows] == -1) | (p.to[rows] >= p.n)) & alive
+    return (nl.reaches(p, rows, p.to[rows] == -2, shut) | shut) & alive
+
+
+def starts() -> None:
+    """The second test, "starts only": the same share over the operator's start states."""
+    whole = json.loads((OUT / "test" / "around.json").read_text())
+    res = {}
+    for dom in DOMAINS:
+        use("around", dom)
+        if dom not in se.OPS:
+            same_measures.remember()
+        for op in nf.OPS[dom]:
+            (here, plan), free = begins(dom, op), []
+            for n in range(5):
+                keys = []
+                for h in history(dom, op, n):
+                    if h["round"] > 3:
+                        continue
+                    k, bad = f"{dom}|{n}|{op}|{sv.cid(h)}", lost(dom, op, h["cand"])
+                    if abs(bad.sum() / whole[k]["lost"] - len(bad)) > 1e-6 * len(bad) \
+                            if whole[k]["lost"] else bad.any():
+                        raise RuntimeError(f"{k}: not the share of the main test")
+                    res[k] = {"bad": float(bad[here].mean()), "plan_starts": float(
+                        bad[plan].mean()), "every_state": whole[k]["bad"]}
+                    keys.append(k)
+                free.append([sum(res[k][w] == 0 for k in keys)
+                             for w in ("every_state", "bad", "plan_starts")])
+            print(dom, op, int(here.sum()), "starts,", int(plan.sum()), "starts in plans, of",
+                  len(here), "| passing per run [every state, starts, starts in plans]", free,
+                  flush=True)
+    sv.write(OUT / "test" / "around_starts.json", res)
+
+
+def free(dom: str, op: str, n: int, test: str = "") -> list[dict]:
+    """The candidates of a run that pass, in the order they were proposed."""
+    t = json.loads((OUT / "test" / f"{nf.VERSION}{test and '_' + test}.json").read_text())
+    return [h for h in history(dom, op, n) if not (test and h["round"] > 3)
+            and t[f"{dom}|{n}|{op}|{sv.cid(h)}"]["bad"] == 0]
 
 
 # ------------------------------------------------------------------ the calls
@@ -173,7 +239,7 @@ def ask_all(jobs: int) -> None:
 
 
 # ------------------------------------------------------------------ the picks
-def picks(dom: str, version: str) -> None:
+def picks(dom: str, version: str, test: str = "") -> None:
     """Of the loop-free candidates: highest validation success (two decimals), then the fewest
     abstract states, then the earlier one. "no_validation": without the first step. None: the run
     has no loop-free candidate for this operator and fails."""
@@ -188,7 +254,7 @@ def picks(dom: str, version: str) -> None:
         for kind in ("picks", "no_validation"):
             out[kind][n] = {}
         for op in nf.OPS[dom]:
-            hs = free(dom, op, n)
+            hs = free(dom, op, n, test)
             for h in hs:
                 k = f"{n}|{op}|{sv.cid(h)}"
                 nm.wait_for_memory()
@@ -200,7 +266,7 @@ def picks(dom: str, version: str) -> None:
                 -round(out["validation"][f"{n}|{op}|{c}"][0], 2), few[c]))
         print(dom, version, n, out["picks"][n], "| no validation", out["no_validation"][n],
               flush=True)
-    sv.write(OUT / f"picks_{dom}_{version}.json", out)
+    sv.write(OUT / f"picks_{dom}_{version}{test and '_' + test}.json", out)
 
 
 def count() -> None:
@@ -222,4 +288,4 @@ if __name__ == "__main__":
     elif cmd == "ask":
         ask_all(int(a[0]) if a else 2)
     else:
-        {"judge": judge, "same": same, "picks": picks, "count": count}[cmd](*a)
+        {"judge": judge, "starts": starts, "same": same, "picks": picks, "count": count}[cmd](*a)
