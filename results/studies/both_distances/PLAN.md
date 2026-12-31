@@ -102,3 +102,16 @@ call. Nothing else starts without another yes: no other domain, no D2L or GRL ru
 - **Calls:** new round 1, feedback in rounds 2 and 3 as for "around"; 2 at a time.
 - **Then:** loop test and picks ("plan starts"), "both" and "around" on the new maps, decision rule 1. Per pick: which distances its code uses.
 - **Known by now:** the final zero-shot scores of "around" and "through" (`../learning_rate/RESULT.md`).
+
+## The other four domains approved
+
+December 31, 2026, 15:54 UTC: Nick chose "Run the other four" (MiniGrid, Dungeon World, Box World, Office; about 135 calls, at most 175 more, so 250 in all). Written 16:00
+UTC, before the first of these calls. Known: the first step (`RESULT.md`) and the final scores of "around" and "through" in the first five domains.
+
+- **As in the first step:** prompt, calls, loop test "plan starts", picks, "both" and "around" on the same new larger validation maps.
+- **New maps**, 16 per size, checked against all other sets: MiniGrid 14x14, 18x18; Dungeon World large room (3 enemy layouts) and 3 enemies; Office 15x12, 18x15, 21x18
+  (seeds 920 to 935); Box World three (260 to 275), four (280 to 295), ten (300 to 315).
+- **Checked:** all 28 rewritten candidates (14 operators, both versions) score the same as before; the old prompts of Box World are unchanged.
+- **Office:** "around" is the thread's 5 runs of today with the picks of `../learning_rate/loop_free` (801d8191); step limit 600.
+- **Decision rule 2 as written above.** The decision is committed. Only if "both" becomes the main method, its picks are scored on the final maps, once. Otherwise they are not.
+- **D2L and GRL with both distances** are not started; they need another yes.

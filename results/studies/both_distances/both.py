@@ -1,12 +1,13 @@
-"""One abstraction with both distances: the first step, Gold Miner and CraftWorld (PLAN.md).
+"""One abstraction with both distances (PLAN.md): Gold Miner and CraftWorld first, then the others.
 
-    export GRID_SAMPLED=1 PYTHONHASHSEED=0 PYTHONPATH=. OMP_NUM_THREADS=1
+    export GRID_SAMPLED=1 PYTHONHASHSEED=0 PYTHONPATH=. OMP_NUM_THREADS=1 BOXWORLD_NEW=1
     python results/studies/both_distances/both.py same         # old candidates in the new version
     python results/studies/both_distances/both.py check DOMAIN     # new maps in no other set?
-    python results/studies/both_distances/both.py ask [jobs]   # at most 90 Haiku calls
+    python results/studies/both_distances/both.py ask [jobs]   # at most 250 Haiku calls in all
+    python results/studies/both_distances/both.py build K ...      # Box World's models
     python results/studies/both_distances/both.py picks DOMAIN     # loop test, then the picks
     python results/studies/both_distances/both.py score DOMAIN both|around
-    python results/studies/both_distances/both.py result       # decision rule 1
+    python results/studies/both_distances/both.py result       # decision rules 1 and 2
 """
 
 from __future__ import annotations
@@ -26,11 +27,15 @@ import loop_free_score as ls  # noqa: E402
 import new_maps as nm  # noqa: E402
 
 from reprel.rddl import prompt_ablation as pa  # noqa: E402
+from reprel.rddl import same_exact as se  # noqa: E402
 from reprel.rddl import same_no_feedback as nf  # noqa: E402
+from reprel.rddl import same_planar as sl  # noqa: E402
 from reprel.rddl import same_prompt as sp  # noqa: E402
 from reprel.rddl import same_validate as sv  # noqa: E402
 
-DOMAINS, RUNS, ROUNDS, MOST = ("goldminer", "craftworld"), 5, 3, 90
+FIRST = ("goldminer", "craftworld")
+DOMAINS = (*FIRST, "minigrid", "dungeon", "boxworld", "office")
+RUNS, ROUNDS, MOST = 5, 3, 250
 NEW = HERE / "proposals"
 AROUND = lf.OUT  # the picks of "around"
 
@@ -45,8 +50,14 @@ def use(dom: str, version: str = "both") -> None:
 
 
 def maps() -> None:
-    """16 new maps per size, seeds 920 to 935."""
+    """16 new maps per size, seeds 920 to 935; Box World 260 to 315."""
     cm.SEEDS, cm.LABEL = range(920, 936), "choice2"
+    cm.BOX = {"three": (260, 7, 3), "four": (280, 8, 4), "ten": (300, 10, 2)}
+
+
+def build(*ks: str) -> None:
+    maps()
+    cm.build([int(k) for k in ks])
 
 
 # ------------------------------------------------------------------ checks before the calls
@@ -69,13 +80,21 @@ def same() -> None:
 
 def check(dom: str) -> None:
     """One domain per process: the seeds of the sets are changed for good."""
-    table = {"craftworld": "CW_TESTS", "goldminer": "GM_SETS"}[dom]
+    if dom == "boxworld":
+        cm.box_sets()
+        maps()
+        cm.check(dom)
+        return
+    table = {"craftworld": "CW_TESTS", "goldminer": "GM_SETS", "minigrid": "MG_SETS",
+             "dungeon": "DU_SETS", "office": "OF_SETS"}[dom]
     other = {t: cm.looks(dom, t) for t in list(getattr(cm.gd, table)) if t != "train"}
     other["train"] = cm.looks(dom, "train", cm.gd.resets(
         dom, "go_to") if dom == "craftworld" else None)
-    nm.rate_maps()
-    other |= {t: cm.looks(dom, t) for t in nm.RATE_MAPS[dom]}
-    other |= {t: cm.looks(dom, t) for t in cm.grid_sets(dom)}
+    if dom in nm.RATE_MAPS:
+        nm.rate_maps()
+        other |= {t: cm.looks(dom, t) for t in nm.RATE_MAPS[dom]}
+    if dom != "office":  # it has no older choice maps
+        other |= {t: cm.looks(dom, t) for t in cm.grid_sets(dom)}
     maps()
     for t in cm.grid_sets(dom):
         got = cm.looks(dom, t)
@@ -96,7 +115,7 @@ def chain(job: tuple) -> str:
             if (rd / f"scores_{name}.json").exists():
                 continue
             if not f.exists():
-                text = sp.prompt(dom, op, "both", run)
+                text = (sl if dom in se.OPS else sp).prompt(dom, op, "both", run)
                 rd.mkdir(parents=True, exist_ok=True)
                 (rd / f"prompt_{name}.txt").write_text(text)
                 f.write_text(json.dumps(lf.ask(text, rd, name), indent=1))
@@ -166,14 +185,24 @@ def score(dom: str, version: str) -> None:
 def result() -> None:
     cm.OUT, mean = HERE / "scores", {}
     for dom in DOMAINS:
+        if not (cm.OUT / f"choice_{dom}_both.json").exists():
+            continue
         for v in ("around", "both"):
             got = cm.success(dom, v, "choice")
-            mean[dom, v] = sum(got.values()) / RUNS
+            mean[dom, v] = float(sum(got.values())) / RUNS
             print(dom, v, len(got), "complete runs, mean", round(mean[dom, v], 3),
-                  {k: round(x, 3) for k, x in got.items()})
-    gain = {d: mean[d, "both"] - mean[d, "around"] for d in DOMAINS}
-    go = gain["goldminer"] >= .10 and gain["craftworld"] >= -.02
-    print("RULE 1:", {d: round(float(x), 3) for d, x in gain.items()}, "go on" if go else "stop")
+                  {k: round(float(x), 3) for k, x in got.items()})
+    done = [d for d in DOMAINS if (d, "both") in mean]
+    gain = {d: mean[d, "both"] - mean[d, "around"] for d in done}
+    print("GAIN", {d: round(x, 3) for d, x in gain.items()})
+    if set(FIRST) <= set(done):
+        print("RULE 1:", "go on" if gain["goldminer"] >= .10 and gain["craftworld"] >= -.02
+              else "stop")
+    if set(done) == set(DOMAINS):
+        a, b = (sum(mean[d, v] for d in DOMAINS) / len(DOMAINS) for v in ("around", "both"))
+        print("RULE 2: around", round(a, 3), "both", round(b, 3), "lowest gain",
+              round(min(gain.values()), 3), "-> main method:",
+              "both" if b > a and min(gain.values()) >= -.05 else "around")
 
 
 if __name__ == "__main__":
@@ -181,4 +210,5 @@ if __name__ == "__main__":
     if cmd == "ask":
         ask(int(a[0]) if a else 2)
     else:
-        {"same": same, "check": check, "picks": picks, "score": score, "result": result}[cmd](*a)
+        {"same": same, "check": check, "build": build, "picks": picks, "score": score,
+         "result": result}[cmd](*a)

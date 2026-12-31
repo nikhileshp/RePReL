@@ -37,16 +37,17 @@ LABEL = "choice"  # in the names of the sets; ``both.py`` has its own maps
 BOX = {"three": (200, 7, 3), "four": (220, 8, 4), "ten": (240, 10, 2)}  # first seed, size, boxes
 SETS = {"craftworld": ("10x10", "12x12", "14x14"), "minigrid": ("14x14", "18x18"),
         "goldminer": ("8x8", "10x10"), "dungeon": ("large room", "3 enemies"),
-        "boxworld": tuple(f"{w} choice {k}" for w in BOX for k in range(MAPS))}
+        "office": ("15x12", "18x15", "21x18")}  # Office: for ``both.py`` only
 
 
-def box_sets() -> None:
+def box_sets() -> tuple[str, ...]:
     """Every map is a set of its own, as in the final test."""
     for w, (first, size, boxes) in BOX.items():
         for k in range(MAPS):
             name = f"{w}_choice_s{first + k}"
             be.LAYOUTS[name] = (first + k, size, boxes)
-            be.SETS[f"{w} choice {k}"] = [name]
+            be.SETS[f"{w} {LABEL} {k}"] = [name]
+    return tuple(f"{w} {LABEL} {k}" for w in BOX for k in range(MAPS))
 
 
 def grid_sets(dom: str) -> tuple[str, ...]:
@@ -61,6 +62,8 @@ def grid_sets(dom: str) -> tuple[str, ...]:
             gd.MG_SETS[t] = [(int(t.split("x")[0]), 1, MAPS)]
         elif dom == "goldminer":
             gd.GM_SETS[t] = [(*gd.GM_SETS[old][0][:2], MAPS)]
+        elif dom == "office":
+            gd.OF_SETS[t] = [(rooms, MAPS, items) for rooms, _, items in gd.OF_SETS[old]]
         else:
             gd.DU_SETS[t] = [(*x[:-1], MAPS) for x in gd.DU_SETS[old]]
     return names
@@ -128,8 +131,7 @@ def score(dom: str, version: str, part: str) -> None:
     if part == "final":
         sets = tuple(nf.TESTS[dom])
     elif dom == "boxworld":
-        box_sets()
-        sets = SETS[dom]
+        sets = box_sets()
     else:
         sets = grid_sets(dom)
     res = {}
@@ -167,6 +169,14 @@ def success(dom: str, version: str, part: str, k: int = 0) -> dict[str, float]:
     return {n: float(np.mean([np.mean(v) for v in s.values()])) for n, s in by.items()}
 
 
+def build(ks: list[int]) -> None:
+    box_sets()
+    for w in BOX:
+        for k in ks or range(MAPS):
+            if not (be.OUT / "models" / f"{w} {LABEL} {k}" / "model.pkl").exists():
+                be.main(["--set", f"{w} {LABEL} {k}"])
+
+
 def choose() -> None:
     out = {}
     for dom in DOMAINS:
@@ -181,10 +191,6 @@ def choose() -> None:
 if __name__ == "__main__":
     cmd, *a = sys.argv[1:]
     if cmd == "build":
-        box_sets()
-        for w in BOX:
-            for k in [int(x) for x in a] or range(MAPS):
-                if not (be.OUT / "models" / f"{w} choice {k}" / "model.pkl").exists():
-                    be.main(["--set", f"{w} choice {k}"])
+        build([int(x) for x in a])
     else:
         {"check": check, "picks": ar.picks, "score": score, "choose": choose}[cmd](*a)
