@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Drop any held item at once, pick up the hammer when standing on its cell, otherwise take a descending move, then a sideways move, and only then any move, so the policy never returns an empty list.",
+   "code": "def policy(s, P, actions):\n    h = P['P']\n    c = s['object'][h]['at']\n    picks = [a for a in actions if a['name'] == 'pickup' and a['object'] == h]\n    if picks:\n        return picks\n    drops = [a for a in actions if a['name'] == 'drop']\n    if s['holding'] is not None and drops:\n        return drops\n    moves = [a for a in actions if a['name'] == 'move']\n    f = lambda t: dist(t, t['agent'], c)\n    down = [a for a in moves if change(f, s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in moves if change(f, s, a) == 'same']\n    if same:\n        return same\n    return moves"
+  },
+  {
+   "idea": "Drop first, descend toward the hammer, and when every descent is blocked by a tree or rock, step sideways only onto the neighbour with the most free neighbours so the agent does not get trapped in a dead end.",
+   "code": "def policy(s, P, actions):\n    h = P['P']\n    c = s['object'][h]['at']\n    picks = [a for a in actions if a['name'] == 'pickup' and a['object'] == h]\n    if picks:\n        return picks\n    drops = [a for a in actions if a['name'] == 'drop']\n    if s['holding'] is not None and drops:\n        return drops\n    moves = [a for a in actions if a['name'] == 'move']\n    f = lambda t: dist(t, t['agent'], c)\n    down = [a for a in moves if change(f, s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in moves if change(f, s, a) == 'same']\n    if not same:\n        return moves\n    room = lambda a: sum(1 for n in s['next'].get(a['to'], {}).values() if n in s['free'])\n    best = max(room(a) for a in same)\n    return [a for a in same if room(a) == best]"
+  },
+  {
+   "idea": "Carry the held item while descending, and drop it only when the hammer's cell is adjacent or no descending move exists, so the drop happens on a cell next to the hammer and the hand is free for the pickup.",
+   "code": "def policy(s, P, actions):\n    h = P['P']\n    c = s['object'][h]['at']\n    picks = [a for a in actions if a['name'] == 'pickup' and a['object'] == h]\n    if picks:\n        return picks\n    moves = [a for a in actions if a['name'] == 'move']\n    f = lambda t: dist(t, t['agent'], c)\n    drops = [a for a in actions if a['name'] == 'drop']\n    near = c in s['next'].get(s['agent'], {}).values()\n    down = [a for a in moves if change(f, s, a) == 'down']\n    if s['holding'] is not None and drops and (near or not down):\n        return drops\n    if down:\n        return down\n    same = [a for a in moves if change(f, s, a) == 'same']\n    if same:\n        return same\n    return moves"
+  },
+  {
+   "idea": "Drop first, then descend; when descent is blocked by a tree or rock, prefer sideways moves, and fall back to any move only when no sideways move exists, so the agent never gives up.",
+   "code": "def policy(s, P, actions):\n    h = P['P']\n    c = s['object'][h]['at']\n    drops = [a for a in actions if a['name'] == 'drop']\n    if s['holding'] is not None and drops:\n        return drops\n    picks = [a for a in actions if a['name'] == 'pickup' and a['object'] == h]\n    if picks:\n        return picks\n    moves = [a for a in actions if a['name'] == 'move']\n    f = lambda t: dist(t, t['agent'], c)\n    down = [a for a in moves if change(f, s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in moves if change(f, s, a) == 'same']\n    if same:\n        return same\n    up = [a for a in moves if change(f, s, a) == 'up']\n    return up or moves"
+  }
+ ]
+}

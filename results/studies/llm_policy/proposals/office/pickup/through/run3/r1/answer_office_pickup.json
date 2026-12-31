@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Greedily step to a free neighbor that decreases the distance to the item's cells, and give up if the distance is infinite or no such step exists.",
+   "code": "def policy(s, P, actions):\n    goal = s[\"item\"][P[\"X\"]]\n    if dist(s, s[\"agent\"], goal).infinite:\n        return []\n    f = lambda t: dist(t, t[\"agent\"], goal)\n    return [a for a in actions if a[\"to\"] in s[\"free\"] and change(f, s, a) == \"down\"]"
+  },
+  {
+   "idea": "Take every free step that decreases the distance to the item, and if none exists, take free steps that keep the distance the same as a sideways detour around a plant.",
+   "code": "def policy(s, P, actions):\n    goal = s[\"item\"][P[\"X\"]]\n    if dist(s, s[\"agent\"], goal).infinite:\n        return []\n    f = lambda t: dist(t, t[\"agent\"], goal)\n    down = [a for a in actions if a[\"to\"] in s[\"free\"] and change(f, s, a) == \"down\"]\n    if down:\n        return down\n    return [a for a in actions if a[\"to\"] in s[\"free\"] and change(f, s, a) == \"same\"]"
+  },
+  {
+   "idea": "Take every free step that decreases the distance to the item, and if none exists, take a free step that increases it, accepting a longer detour around a plant.",
+   "code": "def policy(s, P, actions):\n    goal = s[\"item\"][P[\"X\"]]\n    if dist(s, s[\"agent\"], goal).infinite:\n        return []\n    f = lambda t: dist(t, t[\"agent\"], goal)\n    down = [a for a in actions if a[\"to\"] in s[\"free\"] and change(f, s, a) == \"down\"]\n    if down:\n        return down\n    return [a for a in actions if a[\"to\"] in s[\"free\"] and change(f, s, a) == \"up\"]"
+  },
+  {
+   "idea": "Use tiered priority: free steps that decrease the distance first, then free steps that keep it the same, then free steps that increase it, returning only the first non-empty tier.",
+   "code": "def policy(s, P, actions):\n    goal = s[\"item\"][P[\"X\"]]\n    if dist(s, s[\"agent\"], goal).infinite:\n        return []\n    f = lambda t: dist(t, t[\"agent\"], goal)\n    free = [a for a in actions if a[\"to\"] in s[\"free\"]]\n    for want in [\"down\", \"same\", \"up\"]:\n        tier = [a for a in free if change(f, s, a) == want]\n        if tier:\n            return tier\n    return []"
+  }
+ ]
+}

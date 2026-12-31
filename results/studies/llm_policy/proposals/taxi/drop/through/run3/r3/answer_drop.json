@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Give up when P is not in the taxi, drop P when the taxi's distance to the destination is zero, and otherwise return every move that the change check reports as going down.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    dest = p['dest']\n    if not p['in_taxi']:\n        return []\n    if dist(s, s['taxi'], dest).zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    f = lambda t: dist(t, t['taxi'], dest)\n    return [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Use the same arrival and down-move rules, but return only the down move with the smallest destination cell name so the choice is deterministic.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    dest = p['dest']\n    if not p['in_taxi']:\n        return []\n    if dist(s, s['taxi'], dest).zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    f = lambda t: dist(t, t['taxi'], dest)\n    down = sorted([a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down'], key=lambda a: a['to'])\n    return down[:1]"
+  },
+  {
+   "idea": "Give up immediately when P is not in the taxi or the destination is unreachable, otherwise drop on arrival and take all down moves, so the agent never wastes steps on unreachable goals.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    dest = p['dest']\n    if not p['in_taxi'] or dist(s, s['taxi'], dest).infinite:\n        return []\n    if dist(s, s['taxi'], dest).zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    f = lambda t: dist(t, t['taxi'], dest)\n    return [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Drop P only when the taxi is exactly at the destination, never return pickup or other-passenger actions, and otherwise take only moves that strictly reduce the distance to the destination, giving up if none exists.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    dest = p['dest']\n    if not p['in_taxi']:\n        return []\n    if s['taxi'] == dest:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    f = lambda t: dist(t, t['taxi'], dest)\n    return [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']"
+  }
+ ]
+}

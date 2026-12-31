@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Head for the item cells while X is not held and for the office once it is, keeping only free moves that strictly decrease the distance to that target.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['with']:\n        target = [s['office']]\n    else:\n        target = s['item'][X]\n    free = [a for a in actions if a['to'] in s['free']]\n    return [a for a in free if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  },
+  {
+   "idea": "Use the same target-directed descent, but if no free move decreases the distance, sidestep a plant by taking a free move that keeps the distance the same.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['with']:\n        target = [s['office']]\n    else:\n        target = s['item'][X]\n    free = [a for a in actions if a['to'] in s['free']]\n    down = [a for a in free if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n    if down:\n        return down\n    return [a for a in free if change(lambda t: dist(t, t['agent'], target), s, a) == 'same']"
+  },
+  {
+   "idea": "Prefer a move that enters the target cell directly, then fall back to distance-decreasing free moves, then to sideways free moves.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['with']:\n        target = [s['office']]\n    else:\n        target = s['item'][X]\n    free = [a for a in actions if a['to'] in s['free']]\n    hit = [a for a in free if a['to'] in target]\n    if hit:\n        return hit\n    down = [a for a in free if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n    if down:\n        return down\n    return [a for a in free if change(lambda t: dist(t, t['agent'], target), s, a) == 'same']"
+  },
+  {
+   "idea": "Descend the target distance when possible, and when blocked by plants return every free move so the agent can route around them, accepting that this may oscillate.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['with']:\n        target = [s['office']]\n    else:\n        target = s['item'][X]\n    free = [a for a in actions if a['to'] in s['free']]\n    down = [a for a in free if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n    if down:\n        return down\n    return [a for a in free if change(lambda t: dist(t, t['agent'], target), s, a) != 'up']"
+  }
+ ]
+}

@@ -18,14 +18,16 @@ FRESH = "`studies/no_feedback/FINAL_TEST.md`"
 CURRENT = (
     ("Pick rule and measure for every method", "`studies/no_feedback/FINAL_TEST.md`", "fixed December 30"),
     ("Ours, answers of the LLM", "`studies/same_facts/proposals_v2/` (Dungeon World: `proposals_v3/`), folders `through`",
-     "six domains; the new Office is running"),
-    ("Ours, picks", "`studies/learning_rate/picks/`", "six domains; the new Office is running"),
+     "all seven domains"),
+    ("Ours, picks", "`studies/learning_rate/picks/`", "all seven domains"),
     ("Ours with 100k to 3M steps, one or three stages", "`studies/sample_efficiency/TEST_TABLE.md`",
      "Gold Miner, CraftWorld; final"),
-    ("D2L, and greedy D2L with slack, on the new maps", "branch `claude/project-thread-whdgno`, files `fresh_<domain>.json`",
-     "Gold Miner, CraftWorld, MiniGrid, Dungeon World; Box World, Taxi and the new Office are running"),
-    ("Without feedback; feedback about loops; rounds 4 to 6", "`studies/no_feedback/`, `studies/no_loops/`", "running"),
-    ("The LLM writes the policy; adapted and original LESR", "`studies/llm_policy/`, `studies/lesr/`", "running"),
+    ("D2L, and greedy D2L with slack, on the new maps", "`fresh_<domain>.json` in `studies/validation/d2l/`, `d2l_greedy_slack2_tol/through/` and, solver with slack, `d2l_slack2_k7/through/` (Office: `d2l_slack2/through/`)",
+     "all seven domains; the solver runs again with more time on Gold Miner mine and the new Office"),
+    ("First 4 candidates, 12 without and 12 with feedback", "`studies/no_feedback/TABLE.md`", "all seven domains; final"),
+    ("Feedback about loops; rounds 4 to 6", "`studies/no_loops/`", "running"),
+    ("The LLM writes the policy", "`studies/llm_policy/TABLE.md`", "all seven domains; final"),
+    ("Adapted and original LESR", "`studies/lesr/`", "running"),
     ("Safety against reward and the goal-reaching test, 955 candidates",
      "`studies/no_loops/test/feedback/`, `studies/no_feedback/measures/`, `studies/validation/goal_reaching/`",
      "current, except that their Office rows are old"),
@@ -75,8 +77,8 @@ FILES = (  # single files, or runs on other branches
      "First our own version of GRL, then the authors' code with a cost of 250 for a failure and one fixed feature size. It is "
      "retrained with the authors' handling of failures, and settings picked on the validation maps."),
     ("D2L with slack from the solver, sizes up to 8", "`studies/validation/d2l_slack2/`",
-     "The solver finished only 4 of 16 operators in 10 minutes. Still the only complete set; old once the rerun with sizes up to 7 "
-     "and 2 hours is in (`d2l_slack2_k7`)."),
+     "The solver finished only 4 of 16 operators in 10 minutes. Replaced by the rerun with sizes up to 7 "
+     "and 2 hours (`d2l_slack2_k7`), except in the new Office."),
     ("D2L's tests on the first larger maps", "`test_<domain>.json` in `studies/validation/d2l*/`",
      "First larger maps. D2L's features and picks in these folders are current; its new scores are in `fresh_<domain>.json`."),
     ("Tables of the runs with the same facts", "`studies/same_facts/RESULT.md`, `RESULT_first_prompt.md`, `RESULT_door_missing.md`",

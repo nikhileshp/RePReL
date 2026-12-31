@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Drop P when the taxi is at its destination, otherwise return every move that reduces the distance to the destination, so any random pick is a shortest-path step.",
+   "code": "def policy(s, P, actions):\n    dest = s['passengers'][P]['dest']\n    drops = [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    if drops and dist(s, s['taxi'], dest).zero:\n        return drops\n    moves = [a for a in actions if a['name'] == 'move']\n    return [a for a in moves if change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']"
+  },
+  {
+   "idea": "Drop P at its destination, otherwise return only the first distance-reducing move so the choice is deterministic and never depends on a random draw.",
+   "code": "def policy(s, P, actions):\n    dest = s['passengers'][P]['dest']\n    drops = [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    if drops and dist(s, s['taxi'], dest).zero:\n        return drops\n    moves = [a for a in actions if a['name'] == 'move']\n    best = [a for a in moves if change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']\n    return best[:1]"
+  },
+  {
+   "idea": "Give up at once if the destination is unreachable from the taxi, otherwise drop at the destination and take shortest-path moves, so no effort is spent on a subtask that cannot end.",
+   "code": "def policy(s, P, actions):\n    dest = s['passengers'][P]['dest']\n    if dist(s, s['taxi'], dest).infinite:\n        return []\n    drops = [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    if drops and dist(s, s['taxi'], dest).zero:\n        return drops\n    moves = [a for a in actions if a['name'] == 'move']\n    return [a for a in moves if change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']"
+  },
+  {
+   "idea": "Detect arrival by comparing the taxi cell to the destination cell directly, drop only then, and otherwise take the distance-reducing move with the smallest target cell name so the choice is deterministic.",
+   "code": "def policy(s, P, actions):\n    dest = s['passengers'][P]['dest']\n    drops = [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    if drops and s['taxi'] == dest:\n        return drops\n    moves = [a for a in actions if a['name'] == 'move']\n    best = [a for a in moves if change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']\n    return sorted(best, key=lambda a: a['to'])[:1]"
+  }
+ ]
+}

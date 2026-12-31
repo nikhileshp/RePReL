@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take distance-lowering moves first, then fire at rock neighbours of the gold's neighbour set to open a standing cell, then fires that lower the free-region distance, then fires that keep it the same, and finally any non-gold fire or move so the list is never empty.",
+   "code": "def policy(s, P, actions):\n    g = s['object'][P['G']]['at']\n    goal = set(s['next'].get(g, {}).values())\n    moves = [a for a in actions if a['name'] == 'move' and a['to'] != g and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if moves:\n        return moves\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != g]\n    opening = [a for a in fires if a['to'] in goal]\n    if opening:\n        return opening\n    down = [a for a in fires if change(lambda t: dist(t, set(t['free']) | {t['agent']}, goal), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in fires if change(lambda t: dist(t, set(t['free']) | {t['agent']}, goal), s, a) == 'same']\n    if same:\n        return same\n    if fires:\n        return fires\n    return [a for a in actions if a['name'] == 'move' and a['to'] != g]\n"
+  },
+  {
+   "idea": "Pool the distance-lowering moves and the distance-lowering rock fires together and let the random draw choose, falling back to same-distance fires, any non-gold fire, and then any non-gold move.",
+   "code": "def policy(s, P, actions):\n    g = s['object'][P['G']]['at']\n    goal = set(s['next'].get(g, {}).values())\n    moves = [a for a in actions if a['name'] == 'move' and a['to'] != g and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != g]\n    down_fires = [a for a in fires if change(lambda t: dist(t, set(t['free']) | {t['agent']}, goal), s, a) == 'down']\n    chosen = moves + down_fires\n    if chosen:\n        return chosen\n    same_fires = [a for a in fires if change(lambda t: dist(t, set(t['free']) | {t['agent']}, goal), s, a) == 'same']\n    if same_fires:\n        return same_fires\n    if fires:\n        return fires\n    return [a for a in actions if a['name'] == 'move' and a['to'] != g]\n"
+  },
+  {
+   "idea": "Open a rock cell that is itself next to the gold first, since it frees a standing cell in one step, then take distance-lowering moves, then distance-lowering fires, and only then the remaining non-gold actions.",
+   "code": "def policy(s, P, actions):\n    g = s['object'][P['G']]['at']\n    goal = set(s['next'].get(g, {}).values())\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != g]\n    opening = [a for a in fires if a['to'] in goal]\n    if opening:\n        return opening\n    moves = [a for a in actions if a['name'] == 'move' and a['to'] != g and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if moves:\n        return moves\n    down = [a for a in fires if change(lambda t: dist(t, set(t['free']) | {t['agent']}, goal), s, a) == 'down']\n    if down:\n        return down\n    if fires:\n        return fires\n    return [a for a in actions if a['name'] == 'move' and a['to'] != g]\n"
+  },
+  {
+   "idea": "Take distance-lowering moves when available; otherwise fire the rock neighbour that most reduces the free-region distance to the gold's neighbours, and when no fire lowers it, fall back to any non-gold fire so the agent keeps clearing rock rather than stalling.",
+   "code": "def policy(s, P, actions):\n    g = s['object'][P['G']]['at']\n    goal = set(s['next'].get(g, {}).values())\n    moves = [a for a in actions if a['name'] == 'move' and a['to'] != g and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if moves:\n        return moves\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != g]\n    down = [a for a in fires if change(lambda t: dist(t, set(t['free']) | {t['agent']}, goal), s, a) == 'down']\n    if down:\n        return down\n    if fires:\n        return fires\n    return [a for a in actions if a['name'] == 'move' and a['to'] != g]\n"
+  }
+ ]
+}

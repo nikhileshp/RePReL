@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Give up if P's cell is unreachable, pick up P only when the taxi shares its cell, and otherwise return every move that strictly lowers the taxi-to-P distance so any draw is a shortest-path step.",
+   "code": "def policy(s, P, actions):\n    goal = s['passengers'][P]['at']\n    if dist(s, s['taxi'], goal).infinite:\n        return []\n    if s['taxi'] == goal:\n        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    f = lambda t: dist(t, t['taxi'], goal)\n    return [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Same logic as the first candidate, but when several distance-decreasing moves exist it returns only the one with the smallest destination name, making the choice deterministic.",
+   "code": "def policy(s, P, actions):\n    goal = s['passengers'][P]['at']\n    if dist(s, s['taxi'], goal).infinite:\n        return []\n    if s['taxi'] == goal:\n        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    f = lambda t: dist(t, t['taxi'], goal)\n    moves = sorted([a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down'], key=lambda a: a['to'])\n    return moves[:1]"
+  },
+  {
+   "idea": "Test co-location by reading the zero flag of the taxi-to-P distance instead of comparing cells, and give up when P is unreachable or no distance-decreasing move exists.",
+   "code": "def policy(s, P, actions):\n    goal = s['passengers'][P]['at']\n    here = dist(s, s['taxi'], goal)\n    if here.infinite:\n        return []\n    if here.zero:\n        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    f = lambda t: dist(t, t['taxi'], goal)\n    moves = [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']\n    if moves:\n        return moves\n    return []"
+  },
+  {
+   "idea": "Filter the actions by name first so that only pickup of P and distance-decreasing moves can ever be returned, with no other passenger's pickup or any drop included.",
+   "code": "def policy(s, P, actions):\n    goal = s['passengers'][P]['at']\n    if dist(s, s['taxi'], goal).infinite:\n        return []\n    if s['taxi'] == goal:\n        picks = [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n        return picks\n    f = lambda t: dist(t, t['taxi'], goal)\n    moves = [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']\n    if moves:\n        return moves\n    return []"
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take the goal move if applicable; otherwise descend on dist to the sticks, but only among destinations with at least two free exits, sidestepping to same-distance solid cells, and falling back to any solid move, so the agent never enters a one-exit pocket.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    hit = [a for a in moves if a['to'] == goal]\n    if hit:\n        return hit[:1]\n    f = lambda t: dist(t, t['agent'], goal)\n    exits = lambda c: sum(1 for d in s['next'].get(c, {}).values() if d in s['free'])\n    ok = [a for a in moves if exits(a['to']) >= 2]\n    if not ok:\n        ok = moves\n    down = [a for a in ok if change(f, s, a) == 'down']\n    if down:\n        best = max(exits(a['to']) for a in down)\n        return [a for a in down if exits(a['to']) == best]\n    same = [a for a in ok if change(f, s, a) == 'same']\n    if same:\n        return same\n    return ok"
+  },
+  {
+   "idea": "Restrict every choice to solid destinations (at least two free exits) and prefer progress toward the sticks, returning all solid downward moves so the random tie-break is harmless.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    hit = [a for a in moves if a['to'] == goal]\n    if hit:\n        return hit[:1]\n    f = lambda t: dist(t, t['agent'], goal)\n    exits = lambda c: sum(1 for d in s['next'].get(c, {}).values() if d in s['free'])\n    solid = lambda c: exits(c) >= 2\n    down = [a for a in moves if change(f, s, a) == 'down' and solid(a['to'])]\n    if down:\n        return down\n    same = [a for a in moves if change(f, s, a) == 'same' and solid(a['to'])]\n    if same:\n        return same\n    return [a for a in moves if solid(a['to'])] or moves"
+  },
+  {
+   "idea": "Treat a destination as safe only if it has at least two free exits and at least one neighbour that also has two free exits, which detects two-cell dead-end chains that a single exit count misses.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    hit = [a for a in moves if a['to'] == goal]\n    if hit:\n        return hit[:1]\n    f = lambda t: dist(t, t['agent'], goal)\n    exits = lambda c: sum(1 for d in s['next'].get(c, {}).values() if d in s['free'])\n    deep = lambda c: exits(c) >= 2 and any(exits(d) >= 2 for d in s['next'].get(c, {}).values() if d in s['free'])\n    down = [a for a in moves if change(f, s, a) == 'down' and deep(a['to'])]\n    if down:\n        return down\n    same = [a for a in moves if change(f, s, a) == 'same' and deep(a['to'])]\n    if same:\n        return same\n    cand = [a for a in moves if deep(a['to'])]\n    return cand or moves"
+  },
+  {
+   "idea": "Use strict priority tiers: solid downward moves, then solid sidesteps, then any solid move, and only then pocket moves, picking the most-exit option within the first non-empty tier so that a one-exit pocket is never preferred over an escape.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    hit = [a for a in moves if a['to'] == goal]\n    if hit:\n        return hit[:1]\n    f = lambda t: dist(t, t['agent'], goal)\n    exits = lambda c: sum(1 for d in s['next'].get(c, {}).values() if d in s['free'])\n    kinds = [(a, change(f, s, a)) for a in moves]\n    tiers = [\n        [a for a, k in kinds if k == 'down' and exits(a['to']) >= 2],\n        [a for a, k in kinds if k == 'same' and exits(a['to']) >= 2],\n        [a for a in moves if exits(a['to']) >= 2],\n        [a for a, k in kinds if k == 'down'],\n        [a for a, k in kinds if k == 'same'],\n        moves,\n    ]\n    for t in tiers:\n        if t:\n            best = max(exits(a['to']) for a in t)\n            return [a for a in t if exits(a['to']) == best]\n    return []"
+  }
+ ]
+}

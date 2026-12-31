@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Greedily walk toward the hammer's cell along moves that reduce distance to it, and pick the hammer up once standing on it with an empty hand.",
+   "code": "def policy(s, P, actions):\n    o = P['P']\n    if s['holding'] == o:\n        return []\n    if s['holding'] is None and s['object'][o]['at'] == s['agent']:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == o]\n    moves = [a for a in actions if a['name'] == 'move']\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], t['object'][o]['at']), s, a) == 'down']"
+  },
+  {
+   "idea": "Before walking to the hammer, drop any wrongly held object on an empty cell (walking toward the nearest empty cell if the current cell is occupied), then approach and pick up the hammer.",
+   "code": "def policy(s, P, actions):\n    o = P['P']\n    if s['holding'] == o:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    if s['holding'] is not None:\n        drops = [a for a in actions if a['name'] == 'drop']\n        if drops:\n            return drops\n        def empties(t):\n            occ = set(v['at'] for v in t['object'].values() if v['at'] is not None)\n            return [c for c in t['next'] if c not in occ]\n        return [a for a in moves if change(lambda t: dist(t, t['agent'], empties(t)), s, a) == 'down']\n    if s['object'][o]['at'] == s['agent']:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == o]\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], t['object'][o]['at']), s, a) == 'down']"
+  },
+  {
+   "idea": "Greedy approach to the hammer, but when every distance-reducing move is blocked by a rock or tree (dist ignores obstacles), fall back to sideways moves that keep the distance the same so the agent can route around the obstacle.",
+   "code": "def policy(s, P, actions):\n    o = P['P']\n    if s['holding'] == o:\n        return []\n    if s['holding'] is None and s['object'][o]['at'] == s['agent']:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == o]\n    moves = [a for a in actions if a['name'] == 'move']\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], t['object'][o]['at']), s, a) == 'down']\n    if down:\n        return down\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], t['object'][o]['at']), s, a) == 'same']"
+  },
+  {
+   "idea": "Combine drop-first handling of a wrongly held object with the sideways fallback around blocked approaches, so the agent always clears its hand, then moves toward the hammer, then picks it up.",
+   "code": "def policy(s, P, actions):\n    o = P['P']\n    if s['holding'] == o:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    if s['holding'] is not None:\n        drops = [a for a in actions if a['name'] == 'drop']\n        if drops:\n            return drops\n        def empties(t):\n            occ = set(v['at'] for v in t['object'].values() if v['at'] is not None)\n            return [c for c in t['next'] if c not in occ]\n        down = [a for a in moves if change(lambda t: dist(t, t['agent'], empties(t)), s, a) == 'down']\n        if down:\n            return down\n        return [a for a in moves if change(lambda t: dist(t, t['agent'], empties(t)), s, a) == 'same']\n    if s['object'][o]['at'] == s['agent']:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == o]\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], t['object'][o]['at']), s, a) == 'down']\n    if down:\n        return down\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], t['object'][o]['at']), s, a) == 'same']"
+  }
+ ]
+}

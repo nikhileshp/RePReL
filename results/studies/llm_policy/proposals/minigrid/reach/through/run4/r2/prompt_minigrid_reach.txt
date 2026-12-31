@@ -1,0 +1,73 @@
+You write the policy for one subtask, reach(G): step onto the goal G (the door is open).
+MiniGrid DoorKey: a wall splits a grid into a left and a right room; the wall has one locked door, and the goal cell is in a corner of the right room. Cells have names without a meaning, such as 'c7'. The agent faces one direction. Actions: turn(d) faces d, a quarter turn from the current direction; move(c) enters the cell c ahead if it is free, the goal or an open door; pickup(k) takes the key k on the cell ahead (only with an empty hand); drop(k) puts the held key on the cell ahead if it is empty; toggle(door) opens or closes the door ahead, a locked door only while holding the key of its color.
+The subtask ends when at(G,L) and at(agent,L); it fails if its precondition (at(G,L)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: layouts from 6x6 to 8x8, with one or two keys. Test: larger grids, and grids with more keys. So the policy must NOT name cells or objects, except through P.
+What changes in the test. There are more cells. There are more objects. These do not change: directions, colors, what is ahead, held, open or locked.
+
+State and applicable action given to your code (P is a dict from the subtask's parameters ['G'] to objects):
+s = {"agent": cell, "facing": "east" | "south" | "west" | "north",
+     "ahead": "wall" | "empty" | object,       # what is on the cell ahead
+     "at": {object: cell or None},             # keys, "door", "goal"; None while held
+     "color": {object: str}, "holding": key or None,
+     "open": bool, "locked": bool,             # the door
+     "next": {cell: {direction: cell}},   # the neighboring cells; no entry where a wall is
+     "free": {cells that the agent can enter now}}
+a = {"name": "turn", "to": direction} | {"name": "move", "to": cell}
+  | {"name": "pickup" | "drop" | "toggle", "object": object}
+
+Write the policy: a function policy(s, P, actions) that returns the list of the actions to take in the state s. 'actions' is the list of the applicable actions; return only members of it. If you return more than one, one of them is drawn at random, so all of them must be good. An empty list means that the agent gives up. Rules: The policy must not compute a plan: no search and no loops over cells to find routes. Two functions are given. dist(s, X, Y) is the fewest steps from X to Y, each a cell or a collection of cells. Steps go from a cell to a neighboring cell and never through a wall. Other obstacles are ignored. Of a distance you can read only .zero and .infinite, not the number, and two distances cannot be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps it the 'same', where f is a function of the state that returns a dist(...) or a count, for example change(lambda t: dist(t, t['agent'], goal_cell), s, a). change works only with a member of 'actions', and neither function accepts a state or an action that you build yourself. Only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports, no while loops and no classes.
+Goal: from every state the agent must reach the end of the subtask, without a loop and without failing it, in as few steps as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"idea": one sentence, "code": "def policy(s, P, actions):\n    ..."}.
+
+Earlier policies, best first, on the training maps:
+- r1c0: Key-first greedy: take the goal step when it is adjacent, otherwise walk toward the door, toggle it when it is closed and can be opened, fetch the matching key when the door is locked, and drop any wrong key first. ERROR KeyError: 'c11'
+- r1c1: Same plan, but the door is toggled as soon as it is directly ahead, before any facing or adjacency logic. ERROR KeyError: 'c11'
+- r1c2: Same plan, but a wrong held key is dropped by moving to any free neighbor cell rather than by turning toward one. ERROR KeyError: 'c11'
+- r1c3: Same plan, but when no greedy step toward the key exists, fall back to any move into a free cell instead of giving up. ERROR KeyError: 'c11'
+
+The code of r1c0:
+def policy(s, P, actions):
+    G = P['G']
+    ag = s['agent']
+    goal = s['at'][G]
+    door = s['at']['door']
+    def step_toward(cells):
+        out = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], cells), s, a) == 'down']
+        if out:
+            return out
+        return [a for a in actions if a['name'] == 'turn' and change(lambda t: dist(t, t['next'][t['agent']].get(t['facing'], t['agent']), cells), s, a) == 'down']
+    def face(c):
+        return [a for a in actions if a['name'] == 'turn' and any(s['next'][ag][d] == c and a['to'] == d for d in s['next'][ag])]
+    def act(name, obj):
+        return [a for a in actions if a['name'] == name and a.get('object') == obj]
+    for a in actions:
+        if a['name'] == 'move' and a['to'] == goal:
+            return [a]
+    if s['open']:
+        return step_toward(goal)
+    holding_right = s['holding'] is not None and s['color'][s['holding']] == s['color'][door]
+    if not s['locked'] or holding_right:
+        tg = act('toggle', door)
+        if tg:
+            return tg
+        if any(s['next'][ag][d] == door for d in s['next'][ag]):
+            return face(door)
+        return step_toward(door)
+    if s['holding'] is not None:
+        dr = act('drop', s['holding'])
+        if dr:
+            return dr
+        return [a for a in actions if a['name'] == 'turn' and any(s['next'][ag][d] in s['free'] and a['to'] == d for d in s['next'][ag])]
+    keys = [o for o in s['at'] if o != 'door' and o != G and s['at'][o] is not None and s['color'][o] == s['color'][door]]
+    if not keys:
+        return []
+    k = keys[0]
+    pk = act('pickup', k)
+    if pk:
+        return pk
+    kc = s['at'][k]
+    if any(s['next'][ag][d] == kc for d in s['next'][ag]):
+        return face(kc)
+    return step_toward(kc)

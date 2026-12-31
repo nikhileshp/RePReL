@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Greedily step to a safe free neighbour (not a key cell) that shrinks the distance to the lock cell, and if none exists, take a safe sideways move.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    keyc = set(k['at'] for k in s['keys'].values() if k['at'] is not None)\n    ok = [a for a in actions if a['to'] in s['free'] and a['to'] not in keyc]\n    down = [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    return [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']"
+  },
+  {
+   "idea": "Only take strictly distance-decreasing moves onto free, non-key cells, and give up when none exists rather than risk oscillation or losing the owned key.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    keyc = set(k['at'] for k in s['keys'].values() if k['at'] is not None)\n    ok = [a for a in actions if a['to'] in s['free'] and a['to'] not in keyc]\n    return [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']"
+  },
+  {
+   "idea": "Prefer distance-decreasing safe moves; when blocked, choose a safe move that increases the number of free neighbours of the agent's cell, to escape toward open space.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    keyc = set(k['at'] for k in s['keys'].values() if k['at'] is not None)\n    ok = [a for a in actions if a['to'] in s['free'] and a['to'] not in keyc]\n    down = [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    return [a for a in ok if change(lambda t: len([c for c in t['next'][t['agent']].values() if c in t['free']]), s, a) == 'up']"
+  },
+  {
+   "idea": "Prefer distance-decreasing safe moves, and when none exists return every safe free non-key move so that the choice is random and may escape a local block.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    keyc = set(k['at'] for k in s['keys'].values() if k['at'] is not None)\n    ok = [a for a in actions if a['to'] in s['free'] and a['to'] not in keyc]\n    down = [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    return ok"
+  }
+ ]
+}
