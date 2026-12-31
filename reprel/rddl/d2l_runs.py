@@ -121,19 +121,17 @@ def picks(dom: str, val: dict) -> dict[str, dict[str, str]]:
 
 
 def _test(j: tuple) -> tuple:
-    """Every set and seed of one run, so that its policies are built once."""
-    dom, name, pick = j
+    """Every seed of one run on one set: the policies' memory grows with every map."""
+    dom, name, pick, t = j
     m, run = name.split("_run")
     agents = {op: d2.table_of(m, training(dom, op, int(run)),
                               sv.read(out("select", dom, op, int(run)))[m][n])
               for op, n in pick.items()}
-    got = {}
-    for t, starts in STARTS.items():
-        task = gt.Task(dom, t)
-        for s in gr.SEEDS:
-            got[f"{name}|{t}|{s}"], got[f"{name}|{t}|{s}|twice"] = nf.per_map(
-                task, agents, starts, s)
-    return name, got
+    got, task = {}, gt.Task(dom, t)
+    for s in gr.SEEDS:
+        got[f"{name}|{t}|{s}"], got[f"{name}|{t}|{s}|twice"] = nf.per_map(
+            task, agents, STARTS[t], s)
+    return f"{name} {t}", got
 
 
 def test(dom: str, jobs: int) -> None:
@@ -141,8 +139,8 @@ def test(dom: str, jobs: int) -> None:
     f = HOME / f"test_{dom}.json"
     res = sv.read(f)
     STARTS.update({t: gt.saved_starts(dom, t) for t in nf.TESTS[dom]})
-    todo = [(dom, n, p) for n, p in sv.read(HOME / f"picks_{dom}.json").items()
-            if not any(k.startswith(n + "|") for k in res)]
+    todo = [(dom, n, p, t) for n, p in sv.read(HOME / f"picks_{dom}.json").items()
+            for t in STARTS if f"{n}|{t}|0" not in res]
     with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
         for name, got in pool.imap_unordered(_test, todo):
             res |= got
@@ -154,7 +152,7 @@ def test(dom: str, jobs: int) -> None:
 def _ties(j: tuple) -> tuple:
     """One set and run with "+q" added to its picks. Run 0 has its own files."""
     dom, run, pick, t = j
-    agents = {op: dg.best(dom, op, n, "slack") if run == 0 else d2.table_of(
+    agents = {op: dg.best(dom, op, n, "slack") if run == 0 and 0 not in RUNS else d2.table_of(
         "slack", training(dom, op, run), sv.read(out("select", dom, op, run))["slack"][n])
         for op, n in pick.items()}
     task = gt.Task(dom, t)
@@ -171,12 +169,13 @@ def ties(dom: str, jobs: int) -> None:
     first = sv.read(sd.HOME / sd.V / f"validation_{dom}.json")
     STARTS.update({t: gt.saved_starts(dom, t) for t in nf.TESTS[dom]})
     todo = []
-    for run in (0, *RUNS):
-        pick = sd.picks(dom)["held"] if run == 0 else sv.read(HOME / f"picks_{dom}.json").get(
+    for run in sorted({0, *RUNS}):
+        old = 0 not in RUNS and run == 0  # the first selection has its own files
+        pick = sd.picks(dom)["held"] if old else sv.read(HOME / f"picks_{dom}.json").get(
             f"slack_run{run}", {})
         new = {}
         for op, n in pick.items():
-            r = [first[f"{op}|{x}"] if run == 0 else val[f"{op}|run{run}|slack|{x}"]
+            r = [first[f"{op}|{x}"] if old else val[f"{op}|run{run}|slack|{x}"]
                  for x in (n, n.removesuffix("+q") + "+q")]
             tie = all(round(r[0][k], 2) == round(r[1][k], 2) for k in ("done", "unseen"))
             new[op] = n.removesuffix("+q") + "+q" if tie else n
