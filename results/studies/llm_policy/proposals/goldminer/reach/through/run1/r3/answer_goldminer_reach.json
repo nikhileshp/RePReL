@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take the laser, move toward the gold's neighbour set when a move shortens the distance, otherwise fire at rock that lowers the reachable-region distance to that set, and finally fall back to any non-gold fire so the policy never returns empty.",
+   "code": "def policy(s, P, actions):\n    if s['holding'] is None:\n        return [a for a in actions if a['name'] == 'pickup' and s['object'][a['object']]['kind'] == 'laser']\n    C = s['object'][P['G']]['at']\n    GS = set(s['next'][C].values())\n    moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], GS), s, a) == 'down']\n    if moves:\n        return moves\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]\n    near = [a for a in fires if change(lambda t: dist(t, set(t['free']) | {t['agent']}, GS), s, a) == 'down']\n    if near:\n        return near\n    return fires"
+  },
+  {
+   "idea": "Use the gold cell itself as the target: randomly choose among all moves and fires that lower the distance to the gold, and fall back to any non-gold fire when none lowers it.",
+   "code": "def policy(s, P, actions):\n    if s['holding'] is None:\n        return [a for a in actions if a['name'] == 'pickup' and s['object'][a['object']]['kind'] == 'laser']\n    C = s['object'][P['G']]['at']\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]\n    progress = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], {C}), s, a) == 'down']\n    progress += [a for a in fires if change(lambda t: dist(t, set(t['free']) | {t['agent']}, {C}), s, a) == 'down']\n    if progress:\n        return progress\n    return fires"
+  },
+  {
+   "idea": "Clear rock on the gold's neighbour cells first, since any one of them must be entered, then move toward the set, then fire toward it, and finally fall back to any non-gold fire.",
+   "code": "def policy(s, P, actions):\n    if s['holding'] is None:\n        return [a for a in actions if a['name'] == 'pickup' and s['object'][a['object']]['kind'] == 'laser']\n    C = s['object'][P['G']]['at']\n    GS = set(s['next'][C].values())\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]\n    gs_fires = [a for a in fires if a['to'] in GS]\n    if gs_fires:\n        return gs_fires\n    moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], GS), s, a) == 'down']\n    if moves:\n        return moves\n    near = [a for a in fires if change(lambda t: dist(t, set(t['free']) | {t['agent']}, GS), s, a) == 'down']\n    if near:\n        return near\n    return fires"
+  },
+  {
+   "idea": "Take the laser, then randomly choose among all progress actions (moves toward the gold's neighbour set and fires that lower the reachable-region distance to it), falling back to any non-gold fire so the policy never gives up while rock remains.",
+   "code": "def policy(s, P, actions):\n    if s['holding'] is None:\n        return [a for a in actions if a['name'] == 'pickup' and s['object'][a['object']]['kind'] == 'laser']\n    C = s['object'][P['G']]['at']\n    GS = set(s['next'][C].values())\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]\n    progress = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], GS), s, a) == 'down']\n    progress += [a for a in fires if change(lambda t: dist(t, set(t['free']) | {t['agent']}, GS), s, a) == 'down']\n    if progress:\n        return progress\n    return fires"
+  }
+ ]
+}

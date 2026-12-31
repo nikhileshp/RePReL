@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take free moves in the order down, then same, then up, so the agent never gives up while a free move exists.",
+   "code": "def policy(s, P, actions):\n    goals = s['item'][P['X']]\n    f = lambda t: dist(t, t['agent'], goals)\n    free = [a for a in actions if a['to'] in s['free']]\n    ch = [(a, change(f, s, a)) for a in free]\n    for want in ('down', 'same', 'up'):\n        group = [a for a, c in ch if c == want]\n        if group:\n            return group\n    return []"
+  },
+  {
+   "idea": "Use the same down, same, up ordering, but within the chosen group keep only the moves into cells with the most exits to avoid dead ends.",
+   "code": "def policy(s, P, actions):\n    goals = s['item'][P['X']]\n    f = lambda t: dist(t, t['agent'], goals)\n    free = [a for a in actions if a['to'] in s['free']]\n    ch = [(a, change(f, s, a)) for a in free]\n    for want in ('down', 'same', 'up'):\n        group = [a for a, c in ch if c == want]\n        if group:\n            most = max(len(s['next'].get(a['to'], {})) for a in group)\n            return [a for a in group if len(s['next'].get(a['to'], {})) == most]\n    return []"
+  },
+  {
+   "idea": "Score each free move by its distance change rank and its number of exits, then return the moves with the best (rank, exits) pair.",
+   "code": "def policy(s, P, actions):\n    goals = s['item'][P['X']]\n    f = lambda t: dist(t, t['agent'], goals)\n    free = [a for a in actions if a['to'] in s['free']]\n    rank = {'down': 0, 'same': 1, 'up': 2}\n    scored = [(rank[change(f, s, a)], -len(s['next'].get(a['to'], {})), a) for a in free]\n    if not scored:\n        return []\n    top = sorted(scored, key=lambda x: (x[0], x[1]))[0]\n    return [a for r, e, a in scored if r == top[0] and e == top[1]]"
+  },
+  {
+   "idea": "Prefer free moves that bring the agent closer to the item's cells, and when none do, prefer free moves that keep the distance and then free moves that increase it, always returning a free move if one exists.",
+   "code": "def policy(s, P, actions):\n    goals = s['item'][P['X']]\n    f = lambda t: dist(t, t['agent'], goals)\n    free = [a for a in actions if a['to'] in s['free']]\n    down = [a for a in free if change(f, s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in free if change(f, s, a) == 'same']\n    if same:\n        return same\n    up = [a for a in free if change(f, s, a) == 'up']\n    if up:\n        return up\n    return []"
+  }
+ ]
+}

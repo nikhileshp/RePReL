@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Pick up P when the taxi is on P's cell; otherwise return every move that change() reports as reducing the taxi's distance to P's cell, since all of them lie on shortest paths.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if p['in_taxi'] or p['delivered']:\n        return []\n    target = p['at']\n    if dist(s, s['taxi'], target).zero:\n        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    f = lambda t: dist(t, t['taxi'], target)\n    return [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Use the same distance-to-P's-cell test, but return only one shortest-path move, chosen deterministically by destination name, so the policy never randomises.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if p['in_taxi'] or p['delivered']:\n        return []\n    target = p['at']\n    if dist(s, s['taxi'], target).zero:\n        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    f = lambda t: dist(t, t['taxi'], target)\n    downs = [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']\n    return sorted(downs, key=lambda a: a['to'])[:1]"
+  },
+  {
+   "idea": "Move along distance-decreasing steps toward P, and fall back to distance-keeping moves only if no decreasing step is available, so the agent does not give up.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if p['in_taxi'] or p['delivered']:\n        return []\n    target = p['at']\n    if dist(s, s['taxi'], target).zero:\n        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    f = lambda t: dist(t, t['taxi'], target)\n    downs = [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']\n    if downs:\n        return downs\n    return [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'same']"
+  },
+  {
+   "idea": "Restrict the choice to P's pickup and distance-decreasing moves, never issuing drop or pickup of any other passenger, which keeps the precondition not in(Q,taxi) from failing.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if p['in_taxi'] or p['delivered']:\n        return []\n    target = p['at']\n    if dist(s, s['taxi'], target).zero:\n        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    f = lambda t: dist(t, t['taxi'], target)\n    return [a for a in actions if a['name'] in ('move',) and change(f, s, a) == 'down' and a.get('to') is not None]"
+  }
+ ]
+}

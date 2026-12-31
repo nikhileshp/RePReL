@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Pick up P as soon as the taxi shares its cell, otherwise take the first move that strictly lowers the distance from the taxi to P's cell.",
+   "code": "def policy(s, P, actions):\n    goal = s['passengers'][P]['at']\n    for a in actions:\n        if a['name'] == 'pickup' and a['passenger'] == P:\n            return [a]\n    f = lambda t: dist(t, t['taxi'], goal)\n    for a in actions:\n        if a['name'] == 'move' and change(f, s, a) == 'down':\n            return [a]\n    return []"
+  },
+  {
+   "idea": "Pick up P when co-located, otherwise return every move that strictly lowers the distance to P's cell so the random draw picks among equally good steps.",
+   "code": "def policy(s, P, actions):\n    goal = s['passengers'][P]['at']\n    picks = [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    if picks:\n        return picks\n    f = lambda t: dist(t, t['taxi'], goal)\n    return [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Give up when P's cell is unreachable, otherwise pick P when co-located and move only along distance-decreasing steps, never drop or pick other passengers.",
+   "code": "def policy(s, P, actions):\n    goal = s['passengers'][P]['at']\n    if dist(s, s['taxi'], goal).infinite:\n        return []\n    if s['taxi'] == goal:\n        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    f = lambda t: dist(t, t['taxi'], goal)\n    return [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Pick up P when co-located, otherwise move along distance-decreasing steps and fall back to distance-preserving steps only if no decreasing step exists.",
+   "code": "def policy(s, P, actions):\n    goal = s['passengers'][P]['at']\n    picks = [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    if picks:\n        return picks\n    f = lambda t: dist(t, t['taxi'], goal)\n    moves = [a for a in actions if a['name'] == 'move']\n    down = [a for a in moves if change(f, s, a) == 'down']\n    if down:\n        return down\n    return [a for a in moves if change(f, s, a) == 'same']"
+  }
+ ]
+}

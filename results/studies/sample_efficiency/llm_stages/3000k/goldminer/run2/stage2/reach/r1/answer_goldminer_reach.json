@@ -1,0 +1,88 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "neighbor_kinds",
+     "code": "def f(s, P):\n    nb = s['next'].get(s['agent'], {})\n    out = []\n    for d in ('north', 'south', 'east', 'west'):\n        if d not in nb:\n            out.append('wall')\n        elif nb[d] in s['free']:\n            out.append('free')\n        else:\n            out.append('rock')\n    return tuple(out)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    gold = s['object'][P['G']]['at']\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], gold), s, a)\n    return change(lambda t: dist(t, t['free'], gold), s, a)"
+    },
+    {
+     "name": "targets_param",
+     "code": "def g(s, P, a):\n    gold = s['object'][P['G']]['at']\n    if 'to' in a:\n        return a['to'] == gold\n    return a['object'] == P['G']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "has_free_neighbor",
+     "code": "def f(s, P):\n    nb = s['next'].get(s['agent'], {})\n    return any(c in s['free'] for c in nb.values())"
+    },
+    {
+     "name": "has_rock_neighbor",
+     "code": "def f(s, P):\n    nb = s['next'].get(s['agent'], {})\n    return any(c in s['soft'] or c in s['hard'] for c in nb.values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    gold = s['object'][P['G']]['at']\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], gold), s, a)\n    return change(lambda t: dist(t, t['free'], gold), s, a)"
+    },
+    {
+     "name": "targets_param",
+     "code": "def g(s, P, a):\n    gold = s['object'][P['G']]['at']\n    if 'to' in a:\n        return a['to'] == gold\n    return a['object'] == P['G']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "free_neighbor_count",
+     "code": "def f(s, P):\n    nb = s['next'].get(s['agent'], {})\n    return sum(1 for c in nb.values() if c in s['free'])"
+    },
+    {
+     "name": "rock_neighbor_count",
+     "code": "def f(s, P):\n    nb = s['next'].get(s['agent'], {})\n    return sum(1 for c in nb.values() if c in s['soft'] or c in s['hard'])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    gold = s['object'][P['G']]['at']\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], gold), s, a)\n    return change(lambda t: dist(t, t['free'], gold), s, a)"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    for d, c in s['next'].get(s['agent'], {}).items():\n        if c == a['to']:\n            return d\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "free_per_direction",
+     "code": "def f(s, P):\n    nb = s['next'].get(s['agent'], {})\n    return tuple(d in nb and nb[d] in s['free'] for d in ('north', 'south', 'east', 'west'))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    gold = s['object'][P['G']]['at']\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], gold), s, a)\n    return change(lambda t: dist(t, t['free'], gold), s, a)"
+    },
+    {
+     "name": "targets_param",
+     "code": "def g(s, P, a):\n    gold = s['object'][P['G']]['at']\n    if 'to' in a:\n        return a['to'] == gold\n    return a['object'] == P['G']"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    for d, c in s['next'].get(s['agent'], {}).items():\n        if c == a['to']:\n            return d\n    return 'none'"
+    }
+   ]
+  }
+ ]
+}

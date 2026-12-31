@@ -1,0 +1,71 @@
+////////////////////////////////////////////////////////////////////
+// Taxi with fuel, after Dietterich (2000), "Hierarchical Reinforcement Learning with the MAXQ
+// Value Function Decomposition", Section 6. Maps, operators and changes: taxifuel_model.py.
+//
+//   move(?c)     to a neighboring cell; uses one unit of fuel
+//   pickup(?p)   a waiting passenger on the taxi's cell, with nobody in the taxi
+//   drop(?p)     the passenger in the taxi, on the passenger's destination
+//   refuel       on the station, unless the tank is full
+//
+// The task ends when everybody is delivered, or when the fuel is no longer enough to drive to the
+// station (HOME-DIST: steps from a cell to the station). The reward is the step's cost only.
+////////////////////////////////////////////////////////////////////
+domain taxifuel {
+
+  requirements = { reward-deterministic, constrained-state };
+
+  types {
+    passenger : object;
+    loc       : object;
+    dir       : object;
+  };
+
+  pvariables {
+    NBR(loc, dir, loc)      : { non-fluent, bool, default = false };
+    STATION(loc)            : { non-fluent, bool, default = false };
+    HOME-DIST(loc)          : { non-fluent, int,  default = 0 };
+    DEST(passenger, loc)    : { non-fluent, bool, default = false };
+    TANK                    : { non-fluent, int,  default = 12 };
+    STEP-REWARD             : { non-fluent, real, default = -0.1 };
+
+    taxi-at(loc)            : { state-fluent, bool, default = false };
+    at(passenger, loc)      : { state-fluent, bool, default = false };
+    carried(passenger)      : { state-fluent, bool, default = false };
+    delivered(passenger)    : { state-fluent, bool, default = false };
+    fuel                    : { state-fluent, int,  default = 0 };
+
+    move(loc)               : { action-fluent, bool, default = false };
+    pickup(passenger)       : { action-fluent, bool, default = false };
+    drop(passenger)         : { action-fluent, bool, default = false };
+    refuel                  : { action-fluent, bool, default = false };
+  };
+
+  cpfs {
+    taxi-at'(?c) = if (exists_{?l : loc}[move(?l)]) then move(?c) else taxi-at(?c);
+    at'(?p, ?l) = (at(?p, ?l) ^ ~pickup(?p)) | (drop(?p) ^ taxi-at(?l));
+    carried'(?p) = (carried(?p) ^ ~drop(?p)) | pickup(?p);
+    delivered'(?p) = delivered(?p) | drop(?p);
+    fuel' = if (refuel) then TANK
+            else if (exists_{?l : loc}[move(?l)]) then fuel - 1
+            else fuel;
+  };
+
+  reward = STEP-REWARD;
+
+  action-preconditions {
+    forall_{?c : loc}[move(?c) => ((fuel > 0)
+        ^ (exists_{?l : loc, ?d : dir}[taxi-at(?l) ^ NBR(?l, ?d, ?c)]))];
+    forall_{?p : passenger}[pickup(?p) => ((exists_{?l : loc}[taxi-at(?l) ^ at(?p, ?l)])
+        ^ ~delivered(?p) ^ ~(exists_{?q : passenger}[carried(?q)]))];
+    forall_{?p : passenger}[drop(?p) => (carried(?p)
+        ^ (exists_{?l : loc}[taxi-at(?l) ^ DEST(?p, ?l)]))];
+    refuel => ((exists_{?l : loc}[taxi-at(?l) ^ STATION(?l)]) ^ (fuel < TANK));
+    ((sum_{?c : loc}[move(?c)]) + (sum_{?p : passenger}[pickup(?p)])
+      + (sum_{?q : passenger}[drop(?q)]) + refuel) == 1;
+  };
+
+  termination {
+    forall_{?p : passenger}[delivered(?p)];
+    exists_{?l : loc}[taxi-at(?l) ^ (fuel < HOME-DIST(?l))];
+  };
+}

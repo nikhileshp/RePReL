@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Guard that gives up unless P is in the taxi and undelivered, then drop P at the destination or return every move that the change check reports as reducing the taxi-to-destination distance.",
+   "code": "def policy(s, P, actions):\n    info = s['passengers'][P]\n    if not info['in_taxi'] or info['delivered']:\n        return []\n    dest = info['dest']\n    d = dist(s, s['taxi'], dest)\n    if d.infinite:\n        return []\n    if d.zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']"
+  },
+  {
+   "idea": "Check the drop condition first and return only the first distance-decreasing move in action order, so the choice is deterministic and never wastes a step.",
+   "code": "def policy(s, P, actions):\n    info = s['passengers'][P]\n    if not info['in_taxi'] or info['delivered']:\n        return []\n    dest = info['dest']\n    if dist(s, s['taxi'], dest).zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P][:1]\n    moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']\n    return moves[:1]"
+  },
+  {
+   "idea": "Measure the distance to the destination as a one-cell set, drop when the taxi is in it, and otherwise offer every distance-decreasing move, giving up if the destination is unreachable.",
+   "code": "def policy(s, P, actions):\n    info = s['passengers'][P]\n    if not info['in_taxi'] or info['delivered']:\n        return []\n    goal = {info['dest']}\n    d = dist(s, s['taxi'], goal)\n    if d.infinite:\n        return []\n    if d.zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], goal), s, a) == 'down']"
+  },
+  {
+   "idea": "Give up on states where P is not in the taxi or is delivered, drop P when the taxi's cell equals the destination, and otherwise offer every move that the change check reports as going down, which gives up automatically when no such move exists.",
+   "code": "def policy(s, P, actions):\n    info = s['passengers'][P]\n    dest = info['dest']\n    if info['delivered'] or not info['in_taxi']:\n        return []\n    if s['taxi'] == dest:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']"
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+You write the policy for one subtask of a grid Taxi domain: pickup(P), pick up passenger P (it boards the taxi).
+Precondition: at(taxi,L0), at(P,L), not in(Q,taxi), not delivered(P). Termination: in(P,taxi).
+Reward per step -0.1; +11 when the subtask terminates; discount 0.99.
+Actions available to the learner in every state: move(to an adjacent free cell), pickup(p) and drop(p) of any passenger p. A pickup or drop that is not possible changes nothing and costs 1 extra. The subtask fails, with -11, if its precondition stops holding before it ends.
+
+Training data: 4 maps of 4x4 with 0 or 2 wall cells, 2 passengers. Test: larger maps, other walls, more passengers. So the policy must NOT name cells, passengers or maps.
+Cells have names without a meaning, such as 'c7'. Directions: north, south, west, east. What changes in the test. There are more cells and more passengers. These do not change: directions, whether a passenger is in the taxi or delivered.
+
+State view given to your code:
+s = {"taxi": cell,
+     "passengers": {p: {"at": cell or None,   # None while in the taxi
+                        "dest": cell, "in_taxi": bool, "delivered": bool}},
+     "next": {cell: {direction: cell}},   # the neighboring cells; no entry where a wall is}
+a = {"name": "move", "to": cell}           # an adjacent free cell
+  | {"name": "pickup", "passenger": p} | {"name": "drop", "passenger": p}
+
+Write the policy: a function policy(s, P, actions) that returns the list of the actions to take in the state s. 'actions' is the list of the applicable actions; return only members of it. If you return more than one, one of them is drawn at random, so all of them must be good. An empty list means that the agent gives up. Rules: only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports, no while loops and no classes. The policy must not compute a plan: no search and no loops over cells to find routes. Two functions are given. dist(s, X, Y) is the fewest steps from X to Y, each a cell or a collection of cells. Steps go from a cell to a neighboring cell and never through a wall. Other obstacles are ignored. Of a distance you can read only .zero and .infinite, not the number, and two distances cannot be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps it the 'same', where f is a function of the state that returns a dist(...) or a count, for example change(lambda t: dist(t, t['taxi'], goal_cell), s, a). change works only with a member of 'actions', and neither function accepts a state or an action that you build yourself.
+Goal: from every state the agent must reach the end of the subtask, without a loop and without failing it, in as few steps as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"idea": one sentence, "code": "def policy(s, P, actions):\n    ..."}.
+
+Earlier policies, best first, on the training maps:
+- r1c0: Pick up P when the taxi is on P's cell; otherwise move only to neighbors that make the taxi-to-P distance go down, never touching other passengers. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.56.
+- r1c1: Test arrival with the distance's .zero flag instead of cell equality, return only the pickup of P when arrived, and otherwise return the distance-decreasing moves. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.56.
+- r1c2: Compute each move's effect on the taxi-to-P distance once, return the pickup of P when on the cell, return all 'down' moves, and fall back to 'same' moves only if no move goes down. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.56.
+- r1c3: Filter the applicable actions up front so that only moves and the pickup of P remain, then return that pickup on arrival and otherwise the distance-decreasing moves, which excludes drops and other passengers' pickups by construction. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.56.
+- r2c0: Test arrival with the distance's .zero flag, return only P's pickup on arrival, give up if P is unreachable, and otherwise return every move that makes the taxi-to-P distance go down. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.56.
+- r2c1: Give up at once if P is already in the taxi or delivered, pick up P when the taxi is on P's cell, and otherwise move only to neighbors that reduce the taxi-to-P distance. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.56.
+- r2c2: Build the move and pickup candidate lists first so drops and other passengers' pickups are excluded, then return P's pickup on arrival and otherwise the distance-decreasing moves. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.56.
+- r2c3: Use the same distance-decreasing rule but return exactly one action, the first distance-decreasing move, so the choice is deterministic and never random. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.56.
+
+The code of r1c0:
+def policy(s, P, actions):
+    L = s['passengers'][P]['at']
+    pk = [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]
+    if s['taxi'] == L and pk:
+        return pk
+    down = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], L), s, a) == 'down']
+    return down

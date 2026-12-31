@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take every safe move in the best distance tier (down, else same, else up) and let the random draw pick among them, so plateau ties are broken by chance instead of a fixed back-and-forth.",
+   "code": "def policy(s, P, actions):\n    tgt = s['locks'][P]['at']\n    if tgt is None:\n        return []\n    col = s['locks'][P]['colour']\n    free = set(s['free'])\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and not k['own'] and k['colour'] != col)\n    safe = [a for a in actions if a['to'] in free and a['to'] not in bad]\n    if not safe:\n        return []\n    tiers = {}\n    for a in safe:\n        name = change(lambda t: dist(t, t['agent'], tgt), s, a)\n        tiers.setdefault(name, []).append(a)\n    for name in ('down', 'same', 'up'):\n        if tiers.get(name):\n            return tiers[name]\n    return []"
+  },
+  {
+   "idea": "Within the best distance tier, keep only destinations with at least two free neighbours so the agent avoids dead ends, falling back to the whole tier when none qualifies.",
+   "code": "def policy(s, P, actions):\n    tgt = s['locks'][P]['at']\n    if tgt is None:\n        return []\n    col = s['locks'][P]['colour']\n    free = set(s['free'])\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and not k['own'] and k['colour'] != col)\n    safe = [a for a in actions if a['to'] in free and a['to'] not in bad]\n    if not safe:\n        return []\n    deg = lambda a: sum(1 for c in s['next'].get(a['to'], {}).values() if c in free)\n    tiers = {}\n    for a in safe:\n        name = change(lambda t: dist(t, t['agent'], tgt), s, a)\n        tiers.setdefault(name, []).append(a)\n    for name in ('down', 'same', 'up'):\n        tier = tiers.get(name, [])\n        if tier:\n            roomy = [a for a in tier if deg(a) >= 2]\n            return roomy if roomy else tier\n    return []"
+  },
+  {
+   "idea": "Within each distance tier, drop moves whose destination touches a wrong-colour free key so the agent never gets near a precondition-breaking cell, falling back to the whole tier if that empties it.",
+   "code": "def policy(s, P, actions):\n    tgt = s['locks'][P]['at']\n    if tgt is None:\n        return []\n    col = s['locks'][P]['colour']\n    free = set(s['free'])\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and not k['own'] and k['colour'] != col)\n    safe = [a for a in actions if a['to'] in free and a['to'] not in bad]\n    if not safe:\n        return []\n    near_bad = lambda a: any(c in bad for c in s['next'].get(a['to'], {}).values())\n    tiers = {}\n    for a in safe:\n        name = change(lambda t: dist(t, t['agent'], tgt), s, a)\n        tiers.setdefault(name, []).append(a)\n    for name in ('down', 'same', 'up'):\n        tier = tiers.get(name, [])\n        if tier:\n            clean = [a for a in tier if not near_bad(a)]\n            return clean if clean else tier\n    return []"
+  },
+  {
+   "idea": "Take down moves when available, otherwise same-distance moves, and only escape upward through destinations with at least two free neighbours, so the agent leaves a local minimum without stepping into a cul-de-sac.",
+   "code": "def policy(s, P, actions):\n    tgt = s['locks'][P]['at']\n    if tgt is None:\n        return []\n    col = s['locks'][P]['colour']\n    free = set(s['free'])\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and not k['own'] and k['colour'] != col)\n    safe = [a for a in actions if a['to'] in free and a['to'] not in bad]\n    if not safe:\n        return []\n    tiers = {}\n    for a in safe:\n        name = change(lambda t: dist(t, t['agent'], tgt), s, a)\n        tiers.setdefault(name, []).append(a)\n    down = tiers.get('down', [])\n    if down:\n        return down\n    same = tiers.get('same', [])\n    if same:\n        return same\n    up = tiers.get('up', [])\n    roomy = [a for a in up if sum(1 for c in s['next'].get(a['to'], {}).values() if c in free) >= 2]\n    return roomy if roomy else up"
+  }
+ ]
+}

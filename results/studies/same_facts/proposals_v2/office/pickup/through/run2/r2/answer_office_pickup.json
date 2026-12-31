@@ -4,60 +4,20 @@
    "phi": [
     {
      "name": "adjacent_to_item",
-     "code": "def f(s, P):\n    cells = set(s['item'][P['X']])\n    return any(c in cells for c in s['next'].get(s['agent'], {}).values())"
+     "code": "def f(s, P):\n    goal = s['item'][P['X']]\n    return any(c in goal for c in s['next'][s['agent']].values())"
     }
    ],
    "psi": [
     {
-     "name": "move_toward_item",
-     "code": "def g(s, P, a):\n    return change(lambda t: dist(t, t['agent'], t['item'][P['X']]), s, a) == 'down'"
+     "name": "toward_item",
+     "code": "def g(s, P, a):\n    return change(lambda t: dist(t, t['agent'], t['item'][P['X']]), s, a)"
     },
     {
-     "name": "enters_item_cell",
-     "code": "def g(s, P, a):\n    return a['to'] in s['item'][P['X']]"
+     "name": "target_is_plant",
+     "code": "def g(s, P, a):\n    return a['to'] not in s['free']"
     },
     {
-     "name": "move_direction",
-     "code": "def g(s, P, a):\n    for k, v in s['next'].get(s['agent'], {}).items():\n        if v == a['to']:\n            return k\n    return 'none'"
-    }
-   ]
-  },
-  {
-   "phi": [
-    {
-     "name": "item_reachable",
-     "code": "def f(s, P):\n    return not dist(s, s['agent'], s['item'][P['X']]).infinite"
-    },
-    {
-     "name": "adjacent_to_item",
-     "code": "def f(s, P):\n    cells = set(s['item'][P['X']])\n    return any(c in cells for c in s['next'].get(s['agent'], {}).values())"
-    }
-   ],
-   "psi": [
-    {
-     "name": "move_toward_item",
-     "code": "def g(s, P, a):\n    return change(lambda t: dist(t, t['agent'], t['item'][P['X']]), s, a) == 'down'"
-    },
-    {
-     "name": "move_direction",
-     "code": "def g(s, P, a):\n    for k, v in s['next'].get(s['agent'], {}).items():\n        if v == a['to']:\n            return k\n    return 'none'"
-    }
-   ]
-  },
-  {
-   "phi": [
-    {
-     "name": "item_reachable",
-     "code": "def f(s, P):\n    return not dist(s, s['agent'], s['item'][P['X']]).infinite"
-    }
-   ],
-   "psi": [
-    {
-     "name": "move_toward_item",
-     "code": "def g(s, P, a):\n    return change(lambda t: dist(t, t['agent'], t['item'][P['X']]), s, a) == 'down'"
-    },
-    {
-     "name": "enters_item_cell",
+     "name": "enters_item",
      "code": "def g(s, P, a):\n    return a['to'] in s['item'][P['X']]"
     }
    ]
@@ -66,17 +26,81 @@
    "phi": [
     {
      "name": "adjacent_to_item",
-     "code": "def f(s, P):\n    cells = set(s['item'][P['X']])\n    return any(c in cells for c in s['next'].get(s['agent'], {}).values())"
+     "code": "def f(s, P):\n    goal = s['item'][P['X']]\n    return any(c in goal for c in s['next'][s['agent']].values())"
+    },
+    {
+     "name": "plant_neighbors",
+     "code": "def f(s, P):\n    return sum(1 for c in s['next'][s['agent']].values() if c not in s['free'])"
     }
    ],
    "psi": [
     {
-     "name": "move_toward_item",
-     "code": "def g(s, P, a):\n    return change(lambda t: dist(t, t['agent'], t['item'][P['X']]), s, a) == 'down'"
+     "name": "toward_item",
+     "code": "def g(s, P, a):\n    return change(lambda t: dist(t, t['agent'], t['item'][P['X']]), s, a)"
     },
     {
-     "name": "move_direction",
-     "code": "def g(s, P, a):\n    for k, v in s['next'].get(s['agent'], {}).items():\n        if v == a['to']:\n            return k\n    return 'none'"
+     "name": "target_is_plant",
+     "code": "def g(s, P, a):\n    return a['to'] not in s['free']"
+    },
+    {
+     "name": "enters_item",
+     "code": "def g(s, P, a):\n    return a['to'] in s['item'][P['X']]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "adjacent_to_item",
+     "code": "def f(s, P):\n    goal = s['item'][P['X']]\n    return any(c in goal for c in s['next'][s['agent']].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_item",
+     "code": "def g(s, P, a):\n    return change(lambda t: dist(t, t['agent'], t['item'][P['X']]), s, a)"
+    },
+    {
+     "name": "target_is_plant",
+     "code": "def g(s, P, a):\n    return a['to'] not in s['free']"
+    },
+    {
+     "name": "enters_item",
+     "code": "def g(s, P, a):\n    return a['to'] in s['item'][P['X']]"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    d = 'none'\n    for k, c in s['next'][s['agent']].items():\n        if c == a['to']:\n            d = k\n    return d"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "adjacent_to_item",
+     "code": "def f(s, P):\n    goal = s['item'][P['X']]\n    return any(c in goal for c in s['next'][s['agent']].values())"
+    },
+    {
+     "name": "plant_adjacent",
+     "code": "def f(s, P):\n    return any(c not in s['free'] for c in s['next'][s['agent']].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_item",
+     "code": "def g(s, P, a):\n    return change(lambda t: dist(t, t['agent'], t['item'][P['X']]), s, a)"
+    },
+    {
+     "name": "target_is_plant",
+     "code": "def g(s, P, a):\n    return a['to'] not in s['free']"
+    },
+    {
+     "name": "enters_item",
+     "code": "def g(s, P, a):\n    return a['to'] in s['item'][P['X']]"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    d = 'none'\n    for k, c in s['next'][s['agent']].items():\n        if c == a['to']:\n            d = k\n    return d"
     }
    ]
   }

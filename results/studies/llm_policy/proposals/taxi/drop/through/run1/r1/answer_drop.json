@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Greedy descent on the taxi-to-destination distance: drop P when the taxi is at the destination, otherwise take any move that the change check reports as going down.",
+   "code": "def policy(s, P, actions):\n    dest = s['passengers'][P]['dest']\n    d = dist(s, s['taxi'], dest)\n    if d.infinite:\n        return []\n    if d.zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']"
+  },
+  {
+   "idea": "Same greedy descent, but deterministic: among the distance-decreasing moves, return only the one with the smallest destination-cell name so the choice never varies.",
+   "code": "def policy(s, P, actions):\n    dest = s['passengers'][P]['dest']\n    d = dist(s, s['taxi'], dest)\n    if d.infinite:\n        return []\n    if d.zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    downs = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']\n    return sorted(downs, key=lambda a: str(a['to']))[:1]"
+  },
+  {
+   "idea": "Guard first: give up if P is not in the taxi or already delivered, then descend greedily and drop only once the taxi is at the destination.",
+   "code": "def policy(s, P, actions):\n    info = s['passengers'][P]\n    if not info['in_taxi'] or info['delivered']:\n        return []\n    dest = info['dest']\n    if dist(s, s['taxi'], dest).infinite:\n        return []\n    if dist(s, s['taxi'], dest).zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']"
+  },
+  {
+   "idea": "Treat the destination as a one-cell collection so the distance is measured to the set, drop when the taxi is in it, and otherwise return the first distance-decreasing move in action order.",
+   "code": "def policy(s, P, actions):\n    dest = s['passengers'][P]['dest']\n    goal = {dest}\n    if dist(s, s['taxi'], goal).zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    downs = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], goal), s, a) == 'down']\n    return downs[:1]"
+  }
+ ]
+}

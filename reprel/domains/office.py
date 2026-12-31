@@ -6,7 +6,8 @@ with-agent: visited a/b/c/d, holding mail/coffee, visited office), ``delivered(i
 ``office(loc)``, ``plant(loc)`` and ``wall(loc, dir)`` (static). Entering an item's cell sets
 ``with(item)``; entering the office converts held mail/coffee to ``delivered``.
 Rewards (RePReL-domains): -1 per step, -10 extra for an invalid move and for standing on a
-plant, +100 when the task's goal literals hold.
+plant, +100 when the task's goal literals hold. With ``plants_block`` the agent cannot enter a
+plant's cell: it stays where it is and still pays the -10.
 """
 
 from __future__ import annotations
@@ -46,6 +47,7 @@ class OfficeConfig:
     invalid_reward: float = -10.0
     plant_reward: float = -10.0
     terminal_reward: float = 100.0
+    plants_block: bool = False  # a move onto a plant is prevented, and penalized all the same
     # Draw every item's cells anew in each episode (RANDOM_ITEMS; the office stays where the
     # layout puts it, since ``office(L)`` is static), instead of the layout's fixed cells.
     random_items: bool = False
@@ -185,6 +187,8 @@ class OfficeDomain(Domain):
         dx, dy = DIRECTIONS[action]
         x, y = cell_of(here)
         there = loc_name((x + dx, y + dy))
+        if self.cfg.plants_block and there in self._plants:
+            return Transition(state, reward + self.cfg.plant_reward, False, {"success": False})
         add: set[Atom] = {Atom("at", (AGENT, there))}
         remove: set[Atom] = {Atom("at", (AGENT, here))}
         for item in self._items_on(state, there):

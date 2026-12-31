@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Hold the laser, then take any move that reduces the distance from the agent to a cell next to the gold; if none exists, fire at a non-gold rock neighbour that is strictly closer to those cells than any currently free cell.",
+   "code": "def policy(s, P, actions):\n    G = P['G']\n    C = s['object'][G]['at']\n    adj = set(s['next'].get(C, {}).values())\n    if s['holding'] is None:\n        return [a for a in actions if a['name'] == 'pickup' and s['object'][a['object']]['kind'] == 'laser']\n    if s['object'][s['holding']]['kind'] != 'laser' or s['agent'] in adj:\n        return []\n    to_goal = lambda t: dist(t, t['agent'], adj)\n    to_free = lambda t: dist(t, adj, t['free'])\n    moves = [a for a in actions if a['name'] == 'move' and change(to_goal, s, a) == 'down']\n    if moves:\n        return moves\n    return [a for a in actions if a['name'] == 'fire' and a['to'] != C and change(to_free, s, a) == 'down']"
+  },
+  {
+   "idea": "Prioritise finishing: move into a cell next to the gold if possible, otherwise fire at a rock cell next to the gold (never the gold itself), otherwise fall back to the greedy move and fire rules.",
+   "code": "def policy(s, P, actions):\n    G = P['G']\n    C = s['object'][G]['at']\n    adj = set(s['next'].get(C, {}).values())\n    if s['holding'] is None:\n        return [a for a in actions if a['name'] == 'pickup' and s['object'][a['object']]['kind'] == 'laser']\n    if s['object'][s['holding']]['kind'] != 'laser' or s['agent'] in adj:\n        return []\n    done = [a for a in actions if a['name'] == 'move' and a['to'] in adj]\n    if done:\n        return done\n    opens = [a for a in actions if a['name'] == 'fire' and a['to'] in adj and a['to'] != C]\n    if opens:\n        return opens\n    to_goal = lambda t: dist(t, t['agent'], adj)\n    to_free = lambda t: dist(t, adj, t['free'])\n    moves = [a for a in actions if a['name'] == 'move' and change(to_goal, s, a) == 'down']\n    if moves:\n        return moves\n    return [a for a in actions if a['name'] == 'fire' and a['to'] != C and change(to_free, s, a) == 'down']"
+  },
+  {
+   "idea": "Clear the route first: fire at any non-gold rock neighbour that brings the nearest free cell closer to the gold's neighbours, and only move when no such fire is useful.",
+   "code": "def policy(s, P, actions):\n    G = P['G']\n    C = s['object'][G]['at']\n    adj = set(s['next'].get(C, {}).values())\n    if s['holding'] is None:\n        return [a for a in actions if a['name'] == 'pickup' and s['object'][a['object']]['kind'] == 'laser']\n    if s['object'][s['holding']]['kind'] != 'laser' or s['agent'] in adj:\n        return []\n    to_goal = lambda t: dist(t, t['agent'], adj)\n    to_free = lambda t: dist(t, adj, t['free'])\n    opens = [a for a in actions if a['name'] == 'fire' and a['to'] != C and change(to_free, s, a) == 'down']\n    if opens:\n        return opens\n    return [a for a in actions if a['name'] == 'move' and change(to_goal, s, a) == 'down']"
+  },
+  {
+   "idea": "Same greedy rule as the first candidate, but return a single deterministic action (the first move that reduces the distance, else the first useful fire) so the policy never randomises between equally good options.",
+   "code": "def policy(s, P, actions):\n    G = P['G']\n    C = s['object'][G]['at']\n    adj = set(s['next'].get(C, {}).values())\n    if s['holding'] is None:\n        return [a for a in actions if a['name'] == 'pickup' and s['object'][a['object']]['kind'] == 'laser'][:1]\n    if s['object'][s['holding']]['kind'] != 'laser' or s['agent'] in adj:\n        return []\n    to_goal = lambda t: dist(t, t['agent'], adj)\n    to_free = lambda t: dist(t, adj, t['free'])\n    moves = [a for a in actions if a['name'] == 'move' and change(to_goal, s, a) == 'down']\n    if moves:\n        return moves[:1]\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C and change(to_free, s, a) == 'down']\n    return fires[:1]"
+  }
+ ]
+}
