@@ -530,3 +530,8 @@ operator's end exists. large: more than 3,000 reachable states and no end among 
 
 **In Gold Miner "around" has no closed loop at all:** .285 of the episodes wander to the step limit, .070 are not decided, .165 stop in an unseen state. In all other cases what was called
 "loop" is a closed loop.
+
+**Which number for Gold Miner, .48 or .46?** `../main/TABLE.md` (branch `claude/project-thread-u6f9u9`) has .464 where the table here has .480 for "around", zero-shot. The picks, maps, starts, 5 seeds, step limit and
+weights are the same, and so are all 127 validation scores. Only the random draws differ: here every one of the 96 starts of a size has its own random numbers, there the numbers begin again on every map
+(`same_no_feedback.per_map`). Run 3, which does not wander, is equal (.177). **The paper should use .46** (`main/TABLE.md`): all methods in its tables are scored by that code with the same draws. The numbers here serve for
+comparisons within this study ("both", loop rules, kinds of failure), which use one code as well.
