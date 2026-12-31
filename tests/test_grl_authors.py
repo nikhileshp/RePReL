@@ -2,6 +2,7 @@
 
 import os
 import random
+import re
 import sys
 from types import SimpleNamespace
 
@@ -178,6 +179,35 @@ def test_groups_of_the_final_test_maps() -> None:
     parts = [g.group("10x10 fresh", 32, seed) for seed in range(4)]
     assert sorted(sum(parts, [])) == list(range(32))
     assert all(len(p) == 8 for p in parts)
+    names = list(dict.fromkeys(  # the maps in the order of ``grid_task.Task``
+        re.match(r".*_s\d+", x.key)[0]
+        for x in g.gd.du_instances("attack_enemy", "large room fresh")))
+    seeds = [int(x.rsplit("_s", 1)[1]) for x in names]
+    assert len(seeds) == 96
+    for part in range(4):
+        assert g.group("large room fresh", 96, part) == [
+            k for k, s in enumerate(seeds) if (s - min(seeds)) // 8 == part]
     assert g.group("10x10 new", 8, 3) == list(range(8))
     with pytest.raises(ValueError, match="no group"):
         g.group("10x10 fresh", 32, 4)
+
+
+def test_starts_stay_after_shrinking(monkeypatch) -> None:  # noqa: ANN001
+    """The members that the scored starts name are the same states after long learning."""
+    monkeypatch.setattr(g, "KEEP", 50)
+    test = g.source("goldminer").test("operators", "8x8 new")
+    starts = [(k, s, test.enter(k, s)) for k, s, _ in g.gt.saved_starts("goldminer", "8x8 new")]
+    chance = dict.fromkeys(test.envs, g.Chance)
+    before = g.both_limits(test, chance, [(n, 20) for *_, n in starts], 0)
+    node = starts[0][2]
+    rng = random.Random(0)
+    for t in range(3000):
+        node = test.step(node, rng.randrange(len(test.envs[node[0]].rows(node[1]))))[1]
+        if node in (g.gt.DONE, g.gt.FAILED):
+            node = rng.choice(starts)[2]
+        if t % 500 == 0:
+            g.shrink(test)
+    for k, s, (op, m) in starts:
+        assert test.envs[op].members[m][1] == s
+        assert test.enter(k, s) == (op, m)
+    assert g.both_limits(test, chance, [(n, 20) for *_, n in starts], 0) == before
