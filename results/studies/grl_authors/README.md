@@ -50,7 +50,8 @@ not counted as learning steps and not replayed; in training they are ordinary st
 
 `CHOICE.md` (`run_choice.sh`, `choice.py`): the setting and the feature size (4 to 7) of each domain
 and learner, chosen by zero-shot success on the validation maps. The authors fix the size at 5 and
-call it "a tunable hyperparameter".
+call it "a tunable hyperparameter". Few-shot has its own choice, by
+the success after 50,000 steps of learning on the validation maps.
 
 OLD, do not use: files with `_goal` in their name (size 5, a cost of 250 at a failure) and those without
 a setting (our reward with 1.0 and .8; 30 of CraftWorld's 39 training maps); RESULT.md, ZERO.md,
