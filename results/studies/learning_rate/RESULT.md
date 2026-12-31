@@ -455,3 +455,16 @@ How the episodes of the main rule end (Box World's scoring has the success only;
 - **D2L on the final maps** (five runs, sizes chosen on the validation maps, both distances) is scored in `../d2l_runs/RESULT.md` on the branch
   `claude/project-thread-whdgno`; the rows "D2L size 8" above are not the ones to use in the paper. With "around" there: greedy MiniGrid .00, Dungeon World .00,
   CraftWorld .98, Box World 1.00; greedy with slack .75, .46, 1.00, 1.00; Gold Miner is not finished (December 31, 12:41 UTC).
+
+## Office on the final maps, zero-shot (December 31, 18:02 UTC)
+
+Picks committed before (801d8191); 15x12, 18x15 and 21x18, 32 maps each, step limit 600. Within the normal limit (twice the plan):
+
+| Rule | "around" | "through" |
+|---|---|---|
+| plan starts (main) | **1.00** (1.00), 5 complete runs | .60 (.60), 3 complete runs, each 1.00 |
+| not filtered for loops (old picks) | - | .98 (.97) |
+| every training state / starts only | 1.00 / 1.00 | .60 / - |
+
+With Office the means over six domains are .90 for "around" and .94 for "through" without the loop filter; without Gold Miner .98 and .93. The table above
+has the first five domains; `loop_free_score.py table` prints all six.
