@@ -19,3 +19,7 @@ with slack; the solver version needs hours per operator and stays at one selecti
 
 **Not equal.** The five runs of Ours share one data set and differ in the LLM's answers. Those of
 D2L differ in the data. Both intervals resample runs and maps.
+
+**Box World and Taxi (checked Dec 31, 07:15 UTC).** Their training data are all states of the
+training maps with the exact Q*, not samples. The greedy has no chance in it, so another run would
+select the same features. They stay at one run, and their intervals resample the maps only.
