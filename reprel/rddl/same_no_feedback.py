@@ -57,8 +57,9 @@ TESTS = {**{d: [t.replace("new", "fresh") for t in ts] for d, ts in sv.TESTS.ite
 
 
 def home(side: str, dom: str) -> Path:
-    if side in ("more", "loops", "lesr"):
-        return {"more": MORE, "loops": LOOPS / "proposals", "lesr": LESR / "proposals"}[side]
+    if side in ("more", "loops", "lesr", "cause"):
+        return {"more": MORE, "loops": LOOPS / "proposals", "lesr": LESR / "proposals",
+                "cause": Path("results/studies/loop_cause/proposals")}[side]
     return OUT if side == "none" else sr.HOME / sv.PROPOSALS.get(dom, "proposals_v2")
 
 
@@ -295,10 +296,10 @@ def names_of(dom: str, which: str = "") -> dict[str, tuple[str, dict]]:
     "more": "upto<r>_run", the pick from the rounds up to r with feedback. With "loops": the runs
     with "no loops" as feedback, and "+" for the pick with the test "no loops" on every side."""
     out = {}
-    if which == "lesr":
-        for n, p in picks("lesr", dom).items():
+    if which in ("lesr", "cause"):
+        for n, p in picks(which, dom).items():
             if p:
-                out[f"lesr_{n}"] = f"lesr{n}:" + ",".join(sv.cid(p[op]) for op in OPS[dom]), p
+                out[f"{which}_{n}"] = f"{which}{n}:" + ",".join(sv.cid(p[op]) for op in OPS[dom]), p
         return out
     if which == "loops":
         for label, side, by in ((s + mark, s, by) for s in ("feedback", "none", "loops")
