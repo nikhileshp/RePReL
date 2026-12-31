@@ -197,15 +197,23 @@ def _alone(j: tuple) -> tuple:
 
 
 def validate_d2l(dom: str, jobs: int) -> None:
-    """The greedy without slack on the validation maps of a grid domain whose rules are new, and
-    its pick, ``FINAL_TEST.md``: normal step limit, fewer unseen states, own training score."""
-    sd.setup(dom)
-    for op in vd.ops(dom):
-        sd.TRAIN[op] = vd.training(dom, op)
-        env = gr.test_env(dom, op, sv.VALIDATION[dom])
-        f = sv.HOME / "validation" / f"starts_{dom}_{op}.json"
-        sd.CASES[op] = env, gr.test_starts(env, f), gt.HORIZON
-    cs = vd.candidates(dom)
+    """The greedy without slack on the validation maps, where no saved pick fits (new rules, or
+    distances around obstacles), and its pick, ``FINAL_TEST.md``: normal step limit, fewer unseen
+    states, own training score."""
+    if dom in se.OPS:
+        sx.setup(dom, sd.V, sx.SET[dom])
+        sd.TRAIN.update(sx.TRAIN)
+        sd.CASES.update({op: (env, sx.starts(env), sx.TASK.horizon)
+                         for op, env in sx.TASK.env.items()})
+    else:
+        sd.setup(dom)
+        for op in vd.ops(dom):
+            sd.TRAIN[op] = vd.training(dom, op)
+            env = gr.test_env(dom, op, sv.VALIDATION[dom])
+            f = sv.HOME / "validation" / f"starts_{dom}_{op}.json"
+            sd.CASES[op] = env, gr.test_starts(env, f), gt.HORIZON
+    cs = {op: {n: c for n, c in x.items() if n.startswith("greedy")}
+          for op, x in vd.candidates(dom).items()}
     with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
         res = {(op, n): r for op, n, r in pool.imap_unordered(
             _alone, [(dom, op, n) for op in cs for n in cs[op]])}
@@ -255,7 +263,8 @@ def fresh(dom: str, jobs: int, method: str = "slack") -> None:
     sets, f = TESTS[dom], sd.HOME / sd.V / f"fresh_{dom}.json"
     if method == "d2l":
         f, own = (vd.DIR / f"{x}_{dom}.json" for x in ("fresh", "picks"))
-        pick = {**sv.read(own), **sv.read(FIXED / f"{dom}.json")}["d2l-held"]
+        pick = {**sv.read(own), **(sv.read(FIXED / f"{dom}.json") if sd.V == "through" else {})
+                }["d2l-held"]
     else:
         pick = sd.picks(dom)["held"]
     pick = {op: pick[op] for op in vd.ops(dom)}
