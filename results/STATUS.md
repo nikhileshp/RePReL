@@ -12,9 +12,15 @@ Asked for by Nick on December 30, 2026: "Mark all the old runs as old". Every ol
 | Ours with 100k to 3M steps, one or three stages | `studies/sample_efficiency/TEST_TABLE.md` | Gold Miner, CraftWorld; final |
 | D2L, and greedy D2L with slack, on the new maps | `fresh_<domain>.json` in `studies/validation/d2l/`, `d2l_greedy_slack2_tol/through/` and, solver with slack, `d2l_slack2_k7/through/` (Office: `d2l_slack2/through/`) | all seven domains; the solver runs again with more time on Gold Miner mine and the new Office |
 | First 4 candidates, 12 without and 12 with feedback | `studies/no_feedback/TABLE.md` | all seven domains; final |
-| Feedback about loops; rounds 4 to 6 | `studies/no_loops/` | running |
+| Feedback about loops | `studies/no_loops/TABLE.md` | all seven domains; final |
+| Feedback that also shows the cause of a loop | `studies/loop_cause/RESULT.md` | Dungeon World; final, does not help |
+| Rounds 4 to 6 | `studies/no_feedback/ROUNDS.md` | all seven domains; final, three rounds are enough |
+| Only candidates without loops; loops counted from every state, or where training plans begin | `studies/no_loops/STRICT.md`, `PLAN_STARTS.md` | distance `through`; Taxi's new picks are being scored |
+| Edit the best abstraction | `studies/edit_best/` | Box World's unlock; final, no gain shown by its rule |
+| A rule of the domain changes | `studies/changed_rules/RESULT.md` | Dungeon World, MiniGrid, Gold Miner; final |
 | The LLM writes the policy | `studies/llm_policy/TABLE.md` | all seven domains; final |
-| Adapted and original LESR | `studies/lesr/` | running |
+| Adapted LESR | `studies/lesr/TABLE.md` | all seven domains; final |
+| Original LESR | `studies/lesr/` | Gold Miner and CraftWorld, first run only so far; running |
 | Safety against reward and the goal-reaching test, 955 candidates | `studies/no_loops/test/feedback/`, `studies/no_feedback/measures/`, `studies/validation/goal_reaching/` | current, except that their Office rows are old |
 | Rules and maps of the new Office, harder Taxi maps | `studies/harder_tests/PLAN.md`, `studies/taxi_fuel/PLAN.md` | current |
 | Sampled Q-values | `<domain>/learned_q/` | current; in Office only those made after December 30, 23:12 UTC |
