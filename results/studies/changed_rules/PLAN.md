@@ -37,3 +37,11 @@ interval from resampling runs and maps. Whatever comes out is reported.
 **Second pilot, seen before any test run** (Dungeon World, attack_enemy, 40 validation starts, five runs, `defend` no longer blocks;
 values learned again from the exact training maps, not yet from sampled data): written policy .08 (1.00 before the change), ours with
 old values .31 (.97 before), ours with new values .97. get_key_in_door, one run: 1.00 for all three. Gold Miner has had no pilot.
+
+## Addendum, December 31, 2026, 10:55 UTC: the same with "around"
+
+Written before the policies with "around" were scored anywhere and before any result under a new rule with "around". The same three changes,
+maps, starts, data under the new rule and seeds; no LLM call. Ours and the written policy use "around" and the picks of
+`../main/PLAN.md` (no loop or failure from the plans' starts **under the old rules**, then validation; no pick = 0). Sides: policy, ours with old
+values, ours with new values. D2L was selected on the new data with "through" only and is not repeated here; its numbers stay labeled so.
+Main number as before: ours with new values minus the policy. `SAME_VERSION=around python -m reprel.rddl.changed_test test CHANGE`.

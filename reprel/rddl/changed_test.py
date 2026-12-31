@@ -39,7 +39,10 @@ from . import same_validate as sv
 HOME = Path("results/studies/changed_rules")
 MAIN = ("shield", "right turns", "swapped gold")
 SIDES = ("policy", "old", "new")
-D2L = ("d2l_old", "d2l_new", "d2l_again")
+# "around" (SAME_VERSION): the picks of ``same_main``, D2L was only selected with "through"
+AROUND = nf.VERSION == "around"
+D2L = () if AROUND else ("d2l_old", "d2l_new", "d2l_again")
+TEST = HOME / ("test_around" if AROUND else "test")
 
 
 def data(change: str, op: str) -> Path:
@@ -125,14 +128,18 @@ def _test(j: tuple) -> tuple:
 
 def test(change: str, jobs: int) -> None:
     dom = ch.CHANGES[change][0]
-    f = HOME / "test" / f"{change.replace(' ', '_')}.json"
+    f = TEST / f"{change.replace(' ', '_')}.json"
     res = sv.read(f)
     sd.setup(dom)
-    held = nf.picks("feedback", dom)
+    if AROUND:
+        from .same_main import picks
+        held, written = (picks(x, dom, "loops") for x in ("feedback", "policy"))
+    else:
+        held, written = nf.picks("feedback", dom), po.picks(dom)
     train = {"old": {op: gr.training(dom, op) for op in nf.OPS[dom]},
              "new": {op: pickle.loads(data(change, op).read_bytes())  # noqa: S301 - ours
                      for op in nf.OPS[dom]}}
-    for n, p in po.picks(dom).items():
+    for n, p in written.items():
         if p:
             AGENTS[f"policy_{n}"] = {op: po.Agent(po.Policy(dom, h["cand"]["code"]))
                                      for op, h in p.items()}
@@ -142,7 +149,7 @@ def test(change: str, jobs: int) -> None:
                 AGENTS[f"{side}_{n}"] = {op: gt.Table(gr.Values(
                     tr[op], sv.sp.gp.candidate_code(h["cand"])), "zero") for op, h in p.items()}
     f2 = {op: HOME / "d2l" / f"{change.replace(' ', '_')}_{op}.json" for op in nf.OPS[dom]}
-    if all(x.exists() for x in f2.values()):
+    if D2L and all(x.exists() for x in f2.values()):
         for side in D2L:
             cs = d2l_picks(dom) if side == "d2l_old" else {
                 op: sv.read(x)[side] for op, x in f2.items()}
@@ -162,7 +169,7 @@ def test(change: str, jobs: int) -> None:
 def scores(change: str, side: str) -> list[np.ndarray]:
     """For every size [run, map], maps without a solvable start left out."""
     dom, name = ch.CHANGES[change][0], change.replace(" ", "_")
-    res, solved = sv.read(HOME / "test" / f"{name}.json"), sv.read(HOME / "plans" / f"{name}.json")
+    res, solved = sv.read(TEST / f"{name}.json"), sv.read(HOME / "plans" / f"{name}.json")
     out = []
     for t in nf.TESTS[dom]:
         ok = [any(x is not None for x in solved[t][k]) for k in sorted(solved[t], key=int)]
@@ -174,9 +181,9 @@ def scores(change: str, side: str) -> list[np.ndarray]:
 
 
 def table() -> None:
-    names = [c for c in MAIN if (HOME / "test" / f"{c.replace(' ', '_')}.json").exists()]
-    with_d2l = all(any(k.startswith("d2l_again") for k in sv.read(
-        HOME / "test" / f"{c.replace(' ', '_')}.json")) for c in names)
+    names = [c for c in MAIN if (TEST / f"{c.replace(' ', '_')}.json").exists()]
+    with_d2l = bool(D2L) and all(any(k.startswith("d2l_again") for k in sv.read(
+        TEST / f"{c.replace(' ', '_')}.json")) for c in names)
     sides = SIDES + (D2L if with_d2l else ())
     words = {"policy": "Policy written by the LLM", "old": "Ours, old values",
              "new": "Ours, new values", "d2l_old": "D2L, unchanged",
