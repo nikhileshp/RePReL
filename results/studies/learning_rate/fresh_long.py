@@ -6,13 +6,13 @@
     python results/studies/learning_rate/fresh_long.py still DOMAIN   # rate 0: a constant score
     python results/studies/learning_rate/fresh_long.py table [twice]
 
-METHOD: llm ("through", picks not filtered for loops), llm-around (the main picks, loop-free by
-"plan starts": PLAN.md, eleventh addendum), d2l, d2l-slack or ground (no
+METHOD: llm ("through", picks not filtered for loops), llm-around and llm-both (loop-free by "plan
+starts": PLAN.md, eleventh addendum; a run without a pick has no curve, ``table`` counts it as 0),
+d2l, d2l-around, d2l-slack and d2l-slack-around (greedy, ``d2l_around.py``), or ground (no
 abstraction, START scratch). Steps: 1M (default) or 5M; 5M goes on from the saved states. In the
 grid domains the 32 maps of a set are 4 groups of 8, by their seeds, and "10x10 fresh#2" is the
 third group; the seed of the learner is the number of the group. In Box World every map is learned
-alone, with the seed (number of the map) modulo 4. d2l-slack is greedy, for both
-distances. d2l-around, d2l-slack and d2l-slack-around: ``d2l_around.py``.
+alone, with the seed (number of the map) modulo 4.
 """
 
 from __future__ import annotations
@@ -135,14 +135,24 @@ def _pool(dom: str, f: object, todo: list, jobs: int) -> None:
             print(*k, r[0], r[-1], flush=True)
 
 
-def load_around(dom: str) -> None:
+def load_main(dom: str, version: str) -> None:
+    """The loop-free picks of "around", or of both distances (``../both_distances``)."""
     import loop_free as lf  # sets the version for the whole process
 
-    lf.use("around", dom)
+    folder = lf.OUT
+    if version == "both":
+        sys.path.insert(0, str(nm.HOME.parent / "both_distances"))
+        import both
+
+        folder = both.HERE / dom
+        both.use(dom)
+    lf.use(version, dom)
     nm.sd.candidates = lambda _: {}
     nm.setup(dom)
-    p = json.loads((lf.OUT / f"picks_{dom}_around_plans.json").read_text())["picks"]
+    p = json.loads((folder / f"picks_{dom}_{version}_plans.json").read_text())["picks"]
     for n, pick in p.items():
+        if not all(pick.values()):  # no loop-free candidate: the run failed, its curve is 0
+            continue
         hs = {op: {lf.sv.cid(h): h for h in lf.history(dom, op, int(n))} for op in pick}
         nm.PICKS[f"llm{n}:" + ",".join(pick.values())] = {
             op: nm.values(dom, op, "llm", hs[op][c]) for op, c in pick.items()}
@@ -155,8 +165,8 @@ def run(dom: str, method: str, start: str, jobs: int, steps: str, only: int | No
         make = gt.Ground if dom in nm.EXACT else longer.Ground
         nm.PICKS["ground"] = {op: make() for op in nf.OPS[dom]}
     else:
-        if method == "llm-around":
-            load_around(dom)
+        if method in ("llm-around", "llm-both"):
+            load_main(dom, method.removeprefix("llm-"))
         elif method in ("d2l-around", "d2l-slack-around", "d2l-slack") or (
                 method, dom) == ("d2l", "office"):
             import d2l_around  # sets the version for the whole process
@@ -218,7 +228,7 @@ def still(dom: str) -> None:
 def table(twice: bool) -> None:
     """Mean over the groups or maps of a size and the runs, then over the sizes."""
     for steps in ("fresh", "fresh5M"):
-        for method in ("llm-around", "llm", "ground", "d2l-around", "d2l",
+        for method in ("llm-both", "llm-around", "llm", "ground", "d2l-around", "d2l",
                        "d2l-slack-around", "d2l-slack"):
             for start in RATE:
                 rows = []
@@ -232,8 +242,10 @@ def table(twice: bool) -> None:
                             by.setdefault(size, []).append(
                                 [x[int(twice)] if isinstance(x, list) else x for x in v])
                     if by:
+                        runs = {k.split(":")[0] for k in res if k != "steps"}
+                        part = len(runs) / 5 if method in ("llm-around", "llm-both") else 1
                         x = np.concatenate([np.array(v) for v in by.values()])
-                        rows.append((dom, res["steps"], x, np.mean(
+                        rows.append((dom, res["steps"], x, part * np.mean(
                             [np.mean(v, 0) for v in by.values()], 0)))
                 if rows:
                     print(f"\n{steps} {NAMES.get(method, method)} {start}\n\n| domain | curves | "

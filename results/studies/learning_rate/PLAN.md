@@ -484,3 +484,6 @@ distance) in the original paper".
   of 5, "through" 3 of 5 (no loop-free `pickup` in runs 2 and 4). No choice by larger maps: Office has no choice maps. Its step limit for the
   whole task is 600; the code of the extra row had 300 for every domain and is corrected (the other five domains have 300, so no
   score changes).
+- **Order of the curves changed** (December 31, 16:10 UTC; nothing dropped): "around" normalized, "around" from scratch, no abstraction, then "both" if it becomes the main
+  method, D2L "around", "through" from scratch, D2L "through"; last the starts that are not normalized, the rate check, and 5M steps for
+  the main method and no abstraction only.

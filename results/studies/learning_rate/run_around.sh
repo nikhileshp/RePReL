@@ -22,6 +22,9 @@ office() {  # Office with "around", as soon as its picks are committed; finished
   [ -f "$AROUND" ] && for s in "$@"; do $OFFICE llm-around "$s"; done
 }
 in_first() { cd "$FIRST" || exit 1; "$@"; cd "$HOME_" || exit 1; }  # the older "through" results
+MAIN=results/studies/both_distances/main_method  # "both" or "around": decision rule 2, committed
+main() { cat "$MAIN" 2>/dev/null || echo around; }
+
 each llm-around low
 office low
 each llm-around scratch
@@ -29,34 +32,33 @@ office low scratch
 $OFFICE llm scratch
 each ground scratch
 $OFFICE ground scratch
-in_first each llm scratch
-office low scratch
+if [ "$(main)" = both ]; then
+  for s in low scratch; do each llm-both $s; $OFFICE llm-both $s; done
+fi
 for s in low scratch; do
-  each d2l-around $s
-  $OFFICE d2l-around $s
+  for m in d2l-around d2l-slack-around; do each $m $s; $OFFICE $m $s; done
+done
+in_first each llm scratch
+for s in low scratch; do
   in_first each d2l $s
   $OFFICE d2l $s
+  each d2l-slack $s
+  $OFFICE d2l-slack $s
 done
+# last: the starts that are not normalized, the rates, and 5M steps for the main method only
+each llm-around warm
+office warm
+for m in d2l-around d2l-slack-around d2l-slack; do each $m warm; $OFFICE $m warm; done
+in_first each llm warm
+$OFFICE llm warm
+in_first each d2l warm
+$OFFICE d2l warm
 for m in llm d2l; do
   for d in craftworld minigrid goldminer; do in_first part $HERE/new_maps.py rates $d $m; done
 done
-each llm-around warm
-office low scratch warm
-in_first each llm warm
-$OFFICE llm warm
-each d2l-around warm
-$OFFICE d2l-around warm
-in_first each d2l warm
-$OFFICE d2l warm
-for s in low scratch warm; do
-  for m in d2l-slack-around d2l-slack; do each $m $s; $OFFICE $m $s; done
-done
 STEPS=5M
 for d in craftworld minigrid goldminer; do
-  for s in low scratch; do
-    part $HERE/fresh_long.py run $d llm-around $s
-    in_first part $HERE/fresh_long.py run $d llm $s
-  done
+  for s in low scratch; do part $HERE/fresh_long.py run $d "llm-$(main)" $s; done
   part $HERE/fresh_long.py run $d ground scratch
 done
 echo ALLDONE
