@@ -54,3 +54,15 @@ actions are too coarse, or $Q$ lacks a question.
 1. Loops: allowed if left with probability 1 (as written), or forbidden as in D2L ("every run arrives").
 2. One abstract action per abstract state, or a set of them, as our code allows for ties.
 3. Fewest splits, or fewest abstract states. They differ if a split separates nothing that occurs in $\mathcal M$.
+
+## 8. What is known and what is ours (December 31; sources marked * were not read themselves)
+| Part | Status |
+|---|---|
+| relational MDP | known: Boutilier, Reiter, Price 2001* |
+| $\phi$, state abstraction; $\pi^*$-irrelevance | known: Li, Walsh, Littman 2006; with abstract actions: our addition |
+| $\psi$, abstract actions through changes of features; one $\pi$ from features to abstract actions that solves every instance | known: Bonet, Geffner, IJCAI 2018, arXiv 1801.10055, Def. 1 (summary read). Our sections 2 and 3 should build on it |
+| logical abstract states and policies | Kersting, De Raedt 2004*: read before writing, may be close to sections 2 and 3 |
+| proper policy | known: Bertsekas, Tsitsiklis 1991 |
+| splitting single abstract states | known: U-Tree, CAT+RL and others; with lifted questions on many instances: not found |
+| goal-reaching as a property of $(\phi, \psi)$ on $\mathcal M$ | not found, ours |
+| smallest goal-reaching refinement of a given abstraction | not found, ours; closest: sensor synthesis 2018, D2L 2021 |
