@@ -1,0 +1,80 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    G = P['G']\n    dcol = None\n    for k, c in s['at'].items():\n        if c is not None and k != G:\n            nb = s['next'].get(c, {})\n            if ('east' in nb and 'west' in nb and 'north' not in nb and 'south' not in nb) or ('north' in nb and 'south' in nb and 'east' not in nb and 'west' not in nb):\n                dcol = s['color'].get(k)\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if s['color'].get(h) == dcol:\n        return 'right'\n    return 'wrong'"
+    },
+    {
+     "name": "door",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if s['locked']:\n        return 'locked'\n    return 'closed'"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    G = P['G']\n    a = s['ahead']\n    if a == 'wall' or a == 'empty':\n        return a\n    if a == G:\n        return 'goal'\n    dcol = None\n    for k, c in s['at'].items():\n        if c is not None and k != G:\n            nb = s['next'].get(c, {})\n            if ('east' in nb and 'west' in nb and 'north' not in nb and 'south' not in nb) or ('north' in nb and 'south' in nb and 'east' not in nb and 'west' not in nb):\n                dcol = s['color'].get(k)\n    nb = s['next'].get(s['at'].get(a), {})\n    if ('east' in nb and 'west' in nb and 'north' not in nb and 'south' not in nb) or ('north' in nb and 'south' in nb and 'east' not in nb and 'west' not in nb):\n        return 'door'\n    if s['color'].get(a) == dcol:\n        return 'key'\n    return 'wrongkey'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    G = P['G']\n    if a['name'] == 'pickup' or a['name'] == 'toggle':\n        return 'advance'\n    if a['name'] == 'drop':\n        return 'retreat'\n    def tgt(t):\n        dl = []\n        dcol = None\n        for k, c in t['at'].items():\n            if c is not None and k != G:\n                nb = t['next'].get(c, {})\n                if ('east' in nb and 'west' in nb and 'north' not in nb and 'south' not in nb) or ('north' in nb and 'south' in nb and 'east' not in nb and 'west' not in nb):\n                    dl.append(c)\n                    dcol = t['color'].get(k)\n        if t['open']:\n            return t['at'][G]\n        if t['holding'] is not None:\n            if t['color'].get(t['holding']) == dcol:\n                return dl\n            return []\n        kc = []\n        for k, c in t['at'].items():\n            if c is not None and k != G and c not in dl and t['color'].get(k) == dcol:\n                kc.append(c)\n        return kc\n    def fa(t):\n        return dist(t, t['agent'], tgt(t))\n    def ff(t):\n        c = t['next'].get(t['agent'], {}).get(t['facing'], t['agent'])\n        return dist(t, c, tgt(t))\n    if a['name'] == 'move':\n        return change(fa, s, a)\n    return change(ff, s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if s['holding'] is None:\n        return 'key'\n    return 'carry'"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    G = P['G']\n    a = s['ahead']\n    if a == 'wall' or a == 'empty':\n        return a\n    if a == G:\n        return 'goal'\n    dcol = None\n    for k, c in s['at'].items():\n        if c is not None and k != G:\n            nb = s['next'].get(c, {})\n            if ('east' in nb and 'west' in nb and 'north' not in nb and 'south' not in nb) or ('north' in nb and 'south' in nb and 'east' not in nb and 'west' not in nb):\n                dcol = s['color'].get(k)\n    nb = s['next'].get(s['at'].get(a), {})\n    if ('east' in nb and 'west' in nb and 'north' not in nb and 'south' not in nb) or ('north' in nb and 'south' in nb and 'east' not in nb and 'west' not in nb):\n        return 'door'\n    if s['color'].get(a) == dcol:\n        return 'key'\n    return 'wrongkey'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    G = P['G']\n    if a['name'] == 'pickup' or a['name'] == 'toggle':\n        return 'advance'\n    if a['name'] == 'drop':\n        return 'retreat'\n    def tgt(t):\n        dl = []\n        dcol = None\n        for k, c in t['at'].items():\n            if c is not None and k != G:\n                nb = t['next'].get(c, {})\n                if ('east' in nb and 'west' in nb and 'north' not in nb and 'south' not in nb) or ('north' in nb and 'south' in nb and 'east' not in nb and 'west' not in nb):\n                    dl.append(c)\n                    dcol = t['color'].get(k)\n        if t['open']:\n            return t['at'][G]\n        if t['holding'] is not None:\n            if t['color'].get(t['holding']) == dcol:\n                return dl\n            return []\n        kc = []\n        for k, c in t['at'].items():\n            if c is not None and k != G and c not in dl and t['color'].get(k) == dcol:\n                kc.append(c)\n        return kc\n    def fa(t):\n        return dist(t, t['agent'], tgt(t))\n    def ff(t):\n        c = t['next'].get(t['agent'], {}).get(t['facing'], t['agent'])\n        return dist(t, c, tgt(t))\n    if a['name'] == 'move':\n        return change(fa, s, a)\n    return change(ff, s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if s['holding'] is None:\n        return 'key'\n    return 'carry'"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    G = P['G']\n    a = s['ahead']\n    if a == 'wall' or a == 'empty':\n        return a\n    if a == G:\n        return 'goal'\n    nb = s['next'].get(s['at'].get(a), {})\n    if ('east' in nb and 'west' in nb and 'north' not in nb and 'south' not in nb) or ('north' in nb and 'south' in nb and 'east' not in nb and 'west' not in nb):\n        return 'door'\n    return 'key'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    G = P['G']\n    if a['name'] == 'pickup' or a['name'] == 'toggle':\n        return 'advance'\n    if a['name'] == 'drop':\n        return 'retreat'\n    def tgt(t):\n        dl = []\n        for k, c in t['at'].items():\n            if c is not None and k != G:\n                nb = t['next'].get(c, {})\n                if ('east' in nb and 'west' in nb and 'north' not in nb and 'south' not in nb) or ('north' in nb and 'south' in nb and 'east' not in nb and 'west' not in nb):\n                    dl.append(c)\n        if t['open']:\n            return t['at'][G]\n        if t['holding'] is not None:\n            return dl\n        kc = []\n        for k, c in t['at'].items():\n            if c is not None and k != G and c not in dl:\n                kc.append(c)\n        return kc\n    def fa(t):\n        return dist(t, t['agent'], tgt(t))\n    def ff(t):\n        c = t['next'].get(t['agent'], {}).get(t['facing'], t['agent'])\n        return dist(t, c, tgt(t))\n    if a['name'] == 'move':\n        return change(fa, s, a)\n    return change(ff, s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if s['holding'] is None:\n        return 'key'\n    return 'carry'"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall' or a == 'empty':\n        return a\n    if a == P['G']:\n        return 'goal'\n    return 'object'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    G = P['G']\n    if a['name'] == 'pickup' or a['name'] == 'toggle':\n        return 'advance'\n    if a['name'] == 'drop':\n        return 'retreat'\n    def tgt(t):\n        dl = []\n        for k, c in t['at'].items():\n            if c is not None and k != G:\n                nb = t['next'].get(c, {})\n                if ('east' in nb and 'west' in nb and 'north' not in nb and 'south' not in nb) or ('north' in nb and 'south' in nb and 'east' not in nb and 'west' not in nb):\n                    dl.append(c)\n        if t['open']:\n            return t['at'][G]\n        if t['holding'] is not None:\n            return dl\n        kc = []\n        for k, c in t['at'].items():\n            if c is not None and k != G and c not in dl:\n                kc.append(c)\n        return kc\n    def fa(t):\n        return dist(t, t['agent'], tgt(t))\n    def ff(t):\n        c = t['next'].get(t['agent'], {}).get(t['facing'], t['agent'])\n        return dist(t, c, tgt(t))\n    if a['name'] == 'move':\n        return change(fa, s, a)\n    return change(ff, s, a)"
+    }
+   ]
+  }
+ ]
+}

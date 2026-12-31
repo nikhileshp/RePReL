@@ -318,4 +318,5 @@ if __name__ == "__main__":
     elif cmd == "ask":
         ask_all(int(a[0]) if a else 2)
     else:
-        {"judge": judge, "starts": starts, "same": same, "picks": picks, "passing": passing, "count": count}[cmd](*a)
+        {"judge": judge, "starts": starts, "same": same, "picks": picks,
+         "passing": passing, "count": count}[cmd](*a)

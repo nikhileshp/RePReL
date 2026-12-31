@@ -1,0 +1,100 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_state",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    if c in s['soft']:\n        return 'sealed'\n    return 'open'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'done'\n    h = s['holding']\n    k = None if h is None else s['object'][h]['kind']\n    sup = [o['at'] for o in s['object'].values() if o['kind'] == 'bomb'][0]\n    if k == 'bomb':\n        if gc in s['soft']:\n            T = [c for c in s['next'].get(gc, {}).values() if c in s['free']]\n        else:\n            T = [c for n in s['soft'] for c in s['next'].get(n, {}).values() if c in s['free']]\n    elif k is None:\n        if gc in s['soft']:\n            T = [sup]\n        else:\n            T = [gc]\n    else:\n        T = [s['agent']]\n    d = dist(s, s['agent'], T)\n    if d.zero:\n        return 'zero'\n    if d.infinite:\n        return 'infinite'\n    return 'finite'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "on_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return a['object'] == P['G']\n    return a['to'] == s['object'][P['G']]['at']"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def T(t):\n        gc = t['object'][P['G']]['at']\n        if gc is None:\n            return [t['agent']]\n        h = t['holding']\n        k = None if h is None else t['object'][h]['kind']\n        sup = [o['at'] for o in t['object'].values() if o['kind'] == 'bomb'][0]\n        if k == 'bomb':\n            if gc in t['soft']:\n                return [c for c in t['next'].get(gc, {}).values() if c in t['free']]\n            return [c for n in t['soft'] for c in t['next'].get(n, {}).values() if c in t['free']]\n        if k is None:\n            if gc in t['soft']:\n                return [sup]\n            return [gc]\n        return [t['agent']]\n    return change(lambda t: dist(t, t['agent'], T(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_bomb",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and s['object'][h]['kind'] == 'bomb'"
+    },
+    {
+     "name": "gold_state",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    if c in s['soft']:\n        return 'sealed'\n    return 'open'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'done'\n    h = s['holding']\n    k = None if h is None else s['object'][h]['kind']\n    sup = [o['at'] for o in s['object'].values() if o['kind'] == 'bomb'][0]\n    if k == 'bomb':\n        if gc in s['soft']:\n            T = [c for c in s['next'].get(gc, {}).values() if c in s['free']]\n        else:\n            T = [c for n in s['soft'] for c in s['next'].get(n, {}).values() if c in s['free']]\n    elif k is None:\n        if gc in s['soft']:\n            T = [sup]\n        else:\n            T = [gc]\n    else:\n        T = [s['agent']]\n    d = dist(s, s['agent'], T)\n    if d.zero:\n        return 'zero'\n    if d.infinite:\n        return 'infinite'\n    return 'finite'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "on_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return a['object'] == P['G']\n    return a['to'] == s['object'][P['G']]['at']"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def T(t):\n        gc = t['object'][P['G']]['at']\n        if gc is None:\n            return [t['agent']]\n        h = t['holding']\n        k = None if h is None else t['object'][h]['kind']\n        sup = [o['at'] for o in t['object'].values() if o['kind'] == 'bomb'][0]\n        if k == 'bomb':\n            if gc in t['soft']:\n                return [c for c in t['next'].get(gc, {}).values() if c in t['free']]\n            return [c for n in t['soft'] for c in t['next'].get(n, {}).values() if c in t['free']]\n        if k is None:\n            if gc in t['soft']:\n                return [sup]\n            return [gc]\n        return [t['agent']]\n    return change(lambda t: dist(t, t['agent'], T(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_state",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    if c in s['soft']:\n        return 'sealed'\n    return 'open'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'done'\n    h = s['holding']\n    k = None if h is None else s['object'][h]['kind']\n    sup = [o['at'] for o in s['object'].values() if o['kind'] == 'bomb'][0]\n    if k == 'bomb':\n        if gc in s['soft']:\n            T = [c for c in s['next'].get(gc, {}).values() if c in s['free']]\n        else:\n            T = [c for n in s['soft'] for c in s['next'].get(n, {}).values() if c in s['free']]\n    elif k is None:\n        if gc in s['soft']:\n            T = [sup]\n        else:\n            T = [gc]\n    else:\n        T = [s['agent']]\n    d = dist(s, s['agent'], T)\n    if d.zero:\n        return 'zero'\n    if d.infinite:\n        return 'infinite'\n    return 'finite'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def T(t):\n        gc = t['object'][P['G']]['at']\n        if gc is None:\n            return [t['agent']]\n        h = t['holding']\n        k = None if h is None else t['object'][h]['kind']\n        sup = [o['at'] for o in t['object'].values() if o['kind'] == 'bomb'][0]\n        if k == 'bomb':\n            if gc in t['soft']:\n                return [c for c in t['next'].get(gc, {}).values() if c in t['free']]\n            return [c for n in t['soft'] for c in t['next'].get(n, {}).values() if c in t['free']]\n        if k is None:\n            if gc in t['soft']:\n                return [sup]\n            return [gc]\n        return [t['agent']]\n    return change(lambda t: dist(t, t['agent'], T(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_bomb",
+     "code": "def f(s, P):\n    h = s['holding']\n    return h is not None and s['object'][h]['kind'] == 'bomb'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'done'\n    h = s['holding']\n    k = None if h is None else s['object'][h]['kind']\n    sup = [o['at'] for o in s['object'].values() if o['kind'] == 'bomb'][0]\n    if k == 'bomb':\n        if gc in s['soft']:\n            T = [c for c in s['next'].get(gc, {}).values() if c in s['free']]\n        else:\n            T = [c for n in s['soft'] for c in s['next'].get(n, {}).values() if c in s['free']]\n    elif k is None:\n        if gc in s['soft']:\n            T = [sup]\n        else:\n            T = [gc]\n    else:\n        T = [s['agent']]\n    d = dist(s, s['agent'], T)\n    if d.zero:\n        return 'zero'\n    if d.infinite:\n        return 'infinite'\n    return 'finite'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "on_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return a['object'] == P['G']\n    return a['to'] == s['object'][P['G']]['at']"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def T(t):\n        gc = t['object'][P['G']]['at']\n        if gc is None:\n            return [t['agent']]\n        h = t['holding']\n        k = None if h is None else t['object'][h]['kind']\n        sup = [o['at'] for o in t['object'].values() if o['kind'] == 'bomb'][0]\n        if k == 'bomb':\n            if gc in t['soft']:\n                return [c for c in t['next'].get(gc, {}).values() if c in t['free']]\n            return [c for n in t['soft'] for c in t['next'].get(n, {}).values() if c in t['free']]\n        if k is None:\n            if gc in t['soft']:\n                return [sup]\n            return [gc]\n        return [t['agent']]\n    return change(lambda t: dist(t, t['agent'], T(t)), s, a)"
+    }
+   ]
+  }
+ ]
+}

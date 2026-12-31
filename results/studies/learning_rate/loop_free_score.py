@@ -1,0 +1,137 @@
+"""Scores of the loop-free picks and of D2L, and the choice between the distances (PLAN.md, tenth
+addendum). The maps and the measure are those of ``choice_maps``. No LLM call.
+
+    export GRID_SAMPLED=1 PYTHONHASHSEED=0 PYTHONPATH=. OMP_NUM_THREADS=1 BOXWORLD_NEW=1
+    python results/studies/learning_rate/loop_free_score.py choice craftworld VERSION
+    python results/studies/learning_rate/loop_free_score.py choose         # loop_free/choices.json
+    python results/studies/learning_rate/loop_free_score.py final DOMAIN VERSION
+    python results/studies/learning_rate/loop_free_score.py table [twice]
+
+``final`` refuses to run before the picks and ``choices.json`` are committed.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+
+import choice_maps as cm
+import loop_free as lf
+import new_maps as nm
+import numpy as np
+
+from reprel.rddl import same_no_feedback as nf
+from reprel.rddl import same_validate as sv
+
+SETS = {"every state": "", "starts only": "_starts", "plan starts": "_plans"}
+KINDS = ("picks", "no_validation")
+VERSIONS = ("through", "around")
+
+
+def name(pick: dict, run: int) -> str:
+    """Of a complete pick; two rules with the same candidates share the score."""
+    return f"{run}:" + ",".join(f"{op}={c}" for op, c in pick.items())
+
+
+def wanted(dom: str, version: str) -> dict[str, tuple[int, dict]]:
+    """The complete picks of every set and kind."""
+    out = {}
+    for s in SETS.values():
+        p = sv.read(lf.OUT / f"picks_{dom}_{version}{s}.json")
+        for kind in KINDS:
+            for n, pick in p.get(kind, {}).items():
+                if all(pick.values()):
+                    out[name(pick, int(n))] = int(n), pick
+    return out
+
+
+def tables(part: str):  # noqa: ANN201
+    def make(dom: str, version: str) -> dict:
+        lf.use(version, dom)
+        nm.sd.candidates = lambda _: {}
+        nm.setup(dom)
+        out = {}
+        for k, (n, pick) in wanted(dom, version).items():
+            hs = {op: {sv.cid(h): h for h in lf.history(dom, op, n)} for op in pick}
+            out[k] = {op: nm.values(dom, op, "llm", hs[op][c]) for op, c in pick.items()}
+        if part == "final":  # D2L; in the choice part ``choice_maps`` scores it
+            out["d2l"] = {op: nm.values(dom, op, "d2l", json.loads(
+                nm.sr.d2l_file(version, dom, op).read_text())["greedy"]) for op in nf.OPS[dom]}
+        return out
+    return make
+
+
+def score(part: str, dom: str, version: str) -> None:
+    if part == "final":
+        files = [str(lf.OUT / "choices.json"), *map(str, sorted(lf.OUT.glob("picks_*.json")))]
+        new = subprocess.run(["git", "status", "--porcelain", "--", *files],
+                             capture_output=True, text=True, check=True).stdout
+        if new or not (lf.OUT / "choices.json").exists():
+            raise SystemExit(f"commit the picks and the choices first: {new}")
+    cm.OUT, cm.tables = lf.OUT, tables(part)
+    cm.score(dom, version, part)
+
+
+def choose() -> None:
+    """Per run the version with the higher success on the choice maps (two decimals, ties
+    "through"); a version without a complete run cannot be chosen."""
+    out: dict = {}
+    for dom in lf.DOMAINS:
+        val, old = {}, cm.OUT
+        for v in VERSIONS:
+            p = sv.read(lf.OUT / f"picks_{dom}_{v}.json").get("picks", {})
+            val[v] = {n: x for n, x in p.items() if all(x.values())}
+        both = [n for n in val["through"] if n in val["around"]]
+        cm.OUT = lf.OUT
+        got = {v: cm.success(dom, v, "choice") if both else {} for v in VERSIONS}
+        cm.OUT = old
+        out[dom] = {}
+        for n in map(str, range(5)):
+            have = [v for v in VERSIONS if n in val[v]]
+            x = {v: round(got[v][name(val[v][n], int(n))], 4) for v in have} if len(have) == 2 \
+                else {}
+            best = None if not have else have[0] if len(have) == 1 else \
+                "around" if round(x["around"], 2) > round(x["through"], 2) else "through"
+            out[dom][n] = {"complete": have, **x, "chosen": best}
+        d = {v: cm.success(dom, v, "choice")["d2l"] for v in VERSIONS}
+        out[dom]["d2l"] = {**{v: round(x, 4) for v, x in d.items()}, "chosen": "around" if round(
+            d["around"], 2) > round(d["through"], 2) else "through"}
+        print(dom, out[dom])
+    sv.write(lf.OUT / "choices.json", out)
+
+
+def table(twice: str = "") -> None:
+    """Final maps: mean over 5 runs; a run without a complete pick counts as 0."""
+    k = int(bool(twice))
+    choices = json.loads((lf.OUT / "choices.json").read_text())
+    cm.OUT = lf.OUT
+    rows: dict = {}
+    for dom in lf.DOMAINS:
+        got = {v: cm.success(dom, v, "final", k) for v in VERSIONS}
+        for v in VERSIONS:
+            for label, s in SETS.items():
+                p = sv.read(lf.OUT / f"picks_{dom}_{v}{s}.json")
+                for kind in KINDS if p else ():
+                    x = [got[v][name(q, int(n))] for n, q in p[kind].items() if all(q.values())]
+                    rows.setdefault(f"{v}, {label}, {kind}", {})[dom] = sum(x) / 5, len(x)
+        x = [got[c["chosen"]][name(sv.read(lf.OUT / f"picks_{dom}_{c['chosen']}.json")[
+            "picks"][n], int(n))] for n, c in choices[dom].items() if n != "d2l" and c["chosen"]]
+        rows.setdefault("larger maps choose", {})[dom] = sum(x) / 5, len(x)
+        for label, v in (("D2L through", "through"), ("D2L around", "around"),
+                         ("D2L, larger maps choose", choices[dom]["d2l"]["chosen"])):
+            rows.setdefault(label, {})[dom] = got[v]["d2l"], 1
+    print("| row | " + " | ".join(lf.DOMAINS) + " | mean |\n"
+          + "|---" * (len(lf.DOMAINS) + 2) + "|")
+    for label, x in rows.items():
+        cells = [f"{x[d][0]:.2f} ({x[d][1]})" if d in x else "0.00 (0)" for d in lf.DOMAINS]
+        print(f"| {label} | " + " | ".join(cells)
+              + f" | {np.mean([x.get(d, (0,))[0] for d in lf.DOMAINS]):.2f} |")
+
+
+if __name__ == "__main__":
+    cmd, *a = sys.argv[1:]
+    if cmd in ("choice", "final"):
+        score(cmd, *a)
+    else:
+        {"choose": choose, "table": table}[cmd](*a)
