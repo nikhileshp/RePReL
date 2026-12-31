@@ -468,3 +468,8 @@ distance) in the original paper".
 - **Final table:** "around" and "through" under the same rule (plan starts, a run without a complete pick is 0), "through" with
   the old picks (validation only, not filtered for loops: those of its learning curves), the comparison rules, and D2L.
 - **Queue:** "around" normalized first; then from scratch and no abstraction; then the remaining parts for both distances.
+- **D2L changed (written before its final scores):** its selections for "around", greedy with optimal steps and greedy with slack, sizes 4
+  to 8, are made in another thread (branch `claude/project-thread-whdgno`, `results/studies/d2l_runs/around/`). They replace the
+  selection described above, which was tried in CraftWorld only and is not used. The D2L rows of the final table and the
+  selections for D2L's curves come from there. Here only the greedy selections of size 8 are scored, for the choice by larger
+  maps. Office has no candidates for "around" yet.

@@ -21,7 +21,6 @@ from collections.abc import Callable
 
 import around as ar
 import choice_maps as cm
-import d2l_around as da
 import loop_free as lf
 import new_maps as nm
 import numpy as np
@@ -96,21 +95,13 @@ def tables(part: str) -> Callable[[str, str], dict]:
             out[k] = {op: nm.values(dom, op, "llm", hs[op][c]) for op, c in pick.items()}
         out["d2l"] = {op: nm.values(dom, op, "d2l", json.loads(
             nm.sr.d2l_file(version, dom, op).read_text())["greedy"]) for op in nf.OPS[dom]}
-        if part == "final" and version == "around":
-            da.use()
-            out["d2l-held"] = da.values(dom, "held")
-        elif part == "final":
-            cs, p = da.candidates(dom), json.loads(
-                (nm.HOME / "picks" / f"{dom}.json").read_text())["d2l-held"]
-            out["d2l-held"] = {op: nm.values(dom, op, "d2l", cs[op][k]) for op, k in p.items()}
         return out
     return make
 
 
 def score(part: str, dom: str, version: str) -> None:
     if part == "final":
-        files = [str(lf.OUT / "choices.json"), *map(str, sorted(lf.OUT.glob("picks_*.json"))),
-                 *map(str, sorted(da.OUT.glob("*.json")))]
+        files = [str(lf.OUT / "choices.json"), *map(str, sorted(lf.OUT.glob("picks_*.json")))]
         new = subprocess.run(["git", "status", "--porcelain", "--", *files],
                              capture_output=True, text=True, check=True).stdout
         if new or not (lf.OUT / "choices.json").exists():
@@ -164,13 +155,9 @@ def table(twice: str = "") -> None:
         rows.setdefault("larger maps choose", {})[dom] = sum(x) / 5, len(x)
         x = [got["through"][name(q, n)] for n, q in old_picks(dom).items()]
         rows.setdefault("through, not filtered for loops", {})[dom] = sum(x) / 5, 5
-        for label, v, k2 in (("D2L around", "around", "d2l-held"),
-                             ("D2L through", "through", "d2l-held"),
-                             ("D2L around, size 8", "around", "d2l"),
-                             ("D2L through, size 8", "through", "d2l"),
-                             ("D2L size 8, larger maps choose", choices[dom]["d2l"]["chosen"],
-                              "d2l")):
-            rows.setdefault(label, {})[dom] = got[v][k2], 1
+        for label, v in (("D2L size 8, around", "around"), ("D2L size 8, through", "through"),
+                         ("D2L size 8, larger maps choose", choices[dom]["d2l"]["chosen"])):
+            rows.setdefault(label, {})[dom] = got[v]["d2l"], 1
     print("| row | " + " | ".join(lf.DOMAINS) + " | mean |\n"
           + "|---" * (len(lf.DOMAINS) + 2) + "|")
     for label, x in rows.items():
