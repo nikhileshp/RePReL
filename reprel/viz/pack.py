@@ -47,9 +47,9 @@ SETS = {
     "taxifuel": {"10x10 fresh": "10x10", "12x12 fresh": "12x12",
                  "10x10 8 places fresh": "10x10, 8 places",
                  "20x20 4 passengers fresh": "20x20, 4 passengers"}}
-# two versions of the distance features, the main one first; Office and both Taxis have one
+# two versions of the distance features, the main one first; both Taxis have one
 DISTANCES = {"around": "around obstacles", "through": "through obstacles"}
-BOTH = ("minigrid", "craftworld", "goldminer", "dungeon", "boxworld")
+BOTH = ("minigrid", "craftworld", "goldminer", "dungeon", "office", "boxworld")
 # what a success is the mean of: zero-shot, then after learning
 _GRID = ("96 starts, 5 seeds", "96 starts, 4 learners on separate maps")
 TESTED = {**dict.fromkeys(CURRENT, _GRID),
@@ -71,8 +71,9 @@ LATER = {"GRL": "being rerun",
 LATER_IN = {"taxifuel": {"D2L (greedy)": "not scored", "D2L with slack": "not scored",
                          "GRL": "not run", "Expert-written": "not run",
                          "PDDL with refinement": "not run"}}
-LATER_AROUND = dict.fromkeys(("D2L (greedy)", "D2L (greedy) with slack", "D2L with slack"),
-                             "being selected")
+LATER_AROUND = {"D2L with slack": "not run"}
+# zero-shot over the five runs of greedy D2L with slack, results/studies/d2l_runs/RESULT.md
+FIVE = {"goldminer": ".28", "minigrid": ".75", "dungeon": ".46"}
 VERSION = {("taxifuel", "d2l_greedy_slack"): "tolerance 0"}
 NOTE = {("around", "Ours"): "The abstraction is chosen among the candidates that never loop from "
         "the states where the training plans begin an operator. With the distance through "
@@ -289,6 +290,12 @@ def file_name(*parts: str) -> str:
     return "episodes/" + re.sub(r"[^a-z0-9]+", "-", " ".join(parts).lower()).strip("-") + ".json"
 
 
+def note(domain: str, distance: str, group: str) -> str:
+    if (distance, group) == ("around", "D2L (greedy) with slack") and domain in FIVE:
+        return f"The first of five D2L runs. Zero-shot success over the five: {FIVE[domain]}."
+    return NOTE.get((domain, group), NOTE.get((distance, group), ""))
+
+
 def entry(domain: str) -> tuple[dict, dict[str, str]]:
     """The domain's part of the index, and its episode files."""
     sets: dict[str, list] = {}
@@ -300,7 +307,7 @@ def entry(domain: str) -> tuple[dict, dict[str, str]]:
             "around" if r.method.startswith("around_") else "through")
         sets.setdefault(r.set, []).append((place, {
             "method": group, "version": version, "distance": distance,
-            "note": NOTE.get((domain, group), NOTE.get((distance, group), "")),
+            "note": note(domain, distance, group),
             "success": shares(r, 0), "twice": shares(r, 1)}, _lines(pack(r))))
     entries, files = [], {}
     for s in [s for s in SETS.get(domain, sets) if s in sets]:

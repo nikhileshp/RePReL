@@ -15,7 +15,9 @@ names the solver's set of selections with slack; the greedy ones are in ``d2l_gr
 
 ``DISTANCE=around``: the distances around obstacles, a process of its own because the study's
 modules hold one version. Its methods are named ``around_llm_0`` and so on, with the main picks of
-``results/studies/learning_rate/loop_free`` (no loop from where the training plans begin).
+``results/studies/learning_rate/loop_free`` (no loop from where the training plans begin). D2L's
+selections are the first of the five runs in ``d2l_runs/around`` (Box World: its only one), read
+from ``D2L_AROUND``, a copy of ``results/studies`` of branch claude/project-thread-whdgno.
 """
 
 from __future__ import annotations
@@ -66,6 +68,7 @@ SLACK = {"d2l_slack": ("d2l_slack2_k7", "d2l_slack2"),
          "d2l_greedy_slack": ("d2l_greedy_slack2_tol",
                               "d2l_greedy_slack2")}  # the second: tolerance 0, Taxi with fuel
 FEATURES: dict[str, dict] = {}
+D2L_AROUND = Path(os.environ.get("D2L_AROUND", "results/studies"))
 LEARNED = Path(os.environ.get("LEARNED", "temp/few_shot_state"))
 
 
@@ -107,6 +110,12 @@ def home(dom: str, method: str) -> Path:
 @functools.cache
 def scores(dom: str, method: str) -> dict:
     """The saved zero-shot scores on the final maps."""
+    if method.startswith("around_d2l"):
+        f = D2L_AROUND / f"d2l_runs/around/test_{dom}.json"
+        if dom in nm.EXACT:
+            kind = "d2l_greedy_slack2_tol/around" if method in POLICIES else "d2l_around"
+            f = D2L_AROUND / "validation" / kind / f"fresh_{dom}.json"
+        return json.loads(f.read_text())
     if dom == "taxifuel" and method.startswith("llm"):  # in the form of the other domains
         out = {}
         for name in nf.TESTS[dom]:
@@ -155,6 +164,34 @@ def load_around(dom: str) -> None:
         NAMES[m] = f"{n}:" + ",".join(f"{op}={c}" for op, c in pick.items())
         VALUES[m] = {op: nm.values(dom, op, "llm", hs[op][c]) for op, c in pick.items()}
         FEATURES[m] = {op: of_llm(hs[op][c]["cand"]) for op, c in pick.items()}
+    for m, found in d2l_around(dom).items():
+        VALUES[m] = {op: nm.values(dom, op, "d2l", c) for op, c in found.items()}
+        FEATURES[m] = {op: of_d2l(c) for op, c in found.items()}
+
+
+def d2l_around(dom: str) -> dict[str, dict]:
+    """Method -> operator -> selection, greedy without and with slack."""
+    def read(f: str) -> dict:
+        return json.loads((D2L_AROUND / f).read_text())
+
+    out: dict = {}
+    for m, kind in (("around_d2l", "d2l"), ("around_d2l_greedy_slack", "slack")):
+        if dom in nm.EXACT:
+            home = "validation/" + ("d2l_around" if kind == "d2l" else
+                                    "d2l_greedy_slack2_tol/around")
+            NAMES[m] = next(iter(read(f"{home}/fresh_{dom}.json"))).split("|")[0]
+            pick = dict(zip(nf.OPS[dom], NAMES[m].split(","), strict=True))
+            of = {op: read(f"{home}/{dom}_{op}.json") for op in pick}
+        else:
+            NAMES[m] = f"{kind}_run0"
+            pick = read(f"d2l_runs/around/picks_{dom}.json")[NAMES[m]]
+            of = {op: read(f"d2l_runs/around/select/{dom}_{op}_run0.json")[kind] for op in pick}
+        out[m] = {op: of[op][k if k in of[op] else k.removesuffix("+q")] for op, k in pick.items()}
+        if kind == "slack":
+            out[m] = {op: x | {"rule": "+q" if pick[op].endswith("+q") else ""}
+                      for op, x in out[m].items()}
+            POLICIES[m] = out[m]
+    return out
 
 
 def check_around(dom: str, method: str, t: str, shares: dict) -> None:
@@ -228,7 +265,7 @@ def agents_of(method: str, mode: str) -> dict:
         return {op: nm.base.Rate(v, GROUND_RATE, "scratch") for op, v in vs.items()}
     if mode == "warm":
         return {op: nm.base.Rate(v, RATE, START) for op, v in vs.items()}
-    if method in SLACK:
+    if method in POLICIES:
         return {op: Slack(ss.Policy(nm.TRAIN[op], c, c["rule"]), vs[op])
                 for op, c in POLICIES[method].items()}
     return {op: gt.Table(v, "zero") for op, v in vs.items()}
@@ -271,7 +308,7 @@ def decide(env: gd.Env, m: int, agent: gt.Table, name: str, layout: str) -> tupl
 
 
 def stopped(d: rc.Decision, method: str) -> str:
-    return "nogood" if method in SLACK and d.seen else "unseen"
+    return "nogood" if method in POLICIES and d.seen else "unseen"
 
 
 def rows_of(method: str, agents: dict, env: gd.Env, m: int, keep: bool, name: str, layout: str,
@@ -309,13 +346,13 @@ class Grids:
 
     def play(self, agents: dict, method: str, mode: str, seed: int) -> tuple[dict, list]:
         """Map -> the share of its starts, and the episodes. Ties are broken as in the saved scores:
-        by the start's number on its map, and after learning (and for "around") by its number in
-        the group."""
+        by the start's number on its map, and after learning (and for Ours with "around") by its
+        number in the group."""
         task, memo, out, shares = self.task, collections.defaultdict(dict), [], {}
         for i, (node, n, k) in enumerate(self.starts):
             mine = shares.setdefault(self.ids[k], [])
             rng = random.Random(1000 * seed + (
-                len(mine) if mode == "zero" and not AROUND else i))
+                len(mine) if mode == "zero" and not method.startswith("around_llm") else i))
             how, steps, end, state, keep = "slow", [], 0, None, i in self.keep
             for step in range(1, max(task.limit, 2 * n) + 1):
                 op, m = node
@@ -455,12 +492,12 @@ def job(j: tuple) -> str:
         if mode == "zero":
             for s in gr.SEEDS:
                 share, eps = world.play(agents_of(method, mode), method, mode, s)
-                for k, x in () if AROUND else share.items():
+                for k, x in () if method.startswith("around_llm") else share.items():
                     if x[0 if exact else slice(None)] != (y := saved(dom, method, t, s, k))[
                             0 if exact else slice(None)]:
                         raise ValueError(f"{t} {method} seed {s} map {k}: {x}, saved {y}")
                 got["shares"][s], got["episodes"] = share, got["episodes"] + eps
-            if AROUND:
+            if method.startswith("around_llm"):
                 check_around(dom, method, t, got["shares"])
         else:
             seed = world.k % fl.GROUPS if exact else group
@@ -503,7 +540,8 @@ def main(argv: list[str]) -> int:
 def join(dom: str, name: str, method: str, mode: str, files: list[Path]) -> None:
     """The recording of one method on one set from its parts."""
     r, parts_ = rc.Recording(dom, name, method, FEATURES[method]), [rc.load(f) for f in files]
-    if mode == "zero" and dom in nm.EXACT and AROUND:  # the same, saved as a mean over the seeds
+    if mode == "zero" and dom in nm.EXACT and method.startswith("around_llm"):
+        # the same, saved as a mean over the seeds
         x = json.loads((STUDY / "loop_free" / f"final_{dom}_around.json").read_text())
         mean = float(np.mean([x[f"{NAMES[method]}|{t}"][0][0] for t in sets(dom)[name]]))
         r.success[mode] = {s: [mean] * 2 for s in gr.SEEDS}
