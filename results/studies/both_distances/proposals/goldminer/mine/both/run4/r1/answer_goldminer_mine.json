@@ -1,0 +1,132 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_status",
+     "code": "def f(s, P):\n    if s['holding'] == P['G']:\n        return 'held'\n    c = s['object'][P['G']]['at']\n    if c == s['agent']:\n        return 'here'\n    if c in s['next'].get(s['agent'], {}).values():\n        return 'adjacent'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'param' if a['object'] == P['G'] else 'other'\n    c = s['object'][P['G']]['at']\n    return 'gold' if a['to'] == c else 'other'"
+    },
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    for d in s['next'][s['agent']]:\n        if s['next'][s['agent']][d] == a['to']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'none'\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'none'\n    return change(lambda t: dist_around(t, t['agent'], c), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_status",
+     "code": "def f(s, P):\n    if s['holding'] == P['G']:\n        return 'held'\n    c = s['object'][P['G']]['at']\n    if c == s['agent']:\n        return 'here'\n    if c in s['next'].get(s['agent'], {}).values():\n        return 'adjacent'\n    return 'far'"
+    },
+    {
+     "name": "gold_route",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    d = dist_around(s, s['agent'], c)\n    if d.zero:\n        return 'zero'\n    if d.infinite:\n        return 'blocked'\n    return 'open'"
+    },
+    {
+     "name": "laser_loc",
+     "code": "def f(s, P):\n    for o in s['object']:\n        info = s['object'][o]\n        if info['kind'] == 'laser':\n            if o == s['holding']:\n                return 'held'\n            if info['at'] == s['agent']:\n                return 'here'\n            return 'away'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'param' if a['object'] == P['G'] else 'other'\n    c = s['object'][P['G']]['at']\n    return 'gold' if a['to'] == c else 'other'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'none'\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'none'\n    return change(lambda t: dist_around(t, t['agent'], c), s, a)"
+    },
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_route",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    d = dist_around(s, s['agent'], c)\n    if d.zero:\n        return 'zero'\n    if d.infinite:\n        return 'blocked'\n    return 'open'"
+    },
+    {
+     "name": "laser_loc",
+     "code": "def f(s, P):\n    for o in s['object']:\n        info = s['object'][o]\n        if info['kind'] == 'laser':\n            if o == s['holding']:\n                return 'held'\n            if info['at'] == s['agent']:\n                return 'here'\n            return 'away'\n    return 'none'"
+    },
+    {
+     "name": "bomb_supply",
+     "code": "def f(s, P):\n    for o in s['object']:\n        info = s['object'][o]\n        if info['kind'] == 'bomb' and o != s['holding'] and info['at'] == s['agent']:\n            return 'here'\n    return 'away'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'param' if a['object'] == P['G'] else 'other'\n    c = s['object'][P['G']]['at']\n    return 'gold' if a['to'] == c else 'other'"
+    },
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    for d in s['next'][s['agent']]:\n        if s['next'][s['agent']][d] == a['to']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'none'\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'none'\n    return change(lambda t: dist_around(t, t['agent'], c), s, a)"
+    },
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_status",
+     "code": "def f(s, P):\n    if s['holding'] == P['G']:\n        return 'held'\n    c = s['object'][P['G']]['at']\n    if c == s['agent']:\n        return 'here'\n    if c in s['next'].get(s['agent'], {}).values():\n        return 'adjacent'\n    return 'far'"
+    },
+    {
+     "name": "adjacent_rock",
+     "code": "def f(s, P):\n    cells = list(s['next'].get(s['agent'], {}).values())\n    if any(c in s['hard'] for c in cells):\n        return 'hard'\n    if any(c in s['soft'] for c in cells):\n        return 'soft'\n    return 'clear'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'param' if a['object'] == P['G'] else 'other'\n    c = s['object'][P['G']]['at']\n    return 'gold' if a['to'] == c else 'other'"
+    },
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    for d in s['next'][s['agent']]:\n        if s['next'][s['agent']][d] == a['to']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'none'\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'none'\n    return change(lambda t: dist_around(t, t['agent'], c), s, a)"
+    }
+   ]
+  }
+ ]
+}

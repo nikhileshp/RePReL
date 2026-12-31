@@ -1,0 +1,112 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "x_kind",
+     "code": "def f(s, P):\n    return s['object'][P['X']]['kind']"
+    },
+    {
+     "name": "hold_plan",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if s['object'][h]['kind'] == 'laser':\n        return 'laser'\n    if any(n in s['soft'] for n in s['next'].get(s['agent'], {}).values()):\n        return 'bomb_ready'\n    return 'bomb_wait'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'bomb':\n        d = dist_around(s, s['agent'], s['soft'])\n    else:\n        d = dist_around(s, s['agent'], s['object'][P['X']]['at'])\n    if d.infinite:\n        return 'blocked'\n    if d.zero:\n        return 'here'\n    return 'open'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object_rel",
+     "code": "def g(s, P, a):\n    if 'object' in a:\n        if a['object'] == P['X']:\n            return 'X'\n        return 'other'\n    return 'cell'"
+    },
+    {
+     "name": "move_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    h = s['holding']\n    X = P['X']\n    if h is not None and s['object'][h]['kind'] == 'bomb':\n        return change(lambda t: dist_around(t, t['agent'], t['soft']), s, a)\n    return change(lambda t: dist_around(t, t['agent'], t['object'][X]['at']), s, a)"
+    },
+    {
+     "name": "detonate_soft",
+     "code": "def g(s, P, a):\n    if a['name'] != 'detonate':\n        return 'na'\n    if a['to'] in s['soft']:\n        return 'soft'\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "plan",
+     "code": "def f(s, P):\n    h = s['holding']\n    k = s['object'][P['X']]['kind']\n    if h is None:\n        return 'get_' + k\n    if s['object'][h]['kind'] == 'laser':\n        return 'drop_laser'\n    if any(n in s['soft'] for n in s['next'].get(s['agent'], {}).values()):\n        return 'clear_bomb'\n    return 'approach_soft'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'bomb':\n        d = dist_around(s, s['agent'], s['soft'])\n    else:\n        d = dist_around(s, s['agent'], s['object'][P['X']]['at'])\n    if d.infinite:\n        return 'blocked'\n    if d.zero:\n        return 'here'\n    return 'open'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object_rel",
+     "code": "def g(s, P, a):\n    if 'object' in a:\n        if a['object'] == P['X']:\n            return 'X'\n        return 'other'\n    return 'cell'"
+    },
+    {
+     "name": "move_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    h = s['holding']\n    X = P['X']\n    if h is not None and s['object'][h]['kind'] == 'bomb':\n        return change(lambda t: dist_around(t, t['agent'], t['soft']), s, a)\n    return change(lambda t: dist_around(t, t['agent'], t['object'][X]['at']), s, a)"
+    },
+    {
+     "name": "detonate_soft",
+     "code": "def g(s, P, a):\n    if a['name'] != 'detonate':\n        return 'na'\n    if a['to'] in s['soft']:\n        return 'soft'\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "plan",
+     "code": "def f(s, P):\n    h = s['holding']\n    k = s['object'][P['X']]['kind']\n    if h is None:\n        return 'get_' + k\n    if s['object'][h]['kind'] == 'laser':\n        return 'drop_laser'\n    if any(n in s['soft'] for n in s['next'].get(s['agent'], {}).values()):\n        return 'clear_bomb'\n    return 'approach_soft'"
+    },
+    {
+     "name": "reach_through",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'bomb':\n        d = dist_through(s, s['agent'], s['soft'])\n    else:\n        d = dist_through(s, s['agent'], s['object'][P['X']]['at'])\n    if d.infinite:\n        return 'blocked'\n    if d.zero:\n        return 'here'\n    return 'open'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object_rel",
+     "code": "def g(s, P, a):\n    if 'object' in a:\n        if a['object'] == P['X']:\n            return 'X'\n        return 'other'\n    return 'cell'"
+    },
+    {
+     "name": "move_change_through",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    h = s['holding']\n    X = P['X']\n    if h is not None and s['object'][h]['kind'] == 'bomb':\n        return change(lambda t: dist_through(t, t['agent'], t['soft']), s, a)\n    return change(lambda t: dist_through(t, t['agent'], t['object'][X]['at']), s, a)"
+    },
+    {
+     "name": "detonate_soft",
+     "code": "def g(s, P, a):\n    if a['name'] != 'detonate':\n        return 'na'\n    if a['to'] in s['soft']:\n        return 'soft'\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "x_kind",
+     "code": "def f(s, P):\n    return s['object'][P['X']]['kind']"
+    },
+    {
+     "name": "hold_plan",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if s['object'][h]['kind'] == 'laser':\n        return 'laser'\n    if any(n in s['soft'] for n in s['next'].get(s['agent'], {}).values()):\n        return 'bomb_ready'\n    return 'bomb_wait'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object_rel",
+     "code": "def g(s, P, a):\n    if 'object' in a:\n        if a['object'] == P['X']:\n            return 'X'\n        return 'other'\n    return 'cell'"
+    },
+    {
+     "name": "move_change_through",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    h = s['holding']\n    X = P['X']\n    if h is not None and s['object'][h]['kind'] == 'bomb':\n        return change(lambda t: dist_through(t, t['agent'], t['soft']), s, a)\n    return change(lambda t: dist_through(t, t['agent'], t['object'][X]['at']), s, a)"
+    },
+    {
+     "name": "detonate_soft",
+     "code": "def g(s, P, a):\n    if a['name'] != 'detonate':\n        return 'na'\n    if a['to'] in s['soft']:\n        return 'soft'\n    return 'other'"
+    }
+   ]
+  }
+ ]
+}

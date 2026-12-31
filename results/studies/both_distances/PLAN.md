@@ -88,3 +88,30 @@ it with 2 jobs.
 
 1. The first step (at most 90 Haiku calls): yes or no?
 2. Office: ask for both distances at once instead of the 30 calls for "around"? (Then the row "around" has no Office.)
+
+## First step approved
+
+December 31, 2026, 10:59 UTC: Nick chose "Try two domains first" (Gold Miner and CraftWorld, at most 90 Haiku calls). Written 11:03 UTC, before the first
+call. Nothing else starts without another yes: no other domain, no D2L or GRL run, no final map with "both".
+
+- **Prompt:** the functions are called `dist_through` and `dist_around` and described with the sentences used so far, with "You can use either, both or
+  none". The example for `change` has a placeholder for either. No hint about domains. Everything else is unchanged; the old prompts
+  come out byte for byte.
+- **Checked:** ten saved candidates (every operator, both versions) score exactly the same with the new function names. The new maps, 16 per size, seeds 920
+  to 935 (Gold Miner 8x8, 10x10; CraftWorld 10x10, 12x12, 14x14), are in no other set.
+- **Calls:** new round 1, feedback in rounds 2 and 3 as for "around"; 2 at a time.
+- **Then:** loop test and picks ("plan starts"), "both" and "around" on the new maps, decision rule 1. Per pick: which distances its code uses.
+- **Known by now:** the final zero-shot scores of "around" and "through" (`../learning_rate/RESULT.md`).
+
+## The other four domains approved
+
+December 31, 2026, 15:54 UTC: Nick chose "Run the other four" (MiniGrid, Dungeon World, Box World, Office; about 135 calls, at most 175 more, so 250 in all). Written 16:00
+UTC, before the first of these calls. Known: the first step (`RESULT.md`) and the final scores of "around" and "through" in the first five domains.
+
+- **As in the first step:** prompt, calls, loop test "plan starts", picks, "both" and "around" on the same new larger validation maps.
+- **New maps**, 16 per size, checked against all other sets: MiniGrid 14x14, 18x18; Dungeon World large room (3 enemy layouts) and 3 enemies; Office 15x12, 18x15, 21x18
+  (seeds 920 to 935); Box World three (260 to 275), four (280 to 295), ten (300 to 315).
+- **Checked:** all 28 rewritten candidates (14 operators, both versions) score the same as before; the old prompts of Box World are unchanged.
+- **Office:** "around" is the thread's 5 runs of today with the picks of `../learning_rate/loop_free` (801d8191); step limit 600.
+- **Decision rule 2 as written above.** The decision is committed. Only if "both" becomes the main method, its picks are scored on the final maps, once. Otherwise they are not.
+- **D2L and GRL with both distances** are not started; they need another yes.

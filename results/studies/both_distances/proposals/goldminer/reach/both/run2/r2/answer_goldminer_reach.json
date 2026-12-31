@@ -1,0 +1,80 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "laser_state",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'laser':\n        return 'held'\n    return 'lost'"
+    },
+    {
+     "name": "route",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    adj = set(s['next'].get(gc, {}).values())\n    if s['agent'] in adj:\n        return 'done'\n    targets = set(c for c in adj if c in s['free'])\n    if dist_around(s, s['agent'], targets).infinite:\n        return 'blocked'\n    return 'open'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return change(lambda t: dist_through(t, t['agent'], set(t['next'].get(t['object'][P['G']]['at'], {}).values())), s, a)\n    if a['name'] == 'fire':\n        if a['to'] == s['object'][P['G']]['at']:\n            return 'gold'\n        return change(lambda t: dist_around(t, t['agent'], set(c for c in t['next'].get(t['object'][P['G']]['at'], {}).values() if c in t['free'])), s, a)\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "laser_state",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'laser':\n        return 'held'\n    return 'lost'"
+    },
+    {
+     "name": "route",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    adj = set(s['next'].get(gc, {}).values())\n    if s['agent'] in adj:\n        return 'done'\n    targets = set(c for c in adj if c in s['free'])\n    if dist_around(s, s['agent'], targets).infinite:\n        return 'blocked'\n    return 'open'"
+    },
+    {
+     "name": "rock_adj",
+     "code": "def f(s, P):\n    return 'yes' if any(c in s['soft'] or c in s['hard'] for c in s['next'].get(s['agent'], {}).values()) else 'no'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return change(lambda t: dist_through(t, t['agent'], set(t['next'].get(t['object'][P['G']]['at'], {}).values())), s, a)\n    if a['name'] == 'fire':\n        if a['to'] == s['object'][P['G']]['at']:\n            return 'gold'\n        return change(lambda t: dist_around(t, t['agent'], set(c for c in t['next'].get(t['object'][P['G']]['at'], {}).values() if c in t['free'])), s, a)\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "laser_state",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'laser':\n        return 'held'\n    return 'lost'"
+    },
+    {
+     "name": "route",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    adj = set(s['next'].get(gc, {}).values())\n    if s['agent'] in adj:\n        return 'done'\n    targets = set(c for c in adj if c in s['free'])\n    if dist_around(s, s['agent'], targets).infinite:\n        return 'blocked'\n    return 'open'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress_around",
+     "code": "def g(s, P, a):\n    if a['name'] == 'fire' and a['to'] == s['object'][P['G']]['at']:\n        return 'gold'\n    if a['name'] in ('move', 'fire'):\n        return change(lambda t: dist_around(t, t['agent'], set(c for c in t['next'].get(t['object'][P['G']]['at'], {}).values() if c in t['free'])), s, a)\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "laser_state",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'laser':\n        return 'held'\n    return 'lost'"
+    },
+    {
+     "name": "route_coarse",
+     "code": "def f(s, P):\n    adj = set(s['next'].get(s['object'][P['G']]['at'], {}).values())\n    return 'done' if s['agent'] in adj else 'pending'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return change(lambda t: dist_through(t, t['agent'], set(t['next'].get(t['object'][P['G']]['at'], {}).values())), s, a)\n    if a['name'] == 'fire':\n        if a['to'] == s['object'][P['G']]['at']:\n            return 'gold'\n        return change(lambda t: dist_around(t, t['agent'], set(c for c in t['next'].get(t['object'][P['G']]['at'], {}).values() if c in t['free'])), s, a)\n    return 'other'"
+    }
+   ]
+  }
+ ]
+}

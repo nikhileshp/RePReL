@@ -52,7 +52,7 @@ def episode(task: gt.Task, agents: dict, node: gt.Node, plan: int, rng: random.R
             memo: dict, known: dict) -> tuple[str, str]:
     """(outcome, operator), with the draws of ``around.episode``. Only the normal limit counts."""
     seen, back = {node}, False
-    for _ in range(gt.HORIZON):
+    for _ in range(task.limit):
         if node not in memo:
             memo[node] = agents[node[0]].best(task.envs[node[0]], node[1])
         if not memo[node]:

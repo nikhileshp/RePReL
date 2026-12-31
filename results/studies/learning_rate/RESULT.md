@@ -452,3 +452,35 @@ How the episodes of the main rule end (Box World's scoring has the success only;
   the size: .95, .65 and .41 on 8x8, 10x10 and 12x12 for runs 0, 2 and 4, and .03 to .04 on 12x12 for runs 1 and 3.
 - Validation matters in Gold Miner only (.48 against .18 without it).
 - "Every training state" as loop rule leaves MiniGrid and Gold Miner without a complete run.
+- **D2L on the final maps** (five runs, sizes chosen on the validation maps, both distances) is scored in `../d2l_runs/RESULT.md` on the branch
+  `claude/project-thread-whdgno`; the rows "D2L size 8" above are not the ones to use in the paper. With "around" there: greedy MiniGrid .00, Dungeon World .00,
+  CraftWorld .98, Box World 1.00; greedy with slack .75, .46, 1.00, 1.00; Gold Miner is not finished (December 31, 12:41 UTC).
+
+## Office on the final maps, zero-shot (December 31, 18:02 UTC)
+
+Picks committed before (801d8191); 15x12, 18x15 and 21x18, 32 maps each, step limit 600. Within the normal limit (twice the plan):
+
+| Rule | "around" | "through" |
+|---|---|---|
+| plan starts (main) | **1.00** (1.00), 5 complete runs | .60 (.60), 3 complete runs, each 1.00 |
+| not filtered for loops (old picks) | - | .98 (.97) |
+| every training state / starts only | 1.00 / 1.00 | .60 / - |
+
+With Office the means over six domains are .90 for "around" and .94 for "through" without the loop filter; without Gold Miner .98 and .93. The table above
+has the first five domains; `loop_free_score.py table` prints all six.
+
+## Why learning hurts in Box World with "around" in runs 0 and 4 (exploratory, December 31, 18:12 UTC)
+
+**A diagnosis; nothing in the method may be tuned from it.** Larger validation maps, not the final ones (24 maps, 8 per size), the learner of the curves, 5,000 steps
+(`why_boxworld.py`). The same runs fall as on the final maps: run 0 on 24 of 24 maps, run 4 on 21 of 24, runs 1 to 3 on none.
+
+- **One operator each:** run 0 ends in loops in `unlock`, run 4 in `pick_key`. With the zero-shot table back for that operator alone, the success is 1.00 again; the learned table
+  for it alone gives 0 and .12.
+- **What swaps:** in the only abstract state that the operator visits, the best action goes from "closer to the target" to "further away" or "no change".
+- **Why:** in runs 0 and 4 the action feature asks for the target's position *after* the action (`dist(t, t['agent'], t['locks'][P]['at'])`). With the last step the lock is
+  open or the key is taken, the position is None and the distance infinite. So **the step that succeeds is labelled "further away"**, and learning gives the reward at the end
+  to that action. Traced on one map: every success of the operator in 3,000 steps came with "up", and the best action flipped after 54 (run 0) and 22 steps (run 4). Runs 1 to 3 take
+  the position before the action; there the last step is "closer", and the values grow to about +10.
+- **Zero-shot hides it:** the training values are means over all states, in which real steps away outweigh the last step. "Closer" still wins, but by less: .16 and .14
+  in runs 0 and 4, .24 in runs 1 to 3 (runs 3 and 4 have candidates with the same numbers r1c0, r1c0, but other code).
+- The loop test and the validation maps cannot show this: both look at the zero-shot policy only.

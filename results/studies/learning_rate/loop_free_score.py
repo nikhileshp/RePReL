@@ -34,13 +34,14 @@ SETS = {"plan starts": MAIN, "every state": "", "starts only": "_starts"}
 FAILS = ("loop", "limit", "unseen", "broken")
 KINDS = ("picks", "no_validation")
 VERSIONS = ("around", "through")
+FINAL = (*lf.DOMAINS[:-1], "office", "boxworld")  # Office has no choice maps
 
 
 class Watch:
     """A task that remembers the operator in which the episode is."""
 
     def __init__(self, task: gt.Task, node: gt.Node) -> None:
-        self.task, self.envs, self.op = task, task.envs, node[0]
+        self.task, self.envs, self.limit, self.op = task, task.envs, task.limit, node[0]
 
     def step(self, node: gt.Node, row: int) -> tuple:
         out = self.task.step(node, row)
@@ -93,6 +94,8 @@ def tables(part: str) -> Callable[[str, str], dict]:
         for k, (n, pick) in wanted(dom, version, part).items():
             hs = {op: {sv.cid(h): h for h in lf.history(dom, op, n)} for op in pick}
             out[k] = {op: nm.values(dom, op, "llm", hs[op][c]) for op, c in pick.items()}
+        if dom == "office":  # D2L is scored with the D2L runs
+            return out
         out["d2l"] = {op: nm.values(dom, op, "d2l", json.loads(
             nm.sr.d2l_file(version, dom, op).read_text())["greedy"]) for op in nf.OPS[dom]}
         return out
@@ -140,7 +143,7 @@ def table(twice: str = "") -> None:
     """Final maps: mean over 5 runs; a run without a complete pick counts as 0. Box World has no
     score within twice the plan."""
     k = int(bool(twice))
-    doms = lf.DOMAINS[:-1] if k else lf.DOMAINS
+    doms = FINAL[:-1] if k else FINAL
     choices = json.loads((lf.OUT / "choices.json").read_text())
     cm.OUT = lf.OUT
     rows: dict = {}
@@ -152,27 +155,31 @@ def table(twice: str = "") -> None:
                 for kind in KINDS if p else ():
                     x = [got[v][name(q, int(n))] for n, q in p[kind].items() if all(q.values())]
                     rows.setdefault(f"{v}, {label}, {kind}", {})[dom] = sum(x) / 5, len(x)
+        x = [got["through"][name(q, n)] for n, q in old_picks(dom).items()]
+        rows.setdefault("through, not filtered for loops", {})[dom] = sum(x) / 5, 5
+        if dom not in choices:
+            continue
         x = [got[c["chosen"]][name(sv.read(lf.OUT / f"picks_{dom}_{c['chosen']}{MAIN}.json")[
             "picks"][n], int(n))] for n, c in choices[dom].items() if n != "d2l" and c["chosen"]]
         rows.setdefault("larger maps choose", {})[dom] = sum(x) / 5, len(x)
-        x = [got["through"][name(q, n)] for n, q in old_picks(dom).items()]
-        rows.setdefault("through, not filtered for loops", {})[dom] = sum(x) / 5, 5
         for label, v in (("D2L size 8, around", "around"), ("D2L size 8, through", "through"),
                          ("D2L size 8, larger maps choose", choices[dom]["d2l"]["chosen"])):
             rows.setdefault(label, {})[dom] = got[v]["d2l"], 1
     print("| row | " + " | ".join(doms) + " | mean |\n"
           + "|---" * (len(doms) + 2) + "|")
     for label, x in rows.items():
-        cells = [f"{x[d][0]:.2f} ({x[d][1]})" if d in x else "0.00 (0)" for d in doms]
+        have = [d for d in doms if d in choices or "choose" not in label and "D2L" not in label]
+        cells = ["n/a" if d not in have else f"{x[d][0]:.2f} ({x[d][1]})" if d in x else
+                 "0.00 (0)" for d in doms]
         print(f"| {label} | " + " | ".join(cells)
-              + f" | {np.mean([x.get(d, (0,))[0] for d in doms]):.2f} |")
+              + f" | {np.mean([x.get(d, (0,))[0] for d in have]):.2f} |")
 
 
 def fails() -> None:
     """Final maps, main rule, picks: shares of all episodes, mean over sizes and runs."""
     print("| domain, distance | solved | " + " | ".join(FAILS) + " | in which operator |\n"
           + "|---" * 7 + "|")
-    for dom in lf.DOMAINS[:-1]:  # Box World's scores have no outcomes
+    for dom in FINAL[:-1]:  # Box World's scores have no outcomes
         for v in VERSIONS:
             res = sv.read(lf.OUT / f"final_{dom}_{v}.json")
             x = []

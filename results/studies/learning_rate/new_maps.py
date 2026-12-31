@@ -115,7 +115,7 @@ def _state(part: str, j: tuple) -> Path:
                                                  + ".pkl")
 
 
-def wait_for_memory(gb: float = 14) -> None:
+def wait_for_memory(gb: float = 15) -> None:
     """Other programs on this machine grow: jobs start one after the other, and only when ``gb`` GB
     are available."""
     lock = Path("temp/start.lock")

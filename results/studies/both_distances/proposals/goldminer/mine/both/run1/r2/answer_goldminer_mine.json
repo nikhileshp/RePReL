@@ -1,0 +1,104 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    h = s['holding']\n    kind = 'none' if h is None else s['object'][h]['kind']\n    if kind == 'laser':\n        return 'laser'\n    if gc not in s['soft']:\n        return 'open_on' if gc == s['agent'] else 'open_far'\n    if kind == 'bomb':\n        return 'bomb_adj' if gc in s['next'].get(s['agent'], {}).values() else 'bomb_far'\n    sup = [s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'bomb' and s['object'][o]['at'] is not None]\n    return 'nobomb_on' if sup and sup[0] == s['agent'] else 'nobomb_far'\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'gold' if a['to'] == s['object'][P['G']]['at'] else 'cell'\n"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    G = P['G']\n    def goal(t):\n        gc = t['object'][G]['at']\n        h = t['holding']\n        kind = None if h is None else t['object'][h]['kind']\n        if gc in t['soft'] and kind != 'bomb':\n            sup = [t['object'][o]['at'] for o in t['object'] if t['object'][o]['kind'] == 'bomb' and t['object'][o]['at'] is not None]\n            return sup[0] if sup else t['agent']\n        return gc\n    return change(lambda t: dist_around(t, t['agent'], goal(t)), s, a)\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']\n"
+    },
+    {
+     "name": "gold_cell",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    return 'soft' if gc in s['soft'] else 'open'\n"
+    },
+    {
+     "name": "gold_near",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc == s['agent']:\n        return 'on'\n    return 'adjacent' if gc in s['next'].get(s['agent'], {}).values() else 'far'\n"
+    },
+    {
+     "name": "supply_on",
+     "code": "def f(s, P):\n    sup = [s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'bomb' and s['object'][o]['at'] is not None]\n    return 'on' if sup and sup[0] == s['agent'] else 'off'\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'gold' if a['to'] == s['object'][P['G']]['at'] else 'cell'\n"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    G = P['G']\n    def goal(t):\n        gc = t['object'][G]['at']\n        h = t['holding']\n        kind = None if h is None else t['object'][h]['kind']\n        if gc in t['soft'] and kind != 'bomb':\n            sup = [t['object'][o]['at'] for o in t['object'] if t['object'][o]['kind'] == 'bomb' and t['object'][o]['at'] is not None]\n            return sup[0] if sup else t['agent']\n        return gc\n    return change(lambda t: dist_around(t, t['agent'], goal(t)), s, a)\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    h = s['holding']\n    kind = 'none' if h is None else s['object'][h]['kind']\n    if kind == 'laser':\n        return 'laser'\n    if gc not in s['soft']:\n        return 'open_on' if gc == s['agent'] else 'open_far'\n    if kind == 'bomb':\n        return 'bomb_adj' if gc in s['next'].get(s['agent'], {}).values() else 'bomb_far'\n    sup = [s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'bomb' and s['object'][o]['at'] is not None]\n    return 'nobomb_on' if sup and sup[0] == s['agent'] else 'nobomb_far'\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'gold' if a['to'] == s['object'][P['G']]['at'] else 'cell'\n"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'here'\n    nb = s['next'].get(s['agent'], {})\n    ds = [d for d in nb if nb[d] == a['to']]\n    return ds[0] if ds else 'none'\n"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    G = P['G']\n    def goal(t):\n        gc = t['object'][G]['at']\n        h = t['holding']\n        kind = None if h is None else t['object'][h]['kind']\n        if gc in t['soft'] and kind != 'bomb':\n            sup = [t['object'][o]['at'] for o in t['object'] if t['object'][o]['kind'] == 'bomb' and t['object'][o]['at'] is not None]\n            return sup[0] if sup else t['agent']\n        return gc\n    return change(lambda t: dist_around(t, t['agent'], goal(t)), s, a)\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']\n"
+    },
+    {
+     "name": "gold_cell",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    return 'soft' if gc in s['soft'] else 'open'\n"
+    },
+    {
+     "name": "gold_near",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc == s['agent']:\n        return 'on'\n    return 'adjacent' if gc in s['next'].get(s['agent'], {}).values() else 'far'\n"
+    },
+    {
+     "name": "supply_access",
+     "code": "def f(s, P):\n    sup = [s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'bomb' and s['object'][o]['at'] is not None]\n    if not sup:\n        return 'none'\n    d = dist_around(s, s['agent'], sup[0])\n    if d.zero:\n        return 'on'\n    return 'cut' if d.infinite else 'reach'\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'gold' if a['to'] == s['object'][P['G']]['at'] else 'cell'\n"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    G = P['G']\n    def goal(t):\n        gc = t['object'][G]['at']\n        h = t['holding']\n        kind = None if h is None else t['object'][h]['kind']\n        if gc in t['soft'] and kind != 'bomb':\n            sup = [t['object'][o]['at'] for o in t['object'] if t['object'][o]['kind'] == 'bomb' and t['object'][o]['at'] is not None]\n            return sup[0] if sup else t['agent']\n        return gc\n    return change(lambda t: dist_around(t, t['agent'], goal(t)), s, a)\n"
+    }
+   ]
+  }
+ ]
+}

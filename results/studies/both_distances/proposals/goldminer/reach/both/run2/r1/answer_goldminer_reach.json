@@ -1,0 +1,92 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "laser_state",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None:\n        return 'held' if s['object'][h]['kind'] == 'laser' else 'other'\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'laser':\n            return 'here' if s['object'][o]['at'] == s['agent'] else 'away'\n    return 'away'"
+    },
+    {
+     "name": "route",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    if C is None:\n        return 'gone'\n    goal = set(s['next'].get(C, {}).values())\n    if s['agent'] in goal:\n        return 'there'\n    h = s['holding']\n    if h is None or s['object'][h]['kind'] != 'laser':\n        return 'n/a'\n    if not dist_around(s, s['agent'], goal).infinite:\n        return 'open'\n    rock = set(s['soft']) | set(s['hard'])\n    for c in s['next'].get(s['agent'], {}).values():\n        if c in rock and not dist_around(s, c, goal).infinite:\n            return 'one_fire'\n    return 'more_fire'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'na'\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'laser':\n        C = s['object'][P['G']]['at']\n        target = set(s['next'].get(C, {}).values()) if C is not None else set()\n    else:\n        target = None\n        for o in s['object']:\n            if s['object'][o]['kind'] == 'laser':\n                target = s['object'][o]['at']\n        if target is None:\n            return 'na'\n    return change(lambda t: dist_around(t, t['agent'], target), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "laser_state",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None:\n        return 'held' if s['object'][h]['kind'] == 'laser' else 'other'\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'laser':\n            return 'here' if s['object'][o]['at'] == s['agent'] else 'away'\n    return 'away'"
+    },
+    {
+     "name": "route",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    if C is None:\n        return 'gone'\n    goal = set(s['next'].get(C, {}).values())\n    if s['agent'] in goal:\n        return 'there'\n    h = s['holding']\n    if h is None or s['object'][h]['kind'] != 'laser':\n        return 'n/a'\n    if not dist_around(s, s['agent'], goal).infinite:\n        return 'open'\n    rock = set(s['soft']) | set(s['hard'])\n    for c in s['next'].get(s['agent'], {}).values():\n        if c in rock and not dist_around(s, c, goal).infinite:\n            return 'one_fire'\n    return 'more_fire'"
+    },
+    {
+     "name": "adj_rock",
+     "code": "def f(s, P):\n    rock = set(s['soft']) | set(s['hard'])\n    return 'yes' if any(c in rock for c in s['next'].get(s['agent'], {}).values()) else 'no'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'na'\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'laser':\n        C = s['object'][P['G']]['at']\n        target = set(s['next'].get(C, {}).values()) if C is not None else set()\n    else:\n        target = None\n        for o in s['object']:\n            if s['object'][o]['kind'] == 'laser':\n                target = s['object'][o]['at']\n        if target is None:\n            return 'na'\n    return change(lambda t: dist_around(t, t['agent'], target), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "laser_state",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None:\n        return 'held' if s['object'][h]['kind'] == 'laser' else 'other'\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'laser':\n            return 'here' if s['object'][o]['at'] == s['agent'] else 'away'\n    return 'away'"
+    },
+    {
+     "name": "route_coarse",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    if C is None:\n        return 'gone'\n    goal = set(s['next'].get(C, {}).values())\n    if s['agent'] in goal:\n        return 'there'\n    h = s['holding']\n    if h is None or s['object'][h]['kind'] != 'laser':\n        return 'n/a'\n    if not dist_around(s, s['agent'], goal).infinite:\n        return 'open'\n    return 'blocked'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'na'\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'laser':\n        C = s['object'][P['G']]['at']\n        target = set(s['next'].get(C, {}).values()) if C is not None else set()\n    else:\n        target = None\n        for o in s['object']:\n            if s['object'][o]['kind'] == 'laser':\n                target = s['object'][o]['at']\n        if target is None:\n            return 'na'\n    return change(lambda t: dist_around(t, t['agent'], target), s, a)"
+    },
+    {
+     "name": "useful_fire",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire' or s['holding'] is None or s['object'][s['holding']]['kind'] != 'laser':\n        return 'na'\n    C = s['object'][P['G']]['at']\n    goal = set(s['next'].get(C, {}).values()) if C is not None else set()\n    def cnt(t):\n        k = 0\n        for c in t['next'].get(t['agent'], {}).values():\n            if (c in t['soft'] or c in t['hard']) and not dist_around(t, c, goal).infinite:\n                k = k + 1\n        return k\n    return change(cnt, s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "laser_state",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None:\n        return 'held' if s['object'][h]['kind'] == 'laser' else 'other'\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'laser':\n            return 'here' if s['object'][o]['at'] == s['agent'] else 'away'\n    return 'away'"
+    },
+    {
+     "name": "route",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    if C is None:\n        return 'gone'\n    goal = set(s['next'].get(C, {}).values())\n    if s['agent'] in goal:\n        return 'there'\n    h = s['holding']\n    if h is None or s['object'][h]['kind'] != 'laser':\n        return 'n/a'\n    if not dist_around(s, s['agent'], goal).infinite:\n        return 'open'\n    rock = set(s['soft']) | set(s['hard'])\n    for c in s['next'].get(s['agent'], {}).values():\n        if c in rock and not dist_around(s, c, goal).infinite:\n            return 'one_fire'\n    return 'more_fire'"
+    },
+    {
+     "name": "adj_rock",
+     "code": "def f(s, P):\n    rock = set(s['soft']) | set(s['hard'])\n    return 'yes' if any(c in rock for c in s['next'].get(s['agent'], {}).values()) else 'no'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'na'\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'laser':\n        C = s['object'][P['G']]['at']\n        target = set(s['next'].get(C, {}).values()) if C is not None else set()\n    else:\n        target = None\n        for o in s['object']:\n            if s['object'][o]['kind'] == 'laser':\n                target = s['object'][o]['at']\n        if target is None:\n            return 'na'\n    return change(lambda t: dist_around(t, t['agent'], target), s, a)"
+    },
+    {
+     "name": "useful_fire",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire' or s['holding'] is None or s['object'][s['holding']]['kind'] != 'laser':\n        return 'na'\n    C = s['object'][P['G']]['at']\n    goal = set(s['next'].get(C, {}).values()) if C is not None else set()\n    def cnt(t):\n        k = 0\n        for c in t['next'].get(t['agent'], {}).values():\n            if (c in t['soft'] or c in t['hard']) and not dist_around(t, c, goal).infinite:\n                k = k + 1\n        return k\n    return change(cnt, s, a)"
+    }
+   ]
+  }
+ ]
+}

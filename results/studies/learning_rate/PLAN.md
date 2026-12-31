@@ -473,3 +473,17 @@ distance) in the original paper".
   selection described above, which was tried in CraftWorld only and is not used. The D2L rows of the final table and the
   selections for D2L's curves come from there. Here only the greedy selections of size 8 are scored, for the choice by larger
   maps. Office has no candidates for "around" yet.
+- **D2L's curves with "around"** (December 31, before any of them): run 0 of `../d2l_runs/around`, greedy and greedy with slack, Box World's only
+  selection (`d2l_around.py`, `d2l_around.json` with the source commit). Learning starts from the mean training values on the
+  features, so with slack the first checkpoint is not its zero-shot score.
+- **D2L with slack is greedy in both columns** (changed before any of its curves): "D2L with slack, greedy" is run 0 of the D2L runs with "around" and the
+  selection that is run 0 there with "through" (`validation/d2l_greedy_slack2_tol/through`). It replaces the solver's selection named above
+  for "through", because the solver made none for "around". Office is added to D2L's curves for both distances.
+- **Office with "around"** (December 31, before its final scores): the LLM's 30 calls were made in another thread (d4444e46: 5 runs, 3 rounds, 120
+  candidates). Same loop tests, picks and rows as for the other domains; both distances. Complete runs under "plan starts": "around" 5
+  of 5, "through" 3 of 5 (no loop-free `pickup` in runs 2 and 4). No choice by larger maps: Office has no choice maps. Its step limit for the
+  whole task is 600; the code of the extra row had 300 for every domain and is corrected (the other five domains have 300, so no
+  score changes).
+- **Order of the curves changed** (December 31, 16:10 UTC; nothing dropped): "around" normalized, "around" from scratch, no abstraction, then "both" if it becomes the main
+  method, D2L "around", "through" from scratch, D2L "through"; last the starts that are not normalized, the rate check, and 5M steps for
+  the main method and no abstraction only.

@@ -55,7 +55,7 @@ def view(dom: str, s: State) -> sp.View:
         out["free"] = frozenset(n for c, n in call.items() if c not in blocked)
     out.graph = key
     out.shut = frozenset(call[c] for c in blocked if c != v["agent"]
-                         ) if sp.VERSION == "around" else frozenset()
+                         ) if sp.VERSION in ("around", "both") else frozenset()
     return out
 
 
@@ -173,7 +173,8 @@ def prompt(dom: str, op: str, version: str, run: Path) -> str:
     old = tp if dom == "taxi" else bp
     text = pa.prompt(dom, op, run, "with", sp.ABSTRACTIONS)
     text = swap(text, old.VIEW, VIEW[dom])
-    text = swap(text, old.RULE, sp.RULE.format(counts=sp.COUNTS[version]))
+    text = swap(text, old.RULE, sp.RULE_BOTH if version == "both" else sp.RULE.format(
+        counts=sp.COUNTS[version]))
     text = re.sub(r"Rules: no search or path planning \([^)]*\);", "Rules:", text)
     text = swap(text, *TRAIN[dom])
     text = text.replace("t['agent']", f"t['{AGENT[dom]}']")
@@ -215,7 +216,7 @@ def main(argv: list[str] | None = None) -> int:
     a = sub.add_parser("show")
     a.add_argument("dom")
     a.add_argument("op")
-    a.add_argument("version", choices=sf.VERSIONS)
+    a.add_argument("version", choices=(*sf.VERSIONS, "both"))
     a = sub.add_parser("run")
     a.add_argument("out", type=Path)
     a.add_argument("--ops", nargs="*", default=[f"{d}/{o}" for d, o in OPS])
