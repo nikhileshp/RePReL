@@ -13,7 +13,7 @@ feedback in the prompt (PLAN.md). This is not the original LESR.
 | taxi | 0.95 | 0.98 |
 | boxworld | 0.94 | 0.96 |
 
-Ours minus lesr: -0.001 [-0.020, +0.018]
+Ours minus lesr: -0.001 [-0.021, +0.017]
 
 Adapted LESR minus no feedback: +.029 [-.001, +.068].
 

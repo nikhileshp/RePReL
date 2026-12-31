@@ -397,6 +397,17 @@ def _per_map(j: tuple) -> tuple[tuple, list[list[float]]]:
     return j, per_map(gt.Task(name, t), agents, gt.STARTS[t], seed)
 
 
+def by_map(name: str, x: np.ndarray) -> np.ndarray:
+    """[run, start] -> [run, map]: the 96 starts of a fresh set lie on 32 maps, three in a row on
+    each. In Dungeon World's large room the three pairs of enemy types share the seeds, so starts i,
+    i + 32 and i + 64 have the enemies in the same cells. Means stay as they are; ``both`` then
+    resamples the 32 maps and not the starts, which are not independent."""
+    if x.shape[1] != 96 or not name.endswith("fresh"):
+        return x
+    return x.reshape(len(x), 3, 32).mean(1) if name == "large room fresh" else x.reshape(
+        len(x), 32, 3).mean(2)
+
+
 def whole(res: dict, ids: dict, names: list[str], dom: str) -> list[np.ndarray]:
     """For every size of the domain [run, map] success, mean over the seeds. ``names``: the five
     runs' names in ``ids``; a run that is not there solves nothing. A set of one map is a map of
@@ -407,7 +418,7 @@ def whole(res: dict, ids: dict, names: list[str], dom: str) -> list[np.ndarray]:
         got = [np.mean([np.atleast_1d(res[f"{ids[n]}|{t}|{s}{mark}"]) for s in gr.SEEDS], 0)
                if n in ids else None for n in names]
         maps = max((len(g) for g in got if g is not None), default=1)
-        one = np.array([np.zeros(maps) if g is None else g for g in got])
+        one = by_map(t, np.array([np.zeros(maps) if g is None else g for g in got]))
         key = t.rsplit({"taxi": "_", "boxworld": " "}[dom], 1)[0] if dom in se.OPS else t
         sizes.setdefault(key, []).append(one)
     return [np.concatenate(x, 1) for x in sizes.values()]

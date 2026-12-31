@@ -14,7 +14,7 @@ runs x 12); "reach the end from every training state" counts policies.
 | taxi | 1.00 | 0.95 | +0.05 [+0.00, +0.10] |
 | boxworld | 0.90 | 0.94 | -0.05 [-0.22, +0.08] |
 
-Policy minus ours, mean over domains: +0.027 [-0.000, +0.051]
+Policy minus ours, mean over domains: +0.027 [-0.001, +0.052]
 
 | Operator | Policies that run | Reach the end from every training state | Best success on the validation maps, mean of 5 runs |
 |---|---|---|---|

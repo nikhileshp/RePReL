@@ -1,8 +1,8 @@
 # With and without feedback, all seven domains
 
 Bar, fixed in PLAN.md before the calls: feedback helps if feedback minus none is at least +.05 and its 95% interval is above 0. **Result: +.028
-[-.003, +.063]. The bar is not met; no gain from feedback was shown** (which does not mean that there is none). 12 candidates instead of 4,
-without feedback: +.106 [+.041, +.179]. Office: new rules (blocking plants). Taxi: 60 maps, five kinds, 12 each. Earlier tables with fewer
+[-.003, +.064]. The bar is not met; no gain from feedback was shown** (which does not mean that there is none). 12 candidates instead of 4,
+without feedback: +.106 [+.041, +.180]. Office: new rules (blocking plants). Taxi: 60 maps, five kinds, 12 each. Earlier tables with fewer
 domains: TABLE_without_office.md, TABLE_without_taxi_office.md.
 
 ## Main measure: whole task within the step limit (300; Office 600)
@@ -18,9 +18,9 @@ domains: TABLE_without_office.md, TABLE_without_taxi_office.md.
 | boxworld | 0.528 | 0.806 | 0.941 |
 
 Main measure, whole task on fresh maps (intervals from resampling runs and maps):
-  feedback minus none: +0.028 [-0.003, +0.063]
-  none minus first: +0.106 [+0.041, +0.179]
-  feedback minus first: +0.134 [+0.069, +0.207]
+  feedback minus none: +0.028 [-0.003, +0.064]
+  none minus first: +0.106 [+0.041, +0.180]
+  feedback minus first: +0.134 [+0.068, +0.208]
 
 | Operator | crashed | safe | unsafe share | validation, mean of rounds 2-3 |
 |---|---|---|---|---|

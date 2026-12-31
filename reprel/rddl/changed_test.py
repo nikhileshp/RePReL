@@ -167,9 +167,9 @@ def scores(change: str, side: str) -> list[np.ndarray]:
     for t in nf.TESTS[dom]:
         ok = [any(x is not None for x in solved[t][k]) for k in sorted(solved[t], key=int)]
         ns = [0] * 5 if side in D2L else range(5)  # D2L has one selection
-        out.append(np.array([np.mean([res[f"{side}_{n}|{t}|{s}"] for s in gr.SEEDS], 0)[ok]
-                             if f"{side}_{n}|{t}|0" in res else np.zeros(sum(ok))
-                             for n in ns]))
+        x = np.array([np.mean([res[f"{side}_{n}|{t}|{s}"] for s in gr.SEEDS], 0)[ok]
+                      if f"{side}_{n}|{t}|0" in res else np.zeros(sum(ok)) for n in ns])
+        out.append(nf.by_map(t, x))
     return out
 
 

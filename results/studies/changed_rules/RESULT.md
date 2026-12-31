@@ -9,14 +9,14 @@ solvable. Added after the plan: the column "same features, new data" for D2L; it
 | dungeon: defend no longer blocks a strike | 0.000 | 0.000 | 0.844 | 0.000 | 0.041 | 0.047 |
 | minigrid: the agent can only turn right | 0.689 | 0.934 | 0.934 | 0.934 | 0.934 | 0.934 |
 | goldminer: the bomb destroys gold and the laser does not | 0.000 | 0.000 | 0.169 | 0.000 | 0.000 | 0.413 |
-new minus policy: +0.419 [+0.330, +0.529]
-new minus old: +0.337 [+0.270, +0.442]
-old minus policy: +0.082 [+0.035, +0.131]
-new minus d2l_old: +0.337 [+0.270, +0.442]
-new minus d2l_new: +0.324 [+0.256, +0.427]
-new minus d2l_again: +0.184 [+0.114, +0.288]
+new minus policy: +0.419 [+0.329, +0.531]
+new minus old: +0.337 [+0.268, +0.440]
+old minus policy: +0.082 [+0.035, +0.133]
+new minus d2l_old: +0.337 [+0.268, +0.440]
+new minus d2l_new: +0.324 [+0.254, +0.428]
+new minus d2l_again: +0.184 [+0.111, +0.288]
 
-- **Main number, ours with new values minus the written policy: +.419 [+.330, +.529].** The interval covers runs and maps, not the choice of the three changes.
+- **Main number, ours with new values minus the written policy: +.419 [+.329, +.531].** The interval covers runs and maps, not the choice of the three changes.
 - **Dungeon World:** the written policy and ours with old values defend until the agent dies; with new values ours is as good as before the change (.844).
 - **MiniGrid:** new values add nothing, the old ones already work. D2L does the same.
 - **Gold Miner: ours adapts in one run of five** (.76; the others 0 to .06). In runs 1 to 3 the agent moves back and forth forever in `mine`. In the
