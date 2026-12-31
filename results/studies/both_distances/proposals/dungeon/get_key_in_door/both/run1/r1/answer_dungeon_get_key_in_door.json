@@ -1,0 +1,140 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['held']:\n        return 'unlock'\n    if s['enemy'][k['enemy']]['dead']:\n        return 'fetch'\n    return 'fight'"
+    },
+    {
+     "name": "enemy",
+     "code": "def f(s, P):\n    e = s['enemy'][s['key'][P['K']]['enemy']]\n    if e['dead']:\n        return (0, False)\n    return (min(e['hp'], 3), e['agitated'])"
+    },
+    {
+     "name": "enemy_rel",
+     "code": "def f(s, P):\n    e = s['enemy'][s['key'][P['K']]['enemy']]\n    a = s['agent']\n    if e['dead'] or e['at'] is None:\n        return 'none'\n    if s['next'][a].get(s['facing']) == e['at']:\n        return 'faces'\n    for d in s['next'][a]:\n        if s['next'][a][d] == e['at']:\n            return 'adjacent'\n    return 'far'"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    D = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    a = s['agent']\n    total = 0\n    for e in s['enemy']:\n        x = s['enemy'][e]\n        if not x['dead'] and x['agitated'] and x['at'] in s['next'][a].values():\n            total += D.get(x['kind'], 3)\n    if total == 0:\n        return 'none'\n    return 'lethal' if total >= s['hp'] else 'hit'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_K",
+     "code": "def g(s, P, a):\n    return a.get('object') == P['K']"
+    },
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    n = a['name']\n    if n == 'move':\n        c = a['to']\n    elif n == 'attack':\n        c = s['enemy'][a['object']]['at']\n    elif n == 'pickup':\n        c = s['key'][a['object']]['at']\n    elif n == 'unlock':\n        c = s['door']\n    else:\n        return 'none'\n    for d in s['next'][s['agent']]:\n        if s['next'][s['agent']][d] == c:\n            return d\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['held']:\n        return 'unlock'\n    if s['enemy'][k['enemy']]['dead']:\n        return 'fetch'\n    return 'fight'"
+    },
+    {
+     "name": "enemy",
+     "code": "def f(s, P):\n    e = s['enemy'][s['key'][P['K']]['enemy']]\n    if e['dead']:\n        return (0, False)\n    return (min(e['hp'], 3), e['agitated'])"
+    },
+    {
+     "name": "enemy_rel",
+     "code": "def f(s, P):\n    e = s['enemy'][s['key'][P['K']]['enemy']]\n    a = s['agent']\n    if e['dead'] or e['at'] is None:\n        return 'none'\n    if s['next'][a].get(s['facing']) == e['at']:\n        return 'faces'\n    for d in s['next'][a]:\n        if s['next'][a][d] == e['at']:\n            return 'adjacent'\n    return 'far'"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    D = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    a = s['agent']\n    total = 0\n    for e in s['enemy']:\n        x = s['enemy'][e]\n        if not x['dead'] and x['agitated'] and x['at'] in s['next'][a].values():\n            total += D.get(x['kind'], 3)\n    if total == 0:\n        return 'none'\n    return 'lethal' if total >= s['hp'] else 'hit'"
+    },
+    {
+     "name": "key",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['held']:\n        return 'held'\n    c = k['at']\n    if c is None:\n        return 'carried'\n    a = s['agent']\n    if s['next'][a].get(s['facing']) == c:\n        return 'faces'\n    if dist_around(s, a, c).infinite:\n        return 'blocked'\n    return 'reachable'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_K",
+     "code": "def g(s, P, a):\n    return a.get('object') == P['K']"
+    },
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    n = a['name']\n    if n == 'move':\n        c = a['to']\n    elif n == 'attack':\n        c = s['enemy'][a['object']]['at']\n    elif n == 'pickup':\n        c = s['key'][a['object']]['at']\n    elif n == 'unlock':\n        c = s['door']\n    else:\n        return 'none'\n    for d in s['next'][s['agent']]:\n        if s['next'][s['agent']][d] == c:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['held']:\n        target = s['door']\n    elif not e['dead']:\n        target = e['at']\n    else:\n        target = k['at']\n    if target is None:\n        return 'none'\n    return change(lambda t: dist_around(t, t['agent'], target), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['held']:\n        return 'unlock'\n    if s['enemy'][k['enemy']]['dead']:\n        return 'fetch'\n    return 'fight'"
+    },
+    {
+     "name": "enemy",
+     "code": "def f(s, P):\n    e = s['enemy'][s['key'][P['K']]['enemy']]\n    if e['dead']:\n        return (0, False)\n    return (min(e['hp'], 3), e['agitated'])"
+    },
+    {
+     "name": "enemy_rel",
+     "code": "def f(s, P):\n    e = s['enemy'][s['key'][P['K']]['enemy']]\n    a = s['agent']\n    if e['dead'] or e['at'] is None:\n        return 'none'\n    if s['next'][a].get(s['facing']) == e['at']:\n        return 'faces'\n    for d in s['next'][a]:\n        if s['next'][a][d] == e['at']:\n            return 'adjacent'\n    return 'far'"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    D = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    a = s['agent']\n    total = 0\n    for e in s['enemy']:\n        x = s['enemy'][e]\n        if not x['dead'] and x['agitated'] and x['at'] in s['next'][a].values():\n            total += D.get(x['kind'], 3)\n    if total == 0:\n        return 'none'\n    return 'lethal' if total >= s['hp'] else 'hit'"
+    },
+    {
+     "name": "door",
+     "code": "def f(s, P):\n    a = s['agent']\n    d = s['door']\n    if s['next'][a].get(s['facing']) == d:\n        return 'faces'\n    for x in s['next'][a].values():\n        if x == d:\n            return 'adjacent'\n    if dist_around(s, a, d).infinite:\n        return 'blocked'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_K",
+     "code": "def g(s, P, a):\n    return a.get('object') == P['K']"
+    },
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    n = a['name']\n    if n == 'move':\n        c = a['to']\n    elif n == 'attack':\n        c = s['enemy'][a['object']]['at']\n    elif n == 'pickup':\n        c = s['key'][a['object']]['at']\n    elif n == 'unlock':\n        c = s['door']\n    else:\n        return 'none'\n    for d in s['next'][s['agent']]:\n        if s['next'][s['agent']][d] == c:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['held']:\n        target = s['door']\n    elif not e['dead']:\n        target = e['at']\n    else:\n        target = k['at']\n    if target is None:\n        return 'none'\n    return change(lambda t: dist_around(t, t['agent'], target), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['held']:\n        return 'unlock'\n    if s['enemy'][k['enemy']]['dead']:\n        return 'fetch'\n    return 'fight'"
+    },
+    {
+     "name": "enemy",
+     "code": "def f(s, P):\n    e = s['enemy'][s['key'][P['K']]['enemy']]\n    if e['dead']:\n        return (0, False)\n    return (min(e['hp'], 3), e['agitated'])"
+    },
+    {
+     "name": "enemy_rel",
+     "code": "def f(s, P):\n    e = s['enemy'][s['key'][P['K']]['enemy']]\n    a = s['agent']\n    if e['dead'] or e['at'] is None:\n        return 'none'\n    if s['next'][a].get(s['facing']) == e['at']:\n        return 'faces'\n    for d in s['next'][a]:\n        if s['next'][a][d] == e['at']:\n            return 'adjacent'\n    return 'far'"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    D = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    a = s['agent']\n    total = 0\n    for e in s['enemy']:\n        x = s['enemy'][e]\n        if not x['dead'] and x['agitated'] and x['at'] in s['next'][a].values():\n            total += D.get(x['kind'], 3)\n    if total == 0:\n        return 'none'\n    return 'lethal' if total >= s['hp'] else 'hit'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_K",
+     "code": "def g(s, P, a):\n    return a.get('object') == P['K']"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    k = s['key'][P['K']]\n    e = s['enemy'][k['enemy']]\n    if k['held']:\n        target = s['door']\n    elif not e['dead']:\n        target = e['at']\n    else:\n        target = k['at']\n    if target is None:\n        return 'none'\n    return change(lambda t: dist_around(t, t['agent'], target), s, a)"
+    }
+   ]
+  }
+ ]
+}

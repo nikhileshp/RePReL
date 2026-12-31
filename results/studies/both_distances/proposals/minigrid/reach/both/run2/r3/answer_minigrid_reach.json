@@ -1,0 +1,132 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "door_status",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if s['locked']:\n        return 'locked'\n    return 'closed'"
+    },
+    {
+     "name": "goal_route",
+     "code": "def f(s, P):\n    d = dist_around(s, s['agent'], s['at'][P['G']])\n    if d.zero:\n        return 'reached'\n    if d.infinite:\n        return 'blocked'\n    return 'clear'"
+    },
+    {
+     "name": "holding_state",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if s['color'][h] == s['color']['door']:\n        return 'match'\n    return 'other'"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a in ('wall', 'empty', 'door', 'goal'):\n        return a\n    return 'key'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    G = s['at'][P['G']]\n    keys = [s['at'][k] for k in s['at'] if k not in ('door', 'goal') and s['at'][k] is not None and s['color'][k] == s['color']['door']]\n    if s['locked'] and s['holding'] is None and keys:\n        return change(lambda t: dist_through(t, t['agent'], keys), s, a)\n    return change(lambda t: dist_through(t, t['agent'], G), s, a)"
+    },
+    {
+     "name": "turn_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'na'\n    G = s['at'][P['G']]\n    keys = [s['at'][k] for k in s['at'] if k not in ('door', 'goal') and s['at'][k] is not None and s['color'][k] == s['color']['door']]\n    tgt = keys if (s['locked'] and s['holding'] is None and keys) else G\n    return change(lambda t: dist_through(t, t['next'].get(t['agent'], {}).get(t['facing'], t['agent']), tgt), s, a)"
+    },
+    {
+     "name": "interact_kind",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'drop', 'toggle'):\n        return 'na'\n    o = a['object']\n    if o == 'door':\n        return 'door'\n    if s['color'][o] == s['color']['door']:\n        return 'match_key'\n    return 'other_key'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_status",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if s['locked']:\n        return 'locked'\n    return 'closed'"
+    },
+    {
+     "name": "goal_route",
+     "code": "def f(s, P):\n    d = dist_around(s, s['agent'], s['at'][P['G']])\n    if d.zero:\n        return 'reached'\n    if d.infinite:\n        return 'blocked'\n    return 'clear'"
+    },
+    {
+     "name": "holding_state",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if s['color'][h] == s['color']['door']:\n        return 'match'\n    return 'other'"
+    },
+    {
+     "name": "key_route",
+     "code": "def f(s, P):\n    keys = [s['at'][k] for k in s['at'] if k not in ('door', 'goal') and s['at'][k] is not None and s['color'][k] == s['color']['door']]\n    if not keys:\n        return 'none'\n    d = dist_around(s, s['agent'], keys)\n    if d.zero:\n        return 'here'\n    if d.infinite:\n        return 'blocked'\n    return 'clear'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    G = s['at'][P['G']]\n    keys = [s['at'][k] for k in s['at'] if k not in ('door', 'goal') and s['at'][k] is not None and s['color'][k] == s['color']['door']]\n    if s['locked'] and s['holding'] is None and keys:\n        return change(lambda t: dist_through(t, t['agent'], keys), s, a)\n    return change(lambda t: dist_through(t, t['agent'], G), s, a)"
+    },
+    {
+     "name": "turn_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'na'\n    G = s['at'][P['G']]\n    keys = [s['at'][k] for k in s['at'] if k not in ('door', 'goal') and s['at'][k] is not None and s['color'][k] == s['color']['door']]\n    tgt = keys if (s['locked'] and s['holding'] is None and keys) else G\n    return change(lambda t: dist_through(t, t['next'].get(t['agent'], {}).get(t['facing'], t['agent']), tgt), s, a)"
+    },
+    {
+     "name": "interact_kind",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'drop', 'toggle'):\n        return 'na'\n    o = a['object']\n    if o == 'door':\n        return 'door'\n    if s['color'][o] == s['color']['door']:\n        return 'match_key'\n    return 'other_key'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_status",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if s['locked']:\n        return 'locked'\n    return 'closed'"
+    },
+    {
+     "name": "goal_route",
+     "code": "def f(s, P):\n    d = dist_around(s, s['agent'], s['at'][P['G']])\n    if d.zero:\n        return 'reached'\n    if d.infinite:\n        return 'blocked'\n    return 'clear'"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a in ('wall', 'empty', 'door', 'goal'):\n        return a\n    return 'key'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    G = s['at'][P['G']]\n    keys = [s['at'][k] for k in s['at'] if k not in ('door', 'goal') and s['at'][k] is not None and s['color'][k] == s['color']['door']]\n    if s['locked'] and s['holding'] is None and keys:\n        return change(lambda t: dist_through(t, t['agent'], keys), s, a)\n    return change(lambda t: dist_through(t, t['agent'], G), s, a)"
+    },
+    {
+     "name": "turn_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'na'\n    G = s['at'][P['G']]\n    keys = [s['at'][k] for k in s['at'] if k not in ('door', 'goal') and s['at'][k] is not None and s['color'][k] == s['color']['door']]\n    tgt = keys if (s['locked'] and s['holding'] is None and keys) else G\n    return change(lambda t: dist_through(t, t['next'].get(t['agent'], {}).get(t['facing'], t['agent']), tgt), s, a)"
+    },
+    {
+     "name": "interact_kind",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'drop', 'toggle'):\n        return 'na'\n    o = a['object']\n    if o == 'door':\n        return 'door'\n    if s['color'][o] == s['color']['door']:\n        return 'match_key'\n    return 'other_key'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_status",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if s['locked']:\n        return 'locked'\n    return 'closed'"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a in ('wall', 'empty', 'door', 'goal'):\n        return a\n    return 'key'"
+    },
+    {
+     "name": "holding_state",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if s['color'][h] == s['color']['door']:\n        return 'match'\n    return 'other'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    G = s['at'][P['G']]\n    keys = [s['at'][k] for k in s['at'] if k not in ('door', 'goal') and s['at'][k] is not None and s['color'][k] == s['color']['door']]\n    if s['locked'] and s['holding'] is None and keys:\n        return change(lambda t: dist_through(t, t['agent'], keys), s, a)\n    return change(lambda t: dist_through(t, t['agent'], G), s, a)"
+    },
+    {
+     "name": "turn_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'na'\n    G = s['at'][P['G']]\n    keys = [s['at'][k] for k in s['at'] if k not in ('door', 'goal') and s['at'][k] is not None and s['color'][k] == s['color']['door']]\n    tgt = keys if (s['locked'] and s['holding'] is None and keys) else G\n    return change(lambda t: dist_through(t, t['next'].get(t['agent'], {}).get(t['facing'], t['agent']), tgt), s, a)"
+    },
+    {
+     "name": "interact_kind",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'drop', 'toggle'):\n        return 'na'\n    o = a['object']\n    if o == 'door':\n        return 'door'\n    if s['color'][o] == s['color']['door']:\n        return 'match_key'\n    return 'other_key'"
+    }
+   ]
+  }
+ ]
+}

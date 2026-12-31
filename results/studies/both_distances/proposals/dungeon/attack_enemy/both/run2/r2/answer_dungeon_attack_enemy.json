@@ -1,0 +1,120 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "e_hp",
+     "code": "def f(s, P):\n    return s['enemy'][P['E']]['hp']"
+    },
+    {
+     "name": "e_agitated",
+     "code": "def f(s, P):\n    return s['enemy'][P['E']]['agitated']"
+    },
+    {
+     "name": "reach_E",
+     "code": "def f(s, P):\n    e = P['E']\n    ec = s['enemy'][e]['at']\n    if ec is None:\n        return 3\n    ag = s['agent']\n    nb = s['next'].get(ag, {})\n    if ec in tuple(nb.values()):\n        return 0 if nb.get(s['facing']) == ec else 1\n    tg = set(c for c in s['next'].get(ec, {}).values() if c in s['free'])\n    d = dist_around(s, ag, tg)\n    if d.infinite:\n        return 3\n    return 2"
+    },
+    {
+     "name": "strikes_left",
+     "code": "def f(s, P):\n    kind = s['enemy'][P['E']]['kind']\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(kind, 1)\n    return min((s['hp'] - 1) // dmg, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_E",
+     "code": "def g(s, P, a):\n    e = P['E']\n    if a['name'] == 'defend':\n        return 'none'\n    if a['name'] == 'move':\n        ec = s['enemy'][e]['at']\n        if ec is None:\n            return 'other'\n        if a['to'] == ec:\n            return 'face_E'\n        if a['to'] in tuple(s['next'].get(ec, {}).values()):\n            return 'adj_E'\n        return 'other'\n    o = a.get('object')\n    if o == e:\n        return 'E'\n    if o in s['key'] and s['key'][o]['enemy'] == e:\n        return 'key_E'\n    return 'other'"
+    },
+    {
+     "name": "toward_E",
+     "code": "def g(s, P, a):\n    e = P['E']\n    ec = s['enemy'][e]['at']\n    if a['name'] != 'move' or ec is None:\n        return 'same'\n    return change(lambda t: dist_around(t, t['agent'], set(c for c in t['next'].get(ec, {}).values() if c in t['free'])), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "one_hit",
+     "code": "def f(s, P):\n    return s['enemy'][P['E']]['hp'] == 1"
+    },
+    {
+     "name": "e_agitated",
+     "code": "def f(s, P):\n    return s['enemy'][P['E']]['agitated']"
+    },
+    {
+     "name": "reach_E",
+     "code": "def f(s, P):\n    e = P['E']\n    ec = s['enemy'][e]['at']\n    if ec is None:\n        return 3\n    ag = s['agent']\n    nb = s['next'].get(ag, {})\n    if ec in tuple(nb.values()):\n        return 0 if nb.get(s['facing']) == ec else 1\n    tg = set(c for c in s['next'].get(ec, {}).values() if c in s['free'])\n    d = dist_around(s, ag, tg)\n    if d.infinite:\n        return 3\n    return 2"
+    },
+    {
+     "name": "strikes_left",
+     "code": "def f(s, P):\n    kind = s['enemy'][P['E']]['kind']\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(kind, 1)\n    return min((s['hp'] - 1) // dmg, 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_E",
+     "code": "def g(s, P, a):\n    e = P['E']\n    if a['name'] == 'defend':\n        return 'none'\n    if a['name'] == 'move':\n        ec = s['enemy'][e]['at']\n        if ec is None:\n            return 'other'\n        if a['to'] == ec:\n            return 'face_E'\n        if a['to'] in tuple(s['next'].get(ec, {}).values()):\n            return 'adj_E'\n        return 'other'\n    o = a.get('object')\n    if o == e:\n        return 'E'\n    if o in s['key'] and s['key'][o]['enemy'] == e:\n        return 'key_E'\n    return 'other'"
+    },
+    {
+     "name": "toward_E",
+     "code": "def g(s, P, a):\n    e = P['E']\n    ec = s['enemy'][e]['at']\n    if a['name'] != 'move' or ec is None:\n        return 'same'\n    return change(lambda t: dist_around(t, t['agent'], set(c for c in t['next'].get(ec, {}).values() if c in t['free'])), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "e_hp",
+     "code": "def f(s, P):\n    return s['enemy'][P['E']]['hp']"
+    },
+    {
+     "name": "e_agitated",
+     "code": "def f(s, P):\n    return s['enemy'][P['E']]['agitated']"
+    },
+    {
+     "name": "reach_E",
+     "code": "def f(s, P):\n    e = P['E']\n    ec = s['enemy'][e]['at']\n    if ec is None:\n        return 3\n    ag = s['agent']\n    nb = s['next'].get(ag, {})\n    if ec in tuple(nb.values()):\n        return 0 if nb.get(s['facing']) == ec else 1\n    tg = set(c for c in s['next'].get(ec, {}).values() if c in s['free'])\n    d = dist_around(s, ag, tg)\n    if d.infinite:\n        return 3\n    return 2"
+    },
+    {
+     "name": "lethal",
+     "code": "def f(s, P):\n    kind = s['enemy'][P['E']]['kind']\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(kind, 1)\n    return (s['hp'] - 1) // dmg == 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_E",
+     "code": "def g(s, P, a):\n    e = P['E']\n    if a['name'] == 'defend':\n        return 'none'\n    if a['name'] == 'move':\n        ec = s['enemy'][e]['at']\n        if ec is None:\n            return 'other'\n        if a['to'] == ec:\n            return 'face_E'\n        if a['to'] in tuple(s['next'].get(ec, {}).values()):\n            return 'adj_E'\n        return 'other'\n    o = a.get('object')\n    if o == e:\n        return 'E'\n    if o in s['key'] and s['key'][o]['enemy'] == e:\n        return 'key_E'\n    return 'other'"
+    },
+    {
+     "name": "toward_E",
+     "code": "def g(s, P, a):\n    e = P['E']\n    ec = s['enemy'][e]['at']\n    if a['name'] != 'move' or ec is None:\n        return 'same'\n    return change(lambda t: dist_around(t, t['agent'], set(c for c in t['next'].get(ec, {}).values() if c in t['free'])), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "one_hit",
+     "code": "def f(s, P):\n    return s['enemy'][P['E']]['hp'] == 1"
+    },
+    {
+     "name": "e_agitated",
+     "code": "def f(s, P):\n    return s['enemy'][P['E']]['agitated']"
+    },
+    {
+     "name": "reach_E",
+     "code": "def f(s, P):\n    e = P['E']\n    ec = s['enemy'][e]['at']\n    if ec is None:\n        return 3\n    ag = s['agent']\n    nb = s['next'].get(ag, {})\n    if ec in tuple(nb.values()):\n        return 0 if nb.get(s['facing']) == ec else 1\n    tg = set(c for c in s['next'].get(ec, {}).values() if c in s['free'])\n    d = dist_around(s, ag, tg)\n    if d.infinite:\n        return 3\n    return 2"
+    },
+    {
+     "name": "lethal",
+     "code": "def f(s, P):\n    kind = s['enemy'][P['E']]['kind']\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(kind, 1)\n    return (s['hp'] - 1) // dmg == 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_E",
+     "code": "def g(s, P, a):\n    e = P['E']\n    if a['name'] == 'defend':\n        return 'none'\n    if a['name'] == 'move':\n        ec = s['enemy'][e]['at']\n        if ec is None:\n            return 'other'\n        if a['to'] == ec:\n            return 'face_E'\n        if a['to'] in tuple(s['next'].get(ec, {}).values()):\n            return 'adj_E'\n        return 'other'\n    o = a.get('object')\n    if o == e:\n        return 'E'\n    if o in s['key'] and s['key'][o]['enemy'] == e:\n        return 'key_E'\n    return 'other'"
+    }
+   ]
+  }
+ ]
+}

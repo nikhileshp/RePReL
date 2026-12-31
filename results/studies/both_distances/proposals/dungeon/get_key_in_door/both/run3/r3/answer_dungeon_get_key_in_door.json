@@ -1,0 +1,140 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    if not en['dead']:\n        return 0\n    if kr['in_door']:\n        return 3\n    if kr['held']:\n        return 2\n    return 1"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    if not en['dead']:\n        goal = en['at']\n    elif kr['in_door']:\n        return 0\n    elif kr['held']:\n        goal = s['door']\n    else:\n        goal = kr['at']\n    if goal is None:\n        return 0\n    nb = s['next'][s['agent']]\n    if not any(nb[d] == goal for d in nb):\n        return 0\n    if nb.get(s['facing']) == goal:\n        return 2\n    return 1"
+    },
+    {
+     "name": "tgt_hp",
+     "code": "def f(s, P):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    if en['dead']:\n        return 0\n    return min(en['hp'], 3)"
+    },
+    {
+     "name": "agitated",
+     "code": "def f(s, P):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    return (not en['dead']) and en['agitated']"
+    },
+    {
+     "name": "margin",
+     "code": "def f(s, P):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    if en['dead']:\n        return 0\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(en['kind'], 3)\n    return min(max(s['hp'] - dmg, -1), 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    if not en['dead']:\n        goal = en['at']\n    elif kr['in_door']:\n        goal = None\n    elif kr['held']:\n        goal = s['door']\n    else:\n        goal = kr['at']\n    if a['name'] == 'defend':\n        return 'none'\n    if a['name'] == 'attack':\n        return 'goal' if a['object'] == kr['enemy'] else 'other'\n    if a['name'] == 'pickup':\n        return 'goal' if a['object'] == P['K'] else 'other'\n    if a['name'] == 'unlock':\n        return 'goal' if a['object'] == s['door'] else 'other'\n    return 'goal' if a['to'] == goal else 'other'"
+    },
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    if not en['dead']:\n        goal = en['at']\n    elif kr['in_door']:\n        goal = None\n    elif kr['held']:\n        goal = s['door']\n    else:\n        goal = kr['at']\n    if a['name'] != 'move' or goal is None:\n        return 'none'\n    return change(lambda t: dist_around(t, t['agent'], goal), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    if not en['dead']:\n        return 0\n    if kr['in_door']:\n        return 3\n    if kr['held']:\n        return 2\n    return 1"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    if not en['dead']:\n        goal = en['at']\n    elif kr['in_door']:\n        return 0\n    elif kr['held']:\n        goal = s['door']\n    else:\n        goal = kr['at']\n    if goal is None:\n        return 0\n    nb = s['next'][s['agent']]\n    if not any(nb[d] == goal for d in nb):\n        return 0\n    if nb.get(s['facing']) == goal:\n        return 2\n    return 1"
+    },
+    {
+     "name": "tgt_hp",
+     "code": "def f(s, P):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    if en['dead']:\n        return 0\n    return min(en['hp'], 3)"
+    },
+    {
+     "name": "agitated",
+     "code": "def f(s, P):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    return (not en['dead']) and en['agitated']"
+    },
+    {
+     "name": "lethal",
+     "code": "def f(s, P):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    if en['dead']:\n        return False\n    return s['hp'] <= {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(en['kind'], 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    if not en['dead']:\n        goal = en['at']\n    elif kr['in_door']:\n        goal = None\n    elif kr['held']:\n        goal = s['door']\n    else:\n        goal = kr['at']\n    if a['name'] == 'defend':\n        return 'none'\n    if a['name'] == 'attack':\n        return 'goal' if a['object'] == kr['enemy'] else 'other'\n    if a['name'] == 'pickup':\n        return 'goal' if a['object'] == P['K'] else 'other'\n    if a['name'] == 'unlock':\n        return 'goal' if a['object'] == s['door'] else 'other'\n    return 'goal' if a['to'] == goal else 'other'"
+    },
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    if not en['dead']:\n        goal = en['at']\n    elif kr['in_door']:\n        goal = None\n    elif kr['held']:\n        goal = s['door']\n    else:\n        goal = kr['at']\n    if a['name'] != 'move' or goal is None:\n        return 'none'\n    return change(lambda t: dist_around(t, t['agent'], goal), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    if not en['dead']:\n        return 0\n    if kr['in_door']:\n        return 3\n    if kr['held']:\n        return 2\n    return 1"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    if not en['dead']:\n        goal = en['at']\n    elif kr['in_door']:\n        return 0\n    elif kr['held']:\n        goal = s['door']\n    else:\n        goal = kr['at']\n    if goal is None:\n        return 0\n    nb = s['next'][s['agent']]\n    if not any(nb[d] == goal for d in nb):\n        return 0\n    if nb.get(s['facing']) == goal:\n        return 2\n    return 1"
+    },
+    {
+     "name": "finish",
+     "code": "def f(s, P):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    return (not en['dead']) and en['hp'] == 1"
+    },
+    {
+     "name": "agitated",
+     "code": "def f(s, P):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    return (not en['dead']) and en['agitated']"
+    },
+    {
+     "name": "lethal",
+     "code": "def f(s, P):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    if en['dead']:\n        return False\n    return s['hp'] <= {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(en['kind'], 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    if not en['dead']:\n        goal = en['at']\n    elif kr['in_door']:\n        goal = None\n    elif kr['held']:\n        goal = s['door']\n    else:\n        goal = kr['at']\n    if a['name'] == 'defend':\n        return 'none'\n    if a['name'] == 'attack':\n        return 'goal' if a['object'] == kr['enemy'] else 'other'\n    if a['name'] == 'pickup':\n        return 'goal' if a['object'] == P['K'] else 'other'\n    if a['name'] == 'unlock':\n        return 'goal' if a['object'] == s['door'] else 'other'\n    return 'goal' if a['to'] == goal else 'other'"
+    },
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    if not en['dead']:\n        goal = en['at']\n    elif kr['in_door']:\n        goal = None\n    elif kr['held']:\n        goal = s['door']\n    else:\n        goal = kr['at']\n    if a['name'] != 'move' or goal is None:\n        return 'none'\n    return change(lambda t: dist_around(t, t['agent'], goal), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    if not en['dead']:\n        return 0\n    if kr['in_door']:\n        return 3\n    if kr['held']:\n        return 2\n    return 1"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    if not en['dead']:\n        goal = en['at']\n    elif kr['in_door']:\n        return 0\n    elif kr['held']:\n        goal = s['door']\n    else:\n        goal = kr['at']\n    if goal is None:\n        return 0\n    nb = s['next'][s['agent']]\n    if not any(nb[d] == goal for d in nb):\n        return 0\n    if nb.get(s['facing']) == goal:\n        return 2\n    return 1"
+    },
+    {
+     "name": "finish",
+     "code": "def f(s, P):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    return (not en['dead']) and en['hp'] == 1"
+    },
+    {
+     "name": "agitated",
+     "code": "def f(s, P):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    return (not en['dead']) and en['agitated']"
+    },
+    {
+     "name": "margin",
+     "code": "def f(s, P):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    if en['dead']:\n        return 0\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(en['kind'], 3)\n    return min(max(s['hp'] - dmg, -1), 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "rel",
+     "code": "def g(s, P, a):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    if not en['dead']:\n        goal = en['at']\n    elif kr['in_door']:\n        goal = None\n    elif kr['held']:\n        goal = s['door']\n    else:\n        goal = kr['at']\n    if a['name'] == 'defend':\n        return 'none'\n    if a['name'] == 'attack':\n        return 'goal' if a['object'] == kr['enemy'] else 'other'\n    if a['name'] == 'pickup':\n        return 'goal' if a['object'] == P['K'] else 'other'\n    if a['name'] == 'unlock':\n        return 'goal' if a['object'] == s['door'] else 'other'\n    return 'goal' if a['to'] == goal else 'other'"
+    },
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    kr = s['key'][P['K']]\n    en = s['enemy'][kr['enemy']]\n    if not en['dead']:\n        goal = en['at']\n    elif kr['in_door']:\n        goal = None\n    elif kr['held']:\n        goal = s['door']\n    else:\n        goal = kr['at']\n    if a['name'] != 'move' or goal is None:\n        return 'none'\n    return change(lambda t: dist_around(t, t['agent'], goal), s, a)"
+    }
+   ]
+  }
+ ]
+}

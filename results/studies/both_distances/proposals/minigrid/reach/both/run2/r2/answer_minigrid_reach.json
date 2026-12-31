@@ -1,0 +1,120 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "door_status",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if s['locked']:\n        return 'locked'\n    return 'closed'"
+    },
+    {
+     "name": "goal_route",
+     "code": "def f(s, P):\n    goal = s['at'][P['G']]\n    if s['agent'] == goal:\n        return 'goal'\n    if dist_around(s, s['agent'], goal).infinite:\n        return 'none'\n    return 'route'"
+    },
+    {
+     "name": "facing_route",
+     "code": "def f(s, P):\n    goal = s['at'][P['G']]\n    nb = s['next'].get(s['agent'], {}).get(s['facing'])\n    if nb is None:\n        return 'wall'\n    if dist_around(s, nb, goal).infinite:\n        return 'no_route'\n    if nb in s['free'] or nb == goal:\n        return 'open_route'\n    return 'closed_route'"
+    },
+    {
+     "name": "key_status",
+     "code": "def f(s, P):\n    col = s['color']['door']\n    h = s['holding']\n    if h is not None:\n        return 'held' if s['color'][h] == col else 'other'\n    res = 'none'\n    for k in s['at']:\n        if k in ('door', 'goal') or s['color'].get(k) != col or s['at'][k] is None:\n            continue\n        if dist_around(s, s['agent'], s['at'][k]).infinite:\n            res = 'blocked'\n        else:\n            return 'reach'\n    return res"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    goal = s['at'][P['G']]\n    return change(lambda t: dist_around(t, t['agent'], goal), s, a)"
+    },
+    {
+     "name": "turn_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'na'\n    goal = s['at'][P['G']]\n    def h(t):\n        nb = t['next'].get(t['agent'], {}).get(t['facing'])\n        if nb is None or dist_around(t, nb, goal).infinite:\n            return 2\n        if nb in t['free'] or nb == goal:\n            return 0\n        return 1\n    return change(h, s, a)"
+    },
+    {
+     "name": "interact_kind",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'drop', 'toggle'):\n        return 'na'\n    ob = a.get('object')\n    if ob == 'door':\n        return 'door'\n    if s['color'].get(ob) == s['color']['door']:\n        return 'match'\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_status",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if s['locked']:\n        return 'locked'\n    return 'closed'"
+    },
+    {
+     "name": "goal_route",
+     "code": "def f(s, P):\n    goal = s['at'][P['G']]\n    if s['agent'] == goal:\n        return 'goal'\n    if dist_around(s, s['agent'], goal).infinite:\n        return 'none'\n    return 'route'"
+    },
+    {
+     "name": "facing_route",
+     "code": "def f(s, P):\n    goal = s['at'][P['G']]\n    nb = s['next'].get(s['agent'], {}).get(s['facing'])\n    if nb is None:\n        return 'wall'\n    if dist_around(s, nb, goal).infinite:\n        return 'no_route'\n    if nb in s['free'] or nb == goal:\n        return 'open_route'\n    return 'closed_route'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    goal = s['at'][P['G']]\n    return change(lambda t: dist_around(t, t['agent'], goal), s, a)"
+    },
+    {
+     "name": "turn_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'na'\n    goal = s['at'][P['G']]\n    def h(t):\n        nb = t['next'].get(t['agent'], {}).get(t['facing'])\n        if nb is None or dist_around(t, nb, goal).infinite:\n            return 2\n        if nb in t['free'] or nb == goal:\n            return 0\n        return 1\n    return change(h, s, a)"
+    },
+    {
+     "name": "interact_kind",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'drop', 'toggle'):\n        return 'na'\n    ob = a.get('object')\n    if ob == 'door':\n        return 'door'\n    if s['color'].get(ob) == s['color']['door']:\n        return 'match'\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_status",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if s['locked']:\n        return 'locked'\n    return 'closed'"
+    },
+    {
+     "name": "goal_route",
+     "code": "def f(s, P):\n    goal = s['at'][P['G']]\n    if s['agent'] == goal:\n        return 'goal'\n    if dist_around(s, s['agent'], goal).infinite:\n        return 'none'\n    return 'route'"
+    },
+    {
+     "name": "key_status",
+     "code": "def f(s, P):\n    col = s['color']['door']\n    h = s['holding']\n    if h is not None:\n        return 'held' if s['color'][h] == col else 'other'\n    res = 'none'\n    for k in s['at']:\n        if k in ('door', 'goal') or s['color'].get(k) != col or s['at'][k] is None:\n            continue\n        if dist_around(s, s['agent'], s['at'][k]).infinite:\n            res = 'blocked'\n        else:\n            return 'reach'\n    return res"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    goal = s['at'][P['G']]\n    return change(lambda t: dist_around(t, t['agent'], goal), s, a)"
+    },
+    {
+     "name": "turn_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'na'\n    goal = s['at'][P['G']]\n    def h(t):\n        nb = t['next'].get(t['agent'], {}).get(t['facing'])\n        if nb is None or dist_around(t, nb, goal).infinite:\n            return 2\n        if nb in t['free'] or nb == goal:\n            return 0\n        return 1\n    return change(h, s, a)"
+    },
+    {
+     "name": "interact_kind",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('pickup', 'drop', 'toggle'):\n        return 'na'\n    ob = a.get('object')\n    if ob == 'door':\n        return 'door'\n    if s['color'].get(ob) == s['color']['door']:\n        return 'match'\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_status",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if s['locked']:\n        return 'locked'\n    return 'closed'"
+    },
+    {
+     "name": "facing_route",
+     "code": "def f(s, P):\n    goal = s['at'][P['G']]\n    nb = s['next'].get(s['agent'], {}).get(s['facing'])\n    if nb is None:\n        return 'wall'\n    if dist_around(s, nb, goal).infinite:\n        return 'no_route'\n    if nb in s['free'] or nb == goal:\n        return 'open_route'\n    return 'closed_route'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    goal = s['at'][P['G']]\n    return change(lambda t: dist_around(t, t['agent'], goal), s, a)"
+    },
+    {
+     "name": "turn_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'na'\n    goal = s['at'][P['G']]\n    def h(t):\n        nb = t['next'].get(t['agent'], {}).get(t['facing'])\n        if nb is None or dist_around(t, nb, goal).infinite:\n            return 2\n        if nb in t['free'] or nb == goal:\n            return 0\n        return 1\n    return change(h, s, a)"
+    }
+   ]
+  }
+ ]
+}

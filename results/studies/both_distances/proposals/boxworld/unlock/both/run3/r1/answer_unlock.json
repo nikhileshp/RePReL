@@ -1,0 +1,120 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "owned_match",
+     "code": "def f(s, P):\n    return s['owned'] == s['locks'][P]['colour']"
+    },
+    {
+     "name": "key_state",
+     "code": "def f(s, P):\n    col = s['locks'][P]['colour']\n    if s['owned'] == col:\n        return 'have'\n    st = 'gone'\n    for k in s['keys'].values():\n        if k['gem'] or k['colour'] != col:\n            continue\n        if k['at'] is not None and not k['locked']:\n            return 'free'\n        if k['locked']:\n            st = 'locked'\n    return st"
+    },
+    {
+     "name": "lock_reach",
+     "code": "def f(s, P):\n    c = s['locks'][P]['at']\n    if c is None:\n        return 'done'\n    d = dist_around(s, s['agent'], c)\n    if d.zero:\n        return 'here'\n    if d.infinite:\n        return 'cut'\n    return 'reach'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    for d, c in s['next'][s['agent']].items():\n        if c == a['to']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "bump",
+     "code": "def g(s, P, a):\n    return a['to'] not in s['free']"
+    },
+    {
+     "name": "takes_key",
+     "code": "def g(s, P, a):\n    return any(k['at'] is not None and k['at'] == a['to'] for k in s['keys'].values())"
+    },
+    {
+     "name": "change_around",
+     "code": "def g(s, P, a):\n    col = s['locks'][P]['colour']\n    tgt = s['locks'][P]['at']\n    if s['owned'] != col:\n        tgt = None\n        for k in s['keys'].values():\n            if not k['gem'] and k['colour'] == col and k['at'] is not None and not k['locked']:\n                tgt = k['at']\n                break\n    if tgt is None:\n        return 'same'\n    return change(lambda t: dist_around(t, t['agent'], tgt), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "key_state",
+     "code": "def f(s, P):\n    col = s['locks'][P]['colour']\n    if s['owned'] == col:\n        return 'have'\n    st = 'gone'\n    for k in s['keys'].values():\n        if k['gem'] or k['colour'] != col:\n            continue\n        if k['at'] is not None and not k['locked']:\n            return 'free'\n        if k['locked']:\n            st = 'locked'\n    return st"
+    },
+    {
+     "name": "lock_reach",
+     "code": "def f(s, P):\n    c = s['locks'][P]['at']\n    if c is None:\n        return 'done'\n    d = dist_through(s, s['agent'], c)\n    if d.zero:\n        return 'here'\n    if d.infinite:\n        return 'cut'\n    return 'reach'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    for d, c in s['next'][s['agent']].items():\n        if c == a['to']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "takes_key",
+     "code": "def g(s, P, a):\n    return any(k['at'] is not None and k['at'] == a['to'] for k in s['keys'].values())"
+    },
+    {
+     "name": "change_through",
+     "code": "def g(s, P, a):\n    col = s['locks'][P]['colour']\n    tgt = s['locks'][P]['at']\n    if s['owned'] != col:\n        tgt = None\n        for k in s['keys'].values():\n            if not k['gem'] and k['colour'] == col and k['at'] is not None and not k['locked']:\n                tgt = k['at']\n                break\n    if tgt is None:\n        return 'same'\n    return change(lambda t: dist_through(t, t['agent'], tgt), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "owned_match",
+     "code": "def f(s, P):\n    return s['owned'] == s['locks'][P]['colour']"
+    },
+    {
+     "name": "key_reach",
+     "code": "def f(s, P):\n    col = s['locks'][P]['colour']\n    if s['owned'] == col:\n        return 'have'\n    for k in s['keys'].values():\n        if not k['gem'] and k['colour'] == col and k['at'] is not None and not k['locked']:\n            d = dist_around(s, s['agent'], k['at'])\n            if d.zero:\n                return 'here'\n            if d.infinite:\n                return 'cut'\n            return 'reach'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    for d, c in s['next'][s['agent']].items():\n        if c == a['to']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "bump",
+     "code": "def g(s, P, a):\n    return a['to'] not in s['free']"
+    },
+    {
+     "name": "takes_key",
+     "code": "def g(s, P, a):\n    return any(k['at'] is not None and k['at'] == a['to'] for k in s['keys'].values())"
+    },
+    {
+     "name": "change_around",
+     "code": "def g(s, P, a):\n    col = s['locks'][P]['colour']\n    tgt = s['locks'][P]['at']\n    if s['owned'] != col:\n        tgt = None\n        for k in s['keys'].values():\n            if not k['gem'] and k['colour'] == col and k['at'] is not None and not k['locked']:\n                tgt = k['at']\n                break\n    if tgt is None:\n        return 'same'\n    return change(lambda t: dist_around(t, t['agent'], tgt), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "owned_match",
+     "code": "def f(s, P):\n    return s['owned'] == s['locks'][P]['colour']"
+    },
+    {
+     "name": "lock_reach",
+     "code": "def f(s, P):\n    c = s['locks'][P]['at']\n    if c is None:\n        return 'done'\n    d = dist_around(s, s['agent'], c)\n    if d.zero:\n        return 'here'\n    if d.infinite:\n        return 'cut'\n    return 'reach'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    for d, c in s['next'][s['agent']].items():\n        if c == a['to']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "takes_key",
+     "code": "def g(s, P, a):\n    return any(k['at'] is not None and k['at'] == a['to'] for k in s['keys'].values())"
+    },
+    {
+     "name": "change_around",
+     "code": "def g(s, P, a):\n    col = s['locks'][P]['colour']\n    tgt = s['locks'][P]['at']\n    if s['owned'] != col:\n        tgt = None\n        for k in s['keys'].values():\n            if not k['gem'] and k['colour'] == col and k['at'] is not None and not k['locked']:\n                tgt = k['at']\n                break\n    if tgt is None:\n        return 'same'\n    return change(lambda t: dist_around(t, t['agent'], tgt), s, a)"
+    }
+   ]
+  }
+ ]
+}

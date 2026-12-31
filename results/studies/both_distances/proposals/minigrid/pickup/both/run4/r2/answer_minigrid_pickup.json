@@ -1,0 +1,116 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h == P['X']:\n        return 'X'\n    return 'other'"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == P['X']:\n        return 'X'\n    if a == 'wall' or a == 'empty':\n        return a\n    return 'other'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    c = s['at'].get(P['X'])\n    if c is None:\n        return 'held'\n    return 'blocked' if dist_around(s, s['agent'], c).infinite else 'open'"
+    },
+    {
+     "name": "near",
+     "code": "def f(s, P):\n    c = s['at'].get(P['X'])\n    if c is None:\n        return 'held'\n    nb = s['next'].get(s['agent'], {})\n    if nb.get(s['facing']) == c:\n        return 'on_ahead'\n    if c in nb.values():\n        return 'side'\n    ah = nb.get(s['facing'])\n    if ah is not None and c in s['next'].get(ah, {}).values():\n        return 'front'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    if o is None:\n        return 'none'\n    return 'X' if o == P['X'] else 'other'"
+    },
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    c = s['at'].get(P['X'])\n    if c is None:\n        return 'same'\n    if a['name'] == 'turn':\n        f = lambda t: dist_around(t, t['next'].get(t['agent'], {}).get(t['facing'], t['agent']), c)\n    else:\n        f = lambda t: dist_around(t, t['agent'], c)\n    return change(f, s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h == P['X']:\n        return 'X'\n    return 'other'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    c = s['at'].get(P['X'])\n    if c is None:\n        return 'held'\n    return 'blocked' if dist_around(s, s['agent'], c).infinite else 'open'"
+    },
+    {
+     "name": "near",
+     "code": "def f(s, P):\n    c = s['at'].get(P['X'])\n    if c is None:\n        return 'held'\n    nb = s['next'].get(s['agent'], {})\n    if nb.get(s['facing']) == c:\n        return 'on_ahead'\n    if c in nb.values():\n        return 'side'\n    ah = nb.get(s['facing'])\n    if ah is not None and c in s['next'].get(ah, {}).values():\n        return 'front'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    if o is None:\n        return 'none'\n    return 'X' if o == P['X'] else 'other'"
+    },
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    c = s['at'].get(P['X'])\n    if c is None:\n        return 'same'\n    if a['name'] == 'turn':\n        f = lambda t: dist_around(t, t['next'].get(t['agent'], {}).get(t['facing'], t['agent']), c)\n    else:\n        f = lambda t: dist_around(t, t['agent'], c)\n    return change(f, s, a)"
+    },
+    {
+     "name": "turn",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'none'\n    order = ['north', 'east', 'south', 'west']\n    d = (order.index(a['to']) - order.index(s['facing'])) % 4\n    return {0: 'none', 1: 'right', 2: 'back', 3: 'left'}[d]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == P['X']:\n        return 'X'\n    if a == 'wall' or a == 'empty':\n        return a\n    return 'other'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    c = s['at'].get(P['X'])\n    if c is None:\n        return 'held'\n    return 'blocked' if dist_around(s, s['agent'], c).infinite else 'open'"
+    },
+    {
+     "name": "near",
+     "code": "def f(s, P):\n    c = s['at'].get(P['X'])\n    if c is None:\n        return 'held'\n    nb = s['next'].get(s['agent'], {})\n    if nb.get(s['facing']) == c:\n        return 'on_ahead'\n    if c in nb.values():\n        return 'side'\n    ah = nb.get(s['facing'])\n    if ah is not None and c in s['next'].get(ah, {}).values():\n        return 'front'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    if o is None:\n        return 'none'\n    return 'X' if o == P['X'] else 'other'"
+    },
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    c = s['at'].get(P['X'])\n    if c is None:\n        return 'same'\n    if a['name'] == 'turn':\n        f = lambda t: dist_around(t, t['next'].get(t['agent'], {}).get(t['facing'], t['agent']), c)\n    else:\n        f = lambda t: dist_around(t, t['agent'], c)\n    return change(f, s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == P['X']:\n        return 'X'\n    if a == 'wall' or a == 'empty':\n        return a\n    return 'other'"
+    },
+    {
+     "name": "near",
+     "code": "def f(s, P):\n    c = s['at'].get(P['X'])\n    if c is None:\n        return 'held'\n    nb = s['next'].get(s['agent'], {})\n    if nb.get(s['facing']) == c:\n        return 'on_ahead'\n    if c in nb.values():\n        return 'side'\n    ah = nb.get(s['facing'])\n    if ah is not None and c in s['next'].get(ah, {}).values():\n        return 'front'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    if o is None:\n        return 'none'\n    return 'X' if o == P['X'] else 'other'"
+    },
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    c = s['at'].get(P['X'])\n    if c is None:\n        return 'same'\n    if a['name'] == 'turn':\n        f = lambda t: dist_around(t, t['next'].get(t['agent'], {}).get(t['facing'], t['agent']), c)\n    else:\n        f = lambda t: dist_around(t, t['agent'], c)\n    return change(f, s, a)"
+    },
+    {
+     "name": "turn",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'none'\n    order = ['north', 'east', 'south', 'west']\n    d = (order.index(a['to']) - order.index(s['facing'])) % 4\n    return {0: 'none', 1: 'right', 2: 'back', 3: 'left'}[d]"
+    }
+   ]
+  }
+ ]
+}
