@@ -1,3 +1,5 @@
+> **OLD, do not use these numbers.** Why, and what replaces them: `results/STATUS.md`.
+
 # Both distances: results with the corrected prompt (December 29)
 
 **The Dungeon World column here is invalid (the door was missing from the neighbor facts); see RESULT.md.**
