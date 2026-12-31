@@ -1,0 +1,96 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if h == P['P']:\n        return 'P'\n    if s['object'][h]['kind'] == 'axe':\n        return 'axe'\n    return 'other'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    p = s['object'][P['P']]['at']\n    if p is None:\n        return 'held'\n    a = s['agent']\n    if p == a:\n        return 'here'\n    if any(c == p for c in s['next'].get(a, {}).values()):\n        return 'adj'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    p = s['object'][P['P']]['at']\n    if p is None:\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], p), s, a)"
+    },
+    {
+     "name": "is_P",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'na'\n    return 'P' if a['object'] == P['P'] else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if h == P['P']:\n        return 'P'\n    return 'other'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    p = s['object'][P['P']]['at']\n    if p is None:\n        return 'held'\n    a = s['agent']\n    if p == a:\n        return 'here'\n    if any(c == p for c in s['next'].get(a, {}).values()):\n        return 'adj'\n    return 'far'"
+    },
+    {
+     "name": "blocked",
+     "code": "def f(s, P):\n    nb = s['next'].get(s['agent'], {})\n    return any(c not in s['free'] for c in nb.values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    p = s['object'][P['P']]['at']\n    if p is None:\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], p), s, a)"
+    },
+    {
+     "name": "is_P",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'na'\n    return 'P' if a['object'] == P['P'] else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if h == P['P']:\n        return 'P'\n    return 'other'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    p = s['object'][P['P']]['at']\n    if p is None:\n        return 'held'\n    a = s['agent']\n    if p == a:\n        return 'here'\n    if any(c == p for c in s['next'].get(a, {}).values()):\n        return 'adj'\n    return 'far'"
+    },
+    {
+     "name": "adj_blocker",
+     "code": "def f(s, P):\n    nb = set(s['next'].get(s['agent'], {}).values())\n    kinds = set(o['kind'] for o in s['object'].values() if o['at'] in nb and not o['used'])\n    if 'rock' in kinds:\n        return 'rock'\n    if 'tree' in kinds:\n        return 'tree'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    p = s['object'][P['P']]['at']\n    if p is None:\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], p), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_empty",
+     "code": "def f(s, P):\n    return 'empty' if s['holding'] is None else 'full'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    p = s['object'][P['P']]['at']\n    if p is None:\n        return 'held'\n    a = s['agent']\n    if p == a:\n        return 'here'\n    if any(c == p for c in s['next'].get(a, {}).values()):\n        return 'adj'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    p = s['object'][P['P']]['at']\n    if p is None:\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], p), s, a)"
+    },
+    {
+     "name": "is_P",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'na'\n    return 'P' if a['object'] == P['P'] else 'other'"
+    }
+   ]
+  }
+ ]
+}

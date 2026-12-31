@@ -1,0 +1,88 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "free_neighbours",
+     "code": "def f(s, P):\n    return sum(1 for c in s['next'][s['agent']].values() if c in s['free'])"
+    },
+    {
+     "name": "lock_adjacent",
+     "code": "def f(s, P):\n    return int(s['locks'][P]['at'] in s['next'][s['agent']].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_lock",
+     "code": "def g(s, P, a):\n    return change(lambda t: dist(t, t['agent'], t['locks'][P]['at']), s, a)"
+    },
+    {
+     "name": "entry_safety",
+     "code": "def g(s, P, a):\n    if a['to'] not in s['free']:\n        return 'bump'\n    for k in s['keys'].values():\n        if k['at'] == a['to'] and k['colour'] != s['owned']:\n            return 'trap'\n    return 'ok'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "trap_neighbour",
+     "code": "def f(s, P):\n    nb = set(s['next'][s['agent']].values())\n    return int(any(k['at'] in nb and k['colour'] != s['owned'] for k in s['keys'].values() if k['at'] is not None and not k['locked']))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_lock",
+     "code": "def g(s, P, a):\n    return change(lambda t: dist(t, t['agent'], t['locks'][P]['at']), s, a)"
+    },
+    {
+     "name": "entry_safety",
+     "code": "def g(s, P, a):\n    if a['to'] not in s['free']:\n        return 'bump'\n    for k in s['keys'].values():\n        if k['at'] == a['to'] and k['colour'] != s['owned']:\n            return 'trap'\n    return 'ok'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "free_neighbours",
+     "code": "def f(s, P):\n    return sum(1 for c in s['next'][s['agent']].values() if c in s['free'])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_lock",
+     "code": "def g(s, P, a):\n    return change(lambda t: dist(t, t['agent'], t['locks'][P]['at']), s, a)"
+    },
+    {
+     "name": "entry_safety",
+     "code": "def g(s, P, a):\n    if a['to'] not in s['free']:\n        return 'bump'\n    for k in s['keys'].values():\n        if k['at'] == a['to'] and k['colour'] != s['owned']:\n            return 'trap'\n    return 'ok'"
+    },
+    {
+     "name": "lock_move",
+     "code": "def g(s, P, a):\n    return 'open' if a['to'] == s['locks'][P]['at'] else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "free_neighbours",
+     "code": "def f(s, P):\n    return sum(1 for c in s['next'][s['agent']].values() if c in s['free'])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_lock",
+     "code": "def g(s, P, a):\n    return change(lambda t: dist(t, t['agent'], t['locks'][P]['at']), s, a)"
+    },
+    {
+     "name": "entry_safety",
+     "code": "def g(s, P, a):\n    if a['to'] not in s['free']:\n        return 'bump'\n    for k in s['keys'].values():\n        if k['at'] == a['to'] and k['colour'] != s['owned']:\n            return 'trap'\n    return 'ok'"
+    },
+    {
+     "name": "free_after",
+     "code": "def g(s, P, a):\n    return sum(1 for c in s['next'].get(a['to'], {}).values() if c in s['free'])"
+    }
+   ]
+  }
+ ]
+}

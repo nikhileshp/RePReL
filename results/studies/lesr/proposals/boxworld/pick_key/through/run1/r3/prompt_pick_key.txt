@@ -1,0 +1,38 @@
+You design a compact abstraction for one subtask of a grid Box World domain: pick_key(K), collect key K (or the gem when K is the gem).
+Box World: a chain of boxes [content | lock] on an open grid. The free key opens lock 1, whose box holds key 2, ... and the last box holds the gem. Moving onto a free key collects it (replacing any owned key); moving onto a lock whose colour matches the owned key opens it; moving onto a locked key or a non-matching lock is a bump (no move). Moves off the grid do not exist.
+Precondition: at(K,C), not locked(K), not own(K). Termination: own(K).
+Reward per step -0.1, bump -0.2 extra; +11 when the subtask terminates, -11 if its precondition is lost; discount 0.99.
+Actions available to the learner: move to one of the up to 4 adjacent cells.
+
+Training data: 4 layouts of 6x6 with 2 boxes. Test: other layouts, larger grids and more boxes. So features must NOT name cells, objects other than the parameter, colours or layouts, and must have a fixed number of values whatever the grid size or the number of boxes.
+Abstraction already found by selecting among the domain's own predicates (refined with counterexamples, then pruned to what the optimal actions need): state = ['at(K,Location)', 'at(agent,Location)', 'at(Lock,Location)'], where a predicate stands for the values of its other arguments (Location, Q, ...) for which it holds; action = [the action's name, argument 1, as the subtask's parameter or by name, the direction of a move]. It has 4240 abstract states on the training data. It is not the answer: it depends on concrete cells or objects. Start from the information that it keeps.
+Cells have names without a meaning, such as 'c7'. Directions: north, south, west, east. What changes in the test. There are more cells and more boxes. These do not change: directions, whether a key is locked or owned and whether a lock is open. The agent has learned nothing for an abstract state that never occurred in training, so it fails there. That happens when a state feature takes a new value, and also when values that each occurred in training occur together for the first time. So prefer few state features, with few values each, whose combinations already all occur in training.
+
+State view given to your code (P is the operator's parameter):
+s = {"agent": cell, "owned": colour or None,   # colour of the agent's key
+     "keys":  {k: {"at": cell or None,         # None once collected
+                   "locked": bool,             # still inside a closed box
+                   "own": bool, "colour": c, "gem": bool}},
+     "locks": {l: {"at": cell or None,         # None once opened
+                   "open": bool, "colour": c,
+                   "holds": k}},              # the key (or gem) inside this lock's box
+     "next": {cell: {direction: cell}},   # the neighboring cells; no entry at the edge
+     "free": {cells that the agent can enter now}}   # not free: a locked key, or a lock
+                                               # that the owned key does not open
+a = {"name": "move", "to": cell}             # an adjacent cell; a cell that is not free is a
+                                             # bump
+
+Write state features f(s, P) and action features g(s, P, a). The abstract state is the tuple of state features; the abstract action is (a['name'],) + the tuple of action features. Rules: only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports; small hashable return values. Features must not compute a plan: no search and no loops over cells to find routes. Two functions are given. dist(s, X, Y) is the fewest steps from X to Y, each a cell or a collection of cells. Steps go from a cell to a neighboring cell and never through a wall. Other obstacles are ignored. Of a distance you can read only .zero and .infinite, not the number, and two distances cannot be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps it the 'same', where f is a function of the state that returns a dist(...) or a count, for example change(lambda t: dist(t, t['agent'], goal_cell), s, a). change works only with the action a that an action feature is given: a state feature cannot use it, and neither function accepts a state or an action that you build yourself.
+Goal: the policy that is learned with your abstraction must get as much reward per episode as possible, with as few abstract states as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"phi": [{"name": ..., "code": "def f(s, P):\n    ..."}], "psi": [{"name": ..., "code": "def g(s, P, a):\n    ..."}]}.
+
+Earlier candidates, most reward first. A policy was learned with each one. The Lipschitz constant of a state feature is the largest change of the discounted return per change of the feature within an episode, mean over episodes; states with the same value and very different returns make it large. A lower one means that the return depends more smoothly on the feature, which makes learning easier. Find out why the candidates with little reward fail and why some constants are large, then improve on them:
+- r1c1: state ['live', 'adj_dir'], action ['dir', 'kind', 'chg']: 5 states, reward per episode 9.88, Lipschitz constants live 20.31, adj_dir 16.82
+- r1c2: state ['live', 'adj_dir', 'lure'], action ['dir', 'kind', 'chg']: 5 states, reward per episode 9.88, Lipschitz constants live 20.31, adj_dir 16.82, lure 20.31
+- r1c3: state ['live', 'adj_dir', 'no_key'], action ['dir', 'enter', 'chg']: 5 states, reward per episode 9.88, Lipschitz constants live 20.31, adj_dir 16.82, no_key 20.31
+- r2c0: state ['adj', 'nfree2'], action ['dir', 'kind', 'chg']: 4 states, reward per episode 9.88, Lipschitz constants adj 16.82, nfree2 20.49
+- r2c2: state ['adj', 'nfree2', 'owned_any'], action ['dir', 'kind', 'chg']: 4 states, reward per episode 9.88, Lipschitz constants adj 16.82, nfree2 20.49, owned_any 20.31
+- r2c3: state ['adj'], action ['dir', 'kind', 'chg']: 2 states, reward per episode 9.88, Lipschitz constants adj 16.82
+- r2c1: state ['adj', 'blocked'], action ['dir', 'kind', 'chg']: 4 states, reward per episode 9.66, Lipschitz constants adj 16.63, blocked 28.8
+- r1c0: state ['live', 'adj_dir', 'nfree'], action ['dir', 'kind', 'chg']: 20 states, reward per episode 9.57, Lipschitz constants live 21.37, adj_dir 17.88, nfree 29.97

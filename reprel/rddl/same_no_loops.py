@@ -416,6 +416,81 @@ def strict() -> None:
     print("| mean | " + " | ".join(f" | {np.mean(means[s]):.3f}" for s in sides) + " |")
 
 
+def begun(dom: str) -> dict[str, bool]:
+    """run|operator|candidate -> whether the policy gets into no loop and no failure from the
+    training states in which a training plan begins the operator (Nick, Dec 31, 05:21 UTC). Taxi:
+    every training state, the stricter test. The five domains that ``learning_rate/loop_free.py`` of
+    the larger-maps study tested come from there (``plan_starts/shared.json``)."""
+    every = sv.read(HOME / "test/feedback" / f"{dom}.json")
+    if dom == "taxi":
+        return {k: r["bad"] == 0 for k, r in every.items()}
+    if dom != "office":
+        return {k.split("|", 1)[1]: r["plan_starts"] == 0 for k, r in sv.read(
+            HOME / "plan_starts/shared.json").items() if k.startswith(dom + "|")}
+    f, out = HOME / "plan_starts" / f"{dom}.json", {}
+    if f.exists():
+        return sv.read(f)
+    sd.setup(dom)
+    for op in nf.OPS[dom]:
+        train, p = data(dom, op)
+        plan = np.zeros(train.n, bool)
+        plan[list(train.episodes())] = True
+        for n in range(5):
+            for h in filter(nf.works, nf.history("feedback", dom, op, n)):
+                x, b = gl.groups(train, sp.gp.candidate_code(h["cand"]))
+                q = np.round(np.bincount(b, weights=train.row_q) / np.bincount(b), 9)
+                top = np.full(train.n, -np.inf)
+                np.maximum.at(top, train.row_m, q[b])
+                alive, rows = p.dist[:p.n] < ds.DEAD, np.flatnonzero(q[b] == top[train.row_m])
+                shut = ~reaches(p, rows, (p.to[rows] == -1) | (p.to[rows] >= p.n)) & alive
+                lost = (reaches(p, rows, p.to[rows] == -2, shut) | shut) & alive
+                k = f"{n}|{op}|{sv.cid(h)}"
+                if abs(lost.sum() / alive.sum() - every[k]["lost"]) > 1e-9:
+                    raise RuntimeError(f"{k}: not the share of the main test")
+                out[k] = not lost[plan].any()
+    sv.write(f, out)
+    return out
+
+
+def plan_picks(dom: str) -> dict[int, dict[str, dict] | None]:
+    """Of the candidates that pass ``begun``: highest success on the validation maps, then the
+    fewest abstract states, then the earlier one. None: an operator has none, the run failed."""
+    ok, val, out = begun(dom), nf.shares("feedback", dom), {}
+    size = sv.read(HOME / "test/feedback" / f"{dom}.json")
+    for n in range(5):
+        got = {}
+        for op in nf.OPS[dom]:
+            hs = [(-round(val[k]["done"], 2), size[k]["abstract_states"], h["round"], h["index"], h)
+                  for h in nf.history("feedback", dom, op, n)
+                  if nf.works(h) and ok[k := f"{n}|{op}|{sv.cid(h)}"]]
+            if hs:
+                got[op] = min(hs, key=lambda x: x[:4])[4]
+        out[n] = got if len(got) == len(nf.OPS[dom]) else None
+    return out
+
+
+def plan_table() -> None:
+    """The current pick next to the picks of ``plan_picks``; a run that is not complete counts 0."""
+    print("| Domain | current pick | complete runs | loop-free from plan starts | same runs, "
+          "current pick |\n|---|---|---|---|---|")
+    means = []
+    for dom in nf.OPS:
+        (res, ids), (res2, ids2) = ([sv.read(nf.HOME / f"{t}/{dom}{x}.json")
+                                     for x in ("", "_picks")] for t in ("test", "test_plans"))
+        full = [n for n in range(5) if f"plans_{n}" in ids2]
+        tests = sum(k.startswith(ids["feedback_0"] + "|") for k in res)
+        if any(sum(k.startswith(ids2[f"plans_{n}"] + "|") for k in res2) < tests for n in full):
+            print(f"| {dom} | not scored completely |")
+            continue
+        now = [nf.middle(nf.whole(res, ids, [f"feedback_{n}"], dom)) for n in range(5)]
+        got = [nf.middle(nf.whole(res2, ids2, [f"plans_{n}"], dom)) for n in full]
+        means.append((np.mean(now), sum(got) / 5))
+        print(f"| {dom} | {means[-1][0]:.3f} | {len(full)}/5 | {means[-1][1]:.3f} | "
+              + (f"{np.mean(got):.3f} against {np.mean([now[n] for n in full]):.3f}" if full
+                 else "") + " |")
+    print("| mean | " + " |  | ".join(f"{x:.3f}" for x in np.mean(means, 0)) + " |  |")
+
+
 def sizes() -> None:
     """The picks (validation maps only) on the training data, mean over runs per operator: abstract
     states, share of states from which the policy surely reaches the end, and in how many runs one
@@ -452,6 +527,8 @@ def main(argv: list[str]) -> int:
         sizes()
     elif argv[0] == "strict":
         strict()
+    elif argv[0] == "plans":
+        plan_table()
     elif argv[0] == "judge":
         judge_all(argv[1], int(argv[2]) if len(argv) > 2 else 4, *argv[3:])
     else:

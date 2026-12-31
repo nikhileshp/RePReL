@@ -296,10 +296,13 @@ def names_of(dom: str, which: str = "") -> dict[str, tuple[str, dict]]:
     "more": "upto<r>_run", the pick from the rounds up to r with feedback. With "loops": the runs
     with "no loops" as feedback, and "+" for the pick with the test "no loops" on every side."""
     out = {}
-    if which in ("lesr", "cause"):
-        for n, p in picks(which, dom).items():
+    if which == "plans":
+        from .same_no_loops import plan_picks
+    if which in ("lesr", "cause", "plans"):
+        for n, p in (plan_picks(dom) if which == "plans" else picks(which, dom)).items():
             if p:
-                out[f"{which}_{n}"] = f"{which}{n}:" + ",".join(sv.cid(p[op]) for op in OPS[dom]), p
+                side = "feedback" if which == "plans" else which  # the same candidates
+                out[f"{which}_{n}"] = f"{side}{n}:" + ",".join(sv.cid(p[op]) for op in OPS[dom]), p
         return out
     if which == "loops":
         for label, side, by in ((s + mark, s, by) for s in ("feedback", "none", "loops")
@@ -324,6 +327,10 @@ def test(dom: str, jobs: int, which: str = "") -> None:
     res, names = sv.read(f), names_of(dom, which)
     sv.write(f.with_name(f"{dom}_picks.json"), {k: i for k, (i, _) in names.items()})
     once = dict(names.values())  # rounds with the same pick share its scores
+    if which == "plans":  # picks that the main test has scored already
+        res |= {k: r for k, r in sv.read(HOME / f"test/{dom}.json").items()
+                if k.split("|")[0] in once}
+        sv.write(f, res)
     if dom in se.OPS:
         for t in TESTS[dom]:
             sx.setup(dom, VERSION, t)
@@ -390,6 +397,17 @@ def _per_map(j: tuple) -> tuple[tuple, list[list[float]]]:
     return j, per_map(gt.Task(name, t), agents, gt.STARTS[t], seed)
 
 
+def by_map(name: str, x: np.ndarray) -> np.ndarray:
+    """[run, start] -> [run, map]: the 96 starts of a fresh set lie on 32 maps, three in a row on
+    each. In Dungeon World's large room the three pairs of enemy types share the seeds, so starts i,
+    i + 32 and i + 64 have the enemies in the same cells. Means stay as they are; ``both`` then
+    resamples the 32 maps and not the starts, which are not independent."""
+    if x.shape[1] != 96 or not name.endswith("fresh"):
+        return x
+    return x.reshape(len(x), 3, 32).mean(1) if name == "large room fresh" else x.reshape(
+        len(x), 32, 3).mean(2)
+
+
 def whole(res: dict, ids: dict, names: list[str], dom: str) -> list[np.ndarray]:
     """For every size of the domain [run, map] success, mean over the seeds. ``names``: the five
     runs' names in ``ids``; a run that is not there solves nothing. A set of one map is a map of
@@ -400,7 +418,7 @@ def whole(res: dict, ids: dict, names: list[str], dom: str) -> list[np.ndarray]:
         got = [np.mean([np.atleast_1d(res[f"{ids[n]}|{t}|{s}{mark}"]) for s in gr.SEEDS], 0)
                if n in ids else None for n in names]
         maps = max((len(g) for g in got if g is not None), default=1)
-        one = np.array([np.zeros(maps) if g is None else g for g in got])
+        one = by_map(t, np.array([np.zeros(maps) if g is None else g for g in got]))
         key = t.rsplit({"taxi": "_", "boxworld": " "}[dom], 1)[0] if dom in se.OPS else t
         sizes.setdefault(key, []).append(one)
     return [np.concatenate(x, 1) for x in sizes.values()]
