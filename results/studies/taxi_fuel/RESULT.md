@@ -1,5 +1,20 @@
 # Taxi with fuel: first result (Dec 31)
 
+**Current numbers (Dec 31, pick rule of `../main/PLAN.md`: no loop or failure from the training states in which a
+plan begins the operator, then validation, then fewest abstract states; a run without such a candidate counts as 0).**
+The tables further down use the earlier rule (validation only) and are kept as a record.
+
+| Zero-shot, mean of 5 runs | 10x10 | 12x12 | 10x10, 8 places | 20x20, 4 passengers |
+|---|---|---|---|---|
+| Ours, 3 rounds, corrected prompt | 0 | 0 | 0 | 0 |
+| Ours, 3 rounds, old prompt | 0 | 0 | 0 | 0 |
+| Ours, 6 rounds for drop, old prompt | .60 | .60 | .60 | .60 |
+| greedy D2L with slack, tolerance 0 (no loop check, as in the other domains) | .94 | .89 | .93 | .81 |
+
+- 3 rounds: no drop candidate passes in any run, with either prompt. Pickup passes in 5 of 5 runs (corrected) and 4 of 5 (old).
+- 6 rounds: runs 0, 1 and 3 have a passing candidate for both operators and finish every task; runs 2 and 4 count as 0.
+- `pick_no_loops.py`, `test_no_loops.py`, `no_loops.json`, `ours/test_*_no_loops.json`.
+
 Zero-shot success on the whole task within the normal step limit, on new maps with other tanks: 32 maps per
 size, 3 starts, 5 seeds for random ties. Candidates are picked on the 8x8 validation maps.
 
