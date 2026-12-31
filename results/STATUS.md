@@ -11,6 +11,7 @@ Asked for by Nick on December 30, 2026: "Mark all the old runs as old". Every ol
 | Ours, picks | `studies/learning_rate/picks/` | six domains; the new Office is running |
 | Ours with 100k to 3M steps, one or three stages | `studies/sample_efficiency/TEST_TABLE.md` | Gold Miner, CraftWorld; final |
 | D2L, and greedy D2L with slack, on the new maps | branch `claude/project-thread-whdgno`, files `fresh_<domain>.json` | Gold Miner, CraftWorld, MiniGrid, Dungeon World; Box World, Taxi and the new Office are running |
+| Learning curves of 1M steps on larger maps | branch `same-facts-runs`, `studies/learning_rate/long_llm/` | newest, but provisional: first larger maps; MiniGrid and CraftWorld complete. Old once curves on the new maps exist |
 | Without feedback; feedback about loops; rounds 4 to 6 | `studies/no_feedback/`, `studies/no_loops/` | running |
 | The LLM writes the policy; adapted and original LESR | `studies/llm_policy/`, `studies/lesr/` | running |
 | Safety against reward and the goal-reaching test, 955 candidates | `studies/no_loops/test/feedback/`, `studies/no_feedback/measures/`, `studies/validation/goal_reaching/` | current, except that their Office rows are old |

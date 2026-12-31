@@ -24,6 +24,8 @@ CURRENT = (
      "Gold Miner, CraftWorld; final"),
     ("D2L, and greedy D2L with slack, on the new maps", "branch `claude/project-thread-whdgno`, files `fresh_<domain>.json`",
      "Gold Miner, CraftWorld, MiniGrid, Dungeon World; Box World, Taxi and the new Office are running"),
+    ("Learning curves of 1M steps on larger maps", "branch `same-facts-runs`, `studies/learning_rate/long_llm/`",
+     "newest, but provisional: first larger maps; MiniGrid and CraftWorld complete. Old once curves on the new maps exist"),
     ("Without feedback; feedback about loops; rounds 4 to 6", "`studies/no_feedback/`, `studies/no_loops/`", "running"),
     ("The LLM writes the policy; adapted and original LESR", "`studies/llm_policy/`, `studies/lesr/`", "running"),
     ("Safety against reward and the goal-reaching test, 955 candidates",
