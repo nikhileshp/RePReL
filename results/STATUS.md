@@ -40,4 +40,5 @@ Asked for by Nick on December 30, 2026: "Mark all the old runs as old". Every ol
 | Tables of the runs with the same facts | `studies/same_facts/RESULT.md`, `RESULT_first_prompt.md`, `RESULT_door_missing.md` | First larger maps, another pick rule, old Office, old GRL. |
 | First table of the pick on validation maps | `studies/validation/RESULT.md` | First larger maps, old Office; the picks counted success within twice the fewest steps. |
 | Learning curves of 50,000 steps on larger maps | `*/runs/few_shot/`, `studies/validation/test/*_warm.json`, branch `claude/project-thread-qjx8lw` | Another learning rate and the first larger maps. Curves of 1M steps are running. |
+| Recorded episodes of the replay page | project files, `policy_replay/current` | First larger maps, curves of 50,000 steps. To be recorded again when the final tests are in. |
 | Scores within twice the fewest steps | in the score files, keys that end in "twice" | Kept as a second measure, never the main one. |
