@@ -296,10 +296,13 @@ def names_of(dom: str, which: str = "") -> dict[str, tuple[str, dict]]:
     "more": "upto<r>_run", the pick from the rounds up to r with feedback. With "loops": the runs
     with "no loops" as feedback, and "+" for the pick with the test "no loops" on every side."""
     out = {}
-    if which in ("lesr", "cause"):
-        for n, p in picks(which, dom).items():
+    if which == "plans":
+        from .same_no_loops import plan_picks
+    if which in ("lesr", "cause", "plans"):
+        for n, p in (plan_picks(dom) if which == "plans" else picks(which, dom)).items():
             if p:
-                out[f"{which}_{n}"] = f"{which}{n}:" + ",".join(sv.cid(p[op]) for op in OPS[dom]), p
+                side = "feedback" if which == "plans" else which  # the same candidates
+                out[f"{which}_{n}"] = f"{side}{n}:" + ",".join(sv.cid(p[op]) for op in OPS[dom]), p
         return out
     if which == "loops":
         for label, side, by in ((s + mark, s, by) for s in ("feedback", "none", "loops")
@@ -324,6 +327,10 @@ def test(dom: str, jobs: int, which: str = "") -> None:
     res, names = sv.read(f), names_of(dom, which)
     sv.write(f.with_name(f"{dom}_picks.json"), {k: i for k, (i, _) in names.items()})
     once = dict(names.values())  # rounds with the same pick share its scores
+    if which == "plans":  # picks that the main test has scored already
+        res |= {k: r for k, r in sv.read(HOME / f"test/{dom}.json").items()
+                if k.split("|")[0] in once}
+        sv.write(f, res)
     if dom in se.OPS:
         for t in TESTS[dom]:
             sx.setup(dom, VERSION, t)
