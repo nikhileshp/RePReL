@@ -253,3 +253,35 @@ versions within the normal limit (and twice the plan's steps), the difference wi
 resamples the maps (paired) and the runs of each version, and the share of failures that are loops: not
 solved within 300 steps and back in an earlier ground state. It is known that "around" was better in CraftWorld
 and worse in Gold Miner on the older maps. All four domains are reported.
+
+## Seventh addendum: the learning curves on the final test maps
+
+Written December 31, 2026, before any learning run on these maps. Nick, 00:07 UTC, on a card: "Move to the final
+maps" for the remaining 1M-step learning curves. The queue on the "new" maps was stopped at 00:08 UTC: finished
+there were `low` in MiniGrid and CraftWorld (75 curves each), 31 of 75 in Gold Miner, and 4 curves up to 5M.
+
+**Correction, found while preparing this.** In `long_llm/` and `more_llm/` every success after 50,000 steps is
+wrong. From there on the environments forget states to save memory, and the starts of the scoring were forgotten
+too, because they were entered after the list of states to keep was made. In the case that was traced 0 of 96
+starts were right. The Q-values are the same with and without the mistake. The earlier checks compared only the
+first 50,000 steps. Now the starts are kept, every score verifies them, and the curve of the traced job equals
+the one of a run that forgets nothing. Nothing after 50,000 steps from those folders is used.
+
+- **Maps:** `same_no_feedback.TESTS` ("... fresh"). MiniGrid, CraftWorld, Gold Miner, Dungeon World: 32 maps per size, in 4
+  fixed groups of 8 by their seeds (600 to 607, ...), each group learned separately, as the 8 "new" maps were
+  learned together. (32 together would leave a learner with one value per ground state a quarter of the steps per
+  map.) Dungeon World's large room has three enemy layouts of 32 maps; a group has 8 of each, 24 maps, as before.
+  Box World ("three/four/ten fresh 0" to "7") and later Taxi (`taxi_new_maps.HARD`): every map alone, 1M steps per
+  map.
+- **Seeds:** grid domains: 5 LLM runs x 4 groups x 1 seed, the seed is the number of the group (before: 5 seeds on one
+  group). Box World and Taxi: 5 LLM runs x every map x 1 seed, the number of the map modulo 4. No abstraction and
+  D2L: the same groups, maps and seeds. GRL, in its own runs: the network of training seed g for group g.
+- **Unchanged:** picks (`held_0` to `held_4`, `d2l-held`), one rate per start (`low` 0.01, `scratch` 0.1/250, `warm`
+  0.5/50, no abstraction 1), checkpoints, step limits, both success measures.
+- **Value of a size:** mean over its groups or maps and the runs; then sizes, then domains.
+- **Check only:** the value at 0 steps must match the zero-shot test on the same maps up to random ties.
+- **Order:** `low` in all domains; `scratch` and no abstraction; the choice of the shrinking rate on the validation maps
+  (fifth addendum, unchanged); `warm`; D2L; then up to 5M steps, CraftWorld first. Office and Taxi join when their
+  picks and models exist. If it takes too long, the steps are reduced for all methods alike, not the maps.
+- **Known before:** zero-shot scores of some picks on these maps were seen by the session that writes this (see
+  `fresh_maps/PLAN.md`); no pick, rate or setting was changed after that.

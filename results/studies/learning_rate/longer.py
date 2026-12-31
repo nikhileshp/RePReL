@@ -82,6 +82,8 @@ class Grid:
     def __init__(self, task: gt.Task) -> None:
         self.task = task
         self.keep = {op: len(e.members) for op, e in task.envs.items()}
+        if not any(self.keep.values()):
+            raise ValueError("enter the starts of the scoring first, or they are forgotten")
 
     def forget(self, agents: dict, node: gt.Node) -> gt.Node:
         """Drops the other members and what was computed from them; ``node`` gets a new number."""

@@ -143,7 +143,8 @@ def _long(j: tuple) -> tuple:
             return se.success(task, agents, random.Random(seed))
     else:
         task = base._task(dom, maps)  # noqa: SLF001
-        world, starts = longer.Grid(task), [(task.enter(k, s), n) for k, s, n in starts]
+        starts = [(task.enter(k, s), n) for k, s, n in starts]
+        world = longer.Grid(task)  # after the starts, which it keeps
 
         def success() -> list[float]:
             return score(task, agents, starts, (seed,))[gt.DONE]
