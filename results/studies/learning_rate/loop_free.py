@@ -7,7 +7,8 @@ LLM is asked again where a run has none (PLAN.md, tenth addendum).
     python results/studies/learning_rate/loop_free.py same              # the saved prompts again?
     python results/studies/learning_rate/loop_free.py show DOMAIN OP RUN   # prompt of round 4
     python results/studies/learning_rate/loop_free.py ask [jobs]        # at most 42 Haiku calls
-    python results/studies/learning_rate/loop_free.py picks DOMAIN VERSION [starts]
+    python results/studies/learning_rate/loop_free.py picks DOMAIN VERSION [starts|plans]
+    python results/studies/learning_rate/loop_free.py passing           # validation: pass, fail
     python results/studies/learning_rate/loop_free.py count
 """
 
@@ -147,10 +148,14 @@ def starts() -> None:
 
 
 def free(dom: str, op: str, n: int, test: str = "") -> list[dict]:
-    """The candidates of a run that pass, in the order they were proposed."""
-    t = json.loads((OUT / "test" / f"{nf.VERSION}{test and '_' + test}.json").read_text())
+    """The candidates of a run that pass, in the order they were proposed. ``test``: "" = no loop
+    from any training state, "starts" = from the starts of the operator's training instances,
+    "plans" = from where the training plans begin it."""
+    name = f"{nf.VERSION}_starts" if test else nf.VERSION
+    what = "plan_starts" if test == "plans" else "bad"
+    t = json.loads((OUT / "test" / f"{name}.json").read_text())
     return [h for h in history(dom, op, n) if not (test and h["round"] > 3)
-            and t[f"{dom}|{n}|{op}|{sv.cid(h)}"]["bad"] == 0]
+            and t[f"{dom}|{n}|{op}|{sv.cid(h)}"][what] == 0]
 
 
 # ------------------------------------------------------------------ the calls
@@ -246,6 +251,8 @@ def picks(dom: str, version: str, test: str = "") -> None:
     use(version, dom)
     f = nm.HOME / "around" / f"picks_{dom}_{version}.json"  # rounds 1 to 3, sixth addendum
     val = sv.read(f).get("validation", {}) if f.exists() else {}
+    for g in sorted(OUT.glob(f"picks_{dom}_{version}*.json")):
+        val |= sv.read(g)["validation"]
     nm.sd.candidates = lambda _: {}
     nm.setup(dom)
     nm.cases(dom)
@@ -269,6 +276,29 @@ def picks(dom: str, version: str, test: str = "") -> None:
     sv.write(OUT / f"picks_{dom}_{version}{test and '_' + test}.json", out)
 
 
+def passing() -> None:
+    """"around", rounds 1 to 3: mean validation success of the candidates that pass and that fail
+    "plan starts". Saved scores only."""
+    t = json.loads((OUT / "test" / "around_starts.json").read_text())
+    print("| operator | pass | success | lowest | fail | success | highest |\n" + "|---" * 7 + "|")
+    for dom in DOMAINS:
+        f = nm.HOME / "around" / f"picks_{dom}_around.json"
+        val = sv.read(f)["validation"] if f.exists() else {}
+        for g in sorted(OUT.glob(f"picks_{dom}_around*.json")):
+            val |= sv.read(g)["validation"]
+        for op in nf.OPS[dom]:
+            two: tuple = ([], [])
+            for k, r in t.items():
+                d, _, k = k.partition("|")
+                if d == dom and k.split("|")[1] == op:
+                    two[r["plan_starts"] > 0].append(val.get(k, [None])[0])
+            cells = []
+            for x, end in zip(two, (min, max), strict=True):
+                y = [v for v in x if v is not None]
+                cells += [f"{len(x)}", *([f"{np.mean(y):.3f}", f"{end(y):.3f}"] if y else "--")]
+            print(f"| {dom} {op} | " + " | ".join(cells) + " |")
+
+
 def count() -> None:
     for version in ("through", "around"):
         for dom in DOMAINS:
@@ -288,4 +318,4 @@ if __name__ == "__main__":
     elif cmd == "ask":
         ask_all(int(a[0]) if a else 2)
     else:
-        {"judge": judge, "starts": starts, "same": same, "picks": picks, "count": count}[cmd](*a)
+        {"judge": judge, "starts": starts, "same": same, "picks": picks, "passing": passing, "count": count}[cmd](*a)

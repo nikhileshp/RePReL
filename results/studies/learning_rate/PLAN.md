@@ -411,3 +411,12 @@ after the main rule had left MiniGrid and Gold Miner without a complete run. It 
   begin "mine", 4, 1, 3, 4 and 7 of the 12 candidates per run pass; from the 14 starts all 12 do. The share from the plans'
   starts is saved (`plan_starts`) and reported, but does not decide anything.
 - Both pick sets are committed before the final maps, and both are scored there.
+
+**Added December 31, 04:47 UTC, before any score of "around" on the final maps and on the choice maps: a third pick set for
+"around", "plan starts".** As "starts only", but a loop or failure counts only if the policy can get into it from a
+training state in which the plans of the training data begin the operator (`Train.episodes`; `plan_starts` = 0). This is closer to
+the whole task, where an operator begins where the one before it ended. Rounds 1 to 3, same pick and tie rule, also "no
+validation". Box World: every state, so all three tests are the same. All 25 runs are complete. It was suggested after the
+weak spot above was seen, and after the validation results. The main rule stays "every training state" unless Nick
+decides otherwise. The picks of all three sets are committed before the final maps, and all three are scored there.
+The LLM calls of this addendum end with the 14 open cases or at 42 calls; then there are no more.
