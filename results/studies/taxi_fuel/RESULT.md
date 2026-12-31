@@ -47,3 +47,20 @@ size, 3 starts, 5 seeds for random ties. Candidates are picked on the 8x8 valida
   3 of the 60 new candidates are safe, all in run 0, round 4.
 - Runs 0 and 3 lose the check again in the next round; the pick is over all rounds.
 - Scripts: `run_drop_rounds.sh`, `validate_rounds4to6.py`, `test_rounds4to6.py`.
+
+## Corrected prompt (30 calls, pickup and drop, 3 rounds): the main runs from here on
+
+The prompt said "The task is lost as soon as the fuel is not enough to drive to the station", not that the
+subtask fails then. Corrected to "The subtask fails as soon as ...", after the results above were seen.
+
+| Ours, 3 rounds | 10x10 | 12x12 | 10x10, 8 places | 20x20, 4 passengers |
+|---|---|---|---|---|
+| old sentence | .37 | .49 | .54 | .18 |
+| corrected sentence | .26 | .32 | .44 | .12 |
+| runs 0 to 4, corrected | .50 .50 .08 .00 .24 | .66 .66 .09 .00 .21 | .66 .66 .34 .00 .54 | .25 .25 .01 .00 .07 |
+
+- None of the 60 drop candidates checks the drive from the destination to the station; none is safe. The
+  best reaches .67 on the validation maps. Pickup: 1.00 in all 5 runs, 12 safe candidates.
+- The wording did not cause the failure. Five runs a side do not show that it made things worse.
+- Rounds 4 to 6 above belong to the old sentence.
+- Scores: `SET=fixed_prompt` with `validate_ours.py` and `test_ours.py`, folder `fixed_prompt_scores/`.
