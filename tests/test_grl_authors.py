@@ -171,3 +171,13 @@ def test_office_plant_costs_eleven_steps() -> None:
             for r, (_, j, _) in enumerate(t.rows(m)):
                 got.add((j == m, g.reward(j, t.reward(m, r))))
     assert got == {(False, -1.0), (True, -11.0)}
+
+
+def test_groups_of_the_final_test_maps() -> None:
+    """Four groups of 8 cover the 32 fresh maps once; other sets are learned as a whole."""
+    parts = [g.group("10x10 fresh", 32, seed) for seed in range(4)]
+    assert sorted(sum(parts, [])) == list(range(32))
+    assert all(len(p) == 8 for p in parts)
+    assert g.group("10x10 new", 8, 3) == list(range(8))
+    with pytest.raises(ValueError, match="no group"):
+        g.group("10x10 fresh", 32, 4)
