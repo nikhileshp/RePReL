@@ -507,4 +507,5 @@ Success of the "around" curves after 1M steps, normalized start:
 - **It does not explain** Gold Miner (no marked run, "around" 0 to .69, "through" .38 to .98), MiniGrid run 0 (.78), CraftWorld run 2 (.72), or the drop of Office runs 1 and 2. There must be
   another cause; the diagnosis of Gold Miner with "through" found values that lie close together.
 - In Dungeon World the share of .39 does no lasting harm: these runs end at .96.
-- **"Both" would be hit, too:** 5 of 28 complete runs, among them 3 of 4 in Gold Miner. Its zero-shot scores do not show it.
+- **"Both"** has the label in 5 of 28 complete runs, among them 3 of 4 in Gold Miner. (Corrected the same day: a wrong label need not do harm. These Gold Miner picks pass the learning
+  check on the training maps, `../learning_check/RESULT.md`; of the five only Box World 4 fails it.)
