@@ -25,6 +25,7 @@ import sys
 import tempfile
 import time
 import types
+import typing
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -108,6 +109,10 @@ def ask(dialog: list[dict], f: Path) -> str:
 
 # ------------------------------------------------------------------ their code from the answers
 MODULES = {"heapq", "collections", "itertools", "math"}  # may be imported besides numpy
+NAMES = {"functools": {"lru_cache", "cache", "reduce", "partial"},  # only as "from ... import"
+         "bisect": {"bisect", "bisect_left", "bisect_right", "insort"},
+         # not every name in ``typing``: it also holds ``sys``, and ``get_type_hints`` runs strings
+         "typing": {x for x in typing.__all__ if "_" not in x}}
 FILES = {"load", "save", "savez", "savetxt", "loadtxt", "fromfile", "tofile", "memmap",
          "genfromtxt", "ctypeslib", "lib", "f2py", "testing"}
 
@@ -131,8 +136,8 @@ def screen(code: str) -> None:
             bad = [a.name for a in n.names if a.name not in MODULES
                    and (a.name, a.asname) != ("numpy", "np")]
         elif isinstance(n, ast.ImportFrom):
-            bad = [a.name for a in n.names if n.level or n.module not in MODULES
-                   or a.name.startswith("_") or a.name == "*"]
+            bad = [a.name for a in n.names if n.level or a.name.startswith("_") or a.name == "*"
+                   or not (n.module in MODULES or a.name in NAMES.get(n.module, ()))]
         elif isinstance(n, ast.Global | ast.ClassDef):
             bad = [type(n).__name__]
         elif isinstance(n, ast.Attribute):
