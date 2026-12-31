@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Descend the target distance while preferring moves onto cells that hold no other unlocked key, since stepping on another key would discard the owned key; when the target is unreachable, descend toward the nearest other unlocked key.",
+   "code": "def policy(s, P, actions):\n    goal = s['keys'][P]['at']\n    if goal is None:\n        return []\n    f = lambda t: dist(t, t['agent'], goal)\n    if not f(s).infinite:\n        down = [a for a in actions if change(f, s, a) == 'down']\n        others = {s['keys'][k]['at'] for k in s['keys'] if k != P and s['keys'][k]['at'] is not None and not s['keys'][k]['locked']}\n        pref = [a for a in down if a['to'] not in others]\n        return pref if pref else down\n    g = lambda t: dist(t, t['agent'], {t['keys'][k]['at'] for k in t['keys'] if k != P and t['keys'][k]['at'] is not None and not t['keys'][k]['locked']})\n    return [a for a in actions if change(g, s, a) == 'down']"
+  },
+  {
+   "idea": "When the target is unreachable, first take any move that makes the target reachable (a collection that opens the blocking lock, detected as a 'down' change of the target distance), and only otherwise descend toward the nearest other unlocked key.",
+   "code": "def policy(s, P, actions):\n    goal = s['keys'][P]['at']\n    if goal is None:\n        return []\n    f = lambda t: dist(t, t['agent'], goal)\n    if not f(s).infinite:\n        down = [a for a in actions if change(f, s, a) == 'down']\n        avoid = {s['keys'][k]['at'] for k in s['keys'] if k != P and s['keys'][k]['at'] is not None and not s['keys'][k]['locked']}\n        pref = [a for a in down if a['to'] not in avoid]\n        return pref if pref else down\n    unlock = [a for a in actions if change(f, s, a) == 'down']\n    if unlock:\n        return unlock\n    g = lambda t: dist(t, t['agent'], {t['keys'][k]['at'] for k in t['keys'] if k != P and t['keys'][k]['at'] is not None and not t['keys'][k]['locked']})\n    return [a for a in actions if change(g, s, a) == 'down']"
+  },
+  {
+   "idea": "Use the plain target descent when it is reachable and otherwise descend toward the nearest other unlocked key, without any preference between moves.",
+   "code": "def policy(s, P, actions):\n    goal = s['keys'][P]['at']\n    if goal is None:\n        return []\n    f = lambda t: dist(t, t['agent'], goal)\n    if not f(s).infinite:\n        return [a for a in actions if change(f, s, a) == 'down']\n    g = lambda t: dist(t, t['agent'], {t['keys'][k]['at'] for k in t['keys'] if k != P and t['keys'][k]['at'] is not None and not t['keys'][k]['locked']})\n    return [a for a in actions if change(g, s, a) == 'down']"
+  },
+  {
+   "idea": "When the target is reachable, avoid other key cells if possible; when it is not, descend toward the nearest other unlocked key and keep only those moves that also unlock the target, falling back to all key-descending moves.",
+   "code": "def policy(s, P, actions):\n    goal = s['keys'][P]['at']\n    if goal is None:\n        return []\n    f = lambda t: dist(t, t['agent'], goal)\n    if not f(s).infinite:\n        down = [a for a in actions if change(f, s, a) == 'down']\n        avoid = {s['keys'][k]['at'] for k in s['keys'] if k != P and s['keys'][k]['at'] is not None and not s['keys'][k]['locked']}\n        pref = [a for a in down if a['to'] not in avoid]\n        return pref if pref else down\n    cells = lambda t: {t['keys'][k]['at'] for k in t['keys'] if k != P and t['keys'][k]['at'] is not None and not t['keys'][k]['locked']}\n    g = lambda t: dist(t, t['agent'], cells(t))\n    near = [a for a in actions if change(g, s, a) == 'down']\n    unlock = [a for a in near if change(f, s, a) == 'down']\n    return unlock if unlock else near"
+  }
+ ]
+}

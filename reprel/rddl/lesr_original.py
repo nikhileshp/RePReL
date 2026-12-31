@@ -19,11 +19,13 @@ import ast
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
 import time
 import types
+import typing
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -106,8 +108,20 @@ def ask(dialog: list[dict], f: Path) -> str:
 
 
 # ------------------------------------------------------------------ their code from the answers
+MODULES = {"heapq", "collections", "itertools", "math"}  # may be imported besides numpy
+NAMES = {"functools": {"lru_cache", "cache", "reduce", "partial"},  # only as "from ... import"
+         "bisect": {"bisect", "bisect_left", "bisect_right", "insort"},
+         # not every name in ``typing``: it also holds ``sys``, and ``get_type_hints`` runs strings
+         "typing": {x for x in typing.__all__ if "_" not in x}}
+FILES = {"load", "save", "savez", "savetxt", "loadtxt", "fromfile", "tofile", "memmap",
+         "genfromtxt", "ctypeslib", "lib", "f2py", "testing"}
+
+
 def cut(answer: str) -> str:
-    """The code in an answer, cut out as theirs does it."""
+    """The first code block with both functions. Without one, the code as theirs cuts it out."""
+    for block in re.findall(r"```(?:python)?[ \t]*\n(.*?)```", answer, re.S):
+        if "def revise_state" in block and "def intrinsic_reward" in block:
+            return block
     end = answer.rindex("return")
     stop = answer.find("\n", end)
     return answer[answer.index("import numpy as np"):
@@ -115,16 +129,25 @@ def cut(answer: str) -> str:
 
 
 def screen(code: str) -> None:
-    """As ``propose_runs.screen``, but numpy may be imported and loops are allowed."""
+    """As ``propose_runs.screen``, but numpy and ``MODULES`` may be imported, loops are allowed, and
+    a name may start with one underscore (not an attribute or an imported name)."""
     for n in ast.walk(ast.parse(code)):
-        word = n.attr if isinstance(n, ast.Attribute) else n.id if isinstance(n, ast.Name) else ""
-        if isinstance(n, ast.Import) and [(a.name, a.asname) for a in n.names] == [("numpy", "np")]:
+        if isinstance(n, ast.Import):
+            bad = [a.name for a in n.names if a.name not in MODULES
+                   and (a.name, a.asname) != ("numpy", "np")]
+        elif isinstance(n, ast.ImportFrom):
+            bad = [a.name for a in n.names if n.level or a.name.startswith("_") or a.name == "*"
+                   or not (n.module in MODULES or a.name in NAMES.get(n.module, ()))]
+        elif isinstance(n, ast.Global | ast.ClassDef):
+            bad = [type(n).__name__]
+        elif isinstance(n, ast.Attribute):
+            bad = [n.attr] * (n.attr.startswith("_") or n.attr in BANNED - {"min", "max"} | FILES)
+        elif isinstance(n, ast.Name):
+            bad = [n.id] * (n.id.startswith("__") or n.id in BANNED - {"min", "max"} | FILES)
+        else:
             continue
-        if (isinstance(n, ast.Import | ast.ImportFrom | ast.Global | ast.ClassDef)
-                or word in BANNED - {"min", "max"} or word.startswith("_")
-                or word in {"load", "save", "savez", "savetxt", "loadtxt", "fromfile", "tofile",
-                            "memmap", "genfromtxt", "ctypeslib", "lib", "f2py", "testing"}):
-            raise ValueError(f"not allowed: {word or type(n).__name__}")
+        if bad:
+            raise ValueError(f"not allowed: {bad[0]}")
 
 
 def sample(dom: str, n: int = 1500) -> list[np.ndarray]:

@@ -1,0 +1,66 @@
+You write the policy for one subtask, pick(P): hold the hammer P.
+CraftWorld: a square grid with rocks, trees, a hammer, an axe, sticks, wheat and bread. Cells have names without a meaning, such as 'c7'. Directions: north, south, west, east. move(c) enters the adjacent cell c; pickup(o) takes the hammer, the axe or the sticks o on the agent's cell (empty hand); drop(o) puts the held object down on an otherwise empty cell. A tree blocks unless the agent holds the axe (then moving onto it chops it and it no longer blocks); a rock blocks unless it holds the hammer (then moving onto it removes it). Moving onto sticks with the hammer builds a house there.
+The subtask ends when holding(P); it fails if its precondition (at(P,C), not holding(P)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: boards from 4x4 to 6x6 with 6 to 12 objects. Test: boards larger than every training board, with more objects. So the policy must NOT name cells or objects, except through P.
+What changes in the test. There are more cells. There are more objects. These do not change: the kinds of objects, what is held and "used".
+
+State and applicable action given to your code (P is a dict from the subtask's parameters ['P'] to objects):
+s = {"agent": cell, "holding": object or None,
+     "object": {o: {"kind": "hammer" | "axe" | "rock" | "tree" | "sticks" | "wheat" | "bread",
+                   "at": cell or None, "used": bool}},   # used: chopped tree, built sticks
+     "next": {cell: {direction: cell}},   # the neighboring cells; no entry where a wall is
+     "free": {cells that the agent can enter now}}
+a = {"name": "move", "to": cell} | {"name": "pickup" | "drop", "object": object}
+
+Write the policy: a function policy(s, P, actions) that returns the list of the actions to take in the state s. 'actions' is the list of the applicable actions; return only members of it. If you return more than one, one of them is drawn at random, so all of them must be good. An empty list means that the agent gives up. Rules: The policy must not compute a plan: no search and no loops over cells to find routes. Two functions are given. dist(s, X, Y) is the fewest steps from X to Y, each a cell or a collection of cells. Steps go from a cell to a neighboring cell, never through a wall and never through a cell that is not in s['free']; only the first and the last cell need not be free. Of a distance you can read only .zero and .infinite, not the number, and two distances cannot be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps it the 'same', where f is a function of the state that returns a dist(...) or a count, for example change(lambda t: dist(t, t['agent'], goal_cell), s, a). change works only with a member of 'actions', and neither function accepts a state or an action that you build yourself. Only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports, no while loops and no classes.
+Goal: from every state the agent must reach the end of the subtask, without a loop and without failing it, in as few steps as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"idea": one sentence, "code": "def policy(s, P, actions):\n    ..."}.
+
+Earlier policies, best first, on the training maps:
+- r1c3: When holding another object and no drop is legal, move toward the nearest unoccupied free cell by distance to that set of cells, so the agent can set the object down and then go for the hammer. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.58.
+- r2c0: Keep the r1c3 rule of walking toward the nearest unoccupied free cell when no drop is legal, but exclude the held object from the occupancy set, since its 'at' can still show the agent's cell. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.58.
+- r2c1: When the hand is full and no drop is legal, prefer steps that approach an unoccupied cell and also approach the hammer's cell, so the detour to drop the object costs little on the way back; fall back to approaching only the unoccupied cell. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.58.
+- r2c2: When the hand is full and no drop is legal, first take a step that lands directly on an unoccupied cell (so the drop is legal next step); otherwise approach the nearest unoccupied cell. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.58.
+- r2c3: Give up at once when no unoccupied cell is reachable while holding another object, or when the hammer's cell is unreachable with an empty hand, and otherwise follow the distance-reducing moves. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.58.
+- r1c1: When holding another object and no drop is legal, step to a neighboring move that leads to an unoccupied cell, so the drop becomes legal on the next step. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.58.
+- r1c0: Drop any other held object when the hand is full, then walk along moves that reduce the distance to the hammer's cell, and pick it up when standing on that cell. From 0.5% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.58.
+- r1c2: Give up at once when the hammer's cell is unreachable through free cells, instead of wandering, and otherwise approach it step by step. From 0.5% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.58.
+
+The code of r1c3:
+def policy(s, P, actions):
+    h = P['P']
+    if s['holding'] == h:
+        return []
+    occupied = {s['object'][o]['at'] for o in s['object'] if s['object'][o]['at'] is not None}
+    if s['holding'] is not None:
+        drops = [a for a in actions if a['name'] == 'drop']
+        if drops:
+            return drops
+        empty = tuple(c for c in s['free'] if c not in occupied)
+        return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], empty), s, a) == 'down']
+    target = s['object'][h]['at']
+    if s['agent'] == target:
+        return [a for a in actions if a['name'] == 'pickup' and a['object'] == h]
+    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']
+
+The code of r1c1:
+def policy(s, P, actions):
+    h = P['P']
+    if s['holding'] == h:
+        return []
+    if s['holding'] is not None:
+        drops = [a for a in actions if a['name'] == 'drop']
+        if drops:
+            return drops
+        occupied = {s['object'][o]['at'] for o in s['object'] if s['object'][o]['at'] is not None}
+        return [a for a in actions if a['name'] == 'move' and a['to'] not in occupied]
+    target = s['object'][h]['at']
+    if s['agent'] == target:
+        return [a for a in actions if a['name'] == 'pickup' and a['object'] == h]
+    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']
+
+Loops and failures of r1c1 (for each state: the action that the agent takes):
+No action: the policy returns an empty list:
+{"P": {"P": "hammer_1"}, "s": {"agent": "c10", "holding": "axe_1", "object": {"axe_1": {"kind": "axe", "at": "c10", "used": false}, "bread_1": {"kind": "bread", "at": "c14", "used": false}, "hammer_1": {"kind": "hammer", "at": "c4", "used": false}, "rock_1": {"kind": "rock", "at": "c0", "used": false}, "sticks_1": {"kind": "sticks", "at": "c10", "used": false}, "tree_1": {"kind": "tree", "at": "c8", "used": false}, "wheat_1": {"kind": "wheat", "at": "c12", "used": false}}, "next": {"c10": {"south": "c14", "west": "c4"}, "c11": {"north": "c4", "south": "c0", "west": "c5", "east": "c14"}, "c14": {"north": "c10", "south": "c15", "west": "c11"}, "c15": {"north": "c14", "south": "c7", "west": "c0"}, "c3": {"south": "c5", "west": "c8", "east": "c4"}, "c4": {"south": "c11", "west": "c3", "east": "c10"}, "...": "cells further away"}, "free": ["c1", "c10", "c11", "c12", "c13", "c14", "c15", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "c9"]}, "action taken": "none"}

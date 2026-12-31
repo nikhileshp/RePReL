@@ -1,0 +1,96 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_access",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    if gc == s['agent']:\n        return 'on'\n    nb = set(s['next'].get(gc, {}).values())\n    if s['agent'] in nb:\n        return 'adjacent'\n    if dist(s, s['agent'], nb).infinite:\n        return 'cut_off'\n    return 'reachable'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "goal_dir",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], gc if gc in t['free'] else set(t['next'].get(gc, {}).values())), s, a)"
+    },
+    {
+     "name": "targets_gold",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if a.get('object') == P['G']:\n        return 'gold'\n    if gc is not None and a.get('to') == gc:\n        return 'gold_cell'\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_access",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    if gc == s['agent']:\n        return 'on'\n    nb = set(s['next'].get(gc, {}).values())\n    if s['agent'] in nb:\n        return 'adjacent'\n    if dist(s, s['agent'], nb).infinite:\n        return 'cut_off'\n    return 'reachable'"
+    },
+    {
+     "name": "gold_soft",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    return gc is not None and gc in s['soft']"
+    }
+   ],
+   "psi": [
+    {
+     "name": "goal_dir",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], gc if gc in t['free'] else set(t['next'].get(gc, {}).values())), s, a)"
+    },
+    {
+     "name": "targets_gold",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if a.get('object') == P['G']:\n        return 'gold'\n    if gc is not None and a.get('to') == gc:\n        return 'gold_cell'\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_reach",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    nb = set(s['next'].get(gc, {}).values())\n    if dist(s, s['agent'], nb).infinite:\n        return 'no'\n    return 'yes'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "goal_dir",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], gc if gc in t['free'] else set(t['next'].get(gc, {}).values())), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_access",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    if gc == s['agent']:\n        return 'on'\n    nb = set(s['next'].get(gc, {}).values())\n    if s['agent'] in nb:\n        return 'adjacent'\n    if dist(s, s['agent'], nb).infinite:\n        return 'cut_off'\n    return 'reachable'"
+    },
+    {
+     "name": "bomb_access",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'bomb':\n        return 'in_hand'\n    bombs = [o for o in s['object'] if s['object'][o]['kind'] == 'bomb']\n    if not bombs:\n        return 'none'\n    b = s['object'][bombs[0]]['at']\n    if b is None:\n        return 'none'\n    if dist(s, s['agent'], b).zero:\n        return 'on'\n    if dist(s, s['agent'], b).infinite:\n        return 'cut_off'\n    return 'reachable'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "goal_dir_tool",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'same'\n    bombs = [o for o in s['object'] if s['object'][o]['kind'] == 'bomb']\n    if not bombs:\n        return 'same'\n    supply = s['object'][bombs[0]]['at']\n    if supply is None:\n        return 'same'\n    def target(t):\n        h = t['holding']\n        if h is not None and t['object'][h]['kind'] == 'bomb':\n            return gc if gc in t['free'] else set(t['next'].get(gc, {}).values())\n        return supply\n    return change(lambda t: dist(t, t['agent'], target(t)), s, a)"
+    },
+    {
+     "name": "targets_gold",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if a.get('object') == P['G']:\n        return 'gold'\n    if gc is not None and a.get('to') == gc:\n        return 'gold_cell'\n    return 'other'"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,128 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    return not dist(s, s['agent'], s['at'][P['G']]).infinite"
+    },
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    if s['locked']:\n        return 'locked'\n    if s['open']:\n        return 'open'\n    return 'closed'"
+    },
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    def dl(c):\n        m = s['next'].get(c, {})\n        return ('north' not in m and 'south' not in m) or ('east' not in m and 'west' not in m)\n    doors = [o for o, c in s['at'].items() if c is not None and o != P['G'] and dl(c)]\n    if doors and s['color'][h] == s['color'][doors[0]]:\n        return 'fits'\n    return 'wrong'"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return 'wall'\n    if a == 'empty':\n        return 'empty'\n    if a == P['G']:\n        return 'goal'\n    c = s['next'].get(s['agent'], {}).get(s['facing'])\n    n = s['next'].get(c, {})\n    if ('north' not in n and 'south' not in n) or ('east' not in n and 'west' not in n):\n        return 'door'\n    return 'key'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'turn'):\n        return 'none'\n    def dl(t, c):\n        m = t['next'].get(c, {})\n        return ('north' not in m and 'south' not in m) or ('east' not in m and 'west' not in m)\n    def tgt(t):\n        goal = t['at'][P['G']]\n        if not dist(t, t['agent'], goal).infinite:\n            return {goal}\n        doors = [o for o, c in t['at'].items() if c is not None and o != P['G'] and dl(t, c)]\n        dcell = {t['at'][o] for o in doors}\n        if not t['locked']:\n            return dcell\n        if t['holding'] is None:\n            return {c for o, c in t['at'].items() if c is not None and o != P['G'] and not dl(t, c)}\n        if doors and t['color'][t['holding']] == t['color'][doors[0]]:\n            return dcell\n        return set(t['free'])\n    return change(lambda t: dist(t, t['agent'], tgt(t)), s, a)"
+    },
+    {
+     "name": "facing_progress",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'turn'):\n        return 'none'\n    def dl(t, c):\n        m = t['next'].get(c, {})\n        return ('north' not in m and 'south' not in m) or ('east' not in m and 'west' not in m)\n    def tgt(t):\n        goal = t['at'][P['G']]\n        if not dist(t, t['agent'], goal).infinite:\n            return {goal}\n        doors = [o for o, c in t['at'].items() if c is not None and o != P['G'] and dl(t, c)]\n        dcell = {t['at'][o] for o in doors}\n        if not t['locked']:\n            return dcell\n        if t['holding'] is None:\n            return {c for o, c in t['at'].items() if c is not None and o != P['G'] and not dl(t, c)}\n        if doors and t['color'][t['holding']] == t['color'][doors[0]]:\n            return dcell\n        return set(t['free'])\n    def ahead_set(t):\n        m = t['next'].get(t['agent'], {})\n        return {m[t['facing']]} if t['facing'] in m else set()\n    return change(lambda t: dist(t, ahead_set(t), tgt(t)), s, a)"
+    },
+    {
+     "name": "steps_onto_goal",
+     "code": "def g(s, P, a):\n    return a['name'] == 'move' and a.get('to') == s['at'][P['G']]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    return not dist(s, s['agent'], s['at'][P['G']]).infinite"
+    },
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    if s['locked']:\n        return 'locked'\n    if s['open']:\n        return 'open'\n    return 'closed'"
+    },
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    def dl(c):\n        m = s['next'].get(c, {})\n        return ('north' not in m and 'south' not in m) or ('east' not in m and 'west' not in m)\n    doors = [o for o, c in s['at'].items() if c is not None and o != P['G'] and dl(c)]\n    if doors and s['color'][h] == s['color'][doors[0]]:\n        return 'fits'\n    return 'wrong'"
+    },
+    {
+     "name": "front",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return 'wall'\n    if a == 'empty' or a == P['G']:\n        return 'open'\n    return 'object'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'turn'):\n        return 'none'\n    def dl(t, c):\n        m = t['next'].get(c, {})\n        return ('north' not in m and 'south' not in m) or ('east' not in m and 'west' not in m)\n    def tgt(t):\n        goal = t['at'][P['G']]\n        if not dist(t, t['agent'], goal).infinite:\n            return {goal}\n        doors = [o for o, c in t['at'].items() if c is not None and o != P['G'] and dl(t, c)]\n        dcell = {t['at'][o] for o in doors}\n        if not t['locked']:\n            return dcell\n        if t['holding'] is None:\n            return {c for o, c in t['at'].items() if c is not None and o != P['G'] and not dl(t, c)}\n        if doors and t['color'][t['holding']] == t['color'][doors[0]]:\n            return dcell\n        return set(t['free'])\n    return change(lambda t: dist(t, t['agent'], tgt(t)), s, a)"
+    },
+    {
+     "name": "facing_progress",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'turn'):\n        return 'none'\n    def dl(t, c):\n        m = t['next'].get(c, {})\n        return ('north' not in m and 'south' not in m) or ('east' not in m and 'west' not in m)\n    def tgt(t):\n        goal = t['at'][P['G']]\n        if not dist(t, t['agent'], goal).infinite:\n            return {goal}\n        doors = [o for o, c in t['at'].items() if c is not None and o != P['G'] and dl(t, c)]\n        dcell = {t['at'][o] for o in doors}\n        if not t['locked']:\n            return dcell\n        if t['holding'] is None:\n            return {c for o, c in t['at'].items() if c is not None and o != P['G'] and not dl(t, c)}\n        if doors and t['color'][t['holding']] == t['color'][doors[0]]:\n            return dcell\n        return set(t['free'])\n    def ahead_set(t):\n        m = t['next'].get(t['agent'], {})\n        return {m[t['facing']]} if t['facing'] in m else set()\n    return change(lambda t: dist(t, ahead_set(t), tgt(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    return not dist(s, s['agent'], s['at'][P['G']]).infinite"
+    },
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    if s['locked']:\n        return 'locked'\n    if s['open']:\n        return 'open'\n    return 'closed'"
+    },
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    def dl(c):\n        m = s['next'].get(c, {})\n        return ('north' not in m and 'south' not in m) or ('east' not in m and 'west' not in m)\n    doors = [o for o, c in s['at'].items() if c is not None and o != P['G'] and dl(c)]\n    if doors and s['color'][h] == s['color'][doors[0]]:\n        return 'fits'\n    return 'wrong'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'turn'):\n        return 'none'\n    def dl(t, c):\n        m = t['next'].get(c, {})\n        return ('north' not in m and 'south' not in m) or ('east' not in m and 'west' not in m)\n    def tgt(t):\n        goal = t['at'][P['G']]\n        if not dist(t, t['agent'], goal).infinite:\n            return {goal}\n        doors = [o for o, c in t['at'].items() if c is not None and o != P['G'] and dl(t, c)]\n        dcell = {t['at'][o] for o in doors}\n        if not t['locked']:\n            return dcell\n        if t['holding'] is None:\n            return {c for o, c in t['at'].items() if c is not None and o != P['G'] and not dl(t, c)}\n        if doors and t['color'][t['holding']] == t['color'][doors[0]]:\n            return dcell\n        return set(t['free'])\n    return change(lambda t: dist(t, t['agent'], tgt(t)), s, a)"
+    },
+    {
+     "name": "facing_progress",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'turn'):\n        return 'none'\n    def dl(t, c):\n        m = t['next'].get(c, {})\n        return ('north' not in m and 'south' not in m) or ('east' not in m and 'west' not in m)\n    def tgt(t):\n        goal = t['at'][P['G']]\n        if not dist(t, t['agent'], goal).infinite:\n            return {goal}\n        doors = [o for o, c in t['at'].items() if c is not None and o != P['G'] and dl(t, c)]\n        dcell = {t['at'][o] for o in doors}\n        if not t['locked']:\n            return dcell\n        if t['holding'] is None:\n            return {c for o, c in t['at'].items() if c is not None and o != P['G'] and not dl(t, c)}\n        if doors and t['color'][t['holding']] == t['color'][doors[0]]:\n            return dcell\n        return set(t['free'])\n    def ahead_set(t):\n        m = t['next'].get(t['agent'], {})\n        return {m[t['facing']]} if t['facing'] in m else set()\n    return change(lambda t: dist(t, ahead_set(t), tgt(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    return not dist(s, s['agent'], s['at'][P['G']]).infinite"
+    },
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    if s['locked']:\n        return 'locked'\n    if s['open']:\n        return 'open'\n    return 'closed'"
+    },
+    {
+     "name": "holding_any",
+     "code": "def f(s, P):\n    return s['holding'] is not None"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall':\n        return 'wall'\n    if a == 'empty':\n        return 'empty'\n    if a == P['G']:\n        return 'goal'\n    c = s['next'].get(s['agent'], {}).get(s['facing'])\n    n = s['next'].get(c, {})\n    if ('north' not in n and 'south' not in n) or ('east' not in n and 'west' not in n):\n        return 'door'\n    return 'key'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'turn'):\n        return 'none'\n    def dl(t, c):\n        m = t['next'].get(c, {})\n        return ('north' not in m and 'south' not in m) or ('east' not in m and 'west' not in m)\n    def tgt(t):\n        goal = t['at'][P['G']]\n        if not dist(t, t['agent'], goal).infinite:\n            return {goal}\n        doors = [o for o, c in t['at'].items() if c is not None and o != P['G'] and dl(t, c)]\n        dcell = {t['at'][o] for o in doors}\n        if not t['locked']:\n            return dcell\n        if t['holding'] is None:\n            return {c for o, c in t['at'].items() if c is not None and o != P['G'] and not dl(t, c)}\n        if doors and t['color'][t['holding']] == t['color'][doors[0]]:\n            return dcell\n        return set(t['free'])\n    return change(lambda t: dist(t, t['agent'], tgt(t)), s, a)"
+    },
+    {
+     "name": "facing_progress",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'turn'):\n        return 'none'\n    def dl(t, c):\n        m = t['next'].get(c, {})\n        return ('north' not in m and 'south' not in m) or ('east' not in m and 'west' not in m)\n    def tgt(t):\n        goal = t['at'][P['G']]\n        if not dist(t, t['agent'], goal).infinite:\n            return {goal}\n        doors = [o for o, c in t['at'].items() if c is not None and o != P['G'] and dl(t, c)]\n        dcell = {t['at'][o] for o in doors}\n        if not t['locked']:\n            return dcell\n        if t['holding'] is None:\n            return {c for o, c in t['at'].items() if c is not None and o != P['G'] and not dl(t, c)}\n        if doors and t['color'][t['holding']] == t['color'][doors[0]]:\n            return dcell\n        return set(t['free'])\n    def ahead_set(t):\n        m = t['next'].get(t['agent'], {})\n        return {m[t['facing']]} if t['facing'] in m else set()\n    return change(lambda t: dist(t, ahead_set(t), tgt(t)), s, a)"
+    },
+    {
+     "name": "steps_onto_goal",
+     "code": "def g(s, P, a):\n    return a['name'] == 'move' and a.get('to') == s['at'][P['G']]"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take distance-decreasing moves toward the X cells; if the agent already stands on an X cell without holding it, step to a free neighbour (which is one step from the X cell) so the next move returns and picks it up, and give up when no X cell is reachable.",
+   "code": "def policy(s, P, actions):\n    targets = s['item'][P['X']]\n    d = dist(s, s['agent'], targets)\n    if d.infinite:\n        return []\n    f = lambda t: dist(t, t['agent'], targets)\n    if d.zero:\n        return [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'up']\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Handle the standing-on-X case by stepping off to a free neighbour, and otherwise prefer a distance-decreasing move that lands directly on an X cell so the item is taken at once.",
+   "code": "def policy(s, P, actions):\n    targets = s['item'][P['X']]\n    d = dist(s, s['agent'], targets)\n    if d.infinite:\n        return []\n    f = lambda t: dist(t, t['agent'], targets)\n    if d.zero:\n        return [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'up']\n    down = [a for a in actions if change(f, s, a) == 'down']\n    direct = [a for a in down if a['to'] in targets]\n    return direct if direct else down"
+  },
+  {
+   "idea": "Follow distance-decreasing moves toward X, avoid entering the office when another decreasing move exists, and when standing on an X cell step off to a free non-office neighbour (or any free neighbour) so the next move returns to pick up the item.",
+   "code": "def policy(s, P, actions):\n    targets = s['item'][P['X']]\n    d = dist(s, s['agent'], targets)\n    if d.infinite:\n        return []\n    f = lambda t: dist(t, t['agent'], targets)\n    if d.zero:\n        out = [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'up']\n        away = [a for a in out if a['to'] != s['office']]\n        return away if away else out\n    down = [a for a in actions if change(f, s, a) == 'down']\n    away = [a for a in down if a['to'] != s['office']]\n    return away if away else down"
+  },
+  {
+   "idea": "Combine all rules: give up when X is unreachable, step off a standing-on-X cell to a free neighbour, otherwise take a decreasing move that lands on an X cell first, then one that avoids the office, then any decreasing move.",
+   "code": "def policy(s, P, actions):\n    targets = s['item'][P['X']]\n    d = dist(s, s['agent'], targets)\n    if d.infinite:\n        return []\n    f = lambda t: dist(t, t['agent'], targets)\n    if d.zero:\n        out = [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'up']\n        away = [a for a in out if a['to'] != s['office']]\n        return away if away else out\n    down = [a for a in actions if change(f, s, a) == 'down']\n    direct = [a for a in down if a['to'] in targets]\n    if direct:\n        return direct\n    away = [a for a in down if a['to'] != s['office']]\n    return away if away else down"
+  }
+ ]
+}

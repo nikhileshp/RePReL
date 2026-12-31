@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "When standing on an item cell, step to any free neighbour (distance rises to 1) so the next move re-enters the item; otherwise take only free moves that descend the distance to the item.",
+   "code": "def policy(s, P, actions):\n    goal = s['item'][P['X']]\n    f = lambda t: dist(t, t['agent'], goal)\n    if s['agent'] in goal:\n        return [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'up']\n    return [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "When standing on an item cell, step to any free neighbour; otherwise prefer a direct free move into an item cell, and failing that take free descending moves.",
+   "code": "def policy(s, P, actions):\n    goal = s['item'][P['X']]\n    f = lambda t: dist(t, t['agent'], goal)\n    if s['agent'] in goal:\n        return [a for a in actions if a['to'] in s['free']]\n    direct = [a for a in actions if a['to'] in goal and a['to'] in s['free']]\n    if direct:\n        return direct\n    return [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Give up only when the item is provably unreachable from a cell off the item; when standing on an item cell, step off to a free neighbour, otherwise descend over free cells.",
+   "code": "def policy(s, P, actions):\n    goal = s['item'][P['X']]\n    f = lambda t: dist(t, t['agent'], goal)\n    if s['agent'] not in goal and f(s).infinite:\n        return []\n    if s['agent'] in goal:\n        return [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'up']\n    return [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Treat the on-item case as a step-off to a free neighbour and otherwise descend the distance to the item, keeping only moves into free cells so a plant bump (no progress) is never chosen.",
+   "code": "def policy(s, P, actions):\n    goal = s['item'][P['X']]\n    f = lambda t: dist(t, t['agent'], goal)\n    free_acts = [a for a in actions if a['to'] in s['free']]\n    if s['agent'] in goal:\n        return [a for a in free_acts if change(f, s, a) == 'up']\n    return [a for a in free_acts if change(f, s, a) == 'down']"
+  }
+ ]
+}

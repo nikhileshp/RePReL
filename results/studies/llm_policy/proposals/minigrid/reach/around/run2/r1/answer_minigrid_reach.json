@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take a forward move if it decreases the agent's distance to the goal; otherwise turn toward the direction whose cell ahead is closer to the goal; otherwise toggle the door if that opens a route.",
+   "code": "def policy(s, P, actions):\n    G = P['G']\n    def here_d(t):\n        return dist(t, t['agent'], t['at'][G])\n    def ahead_d(t):\n        c = t['next'][t['agent']]\n        cell = c[t['facing']] if t['facing'] in c else t['agent']\n        return dist(t, cell, t['at'][G])\n    moves = [a for a in actions if a['name'] == 'move' and change(here_d, s, a) == 'down']\n    if moves:\n        return moves\n    turns = [a for a in actions if a['name'] == 'turn' and change(ahead_d, s, a) == 'down']\n    if turns:\n        return turns\n    return [a for a in actions if a['name'] == 'toggle' and change(here_d, s, a) == 'down']"
+  },
+  {
+   "idea": "Return every action that decreases progress, pooling forward moves, door toggles, and turns that bring a closer cell ahead, and pick among them at random since each one is good.",
+   "code": "def policy(s, P, actions):\n    G = P['G']\n    def here_d(t):\n        return dist(t, t['agent'], t['at'][G])\n    def ahead_d(t):\n        c = t['next'][t['agent']]\n        cell = c[t['facing']] if t['facing'] in c else t['agent']\n        return dist(t, cell, t['at'][G])\n    return [a for a in actions if ((a['name'] == 'move' or a['name'] == 'toggle') and change(here_d, s, a) == 'down') or (a['name'] == 'turn' and change(ahead_d, s, a) == 'down')]"
+  },
+  {
+   "idea": "Open the door first when a toggle reduces the distance to the goal, since unlocking the route dominates other progress, then move forward, then turn.",
+   "code": "def policy(s, P, actions):\n    G = P['G']\n    def here_d(t):\n        return dist(t, t['agent'], t['at'][G])\n    def ahead_d(t):\n        c = t['next'][t['agent']]\n        cell = c[t['facing']] if t['facing'] in c else t['agent']\n        return dist(t, cell, t['at'][G])\n    ts = [a for a in actions if a['name'] == 'toggle' and change(here_d, s, a) == 'down']\n    if ts:\n        return ts\n    ms = [a for a in actions if a['name'] == 'move' and change(here_d, s, a) == 'down']\n    if ms:\n        return ms\n    return [a for a in actions if a['name'] == 'turn' and change(ahead_d, s, a) == 'down']"
+  },
+  {
+   "idea": "If the goal is directly ahead, step onto it at once; otherwise return all actions that decrease the distance to the goal, whether a move, a door toggle, or a turn toward a closer neighbor.",
+   "code": "def policy(s, P, actions):\n    G = P['G']\n    if s['ahead'] == G:\n        return [a for a in actions if a['name'] == 'move']\n    def here_d(t):\n        return dist(t, t['agent'], t['at'][G])\n    def ahead_d(t):\n        c = t['next'][t['agent']]\n        cell = c[t['facing']] if t['facing'] in c else t['agent']\n        return dist(t, cell, t['at'][G])\n    return [a for a in actions if ((a['name'] == 'move' or a['name'] == 'toggle') and change(here_d, s, a) == 'down') or (a['name'] == 'turn' and change(ahead_d, s, a) == 'down')]"
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take the direct build move onto the sticks when it is applicable, otherwise give up if the sticks are unreachable, otherwise return all distance-decreasing moves, and step off in any direction when already on the sticks.",
+   "code": "def policy(s, P, actions):\n    G = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    for a in moves:\n        if a['to'] == G:\n            return [a]\n    if dist(s, s['agent'], G).infinite:\n        return []\n    if dist(s, s['agent'], G).zero:\n        return moves\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], G), s, a) == 'down']"
+  },
+  {
+   "idea": "Give up when the sticks are unreachable, step off in any direction when already standing on them, and otherwise return all distance-decreasing moves so the shortest route reaches the build move without a separate shortcut.",
+   "code": "def policy(s, P, actions):\n    G = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    if dist(s, s['agent'], G).infinite:\n        return []\n    if dist(s, s['agent'], G).zero:\n        return moves\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], G), s, a) == 'down']"
+  },
+  {
+   "idea": "Build directly when the sticks are adjacent, otherwise choose one distance-decreasing move deterministically (smallest destination name), giving up when the sticks are unreachable and stepping off in any direction when already on them.",
+   "code": "def policy(s, P, actions):\n    G = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    for a in moves:\n        if a['to'] == G:\n            return [a]\n    if dist(s, s['agent'], G).infinite:\n        return []\n    if dist(s, s['agent'], G).zero:\n        return moves[:1]\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], G), s, a) == 'down']\n    return sorted(down, key=lambda a: str(a['to']))[:1]"
+  },
+  {
+   "idea": "When already on the sticks, step off with any move; otherwise build directly if adjacent, and if no move decreases the distance (the sticks are walled off), give up, else return all distance-decreasing moves.",
+   "code": "def policy(s, P, actions):\n    G = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    if dist(s, s['agent'], G).zero:\n        return moves\n    for a in moves:\n        if a['to'] == G:\n            return [a]\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], G), s, a) == 'down']\n    if not down:\n        return []\n    return down"
+  }
+ ]
+}

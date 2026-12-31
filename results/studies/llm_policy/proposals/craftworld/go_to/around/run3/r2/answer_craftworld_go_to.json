@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Enter the sticks directly when adjacent; otherwise return all distance-reducing moves, excluding those onto other unbuilt sticks so no extra houses are built on the route, and fall back to all distance-reducing moves only if no other route exists.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    direct = [a for a in moves if a['to'] == goal]\n    if direct:\n        return direct\n    others = set(o['at'] for o in s['object'].values() if o['kind'] == 'sticks' and not o['used'] and o['at'] is not None and o['at'] != goal)\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    pref = [a for a in down if a['to'] not in others]\n    return pref if pref else down"
+  },
+  {
+   "idea": "Enter the sticks directly when adjacent; otherwise take exactly one distance-reducing move, chosen deterministically by sorted cell name, and give up if none exists.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    direct = [a for a in moves if a['to'] == goal]\n    if direct:\n        return direct[:1]\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if not down:\n        return []\n    return [sorted(down, key=lambda a: a['to'])[0]]"
+  },
+  {
+   "idea": "Rely only on change() to detect progress, with no separate reachability check: enter the sticks when adjacent, otherwise return every move that makes the distance go down, which is empty when the sticks are unreachable.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    direct = [a for a in moves if a['to'] == goal]\n    if direct:\n        return direct\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']"
+  },
+  {
+   "idea": "Enter the sticks when adjacent; otherwise choose one distance-reducing move that avoids other unbuilt sticks cells, deterministically by sorted name, and fall back to a deterministic distance-reducing move only when no such safe move exists.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    direct = [a for a in moves if a['to'] == goal]\n    if direct:\n        return direct[:1]\n    others = set(o['at'] for o in s['object'].values() if o['kind'] == 'sticks' and not o['used'] and o['at'] is not None)\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    safe = sorted([a for a in down if a['to'] not in others], key=lambda a: a['to'])\n    if safe:\n        return [safe[0]]\n    return sorted(down, key=lambda a: a['to'])[:1]"
+  }
+ ]
+}

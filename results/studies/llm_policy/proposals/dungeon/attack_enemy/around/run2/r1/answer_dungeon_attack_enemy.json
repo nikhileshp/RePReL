@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Face the enemy when adjacent, attack when it is calm, and defend while it is agitated, so each attack is followed by a defend that blocks its strike; when not adjacent, step to a neighbor that lowers the distance to its cell.",
+   "code": "def policy(s, P, actions):\n    E = P['E']\n    en = s['enemy'][E]\n    target = en['at']\n    agent = s['agent']\n    adj = [d for d in s['next'][agent] if s['next'][agent][d] == target]\n    if adj:\n        if s['facing'] != adj[0]:\n            return [a for a in actions if a['name'] == 'move' and a['to'] == target]\n        if en['agitated']:\n            return [a for a in actions if a['name'] == 'defend']\n        return [a for a in actions if a['name'] == 'attack' and a['object'] == E]\n    if dist(s, agent, target).infinite:\n        return []\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  },
+  {
+   "idea": "Same attack-defend alternation, but when the enemy has 1 hp left the agent attacks at once when facing it, since the killing blow ends the subtask before any strike and saves a step.",
+   "code": "def policy(s, P, actions):\n    E = P['E']\n    en = s['enemy'][E]\n    target = en['at']\n    agent = s['agent']\n    adj = [d for d in s['next'][agent] if s['next'][agent][d] == target]\n    if adj:\n        if s['facing'] != adj[0]:\n            return [a for a in actions if a['name'] == 'move' and a['to'] == target]\n        if en['hp'] == 1:\n            return [a for a in actions if a['name'] == 'attack' and a['object'] == E]\n        if en['agitated']:\n            return [a for a in actions if a['name'] == 'defend']\n        return [a for a in actions if a['name'] == 'attack' and a['object'] == E]\n    if dist(s, agent, target).infinite:\n        return []\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  },
+  {
+   "idea": "Same attack-defend alternation with a deterministic approach: when not adjacent, take the single distance-reducing move with the smallest target cell name, so the chosen action does not depend on a random draw.",
+   "code": "def policy(s, P, actions):\n    E = P['E']\n    en = s['enemy'][E]\n    target = en['at']\n    agent = s['agent']\n    adj = [d for d in s['next'][agent] if s['next'][agent][d] == target]\n    if adj:\n        if s['facing'] != adj[0]:\n            return [a for a in actions if a['name'] == 'move' and a['to'] == target]\n        if en['agitated']:\n            return [a for a in actions if a['name'] == 'defend']\n        return [a for a in actions if a['name'] == 'attack' and a['object'] == E]\n    if dist(s, agent, target).infinite:\n        return []\n    good = [a for a in actions if a['name'] == 'move' and a['to'] in s['free'] and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n    return sorted(good, key=lambda a: a['to'])[:1]"
+  },
+  {
+   "idea": "Same attack-defend alternation, but the approach prefers moves into free cells that lower the distance, falling back to any distance-reducing move, and gives up when the enemy's cell cannot be reached.",
+   "code": "def policy(s, P, actions):\n    E = P['E']\n    en = s['enemy'][E]\n    target = en['at']\n    agent = s['agent']\n    adj = [d for d in s['next'][agent] if s['next'][agent][d] == target]\n    if adj:\n        if s['facing'] != adj[0]:\n            return [a for a in actions if a['name'] == 'move' and a['to'] == target]\n        if en['agitated']:\n            return [a for a in actions if a['name'] == 'defend']\n        return [a for a in actions if a['name'] == 'attack' and a['object'] == E]\n    if dist(s, agent, target).infinite:\n        return []\n    best = [a for a in actions if a['name'] == 'move' and a['to'] in s['free'] and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n    if best:\n        return best\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  }
+ ]
+}

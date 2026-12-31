@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Pick up the hammer when standing on it, drop any other held item as soon as a drop is possible, otherwise step along the strictly decreasing-distance moves to the hammer's cell, and step away only when stuck on the hammer's cell holding another item.",
+   "code": "def policy(s, P, actions):\n    H = P['P']\n    if s['holding'] == H:\n        return []\n    h = s['object'][H]['at']\n    if s['holding'] is None and s['agent'] == h:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == H]\n    drops = [a for a in actions if a['name'] == 'drop']\n    if s['holding'] is not None and drops:\n        return drops\n    down = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], h), s, a) == 'down']\n    if down:\n        return down\n    if s['holding'] is not None and s['agent'] == h:\n        return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], h), s, a) == 'up']\n    return []"
+  },
+  {
+   "idea": "Same priority scheme, but when stuck on the hammer's cell while holding another item, step to a neighbor that is free so the held item can be dropped there next.",
+   "code": "def policy(s, P, actions):\n    H = P['P']\n    if s['holding'] == H:\n        return []\n    h = s['object'][H]['at']\n    if s['holding'] is None and s['agent'] == h:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == H]\n    drops = [a for a in actions if a['name'] == 'drop']\n    if s['holding'] is not None and drops:\n        return drops\n    if s['holding'] is not None and s['agent'] == h:\n        free_moves = [a for a in actions if a['name'] == 'move' and a['to'] in s['free']]\n        return free_moves if free_moves else [a for a in actions if a['name'] == 'move']\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], h), s, a) == 'down']"
+  },
+  {
+   "idea": "Use a fixed priority order and return a single action each step (pickup, then drop, then one distance-decreasing move), which avoids randomness among candidate moves.",
+   "code": "def policy(s, P, actions):\n    H = P['P']\n    if s['holding'] == H:\n        return []\n    h = s['object'][H]['at']\n    pick = [a for a in actions if a['name'] == 'pickup' and a['object'] == H]\n    if pick:\n        return pick[:1]\n    drops = [a for a in actions if a['name'] == 'drop']\n    if drops:\n        return drops[:1]\n    moves = [a for a in actions if a['name'] == 'move']\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], h), s, a) == 'down']\n    if down:\n        return down[:1]\n    if s['holding'] is not None and s['agent'] == h:\n        return moves[:1]\n    return []"
+  },
+  {
+   "idea": "Prefer distance-decreasing moves into currently free cells so the agent's path stays clear, falling back to any decreasing move, and drop a held item as soon as possible.",
+   "code": "def policy(s, P, actions):\n    H = P['P']\n    if s['holding'] == H:\n        return []\n    h = s['object'][H]['at']\n    if s['holding'] is None and s['agent'] == h:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == H]\n    drops = [a for a in actions if a['name'] == 'drop']\n    if s['holding'] is not None and drops:\n        return drops\n    down = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], h), s, a) == 'down']\n    pref = [a for a in down if a['to'] in s['free']]\n    if pref:\n        return pref\n    if down:\n        return down\n    if s['holding'] is not None and s['agent'] == h:\n        return [a for a in actions if a['name'] == 'move' and a['to'] in s['free']] or [a for a in actions if a['name'] == 'move']\n    return []"
+  }
+ ]
+}

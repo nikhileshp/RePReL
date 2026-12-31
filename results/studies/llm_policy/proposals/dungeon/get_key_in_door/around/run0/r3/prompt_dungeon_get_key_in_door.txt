@@ -1,0 +1,99 @@
+You write the policy for one subtask, get_key_in_door(K): put the key K of a dead enemy in the door.
+Dungeon World: an agent in a walled room with pillars, enemies and a locked door in the wall. Cells have names without a meaning, such as 'c7'. Directions: up, down, left, right. move(c) turns the agent to the adjacent cell c and enters it if it is free. attack(e), pickup(k) and unlock(door) act on the cell the agent faces. An attack takes 1 hp off the enemy and agitates it. An enemy that was already agitated at the start of a step strikes at the end of that step if it is next to the agent (dragon 2 hp, skeleton 1, wraith 3), then calms down; defend blocks every strike of that step. At 0 hp the agent dies and the subtask fails. A dead enemy leaves its key in its cell; the cell stays blocked until the key is picked up. unlock puts every held key in the door.
+The subtask ends when in_door(K); it fails if its precondition (key_of(K,E), dead(E), not in_door(K)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: a 4x4 room, one or two enemies. Test: a larger room, also with more enemies. So the policy must NOT name cells or objects, except through P.
+What changes in the test. There are more cells. There are more objects. These do not change: directions, kinds of enemies, hit points of one enemy, what is held.
+
+State and applicable action given to your code (P is a dict from the subtask's parameters ['K'] to objects):
+s = {"agent": cell, "facing": "up" | "down" | "left" | "right", "hp": int,
+     "enemy": {e: {"at": cell or None, "kind": str, "hp": int, "agitated": bool,
+                   "dead": bool}},
+     "key": {k: {"at": cell or None, "enemy": e, "held": bool, "in_door": bool}},
+     "door": cell,
+     "next": {cell: {direction: cell}},   # the neighboring cells; no entry where a wall is
+     "free": {cells that the agent can enter now}}
+a = {"name": "move", "to": cell}   # an adjacent cell, free or not
+  | {"name": "attack" | "pickup" | "unlock", "object": object}
+  | {"name": "defend", "object": None}
+
+Write the policy: a function policy(s, P, actions) that returns the list of the actions to take in the state s. 'actions' is the list of the applicable actions; return only members of it. If you return more than one, one of them is drawn at random, so all of them must be good. An empty list means that the agent gives up. Rules: The policy must not compute a plan: no search and no loops over cells to find routes. Two functions are given. dist(s, X, Y) is the fewest steps from X to Y, each a cell or a collection of cells. Steps go from a cell to a neighboring cell, never through a wall and never through a cell that is not in s['free']; only the first and the last cell need not be free. Of a distance you can read only .zero and .infinite, not the number, and two distances cannot be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps it the 'same', where f is a function of the state that returns a dist(...) or a count, for example change(lambda t: dist(t, t['agent'], goal_cell), s, a). change works only with a member of 'actions', and neither function accepts a state or an action that you build yourself. Only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports, no while loops and no classes.
+Goal: from every state the agent must reach the end of the subtask, without a loop and without failing it, in as few steps as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"idea": one sentence, "code": "def policy(s, P, actions):\n    ..."}.
+
+Earlier policies, best first, on the training maps:
+- r2c0: Defend when an agitated living enemy is adjacent, otherwise approach the current target (the door when the key is held, the key cell when the key lies free, or the key's enemy), and unlock by matching any unlock action rather than the door cell name, which fixes the empty-list failures. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.53.
+- r2c1: Same as the first candidate, but the approach walks toward a standing position (a free cell next to the target) and then turns to face the target from there. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.53.
+- r2c2: Same as the first candidate, but among the approach moves it prefers those whose destination is not next to any awake enemy, falling back to all approach moves only when none is safe. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.53.
+- r2c3: Combine the standing-position approach with the safety preference: step only toward free cells beside the target, preferring steps that do not end next to an awake enemy, and defend when an awake enemy is adjacent. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.53.
+- r1c0: Defend when an agitated living enemy is adjacent, otherwise walk toward the key cell (or the door once the key is held) along decreasing distance, then pick up or unlock while facing the target. From 82.6% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode -0.37.
+- r1c1: Approach not the target cell itself but the set of free cells next to it (a standing position), moving along decreasing distance to that set, and act once adjacent and facing the target. From 82.6% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode -0.37.
+- r1c2: Among the moves that decrease the distance to the goal, prefer those whose destination is not next to any awake enemy, falling back to all of them only when every such step is unsafe. From 82.6% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode -0.37.
+- r1c3: Combine the standing-position approach with the safety filter: step only toward the free cells beside the goal, preferring steps that do not end next to an awake enemy. From 82.6% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode -0.37.
+
+The code of r2c0:
+def policy(s, P, actions):
+    K = P['K']
+    key = s['key'][K]
+    if key['in_door']:
+        return []
+    ag = s['agent']
+    nb = s['next'].get(ag, {})
+    near = set(nb.values())
+    awake = [s['enemy'][e]['at'] for e in s['enemy'] if s['enemy'][e]['agitated'] and not s['enemy'][e]['dead'] and s['enemy'][e]['at'] is not None]
+    if any(x in near for x in awake):
+        d = [a for a in actions if a['name'] == 'defend']
+        if d:
+            return d
+    if key['held']:
+        goal = s['door']
+        act = [a for a in actions if a['name'] == 'unlock']
+    elif key['at'] is not None:
+        goal = key['at']
+        act = [a for a in actions if a['name'] == 'pickup' and a.get('object') == K]
+    else:
+        E = key['enemy']
+        goal = s['enemy'][E]['at']
+        act = [a for a in actions if a['name'] == 'attack' and a.get('object') == E]
+    if goal is None:
+        return []
+    if goal in near:
+        if act and nb.get(s['facing']) == goal:
+            return act
+        return [a for a in actions if a['name'] == 'move' and a['to'] == goal]
+    return [a for a in actions if a['name'] == 'move' and change(lambda t, g=goal: dist(t, t['agent'], g), s, a) == 'down']
+
+The code of r1c0:
+def policy(s, P, actions):
+    K = P['K']
+    key = s['key'][K]
+    if key['in_door']:
+        return []
+    nb = s['next'][s['agent']]
+    awake = [s['enemy'][e]['at'] for e in s['enemy'] if not s['enemy'][e]['dead'] and s['enemy'][e]['agitated'] and s['enemy'][e]['at'] is not None]
+    if any(c in nb.values() for c in awake):
+        d = [a for a in actions if a['name'] == 'defend']
+        if d:
+            return d
+    if key['held']:
+        goal = s['door']
+        act = 'unlock'
+        obj = goal
+    else:
+        goal = key['at']
+        act = 'pickup'
+        obj = K
+    if goal in nb.values():
+        if nb.get(s['facing']) == goal:
+            return [a for a in actions if a['name'] == act and a.get('object') == obj]
+        return [a for a in actions if a['name'] == 'move' and a['to'] == goal]
+    return [a for a in actions if a['name'] == 'move' and change(lambda t, g=goal: dist(t, t['agent'], g), s, a) == 'down']
+
+Loops and failures of r1c0 (for each state: the action that the agent takes):
+No action: the policy returns an empty list:
+{"P": {"K": "key_skeleton_0"}, "s": {"agent": "c9", "facing": "up", "hp": 1, "enemy": {"skeleton_0": {"at": null, "kind": "skeleton", "hp": 0, "agitated": false, "dead": true}}, "key": {"key_skeleton_0": {"at": null, "enemy": "skeleton_0", "held": true, "in_door": false}}, "door": "c2", "next": {"c12": {"up": "c5", "down": "c0", "left": "c8", "right": "c4"}, "c2": {"down": "c9"}, "c4": {"up": "c9", "down": "c7", "left": "c12", "right": "c6"}, "c5": {"down": "c12", "right": "c9"}, "c6": {"down": "c10", "left": "c4"}, "c7": {"up": "c4", "down": "c11", "left": "c0", "right": "c10"}, "c9": {"up": "c2", "down": "c4", "left": "c5"}, "...": "cells further away"}, "free": ["c0", "c1", "c10", "c11", "c12", "c3", "c4", "c5", "c6", "c7", "c8", "c9"]}, "action taken": "none"}
+No action: the policy returns an empty list:
+{"P": {"K": "key_wraith_0"}, "s": {"agent": "c9", "facing": "up", "hp": 3, "enemy": {"dragon_0": {"at": "c1", "kind": "dragon", "hp": 4, "agitated": false, "dead": false}, "wraith_0": {"at": null, "kind": "wraith", "hp": 0, "agitated": false, "dead": true}}, "key": {"key_dragon_0": {"at": null, "enemy": "dragon_0", "held": false, "in_door": false}, "key_wraith_0": {"at": null, "enemy": "wraith_0", "held": true, "in_door": false}}, "door": "c2", "next": {"c12": {"up": "c5", "down": "c0", "left": "c8", "right": "c4"}, "c2": {"down": "c9"}, "c4": {"up": "c9", "down": "c7", "left": "c12", "right": "c6"}, "c5": {"down": "c12", "right": "c9"}, "c6": {"down": "c10", "left": "c4"}, "c7": {"up": "c4", "down": "c11", "left": "c0", "right": "c10"}, "c9": {"up": "c2", "down": "c4", "left": "c5"}, "...": "cells further away"}, "free": ["c0", "c10", "c11", "c12", "c3", "c4", "c5", "c6", "c7", "c8", "c9"]}, "action taken": "none"}
+No action: the policy returns an empty list:
+{"P": {"K": "key_skeleton_0"}, "s": {"agent": "c9", "facing": "up", "hp": 1, "enemy": {"dragon_0": {"at": null, "kind": "dragon", "hp": 0, "agitated": false, "dead": true}, "skeleton_0": {"at": null, "kind": "skeleton", "hp": 0, "agitated": false, "dead": true}}, "key": {"key_dragon_0": {"at": null, "enemy": "dragon_0", "held": false, "in_door": true}, "key_skeleton_0": {"at": null, "enemy": "skeleton_0", "held": true, "in_door": false}}, "door": "c2", "next": {"c12": {"up": "c5", "down": "c0", "left": "c8", "right": "c4"}, "c2": {"down": "c9"}, "c4": {"up": "c9", "down": "c7", "left": "c12", "right": "c6"}, "c5": {"down": "c12", "right": "c9"}, "c6": {"down": "c10", "left": "c4"}, "c7": {"up": "c4", "down": "c11", "left": "c0", "right": "c10"}, "c9": {"up": "c2", "down": "c4", "left": "c5"}, "...": "cells further away"}, "free": ["c0", "c1", "c10", "c11", "c12", "c3", "c4", "c5", "c6", "c7", "c8", "c9"]}, "action taken": "none"}

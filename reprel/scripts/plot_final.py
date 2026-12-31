@@ -4,8 +4,9 @@ final maps, one pick rule on validation maps, success of the whole task within t
     GRID_SAMPLED=1 python -m reprel.scripts.plot_final OUTPUT_FOLDER
 
 A method whose test of a domain is not complete is left out there and "not finished" in the table.
-Intervals: 95%, from resampling the runs and the maps of a size. Ours has five LLM runs. A version
-of D2L is one selection of features, so its interval covers the maps only. Five seeds each.
+Intervals: 95%, from resampling the runs and the maps of a size. Ours has five LLM runs. The greedy
+versions of D2L have five runs on separate data where results/studies/d2l_runs is complete. Else a
+version of D2L is one selection of features, and its interval covers the maps only. Five seeds each.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from reprel.rddl import same_validate as sv
 from reprel.scripts.plot_same_facts import EXACT, GREEDY, OURS, SLACK, save, style
 
 HELD = Path("results/studies/validation")
+RUNS = Path("results/studies/d2l_runs")
 DOMAINS = {  # title, sizes
     "goldminer": ("Gold Miner", ("8×8", "10×10", "12×12")),
     "craftworld": ("CraftWorld", ("10×10", "12×12", "14×14")),
@@ -40,6 +42,16 @@ def ours(dom: str) -> tuple[dict, dict, list[str]]:
         f"feedback_{n}" for n in range(5)]
 
 
+def d2l_runs(m: str, folder: str, dom: str) -> tuple[dict, dict, list[str]]:
+    """The saved selection (run 0) with the four new runs, once all four are tested."""
+    res, ids, names = d2l(folder, dom)
+    more = sv.read(RUNS / f"test_{dom}.json")
+    new = [f"{m}_run{n}" for n in range(1, 5)]
+    if not res or not all(any(k.startswith(n + "|") for k in more) for n in new):
+        return res, ids, names
+    return res | more, ids | {n: n for n in new}, names + new
+
+
 def d2l(folder: str, dom: str) -> tuple[dict, dict, list[str]]:
     if dom != "office" and folder == "d2l_slack2":
         folder = "d2l_slack2_k7"
@@ -52,8 +64,9 @@ def d2l(folder: str, dom: str) -> tuple[dict, dict, list[str]]:
 
 
 METHODS = {"Ours": (OURS, "o", ours),
-           "D2L (greedy)": (GREEDY, "^", lambda d: d2l("d2l", d)),
-           "D2L (greedy, slack)": (EXACT, "s", lambda d: d2l("d2l_greedy_slack2_tol", d)),
+           "D2L (greedy)": (GREEDY, "^", lambda d: d2l_runs("d2l", "d2l", d)),
+           "D2L (greedy, slack)": (EXACT, "s", lambda d: d2l_runs(
+               "slack", "d2l_greedy_slack2_tol", d)),
            "D2L with slack": (SLACK, "D", lambda d: d2l("d2l_slack2", d))}
 
 
@@ -79,7 +92,7 @@ def draw(out: Path) -> list[str]:
     grid = fig.add_gridspec(2, 12, left=.065, right=.99, top=.86, bottom=.11, wspace=1.1,
                             hspace=.62)
     place = [(0, 0, 3), (0, 3, 6), (0, 6, 9), (0, 9, 12), (1, 0, 3), (1, 3, 6), (1, 6, 12)]
-    handles, by_size, means = {}, [], []
+    handles, by_size, means, by_run = {}, [], [], []
     for (dom, (title, names)), (row, a, b) in zip(DOMAINS.items(), place, strict=True):
         ax = fig.add_subplot(grid[row, a:b])
         cells = []
@@ -90,6 +103,8 @@ def draw(out: Path) -> list[str]:
                 continue
             second = "" if dom in ("boxworld", "taxi") else f" ({nf.middle(twice):.2f})"
             cells.append("{:.2f} [{:.2f}, {:.2f}]".format(*nf.both([got])) + second)
+            by_run.append(f"| {title} | {label} | " + " ".join(
+                f"{v:.2f}" for v in np.mean([x.mean(1) for x in got], 0)) + " |")
             for i, (name, x) in enumerate(zip(names, got, strict=True)):
                 mean, lo, hi = nf.both([[x]])
                 by_size.append(f"| {title} | {name.replace(chr(10), ' ')} | {label} | {mean:.2f} "
@@ -111,7 +126,9 @@ def draw(out: Path) -> list[str]:
     return ["Success of the whole task on the final maps, zero-shot, within the step limit, with "
             "95% intervals. In brackets: within twice the plan's steps.", "",
             "| Domain | " + " | ".join(METHODS) + " |", "|" + "---|" * (len(METHODS) + 1), *means,
-            "", "| Domain | Size | Method | Success | Maps |", "|---|---|---|---|---|", *by_size]
+            "", "| Domain | Size | Method | Success | Maps |", "|---|---|---|---|---|", *by_size,
+            "", "| Domain | Method | Every run (D2L: the first is the single selection) |",
+            "|---|---|---|", *by_run]
 
 
 def main() -> None:

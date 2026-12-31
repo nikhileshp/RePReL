@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Step toward X's cell along distance-decreasing moves, free the hand by putting down a held laser or by detonating a bomb on rock that shortens the route, and pick X up on arrival.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    target = s['object'][X]['at']\n    f = lambda a: change(lambda t: dist(t, t['agent'], target), s, a) == 'down'\n    if s['holding'] is None:\n        if target == s['agent']:\n            return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n        return [a for a in actions if a['name'] == 'move' and f(a)]\n    pd = [a for a in actions if a['name'] == 'putdown' and a['object'] == s['holding']]\n    if pd:\n        return pd\n    good = [a for a in actions if a['name'] == 'detonate' and f(a)]\n    if good:\n        return good\n    moves = [a for a in actions if a['name'] == 'move' and f(a)]\n    if moves:\n        return moves\n    return [a for a in actions if a['name'] == 'detonate']"
+  },
+  {
+   "idea": "Take one distance-decreasing step chosen deterministically by sorting, with the same hand-freeing and pickup rules, so the policy always returns a single repeatable action.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    target = s['object'][X]['at']\n    if s['holding'] is not None:\n        pd = [a for a in actions if a['name'] == 'putdown' and a['object'] == s['holding']]\n        if pd:\n            return pd[:1]\n    elif target == s['agent']:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X][:1]\n    f = lambda a: change(lambda t: dist(t, t['agent'], target), s, a) == 'down'\n    moves = sorted([a for a in actions if a['name'] == 'move' and f(a)], key=lambda a: a['to'])\n    if moves:\n        return moves[:1]\n    dt = [a for a in actions if a['name'] == 'detonate' and f(a)]\n    if dt:\n        return dt[:1]\n    return [a for a in actions if a['name'] == 'detonate'][:1]"
+  },
+  {
+   "idea": "Take the direct move onto X's cell when it is adjacent, free the hand before anything else, and otherwise step closer, detonating only when no closer move exists.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    target = s['object'][X]['at']\n    if s['holding'] is None:\n        if target == s['agent']:\n            return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n        direct = [a for a in actions if a['name'] == 'move' and a['to'] == target]\n        if direct:\n            return direct\n    else:\n        pd = [a for a in actions if a['name'] == 'putdown' and a['object'] == s['holding']]\n        if pd:\n            return pd\n        dt = [a for a in actions if a['name'] == 'detonate']\n        good = [a for a in dt if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n        if good:\n            return good\n        closer = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n        if closer:\n            return closer\n        return dt\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  },
+  {
+   "idea": "Apply change to every applicable action at once: pick X up if the agent is on its cell, otherwise put down or detonate the held item when that brings the agent closer, and otherwise take any action that brings it closer.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    target = s['object'][X]['at']\n    pk = [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    if pk:\n        return pk\n    pd = [a for a in actions if a['name'] == 'putdown' and a['object'] == s['holding']]\n    if pd:\n        return pd\n    down = [a for a in actions if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n    if down:\n        return down\n    return [a for a in actions if a['name'] == 'detonate']"
+  }
+ ]
+}

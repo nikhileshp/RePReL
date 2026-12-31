@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take the lock cell directly when it is a safe adjacent move, otherwise take the safe moves that decrease the distance to the lock, giving up if the lock is unreachable.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and not k['own'])\n    safe = [a for a in actions if a['to'] not in bad]\n    if any(a['to'] == goal for a in safe):\n        return [a for a in safe if a['to'] == goal]\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    return [a for a in safe if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']"
+  },
+  {
+   "idea": "Take the lock cell when it is an adjacent safe move, otherwise return a single deterministic safe descent move toward the lock so the choice never varies between runs.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and not k['own'])\n    safe = [a for a in actions if a['to'] not in bad]\n    if any(a['to'] == goal for a in safe):\n        return [a for a in safe if a['to'] == goal]\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    down = [a for a in safe if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    return sorted(down, key=lambda a: a['to'])[:1]"
+  },
+  {
+   "idea": "Among the safe descent moves toward the lock, prefer those whose target cell has the most neighbours that are not non-owned key cells, so the agent keeps more safe options open.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and not k['own'])\n    safe = [a for a in actions if a['to'] not in bad]\n    if any(a['to'] == goal for a in safe):\n        return [a for a in safe if a['to'] == goal]\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    down = [a for a in safe if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if not down:\n        return []\n    def room(a):\n        return sum(1 for c in s['next'].get(a['to'], {}).values() if c not in bad)\n    best = max(room(a) for a in down)\n    return [a for a in down if room(a) == best]"
+  },
+  {
+   "idea": "Take the lock cell when adjacent and safe, otherwise take safe descent moves, preferring those whose target is not adjacent to any non-owned key cell and falling back to all safe descent moves otherwise.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and not k['own'])\n    safe = [a for a in actions if a['to'] not in bad]\n    if any(a['to'] == goal for a in safe):\n        return [a for a in safe if a['to'] == goal]\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    down = [a for a in safe if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    near = set(c for k in bad for c in s['next'].get(k, {}).values())\n    quiet = [a for a in down if a['to'] not in near]\n    return quiet if quiet else down"
+  }
+ ]
+}

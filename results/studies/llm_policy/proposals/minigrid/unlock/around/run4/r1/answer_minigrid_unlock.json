@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Toggle when the door is ahead; otherwise move along any step that lowers the distance to the door cell, and if none exists, turn toward a free neighbor whose distance to the door is lower, which keeps the agent-distance and ahead-distance potentials strictly decreasing.",
+   "code": "def policy(s, P, actions):\n    D = P['D']\n    if s['ahead'] == D:\n        return [a for a in actions if a['name'] == 'toggle' and a['object'] == D]\n    dc = s['at'][D]\n    if dist(s, s['agent'], dc).infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], dc), s, a) == 'down']\n    if down:\n        return down\n    nxt = s['next'][s['agent']]\n    turns = [a for a in actions if a['name'] == 'turn' and (nxt.get(a['to']) in s['free'] or nxt.get(a['to']) == dc)]\n    good = [a for a in turns if change(lambda t: dist(t, t['next'][t['agent']].get(t['facing'], t['agent']), dc), s, a) == 'down']\n    if good:\n        return good\n    return turns or moves"
+  },
+  {
+   "idea": "Use the door's reachable neighbor cells as the approach set; when already in it, turn to face the door, otherwise move toward the set or turn toward a free neighbor that is closer to it.",
+   "code": "def policy(s, P, actions):\n    D = P['D']\n    if s['ahead'] == D:\n        return [a for a in actions if a['name'] == 'toggle' and a['object'] == D]\n    dc = s['at'][D]\n    A = {n for n in s['next'][dc].values() if not dist(s, s['agent'], n).infinite}\n    if not A:\n        return []\n    nxt = s['next'][s['agent']]\n    turns = [a for a in actions if a['name'] == 'turn']\n    if s['agent'] in A:\n        face = [a for a in turns if nxt.get(a['to']) == dc]\n        return face or turns\n    moves = [a for a in actions if a['name'] == 'move']\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], A), s, a) == 'down']\n    if down:\n        return down\n    ok = [a for a in turns if nxt.get(a['to']) in s['free']]\n    good = [a for a in ok if change(lambda t: dist(t, t['next'][t['agent']].get(t['facing'], t['agent']), A), s, a) == 'down']\n    return good or ok or turns"
+  },
+  {
+   "idea": "Prefer turns that bring a closer free neighbor ahead before moving, so the agent only steps when the cell ahead is already on a shortest route to the door.",
+   "code": "def policy(s, P, actions):\n    D = P['D']\n    if s['ahead'] == D:\n        return [a for a in actions if a['name'] == 'toggle' and a['object'] == D]\n    dc = s['at'][D]\n    if dist(s, s['agent'], dc).infinite:\n        return []\n    nxt = s['next'][s['agent']]\n    turns = [a for a in actions if a['name'] == 'turn' and (nxt.get(a['to']) in s['free'] or nxt.get(a['to']) == dc)]\n    good = [a for a in turns if change(lambda t: dist(t, t['next'][t['agent']].get(t['facing'], t['agent']), dc), s, a) == 'down']\n    if good:\n        return good\n    down = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], dc), s, a) == 'down']\n    return down or turns or [a for a in actions if a['name'] == 'move']"
+  },
+  {
+   "idea": "Collect every step that lowers either the agent's distance to the door or the distance of the cell ahead, and pick one at random, so every returned action makes progress toward opening the door.",
+   "code": "def policy(s, P, actions):\n    D = P['D']\n    if s['ahead'] == D:\n        return [a for a in actions if a['name'] == 'toggle' and a['object'] == D]\n    dc = s['at'][D]\n    if dist(s, s['agent'], dc).infinite:\n        return []\n    nxt = s['next'][s['agent']]\n    moves = [a for a in actions if a['name'] == 'move']\n    turns = [a for a in actions if a['name'] == 'turn' and (nxt.get(a['to']) in s['free'] or nxt.get(a['to']) == dc)]\n    down_moves = [a for a in moves if change(lambda t: dist(t, t['agent'], dc), s, a) == 'down']\n    down_turns = [a for a in turns if change(lambda t: dist(t, t['next'][t['agent']].get(t['facing'], t['agent']), dc), s, a) == 'down']\n    cand = down_moves + down_turns\n    if cand:\n        return cand\n    return turns or moves"
+  }
+ ]
+}

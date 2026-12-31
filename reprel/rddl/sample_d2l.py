@@ -55,7 +55,12 @@ def training(dom: str, op: str, budget: int, run: int) -> gm.Train:
 
 def select(dom: str, op: str, budget: int, run: int) -> dict:
     sr.use(sd.V)
-    t0, train = time.time(), training(dom, op, budget, run)
+    return search(training(dom, op, budget, run))
+
+
+def search(train: gm.Train) -> dict:
+    """Both greedy versions for every feature size, from a pool generated on ``train``."""
+    t0 = time.time()
     p = gm.pool(gm.DL(train), train, max(KS), log=lambda _: None)
     size = np.array([f.compute_complexity() for f in p.feats])
     prob = sd.problem(train, p, exact=False)
@@ -118,7 +123,8 @@ def _pick(j: tuple) -> str:
 def pick(dom: str, jobs: int) -> None:
     sr.use(sd.V)
     todo = [(m, dom, b, r) for m in METHODS for b in se.BUDGETS for r in range(se.RUNS)
-            if not out(f"pick_{m}", dom, b, r).exists()]
+            if not out(f"pick_{m}", dom, b, r).exists()
+            and all(out("select", dom, b, r, op).exists() for op in gt.OPS[dom])]
     with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
         for line in pool.imap_unordered(_pick, todo):
             print(line, flush=True)
@@ -151,7 +157,8 @@ def test(dom: str, jobs: int) -> None:
     res = sv.read(f)
     STARTS.update({t: gt.saved_starts(dom, t) for t in nf.TESTS[dom]})
     todo = [(m, dom, b, r) for m in METHODS for b in se.BUDGETS for r in range(se.RUNS)
-            if not any(k.startswith(st.name_of(m, b, r) + "|") for k in res)]
+            if not any(k.startswith(st.name_of(m, b, r) + "|") for k in res)
+            and out(f"pick_{m}", dom, b, r).exists()]
     with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
         for j, got in pool.imap_unordered(_test, todo):
             res |= got

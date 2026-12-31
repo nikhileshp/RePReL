@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take the goal set (the office once X is held, otherwise the X cells) and first return any move that enters it, then return the free or office moves that lower the distance to that goal.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    goal = [s['office']] if X in s['with'] else s['item'][X]\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    ok = [a for a in actions if a['to'] in s['free'] or a['to'] == s['office']]\n    arrive = [a for a in ok if a['to'] in goal]\n    if arrive:\n        return arrive\n    return [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']"
+  },
+  {
+   "idea": "Detect arrival by checking whether the distance from the destination cell to the goal is zero, then fall back to the distance-decreasing free moves toward the same goal.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    goal = [s['office']] if X in s['with'] else s['item'][X]\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    ok = [a for a in actions if a['to'] in s['free'] or a['to'] == s['office']]\n    arrive = [a for a in ok if dist(s, a['to'], goal).zero]\n    if arrive:\n        return arrive\n    return [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']"
+  },
+  {
+   "idea": "Use the same goal-arrival and distance-decrease rules as the first candidate, but return a single deterministic move by sorting the candidates by destination cell.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    goal = [s['office']] if X in s['with'] else s['item'][X]\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    ok = sorted([a for a in actions if a['to'] in s['free'] or a['to'] == s['office']], key=lambda a: a['to'])\n    arrive = [a for a in ok if a['to'] in goal]\n    if arrive:\n        return arrive[:1]\n    down = [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    return down[:1]"
+  },
+  {
+   "idea": "Handle the two phases separately: while holding X, enter the office or step down the office distance; while not holding X, step onto an adjacent X cell or step down the distance to the nearest X cell.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['with']:\n        if dist(s, s['agent'], s['office']).infinite:\n            return []\n        ok = [a for a in actions if a['to'] in s['free'] or a['to'] == s['office']]\n        if any(a['to'] == s['office'] for a in ok):\n            return [a for a in ok if a['to'] == s['office']]\n        return [a for a in ok if change(lambda t: dist(t, t['agent'], t['office']), s, a) == 'down']\n    if dist(s, s['agent'], s['item'][X]).infinite:\n        return []\n    ok = [a for a in actions if a['to'] in s['free']]\n    grab = [a for a in ok if a['to'] in s['item'][X]]\n    if grab:\n        return grab\n    return [a for a in ok if change(lambda t: dist(t, t['agent'], t['item'][X]), s, a) == 'down']"
+  }
+ ]
+}

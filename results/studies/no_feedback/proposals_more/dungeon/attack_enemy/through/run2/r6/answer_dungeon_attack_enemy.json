@@ -1,0 +1,96 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "pos",
+     "code": "def f(s, P):\n    ec = s['enemy'][P['E']]['at']\n    nb = s['next'].get(s['agent'], {})\n    if ec is None:\n        return 'far'\n    if ec in nb.values():\n        return 'face' if nb.get(s['facing']) == ec else 'turn'\n    adj = set(s['next'].get(ec, {}).values())\n    if not adj:\n        adj = {x for x in s['next'] if ec in s['next'][x].values()}\n    free = set(s['free'])\n    if any(x in free and x in adj for x in nb.values()):\n        return 'near'\n    return 'far'"
+    },
+    {
+     "name": "mood",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]\n    if not e['agitated']:\n        return 'calm'\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(e['kind'], 3)\n    ec = e['at']\n    nb = s['next'].get(s['agent'], {})\n    facing_it = ec is not None and nb.get(s['facing']) == ec\n    if s['hp'] > dmg or (e['hp'] <= 1 and facing_it):\n        return 'can'\n    return 'cannot'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return a['to'] == s['enemy'][P['E']]['at']\n    if a['name'] in ('attack', 'pickup', 'unlock'):\n        return a.get('object') == P['E']\n    return False"
+    },
+    {
+     "name": "mv",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    ec = s['enemy'][P['E']]['at']\n    if a['to'] == ec:\n        return 'turn'\n    adj = set(s['next'].get(ec, {}).values())\n    if not adj:\n        adj = {x for x in s['next'] if ec in s['next'][x].values()}\n    if a['to'] in adj:\n        return 'arrive'\n    dd = change(lambda t: dist(t, t['agent'], adj), s, a)\n    return 'closer' if dd == 'down' else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "pos",
+     "code": "def f(s, P):\n    ec = s['enemy'][P['E']]['at']\n    nb = s['next'].get(s['agent'], {})\n    if ec is None:\n        return 'far'\n    if ec in nb.values():\n        return 'face' if nb.get(s['facing']) == ec else 'turn'\n    adj = set(s['next'].get(ec, {}).values())\n    if not adj:\n        adj = {x for x in s['next'] if ec in s['next'][x].values()}\n    free = set(s['free'])\n    if any(x in free and x in adj for x in nb.values()):\n        return 'near'\n    return 'far'"
+    },
+    {
+     "name": "mood",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]\n    if not e['agitated']:\n        return 'calm'\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(e['kind'], 3)\n    ec = e['at']\n    nb = s['next'].get(s['agent'], {})\n    facing_it = ec is not None and nb.get(s['facing']) == ec\n    if s['hp'] > dmg or (e['hp'] <= 1 and facing_it):\n        return 'can'\n    return 'cannot'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "act",
+     "code": "def g(s, P, a):\n    if a['name'] == 'defend':\n        return 'defend'\n    if a['name'] == 'attack':\n        return 'hit' if a.get('object') == P['E'] else 'hit_other'\n    if a['name'] != 'move':\n        return 'other'\n    ec = s['enemy'][P['E']]['at']\n    if a['to'] == ec:\n        return 'turn'\n    adj = set(s['next'].get(ec, {}).values())\n    if not adj:\n        adj = {x for x in s['next'] if ec in s['next'][x].values()}\n    if a['to'] in adj:\n        return 'arrive'\n    dd = change(lambda t: dist(t, t['agent'], adj), s, a)\n    return 'closer' if dd == 'down' else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "pos",
+     "code": "def f(s, P):\n    ec = s['enemy'][P['E']]['at']\n    nb = s['next'].get(s['agent'], {})\n    if ec is None:\n        return 'far'\n    if ec in nb.values():\n        return 'face' if nb.get(s['facing']) == ec else 'turn'\n    adj = set(s['next'].get(ec, {}).values())\n    if not adj:\n        adj = {x for x in s['next'] if ec in s['next'][x].values()}\n    free = set(s['free'])\n    if any(x in free and x in adj for x in nb.values()):\n        return 'near'\n    return 'far'"
+    },
+    {
+     "name": "agit",
+     "code": "def f(s, P):\n    return bool(s['enemy'][P['E']]['agitated'])"
+    },
+    {
+     "name": "room",
+     "code": "def f(s, P):\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(s['enemy'][P['E']]['kind'], 3)\n    return s['hp'] > dmg"
+    },
+    {
+     "name": "one_hit",
+     "code": "def f(s, P):\n    return s['enemy'][P['E']]['hp'] <= 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return a['to'] == s['enemy'][P['E']]['at']\n    if a['name'] in ('attack', 'pickup', 'unlock'):\n        return a.get('object') == P['E']\n    return False"
+    },
+    {
+     "name": "mv",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    ec = s['enemy'][P['E']]['at']\n    if a['to'] == ec:\n        return 'turn'\n    adj = set(s['next'].get(ec, {}).values())\n    if not adj:\n        adj = {x for x in s['next'] if ec in s['next'][x].values()}\n    if a['to'] in adj:\n        return 'arrive'\n    dd = change(lambda t: dist(t, t['agent'], adj), s, a)\n    return 'closer' if dd == 'down' else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "pos",
+     "code": "def f(s, P):\n    ec = s['enemy'][P['E']]['at']\n    nb = s['next'].get(s['agent'], {})\n    if ec is None:\n        return 'far'\n    if ec in nb.values():\n        return 'face' if nb.get(s['facing']) == ec else 'turn'\n    adj = set(s['next'].get(ec, {}).values())\n    if not adj:\n        adj = {x for x in s['next'] if ec in s['next'][x].values()}\n    free = set(s['free'])\n    if any(x in free and x in adj for x in nb.values()):\n        return 'near'\n    return 'far'"
+    },
+    {
+     "name": "agit",
+     "code": "def f(s, P):\n    return bool(s['enemy'][P['E']]['agitated'])"
+    },
+    {
+     "name": "strike_ok",
+     "code": "def f(s, P):\n    e = s['enemy'][P['E']]\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(e['kind'], 3)\n    ec = e['at']\n    nb = s['next'].get(s['agent'], {})\n    facing_it = ec is not None and nb.get(s['facing']) == ec\n    return s['hp'] > dmg or (e['hp'] <= 1 and facing_it)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "act",
+     "code": "def g(s, P, a):\n    if a['name'] == 'defend':\n        return 'defend'\n    if a['name'] == 'attack':\n        return 'hit' if a.get('object') == P['E'] else 'hit_other'\n    if a['name'] != 'move':\n        return 'other'\n    ec = s['enemy'][P['E']]['at']\n    if a['to'] == ec:\n        return 'turn'\n    adj = set(s['next'].get(ec, {}).values())\n    if not adj:\n        adj = {x for x in s['next'] if ec in s['next'][x].values()}\n    if a['to'] in adj:\n        return 'arrive'\n    dd = change(lambda t: dist(t, t['agent'], adj), s, a)\n    return 'closer' if dd == 'down' else 'other'"
+    }
+   ]
+  }
+ ]
+}

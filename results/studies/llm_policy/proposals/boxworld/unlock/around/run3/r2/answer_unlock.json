@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Step onto the lock if adjacent; otherwise take distance-reducing moves to non-hazard cells, where hazards are only unowned free keys of a different colour and other locks, so same-colour keys are allowed.",
+   "code": "def policy(s, P, actions):\n    lock = s['locks'][P]\n    goal = lock['at']\n    col = lock['colour']\n    adj = [a for a in actions if a['to'] == goal]\n    if adj:\n        return adj\n    hazard = {v['at'] for v in s['keys'].values() if v['at'] is not None and not v['locked'] and not v['own'] and v['colour'] != col}\n    hazard |= {v['at'] for l, v in s['locks'].items() if l != P and v['at'] is not None}\n    f = lambda t: dist(t, t['agent'], goal)\n    return [a for a in actions if a['to'] not in hazard and change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Take safe distance-reducing moves, and among them prefer those that do not shorten the distance to any hazard cell, so the agent routes away from keys and locks it must not touch.",
+   "code": "def policy(s, P, actions):\n    lock = s['locks'][P]\n    goal = lock['at']\n    col = lock['colour']\n    hazard = {v['at'] for v in s['keys'].values() if v['at'] is not None and not v['locked'] and not v['own'] and v['colour'] != col}\n    hazard |= {v['at'] for l, v in s['locks'].items() if l != P and v['at'] is not None}\n    f = lambda t: dist(t, t['agent'], goal)\n    reduce = [a for a in actions if a['to'] not in hazard and change(f, s, a) == 'down']\n    if not hazard or not reduce:\n        return reduce\n    g = lambda t: dist(t, t['agent'], hazard)\n    away = [a for a in reduce if change(g, s, a) != 'down']\n    return away if away else reduce"
+  },
+  {
+   "idea": "Use only safe distance-reducing moves and give up (return an empty list) when none exists, because stepping onto a hazard would lose the precondition at -11 while giving up costs nothing more.",
+   "code": "def policy(s, P, actions):\n    lock = s['locks'][P]\n    goal = lock['at']\n    col = lock['colour']\n    hazard = {v['at'] for v in s['keys'].values() if v['at'] is not None and not v['locked'] and not v['own'] and v['colour'] != col}\n    hazard |= {v['at'] for l, v in s['locks'].items() if l != P and v['at'] is not None}\n    f = lambda t: dist(t, t['agent'], goal)\n    if goal in [a['to'] for a in actions]:\n        return [a for a in actions if a['to'] == goal]\n    cand = [a for a in actions if a['to'] not in hazard and change(f, s, a) == 'down']\n    return cand if cand else []"
+  },
+  {
+   "idea": "Treat every unowned free key and every other lock as a hazard, regardless of colour, and prefer the lock when adjacent, which is the most conservative way to protect the owned key.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    adj = [a for a in actions if a['to'] == goal]\n    if adj:\n        return adj\n    hazard = {v['at'] for v in s['keys'].values() if v['at'] is not None and not v['locked'] and not v['own']}\n    hazard |= {v['at'] for l, v in s['locks'].items() if l != P and v['at'] is not None}\n    f = lambda t: dist(t, t['agent'], goal)\n    return [a for a in actions if a['to'] not in hazard and change(f, s, a) == 'down']"
+  }
+ ]
+}

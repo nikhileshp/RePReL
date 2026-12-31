@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Exclude every free key cell that is a gem or of a colour other than the owned one, step only onto the remaining free cells, take distance-decreasing moves to the lock cell, and fall back to distance-preserving moves otherwise.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and (k['gem'] or k['colour'] != s['owned']))\n    ok = [a for a in actions if a['to'] in s['free'] and a['to'] not in bad]\n    down = [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    return [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']"
+  },
+  {
+   "idea": "Among the distance-decreasing safe moves, prefer those that do not move the agent closer to any wrong key cell, since such keys can later be entered by mistake.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and (k['gem'] or k['colour'] != s['owned']))\n    ok = [a for a in actions if a['to'] in s['free'] and a['to'] not in bad]\n    if not ok:\n        return []\n    down = [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if not down:\n        return [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']\n    if not bad:\n        return down\n    away = [a for a in down if change(lambda t: dist(t, t['agent'], bad), s, a) != 'down']\n    return away if away else down"
+  },
+  {
+   "idea": "Step directly onto the lock cell when it is a neighbour; otherwise take only strictly distance-decreasing safe moves and give up rather than make any sideways move, so the agent never loops.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and (k['gem'] or k['colour'] != s['owned']))\n    ok = [a for a in actions if a['to'] in s['free'] and a['to'] not in bad]\n    for a in ok:\n        if a['to'] == goal:\n            return [a]\n    return [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']"
+  },
+  {
+   "idea": "Take distance-decreasing safe moves when they exist; otherwise take distance-preserving moves that do not approach any wrong key, and only if none exists take any distance-preserving safe move.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and (k['gem'] or k['colour'] != s['owned']))\n    ok = [a for a in actions if a['to'] in s['free'] and a['to'] not in bad]\n    dg = lambda t: dist(t, t['agent'], goal)\n    down = [a for a in ok if change(dg, s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in ok if change(dg, s, a) == 'same']\n    if not bad:\n        return same\n    db = lambda t: dist(t, t['agent'], bad)\n    safe = [a for a in same if change(db, s, a) != 'down']\n    return safe if safe else same"
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Capture the goal cells from the current state s (the office if X is held, otherwise X's item cells) so the distance function uses a fixed target, and return every applicable action that decreases it.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    def f(t):\n        return dist(t, t['agent'], goal)\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Fix the goal from s, give up explicitly only if the goal is unreachable, otherwise return the approaching actions, and fall back to a free sideways step only when no action approaches.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    def f(t):\n        return dist(t, t['agent'], goal)\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    down = [a for a in actions if change(f, s, a) == 'down']\n    if down:\n        return down\n    return [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'same'][:1]"
+  },
+  {
+   "idea": "Use the fixed goal from s and return only the approaching action with the smallest target cell name, so the choice is deterministic and never mixes alternatives.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    def f(t):\n        return dist(t, t['agent'], goal)\n    down = [a for a in actions if change(f, s, a) == 'down']\n    return sorted(down, key=lambda a: a['to'])[:1]"
+  },
+  {
+   "idea": "Fix the goal from s, and prefer approaching moves onto free cells, returning only those when available and falling back to any approaching move otherwise.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    def f(t):\n        return dist(t, t['agent'], goal)\n    down = [a for a in actions if change(f, s, a) == 'down']\n    free_down = [a for a in down if a['to'] in s['free']]\n    if free_down:\n        return free_down\n    return down"
+  }
+ ]
+}

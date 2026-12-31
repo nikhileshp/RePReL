@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Step onto the lock cell directly when it is a free neighbour, otherwise take strictly distance-decreasing moves onto safe free cells, and fall back to distance-preserving safe moves only when no shortening move exists.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and k['colour'] != s['owned'])\n    safe = [a for a in actions if a['to'] in s['free'] and a['to'] not in bad]\n    if any(a['to'] == goal for a in safe):\n        return [a for a in safe if a['to'] == goal]\n    down = [a for a in safe if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    return [a for a in safe if change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']"
+  },
+  {
+   "idea": "Among safe distance-preserving moves used as a fallback, keep only those whose destination has the most free neighbours, so the agent avoids stepping into dead-end pockets where it could get stuck.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and k['colour'] != s['owned'])\n    safe = [a for a in actions if a['to'] in s['free'] and a['to'] not in bad]\n    down = [a for a in safe if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in safe if change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']\n    if not same:\n        return []\n    deg = lambda c: sum(1 for x in s['next'].get(c, {}).values() if x in s['free'])\n    best = max(deg(a['to']) for a in same)\n    return [a for a in same if deg(a['to']) == best]"
+  },
+  {
+   "idea": "Take distance-decreasing safe moves when they exist; otherwise prefer distance-preserving safe moves whose destination is not adjacent to any wrong key cell, and use the other distance-preserving safe moves only when none of those exists.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and k['colour'] != s['owned'])\n    safe = [a for a in actions if a['to'] in s['free'] and a['to'] not in bad]\n    down = [a for a in safe if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in safe if change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']\n    quiet = [a for a in same if not any(x in bad for x in s['next'].get(a['to'], {}).values())]\n    return quiet if quiet else same"
+  },
+  {
+   "idea": "Step directly onto the lock when adjacent, otherwise among the distance-decreasing safe moves prefer those whose destination has the most free neighbours, falling back to distance-preserving safe moves only if no shortening move exists.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and k['colour'] != s['owned'])\n    safe = [a for a in actions if a['to'] in s['free'] and a['to'] not in bad]\n    if any(a['to'] == goal for a in safe):\n        return [a for a in safe if a['to'] == goal]\n    down = [a for a in safe if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        deg = lambda c: sum(1 for x in s['next'].get(c, {}).values() if x in s['free'])\n        best = max(deg(a['to']) for a in down)\n        return [a for a in down if deg(a['to']) == best]\n    return [a for a in safe if change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']"
+  }
+ ]
+}

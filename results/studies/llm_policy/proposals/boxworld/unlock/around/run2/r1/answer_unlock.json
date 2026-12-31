@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Step onto the target lock if adjacent, otherwise take non-bad moves that reduce distance to the lock, falling back to non-bad moves that keep it the same.",
+   "code": "def policy(s, P, actions):\n    lock = s['locks'][P]\n    target = lock['at']\n    if target is None:\n        return []\n    col = lock['colour']\n    for a in actions:\n        if a['to'] == target:\n            return [a]\n    bad = set()\n    for k in s['keys']:\n        kk = s['keys'][k]\n        if kk['at'] is None or kk['locked'] or kk['own']:\n            continue\n        if kk['gem'] or kk['colour'] != col:\n            bad.add(kk['at'])\n    down = []\n    same = []\n    for a in actions:\n        if a['to'] in bad:\n            continue\n        c = change(lambda t: dist(t, t['agent'], target), s, a)\n        if c == 'down':\n            down.append(a)\n        elif c == 'same':\n            same.append(a)\n    if down:\n        return down\n    return same"
+  },
+  {
+   "idea": "Step onto the target lock if adjacent, otherwise only take non-bad moves that strictly reduce distance to the lock, giving up when none exist to avoid loops.",
+   "code": "def policy(s, P, actions):\n    lock = s['locks'][P]\n    target = lock['at']\n    if target is None:\n        return []\n    col = lock['colour']\n    for a in actions:\n        if a['to'] == target:\n            return [a]\n    bad = set()\n    for k in s['keys']:\n        kk = s['keys'][k]\n        if kk['at'] is None or kk['locked'] or kk['own']:\n            continue\n        if kk['gem'] or kk['colour'] != col:\n            bad.add(kk['at'])\n    down = []\n    for a in actions:\n        if a['to'] in bad:\n            continue\n        if change(lambda t: dist(t, t['agent'], target), s, a) == 'down':\n            down.append(a)\n    return down"
+  },
+  {
+   "idea": "Step onto the target lock if adjacent, otherwise prefer non-bad distance-reducing moves, and only if none exist accept distance-reducing moves onto free wrong-colour keys to keep progressing.",
+   "code": "def policy(s, P, actions):\n    lock = s['locks'][P]\n    target = lock['at']\n    if target is None:\n        return []\n    col = lock['colour']\n    for a in actions:\n        if a['to'] == target:\n            return [a]\n    bad = set()\n    for k in s['keys']:\n        kk = s['keys'][k]\n        if kk['at'] is None or kk['locked'] or kk['own']:\n            continue\n        if kk['gem'] or kk['colour'] != col:\n            bad.add(kk['at'])\n    down = []\n    for a in actions:\n        if a['to'] in bad:\n            continue\n        if change(lambda t: dist(t, t['agent'], target), s, a) == 'down':\n            down.append(a)\n    any_down = [a for a in actions if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n    if down:\n        return down\n    return any_down"
+  },
+  {
+   "idea": "Step onto the target lock if adjacent, otherwise take every distance-reducing move and rely on dist to route around non-free cells, without checking free keys.",
+   "code": "def policy(s, P, actions):\n    target = s['locks'][P]['at']\n    if target is None:\n        return []\n    for a in actions:\n        if a['to'] == target:\n            return [a]\n    return [a for a in actions if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  }
+ ]
+}

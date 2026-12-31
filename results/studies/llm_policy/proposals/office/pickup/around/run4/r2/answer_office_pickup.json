@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "If the agent already stands on an X cell (distance zero), step off to any free neighbor, which raises the distance to 1, so the next step returns onto the item cell and picks it up; otherwise follow distance-decreasing moves.",
+   "code": "def policy(s, P, actions):\n    f = lambda t: dist(t, t['agent'], t['item'][P['X']])\n    if f(s).infinite:\n        return []\n    if f(s).zero:\n        return [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'up']\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Handle the standing-on-item case by stepping off to a single free neighbor (deterministic choice), then return to the item cell with the usual distance-decreasing rule.",
+   "code": "def policy(s, P, actions):\n    f = lambda t: dist(t, t['agent'], t['item'][P['X']])\n    if f(s).infinite:\n        return []\n    if f(s).zero:\n        return [a for a in actions if change(f, s, a) == 'up' and a['to'] in s['free']][:1]\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "When the agent is on an X cell, any move to a free neighbor is good because the item cell is then one step away, so return all such moves; in other cases use the distance-decreasing moves.",
+   "code": "def policy(s, P, actions):\n    f = lambda t: dist(t, t['agent'], t['item'][P['X']])\n    if f(s).infinite:\n        return []\n    if f(s).zero:\n        return [a for a in actions if a['to'] in s['free']]\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Give up only when X is unreachable; if the agent is on an X cell, take one free neighbor step (the first available), and otherwise return the single greedy distance-decreasing move.",
+   "code": "def policy(s, P, actions):\n    f = lambda t: dist(t, t['agent'], t['item'][P['X']])\n    if f(s).infinite:\n        return []\n    if f(s).zero:\n        return [a for a in actions if a['to'] in s['free']][:1]\n    return [a for a in actions if change(f, s, a) == 'down'][:1]"
+  }
+ ]
+}

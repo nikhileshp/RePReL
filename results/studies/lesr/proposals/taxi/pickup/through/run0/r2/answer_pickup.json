@@ -1,0 +1,72 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "taxi_to_target",
+     "code": "def f(s, P):\n    p = s['passengers'][P]\n    if p['in_taxi'] or p['delivered']:\n        return 'done'\n    target = p['at']\n    if target == s['taxi']:\n        return 'at'\n    if any(c == target for c in s['next'][s['taxi']].values()):\n        return 'adjacent'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    return change(lambda t: dist(t, t['taxi'], t['passengers'][P]['at']), s, a)"
+    },
+    {
+     "name": "passenger_role",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'none'\n    return 'self' if a['passenger'] == P else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "at_target",
+     "code": "def f(s, P):\n    return s['passengers'][P]['at'] == s['taxi']"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    return change(lambda t: dist(t, t['taxi'], t['passengers'][P]['at']), s, a)"
+    },
+    {
+     "name": "passenger_role",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'none'\n    return 'self' if a['passenger'] == P else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "taxi_to_target",
+     "code": "def f(s, P):\n    p = s['passengers'][P]\n    if p['in_taxi'] or p['delivered']:\n        return 'done'\n    target = p['at']\n    if target == s['taxi']:\n        return 'at'\n    if any(c == target for c in s['next'][s['taxi']].values()):\n        return 'adjacent'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_direction_or_role",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        for d, c in s['next'][s['taxi']].items():\n            if c == a['to']:\n                return d\n        return 'none'\n    return 'self' if a['passenger'] == P else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "taxi_to_target_fine",
+     "code": "def f(s, P):\n    p = s['passengers'][P]\n    if p['in_taxi'] or p['delivered']:\n        return 'done'\n    target = p['at']\n    taxi = s['taxi']\n    if target == taxi:\n        return 'at'\n    nbrs = list(s['next'][taxi].values())\n    if any(c == target for c in nbrs):\n        return 'adjacent'\n    if any(target in s['next'].get(n, {}).values() for n in nbrs):\n        return 'two_away'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    return change(lambda t: dist(t, t['taxi'], t['passengers'][P]['at']), s, a)"
+    },
+    {
+     "name": "passenger_role",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'none'\n    return 'self' if a['passenger'] == P else 'other'"
+    }
+   ]
+  }
+ ]
+}

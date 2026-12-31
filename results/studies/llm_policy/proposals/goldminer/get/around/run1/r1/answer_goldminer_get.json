@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Clear the hand first (putdown a held laser, detonate a held bomb), then step along moves that decrease the distance to the object's cell and pick it up on arrival.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if s['holding'] == X:\n        return []\n    if s['holding'] is not None:\n        if s['object'][s['holding']]['kind'] == 'laser':\n            return [a for a in actions if a['name'] == 'putdown']\n        return [a for a in actions if a['name'] == 'detonate']\n    target = s['object'][X]['at']\n    if s['agent'] == target:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  },
+  {
+   "idea": "Same hand clearing, but a held bomb is detonated preferably at a rock whose removal shortens the route to the object, falling back to any detonate.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if s['holding'] == X:\n        return []\n    target = s['object'][X]['at']\n    if s['holding'] is not None:\n        if s['object'][s['holding']]['kind'] == 'laser':\n            return [a for a in actions if a['name'] == 'putdown']\n        down = [a for a in actions if a['name'] == 'detonate' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n        return down or [a for a in actions if a['name'] == 'detonate']\n    if s['agent'] == target:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  },
+  {
+   "idea": "Detect arrival by zero distance rather than cell equality, so the pickup triggers from the object's cell wherever the route ends, with the same hand clearing and distance-descent moves.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if s['holding'] == X:\n        return []\n    target = s['object'][X]['at']\n    if s['holding'] is not None:\n        if s['object'][s['holding']]['kind'] == 'laser':\n            return [a for a in actions if a['name'] == 'putdown']\n        return [a for a in actions if a['name'] == 'detonate']\n    if dist(s, s['agent'], target).zero:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  },
+  {
+   "idea": "Give up at once when the object's cell is unreachable, otherwise hand-clear with a distance-reducing detonate and descend by moves, picking up on arrival.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if s['holding'] == X:\n        return []\n    target = s['object'][X]['at']\n    if s['holding'] is None and dist(s, s['agent'], target).infinite:\n        return []\n    if s['holding'] is not None:\n        if s['object'][s['holding']]['kind'] == 'laser':\n            return [a for a in actions if a['name'] == 'putdown']\n        down = [a for a in actions if a['name'] == 'detonate' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n        return down or [a for a in actions if a['name'] == 'detonate']\n    if s['agent'] == target:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+You write the policy for one subtask, go_to(P): build a house on the sticks P (hammer in hand).
+CraftWorld: a square grid with rocks, trees, a hammer, an axe, sticks, wheat and bread. Cells have names without a meaning, such as 'c7'. Directions: north, south, west, east. move(c) enters the adjacent cell c; pickup(o) takes the hammer, the axe or the sticks o on the agent's cell (empty hand); drop(o) puts the held object down on an otherwise empty cell. A tree blocks unless the agent holds the axe (then moving onto it chops it and it no longer blocks); a rock blocks unless it holds the hammer (then moving onto it removes it). Moving onto sticks with the hammer builds a house there.
+The subtask ends when built(P); it fails if its precondition (at(P,C), holding(T), not built(P)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: boards from 4x4 to 6x6 with 6 to 12 objects. Test: boards larger than every training board, with more objects. So the policy must NOT name cells or objects, except through P.
+What changes in the test. There are more cells. There are more objects. These do not change: the kinds of objects, what is held and "used".
+
+State and applicable action given to your code (P is a dict from the subtask's parameters ['P'] to objects):
+s = {"agent": cell, "holding": object or None,
+     "object": {o: {"kind": "hammer" | "axe" | "rock" | "tree" | "sticks" | "wheat" | "bread",
+                   "at": cell or None, "used": bool}},   # used: chopped tree, built sticks
+     "next": {cell: {direction: cell}},   # the neighboring cells; no entry where a wall is
+     "free": {cells that the agent can enter now}}
+a = {"name": "move", "to": cell} | {"name": "pickup" | "drop", "object": object}
+
+Write the policy: a function policy(s, P, actions) that returns the list of the actions to take in the state s. 'actions' is the list of the applicable actions; return only members of it. If you return more than one, one of them is drawn at random, so all of them must be good. An empty list means that the agent gives up. Rules: The policy must not compute a plan: no search and no loops over cells to find routes. Two functions are given. dist(s, X, Y) is the fewest steps from X to Y, each a cell or a collection of cells. Steps go from a cell to a neighboring cell, never through a wall and never through a cell that is not in s['free']; only the first and the last cell need not be free. Of a distance you can read only .zero and .infinite, not the number, and two distances cannot be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps it the 'same', where f is a function of the state that returns a dist(...) or a count, for example change(lambda t: dist(t, t['agent'], goal_cell), s, a). change works only with a member of 'actions', and neither function accepts a state or an action that you build yourself. Only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports, no while loops and no classes.
+Goal: from every state the agent must reach the end of the subtask, without a loop and without failing it, in as few steps as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"idea": one sentence, "code": "def policy(s, P, actions):\n    ..."}.
+
+Earlier policies, best first, on the training maps:
+- r1c0: Compute the distance from the agent to the sticks cell, give up if it is unreachable, and otherwise return only the move actions that the change function reports as decreasing that distance. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.65.
+- r1c1: If a applicable move enters the sticks cell directly, take it at once to build; otherwise follow the distance-decreasing moves, and give up when the target is unreachable. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.65.
+- r1c2: Follow the distance-decreasing moves toward the target while preferring to avoid stepping onto any other sticks cell, since building a house there would wrongly consume the route; fall back to the other descending moves only if no clean one exists. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.65.
+- r1c3: Combine the direct-entry shortcut with the avoidance of other sticks cells: enter the target when adjacent, otherwise descend along the distance while sidestepping other sticks, and give up when the target is unreachable. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.65.
+- r2c0: Take a move that enters the target directly; otherwise follow the distance-decreasing moves, preferring those that do not step onto other sticks, and fall back to all descending moves only when no clean one exists. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.65.
+- r2c1: Give up when the target is unreachable, otherwise return only one distance-decreasing move, chosen deterministically by destination, so the policy never branches randomly. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.65.
+- r2c2: Follow only the distance-decreasing moves that do not step onto other sticks, and give up rather than build a house elsewhere along the route. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.65.
+- r2c3: Enter the target directly when a move reaches it; otherwise return all distance-decreasing moves without any avoidance of other sticks. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.65.
+
+The code of r1c0:
+def policy(s, P, actions):
+    target = s['object'][P['P']]['at']
+    if dist(s, s['agent'], target).infinite:
+        return []
+    moves = [a for a in actions if a['name'] == 'move']
+    return [a for a in moves if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']

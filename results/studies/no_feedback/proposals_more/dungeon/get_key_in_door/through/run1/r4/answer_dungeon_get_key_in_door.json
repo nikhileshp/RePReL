@@ -1,0 +1,132 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    return 'carry' if s['key'][P['K']]['held'] else 'fetch'"
+    },
+    {
+     "name": "at_goal",
+     "code": "def f(s, P):\n    K = P['K']\n    key = s['key'][K]\n    if key['held']:\n        goal = {c for c in s['next'] if s['door'] in s['next'][c].values()}\n    elif key['at'] is None:\n        goal = set()\n    else:\n        goal = set(s['next'][key['at']].values())\n    return dist(s, s['agent'], goal).zero"
+    },
+    {
+     "name": "facing_obj",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    obj = s['door'] if key['held'] else key['at']\n    return s['next'][s['agent']].get(s['facing']) == obj"
+    },
+    {
+     "name": "danger",
+     "code": "def f(s, P):\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    adj = set(s['next'][s['agent']].values())\n    level = 'none'\n    for e, info in s['enemy'].items():\n        if info['dead'] or info['at'] is None or not info['agitated']:\n            continue\n        if info['at'] in adj:\n            if s['hp'] <= dmg.get(info['kind'], 99):\n                return 'lethal'\n            level = 'hurt'\n    return level"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    return a.get('object') == P['K']"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    K = P['K']\n    def goal(t):\n        key = t['key'][K]\n        if key['held']:\n            return {c for c in t['next'] if t['door'] in t['next'][c].values()}\n        if key['at'] is None:\n            return set()\n        return set(t['next'][key['at']].values())\n    return change(lambda t: dist(t, t['agent'], goal(t)), s, a)"
+    },
+    {
+     "name": "to_obj",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    key = s['key'][P['K']]\n    obj = s['door'] if key['held'] else key['at']\n    return a['to'] == obj"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    return 'carry' if s['key'][P['K']]['held'] else 'fetch'"
+    },
+    {
+     "name": "at_goal",
+     "code": "def f(s, P):\n    K = P['K']\n    key = s['key'][K]\n    if key['held']:\n        goal = {c for c in s['next'] if s['door'] in s['next'][c].values()}\n    elif key['at'] is None:\n        goal = set()\n    else:\n        goal = set(s['next'][key['at']].values())\n    return dist(s, s['agent'], goal).zero"
+    },
+    {
+     "name": "facing_obj",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    obj = s['door'] if key['held'] else key['at']\n    return s['next'][s['agent']].get(s['facing']) == obj"
+    },
+    {
+     "name": "lethal",
+     "code": "def f(s, P):\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    adj = set(s['next'][s['agent']].values())\n    for e, info in s['enemy'].items():\n        if info['dead'] or info['at'] is None or not info['agitated']:\n            continue\n        if info['at'] in adj and s['hp'] <= dmg.get(info['kind'], 99):\n            return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    return a.get('object') == P['K']"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    K = P['K']\n    def goal(t):\n        key = t['key'][K]\n        if key['held']:\n            return {c for c in t['next'] if t['door'] in t['next'][c].values()}\n        if key['at'] is None:\n            return set()\n        return set(t['next'][key['at']].values())\n    return change(lambda t: dist(t, t['agent'], goal(t)), s, a)"
+    },
+    {
+     "name": "to_obj",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    key = s['key'][P['K']]\n    obj = s['door'] if key['held'] else key['at']\n    return a['to'] == obj"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    return 'carry' if s['key'][P['K']]['held'] else 'fetch'"
+    },
+    {
+     "name": "at_goal",
+     "code": "def f(s, P):\n    K = P['K']\n    key = s['key'][K]\n    if key['held']:\n        goal = {c for c in s['next'] if s['door'] in s['next'][c].values()}\n    elif key['at'] is None:\n        goal = set()\n    else:\n        goal = set(s['next'][key['at']].values())\n    return dist(s, s['agent'], goal).zero"
+    },
+    {
+     "name": "facing_obj",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    obj = s['door'] if key['held'] else key['at']\n    return s['next'][s['agent']].get(s['facing']) == obj"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    return a.get('object') == P['K']"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    K = P['K']\n    def goal(t):\n        key = t['key'][K]\n        if key['held']:\n            return {c for c in t['next'] if t['door'] in t['next'][c].values()}\n        if key['at'] is None:\n            return set()\n        return set(t['next'][key['at']].values())\n    return change(lambda t: dist(t, t['agent'], goal(t)), s, a)"
+    },
+    {
+     "name": "to_obj",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    key = s['key'][P['K']]\n    obj = s['door'] if key['held'] else key['at']\n    return a['to'] == obj"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    return 'carry' if s['key'][P['K']]['held'] else 'fetch'"
+    },
+    {
+     "name": "facing_obj",
+     "code": "def f(s, P):\n    key = s['key'][P['K']]\n    obj = s['door'] if key['held'] else key['at']\n    return s['next'][s['agent']].get(s['facing']) == obj"
+    },
+    {
+     "name": "danger",
+     "code": "def f(s, P):\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    adj = set(s['next'][s['agent']].values())\n    level = 'none'\n    for e, info in s['enemy'].items():\n        if info['dead'] or info['at'] is None or not info['agitated']:\n            continue\n        if info['at'] in adj:\n            if s['hp'] <= dmg.get(info['kind'], 99):\n                return 'lethal'\n            level = 'hurt'\n    return level"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    return a.get('object') == P['K']"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    K = P['K']\n    def goal(t):\n        key = t['key'][K]\n        if key['held']:\n            return {c for c in t['next'] if t['door'] in t['next'][c].values()}\n        if key['at'] is None:\n            return set()\n        return set(t['next'][key['at']].values())\n    return change(lambda t: dist(t, t['agent'], goal(t)), s, a)"
+    },
+    {
+     "name": "to_obj",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    key = s['key'][P['K']]\n    obj = s['door'] if key['held'] else key['at']\n    return a['to'] == obj"
+    }
+   ]
+  }
+ ]
+}

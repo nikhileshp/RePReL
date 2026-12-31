@@ -1,0 +1,120 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand_tool",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None:\n        return s['object'][h]['kind']\n    L = set(v['at'] for v in s['object'].values() if v['kind'] == 'laser' and v['at'] is not None)\n    if s['agent'] in L:\n        return 'empty_at_laser'\n    if dist(s, s['agent'], L).infinite:\n        return 'empty_laser_cut'\n    return 'empty_laser_reach'"
+    },
+    {
+     "name": "gold_site",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if s['agent'] == g:\n        return 'on_gold'\n    T = set(s['next'].get(g, {}).values())\n    if s['agent'] in T:\n        return 'adjacent'\n    if dist(s, s['agent'], T).infinite:\n        return 'cut_off'\n    return 'walkable'"
+    },
+    {
+     "name": "gold_buried",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    return 'buried' if g in s['soft'] else 'open'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    if 'object' in a:\n        return s['object'][a['object']]['kind']\n    t = a['to']\n    if t == s['object'][P['G']]['at']:\n        return 'gold'\n    if t in s['soft']:\n        return 'soft'\n    if t in s['hard']:\n        return 'hard'\n    return 'free'"
+    },
+    {
+     "name": "gold_approach",
+     "code": "def g(s, P, a):\n    g_cell = s['object'][P['G']]['at']\n    T = set(s['next'].get(g_cell, {}).values())\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    },
+    {
+     "name": "laser_approach",
+     "code": "def g(s, P, a):\n    L = set(v['at'] for v in s['object'].values() if v['kind'] == 'laser' and v['at'] is not None)\n    if not L:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], L), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_tool",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None:\n        return s['object'][h]['kind']\n    L = set(v['at'] for v in s['object'].values() if v['kind'] == 'laser' and v['at'] is not None)\n    if s['agent'] in L:\n        return 'empty_at_laser'\n    if dist(s, s['agent'], L).infinite:\n        return 'empty_laser_cut'\n    return 'empty_laser_reach'"
+    },
+    {
+     "name": "gold_site",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if s['agent'] == g:\n        return 'on_gold'\n    T = set(s['next'].get(g, {}).values())\n    if s['agent'] in T:\n        return 'adjacent'\n    if dist(s, s['agent'], T).infinite:\n        return 'cut_off'\n    return 'walkable'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    if 'object' in a:\n        return s['object'][a['object']]['kind']\n    t = a['to']\n    if t == s['object'][P['G']]['at']:\n        return 'gold'\n    if t in s['soft']:\n        return 'soft'\n    if t in s['hard']:\n        return 'hard'\n    return 'free'"
+    },
+    {
+     "name": "gold_approach",
+     "code": "def g(s, P, a):\n    g_cell = s['object'][P['G']]['at']\n    T = set(s['next'].get(g_cell, {}).values())\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    },
+    {
+     "name": "laser_approach",
+     "code": "def g(s, P, a):\n    L = set(v['at'] for v in s['object'].values() if v['kind'] == 'laser' and v['at'] is not None)\n    if not L:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], L), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'empty' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_site",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if s['agent'] == g:\n        return 'on_gold'\n    T = set(s['next'].get(g, {}).values())\n    if s['agent'] in T:\n        return 'adjacent'\n    if dist(s, s['agent'], T).infinite:\n        return 'cut_off'\n    return 'walkable'"
+    },
+    {
+     "name": "gold_buried",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    return 'buried' if g in s['soft'] else 'open'"
+    },
+    {
+     "name": "bomb_site",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'bomb':\n        return 'in_hand'\n    B = set(v['at'] for v in s['object'].values() if v['kind'] == 'bomb' and v['at'] is not None)\n    if s['agent'] in B:\n        return 'supply_here'\n    if dist(s, s['agent'], B).infinite:\n        return 'supply_cut'\n    return 'supply_reach'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    if 'object' in a:\n        return s['object'][a['object']]['kind']\n    t = a['to']\n    if t == s['object'][P['G']]['at']:\n        return 'gold'\n    if t in s['soft']:\n        return 'soft'\n    if t in s['hard']:\n        return 'hard'\n    return 'free'"
+    },
+    {
+     "name": "gold_approach",
+     "code": "def g(s, P, a):\n    g_cell = s['object'][P['G']]['at']\n    T = set(s['next'].get(g_cell, {}).values())\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    },
+    {
+     "name": "laser_approach",
+     "code": "def g(s, P, a):\n    L = set(v['at'] for v in s['object'].values() if v['kind'] == 'laser' and v['at'] is not None)\n    if not L:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], L), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand_tool",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None:\n        return s['object'][h]['kind']\n    L = set(v['at'] for v in s['object'].values() if v['kind'] == 'laser' and v['at'] is not None)\n    if s['agent'] in L:\n        return 'empty_at_laser'\n    if dist(s, s['agent'], L).infinite:\n        return 'empty_laser_cut'\n    return 'empty_laser_reach'"
+    },
+    {
+     "name": "gold_site",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if s['agent'] == g:\n        return 'on_gold'\n    T = set(s['next'].get(g, {}).values())\n    if s['agent'] in T:\n        return 'adjacent'\n    if dist(s, s['agent'], T).infinite:\n        return 'cut_off'\n    return 'walkable'"
+    },
+    {
+     "name": "gold_buried",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    return 'buried' if g in s['soft'] else 'open'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    if 'object' in a:\n        return s['object'][a['object']]['kind']\n    t = a['to']\n    if t == s['object'][P['G']]['at']:\n        return 'gold'\n    if t in s['soft']:\n        return 'soft'\n    if t in s['hard']:\n        return 'hard'\n    return 'free'"
+    },
+    {
+     "name": "gold_approach",
+     "code": "def g(s, P, a):\n    g_cell = s['object'][P['G']]['at']\n    T = set(s['next'].get(g_cell, {}).values())\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    }
+   ]
+  }
+ ]
+}

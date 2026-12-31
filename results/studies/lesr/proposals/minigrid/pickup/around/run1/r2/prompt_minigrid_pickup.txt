@@ -1,0 +1,29 @@
+You design a compact abstraction for one subtask, pickup(X): hold key X.
+MiniGrid DoorKey: a wall splits a grid into a left and a right room; the wall has one locked door, and the goal cell is in a corner of the right room. Cells have names without a meaning, such as 'c7'. The agent faces one direction. Actions: turn(d) faces d, a quarter turn from the current direction; move(c) enters the cell c ahead if it is free, the goal or an open door; pickup(k) takes the key k on the cell ahead (only with an empty hand); drop(k) puts the held key on the cell ahead if it is empty; toggle(door) opens or closes the door ahead, a locked door only while holding the key of its color.
+The subtask ends when carrying(X); it fails if its precondition (at(X,L), not carrying(Y)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: layouts from 6x6 to 8x8, with one or two keys. Test: larger grids, and grids with more keys. So features must NOT name cells or objects, except through P, and must have a fixed number of values whatever the size of the map or the number of objects.
+Abstraction already found by selecting among the domain's own predicates (refined with counterexamples, then pruned to what the optimal actions need): state = ['facing(Dir)', 'at(agent,Location)', 'at(X,Location)', 'at(Q,Location)'], where a predicate stands for the values of its other arguments (Location, Q, ...) for which it holds; action = [the action's name, whether its object is the subtask's parameter, its direction]. It has 1396 abstract states on the training data. Abstract actions that are never optimal: pickup other. It is not the answer: it depends on concrete cells or objects. Start from the information that it keeps.
+What changes in the test. There are more cells. There are more objects. These do not change: directions, colors, what is ahead, held, open or locked. The agent has learned nothing for an abstract state that never occurred in training, so it fails there. That happens when a state feature takes a new value, and also when values that each occurred in training occur together for the first time. So prefer few state features, with few values each, whose combinations already all occur in training.
+
+State and applicable action given to your code (P is a dict from the subtask's parameters ['X'] to objects):
+s = {"agent": cell, "facing": "east" | "south" | "west" | "north",
+     "ahead": "wall" | "empty" | object,       # what is on the cell ahead
+     "at": {object: cell or None},             # keys, "door", "goal"; None while held
+     "color": {object: str}, "holding": key or None,
+     "open": bool, "locked": bool,             # the door
+     "next": {cell: {direction: cell}},   # the neighboring cells; no entry where a wall is
+     "free": {cells that the agent can enter now}}
+a = {"name": "turn", "to": direction} | {"name": "move", "to": cell}
+  | {"name": "pickup" | "drop" | "toggle", "object": object}
+
+Write state features f(s, P) and action features g(s, P, a). The abstract state is the tuple of state features; the abstract action is (a['name'],) + the tuple of action features. Rules: Features must not compute a plan: no search and no loops over cells to find routes. Two functions are given. dist(s, X, Y) is the fewest steps from X to Y, each a cell or a collection of cells. Steps go from a cell to a neighboring cell, never through a wall and never through a cell that is not in s['free']; only the first and the last cell need not be free. Of a distance you can read only .zero and .infinite, not the number, and two distances cannot be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps it the 'same', where f is a function of the state that returns a dist(...) or a count, for example change(lambda t: dist(t, t['agent'], goal_cell), s, a). change works only with the action a that an action feature is given: a state feature cannot use it, and neither function accepts a state or an action that you build yourself. Only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports; small hashable return values.
+Goal: the policy that is learned with your abstraction must get as much reward per episode as possible, with as few abstract states as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"phi": [{"name": ..., "code": "def f(s, P):\n    ..."}], "psi": [{"name": ..., "code": "def g(s, P, a):\n    ..."}]}.
+
+Earlier candidates, most reward first. A policy was learned with each one. The Lipschitz constant of a state feature is the largest change of the discounted return per change of the feature within an episode, mean over episodes; states with the same value and very different returns make it large. A lower one means that the return depends more smoothly on the feature, which makes learning easier. Find out why the candidates with little reward fail and why some constants are large, then improve on them:
+- r1c0: state ['key_status'], action ['is_param', 'change_class']: 3 states, reward per episode 10.51, Lipschitz constants key_status 16.65
+- r1c1: state ['key_status', 'ahead_kind'], action ['is_param', 'change_class']: 7 states, reward per episode 10.50, Lipschitz constants key_status 16.65, ahead_kind 29.39
+- r1c2: state ['key_status', 'ahead_kind', 'door_state'], action ['is_param', 'change_class', 'turn_to']: 7 states, reward per episode 10.09, Lipschitz constants key_status 16.03, ahead_kind 22.23, door_state 20.52
+- r1c3: state ['key_status', 'ahead_kind'], action ['is_param', 'change_class', 'turn_to']: 7 states, reward per episode 10.09, Lipschitz constants key_status 16.03, ahead_kind 22.23

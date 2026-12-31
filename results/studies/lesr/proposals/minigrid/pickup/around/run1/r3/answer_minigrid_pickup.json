@@ -1,0 +1,68 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "status",
+     "code": "def f(s, P):\n    x = P['X']\n    kc = s['at'][x]\n    if kc is None:\n        return 'done'\n    if s['holding'] is not None:\n        return 'other'\n    if s['ahead'] == x:\n        return 'ahead'\n    if any(c == kc for c in s['next'].get(s['agent'], {}).values()):\n        return 'adjacent'\n    if dist(s, s['agent'], kc).infinite:\n        return 'blocked'\n    return 'reach'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    x = P['X']\n    kc = s['at'][x]\n    if a['name'] == 'move':\n        if kc is None:\n            return 'na'\n        return change(lambda t: dist(t, t['agent'], kc), s, a)\n    if a['name'] == 'turn':\n        nxt = s['next'].get(s['agent'], {}).get(a['to'])\n        if nxt is None:\n            return 'face_wall'\n        if nxt == kc:\n            return 'face_target'\n        if nxt in s['free']:\n            return 'face_free'\n        return 'face_blocked'\n    if a['name'] == 'pickup':\n        return 'target' if a['object'] == x else 'other'\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "status_merged",
+     "code": "def f(s, P):\n    x = P['X']\n    kc = s['at'][x]\n    if kc is None:\n        return 'done'\n    if s['holding'] is not None:\n        return 'other'\n    if s['ahead'] == x:\n        return 'ahead'\n    if any(c == kc for c in s['next'].get(s['agent'], {}).values()) or not dist(s, s['agent'], kc).infinite:\n        return 'near'\n    return 'blocked'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress_simple",
+     "code": "def g(s, P, a):\n    x = P['X']\n    kc = s['at'][x]\n    if a['name'] == 'move':\n        if kc is None:\n            return 'na'\n        return change(lambda t: dist(t, t['agent'], kc), s, a)\n    if a['name'] == 'turn':\n        nxt = s['next'].get(s['agent'], {}).get(a['to'])\n        return 'face_target' if nxt == kc else 'face_other'\n    if a['name'] == 'pickup':\n        return 'target' if a['object'] == x else 'other'\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "access",
+     "code": "def f(s, P):\n    x = P['X']\n    kc = s['at'][x]\n    if kc is None:\n        return 'done'\n    if s['holding'] is not None:\n        return 'other'\n    if any(c == kc for c in s['next'].get(s['agent'], {}).values()):\n        return 'adjacent'\n    if dist(s, s['agent'], kc).infinite:\n        return 'blocked'\n    return 'reach'"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    if s['ahead'] == P['X']:\n        return 'target'\n    if s['ahead'] == 'wall':\n        return 'wall'\n    if s['ahead'] == 'empty':\n        return 'empty'\n    return 'object'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    x = P['X']\n    kc = s['at'][x]\n    if a['name'] == 'move':\n        if kc is None:\n            return 'na'\n        return change(lambda t: dist(t, t['agent'], kc), s, a)\n    if a['name'] == 'turn':\n        nxt = s['next'].get(s['agent'], {}).get(a['to'])\n        if nxt is None:\n            return 'face_wall'\n        if nxt == kc:\n            return 'face_target'\n        if nxt in s['free']:\n            return 'face_free'\n        return 'face_blocked'\n    if a['name'] == 'pickup':\n        return 'target' if a['object'] == x else 'other'\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "status",
+     "code": "def f(s, P):\n    x = P['X']\n    kc = s['at'][x]\n    if kc is None:\n        return 'done'\n    if s['holding'] is not None:\n        return 'other'\n    if s['ahead'] == x:\n        return 'ahead'\n    if any(c == kc for c in s['next'].get(s['agent'], {}).values()):\n        return 'adjacent'\n    if dist(s, s['agent'], kc).infinite:\n        return 'blocked'\n    return 'reach'"
+    },
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if s['locked']:\n        return 'locked'\n    return 'closed'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    x = P['X']\n    kc = s['at'][x]\n    if a['name'] == 'move':\n        if kc is None:\n            return 'na'\n        return change(lambda t: dist(t, t['agent'], kc), s, a)\n    if a['name'] == 'turn':\n        nxt = s['next'].get(s['agent'], {}).get(a['to'])\n        if nxt is None:\n            return 'face_wall'\n        if nxt == kc:\n            return 'face_target'\n        if nxt in s['free']:\n            return 'face_free'\n        return 'face_blocked'\n    if a['name'] == 'pickup':\n        return 'target' if a['object'] == x else 'other'\n    return 'na'"
+    }
+   ]
+  }
+ ]
+}

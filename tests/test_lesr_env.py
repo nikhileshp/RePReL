@@ -113,3 +113,36 @@ def test_noise_is_that_of_the_training():
     act = lo.noisy(lambda _: np.array([0.0, 1.0]), 0)
     x = np.array([act(None) for _ in range(4000)])
     assert x.max() <= 1 and abs(x[:, 0].std() - lo.NOISE) < .01 and abs(x[:, 0].mean()) < .01
+
+
+BODY = ("import heapq\nfrom collections import deque\nimport numpy as np\n_BIG = 9.0\n\n\n"
+        "def _near(s):\n    return min(abs(s[2] - s[4]), _BIG)\n\n\n"
+        "def revise_state(s):\n    todo = deque([(0, 1)])\n    heapq.heapify(list(todo))\n"
+        "    return np.concatenate((s, [_near(s)]))\n\n\n"
+        "def intrinsic_reward(updated_s):\n    return -updated_s[-1]\n")
+
+
+def test_the_code_block_is_taken_without_the_prose():
+    text = (f"Idea first:\n```python\nx = 1\n```\n```python\n{BODY}```\n"
+            "It will return 45\u201346 \u2212 good.")
+    assert lo.cut(text) == BODY
+    assert lo.runs("goldminer", lo.cut(text)) == len(le.lines("goldminer")) + 1
+
+
+@pytest.mark.parametrize("bad", [
+    "import os\n", "from os import path\n", "import numpy\n", "from numpy import load\n",
+    "import collections\ncollections._sys\n", "from collections import _sys\n",
+    "from math import *\n", "x = __name__\n", "x = __builtins__\n", "open('x')\n",
+    "import functools\n", "from functools import wraps\n", "from typing import sys\n",
+    "from typing import get_type_hints\n", "import warnings\n", "import bisect\n",
+    "from functools import cache\nf = cache(abs)\nf.__wrapped__\n",
+    "().__class__\n", "import numpy as np\nnp.load('x')\n", "getattr(1, 'x')\n"])
+def test_what_stays_blocked(bad):
+    with pytest.raises(ValueError):
+        lo.screen(bad)
+
+
+def test_harmless_names_may_be_imported():
+    lo.screen("from functools import lru_cache, cache, reduce, partial\nfrom typing import List\n"
+              "from bisect import bisect, bisect_left, bisect_right, insort\n"
+              "@lru_cache(maxsize=8)\ndef f(x):\n    return x\n")

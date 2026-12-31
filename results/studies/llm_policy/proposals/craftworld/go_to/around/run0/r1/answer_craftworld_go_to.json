@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take a random move among those that shorten the distance to the sticks cell G = s['object'][P['P']]['at'], and if already on G, take any move so the agent steps off and returns.",
+   "code": "def policy(s, P, actions):\n    G = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    if dist(s, s['agent'], G).zero:\n        return moves\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], G), s, a) == 'down']"
+  },
+  {
+   "idea": "Step directly onto the sticks when that move is applicable, since it builds the house at once, and otherwise take a single deterministic distance-decreasing move.",
+   "code": "def policy(s, P, actions):\n    G = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    onto = [a for a in moves if a['to'] == G]\n    if onto:\n        return onto\n    if dist(s, s['agent'], G).zero:\n        return moves\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], G), s, a) == 'down']\n    return sorted(down, key=lambda a: a['to'])[:1]"
+  },
+  {
+   "idea": "Give up when the sticks are unreachable (trees wall them off), so the policy never emits 'same' moves that could cycle, and otherwise return all distance-decreasing moves.",
+   "code": "def policy(s, P, actions):\n    G = s['object'][P['P']]['at']\n    if dist(s, s['agent'], G).infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    if dist(s, s['agent'], G).zero:\n        return moves\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], G), s, a) == 'down']"
+  },
+  {
+   "idea": "Combine the direct-build move, the unreachable guard, and a random choice among distance-decreasing moves, never touching the hammer or the sticks with pickup or drop.",
+   "code": "def policy(s, P, actions):\n    G = s['object'][P['P']]['at']\n    if dist(s, s['agent'], G).infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    onto = [a for a in moves if a['to'] == G]\n    if onto:\n        return onto\n    if dist(s, s['agent'], G).zero:\n        return moves\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], G), s, a) == 'down']"
+  }
+ ]
+}

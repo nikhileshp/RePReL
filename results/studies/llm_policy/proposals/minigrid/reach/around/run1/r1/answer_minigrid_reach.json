@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take any move or toggle that strictly lowers the agent's distance to the goal, and otherwise turn toward a facing neighbor that strictly lowers the goal distance.",
+   "code": "def policy(s, P, actions):\n    goal = s['at'][P['G']]\n    def gf(t):\n        nb = t['next'][t['agent']]\n        if t['facing'] in nb:\n            return dist(t, nb[t['facing']], goal)\n        return dist(t, t['agent'], goal)\n    steps = [a for a in actions if a['name'] in ('move', 'toggle') and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if steps:\n        return steps\n    return [a for a in actions if a['name'] == 'turn' and change(gf, s, a) == 'down']"
+  },
+  {
+   "idea": "When the goal is unreachable and the agent holds no key, pick up any key ahead or step toward the nearest non-goal object cell, then fall back to the goal-descent rule.",
+   "code": "def policy(s, P, actions):\n    goal = s['at'][P['G']]\n    def gd(t):\n        return dist(t, t['agent'], goal)\n    def kc(t):\n        return [t['at'][o] for o in t['at'] if o != P['G'] and t['at'][o] is not None]\n    def kd(t):\n        return dist(t, t['agent'], kc(t))\n    def gf(t):\n        nb = t['next'][t['agent']]\n        if t['facing'] in nb:\n            return dist(t, nb[t['facing']], goal)\n        return dist(t, t['agent'], goal)\n    def kf(t):\n        nb = t['next'][t['agent']]\n        if t['facing'] in nb:\n            return dist(t, nb[t['facing']], kc(t))\n        return dist(t, t['agent'], kc(t))\n    seek = gd(s).infinite and s['holding'] is None\n    if seek:\n        picks = [a for a in actions if a['name'] == 'pickup']\n        if picks:\n            return picks\n    mf = kd if seek else gd\n    tf = kf if seek else gf\n    steps = [a for a in actions if a['name'] in ('move', 'toggle') and change(mf, s, a) == 'down']\n    if steps:\n        return steps\n    return [a for a in actions if a['name'] == 'turn' and change(tf, s, a) == 'down']"
+  },
+  {
+   "idea": "Prefer turning toward a better facing neighbor, and only when no turn helps take a single deterministic move or toggle that lowers the goal distance.",
+   "code": "def policy(s, P, actions):\n    goal = s['at'][P['G']]\n    def gf(t):\n        nb = t['next'][t['agent']]\n        if t['facing'] in nb:\n            return dist(t, nb[t['facing']], goal)\n        return dist(t, t['agent'], goal)\n    turns = [a for a in actions if a['name'] == 'turn' and change(gf, s, a) == 'down']\n    if turns:\n        return turns[:1]\n    steps = [a for a in actions if a['name'] in ('move', 'toggle') and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    return steps[:1]"
+  },
+  {
+   "idea": "Return every applicable action that strictly lowers the goal distance (turns judged by the facing neighbor, moves and toggles by the agent), so the random draw among them is always progress.",
+   "code": "def policy(s, P, actions):\n    goal = s['at'][P['G']]\n    def gf(t):\n        nb = t['next'][t['agent']]\n        if t['facing'] in nb:\n            return dist(t, nb[t['facing']], goal)\n        return dist(t, t['agent'], goal)\n    def gd(t):\n        return dist(t, t['agent'], goal)\n    out = []\n    for a in actions:\n        if a['name'] == 'turn' and change(gf, s, a) == 'down':\n            out.append(a)\n        elif a['name'] in ('move', 'toggle') and change(gd, s, a) == 'down':\n            out.append(a)\n    return out"
+  }
+ ]
+}

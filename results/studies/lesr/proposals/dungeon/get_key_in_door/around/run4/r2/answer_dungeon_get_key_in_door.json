@@ -1,0 +1,92 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "phase_fine",
+     "code": "def f(s, P):\n    # Fight phase of the target enemy. 'agitated_one' means the next attack kills it, so it cannot strike back.\n    kd = s['key'][P['K']]\n    en = s['enemy'][kd['enemy']]\n    if kd['in_door']:\n        return 'done'\n    if kd['held']:\n        return 'held'\n    if en['dead']:\n        return 'dropped'\n    if not en['agitated']:\n        return 'calm'\n    if en['hp'] <= 1:\n        return 'agitated_one'\n    return 'agitated_many'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    # Where the agent stands relative to the current goal object: the enemy, the dropped key, or the door.\n    kd = s['key'][P['K']]\n    en = s['enemy'][kd['enemy']]\n    if kd['in_door']:\n        return 'none'\n    if kd['held']:\n        goal = s['door']\n    elif en['dead']:\n        goal = kd['at']\n    else:\n        goal = en['at']\n    if goal is None:\n        return 'none'\n    nb = s['next'].get(s['agent'], {})\n    if nb.get(s['facing']) == goal:\n        return 'faced'\n    if any(c == goal for c in nb.values()):\n        return 'adjacent'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "on_goal",
+     "code": "def g(s, P, a):\n    # Whether the action acts on the current goal: a move onto the goal cell turns to face it.\n    kd = s['key'][P['K']]\n    en = s['enemy'][kd['enemy']]\n    if kd['held']:\n        goal = s['door']\n        obj = s['door']\n    elif en['dead']:\n        goal = kd['at']\n        obj = P['K']\n    else:\n        goal = en['at']\n        obj = kd['enemy']\n    if a['name'] == 'move':\n        return a['to'] == goal\n    if a['name'] == 'defend':\n        return False\n    return a.get('object') == obj"
+    },
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    # Whether a move brings the agent closer to the current goal (change gives 'down').\n    if a['name'] != 'move':\n        return 'none'\n    kd = s['key'][P['K']]\n    en = s['enemy'][kd['enemy']]\n    if kd['held']:\n        goal = s['door']\n    elif en['dead']:\n        goal = kd['at']\n    else:\n        goal = en['at']\n    if goal is None:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase_coarse",
+     "code": "def f(s, P):\n    # Same as phase_fine but without the hit-point split. Attacking a defended, calm enemy costs one extra defend step.\n    kd = s['key'][P['K']]\n    en = s['enemy'][kd['enemy']]\n    if kd['in_door']:\n        return 'done'\n    if kd['held']:\n        return 'held'\n    if en['dead']:\n        return 'dropped'\n    if not en['agitated']:\n        return 'calm'\n    return 'agitated'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    # Where the agent stands relative to the current goal object: the enemy, the dropped key, or the door.\n    kd = s['key'][P['K']]\n    en = s['enemy'][kd['enemy']]\n    if kd['in_door']:\n        return 'none'\n    if kd['held']:\n        goal = s['door']\n    elif en['dead']:\n        goal = kd['at']\n    else:\n        goal = en['at']\n    if goal is None:\n        return 'none'\n    nb = s['next'].get(s['agent'], {})\n    if nb.get(s['facing']) == goal:\n        return 'faced'\n    if any(c == goal for c in nb.values()):\n        return 'adjacent'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "on_goal",
+     "code": "def g(s, P, a):\n    # Whether the action acts on the current goal: a move onto the goal cell turns to face it.\n    kd = s['key'][P['K']]\n    en = s['enemy'][kd['enemy']]\n    if kd['held']:\n        goal = s['door']\n        obj = s['door']\n    elif en['dead']:\n        goal = kd['at']\n        obj = P['K']\n    else:\n        goal = en['at']\n        obj = kd['enemy']\n    if a['name'] == 'move':\n        return a['to'] == goal\n    if a['name'] == 'defend':\n        return False\n    return a.get('object') == obj"
+    },
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    # Whether a move brings the agent closer to the current goal (change gives 'down').\n    if a['name'] != 'move':\n        return 'none'\n    kd = s['key'][P['K']]\n    en = s['enemy'][kd['enemy']]\n    if kd['held']:\n        goal = s['door']\n    elif en['dead']:\n        goal = kd['at']\n    else:\n        goal = en['at']\n    if goal is None:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "situation",
+     "code": "def f(s, P):\n    # Fight phase and reach merged into one feature, so the combined value set is small.\n    kd = s['key'][P['K']]\n    en = s['enemy'][kd['enemy']]\n    if kd['in_door']:\n        return 'done'\n    if kd['held']:\n        goal = s['door']\n        ph = 'held'\n    elif en['dead']:\n        goal = kd['at']\n        ph = 'dropped'\n    else:\n        goal = en['at']\n        if not en['agitated']:\n            ph = 'calm'\n        elif en['hp'] <= 1:\n            ph = 'agitated_one'\n        else:\n            ph = 'agitated_many'\n    if goal is None:\n        return ph + '/none'\n    nb = s['next'].get(s['agent'], {})\n    if nb.get(s['facing']) == goal:\n        return ph + '/faced'\n    if any(c == goal for c in nb.values()):\n        return ph + '/adjacent'\n    return ph + '/far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "on_goal",
+     "code": "def g(s, P, a):\n    # Whether the action acts on the current goal: a move onto the goal cell turns to face it.\n    kd = s['key'][P['K']]\n    en = s['enemy'][kd['enemy']]\n    if kd['held']:\n        goal = s['door']\n        obj = s['door']\n    elif en['dead']:\n        goal = kd['at']\n        obj = P['K']\n    else:\n        goal = en['at']\n        obj = kd['enemy']\n    if a['name'] == 'move':\n        return a['to'] == goal\n    if a['name'] == 'defend':\n        return False\n    return a.get('object') == obj"
+    },
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    # Whether a move brings the agent closer to the current goal (change gives 'down').\n    if a['name'] != 'move':\n        return 'none'\n    kd = s['key'][P['K']]\n    en = s['enemy'][kd['enemy']]\n    if kd['held']:\n        goal = s['door']\n    elif en['dead']:\n        goal = kd['at']\n    else:\n        goal = en['at']\n    if goal is None:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase_coarse",
+     "code": "def f(s, P):\n    # Same as phase_fine but without the hit-point split.\n    kd = s['key'][P['K']]\n    en = s['enemy'][kd['enemy']]\n    if kd['in_door']:\n        return 'done'\n    if kd['held']:\n        return 'held'\n    if en['dead']:\n        return 'dropped'\n    if not en['agitated']:\n        return 'calm'\n    return 'agitated'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    # Where the agent stands relative to the current goal object: the enemy, the dropped key, or the door.\n    kd = s['key'][P['K']]\n    en = s['enemy'][kd['enemy']]\n    if kd['in_door']:\n        return 'none'\n    if kd['held']:\n        goal = s['door']\n    elif en['dead']:\n        goal = kd['at']\n    else:\n        goal = en['at']\n    if goal is None:\n        return 'none'\n    nb = s['next'].get(s['agent'], {})\n    if nb.get(s['facing']) == goal:\n        return 'faced'\n    if any(c == goal for c in nb.values()):\n        return 'adjacent'\n    return 'far'"
+    },
+    {
+     "name": "agent_hp_low",
+     "code": "def f(s, P):\n    # Probe: whether the agent is one hit from death. Expected to add states without adding reward.\n    return 'low' if s['hp'] <= 1 else 'ok'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "on_goal",
+     "code": "def g(s, P, a):\n    # Whether the action acts on the current goal: a move onto the goal cell turns to face it.\n    kd = s['key'][P['K']]\n    en = s['enemy'][kd['enemy']]\n    if kd['held']:\n        goal = s['door']\n        obj = s['door']\n    elif en['dead']:\n        goal = kd['at']\n        obj = P['K']\n    else:\n        goal = en['at']\n        obj = kd['enemy']\n    if a['name'] == 'move':\n        return a['to'] == goal\n    if a['name'] == 'defend':\n        return False\n    return a.get('object') == obj"
+    },
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    # Whether a move brings the agent closer to the current goal (change gives 'down').\n    if a['name'] != 'move':\n        return 'none'\n    kd = s['key'][P['K']]\n    en = s['enemy'][kd['enemy']]\n    if kd['held']:\n        goal = s['door']\n    elif en['dead']:\n        goal = kd['at']\n    else:\n        goal = en['at']\n    if goal is None:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  }
+ ]
+}

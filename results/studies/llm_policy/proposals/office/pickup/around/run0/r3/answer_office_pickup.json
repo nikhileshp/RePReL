@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Enter any item cell adjacent to the agent first, otherwise follow distance-decreasing moves, and when the agent already stands on an item cell step to a free neighbour that increases the distance.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    cells = s['item'][X]\n    f = lambda t: dist(t, t['agent'], t['item'][X])\n    direct = [a for a in actions if a['to'] in cells]\n    if direct:\n        return direct\n    if s['agent'] in cells:\n        return [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'up']\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Give up when the item cells are unreachable, step to any free neighbour when standing on an item cell (every such neighbour is one step from it), and otherwise take the distance-decreasing moves.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    cells = s['item'][X]\n    if dist(s, s['agent'], cells).infinite:\n        return []\n    if s['agent'] in cells:\n        return [a for a in actions if a['to'] in s['free']]\n    f = lambda t: dist(t, t['agent'], t['item'][X])\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Test the agent's position against the item cells with the distance's zero flag, step off to any free neighbour in that case, and otherwise return only the moves that decrease the distance.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    cells = s['item'][X]\n    d = dist(s, s['agent'], cells)\n    if d.infinite:\n        return []\n    if d.zero:\n        return [a for a in actions if a['to'] in s['free']]\n    f = lambda t: dist(t, t['agent'], t['item'][X])\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Take distance-decreasing moves when any exist; when none do (the agent is on an item cell), fall back to free moves that increase the distance, and give up if the item is unreachable.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    cells = s['item'][X]\n    f = lambda t: dist(t, t['agent'], t['item'][X])\n    if dist(s, s['agent'], cells).infinite:\n        return []\n    down = [a for a in actions if change(f, s, a) == 'down']\n    if down:\n        return down\n    return [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'up']"
+  }
+ ]
+}

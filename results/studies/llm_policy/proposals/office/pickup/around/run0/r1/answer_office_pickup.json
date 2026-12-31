@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Return only the applicable moves that strictly decrease the distance from the agent to the item's cells, which lie on shortest paths and avoid plant bumps.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    f = lambda t: dist(t, t['agent'], t['item'][X])\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Take the distance-decreasing moves when they exist, otherwise fall back to free-cell moves that leave the distance unchanged, which can escape a local detour.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    f = lambda t: dist(t, t['agent'], t['item'][X])\n    down = [a for a in actions if change(f, s, a) == 'down']\n    if down:\n        return down\n    return [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'same']"
+  },
+  {
+   "idea": "If a move lands directly on one of the item's cells, take it immediately; otherwise follow the distance-decreasing moves.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    f = lambda t: dist(t, t['agent'], t['item'][X])\n    direct = [a for a in actions if a['to'] in s['item'][X]]\n    if direct:\n        return direct\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Prefer distance-decreasing moves; when stuck at a local minimum, prefer free-cell moves that increase the distance, and if none exist, try any free move.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    f = lambda t: dist(t, t['agent'], t['item'][X])\n    down = [a for a in actions if change(f, s, a) == 'down']\n    if down:\n        return down\n    free = [a for a in actions if a['to'] in s['free']]\n    up = [a for a in free if change(f, s, a) == 'up']\n    if up:\n        return up\n    return free"
+  }
+ ]
+}

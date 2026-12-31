@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Drop any other held object when the hand is full, then walk along moves that reduce the distance to the hammer's cell, and pick it up when standing on that cell.",
+   "code": "def policy(s, P, actions):\n    h = P['P']\n    if s['holding'] == h:\n        return []\n    if s['holding'] is not None:\n        return [a for a in actions if a['name'] == 'drop']\n    target = s['object'][h]['at']\n    if s['agent'] == target:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == h]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  },
+  {
+   "idea": "When holding another object and no drop is legal, step to a neighboring move that leads to an unoccupied cell, so the drop becomes legal on the next step.",
+   "code": "def policy(s, P, actions):\n    h = P['P']\n    if s['holding'] == h:\n        return []\n    if s['holding'] is not None:\n        drops = [a for a in actions if a['name'] == 'drop']\n        if drops:\n            return drops\n        occupied = {s['object'][o]['at'] for o in s['object'] if s['object'][o]['at'] is not None}\n        return [a for a in actions if a['name'] == 'move' and a['to'] not in occupied]\n    target = s['object'][h]['at']\n    if s['agent'] == target:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == h]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  },
+  {
+   "idea": "Give up at once when the hammer's cell is unreachable through free cells, instead of wandering, and otherwise approach it step by step.",
+   "code": "def policy(s, P, actions):\n    h = P['P']\n    if s['holding'] == h:\n        return []\n    if s['holding'] is not None:\n        return [a for a in actions if a['name'] == 'drop']\n    target = s['object'][h]['at']\n    if s['agent'] == target:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == h]\n    if dist(s, s['agent'], target).infinite:\n        return []\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  },
+  {
+   "idea": "When holding another object and no drop is legal, move toward the nearest unoccupied free cell by distance to that set of cells, so the agent can set the object down and then go for the hammer.",
+   "code": "def policy(s, P, actions):\n    h = P['P']\n    if s['holding'] == h:\n        return []\n    occupied = {s['object'][o]['at'] for o in s['object'] if s['object'][o]['at'] is not None}\n    if s['holding'] is not None:\n        drops = [a for a in actions if a['name'] == 'drop']\n        if drops:\n            return drops\n        empty = tuple(c for c in s['free'] if c not in occupied)\n        return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], empty), s, a) == 'down']\n    target = s['object'][h]['at']\n    if s['agent'] == target:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == h]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  }
+ ]
+}

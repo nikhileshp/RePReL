@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Forbid stepping onto any free key whose colour differs from the lock's, since collecting it would replace the owned key and lose the precondition, then randomly pick among the non-forbidden moves that reduce the distance to the lock, falling back to all non-forbidden moves if none do.",
+   "code": "def policy(s, P, actions):\n    lock = s['locks'][P]\n    goal = lock['at']\n    col = lock['colour']\n    bad = set()\n    for k in s['keys']:\n        kk = s['keys'][k]\n        if kk['at'] is not None and not kk['locked'] and kk['colour'] != col:\n            bad.add(kk['at'])\n    good = [a for a in actions if a['to'] not in bad]\n    down = [a for a in good if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    return good"
+  },
+  {
+   "idea": "If the lock is adjacent, step onto it and finish; otherwise take a single deterministic distance-decreasing move that avoids wrong-colour key cells, and if none exists take a distance-neutral safe move, else give up.",
+   "code": "def policy(s, P, actions):\n    lock = s['locks'][P]\n    goal = lock['at']\n    col = lock['colour']\n    bad = set()\n    for k in s['keys']:\n        kk = s['keys'][k]\n        if kk['at'] is not None and not kk['locked'] and kk['colour'] != col:\n            bad.add(kk['at'])\n    good = [a for a in actions if a['to'] not in bad]\n    if not good:\n        return []\n    for a in good:\n        if a['to'] == goal:\n            return [a]\n    down = [a for a in good if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return [sorted(down, key=lambda a: a['to'])[0]]\n    same = [a for a in good if change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']\n    return same if same else []"
+  },
+  {
+   "idea": "Be conservative: treat every free key cell as forbidden regardless of colour, and choose randomly among distance-decreasing safe moves, falling back to distance-neutral safe moves, otherwise giving up.",
+   "code": "def policy(s, P, actions):\n    lock = s['locks'][P]\n    goal = lock['at']\n    bad = set()\n    for k in s['keys']:\n        if s['keys'][k]['at'] is not None and not s['keys'][k]['locked']:\n            bad.add(s['keys'][k]['at'])\n    good = [a for a in actions if a['to'] not in bad]\n    down = [a for a in good if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in good if change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']\n    return same if same else []"
+  },
+  {
+   "idea": "Only ever take a distance-decreasing move onto a cell that is not a wrong-colour free key; if every such move is blocked, give up rather than risk losing the precondition or looping.",
+   "code": "def policy(s, P, actions):\n    lock = s['locks'][P]\n    goal = lock['at']\n    col = lock['colour']\n    bad = set()\n    for k in s['keys']:\n        kk = s['keys'][k]\n        if kk['at'] is not None and not kk['locked'] and kk['colour'] != col:\n            bad.add(kk['at'])\n    down = [a for a in actions if a['to'] not in bad and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    return down"
+  }
+ ]
+}

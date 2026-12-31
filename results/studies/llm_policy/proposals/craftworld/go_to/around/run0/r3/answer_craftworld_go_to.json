@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Give up when the sticks are unreachable, stand still only on the sticks, build directly when adjacent, and otherwise take a random distance-decreasing move.",
+   "code": "def policy(s, P, actions):\n    G = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    if G is None or dist(s, s['agent'], G).infinite:\n        return []\n    if dist(s, s['agent'], G).zero:\n        return moves\n    build = [a for a in moves if a['to'] == G]\n    if build:\n        return build\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], G), s, a) == 'down']"
+  },
+  {
+   "idea": "Build directly when the sticks are adjacent, otherwise take one deterministic distance-decreasing move by smallest destination name, giving up when the sticks are unreachable.",
+   "code": "def policy(s, P, actions):\n    G = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    if G is None or dist(s, s['agent'], G).infinite:\n        return []\n    if dist(s, s['agent'], G).zero:\n        return moves[:1]\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], G), s, a) == 'down']\n    build = [a for a in down if a['to'] == G]\n    if build:\n        return build\n    return sorted(down, key=lambda a: a['to'])[:1]"
+  },
+  {
+   "idea": "Return every distance-decreasing move toward the sticks, which already includes the build move since stepping onto the sticks has distance zero, and give up when they are unreachable.",
+   "code": "def policy(s, P, actions):\n    G = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    if G is None or dist(s, s['agent'], G).infinite:\n        return []\n    if dist(s, s['agent'], G).zero:\n        return moves\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], G), s, a) == 'down']"
+  },
+  {
+   "idea": "Prefer the build move when it is applicable, otherwise return all distance-decreasing moves; when no move decreases the distance, the empty result makes the agent give up without any guard.",
+   "code": "def policy(s, P, actions):\n    G = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    build = [a for a in moves if a['to'] == G]\n    if build:\n        return build\n    if G is None or dist(s, s['agent'], G).zero:\n        return moves\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], G), s, a) == 'down']"
+  }
+ ]
+}

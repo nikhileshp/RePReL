@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Pick up the object when standing on its cell; otherwise return every move that strictly decreases the distance to the object's cell.",
+   "code": "def policy(s, P, actions):\n    o = P['X']\n    loc = s['object'][o]['at']\n    if loc == s['agent']:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == o]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], loc), s, a) == 'down']"
+  },
+  {
+   "idea": "Same descent toward the object's cell, but return only one strictly decreasing move so the choice is deterministic.",
+   "code": "def policy(s, P, actions):\n    o = P['X']\n    loc = s['object'][o]['at']\n    if loc == s['agent']:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == o]\n    moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], loc), s, a) == 'down']\n    return moves[:1]"
+  },
+  {
+   "idea": "First put down any wrong item in hand (such as a laser when a bomb is needed), then pick up the target and descend toward it, giving up if the target is already held.",
+   "code": "def policy(s, P, actions):\n    o = P['X']\n    h = s['holding']\n    if h == o:\n        return []\n    if h is not None:\n        return [a for a in actions if a['name'] == 'putdown' and a['object'] == h]\n    loc = s['object'][o]['at']\n    if loc == s['agent']:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == o]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], loc), s, a) == 'down']"
+  },
+  {
+   "idea": "Treat the object's cell as a one-cell goal collection passed to dist, pick up on arrival, and otherwise take every move that makes that distance go down.",
+   "code": "def policy(s, P, actions):\n    o = P['X']\n    goal = {s['object'][o]['at']}\n    if s['agent'] in goal:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == o]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']"
+  }
+ ]
+}
