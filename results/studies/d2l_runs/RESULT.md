@@ -36,7 +36,7 @@ among the candidates that pass the loop check (`../learning_rate/loop_free/`). D
 
 | Domain | Ours | D2L (greedy) | D2L (greedy, slack) | its five runs |
 |---|---|---|---|---|
-| Gold Miner | .48 [.28, .67] | GM_GREEDY | GM_SLACK | GM_RUNS |
+| Gold Miner | .48 [.28, .67] | .00 | .28 [.19, .43] | .20 .20 .58 .20 .20 |
 | CraftWorld | 1.00 | .98 [.95, 1.00] | 1.00 | |
 | MiniGrid | 1.00 | .00 | .75 [.49, .97] | .63 .99 .93 .24 .97 |
 | Dungeon World | .90 [.82, .97] | .00 | .46 [.22, .69] | .33 .47 .81 .64 .05 |
@@ -51,3 +51,6 @@ among the candidates that pass the loop check (`../learning_rate/loop_free/`). D
   `../no_loops/PLAN_STARTS.md`.
 - Plot and all numbers: `python -m reprel.scripts.plot_distances OUT`; features:
   `python -m reprel.scripts.state_variables_around FILE`.
+- Gold Miner: the five runs of greedy with slack select the same features for get and mine. Four runs
+  use "nothing is east of the agent" for reach (.20), one a count (.58). Ties between with and
+  without the fallback make no difference here (`around/ties_goldminer.json`).
