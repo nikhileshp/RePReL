@@ -77,6 +77,8 @@ FILES = (  # single files, or runs on other branches
     ("D2L with slack from the solver, sizes up to 8", "`studies/validation/d2l_slack2/`",
      "The solver finished only 4 of 16 operators in 10 minutes. Still the only complete set; old once the rerun with sizes up to 7 "
      "and 2 hours is in (`d2l_slack2_k7`)."),
+    ("D2L's tests on the first larger maps", "`test_<domain>.json` in `studies/validation/d2l*/`",
+     "First larger maps. D2L's features and picks in these folders are current; its new scores are in `fresh_<domain>.json`."),
     ("Tables of the runs with the same facts", "`studies/same_facts/RESULT.md`, `RESULT_first_prompt.md`, `RESULT_door_missing.md`",
      "First larger maps, another pick rule, old Office, old GRL."),
     ("First table of the pick on validation maps", "`studies/validation/RESULT.md`", "First larger maps, old Office; the picks counted success within twice the fewest steps."),
