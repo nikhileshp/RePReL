@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Stop with a drop of P when the taxi is at the destination by the zero flag of the distance, otherwise return every move that change reports as lowering the taxi-to-destination distance.",
+   "code": "def policy(s, P, actions):\n    pax = s['passengers'][P]\n    if pax['delivered'] or not pax['in_taxi']:\n        return []\n    dest = pax['dest']\n    d = dist(s, s['taxi'], dest)\n    if d.infinite:\n        return []\n    if d.zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    f = lambda t: dist(t, t['taxi'], dest)\n    return [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Detect arrival by comparing the taxi cell with the destination cell, then drop P, and otherwise move only along steps that change reports as 'down' for the taxi-to-destination distance.",
+   "code": "def policy(s, P, actions):\n    pax = s['passengers'][P]\n    if pax['delivered'] or not pax['in_taxi']:\n        return []\n    dest = pax['dest']\n    if s['taxi'] == dest:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    f = lambda t: dist(t, t['taxi'], dest)\n    return [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Compute the taxi-to-destination distance function once, drop P when its zero flag holds, and otherwise return only the distance-decreasing moves, giving up if there are none.",
+   "code": "def policy(s, P, actions):\n    pax = s['passengers'][P]\n    if pax['delivered'] or not pax['in_taxi']:\n        return []\n    dest = pax['dest']\n    f = lambda t: dist(t, t['taxi'], dest)\n    if f(s).zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    down = [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']\n    return down"
+  },
+  {
+   "idea": "Drop P on arrival by the zero flag, and otherwise take a single distance-decreasing move, chosen deterministically by the smallest neighbouring cell name so the agent does not randomise among equal moves.",
+   "code": "def policy(s, P, actions):\n    pax = s['passengers'][P]\n    if pax['delivered'] or not pax['in_taxi']:\n        return []\n    dest = pax['dest']\n    f = lambda t: dist(t, t['taxi'], dest)\n    if f(s).zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    down = [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']\n    return sorted(down, key=lambda a: a['to'])[:1]"
+  }
+ ]
+}

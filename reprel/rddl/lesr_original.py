@@ -8,6 +8,7 @@ imported from their own folder and not copied; only what the plan names is chang
     python -m reprel.rddl.lesr_original search DOMAIN RUN       # 21 calls and all trainings; runs
                                                                 # 1 and 2 only if run 0 learned
     python -m reprel.rddl.lesr_original test DOMAIN             # new maps of the training sizes
+    python -m reprel.rddl.lesr_original cycles DOMAIN           # plain TD3: do its episodes loop?
     python -m reprel.rddl.lesr_original table
 """
 
@@ -42,6 +43,7 @@ SAMPLES, ROUNDS, RUNS, MOST = 6, 3, 3, 160  # K and I of the paper; MOST: calls,
 SMALL, FULL, SEEDS = 100_000, 300_000, 3  # N_small and N (theirs: 800k and 1M), final networks
 WEIGHT = 0.02  # of the intrinsic reward, theirs for MuJoCo
 ENOUGH = 0.05  # share of finished episodes that one candidate of run 0 must exceed for more runs
+NOISE, DRAWS = 0.1, 5  # of the actions in training: --expl_noise, lesr_train.py line 94
 TRIES = 12  # answers asked for in one round until SAMPLES of them run
 PLAIN = ("import numpy as np\n\n\ndef revise_state(s):\n    return s\n\n\n"
          "def intrinsic_reward(updated_s):\n    return 0.0\n")
@@ -284,6 +286,17 @@ def actor(dom: str, tag: str, seed: int, code: str, steps: int = 0):  # noqa: AN
                          ).detach().numpy().ravel()
 
 
+def noisy(act, seed: int):  # noqa: ANN001, ANN201
+    """The network with the noise that theirs adds in training (lesr_train.py, lines 217 to 220)."""
+    rng = np.random.default_rng(seed)
+
+    def f(s: np.ndarray) -> np.ndarray:
+        a = act(s)
+        return (a + rng.normal(0, NOISE, a.shape)).clip(-1, 1)
+
+    return f
+
+
 def play(dom: str, act, maps: list[tuple]) -> list[list[tuple[bool, float]]]:  # noqa: ANN001
     """(done within the step limit, reward) of every start of every (map, starts)."""
     env, out = le.MapEnv(dom, seed=0), []
@@ -307,14 +320,43 @@ def success(dom: str, act) -> list[float]:  # noqa: ANN001
         dom, act, [(i, i.starts) for i in le.testing(dom)])]
 
 
+def some_starts(dom: str) -> list[tuple]:
+    return [(i, [i.starts[k] for k in sorted({0, len(i.starts) // 2, len(i.starts) - 1})])
+            for i in le.training(dom)]
+
+
 def on_training(dom: str, act) -> dict[str, float]:  # noqa: ANN001
     """Share of finished episodes and reward per episode on every training map, from at most three
     starts that are spread evenly over the saved ones."""
-    maps = [(i, [i.starts[k] for k in sorted({0, len(i.starts) // 2, len(i.starts) - 1})])
-            for i in le.training(dom)]
-    x = [y for m in play(dom, act, maps) for y in m]
+    x = [y for m in play(dom, act, some_starts(dom)) for y in m]
     return {"finished": float(np.mean([d for d, _ in x])),
             "reward": float(np.mean([r for _, r in x]))}
+
+
+def cycles(dom: str) -> list[dict]:
+    """The final plain networks on the training maps. The network and the map are deterministic, so
+    an episode that comes back to a state repeats the same steps until the limit."""
+    env, out = le.MapEnv(dom, seed=0), []
+    for seed in range(SEEDS):
+        act, open_, loops, lengths = actor(dom, f"plain_{dom}_{seed}", 9000 + seed, PLAIN), 0, 0, []
+        for i, starts in some_starts(dom):
+            for s0 in starts:
+                s, seen, back = env.start(i, s0), {}, None
+                for k in range(le.HORIZON):
+                    back = back or (k - seen[env.state] if env.state in seen else None)
+                    seen.setdefault(env.state, k)
+                    s, _, over, _, _ = env.step(act(s))
+                    if over:
+                        break
+                else:
+                    open_, loops = open_ + 1, loops + (back is not None)
+                    lengths += [back] if back else []
+        out.append({"seed": seed, "unfinished": open_, "of them in a cycle": loops,
+                    "median length of the cycle": float(np.median(lengths)) if lengths else None,
+                    "with noise": {k: float(np.mean([on_training(dom, noisy(act, d))[k]
+                                                     for d in range(DRAWS)]))
+                                   for k in ("finished", "reward")}})
+    return out
 
 
 def ours(dom: str) -> dict[str, list[float]]:
@@ -337,6 +379,12 @@ def ours(dom: str) -> dict[str, list[float]]:
     return out
 
 
+def both(res: dict, dom: str, name: str, act) -> None:  # noqa: ANN001
+    """The network alone (the main number) and with noise, mean of ``DRAWS`` draws."""
+    res[name] = success(dom, act)
+    res[f"noise_{name}"] = np.mean([success(dom, noisy(act, d)) for d in range(DRAWS)], 0).tolist()
+
+
 def test(dom: str) -> None:
     f = HOME / "test" / f"{dom}.json"
     res = sv.read(f)
@@ -349,15 +397,15 @@ def test(dom: str) -> None:
         res |= ours(dom)
     for s in range(SEEDS):
         if f"plain_{s}" not in res and (WORK / dom / f"plain_{dom}_{s}_lipschitz.npy").exists():
-            res[f"plain_{s}"] = success(dom, actor(dom, f"plain_{dom}_{s}", 9000 + s, PLAIN))
+            both(res, dom, f"plain_{s}", actor(dom, f"plain_{dom}_{s}", 9000 + s, PLAIN))
     for n in range(RUNS):
         g = HOME / dom / f"run{n}" / "final.json"
         if g.exists():
             code = Path(json.loads(g.read_text())["code"]).read_text()
             for s in range(SEEDS):
                 if f"lesr_{n}_{s}" not in res:
-                    res[f"lesr_{n}_{s}"] = success(
-                        dom, actor(dom, f"final_{dom}_{n}_{s}", 5000 + 100 * n + s, code))
+                    both(res, dom, f"lesr_{n}_{s}",
+                         actor(dom, f"final_{dom}_{n}_{s}", 5000 + 100 * n + s, code))
     sv.write(f, res)
     print(dom, {k: round(float(np.mean(v)), 3) for k, v in res.items()}, flush=True)
 
@@ -365,15 +413,17 @@ def test(dom: str) -> None:
 def table() -> None:
     print("Whole task within 300 steps on 32 new maps of the training sizes. LESR and TD3: 100k "
           "and 300k steps in place of the paper's 800k and 1M.\n")
-    print("| Domain | Random | TD3, plain state | LESR, original | Ours |\n|---|---|---|---|---|")
+    print("| Domain | Random actions | TD3, plain state | with noise | LESR, original | "
+          "with noise | Ours |\n|---|---|---|---|---|---|---|")
     for dom in le.IDS:
         res = sv.read(HOME / "test" / f"{dom}.json")
         mean = lambda p: [float(np.mean(v)) for k, v in res.items() if k.startswith(p)]  # noqa: B023,E731
         show = lambda x: (f"{np.mean(x):.2f} [{min(x):.2f}, {max(x):.2f}]" if x  # noqa: E731
                           else "not run")
         print(f"| {dom} | " + " | ".join(show(mean(p)) for p in (
-            "random", "plain", "lesr", "ours")) + " |")
-    print("\nMean and [lowest, highest] network or run.")
+            "random", "plain", "noise_plain", "lesr", "noise_lesr", "ours")) + " |")
+    print("\nMean and [lowest, highest] network or run. With noise: the exploration noise of "
+          "LESR's own training (0.1); the numbers without it are the main ones.")
 
 
 def check(dom: str, steps: int) -> None:
@@ -396,6 +446,10 @@ def main(argv: list[str]) -> int:
         search(a[0], int(a[1]))
     elif cmd == "test":
         test(a[0])
+    elif cmd == "cycles":
+        f = HOME / "plain" / f"cycles_{a[0]}.json"
+        f.write_text(json.dumps(cycles(a[0]), indent=1))
+        print(f.read_text(), flush=True)
     elif cmd == "table":
         table()
     else:

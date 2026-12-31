@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Grab the hammer when standing on it, drop any wrong item when possible, otherwise step to a neighbor that the distance to the hammer's cell says is closer, falling back to any move if none is.",
+   "code": "def policy(s, P, actions):\n    obj = P['P']\n    goal = s['object'][obj]['at']\n    grab = [a for a in actions if a['name'] == 'pickup' and a['object'] == obj]\n    if grab:\n        return grab\n    drops = [a for a in actions if a['name'] == 'drop']\n    if drops:\n        return drops\n    moves = [a for a in actions if a['name'] == 'move']\n    closer = [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    return closer if closer else moves"
+  },
+  {
+   "idea": "Same as a greedy approach toward the hammer, but prefer moves onto cells with no other object (except the hammer's own cell) so the agent avoids sticks, trees, and other objects that could cause trouble.",
+   "code": "def policy(s, P, actions):\n    obj = P['P']\n    goal = s['object'][obj]['at']\n    grab = [a for a in actions if a['name'] == 'pickup' and a['object'] == obj]\n    if grab:\n        return grab\n    drops = [a for a in actions if a['name'] == 'drop']\n    if drops:\n        return drops\n    moves = [a for a in actions if a['name'] == 'move']\n    occupied = set(v['at'] for v in s['object'].values() if v['at'] is not None)\n    clear = [a for a in moves if a['to'] not in occupied or a['to'] == goal]\n    pool = clear if clear else moves\n    closer = [a for a in pool if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    return closer if closer else pool"
+  },
+  {
+   "idea": "Test arrival with the distance's zero flag, and when off the hammer's cell with no closer step, prefer sideways moves (same distance) over moves that increase the distance.",
+   "code": "def policy(s, P, actions):\n    obj = P['P']\n    goal = s['object'][obj]['at']\n    here = dist(s, s['agent'], goal)\n    grab = [a for a in actions if a['name'] == 'pickup' and a['object'] == obj]\n    if here.zero and grab:\n        return grab\n    drops = [a for a in actions if a['name'] == 'drop']\n    if drops:\n        return drops\n    moves = [a for a in actions if a['name'] == 'move']\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']\n    if same and not here.zero:\n        return same\n    return moves"
+  },
+  {
+   "idea": "When holding a wrong item on an occupied cell, first walk to an unoccupied cell so the item can be dropped there, and otherwise approach the hammer's cell greedily.",
+   "code": "def policy(s, P, actions):\n    obj = P['P']\n    goal = s['object'][obj]['at']\n    grab = [a for a in actions if a['name'] == 'pickup' and a['object'] == obj]\n    if grab:\n        return grab\n    drops = [a for a in actions if a['name'] == 'drop']\n    if drops:\n        return drops\n    moves = [a for a in actions if a['name'] == 'move']\n    occupied = set(v['at'] for v in s['object'].values() if v['at'] is not None)\n    if s['holding'] is not None:\n        empty_steps = [a for a in moves if a['to'] not in occupied]\n        if empty_steps:\n            return empty_steps\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    return down if down else moves"
+  }
+ ]
+}

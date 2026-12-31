@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Pick up P when the taxi is on P's cell; otherwise take only moves that the change function reports as lowering the taxi-to-P distance.",
+   "code": "def policy(s, P, actions):\n    target = s['passengers'][P]['at']\n    if s['taxi'] == target:\n        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    d = lambda t: dist(t, t['taxi'], target)\n    return [a for a in actions if a['name'] == 'move' and change(d, s, a) == 'down']"
+  },
+  {
+   "idea": "Give up when P's cell is unreachable from the taxi, otherwise pick up P on arrival and move along distance-decreasing steps.",
+   "code": "def policy(s, P, actions):\n    target = s['passengers'][P]['at']\n    if s['taxi'] != target and dist(s, s['taxi'], target).infinite:\n        return []\n    if s['taxi'] == target:\n        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    d = lambda t: dist(t, t['taxi'], target)\n    return [a for a in actions if a['name'] == 'move' and change(d, s, a) == 'down']"
+  },
+  {
+   "idea": "Filter out every drop and every action on a passenger other than P before choosing, so the precondition cannot be broken by boarding another passenger.",
+   "code": "def policy(s, P, actions):\n    target = s['passengers'][P]['at']\n    ok = [a for a in actions if a['name'] != 'drop' and (a['name'] == 'move' or a['passenger'] == P)]\n    if s['taxi'] == target:\n        return [a for a in ok if a['name'] == 'pickup']\n    d = lambda t: dist(t, t['taxi'], target)\n    return [a for a in ok if a['name'] == 'move' and change(d, s, a) == 'down']"
+  },
+  {
+   "idea": "Pick up P only when the taxi is on its cell and the pickup is listed as applicable; otherwise return every distance-decreasing move, which are all equally optimal.",
+   "code": "def policy(s, P, actions):\n    target = s['passengers'][P]['at']\n    pk = [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    if pk and s['taxi'] == target:\n        return pk\n    d = lambda t: dist(t, t['taxi'], target)\n    down = [a for a in actions if a['name'] == 'move' and change(d, s, a) == 'down']\n    return down"
+  }
+ ]
+}

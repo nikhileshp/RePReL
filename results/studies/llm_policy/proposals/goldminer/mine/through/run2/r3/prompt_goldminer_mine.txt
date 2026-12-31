@@ -1,0 +1,108 @@
+You write the policy for one subtask, mine(G): hold the gold G (a bomb is in hand at the start).
+Gold Miner: a grid whose first column is clear and holds a laser and an endless supply of bombs; the other cells start as soft or hard rock, and the gold lies in the last column inside soft rock. Cells have names without a meaning, such as 'c7'. Directions: north, south, west, east. move(c) enters the adjacent cell c, which must have no rock. fire(c), with the laser in hand, removes any rock from the adjacent cell c, and destroys gold that is there. detonate(c), with a bomb in hand, removes soft rock from the adjacent cell c, leaves gold there and uses up the bomb. pickup(o) takes the laser, a bomb or the gold o on the agent's cell (empty hand); putdown(o) leaves the laser on the agent's cell. A bomb leaves the hand only by detonate. If the gold is destroyed, the subtask fails. connected(L,C) means that the cells L and C are next to each other.
+The subtask ends when holding(G); it fails if its precondition (at(G,C)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: maps from 3x3 to 4x4. Test: maps larger than every training map. So the policy must NOT name cells or objects, except through P.
+What changes in the test. There are more cells. These do not change: the kinds of objects, the kinds of rock and what is held.
+
+State and applicable action given to your code (P is a dict from the subtask's parameters ['G'] to objects):
+s = {"agent": cell, "holding": object or None,
+     "object": {o: {"kind": "laser" | "bomb" | "gold", "at": cell or None}},  # None while held;
+                                            # "bomb": the supply, which stays where it is
+     "soft": {cells with soft rock}, "hard": {cells with hard rock},
+     "next": {cell: {direction: cell}},   # the neighboring cells; no entry where a wall is
+     "free": {cells that the agent can enter now}}
+a = {"name": "move" | "fire" | "detonate", "to": cell}   # an adjacent cell
+  | {"name": "pickup" | "putdown", "object": object}
+
+Write the policy: a function policy(s, P, actions) that returns the list of the actions to take in the state s. 'actions' is the list of the applicable actions; return only members of it. If you return more than one, one of them is drawn at random, so all of them must be good. An empty list means that the agent gives up. Rules: The policy must not compute a plan: no search and no loops over cells to find routes. Two functions are given. dist(s, X, Y) is the fewest steps from X to Y, each a cell or a collection of cells. Steps go from a cell to a neighboring cell and never through a wall. Other obstacles are ignored. Of a distance you can read only .zero and .infinite, not the number, and two distances cannot be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps it the 'same', where f is a function of the state that returns a dist(...) or a count, for example change(lambda t: dist(t, t['agent'], goal_cell), s, a). change works only with a member of 'actions', and neither function accepts a state or an action that you build yourself. Only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports, no while loops and no classes.
+Goal: from every state the agent must reach the end of the subtask, without a loop and without failing it, in as few steps as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"idea": one sentence, "code": "def policy(s, P, actions):\n    ..."}.
+
+Earlier policies, best first, on the training maps:
+- r2c0: Spend the held bomb on the gold cell or on the soft rock that best opens the way to the gold's neighbours, then refill a bomb at the supply while the gold is still in rock, and walk to the gold once it is free. From 4.1% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.42.
+- r2c3: Walk toward the gold whenever a move lowers its distance, and detonate soft rock only when the walk is blocked, so the held bomb is spent as late as possible while the gold is still in rock. From 5.5% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.42.
+- r1c1: Use the reusable laser to clear any rock next to the agent when hard rock blocks, spend the starting bomb on soft rock toward the gold, and go back to the bomb supply for the final detonation of the gold cell. From 6.2% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.31.
+- r2c1: Like the first candidate, but when the hand is empty and hard rock blocks a neighbour, first pick up the laser so it can clear the rock. From 6.3% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.31.
+- r2c2: While holding a bomb with the gold still in rock, pool every move and every detonation that lowers the distance to the gold's neighbours, and let the random draw choose among them; refill a bomb at the supply when the hand is empty. From 6.5% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.42.
+- r1c0: Keep the starting bomb for the final detonation of the gold cell: walk toward the gold along cells that lower its distance, detonate soft rock only when stuck, and refill a bomb at the supply whenever the hand is empty and the gold is still in rock. From 10.7% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.42.
+- r1c2: Eagerly detonate the soft rock next to the agent that brings the gold closer before walking, and otherwise walk toward the gold, refilling a bomb at the supply whenever the hand is empty and the gold is still in rock. From 10.7% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.42.
+- r1c3: Pool every action that lowers the distance to the gold, both moves and detonations that open a closer cell, and let the random draw choose among them, refilling bombs at the supply when the hand is empty. From 10.7% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.42.
+
+The code of r2c0:
+def policy(s, P, actions):
+    G = P['G']
+    g = s['object'][G]['at']
+    hand = s['holding']
+    hk = s['object'][hand]['kind'] if hand is not None else None
+    bzs = [s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'bomb' and s['object'][o]['at'] is not None]
+    bz = bzs[0] if bzs else s['agent']
+    gold_rock = g in s['soft'] or g in s['hard']
+    def here(t):
+        return set(t['free']) | {t['agent']}
+    def gap(t):
+        return dist(t, here(t), g)
+    def far_gold(t):
+        return dist(t, t['agent'], g)
+    def to_bomb(t):
+        return dist(t, t['agent'], bz)
+    def soft_stand(t):
+        return {c for c in here(t) if any(n in t['soft'] for n in t['next'].get(c, {}).values())}
+    def to_soft(t):
+        return dist(t, t['agent'], soft_stand(t))
+    def to_gold_adj(t):
+        return dist(t, t['agent'], set(t['next'].get(g, {}).values()))
+    take = [a for a in actions if a['name'] == 'pickup' and a['object'] == G]
+    if take:
+        return take
+    if hk == 'bomb':
+        done = [a for a in actions if a['name'] == 'detonate' and a['to'] == g]
+        if done:
+            return done
+        if not gold_rock:
+            dig = [a for a in actions if a['name'] == 'detonate']
+            if dig:
+                return dig
+            steps = [a for a in actions if a['name'] == 'move' and change(to_soft, s, a) == 'down']
+            return steps or [a for a in actions if a['name'] == 'move']
+        steps = [a for a in actions if a['name'] == 'move' and change(to_gold_adj, s, a) == 'down']
+        if steps:
+            return steps
+        opens = [a for a in actions if a['name'] == 'detonate' and a['to'] != g and change(gap, s, a) == 'down']
+        if opens:
+            return opens
+        return [a for a in actions if a['name'] == 'detonate'] or [a for a in actions if a['name'] == 'move']
+    if hk == 'laser':
+        if gold_rock:
+            put = [a for a in actions if a['name'] == 'putdown']
+            return put or [a for a in actions if a['name'] == 'move']
+        fires = [a for a in actions if a['name'] == 'fire' and a['to'] != g and change(gap, s, a) == 'down']
+        if fires:
+            return fires
+        steps = [a for a in actions if a['name'] == 'move' and change(far_gold, s, a) == 'down']
+        if steps:
+            return steps
+        clear = [a for a in actions if a['name'] == 'fire' and a['to'] != g]
+        return clear or [a for a in actions if a['name'] == 'putdown'] or [a for a in actions if a['name'] == 'move']
+    bombs_here = [a for a in actions if a['name'] == 'pickup' and s['object'][a['object']]['kind'] == 'bomb']
+    if gold_rock and bombs_here:
+        return bombs_here
+    steps = [a for a in actions if a['name'] == 'move' and change(far_gold, s, a) == 'down']
+    if steps and not gold_rock:
+        return steps
+    if bombs_here:
+        return bombs_here
+    back = [a for a in actions if a['name'] == 'move' and change(to_bomb, s, a) == 'down']
+    return back or steps or [a for a in actions if a['name'] == 'move']
+
+Loops and failures of r2c0 (for each state: the action that the agent takes):
+Loop: after 2 steps the agent is back in the first state. Its states, in order:
+{"P": {"G": "gold_0"}, "s": {"agent": "c10", "holding": "bomb_0", "object": {"bomb_0": {"kind": "bomb", "at": "c8"}, "gold_0": {"kind": "gold", "at": "c7"}, "laser_0": {"kind": "laser", "at": "c9"}}, "next": {"c10": {"south": "c14", "west": "c4"}, "c11": {"north": "c4", "south": "c0", "west": "c5", "east": "c14"}, "c14": {"north": "c10", "south": "c15", "west": "c11"}, "c15": {"north": "c14", "south": "c7", "west": "c0"}, "c3": {"south": "c5", "west": "c8", "east": "c4"}, "c4": {"south": "c11", "west": "c3", "east": "c10"}, "...": "cells further away"}, "free": ["c1", "c10", "c12", "c13", "c2", "c3", "c4", "c5", "c8", "c9"], "soft": ["c7"], "hard": ["c0", "c11", "c14", "c15", "c6"]}, "action taken": "move(c4)"}
+{"P": {"G": "gold_0"}, "s": {"agent": "c4", "holding": "bomb_0", "object": {"bomb_0": {"kind": "bomb", "at": "c8"}, "gold_0": {"kind": "gold", "at": "c7"}, "laser_0": {"kind": "laser", "at": "c9"}}, "next": {"c0": {"north": "c11", "south": "c13", "west": "c6", "east": "c15"}, "c10": {"south": "c14", "west": "c4"}, "c11": {"north": "c4", "south": "c0", "west": "c5", "east": "c14"}, "c14": {"north": "c10", "south": "c15", "west": "c11"}, "c3": {"south": "c5", "west": "c8", "east": "c4"}, "c4": {"south": "c11", "west": "c3", "east": "c10"}, "c5": {"north": "c3", "south": "c6", "west": "c12", "east": "c11"}, "c8": {"south": "c12", "east": "c3"}, "...": "cells further away"}, "free": ["c1", "c10", "c12", "c13", "c2", "c3", "c4", "c5", "c8", "c9"], "soft": ["c7"], "hard": ["c0", "c11", "c14", "c15", "c6"]}, "action taken": "move(c10)"}
+Loop: after 2 steps the agent is back in the first state. Its states, in order:
+{"P": {"G": "gold_0"}, "s": {"agent": "c4", "holding": "bomb_0", "object": {"bomb_0": {"kind": "bomb", "at": "c8"}, "gold_0": {"kind": "gold", "at": "c7"}, "laser_0": {"kind": "laser", "at": "c13"}}, "next": {"c0": {"north": "c11", "south": "c13", "west": "c6", "east": "c15"}, "c10": {"south": "c14", "west": "c4"}, "c11": {"north": "c4", "south": "c0", "west": "c5", "east": "c14"}, "c14": {"north": "c10", "south": "c15", "west": "c11"}, "c3": {"south": "c5", "west": "c8", "east": "c4"}, "c4": {"south": "c11", "west": "c3", "east": "c10"}, "c5": {"north": "c3", "south": "c6", "west": "c12", "east": "c11"}, "c8": {"south": "c12", "east": "c3"}, "...": "cells further away"}, "free": ["c1", "c10", "c12", "c13", "c2", "c3", "c4", "c5", "c6", "c8", "c9"], "soft": ["c7"], "hard": ["c0", "c11", "c14", "c15"]}, "action taken": "move(c10)"}
+{"P": {"G": "gold_0"}, "s": {"agent": "c10", "holding": "bomb_0", "object": {"bomb_0": {"kind": "bomb", "at": "c8"}, "gold_0": {"kind": "gold", "at": "c7"}, "laser_0": {"kind": "laser", "at": "c13"}}, "next": {"c10": {"south": "c14", "west": "c4"}, "c11": {"north": "c4", "south": "c0", "west": "c5", "east": "c14"}, "c14": {"north": "c10", "south": "c15", "west": "c11"}, "c15": {"north": "c14", "south": "c7", "west": "c0"}, "c3": {"south": "c5", "west": "c8", "east": "c4"}, "c4": {"south": "c11", "west": "c3", "east": "c10"}, "...": "cells further away"}, "free": ["c1", "c10", "c12", "c13", "c2", "c3", "c4", "c5", "c6", "c8", "c9"], "soft": ["c7"], "hard": ["c0", "c11", "c14", "c15"]}, "action taken": "move(c4)"}
+Loop: after 2 steps the agent is back in the first state. Its states, in order:
+{"P": {"G": "gold_0"}, "s": {"agent": "c0", "holding": null, "object": {"bomb_0": {"kind": "bomb", "at": "c2"}, "gold_0": {"kind": "gold", "at": "c14"}, "laser_0": {"kind": "laser", "at": "c0"}}, "next": {"c0": {"north": "c11", "south": "c13", "west": "c6", "east": "c15"}, "c1": {"north": "c12", "south": "c2", "east": "c6"}, "c11": {"north": "c4", "south": "c0", "west": "c5", "east": "c14"}, "c13": {"north": "c0", "west": "c9", "east": "c7"}, "c14": {"north": "c10", "south": "c15", "west": "c11"}, "c15": {"north": "c14", "south": "c7", "west": "c0"}, "c4": {"south": "c11", "west": "c3", "east": "c10"}, "c5": {"north": "c3", "south": "c6", "west": "c12", "east": "c11"}, "c6": {"north": "c5", "south": "c9", "west": "c1", "east": "c0"}, "c7": {"north": "c15", "west": "c13"}, "c9": {"north": "c6", "west": "c2", "east": "c13"}, "...": "cells further away"}, "free": ["c0", "c1", "c11", "c12", "c13", "c15", "c2", "c3", "c5", "c8"], "soft": ["c10", "c14", "c4", "c6", "c7"], "hard": ["c9"]}, "action taken": "move(c13)"}
+{"P": {"G": "gold_0"}, "s": {"agent": "c13", "holding": null, "object": {"bomb_0": {"kind": "bomb", "at": "c2"}, "gold_0": {"kind": "gold", "at": "c14"}, "laser_0": {"kind": "laser", "at": "c0"}}, "next": {"c0": {"north": "c11", "south": "c13", "west": "c6", "east": "c15"}, "c11": {"north": "c4", "south": "c0", "west": "c5", "east": "c14"}, "c13": {"north": "c0", "west": "c9", "east": "c7"}, "c15": {"north": "c14", "south": "c7", "west": "c0"}, "c2": {"north": "c1", "east": "c9"}, "c6": {"north": "c5", "south": "c9", "west": "c1", "east": "c0"}, "c7": {"north": "c15", "west": "c13"}, "c9": {"north": "c6", "west": "c2", "east": "c13"}, "...": "cells further away"}, "free": ["c0", "c1", "c11", "c12", "c13", "c15", "c2", "c3", "c5", "c8"], "soft": ["c10", "c14", "c4", "c6", "c7"], "hard": ["c9"]}, "action taken": "move(c0)"}

@@ -1,0 +1,51 @@
+You write the policy for one subtask of a grid Box World domain: unlock(L), open lock L with the key of its colour.
+Box World: a chain of boxes [content | lock] on an open grid. The free key opens lock 1, whose box holds key 2, ... and the last box holds the gem. Moving onto a free key collects it (replacing any owned key); moving onto a lock whose colour matches the owned key opens it; moving onto a locked key or a non-matching lock is a bump (no move). Moves off the grid do not exist.
+Precondition: at(L,C), inside(L,K), color(L,Col), own(K2), color(K2,Col). Termination: open(L).
+Reward per step -0.1, bump -0.2 extra; +11 when the subtask terminates, -11 if its precondition is lost; discount 0.99.
+Actions available to the learner: move to one of the up to 4 adjacent cells.
+
+Training data: 4 layouts of 6x6 with 2 boxes. Test: other layouts, larger grids and more boxes. So the policy must NOT name cells, objects other than the parameter, colours or layouts.
+Cells have names without a meaning, such as 'c7'. Directions: north, south, west, east. What changes in the test. There are more cells and more boxes. These do not change: directions, whether a key is locked or owned and whether a lock is open.
+
+State view given to your code (P is the operator's parameter):
+s = {"agent": cell, "owned": colour or None,   # colour of the agent's key
+     "keys":  {k: {"at": cell or None,         # None once collected
+                   "locked": bool,             # still inside a closed box
+                   "own": bool, "colour": c, "gem": bool}},
+     "locks": {l: {"at": cell or None,         # None once opened
+                   "open": bool, "colour": c,
+                   "holds": k}},              # the key (or gem) inside this lock's box
+     "next": {cell: {direction: cell}},   # the neighboring cells; no entry at the edge
+     "free": {cells that the agent can enter now}}   # not free: a locked key, or a lock
+                                               # that the owned key does not open
+a = {"name": "move", "to": cell}             # an adjacent cell; a cell that is not free is a
+                                             # bump
+
+Write the policy: a function policy(s, P, actions) that returns the list of the actions to take in the state s. 'actions' is the list of the applicable actions; return only members of it. If you return more than one, one of them is drawn at random, so all of them must be good. An empty list means that the agent gives up. Rules: only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports, no while loops and no classes. The policy must not compute a plan: no search and no loops over cells to find routes. Two functions are given. dist(s, X, Y) is the fewest steps from X to Y, each a cell or a collection of cells. Steps go from a cell to a neighboring cell and never through a wall. Other obstacles are ignored. Of a distance you can read only .zero and .infinite, not the number, and two distances cannot be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps it the 'same', where f is a function of the state that returns a dist(...) or a count, for example change(lambda t: dist(t, t['agent'], goal_cell), s, a). change works only with a member of 'actions', and neither function accepts a state or an action that you build yourself.
+Goal: from every state the agent must reach the end of the subtask, without a loop and without failing it, in as few steps as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"idea": one sentence, "code": "def policy(s, P, actions):\n    ..."}.
+
+Earlier policies, best first, on the training maps:
+- r1c0: Stop at the target lock if it is reachable in one step; otherwise take safe neighbour moves (free, not a free key cell) that strictly reduce the distance to the target lock, falling back to distance-preserving safe moves. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.54.
+- r1c1: Same descent toward the target lock, but prefer safe moves that do not open other locks of the owned colour, since opening them is a detour, and use those only when no such move reduces the distance. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.54.
+- r1c2: Forbid only keys of a different colour (collecting them would replace the owned key and lose the precondition), allow same-colour keys as harmless detours, and descend on the target distance. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.54.
+- r1c3: Combine both refinements: forbid different-colour keys, prefer moves that avoid opening other owned-colour locks, and descend on the target distance with the same fallbacks. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.54.
+
+The code of r1c0:
+def policy(s, P, actions):
+    tgt = s['locks'][P]['at']
+    key_cells = [k['at'] for k in s['keys'].values() if k['at'] is not None and not k['locked']]
+    safe = [a for a in actions if a['to'] in s['free'] and a['to'] not in key_cells]
+    if not safe:
+        return []
+    for a in safe:
+        if a['to'] == tgt:
+            return [a]
+    def f(t):
+        return dist(t, t['agent'], tgt)
+    down = [a for a in safe if change(f, s, a) == 'down']
+    if down:
+        return down
+    same = [a for a in safe if change(f, s, a) == 'same']
+    return same if same else safe

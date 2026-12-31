@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Move to a free neighbour that decreases the distance to the current goal (the office if X is held, otherwise X's cell or cells), and if none exists, move to a free neighbour that keeps the distance the same.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    free = s['free']\n    down = [a for a in actions if a['to'] in free and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    return [a for a in actions if a['to'] in free and change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']"
+  },
+  {
+   "idea": "Prefer free moves that bring the agent closer to the current goal; when no such move exists because a plant blocks the way, offer every free neighbour so the agent sidesteps the plant.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    free = s['free']\n    down = [a for a in actions if a['to'] in free and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    return [a for a in actions if a['to'] in free]"
+  },
+  {
+   "idea": "Treat the goal as the set of cells where X is when it is not yet held, so the agent heads for the nearest copy of X (e.g. one of two coffee cells), and otherwise head for the office; return only free descending moves, or give up if none exists.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    goal = s['office'] if X in s['with'] else set(s['item'][X])\n    free = s['free']\n    return [a for a in actions if a['to'] in free and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']"
+  },
+  {
+   "idea": "Use the same goal selection but break ties among free descending moves by returning all of them, and fall back to free sideways moves first, then to any free move, before giving up.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    free = s['free']\n    down = [a for a in actions if a['to'] in free and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in actions if a['to'] in free and change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']\n    if same:\n        return same\n    return [a for a in actions if a['to'] in free]"
+  }
+ ]
+}

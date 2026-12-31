@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Step onto a free cell that strictly reduces distance to the key's cell, and when no such step exists, descend toward the nearest free key.",
+   "code": "def policy(s, P, actions):\n    k = s['keys'][P]\n    if k['at'] is None or k['locked'] or k['own']:\n        return []\n    goal = k['at']\n    free = s['free']\n    best = [a for a in actions if a['to'] in free and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if best:\n        return best\n    kc = set(v['at'] for v in s['keys'].values() if v['at'] is not None and not v['locked'])\n    return [a for a in actions if a['to'] in free and change(lambda t: dist(t, t['agent'], kc), s, a) == 'down']"
+  },
+  {
+   "idea": "Descend toward the key's cell through free cells; when blocked and holding a key, descend toward the nearest lock that key opens, otherwise toward the nearest free key.",
+   "code": "def policy(s, P, actions):\n    k = s['keys'][P]\n    if k['at'] is None or k['locked'] or k['own']:\n        return []\n    goal = k['at']\n    free = s['free']\n    best = [a for a in actions if a['to'] in free and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if best:\n        return best\n    if s['owned'] is not None:\n        lc = set(v['at'] for v in s['locks'].values() if v['at'] is not None and not v['open'] and v['at'] in free)\n        up = [a for a in actions if a['to'] in free and lc and change(lambda t: dist(t, t['agent'], lc), s, a) == 'down']\n        if up:\n            return up\n    kc = set(v['at'] for v in s['keys'].values() if v['at'] is not None and not v['locked'])\n    return [a for a in actions if a['to'] in free and change(lambda t: dist(t, t['agent'], kc), s, a) == 'down']"
+  },
+  {
+   "idea": "Descend toward the key's cell, preferring steps that do not land on another free key, so that an owned key is not replaced unnecessarily; fall back to the nearest free key when blocked.",
+   "code": "def policy(s, P, actions):\n    k = s['keys'][P]\n    if k['at'] is None or k['locked'] or k['own']:\n        return []\n    goal = k['at']\n    free = s['free']\n    kc = set(v['at'] for v in s['keys'].values() if v['at'] is not None and not v['locked'])\n    down = [a for a in actions if a['to'] in free and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if not down:\n        return [a for a in actions if a['to'] in free and change(lambda t: dist(t, t['agent'], kc), s, a) == 'down']\n    if s['owned'] is None:\n        return down\n    plain = [a for a in down if a['to'] not in kc or a['to'] == goal]\n    return plain if plain else down"
+  },
+  {
+   "idea": "Descend toward the key's cell through free cells; when blocked, descend toward the nearest free key, and if no free key is reachable in that direction, descend toward the nearest lock the owned key opens.",
+   "code": "def policy(s, P, actions):\n    k = s['keys'][P]\n    if k['at'] is None or k['locked'] or k['own']:\n        return []\n    goal = k['at']\n    free = s['free']\n    best = [a for a in actions if a['to'] in free and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if best:\n        return best\n    kc = set(v['at'] for v in s['keys'].values() if v['at'] is not None and not v['locked'])\n    kb = [a for a in actions if a['to'] in free and change(lambda t: dist(t, t['agent'], kc), s, a) == 'down']\n    if kb:\n        return kb\n    lc = set(v['at'] for v in s['locks'].values() if v['at'] is not None and not v['open'] and v['at'] in free)\n    return [a for a in actions if a['to'] in free and lc and change(lambda t: dist(t, t['agent'], lc), s, a) == 'down']"
+  }
+ ]
+}

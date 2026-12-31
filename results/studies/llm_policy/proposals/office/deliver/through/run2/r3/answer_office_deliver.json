@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Enter a target directly if adjacent, otherwise return every free move that decreases the distance to the target, else every free move that keeps it the same, so ties are left to the random draw.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['with']:\n        tg = [s['office']]\n    else:\n        tg = list(s['item'][X])\n    free = [a for a in actions if a['to'] in s['free']]\n    direct = [a for a in free if a['to'] in tg]\n    if direct:\n        return direct\n    down = [a for a in free if change(lambda t: dist(t, t['agent'], tg), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in free if change(lambda t: dist(t, t['agent'], tg), s, a) == 'same']\n    if same:\n        return same\n    return free\n"
+  },
+  {
+   "idea": "Among distance-decreasing free moves, keep only those whose destination has the most free neighbours, but do not apply this openness filter to sideways moves, since filtering them caused back-and-forth loops.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['with']:\n        tg = [s['office']]\n    else:\n        tg = list(s['item'][X])\n    free = [a for a in actions if a['to'] in s['free']]\n    direct = [a for a in free if a['to'] in tg]\n    if direct:\n        return direct\n    op = lambda c: len([n for n in s['next'].get(c, {}).values() if n in s['free']])\n    down = [a for a in free if change(lambda t: dist(t, t['agent'], tg), s, a) == 'down']\n    if down:\n        best = max([op(a['to']) for a in down])\n        return [a for a in down if op(a['to']) == best]\n    same = [a for a in free if change(lambda t: dist(t, t['agent'], tg), s, a) == 'same']\n    if same:\n        return same\n    return free\n"
+  },
+  {
+   "idea": "Descend the target distance when possible, and when blocked by a plant prefer sideways free moves into the less open destinations, which tends to pull the agent out of open rooms and toward doorways rather than back into the cell it came from.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['with']:\n        tg = [s['office']]\n    else:\n        tg = list(s['item'][X])\n    free = [a for a in actions if a['to'] in s['free']]\n    direct = [a for a in free if a['to'] in tg]\n    if direct:\n        return direct\n    op = lambda c: len([n for n in s['next'].get(c, {}).values() if n in s['free']])\n    down = [a for a in free if change(lambda t: dist(t, t['agent'], tg), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in free if change(lambda t: dist(t, t['agent'], tg), s, a) == 'same']\n    if same:\n        best = min([op(a['to']) for a in same])\n        return [a for a in same if op(a['to']) == best]\n    return free\n"
+  },
+  {
+   "idea": "Return the union of distance-decreasing and sideways free moves whenever any exist, so the agent does not commit to a single deterministic move that can cycle between two cells beside a plant.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['with']:\n        tg = [s['office']]\n    else:\n        tg = list(s['item'][X])\n    free = [a for a in actions if a['to'] in s['free']]\n    direct = [a for a in free if a['to'] in tg]\n    if direct:\n        return direct\n    moves = [a for a in free if change(lambda t: dist(t, t['agent'], tg), s, a) in ('down', 'same')]\n    if moves:\n        return moves\n    return free\n"
+  }
+ ]
+}

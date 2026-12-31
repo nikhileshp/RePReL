@@ -1,0 +1,57 @@
+You write the policy for one subtask, pick(P): hold the hammer P.
+CraftWorld: a square grid with rocks, trees, a hammer, an axe, sticks, wheat and bread. Cells have names without a meaning, such as 'c7'. Directions: north, south, west, east. move(c) enters the adjacent cell c; pickup(o) takes the hammer, the axe or the sticks o on the agent's cell (empty hand); drop(o) puts the held object down on an otherwise empty cell. A tree blocks unless the agent holds the axe (then moving onto it chops it and it no longer blocks); a rock blocks unless it holds the hammer (then moving onto it removes it). Moving onto sticks with the hammer builds a house there.
+The subtask ends when holding(P); it fails if its precondition (at(P,C), not holding(P)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: boards from 4x4 to 6x6 with 6 to 12 objects. Test: boards larger than every training board, with more objects. So the policy must NOT name cells or objects, except through P.
+What changes in the test. There are more cells. There are more objects. These do not change: the kinds of objects, what is held and "used".
+
+State and applicable action given to your code (P is a dict from the subtask's parameters ['P'] to objects):
+s = {"agent": cell, "holding": object or None,
+     "object": {o: {"kind": "hammer" | "axe" | "rock" | "tree" | "sticks" | "wheat" | "bread",
+                   "at": cell or None, "used": bool}},   # used: chopped tree, built sticks
+     "next": {cell: {direction: cell}},   # the neighboring cells; no entry where a wall is
+     "free": {cells that the agent can enter now}}
+a = {"name": "move", "to": cell} | {"name": "pickup" | "drop", "object": object}
+
+Write the policy: a function policy(s, P, actions) that returns the list of the actions to take in the state s. 'actions' is the list of the applicable actions; return only members of it. If you return more than one, one of them is drawn at random, so all of them must be good. An empty list means that the agent gives up. Rules: The policy must not compute a plan: no search and no loops over cells to find routes. Two functions are given. dist(s, X, Y) is the fewest steps from X to Y, each a cell or a collection of cells. Steps go from a cell to a neighboring cell and never through a wall. Other obstacles are ignored. Of a distance you can read only .zero and .infinite, not the number, and two distances cannot be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps it the 'same', where f is a function of the state that returns a dist(...) or a count, for example change(lambda t: dist(t, t['agent'], goal_cell), s, a). change works only with a member of 'actions', and neither function accepts a state or an action that you build yourself. Only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports, no while loops and no classes.
+Goal: from every state the agent must reach the end of the subtask, without a loop and without failing it, in as few steps as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"idea": one sentence, "code": "def policy(s, P, actions):\n    ..."}.
+
+Earlier policies, best first, on the training maps:
+- r1c3: Combine drop-first handling of a wrongly held object with the sideways fallback around blocked approaches, so the agent always clears its hand, then moves toward the hammer, then picks it up. From 21.8% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 9.47.
+- r1c0: Greedily walk toward the hammer's cell along moves that reduce distance to it, and pick the hammer up once standing on it with an empty hand. From 22.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 9.47.
+- r1c2: Greedy approach to the hammer, but when every distance-reducing move is blocked by a rock or tree (dist ignores obstacles), fall back to sideways moves that keep the distance the same so the agent can route around the obstacle. From 22.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 9.47.
+- r1c1: Before walking to the hammer, drop any wrongly held object on an empty cell (walking toward the nearest empty cell if the current cell is occupied), then approach and pick up the hammer. From 22.2% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 9.47.
+
+The code of r1c3:
+def policy(s, P, actions):
+    o = P['P']
+    if s['holding'] == o:
+        return []
+    moves = [a for a in actions if a['name'] == 'move']
+    if s['holding'] is not None:
+        drops = [a for a in actions if a['name'] == 'drop']
+        if drops:
+            return drops
+        def empties(t):
+            occ = set(v['at'] for v in t['object'].values() if v['at'] is not None)
+            return [c for c in t['next'] if c not in occ]
+        down = [a for a in moves if change(lambda t: dist(t, t['agent'], empties(t)), s, a) == 'down']
+        if down:
+            return down
+        return [a for a in moves if change(lambda t: dist(t, t['agent'], empties(t)), s, a) == 'same']
+    if s['object'][o]['at'] == s['agent']:
+        return [a for a in actions if a['name'] == 'pickup' and a['object'] == o]
+    down = [a for a in moves if change(lambda t: dist(t, t['agent'], t['object'][o]['at']), s, a) == 'down']
+    if down:
+        return down
+    return [a for a in moves if change(lambda t: dist(t, t['agent'], t['object'][o]['at']), s, a) == 'same']
+
+Loops and failures of r1c3 (for each state: the action that the agent takes):
+No action: the policy returns an empty list:
+{"P": {"P": "hammer_1"}, "s": {"agent": "c15", "holding": null, "object": {"axe_1": {"kind": "axe", "at": "c2", "used": false}, "bread_1": {"kind": "bread", "at": "c12", "used": false}, "hammer_1": {"kind": "hammer", "at": "c3", "used": false}, "rock_1": {"kind": "rock", "at": "c14", "used": false}, "tree_1": {"kind": "tree", "at": "c0", "used": false}, "wheat_1": {"kind": "wheat", "at": "c13", "used": false}}, "next": {"c0": {"north": "c11", "south": "c13", "west": "c6", "east": "c15"}, "c10": {"south": "c14", "west": "c4"}, "c11": {"north": "c4", "south": "c0", "west": "c5", "east": "c14"}, "c13": {"north": "c0", "west": "c9", "east": "c7"}, "c14": {"north": "c10", "south": "c15", "west": "c11"}, "c15": {"north": "c14", "south": "c7", "west": "c0"}, "c6": {"north": "c5", "south": "c9", "west": "c1", "east": "c0"}, "c7": {"north": "c15", "west": "c13"}, "...": "cells further away"}, "free": ["c1", "c10", "c11", "c12", "c13", "c15", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "c9"]}, "action taken": "none"}
+No action: the policy returns an empty list:
+{"P": {"P": "hammer_1"}, "s": {"agent": "c33", "holding": null, "object": {"bread_1": {"kind": "bread", "at": "c21", "used": false}, "hammer_1": {"kind": "hammer", "at": "c6", "used": false}, "rock_1": {"kind": "rock", "at": "c2", "used": false}, "rock_2": {"kind": "rock", "at": "c17", "used": false}, "sticks_1": {"kind": "sticks", "at": "c24", "used": false}, "tree_1": {"kind": "tree", "at": "c34", "used": false}, "tree_2": {"kind": "tree", "at": "c35", "used": false}, "wheat_1": {"kind": "wheat", "at": "c4", "used": false}, "wheat_2": {"kind": "wheat", "at": "c28", "used": false}}, "next": {"c14": {"north": "c30", "south": "c12", "east": "c26"}, "c17": {"south": "c25", "west": "c33", "east": "c34"}, "c22": {"north": "c26", "south": "c3", "west": "c12", "east": "c11"}, "c25": {"north": "c17", "south": "c11", "west": "c26", "east": "c1"}, "c26": {"north": "c33", "south": "c22", "west": "c14", "east": "c25"}, "c30": {"south": "c14", "east": "c33"}, "c33": {"south": "c26", "west": "c30", "east": "c17"}, "c34": {"south": "c1", "west": "c17", "east": "c6"}, "...": "cells further away"}, "free": ["c0", "c1", "c10", "c11", "c12", "c13", "c14", "c15", "c16", "c18", "c19", "c20", "c21", "c22", "c23", "c24", "c25", "c26", "c27", "c28", "c29", "c3", "c30", "c31", "c32", "c33", "c4", "c5", "c6", "c7", "c8", "c9"]}, "action taken": "none"}
+No action: the policy returns an empty list:
+{"P": {"P": "hammer_1"}, "s": {"agent": "c33", "holding": null, "object": {"bread_1": {"kind": "bread", "at": "c33", "used": false}, "hammer_1": {"kind": "hammer", "at": "c6", "used": false}, "rock_1": {"kind": "rock", "at": "c2", "used": false}, "rock_2": {"kind": "rock", "at": "c17", "used": false}, "rock_3": {"kind": "rock", "at": "c34", "used": false}, "sticks_1": {"kind": "sticks", "at": "c19", "used": false}, "tree_1": {"kind": "tree", "at": "c35", "used": false}, "tree_2": {"kind": "tree", "at": "c4", "used": false}, "tree_3": {"kind": "tree", "at": "c28", "used": false}, "wheat_1": {"kind": "wheat", "at": "c21", "used": false}}, "next": {"c14": {"north": "c30", "south": "c12", "east": "c26"}, "c17": {"south": "c25", "west": "c33", "east": "c34"}, "c22": {"north": "c26", "south": "c3", "west": "c12", "east": "c11"}, "c25": {"north": "c17", "south": "c11", "west": "c26", "east": "c1"}, "c26": {"north": "c33", "south": "c22", "west": "c14", "east": "c25"}, "c30": {"south": "c14", "east": "c33"}, "c33": {"south": "c26", "west": "c30", "east": "c17"}, "c34": {"south": "c1", "west": "c17", "east": "c6"}, "...": "cells further away"}, "free": ["c0", "c1", "c10", "c11", "c12", "c13", "c14", "c15", "c16", "c18", "c19", "c20", "c21", "c22", "c23", "c24", "c25", "c26", "c27", "c29", "c3", "c30", "c31", "c32", "c33", "c5", "c6", "c7", "c8", "c9"]}, "action taken": "none"}

@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take a distance-decreasing safe move when one exists, otherwise a distance-neutral safe move, otherwise any safe move, so the agent never gives up while it has a legal non-key, non-lock step.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    blocked = set(k['at'] for k in s['keys'].values() if k['at'] is not None)\n    blocked |= set(l['at'] for n, l in s['locks'].items() if n != P and l['at'] is not None)\n    ok = [a for a in actions if a['to'] in s['free'] and a['to'] not in blocked]\n    if not ok:\n        return []\n    down = [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']\n    if same:\n        return same\n    return ok"
+  },
+  {
+   "idea": "Prefer distance-decreasing moves; when blocked, step to a safe neighbour that opens up more free neighbours, and otherwise take any safe move so the random choice can escape the local block.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    blocked = set(k['at'] for k in s['keys'].values() if k['at'] is not None)\n    blocked |= set(l['at'] for n, l in s['locks'].items() if n != P and l['at'] is not None)\n    ok = [a for a in actions if a['to'] in s['free'] and a['to'] not in blocked]\n    if not ok:\n        return []\n    down = [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    open_sp = [a for a in ok if change(lambda t: len([c for c in t['next'][t['agent']].values() if c in t['free']]), s, a) == 'up']\n    if open_sp:\n        return open_sp\n    return ok"
+  },
+  {
+   "idea": "Combine the three fallbacks in order of usefulness: distance-decreasing, then distance-neutral, then open-space-increasing, then any safe move, so a dead end still yields a random escape rather than giving up.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    blocked = set(k['at'] for k in s['keys'].values() if k['at'] is not None)\n    blocked |= set(l['at'] for n, l in s['locks'].items() if n != P and l['at'] is not None)\n    ok = [a for a in actions if a['to'] in s['free'] and a['to'] not in blocked]\n    if not ok:\n        return []\n    down = [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']\n    if same:\n        return same\n    open_sp = [a for a in ok if change(lambda t: len([c for c in t['next'][t['agent']].values() if c in t['free']]), s, a) == 'up']\n    if open_sp:\n        return open_sp\n    return ok"
+  },
+  {
+   "idea": "Take a distance-decreasing move if one exists; otherwise return every safe move that does not increase the distance to the goal, and only if there is none fall back to all safe moves.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    blocked = set(k['at'] for k in s['keys'].values() if k['at'] is not None)\n    blocked |= set(l['at'] for n, l in s['locks'].items() if n != P and l['at'] is not None)\n    ok = [a for a in actions if a['to'] in s['free'] and a['to'] not in blocked]\n    if not ok:\n        return []\n    down = [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    no_up = [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) != 'up']\n    if no_up:\n        return no_up\n    return ok"
+  }
+ ]
+}

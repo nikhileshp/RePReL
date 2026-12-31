@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Drop P when the taxi is at P's destination while P is in the taxi; otherwise take every move that the change check reports as reducing the distance to the destination, and fall back to distance-neutral moves if none exists.",
+   "code": "def policy(s, P, actions):\n    p = s[\"passengers\"][P]\n    dest = p[\"dest\"]\n    drops = [a for a in actions if a[\"name\"] == \"drop\" and a[\"passenger\"] == P]\n    if drops and p[\"in_taxi\"] and s[\"taxi\"] == dest:\n        return drops\n    f = lambda t: dist(t, t[\"taxi\"], dest)\n    moves = [a for a in actions if a[\"name\"] == \"move\"]\n    down = [a for a in moves if change(f, s, a) == \"down\"]\n    if down:\n        return down\n    return [a for a in moves if change(f, s, a) == \"same\"]"
+  },
+  {
+   "idea": "Use the zero flag of the distance from the taxi to the destination to detect arrival, drop P there, and otherwise return all moves that the change check reports as going down.",
+   "code": "def policy(s, P, actions):\n    p = s[\"passengers\"][P]\n    dest = p[\"dest\"]\n    d = dist(s, s[\"taxi\"], dest)\n    drops = [a for a in actions if a[\"name\"] == \"drop\" and a[\"passenger\"] == P]\n    if d.zero and p[\"in_taxi\"]:\n        return drops\n    f = lambda t: dist(t, t[\"taxi\"], dest)\n    moves = [a for a in actions if a[\"name\"] == \"move\"]\n    return [a for a in moves if change(f, s, a) == \"down\"]"
+  },
+  {
+   "idea": "Drop P on arrival as in the other candidates, and otherwise return a single deterministic progress move (the one with the smallest destination name among the down moves) so that no randomness is needed.",
+   "code": "def policy(s, P, actions):\n    p = s[\"passengers\"][P]\n    dest = p[\"dest\"]\n    drops = [a for a in actions if a[\"name\"] == \"drop\" and a[\"passenger\"] == P]\n    if drops and dist(s, s[\"taxi\"], dest).zero:\n        return drops\n    f = lambda t: dist(t, t[\"taxi\"], dest)\n    down = [a for a in actions if a[\"name\"] == \"move\" and change(f, s, a) == \"down\"]\n    return sorted(down, key=lambda a: a[\"to\"])[:1]"
+  },
+  {
+   "idea": "Check arrival with the zero flag and in_taxi together, never return pickup actions, prefer down moves, and when none exists take any move that does not increase the distance.",
+   "code": "def policy(s, P, actions):\n    p = s[\"passengers\"][P]\n    dest = p[\"dest\"]\n    f = lambda t: dist(t, t[\"taxi\"], dest)\n    if p[\"in_taxi\"] and dist(s, s[\"taxi\"], dest).zero:\n        return [a for a in actions if a[\"name\"] == \"drop\" and a[\"passenger\"] == P]\n    moves = [a for a in actions if a[\"name\"] == \"move\"]\n    down = [a for a in moves if change(f, s, a) == \"down\"]\n    if down:\n        return down\n    return [a for a in moves if change(f, s, a) != \"up\"]"
+  }
+ ]
+}

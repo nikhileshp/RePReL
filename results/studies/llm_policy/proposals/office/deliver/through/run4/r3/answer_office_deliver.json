@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take free moves that reduce distance to the current target; if none, take the whole nearest tier of free moves (same distance, then increasing distance), with random choice among ties.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['with']:\n        goal = s['office']\n    else:\n        goal = tuple(s['item'][X])\n        if len(goal) == 0:\n            return []\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    f = lambda t: dist(t, t['agent'], goal)\n    free = [a for a in actions if a['to'] in s['free']]\n    for want in ['down', 'same', 'up']:\n        tier = [a for a in free if change(f, s, a) == want]\n        if tier:\n            return tier\n    return []"
+  },
+  {
+   "idea": "Descend greedily; when blocked by plants, sidestep with free left/right moves before any free move that increases distance, so the agent goes around plant rows rather than backing away.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['with']:\n        goal = s['office']\n    else:\n        goal = tuple(s['item'][X])\n        if len(goal) == 0:\n            return []\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    f = lambda t: dist(t, t['agent'], goal)\n    free = [a for a in actions if a['to'] in s['free']]\n    down = [a for a in free if change(f, s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in free if change(f, s, a) == 'same']\n    if same:\n        return same\n    nbrs = s['next'][s['agent']]\n    sideways = [a for a in free if a['to'] in [nbrs.get('left'), nbrs.get('right')]]\n    if sideways:\n        return sideways\n    return [a for a in free if change(f, s, a) == 'up']"
+  },
+  {
+   "idea": "Descend greedily; when blocked, prefer distance-neutral free moves into cells with fewer plant neighbours (fewer blocked neighbours), so the agent slides away from plant clusters before any distance-increasing move.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['with']:\n        goal = s['office']\n    else:\n        goal = tuple(s['item'][X])\n        if len(goal) == 0:\n            return []\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    f = lambda t: dist(t, t['agent'], goal)\n    free = [a for a in actions if a['to'] in s['free']]\n    down = [a for a in free if change(f, s, a) == 'down']\n    if down:\n        return down\n    blocked_count = lambda t: len([c for c in t['next'][t['agent']].values() if c not in t['free']])\n    same = [a for a in free if change(f, s, a) == 'same']\n    open_moves = [a for a in same if change(blocked_count, s, a) == 'down']\n    if open_moves:\n        return open_moves\n    if same:\n        return same\n    return [a for a in free if change(f, s, a) == 'up']"
+  },
+  {
+   "idea": "Descend greedily while the target is reachable; when no free move reduces distance, choose uniformly among all free moves so the agent random-walks past plant obstacles instead of cycling a deterministic detour.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['with']:\n        goal = s['office']\n    else:\n        goal = tuple(s['item'][X])\n        if len(goal) == 0:\n            return []\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    f = lambda t: dist(t, t['agent'], goal)\n    free = [a for a in actions if a['to'] in s['free']]\n    down = [a for a in free if change(f, s, a) == 'down']\n    if down:\n        return down\n    return free"
+  }
+ ]
+}

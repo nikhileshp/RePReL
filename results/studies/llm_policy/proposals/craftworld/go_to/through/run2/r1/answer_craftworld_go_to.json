@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Strict greedy: take only the applicable moves that reduce the distance to the sticks, and if none exists, fall back to any applicable move.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    f = lambda t: dist(t, t['agent'], goal)\n    down = [a for a in moves if change(f, s, a) == 'down']\n    return down if down else moves"
+  },
+  {
+   "idea": "Greedy with sideways relief: prefer moves that reduce the distance to the sticks, then moves that keep it the same (to get around blocking trees), then any move.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    f = lambda t: dist(t, t['agent'], goal)\n    down = [a for a in moves if change(f, s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in moves if change(f, s, a) == 'same']\n    return same if same else moves"
+  },
+  {
+   "idea": "Greedy that prefers approaching moves into cells the agent can enter now, so it does not waste steps on cells that are only reachable through obstacles.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    f = lambda t: dist(t, t['agent'], goal)\n    down = [a for a in moves if change(f, s, a) == 'down']\n    if down:\n        free_down = [a for a in down if a['to'] in s['free']]\n        return free_down if free_down else down\n    same = [a for a in moves if change(f, s, a) == 'same']\n    return same if same else moves"
+  },
+  {
+   "idea": "Greedy that breaks ties among approaching moves toward the most open destination (most neighbors), which helps escape dead ends behind trees, and uses sideways moves only when no approaching move exists.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    if not moves:\n        return []\n    f = lambda t: dist(t, t['agent'], goal)\n    down = [a for a in moves if change(f, s, a) == 'down']\n    pool = down if down else [a for a in moves if change(f, s, a) == 'same']\n    if not pool:\n        return moves\n    best = max([len(s['next'].get(a['to'], {})) for a in pool])\n    return [a for a in pool if len(s['next'].get(a['to'], {})) == best]"
+  }
+ ]
+}

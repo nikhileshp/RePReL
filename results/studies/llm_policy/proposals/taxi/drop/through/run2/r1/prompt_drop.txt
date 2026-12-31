@@ -1,0 +1,20 @@
+You write the policy for one subtask of a grid Taxi domain: drop(P), drop passenger P at its destination.
+Precondition: at(taxi,L0), in(P,taxi), dest(P,L). Termination: delivered(P).
+Reward per step -0.1; +11 when the subtask terminates; discount 0.99.
+Actions available to the learner in every state: move(to an adjacent free cell), pickup(p) and drop(p) of any passenger p. A pickup or drop that is not possible changes nothing and costs 1 extra. The subtask fails, with -11, if its precondition stops holding before it ends.
+
+Training data: 4 maps of 4x4 with 0 or 2 wall cells, 2 passengers. Test: larger maps, other walls, more passengers. So the policy must NOT name cells, passengers or maps.
+Cells have names without a meaning, such as 'c7'. Directions: north, south, west, east. What changes in the test. There are more cells and more passengers. These do not change: directions, whether a passenger is in the taxi or delivered.
+
+State view given to your code:
+s = {"taxi": cell,
+     "passengers": {p: {"at": cell or None,   # None while in the taxi
+                        "dest": cell, "in_taxi": bool, "delivered": bool}},
+     "next": {cell: {direction: cell}},   # the neighboring cells; no entry where a wall is}
+a = {"name": "move", "to": cell}           # an adjacent free cell
+  | {"name": "pickup", "passenger": p} | {"name": "drop", "passenger": p}
+
+Write the policy: a function policy(s, P, actions) that returns the list of the actions to take in the state s. 'actions' is the list of the applicable actions; return only members of it. If you return more than one, one of them is drawn at random, so all of them must be good. An empty list means that the agent gives up. Rules: only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports, no while loops and no classes. The policy must not compute a plan: no search and no loops over cells to find routes. Two functions are given. dist(s, X, Y) is the fewest steps from X to Y, each a cell or a collection of cells. Steps go from a cell to a neighboring cell and never through a wall. Other obstacles are ignored. Of a distance you can read only .zero and .infinite, not the number, and two distances cannot be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps it the 'same', where f is a function of the state that returns a dist(...) or a count, for example change(lambda t: dist(t, t['taxi'], goal_cell), s, a). change works only with a member of 'actions', and neither function accepts a state or an action that you build yourself.
+Goal: from every state the agent must reach the end of the subtask, without a loop and without failing it, in as few steps as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"idea": one sentence, "code": "def policy(s, P, actions):\n    ..."}.

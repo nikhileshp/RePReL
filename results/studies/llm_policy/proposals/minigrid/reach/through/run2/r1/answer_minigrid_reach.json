@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take any move that the distance to the goal reduces; otherwise turn to a facing whose neighbor is closer to the goal; otherwise pick up the object ahead; otherwise give up.",
+   "code": "def policy(s, P, actions):\n    G = s['at'][P['G']]\n    if s['agent'] == G:\n        return []\n    down_moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], G), s, a) == 'down']\n    if down_moves:\n        return down_moves\n    def face(t):\n        nb = t['next'][t['agent']]\n        return dist(t, nb[t['facing']] if t['facing'] in nb else t['agent'], G)\n    down_turns = [a for a in actions if a['name'] == 'turn' and change(face, s, a) == 'down']\n    if down_turns:\n        return down_turns\n    return [a for a in actions if a['name'] == 'pickup']\n"
+  },
+  {
+   "idea": "Open a closed door first by toggling it, then follow the greedy distance-reducing moves, then turns toward a closer neighbor, then pickup.",
+   "code": "def policy(s, P, actions):\n    G = s['at'][P['G']]\n    if s['agent'] == G:\n        return []\n    closed_toggles = [a for a in actions if a['name'] == 'toggle'] if not s['open'] else []\n    if closed_toggles:\n        return closed_toggles\n    down_moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], G), s, a) == 'down']\n    if down_moves:\n        return down_moves\n    def face(t):\n        nb = t['next'][t['agent']]\n        return dist(t, nb[t['facing']] if t['facing'] in nb else t['agent'], G)\n    down_turns = [a for a in actions if a['name'] == 'turn' and change(face, s, a) == 'down']\n    if down_turns:\n        return down_turns\n    return [a for a in actions if a['name'] == 'pickup']\n"
+  },
+  {
+   "idea": "Take a distance-reducing move if one exists; otherwise clear an object ahead by picking it up when the hand is empty; otherwise turn toward a closer neighbor.",
+   "code": "def policy(s, P, actions):\n    G = s['at'][P['G']]\n    if s['agent'] == G:\n        return []\n    down_moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], G), s, a) == 'down']\n    if down_moves:\n        return down_moves\n    if s['holding'] is None:\n        pickups = [a for a in actions if a['name'] == 'pickup']\n        if pickups:\n            return pickups\n    def face(t):\n        nb = t['next'][t['agent']]\n        return dist(t, nb[t['facing']] if t['facing'] in nb else t['agent'], G)\n    down_turns = [a for a in actions if a['name'] == 'turn' and change(face, s, a) == 'down']\n    return down_turns\n"
+  },
+  {
+   "idea": "Toggle a closed door first, then take distance-reducing moves, then clear an object ahead by pickup when the hand is empty, then turn toward a closer neighbor.",
+   "code": "def policy(s, P, actions):\n    G = s['at'][P['G']]\n    if s['agent'] == G:\n        return []\n    closed_toggles = [a for a in actions if a['name'] == 'toggle'] if not s['open'] else []\n    if closed_toggles:\n        return closed_toggles\n    down_moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], G), s, a) == 'down']\n    if down_moves:\n        return down_moves\n    if s['holding'] is None:\n        pickups = [a for a in actions if a['name'] == 'pickup']\n        if pickups:\n            return pickups\n    def face(t):\n        nb = t['next'][t['agent']]\n        return dist(t, nb[t['facing']] if t['facing'] in nb else t['agent'], G)\n    return [a for a in actions if a['name'] == 'turn' and change(face, s, a) == 'down']\n"
+  }
+ ]
+}

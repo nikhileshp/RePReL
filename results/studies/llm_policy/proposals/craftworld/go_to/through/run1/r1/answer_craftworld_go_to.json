@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take the move onto the sticks when it is available, otherwise step to a neighbor that lowers the distance to the sticks, falling back to sideways and then backward moves, and never drop or pick up so the hammer stays in hand.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    for a in moves:\n        if a['to'] == goal:\n            return [a]\n    f = lambda t: dist(t, t['agent'], goal)\n    down = [a for a in moves if change(f, s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in moves if change(f, s, a) == 'same']\n    if same:\n        return same\n    return moves"
+  },
+  {
+   "idea": "Same tiered approach, but when no move reduces the distance, prefer a sideways move that also increases the number of cells the agent can enter, which helps it escape pockets formed by trees.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    for a in moves:\n        if a['to'] == goal:\n            return [a]\n    f = lambda t: dist(t, t['agent'], goal)\n    g = lambda t: len(t['free'])\n    down = [a for a in moves if change(f, s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in moves if change(f, s, a) == 'same']\n    if same:\n        opened = [a for a in same if change(g, s, a) == 'up']\n        return opened if opened else same\n    return moves"
+  },
+  {
+   "idea": "Tiered distance-based progress (down, then same, then up), where within the best tier it prefers destinations with the fewest unchopped trees beside them, since trees are the only obstacles dist ignores.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    for a in moves:\n        if a['to'] == goal:\n            return [a]\n    f = lambda t: dist(t, t['agent'], goal)\n    trees = set(o['at'] for o in s['object'].values() if o['kind'] == 'tree' and not o['used'])\n    score = lambda a: sum(1 for n in s['next'].get(a['to'], {}).values() if n in trees)\n    for tier in ['down', 'same', 'up']:\n        cand = [a for a in moves if change(f, s, a) == tier]\n        if cand:\n            best = min(score(a) for a in cand)\n            return [a for a in cand if score(a) == best]\n    return []"
+  },
+  {
+   "idea": "Combine the tree-adjacency tie-break with the free-cell count: take the best distance tier, then the fewest adjacent trees, then prefer moves that increase the number of enterable cells.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    for a in moves:\n        if a['to'] == goal:\n            return [a]\n    f = lambda t: dist(t, t['agent'], goal)\n    g = lambda t: len(t['free'])\n    trees = set(o['at'] for o in s['object'].values() if o['kind'] == 'tree' and not o['used'])\n    score = lambda a: sum(1 for n in s['next'].get(a['to'], {}).values() if n in trees)\n    for tier in ['down', 'same', 'up']:\n        cand = [a for a in moves if change(f, s, a) == tier]\n        if cand:\n            best = min(score(a) for a in cand)\n            cand = [a for a in cand if score(a) == best]\n            opened = [a for a in cand if change(g, s, a) == 'up']\n            return opened if opened else cand\n    return []"
+  }
+ ]
+}

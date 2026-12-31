@@ -107,3 +107,9 @@ def test_share_of_finished_training_episodes(dom):
     rng = np.random.default_rng(0)
     got = lo.on_training(dom, lambda _: rng.random(len(le.ACTIONS[dom])))
     assert 0 < got["finished"] < 1 and -41 < got["reward"] < 11
+
+
+def test_noise_is_that_of_the_training():
+    act = lo.noisy(lambda _: np.array([0.0, 1.0]), 0)
+    x = np.array([act(None) for _ in range(4000)])
+    assert x.max() <= 1 and abs(x[:, 0].std() - lo.NOISE) < .01 and abs(x[:, 0].mean()) < .01

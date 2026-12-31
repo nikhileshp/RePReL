@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take a free move that enters an item cell at once, otherwise return the whole free group that decreases the distance, then the one that keeps it, then the one that increases it, so the agent never gives up while a free move exists.",
+   "code": "def policy(s, P, actions):\n    goal = tuple(s['item'][P['X']])\n    f = lambda t: dist(t, t['agent'], goal)\n    free = [a for a in actions if a['to'] in s['free']]\n    hit = [a for a in free if a['to'] in goal]\n    if hit:\n        return hit\n    for kind in ['down', 'same', 'up']:\n        group = [a for a in free if change(f, s, a) == kind]\n        if group:\n            return group\n    return []"
+  },
+  {
+   "idea": "Enter an item cell if a free move reaches one; otherwise pick one deterministic free move that decreases the distance, and when none does, take the same-distance free move leading to the cell with the most free neighbours, which helps avoid dead ends.",
+   "code": "def policy(s, P, actions):\n    goal = tuple(s['item'][P['X']])\n    f = lambda t: dist(t, t['agent'], goal)\n    free = [a for a in actions if a['to'] in s['free']]\n    hit = [a for a in free if a['to'] in goal]\n    if hit:\n        return hit[:1]\n    down = [a for a in free if change(f, s, a) == 'down']\n    if down:\n        return sorted(down, key=lambda a: a['to'])[:1]\n    openness = lambda a: sum(1 for n in s['next'].get(a['to'], {}).values() if n in s['free'])\n    same = [a for a in free if change(f, s, a) == 'same']\n    if same:\n        best = max(openness(a) for a in same)\n        return [a for a in same if openness(a) == best]\n    return [a for a in free if change(f, s, a) == 'up']"
+  },
+  {
+   "idea": "Enter an item cell if possible; otherwise return all free moves that decrease the distance; if none, return the same-distance free moves with the most open neighbours; if none, return the increasing free moves, so there is always a non-empty answer when a free move exists.",
+   "code": "def policy(s, P, actions):\n    goal = tuple(s['item'][P['X']])\n    f = lambda t: dist(t, t['agent'], goal)\n    free = [a for a in actions if a['to'] in s['free']]\n    hit = [a for a in free if a['to'] in goal]\n    if hit:\n        return hit\n    down = [a for a in free if change(f, s, a) == 'down']\n    if down:\n        return down\n    openness = lambda a: sum(1 for n in s['next'].get(a['to'], {}).values() if n in s['free'])\n    same = [a for a in free if change(f, s, a) == 'same']\n    if same:\n        best = max(openness(a) for a in same)\n        return [a for a in same if openness(a) == best]\n    return [a for a in free if change(f, s, a) == 'up']"
+  },
+  {
+   "idea": "Rank every free move by its distance change (down, then same, then up), break ties by cell name, and return only the single best move, with item-entering moves ahead of everything, so the choice is one deterministic move that never gives up while a free move exists.",
+   "code": "def policy(s, P, actions):\n    goal = tuple(s['item'][P['X']])\n    f = lambda t: dist(t, t['agent'], goal)\n    free = [a for a in actions if a['to'] in s['free']]\n    rank = {'down': 1, 'same': 2, 'up': 3}\n    hit = [a for a in free if a['to'] in goal]\n    if hit:\n        return hit[:1]\n    ranked = sorted(free, key=lambda a: (rank[change(f, s, a)], a['to']))\n    return ranked[:1]"
+  }
+ ]
+}

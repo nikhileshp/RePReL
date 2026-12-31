@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Greedily step to a non-risky neighbour that reduces the distance to the matching lock cell, falling back to distance-neutral steps when none reduces it.",
+   "code": "def policy(s, P, actions):\n    target = s[\"locks\"][P][\"at\"]\n    risky = {v[\"at\"] for v in s[\"keys\"].values() if v[\"at\"] is not None and not v[\"own\"]}\n    ok = [a for a in actions if a[\"to\"] not in risky]\n    down = [a for a in ok if change(lambda t: dist(t, t[\"agent\"], target), s, a) == \"down\"]\n    if down:\n        return down\n    return [a for a in ok if change(lambda t: dist(t, t[\"agent\"], target), s, a) == \"same\"]"
+  },
+  {
+   "idea": "Take the lock cell immediately when it is an applicable neighbour, otherwise greedily descend the distance to it while avoiding cells holding unowned free keys, which would replace the owned key and lose the precondition.",
+   "code": "def policy(s, P, actions):\n    target = s[\"locks\"][P][\"at\"]\n    direct = [a for a in actions if a[\"to\"] == target]\n    if direct:\n        return direct\n    risky = {v[\"at\"] for v in s[\"keys\"].values() if v[\"at\"] is not None and not v[\"own\"]}\n    ok = [a for a in actions if a[\"to\"] not in risky]\n    down = [a for a in ok if change(lambda t: dist(t, t[\"agent\"], target), s, a) == \"down\"]\n    if down:\n        return down\n    return [a for a in ok if change(lambda t: dist(t, t[\"agent\"], target), s, a) == \"same\"]"
+  },
+  {
+   "idea": "Give up when the lock cell is unreachable even ignoring obstacles, otherwise descend the distance to the lock while never stepping onto a cell that would replace the owned key.",
+   "code": "def policy(s, P, actions):\n    target = s[\"locks\"][P][\"at\"]\n    if dist(s, s[\"agent\"], target).infinite:\n        return []\n    risky = {v[\"at\"] for v in s[\"keys\"].values() if v[\"at\"] is not None and not v[\"own\"]}\n    ok = [a for a in actions if a[\"to\"] not in risky]\n    down = [a for a in ok if change(lambda t: dist(t, t[\"agent\"], target), s, a) == \"down\"]\n    if down:\n        return down\n    return [a for a in ok if change(lambda t: dist(t, t[\"agent\"], target), s, a) == \"same\"]"
+  },
+  {
+   "idea": "Descend the distance to the lock when possible; if no neighbour decreases it, return all non-risky applicable moves so the agent can sidestep a local minimum created by walls.",
+   "code": "def policy(s, P, actions):\n    target = s[\"locks\"][P][\"at\"]\n    risky = {v[\"at\"] for v in s[\"keys\"].values() if v[\"at\"] is not None and not v[\"own\"]}\n    ok = [a for a in actions if a[\"to\"] not in risky]\n    down = [a for a in ok if change(lambda t: dist(t, t[\"agent\"], target), s, a) == \"down\"]\n    if down:\n        return down\n    return ok"
+  }
+ ]
+}

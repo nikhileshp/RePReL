@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Step only onto free neighbours whose dist to the key's cell decreases, and give up when none exist.",
+   "code": "def policy(s, P, actions):\n    k = s['keys'][P]\n    if k['own'] or k['at'] is None:\n        return []\n    moves = [a for a in actions if a['to'] in s['free']]\n    f = lambda t: dist(t, t['agent'], k['at'])\n    return [a for a in moves if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Greedily descend the distance to the key's cell, and when blocked, detour toward a free key whose colour opens a closed lock.",
+   "code": "def policy(s, P, actions):\n    k = s['keys'][P]\n    if k['own'] or k['at'] is None:\n        return []\n    moves = [a for a in actions if a['to'] in s['free']]\n    f = lambda t: dist(t, t['agent'], k['at'])\n    down = [a for a in moves if change(f, s, a) == 'down']\n    if down:\n        return down\n    blockers = [l for l in s['locks'].values() if l['at'] is not None and not l['open']]\n    helpers = [hid for hid in s['keys'] if hid != P and s['keys'][hid]['at'] is not None and not s['keys'][hid]['locked'] and not s['keys'][hid]['own'] and any(b['colour'] == s['keys'][hid]['colour'] for b in blockers)]\n    if not helpers:\n        return []\n    hc = s['keys'][helpers[0]]['at']\n    g = lambda t: dist(t, t['agent'], hc)\n    return [a for a in moves if change(g, s, a) == 'down']"
+  },
+  {
+   "idea": "Descend the distance to the key when possible, otherwise take sideways or uphill free moves that keep the most free neighbours to avoid dead ends.",
+   "code": "def policy(s, P, actions):\n    k = s['keys'][P]\n    if k['own'] or k['at'] is None:\n        return []\n    moves = [a for a in actions if a['to'] in s['free']]\n    f = lambda t: dist(t, t['agent'], k['at'])\n    down = [a for a in moves if change(f, s, a) == 'down']\n    if down:\n        return down\n    flat = [a for a in moves if change(f, s, a) == 'same']\n    if not flat:\n        flat = [a for a in moves if change(f, s, a) == 'up']\n    if not flat:\n        return []\n    deg = lambda a: len([c for c in s['next'].get(a['to'], {}).values() if c in s['free']])\n    best = max([deg(a) for a in flat])\n    return [a for a in flat if deg(a) == best]"
+  },
+  {
+   "idea": "Combine the three fallbacks: descend the key distance, then detour toward a helper key matching a blocking lock, then move sideways preferring cells with the most free neighbours.",
+   "code": "def policy(s, P, actions):\n    k = s['keys'][P]\n    if k['own'] or k['at'] is None:\n        return []\n    moves = [a for a in actions if a['to'] in s['free']]\n    f = lambda t: dist(t, t['agent'], k['at'])\n    down = [a for a in moves if change(f, s, a) == 'down']\n    if down:\n        return down\n    blockers = [l for l in s['locks'].values() if l['at'] is not None and not l['open']]\n    helpers = [hid for hid in s['keys'] if hid != P and s['keys'][hid]['at'] is not None and not s['keys'][hid]['locked'] and not s['keys'][hid]['own'] and any(b['colour'] == s['keys'][hid]['colour'] for b in blockers)]\n    if helpers:\n        hc = s['keys'][helpers[0]]['at']\n        g = lambda t: dist(t, t['agent'], hc)\n        toward = [a for a in moves if change(g, s, a) == 'down']\n        if toward:\n            return toward\n    flat = [a for a in moves if change(f, s, a) == 'same']\n    if not flat:\n        flat = [a for a in moves if change(f, s, a) == 'up']\n    if not flat:\n        return []\n    deg = lambda a: len([c for c in s['next'].get(a['to'], {}).values() if c in s['free']])\n    best = max([deg(a) for a in flat])\n    return [a for a in flat if deg(a) == best]"
+  }
+ ]
+}

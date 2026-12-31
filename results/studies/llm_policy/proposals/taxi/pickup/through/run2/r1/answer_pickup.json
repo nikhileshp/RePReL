@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "If the taxi shares a cell with P, pick P up; otherwise take only the moves that bring the taxi strictly closer to P's cell, measured by dist.",
+   "code": "def policy(s, P, actions):\n    here = s['taxi']\n    target = s['passengers'][P]['at']\n    if here == target:\n        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    f = lambda t: dist(t, t['taxi'], t['passengers'][P]['at'])\n    return [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Give up when P is already in the taxi or delivered, test arrival with dist(...).zero, and otherwise return only the distance-decreasing moves, so the policy never picks up or drops anyone else.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if p['in_taxi'] or p['delivered']:\n        return []\n    if dist(s, s['taxi'], p['at']).zero:\n        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    f = lambda t: dist(t, t['taxi'], t['passengers'][P]['at'])\n    moves = [a for a in actions if a['name'] == 'move']\n    return [a for a in moves if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Try the pickup of P first whenever it is applicable, then fall back to the distance-decreasing moves, and give up if no such move exists.",
+   "code": "def policy(s, P, actions):\n    pk = [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    if pk:\n        return pk\n    f = lambda t: dist(t, t['taxi'], t['passengers'][P]['at'])\n    down = [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']\n    if not down:\n        return []\n    return down"
+  },
+  {
+   "idea": "Compute the distance-decreasing moves toward P's cell first, and return an empty list if none exist so the agent gives up rather than wandering.",
+   "code": "def policy(s, P, actions):\n    f = lambda t: dist(t, t['taxi'], t['passengers'][P]['at'])\n    down = [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']\n    if down:\n        return down\n    return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P and s['passengers'][P]['at'] == s['taxi']]"
+  }
+ ]
+}

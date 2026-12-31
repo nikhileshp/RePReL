@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take a move that lowers the distance to a cell next to the gold; if none exists, fire at a non-gold rock neighbour that lowers the distance from the free set, and otherwise give up.",
+   "code": "def policy(s, P, actions):\n    g = s['object'][P['G']]['at']\n    goal = set(s['next'].get(g, {}).values())\n    moves = [a for a in actions if a['name'] == 'move' and a['to'] != g and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if moves:\n        return moves\n    return [a for a in actions if a['name'] == 'fire' and a['to'] != g and change(lambda t: dist(t, set(t['free']) | {t['agent']}, goal), s, a) == 'down']"
+  },
+  {
+   "idea": "Prefer distance-lowering moves; when none exists, fire a distance-lowering rock neighbour, and if that is also absent, fire any non-gold rock neighbour so the agent can still clear a path.",
+   "code": "def policy(s, P, actions):\n    g = s['object'][P['G']]['at']\n    goal = set(s['next'].get(g, {}).values())\n    moves = [a for a in actions if a['name'] == 'move' and a['to'] != g and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if moves:\n        return moves\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != g]\n    down = [a for a in fires if change(lambda t: dist(t, set(t['free']) | {t['agent']}, goal), s, a) == 'down']\n    if down:\n        return down\n    return fires"
+  },
+  {
+   "idea": "Fire a rock neighbour that is itself next to the gold first, since that opens the final cell in one step, then fall back to distance-lowering moves and then distance-lowering fires.",
+   "code": "def policy(s, P, actions):\n    g = s['object'][P['G']]['at']\n    goal = set(s['next'].get(g, {}).values())\n    beside = [a for a in actions if a['name'] == 'fire' and a['to'] != g and dist(s, a['to'], goal).zero]\n    if beside:\n        return beside\n    moves = [a for a in actions if a['name'] == 'move' and a['to'] != g and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if moves:\n        return moves\n    return [a for a in actions if a['name'] == 'fire' and a['to'] != g and change(lambda t: dist(t, set(t['free']) | {t['agent']}, goal), s, a) == 'down']"
+  },
+  {
+   "idea": "Return every distance-lowering action, both moves and rock-clearing fires, and let the random draw choose between them; if none lowers the distance, fire any non-gold rock neighbour.",
+   "code": "def policy(s, P, actions):\n    g = s['object'][P['G']]['at']\n    goal = set(s['next'].get(g, {}).values())\n    best = [a for a in actions if a['name'] == 'move' and a['to'] != g and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    best = best + [a for a in actions if a['name'] == 'fire' and a['to'] != g and change(lambda t: dist(t, set(t['free']) | {t['agent']}, goal), s, a) == 'down']\n    if best:\n        return best\n    return [a for a in actions if a['name'] == 'fire' and a['to'] != g]"
+  }
+ ]
+}

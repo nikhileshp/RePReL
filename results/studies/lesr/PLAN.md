@@ -87,3 +87,18 @@ Where the plan left a choice, the one that favors LESR:
 4. The numbers of the first runs are reported in any case.
 5. Three of CraftWorld's 681 training starts are left out for LESR, because the task cannot be solved from them (in one the agent is
    walled in and no action applies, which would have stopped the training).
+
+**Random actions and a noise column (Dec 31, 02:14 UTC). Added after seeing the plain TD3 control and before any LESR run or call.**
+Reason: plain TD3 is below random actions on the training maps. After 300k steps it finishes 0 of the episodes in Gold Miner and .19 in
+CraftWorld (mean of 3 seeds), random applicable actions .40 and .30.
+
+- The deterministic network stays the main number, as in LESR's own evaluation.
+- Random applicable actions stand next to it in every LESR table.
+- The final networks of plain TD3 and LESR are also scored with LESR's own exploration noise, on the same maps and starts, mean of 5
+  draws of the noise: normal, standard deviation 0.1 of the largest action, cut to [-1, 1] (`--expl_noise`, `lesr_train.py` line 94, used
+  in lines 217 to 220, commit 5ebab422).
+- The 5% rule for runs 2 and 3 stays. In CraftWorld plain TD3 already passes it in 2 of 3 seeds after 300k steps.
+
+**Why plain TD3 is below random actions** (`lesr_original cycles`, final networks, training maps, `original/plain/cycles_*.json`): all 102
+unfinished episodes in Gold Miner and all 241 in CraftWorld come back to an earlier state and then repeat a cycle, with a median length of 2
+steps, until step 300. With the noise plain TD3 finishes .02, .15 and .02 in Gold Miner and .40, .02 and .60 in CraftWorld (3 seeds).

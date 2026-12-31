@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take distance-lowering moves first, then fires that lower the free-region distance to the gold's neighbours, then fires that keep it the same, and only then any non-gold fire, so the policy never returns an empty list and never walks back and forth without clearing rock.",
+   "code": "def policy(s, P, actions):\n    g = s['object'][P['G']]['at']\n    goal = set(s['next'].get(g, {}).values())\n    moves = [a for a in actions if a['name'] == 'move' and a['to'] != g and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if moves:\n        return moves\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != g]\n    down = [a for a in fires if change(lambda t: dist(t, set(t['free']) | {t['agent']}, goal), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in fires if change(lambda t: dist(t, set(t['free']) | {t['agent']}, goal), s, a) == 'same']\n    if same:\n        return same\n    if fires:\n        return fires\n    return [a for a in actions if a['name'] == 'move' and a['to'] != g]"
+  },
+  {
+   "idea": "Fire directly at a rock cell that is itself a neighbour of the gold, since that opens the final standing cell at once, and otherwise fall back to distance-lowering moves, distance-lowering fires, any non-gold fire, and finally any non-gold move.",
+   "code": "def policy(s, P, actions):\n    g = s['object'][P['G']]['at']\n    goal = set(s['next'].get(g, {}).values())\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != g]\n    opening = [a for a in fires if a['to'] in goal]\n    if opening:\n        return opening\n    moves = [a for a in actions if a['name'] == 'move' and a['to'] != g and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if moves:\n        return moves\n    down = [a for a in fires if change(lambda t: dist(t, set(t['free']) | {t['agent']}, goal), s, a) == 'down']\n    if down:\n        return down\n    if fires:\n        return fires\n    return [a for a in actions if a['name'] == 'move' and a['to'] != g]"
+  },
+  {
+   "idea": "Prefer fires that lower the free-region distance to the gold's neighbours, since a cleared rock never returns and so cannot cause a loop, then distance-lowering moves, then any non-gold fire, then any non-gold move.",
+   "code": "def policy(s, P, actions):\n    g = s['object'][P['G']]['at']\n    goal = set(s['next'].get(g, {}).values())\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != g]\n    down = [a for a in fires if change(lambda t: dist(t, set(t['free']) | {t['agent']}, goal), s, a) == 'down']\n    if down:\n        return down\n    moves = [a for a in actions if a['name'] == 'move' and a['to'] != g and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if moves:\n        return moves\n    if fires:\n        return fires\n    return [a for a in actions if a['name'] == 'move' and a['to'] != g]"
+  },
+  {
+   "idea": "Walk toward the nearest reachable-looking free cell that has a non-gold rock neighbour (a frontier), using moves that strictly lower the distance to that frontier, and fire at rock once adjacent, so the agent does not stall where no fire is adjacent to it.",
+   "code": "def policy(s, P, actions):\n    g = s['object'][P['G']]['at']\n    goal = set(s['next'].get(g, {}).values())\n    rock = set(s['soft']) | set(s['hard'])\n    free = set(s['free']) | {s['agent']}\n    front = {f for f in free if any(c in rock and c != g for c in s['next'].get(f, {}).values())}\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != g]\n    down = [a for a in fires if change(lambda t: dist(t, set(t['free']) | {t['agent']}, goal), s, a) == 'down']\n    if down:\n        return down\n    moves = [a for a in actions if a['name'] == 'move' and a['to'] != g and change(lambda t: dist(t, t['agent'], front), s, a) == 'down']\n    if moves:\n        return moves\n    if fires:\n        return fires\n    return [a for a in actions if a['name'] == 'move' and a['to'] != g]"
+  }
+ ]
+}

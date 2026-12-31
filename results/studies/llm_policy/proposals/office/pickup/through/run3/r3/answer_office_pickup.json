@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take every free step that decreases the distance to the item, and if none exists, return every free step that increases it, so a random draw varies the detour around plants.",
+   "code": "def policy(s, P, actions):\n    goal = s[\"item\"][P[\"X\"]]\n    if dist(s, s[\"agent\"], goal).infinite:\n        return []\n    f = lambda t: dist(t, t[\"agent\"], goal)\n    free = [a for a in actions if a[\"to\"] in s[\"free\"]]\n    down = [a for a in free if change(f, s, a) == \"down\"]\n    if down:\n        return down\n    return [a for a in free if change(f, s, a) == \"up\"]"
+  },
+  {
+   "idea": "Take every free step that decreases the distance to the item; if none, prefer free steps that increase it but lead to a cell with more free exits, falling back to all free increasing steps.",
+   "code": "def policy(s, P, actions):\n    goal = s[\"item\"][P[\"X\"]]\n    if dist(s, s[\"agent\"], goal).infinite:\n        return []\n    f = lambda t: dist(t, t[\"agent\"], goal)\n    g = lambda t: len([c for c in [t[\"next\"][t[\"agent\"]][d] for d in t[\"next\"][t[\"agent\"]]] if c in t[\"free\"]])\n    free = [a for a in actions if a[\"to\"] in s[\"free\"]]\n    down = [a for a in free if change(f, s, a) == \"down\"]\n    if down:\n        return down\n    up = [a for a in free if change(f, s, a) == \"up\"]\n    open_up = [a for a in up if change(g, s, a) == \"up\"]\n    if open_up:\n        return open_up\n    return up"
+  },
+  {
+   "idea": "Use tiered priority: free steps that decrease the distance first, then free sideways steps that keep it the same, then free steps that increase it, returning every move in the first non-empty tier.",
+   "code": "def policy(s, P, actions):\n    goal = s[\"item\"][P[\"X\"]]\n    if dist(s, s[\"agent\"], goal).infinite:\n        return []\n    f = lambda t: dist(t, t[\"agent\"], goal)\n    free = [a for a in actions if a[\"to\"] in s[\"free\"]]\n    for tier in [\"down\", \"same\", \"up\"]:\n        moves = [a for a in free if change(f, s, a) == tier]\n        if moves:\n            return moves\n    return []"
+  },
+  {
+   "idea": "Take every free step that decreases the distance; if none, take free increasing steps except those that reduce the number of exits at the new cell, so the detour avoids dead-end pockets.",
+   "code": "def policy(s, P, actions):\n    goal = s[\"item\"][P[\"X\"]]\n    if dist(s, s[\"agent\"], goal).infinite:\n        return []\n    f = lambda t: dist(t, t[\"agent\"], goal)\n    g = lambda t: len([c for c in [t[\"next\"][t[\"agent\"]][d] for d in t[\"next\"][t[\"agent\"]]] if c in t[\"free\"]])\n    free = [a for a in actions if a[\"to\"] in s[\"free\"]]\n    down = [a for a in free if change(f, s, a) == \"down\"]\n    if down:\n        return down\n    up = [a for a in free if change(f, s, a) == \"up\"]\n    keep = [a for a in up if change(g, s, a) != \"down\"]\n    return keep if keep else up"
+  }
+ ]
+}

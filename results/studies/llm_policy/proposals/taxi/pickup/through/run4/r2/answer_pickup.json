@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Test arrival with the distance's .zero flag, return only P's pickup on arrival, give up if P is unreachable, and otherwise return every move that makes the taxi-to-P distance go down.",
+   "code": "def policy(s, P, actions):\n    L = s['passengers'][P]['at']\n    d0 = dist(s, s['taxi'], L)\n    if d0.zero:\n        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    if d0.infinite:\n        return []\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], L), s, a) == 'down']"
+  },
+  {
+   "idea": "Give up at once if P is already in the taxi or delivered, pick up P when the taxi is on P's cell, and otherwise move only to neighbors that reduce the taxi-to-P distance.",
+   "code": "def policy(s, P, actions):\n    info = s['passengers'][P]\n    if info['in_taxi'] or info['delivered']:\n        return []\n    L = info['at']\n    if s['taxi'] == L:\n        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], L), s, a) == 'down']"
+  },
+  {
+   "idea": "Build the move and pickup candidate lists first so drops and other passengers' pickups are excluded, then return P's pickup on arrival and otherwise the distance-decreasing moves.",
+   "code": "def policy(s, P, actions):\n    L = s['passengers'][P]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    pk = [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    if s['taxi'] == L:\n        return pk\n    return [a for a in moves if change(lambda t: dist(t, t['taxi'], L), s, a) == 'down']"
+  },
+  {
+   "idea": "Use the same distance-decreasing rule but return exactly one action, the first distance-decreasing move, so the choice is deterministic and never random.",
+   "code": "def policy(s, P, actions):\n    L = s['passengers'][P]['at']\n    if s['taxi'] == L:\n        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    downs = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], L), s, a) == 'down']\n    return downs[:1]"
+  }
+ ]
+}
