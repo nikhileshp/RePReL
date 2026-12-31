@@ -36,6 +36,7 @@ def model(dom: str, set_name: str):  # noqa: ANN201
         return sl.data(dom, next(iter(se.OPS[dom])))[1]["model"]
     if dom == "boxworld":
         return be.load(set_name).model
+    from . import taxi_new_maps  # noqa: F401 - adds the new maps to TEST_SETS
     tg.TEST_SETS[set_name][0]()  # registers the layouts before unpickling
     with open(tx.OUT / f"models/gen_{set_name}/model.pkl", "rb") as f:
         return pickle.load(f)["model"]  # noqa: S301 - written by taxi_generalize
