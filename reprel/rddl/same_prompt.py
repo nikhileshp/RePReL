@@ -324,8 +324,8 @@ a = {{"name": "move" | "fire" | "detonate", "to": cell}}   # an adjacent cell
         "at a time. " + _START + "Directions: north, south, west, east. "
         "move(c) enters the adjacent cell c and uses one unit of fuel. refuel, on "
         "the station's cell, fills the tank. pickup(p) takes the passenger p on the taxi's cell "
-        "(empty taxi); drop(p) works only on the destination of p. The task is lost as soon as "
-        "the fuel is not enough to drive to the station.",
+        "(empty taxi); drop(p) works only on the destination of p. The subtask fails as soon "
+        "as the fuel is not enough to drive to the station.",
         f'''s = {{"agent": cell,                            # the taxi
      "passengers": {{p: {{"at": cell or None,     # None while in the taxi
                         "dest": cell, "in_taxi": bool, "delivered": bool}}}},
