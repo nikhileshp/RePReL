@@ -117,7 +117,8 @@ def main(argv: list[str]) -> None:
            "## For zero-shot", "", text[0], "", text[1], "",
            *table(scores(), "on the training maps"), "## For few-shot", "", text[2], "",
            *table(few_scores(), "mean of the curve")]
-    (HERE / ("CHOICE.md" if VERSION == "through" else f"CHOICE_{VERSION}.md")).write_text("\n".join(out))
+    name = "CHOICE.md" if VERSION == "through" else f"CHOICE_{VERSION}.md"
+    (HERE / name).write_text("\n".join(out))
 
 
 if __name__ == "__main__":
