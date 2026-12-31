@@ -41,5 +41,5 @@ Asked for by Nick on December 30, 2026: "Mark all the old runs as old". Every ol
 | First table of the pick on validation maps | `studies/validation/RESULT.md` | First larger maps, old Office; the picks counted success within twice the fewest steps. |
 | Learning curves of 50,000 steps on larger maps | `*/runs/few_shot/`, `studies/validation/test/*_warm.json`, branch `claude/project-thread-qjx8lw` | Another learning rate and the first larger maps. Curves of 1M steps on the final maps follow. |
 | Recorded episodes of the replay page | project files, `policy_replay/current` | First larger maps, curves of 50,000 steps. To be recorded again when the final tests are in. |
-| Learning curves of 1M steps on the first larger maps | branch `same-facts-runs`, `studies/learning_rate/long_llm/` | Nick chose on December 31 to move them to the final test maps; those runs are being set up. |
+| Learning curves of 1M steps on the first larger maps | branch `same-facts-runs`, `studies/learning_rate/long_llm/` | WRONG after 50,000 steps: the code forgot the test starts, so success was measured from other states. Up to 50,000 steps they are right. Nick chose on December 31 to run the curves on the final test maps. |
 | Scores within twice the fewest steps | in the score files, keys that end in "twice" | Kept as a second measure, never the main one. |

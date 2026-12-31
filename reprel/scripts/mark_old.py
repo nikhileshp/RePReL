@@ -87,7 +87,8 @@ FILES = (  # single files, or runs on other branches
     ("Recorded episodes of the replay page", "project files, `policy_replay/current`",
      "First larger maps, curves of 50,000 steps. To be recorded again when the final tests are in."),
     ("Learning curves of 1M steps on the first larger maps", "branch `same-facts-runs`, `studies/learning_rate/long_llm/`",
-     "Nick chose on December 31 to move them to the final test maps; those runs are being set up."),
+     "WRONG after 50,000 steps: the code forgot the test starts, so success was measured from other states. Up to 50,000 steps "
+     "they are right. Nick chose on December 31 to run the curves on the final test maps."),
     ("Scores within twice the fewest steps", "in the score files, keys that end in \"twice\"", "Kept as a second measure, never the main one."),
 )
 BANNER = "> **OLD, do not use these numbers.** Why, and what replaces them: `results/STATUS.md`.\n\n"
