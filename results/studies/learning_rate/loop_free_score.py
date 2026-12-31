@@ -2,10 +2,11 @@
 addendum). The maps and the measure are those of ``choice_maps``. No LLM call.
 
     export GRID_SAMPLED=1 PYTHONHASHSEED=0 PYTHONPATH=. OMP_NUM_THREADS=1 BOXWORLD_NEW=1
-    python results/studies/learning_rate/loop_free_score.py choice craftworld VERSION
+    python results/studies/learning_rate/loop_free_score.py choice DOMAIN VERSION
     python results/studies/learning_rate/loop_free_score.py choose         # loop_free/choices.json
     python results/studies/learning_rate/loop_free_score.py final DOMAIN VERSION
     python results/studies/learning_rate/loop_free_score.py table [twice]
+    python results/studies/learning_rate/loop_free_score.py fails          # what fails, by operator
 
 ``final`` refuses to run before the picks and ``choices.json`` are committed.
 """
@@ -13,20 +14,49 @@ addendum). The maps and the measure are those of ``choice_maps``. No LLM call.
 from __future__ import annotations
 
 import json
+import random
 import subprocess
 import sys
 
+import around as ar
 import choice_maps as cm
 import loop_free as lf
 import new_maps as nm
 import numpy as np
 
+from reprel.rddl import grid_task as gt
 from reprel.rddl import same_no_feedback as nf
 from reprel.rddl import same_validate as sv
 
-SETS = {"every state": "", "starts only": "_starts", "plan starts": "_plans"}
+MAIN = "_plans"  # Nick, December 31, 05:21 UTC
+SETS = {"plan starts": MAIN, "every state": "", "starts only": "_starts"}
+FAILS = ("loop", "limit", "unseen", "broken")
 KINDS = ("picks", "no_validation")
 VERSIONS = ("through", "around")
+
+
+class Watch:
+    """A task that remembers the operator in which the episode is."""
+
+    def __init__(self, task: gt.Task, node: gt.Node) -> None:
+        self.task, self.envs, self.op = task, task.envs, node[0]
+
+    def step(self, node: gt.Node, row: int) -> tuple:
+        out = self.task.step(node, row)
+        if out[1] not in (gt.DONE, gt.FAILED):
+            self.op = out[1][0]
+        return out
+
+
+_episode = ar.episode
+
+
+def episode(task: gt.Task, agents: dict, node: gt.Node, plan: int, rng: random.Random,
+            memo: dict) -> list[bool]:
+    """``around.episode``, then ``FAILS`` for every operator: where a failed episode ended."""
+    w = Watch(task, node)
+    out = _episode(w, agents, node, plan, rng, memo)
+    return out + [x and op == w.op for op in agents for x in out[2:]]
 
 
 def name(pick: dict, run: int) -> str:
@@ -69,7 +99,7 @@ def score(part: str, dom: str, version: str) -> None:
                              capture_output=True, text=True, check=True).stdout
         if new or not (lf.OUT / "choices.json").exists():
             raise SystemExit(f"commit the picks and the choices first: {new}")
-    cm.OUT, cm.tables = lf.OUT, tables(part)
+    cm.OUT, cm.tables, ar.episode = lf.OUT, tables(part), episode
     cm.score(dom, version, part)
 
 
@@ -80,7 +110,7 @@ def choose() -> None:
     for dom in lf.DOMAINS:
         val, old = {}, cm.OUT
         for v in VERSIONS:
-            p = sv.read(lf.OUT / f"picks_{dom}_{v}.json").get("picks", {})
+            p = sv.read(lf.OUT / f"picks_{dom}_{v}{MAIN}.json").get("picks", {})
             val[v] = {n: x for n, x in p.items() if all(x.values())}
         both = [n for n in val["through"] if n in val["around"]]
         cm.OUT = lf.OUT
@@ -115,7 +145,7 @@ def table(twice: str = "") -> None:
                 for kind in KINDS if p else ():
                     x = [got[v][name(q, int(n))] for n, q in p[kind].items() if all(q.values())]
                     rows.setdefault(f"{v}, {label}, {kind}", {})[dom] = sum(x) / 5, len(x)
-        x = [got[c["chosen"]][name(sv.read(lf.OUT / f"picks_{dom}_{c['chosen']}.json")[
+        x = [got[c["chosen"]][name(sv.read(lf.OUT / f"picks_{dom}_{c['chosen']}{MAIN}.json")[
             "picks"][n], int(n))] for n, c in choices[dom].items() if n != "d2l" and c["chosen"]]
         rows.setdefault("larger maps choose", {})[dom] = sum(x) / 5, len(x)
         for label, v in (("D2L through", "through"), ("D2L around", "around"),
@@ -129,9 +159,31 @@ def table(twice: str = "") -> None:
               + f" | {np.mean([x.get(d, (0,))[0] for d in lf.DOMAINS]):.2f} |")
 
 
+def fails() -> None:
+    """Final maps, main rule, picks: shares of all episodes, mean over sizes and runs."""
+    print("| domain, distance | solved | " + " | ".join(FAILS) + " | in which operator |\n"
+          + "|---" * 7 + "|")
+    for dom in lf.DOMAINS[:-1]:  # Box World's scores have no outcomes
+        for v in VERSIONS:
+            res = sv.read(lf.OUT / f"final_{dom}_{v}.json")
+            x = []
+            for n, q in sv.read(lf.OUT / f"picks_{dom}_{v}{MAIN}.json")["picks"].items():
+                if all(q.values()):
+                    x += [np.sum(m, 0)[:-1] / np.sum(m, 0)[-1] for k, m in res.items()
+                          if k.startswith(name(q, int(n)) + "|")]
+            if not x:
+                continue
+            y = np.mean(x, 0)
+            by = y[6:].reshape(len(nf.OPS[dom]), len(FAILS))
+            where = [f"{op} {f} {by[i, j]:.3f}" for i, op in enumerate(nf.OPS[dom])
+                     for j, f in enumerate(FAILS) if by[i, j] > 0]
+            print(f"| {dom}, {v} | {y[0]:.3f} | " + " | ".join(f"{z:.3f}" for z in y[2:6])
+                  + " | " + ", ".join(where) + " |")
+
+
 if __name__ == "__main__":
     cmd, *a = sys.argv[1:]
     if cmd in ("choice", "final"):
         score(cmd, *a)
     else:
-        {"choose": choose, "table": table}[cmd](*a)
+        {"choose": choose, "table": table, "fails": fails}[cmd](*a)

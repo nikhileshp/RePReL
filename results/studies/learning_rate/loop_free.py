@@ -3,13 +3,13 @@ LLM is asked again where a run has none (PLAN.md, tenth addendum).
 
     export GRID_SAMPLED=1 PYTHONHASHSEED=0 PYTHONPATH=. OMP_NUM_THREADS=1 BOXWORLD_NEW=1
     python results/studies/learning_rate/loop_free.py judge VERSION     # test/VERSION.json
-    python results/studies/learning_rate/loop_free.py starts            # test/around_starts.json
+    python results/studies/learning_rate/loop_free.py starts VERSION    # test/VERSION_starts.json
     python results/studies/learning_rate/loop_free.py same              # the saved prompts again?
     python results/studies/learning_rate/loop_free.py show DOMAIN OP RUN   # prompt of round 4
     python results/studies/learning_rate/loop_free.py ask [jobs]        # at most 42 Haiku calls
     python results/studies/learning_rate/loop_free.py picks DOMAIN VERSION [starts|plans]
     python results/studies/learning_rate/loop_free.py passing           # validation: pass, fail
-    python results/studies/learning_rate/loop_free.py count
+    python results/studies/learning_rate/loop_free.py count [starts|plans]
 """
 
 from __future__ import annotations
@@ -117,12 +117,12 @@ def lost(dom: str, op: str, cand: dict) -> np.ndarray:
     return (nl.reaches(p, rows, p.to[rows] == -2, shut) | shut) & alive
 
 
-def starts() -> None:
-    """The second test, "starts only": the same share over the operator's start states."""
-    whole = json.loads((OUT / "test" / "around.json").read_text())
+def starts(version: str) -> None:
+    """The tests "starts only" and "plan starts": the same share over other states."""
+    whole = json.loads((OUT / "test" / f"{version}.json").read_text())
     res = {}
     for dom in DOMAINS:
-        use("around", dom)
+        use(version, dom)
         if dom not in se.OPS:
             same_measures.remember()
         for op in nf.OPS[dom]:
@@ -144,7 +144,7 @@ def starts() -> None:
             print(dom, op, int(here.sum()), "starts,", int(plan.sum()), "starts in plans, of",
                   len(here), "| passing per run [every state, starts, starts in plans]", free,
                   flush=True)
-    sv.write(OUT / "test" / "around_starts.json", res)
+    sv.write(OUT / "test" / f"{version}_starts.json", res)
 
 
 def free(dom: str, op: str, n: int, test: str = "") -> list[dict]:
@@ -299,11 +299,11 @@ def passing() -> None:
             print(f"| {dom} {op} | " + " | ".join(cells) + " |")
 
 
-def count() -> None:
+def count(test: str = "") -> None:
     for version in ("through", "around"):
         for dom in DOMAINS:
             use(version, dom)
-            got = {op: [bool(free(dom, op, n)) for n in range(5)] for op in nf.OPS[dom]}
+            got = {op: [bool(free(dom, op, n, test)) for n in range(5)] for op in nf.OPS[dom]}
             full = [all(x[n] for x in got.values()) for n in range(5)]
             print(version, dom, {op: sum(x) for op, x in got.items()}, "complete runs", sum(full))
 

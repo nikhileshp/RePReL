@@ -420,3 +420,16 @@ validation". Box World: every state, so all three tests are the same. All 25 run
 weak spot above was seen, and after the validation results. The main rule stays "every training state" unless Nick
 decides otherwise. The picks of all three sets are committed before the final maps, and all three are scored there.
 The LLM calls of this addendum end with the 14 open cases or at 42 calls; then there are no more.
+
+**Changed December 31, 05:31 UTC: "plan starts" is now the main loop rule.** Nick's choice at 05:21 UTC ("Where training plans
+begin it", on the card "Choose the states from which a loop counts", as passed on by the project's coordinator). **It was
+made after the validation results of the three tests were known** and after the choice maps of CraftWorld had been scored
+under the old rule, but **before any score of "around" on the final maps.** No new LLM calls.
+
+- **Main pick set of "around":** "plan starts" (rounds 1 to 3). "Every training state" (rounds 1 to 6) and "starts only" are
+  comparisons. All three are scored on the final maps, as planned before.
+- **"No validation"** and **"larger maps choose the distance"** use "plan starts" as the filter. The test was therefore also computed
+  for the saved "through" candidates, on the training data (`test/through_starts.json`). Complete runs: "around" 25 of 25;
+  "through" 5 of 25 (CraftWorld runs 0, 1, 3, 4; Dungeon World run 2). So a real choice exists in these 5 runs only.
+- **Also reported:** in failed episodes the way they fail (loop, step limit without a loop, unseen abstract state, failed task)
+  and the operator in which they end; not for Box World, whose exact scoring gives the success only.
