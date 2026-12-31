@@ -6,11 +6,12 @@
     python results/studies/learning_rate/fresh_long.py still DOMAIN   # rate 0: a constant score
     python results/studies/learning_rate/fresh_long.py table [twice]
 
-METHOD: llm, d2l, d2l-slack (needs D2L_TAG=_k7) or ground (no abstraction, START scratch). Steps:
-1M (default) or 5M; 5M goes on from the saved states. In the grid domains the 32 maps of a set are 4
-groups of 8, by their seeds, and "10x10 fresh#2" is the third group; the seed of the learner is the
-number of the group. In Box World every map is learned alone, with the seed (number of the map)
-modulo 4.
+METHOD: llm ("through", picks not filtered for loops), llm-around (the main picks, loop-free by
+"plan starts": PLAN.md, eleventh addendum), d2l, d2l-slack (needs D2L_TAG=_k7) or ground (no
+abstraction, START scratch). Steps: 1M (default) or 5M; 5M goes on from the saved states. In the
+grid domains the 32 maps of a set are 4 groups of 8, by their seeds, and "10x10 fresh#2" is the
+third group; the seed of the learner is the number of the group. In Box World every map is learned
+alone, with the seed (number of the map) modulo 4. d2l-around: the picks of ``d2l_around.py``.
 """
 
 from __future__ import annotations
@@ -97,15 +98,20 @@ def _job(j: tuple) -> tuple:
         shutil.copy(old, f)
     curve = longer.learn(world, agents, success, seed, steps, f)
     zero = None
-    if start in ("low", "warm"):  # the first checkpoint must be the zero-shot score of the values
-        # (D2L with slack also has a zero-shot policy of its own, which is scored elsewhere)
-        tables = {op: gt.Table(v, "zero") for op, v in nm.PICKS[pick].items()}
-        if dom in nm.EXACT:
-            zero = se.success(task, tables, random.Random(seed))
-        else:
-            task, saved = grid(dom, name, int(g))
-            zero = nm.score(task, tables, [(task.enter(k, s), n) for k, s, n in saved],
-                            (seed,))[gt.DONE]
+    if start in ("low", "warm"):
+        # The first checkpoint must be the score of the training values in which an unseen pair has
+        # the mean value, as in learning ("warm"). The zero-shot rule ("zero") cannot use such a
+        # pair, so its score can differ (PLAN.md, ninth addendum).
+        # D2L with slack also has a zero-shot policy of its own, which is scored elsewhere.
+        zero = []
+        for mode in ("warm", "zero"):
+            tables = {op: gt.Table(v, mode) for op, v in nm.PICKS[pick].items()}
+            if dom in nm.EXACT:
+                zero.append(se.success(task, tables, random.Random(seed)))
+            else:
+                task, saved = grid(dom, name, int(g))
+                zero.append(nm.score(task, tables, [(task.enter(k, s), n) for k, s, n in saved],
+                                     (seed,))[gt.DONE])
     return j[0], curve, zero
 
 
@@ -118,11 +124,25 @@ def _pool(dom: str, f: object, todo: list, jobs: int) -> None:
         for k, r, zero in pool.imap_unordered(_job, todo):
             res["|".join(map(str, k[1:]))] = r
             if zero is not None:
-                print("ZERO", "same" if zero == r[0] else "DIFFERENT", *k, zero, r[0], flush=True)
+                print("ZERO", "same" if zero[0] == r[0] else "DIFFERENT", *k, r[0],
+                      "strict", zero[1], flush=True)
             new = f.with_suffix(".new")
             new.write_text(json.dumps(res))
             new.replace(f)
             print(*k, r[0], r[-1], flush=True)
+
+
+def load_around(dom: str) -> None:
+    import loop_free as lf  # sets the version for the whole process
+
+    lf.use("around", dom)
+    nm.sd.candidates = lambda _: {}
+    nm.setup(dom)
+    p = json.loads((lf.OUT / f"picks_{dom}_around_plans.json").read_text())["picks"]
+    for n, pick in p.items():
+        hs = {op: {lf.sv.cid(h): h for h in lf.history(dom, op, int(n))} for op in pick}
+        nm.PICKS[f"llm{n}:" + ",".join(pick.values())] = {
+            op: nm.values(dom, op, "llm", hs[op][c]) for op, c in pick.items()}
 
 
 def run(dom: str, method: str, start: str, jobs: int, steps: str, only: int | None = None
@@ -132,7 +152,15 @@ def run(dom: str, method: str, start: str, jobs: int, steps: str, only: int | No
         make = gt.Ground if dom in nm.EXACT else longer.Ground
         nm.PICKS["ground"] = {op: make() for op in nf.OPS[dom]}
     else:
-        if method == "d2l-slack":
+        if method == "llm-around":
+            load_around(dom)
+        elif method == "d2l-around":
+            import d2l_around as da  # sets the version for the whole process
+
+            da.use()
+            nm.setup(dom)
+            nm.PICKS["d2l-around"] = da.values(dom, "held")
+        elif method == "d2l-slack":
             nm.load_slack(dom)
         else:
             nm.load(dom, final=True, rules=(nm.LONG_RULES[method],))
@@ -184,13 +212,13 @@ def still(dom: str) -> None:
             pool.apply(_job, ((k, steps[:3], "fresh_still"),))
         with mp.get_context("fork").Pool(1) as pool:
             _, curve, zero = pool.apply(_job, ((k, steps, "fresh_still"),))
-        print("STILL", dom, pick, all(x == zero for x in curve), zero, curve, flush=True)
+        print("STILL", dom, pick, all(x == zero[0] for x in curve), zero, curve, flush=True)
 
 
 def table(twice: bool) -> None:
     """Mean over the groups or maps of a size and the runs, then over the sizes."""
     for steps in ("fresh", "fresh5M"):
-        for method in ("llm", "ground", "d2l", "d2l-slack"):
+        for method in ("llm-around", "llm", "ground", "d2l-around", "d2l", "d2l-slack"):
             for start in RATE:
                 rows = []
                 for dom in lt.DOMAINS:

@@ -1,0 +1,76 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    G = P['G']\n    gc = s['object'][G]['at']\n    a = s['agent']\n    h = s['holding']\n    nb = s['next'].get(a, {}).values()\n    supply = set(o['at'] for o in s['object'].values() if o['kind'] == 'bomb' and o['at'] is not None)\n    if h is None:\n        if gc == a:\n            return 'take_gold'\n        if gc not in s['soft']:\n            return 'walk_gold'\n        if a in supply:\n            return 'take_bomb'\n        return 'walk_supply'\n    kind = s['object'][h]['kind']\n    if kind == 'bomb':\n        if gc in s['soft']:\n            return 'blast_gold' if gc in nb else 'walk_gold_adj'\n        if any(n in s['soft'] for n in nb):\n            return 'dump_now'\n        return 'walk_soft'\n    if kind == 'laser':\n        return 'laser_hand'\n    return 'done'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    G = P['G']\n    if a['name'] != 'move':\n        return 'na'\n    tgt = lambda t: (t['soft'] if (t['holding'] is not None and t['object'][t['holding']]['kind'] == 'bomb' and t['object'][G]['at'] not in t['soft']) else (set(o['at'] for o in t['object'].values() if o['kind'] == 'bomb' and o['at'] is not None) if (t['holding'] is None and t['object'][G]['at'] in t['soft']) else t['object'][G]['at']))\n    return change(lambda t: dist(t, t['agent'], tgt(t)), s, a)"
+    },
+    {
+     "name": "object_role",
+     "code": "def g(s, P, a):\n    G = P['G']\n    if a['name'] == 'detonate':\n        return 'gold' if a['to'] == s['object'][G]['at'] else 'other'\n    if a['name'] in ('pickup', 'putdown'):\n        o = a['object']\n        return 'G' if o == G else s['object'][o]['kind']\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'empty' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_cell",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc == s['agent']:\n        return 'here'\n    return 'soft' if gc in s['soft'] else 'free'"
+    },
+    {
+     "name": "neighbour",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    nb = s['next'].get(s['agent'], {}).values()\n    if gc in nb:\n        return 'gold'\n    if any(n in s['soft'] for n in nb):\n        return 'soft'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    G = P['G']\n    if a['name'] != 'move':\n        return 'na'\n    tgt = lambda t: (t['soft'] if (t['holding'] is not None and t['object'][t['holding']]['kind'] == 'bomb' and t['object'][G]['at'] not in t['soft']) else (set(o['at'] for o in t['object'].values() if o['kind'] == 'bomb' and o['at'] is not None) if (t['holding'] is None and t['object'][G]['at'] in t['soft']) else t['object'][G]['at']))\n    return change(lambda t: dist(t, t['agent'], tgt(t)), s, a)"
+    },
+    {
+     "name": "object_role",
+     "code": "def g(s, P, a):\n    G = P['G']\n    if a['name'] == 'detonate':\n        return 'gold' if a['to'] == s['object'][G]['at'] else 'other'\n    if a['name'] in ('pickup', 'putdown'):\n        o = a['object']\n        return 'G' if o == G else s['object'][o]['kind']\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    G = P['G']\n    gc = s['object'][G]['at']\n    a = s['agent']\n    h = s['holding']\n    nb = s['next'].get(a, {}).values()\n    supply = set(o['at'] for o in s['object'].values() if o['kind'] == 'bomb' and o['at'] is not None)\n    if h is None:\n        if gc == a:\n            return 'take_gold'\n        if gc not in s['soft']:\n            return 'walk_gold'\n        if a in supply:\n            return 'take_bomb'\n        return 'walk_supply'\n    kind = s['object'][h]['kind']\n    if kind == 'bomb':\n        if gc in s['soft']:\n            return 'blast_gold' if gc in nb else 'walk_gold_adj'\n        if any(n in s['soft'] for n in nb):\n            return 'dump_now'\n        return 'walk_soft'\n    if kind == 'laser':\n        return 'laser_hand'\n    return 'done'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    G = P['G']\n    if a['name'] != 'move':\n        return 'na'\n    tgt = lambda t: (t['soft'] if (t['holding'] is not None and t['object'][t['holding']]['kind'] == 'bomb' and t['object'][G]['at'] not in t['soft']) else (set(o['at'] for o in t['object'].values() if o['kind'] == 'bomb' and o['at'] is not None) if (t['holding'] is None and t['object'][G]['at'] in t['soft']) else t['object'][G]['at']))\n    return change(lambda t: dist(t, t['agent'], tgt(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "merged_phase",
+     "code": "def f(s, P):\n    G = P['G']\n    gc = s['object'][G]['at']\n    a = s['agent']\n    h = s['holding']\n    nb = s['next'].get(a, {}).values()\n    supply = set(o['at'] for o in s['object'].values() if o['kind'] == 'bomb' and o['at'] is not None)\n    if h is None:\n        if gc == a:\n            return 'take_gold'\n        if a in supply and gc in s['soft']:\n            return 'take_bomb'\n        return 'walk'\n    kind = s['object'][h]['kind']\n    if kind == 'bomb':\n        if gc in s['soft']:\n            return 'blast_gold' if gc in nb else 'walk'\n        if any(n in s['soft'] for n in nb):\n            return 'dump_now'\n        return 'walk'\n    if kind == 'laser':\n        return 'laser_hand'\n    return 'done'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    G = P['G']\n    if a['name'] != 'move':\n        return 'na'\n    tgt = lambda t: (t['soft'] if (t['holding'] is not None and t['object'][t['holding']]['kind'] == 'bomb' and t['object'][G]['at'] not in t['soft']) else (set(o['at'] for o in t['object'].values() if o['kind'] == 'bomb' and o['at'] is not None) if (t['holding'] is None and t['object'][G]['at'] in t['soft']) else t['object'][G]['at']))\n    return change(lambda t: dist(t, t['agent'], tgt(t)), s, a)"
+    }
+   ]
+  }
+ ]
+}

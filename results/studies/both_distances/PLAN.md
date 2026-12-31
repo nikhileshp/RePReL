@@ -1,0 +1,90 @@
+# One abstraction with both distances: plan and cost
+
+Written December 31, 2026, 09:55 UTC. **Plan only: no LLM call, no D2L or GRL run has been made or may start before Nick says yes.** The final
+zero-shot scores and the learning curves of "around" go first.
+
+## Why
+
+- Each of our distances fails where the other works. "Around" is infinite as long as the target is walled in by something that the agent
+  has to remove: in Gold Miner in 100% of the starts of `reach`, so the agent digs at random. "Through" leads
+  into things that the agent has to walk around (CraftWorld, MiniGrid).
+- D2L as published has both. Its feature is Distance(C1, R:C, C2) with and without the condition C on the way (arXiv 2101.00692, appendix),
+  and GRL takes its features from D2L's system (arXiv 2204.12665; in the authors' generator every relation is used plain and restricted
+  by every concept). Our setup gives one of the two at a time.
+
+**Seen before this plan, to be said in the paper:** the scores of both versions on the old test maps and on the small and the larger validation maps,
+those of "through" on the final maps, and a trace of Gold Miner's `reach` on the larger validation maps. The idea comes from them.
+
+## What changes
+
+| Method | Now | With both |
+|---|---|---|
+| LLM | `dist` in one version | `dist` (through) and `dist_free` (around), both explained; `change` accepts either |
+| D2L | one relation `step` | `step` and `step_free` in one pool; distances over either |
+| GRL | one relation `step` | the same two relations |
+
+- **Prompt:** only the two sentences that say how steps are counted, and one more function name. No hint which one fits which domain. The two
+  are explained in the same words as today. Everything else, also the feedback (pi*), stays as in the "around" runs.
+- **Target cell:** in our "around" only the cells on the way must be free. In D2L's Distance(at, adjacent:unblocked, X) the target must be free, too, so a
+  buried target is never reachable. We keep ours for all methods; the paper says so.
+- **Loops, picks, maps:** filter "plan starts", then validation success, fewest abstract states, the earlier one. Same final maps.
+- **Feature limit:** D2L keeps sizes 4 to 8. A relation costs the same as before, so no size changes.
+
+## Domains and LLM calls
+
+| Domain | operators | calls (5 runs x 3 rounds) | |
+|---|---|---|---|
+| Gold Miner | 3 | 45 | first step |
+| CraftWorld | 2 | 30 | first step |
+| MiniGrid | 3 | 45 | |
+| Dungeon World | 2 | 30 | |
+| Box World | 2 | 30 | |
+| Office | 2 | 30 | has only "through" so far; replaces the 30 calls asked for "around" |
+| Taxi | 2 | 0 | nothing blocks the way: both distances are the same |
+| **All** | **16** | **210** | first step 75, rest 135 |
+
+Answers that cannot be used are asked again and count: cap 90 for the first step, 250 in all. No further rounds for runs without a loop-free
+candidate; such a run counts as failed. At the last 36 Haiku calls (1.7 minutes and .013 dollars each by the command line's own count) this is about
+1 hour with 2 calls at a time and 1 dollar for the first step, 3 hours and 3 dollars in all.
+
+## Decision rules, fixed now
+
+Scored on **new larger validation maps**, 16 per size as before but seeds 920 to 935 (Box World 260 and up; for Office a set of its own), because the ones used
+until now have been looked at. They are checked against all other sets. Whole task, zero-shot, normal limit, mean over 5 runs, failed run
+= 0. "Around" is scored again on the same maps.
+
+1. **After the first step** go on only if Gold Miner is at least .10 above "around" **and** CraftWorld at most .02 below it. Otherwise stop and
+   report; the main method stays "around".
+2. **After all domains** "both" becomes the main method if its mean over the six domains is above that of "around" **and** no domain is more than .05
+   below. Otherwise it is a row next to the main one.
+3. Only after 2 is committed are the final maps scored, whatever the rule says. D2L and GRL get both distances in either case, as in their papers.
+
+## Work on this PC
+
+| Part | Time | From |
+|---|---|---|
+| Code, checks (old prompts and pools must come out again with one distance) | 1 to 2 hours | estimate |
+| First step: 75 calls, loop test, picks, new maps | about 4 hours, 2 jobs | calls measured, scoring as for "around" |
+| Rest: 135 calls and the same | about 8 hours, 2 jobs | same |
+| D2L greedy, optimal steps and slack, 5 runs | 3 to 6 hours, 6 jobs | the runs for "around" take about 2 hours; the pools grow by the distances over the second relation |
+| D2L with the solver (one selection) | up to 10 hours and more for the largest operators, 8 threads | measured for "through" |
+| GRL: features, choice of size and setting, 5 runs | 1 to 2 days, 3 jobs | rough; the GRL thread has to confirm it |
+| Learning curves, normalized and from scratch | about 7 hours at 10 jobs | scaled from "through" |
+
+## What it would replace
+
+If rule 2 is met: the main column (zero-shot and curves) of Ours, and the columns of D2L and GRL. "Around" and "through" become the ablation of the
+distance, which exists already: nothing done so far is lost. Unchanged: no abstraction, Taxi, the study of the feedback and
+the LLM baselines without distances.
+If it is not met: one more row, and D2L and GRL as published.
+
+## Does it fit before January 11?
+
+Yes, if it starts by about January 4. First step: one day. All LLM and greedy D2L runs: two more days. GRL is the longest part (January 6 to 8), the curves run
+next to it. The solver version of D2L is the first thing to leave out. The present queue runs until January 3; the first step fits beside
+it with 2 jobs.
+
+## Open for Nick
+
+1. The first step (at most 90 Haiku calls): yes or no?
+2. Office: ask for both distances at once instead of the 30 calls for "around"? (Then the row "around" has no Office.)

@@ -316,3 +316,160 @@ Zero-shot, whole task, normal limit, 5 seeds for ties, the existing picks of bot
 the one with the higher mean over sizes and runs. Also shown: the choice per run number (run n of "through" against
 run n of "around"; the runs are not related). A choice per operator would need every operator's own starts
 on these maps, which exist for none; it is left out.
+
+## Ninth addendum: an extra row in which larger validation maps choose between "through" and "around"
+
+Written December 31, 2026, 03:12 UTC, before any score on the choice maps and before any score of "around" on the final
+maps. Decided by Nick (December 31, 03:08 UTC: "Add it as an extra row"). The main method stays "through"; its picks,
+rates and learning curves do not change and go first. Zero-shot only, no learning curves, no LLM call.
+
+**Known before, and what this means.** The idea came after the results: the zero-shot scores of both versions on the
+old test maps were known (sixth addendum), and the eighth addendum had shown that larger validation maps choose the
+better version in three of three domains. The choice maps are as large as the test maps, so this row uses more than
+the main method, which sees small maps only. The paper has to say both wherever the row appears.
+
+- **Domains:** MiniGrid, Dungeon World, CraftWorld, Gold Miner, Box World: candidates of the LLM exist for both versions (5
+  runs, 3 rounds). Office and Taxi have "through" only; there the row repeats the main row's value, and the table
+  says so.
+- **Choice maps:** 16 per size, drawn like the final maps, seeds 900 to 915. CraftWorld 10x10, 12x12, 14x14; MiniGrid 14x14,
+  18x18; Gold Miner 8x8, 10x10; Dungeon World the large room (its 3 enemy layouts, 16 maps each) and 3 enemies; Box World
+  three (seeds 200 to 215), four (220 to 235) and ten (240 to 255). `choice_maps.py check` compares every map, without
+  the agent, with all other sets (training, validation, "rates new", "new", "fresh"): none is in another set.
+- **Picks:** those of the rule `held` on the small validation maps, for each version. They exist, except for "around" in
+  Box World; that one is made now by the same rule on the same validation maps ("eight few").
+- **Rule, per run and domain:** run n of "through" against run n of "around" (the runs are not related): the version with
+  the higher zero-shot success on the whole task within the normal limit, 5 seeds for ties between actions, mean over
+  the maps of a size, then over the sizes, rounded to two decimals. A tie goes to "through".
+- **D2L** (greedy, optimal steps): the same rule between its two selections of size 8, one per version, which exist in all
+  five domains. **Without a selection for "around":** greedy with sizes 4 to 7, among which the main D2L row
+  chooses on the validation maps, and D2L with slack (sizes up to 7). So the "through" side of this D2L comparison
+  can differ from the main D2L row. No solver is started for them now.
+- **Order:** score the choice maps; commit `choice/choices.json`; only then score on the final maps (the code refuses
+  before). Both versions are scored there, whichever is chosen: normal limit and twice the plan. In Box World the code
+  has the normal limit only.
+- **Reported:** the row "larger maps choose", next to "through" and "around", per domain, with the runs that chose
+  "around".
+
+**Correction of a check (no score changes).** The seventh addendum says that the first checkpoint of `low` and `warm` is the
+zero-shot score. That holds only if no unseen abstract pair comes up. The zero-shot rule cannot use an unseen pair and
+fails in an unseen state; the learner gives it the mean training value and goes on. Found in CraftWorld (run 0, 10x10,
+second group: .79 zero-shot, .88 at the first checkpoint; 5 states differ, all with unseen pairs). The check now
+compares with the policy that gives unseen pairs the mean value, which must be equal, and prints the zero-shot score next
+to it. Both are reported where they differ.
+
+## Tenth addendum: only loop-free candidates reach validation and test; "around" asks the LLM again
+
+Written December 31, 2026, 03:57 UTC, before the calls. Decided by Nick: "Only candidates that have no loops in training
+should be passed to test or to validation" (03:41 UTC) and "Ask the LLM again" where a run has none (03:43 UTC; at most 42
+Haiku calls, only for "around").
+
+**Known when the rule was set:** the scores of both versions on the old test maps, and those of "through" on the final maps.
+Not known: any score of "around" on the final maps, and any score on the choice maps of the ninth addendum.
+
+- **Test:** `same_no_loops.judge` on the training maps, `bad` = 0: in no abstract state does the policy with the highest
+  mean values go round a loop that it never leaves, or fail the subtask.
+- **State before the calls** (runs of 5 with a loop-free candidate, rounds 1 to 3, `loop_free/test`):
+
+| Domain | operator | "through" | "around" |
+|---|---|---|---|
+| MiniGrid | pickup, unlock, reach | 1, 0, 0 | 5, 5, 0 |
+| Dungeon World | attack_enemy, get_key_in_door | 0, 0 | 5, 4 |
+| CraftWorld | pick, go_to | 5, 2 | 5, 5 |
+| Gold Miner | get, reach, mine | 1, 5, 0 | 2, 5, 0 |
+| Box World | pick_key, unlock | 0, 5 | 5, 5 |
+
+  Complete runs: "through" 2 of 25 (CraftWorld), "around" 14 of 25 (Dungeon World 4, CraftWorld 5, Box World 5).
+- **Calls:** rounds 4 to 6 for the 14 cases without one: MiniGrid reach (5 runs), Gold Miner mine (5) and get (runs 1, 2, 3),
+  Dungeon World get_key_in_door (run 0). Prompt of `same_no_loops`: goal, scores and example loops of this test over all earlier
+  candidates of the run. A case stops at the first round with a loop-free candidate. At most 42 calls, unusable answers
+  included. Checked: with the version set to "around", all 14 saved prompts of round 3 come out again. The
+  saved rounds are copied to `loop_free/proposals`, not changed. "Through" gets no new rounds.
+- **Pick** (both versions in the extra row): of the loop-free candidates the one with the highest success on the small
+  validation maps (two decimals), then the fewest abstract states, then the earlier one.
+- **A run without a loop-free candidate for one operator has failed:** success 0 on the whole task. The table says how many.
+- **Extra row "larger maps choose the distance"** (replaces the picks of the ninth addendum; maps and rule stay): a version
+  whose run is not complete cannot be chosen; if neither is complete, the run has failed. As "through" has 2 complete runs,
+  this row can differ from "around" in CraftWorld only. Changed picks are scored on the choice maps again.
+- **Row "no validation":** loop-free, then the fewest abstract states, then the earlier one.
+- **D2L** has one selection per version and no candidates to filter; its rule of the ninth addendum stays.
+- **Order:** calls, test, picks, choice maps; commit picks and choices; only then the final maps.
+- **Not changed:** the learning curves of the main method ("through", picks `held`) go on. Of their 60 picks 14 are loop-free
+  by this test, so they do not follow the new rule. The tables have to say so until Nick decides about them.
+
+**Added December 31, 04:46 UTC, before any score of "around" on the final maps and on the choice maps: a second pick set for
+"around", "starts only".** The main rule stays "every training state"; Nick has been asked which of the two should hold and
+has not answered. **This test was suggested after looking at the validation results** of the saved candidates, and
+after the main rule had left MiniGrid and Gold Miner without a complete run. It is reported as a row of its own.
+
+- **Test:** as the main one, but a loop or failure counts only if the policy can get into it from a state in which the operator
+  starts: the starts of its training instances (`grid_domains.Env(...).starts`, matched by state and binding). In
+  Box World every state is such a start, so there both tests are the same.
+- **Candidates:** rounds 1 to 3 only. Same pick and tie rule, also for "no validation".
+- **Result of the test:** every operator has a passing candidate in all 5 runs, so all 25 runs are complete (main rule: 14).
+- **Weak spot:** in Gold Miner these starts are few (mine 14 of 50420 states, reach 13, get 28), and in the whole task the
+  operator begins elsewhere, after the operators before it. From the 1228 states where the plans of the training data
+  begin "mine", 4, 1, 3, 4 and 7 of the 12 candidates per run pass; from the 14 starts all 12 do. The share from the plans'
+  starts is saved (`plan_starts`) and reported, but does not decide anything.
+- Both pick sets are committed before the final maps, and both are scored there.
+
+**Added December 31, 04:47 UTC, before any score of "around" on the final maps and on the choice maps: a third pick set for
+"around", "plan starts".** As "starts only", but a loop or failure counts only if the policy can get into it from a
+training state in which the plans of the training data begin the operator (`Train.episodes`; `plan_starts` = 0). This is closer to
+the whole task, where an operator begins where the one before it ended. Rounds 1 to 3, same pick and tie rule, also "no
+validation". Box World: every state, so all three tests are the same. All 25 runs are complete. It was suggested after the
+weak spot above was seen, and after the validation results. The main rule stays "every training state" unless Nick
+decides otherwise. The picks of all three sets are committed before the final maps, and all three are scored there.
+The LLM calls of this addendum end with the 14 open cases or at 42 calls; then there are no more.
+
+**Changed December 31, 05:31 UTC: "plan starts" is now the main loop rule.** Nick's choice at 05:21 UTC ("Where training plans
+begin it", on the card "Choose the states from which a loop counts", as passed on by the project's coordinator). **It was
+made after the validation results of the three tests were known** and after the choice maps of CraftWorld had been scored
+under the old rule, but **before any score of "around" on the final maps.** No new LLM calls.
+
+- **Main pick set of "around":** "plan starts" (rounds 1 to 3). "Every training state" (rounds 1 to 6) and "starts only" are
+  comparisons. All three are scored on the final maps, as planned before.
+- **"No validation"** and **"larger maps choose the distance"** use "plan starts" as the filter. The test was therefore also computed
+  for the saved "through" candidates, on the training data (`test/through_starts.json`). Complete runs: "around" 25 of 25;
+  "through" 5 of 25 (CraftWorld runs 0, 1, 3, 4; Dungeon World run 2). So a real choice exists in these 5 runs only.
+- **Also reported:** in failed episodes the way they fail (loop, step limit without a loop, unseen abstract state, failed task)
+  and the operator in which they end; not for Box World, whose exact scoring gives the success only.
+
+## Eleventh addendum: the main distance is "around", unless the original papers say otherwise
+
+Written December 31, 2026, 08:17 UTC, before any "around" score on the final maps (none has been computed). Nick, 08:16 UTC: "use around
+mainly but we will need to decide later since i need to check if the baselines do the exact same (shortest path
+distance) in the original paper".
+
+- **Main:** "around" with the loop filter "plan starts" (tenth addendum). **Comparisons:** "through" and "larger validation maps
+  choose". **The final choice depends on Nick's check of the D2L and GRL papers, not on scores.** Opening the scores before that
+  check is therefore said openly wherever the main method is named.
+- **What the papers say** (arXiv 2101.00692, appendix "From concepts to features"; arXiv 2204.12665, "Relational Abstraction"):
+  D2L's feature is Distance(C1, R:C, C2), the shortest chain of R-steps from an object in C1 to one in C2 on which every object
+  after the first is in C. So the pool holds distances with and without a condition on the way, and the learner
+  selects: the learned policy for Reward uses Distance(at, adjacent:unblocked, reward), that for Delivery
+  Distance(C_t, adjacent, C). GRL takes its features from the D2L system.
+- **Two differences to our versions.** (1) We give one of the two relations per version, not both. (2) In our "around" only the
+  cells on the way must be free and the target may be blocked; in Distance(at, adjacent:unblocked, X) the target must be unblocked
+  too.
+- **Learning curves:** the part that runs is finished. Then new curves for "around" (main pick set, normalized start, same maps,
+  groups, steps, seeds) come before the remaining "through" parts (rate choice, not normalized, 5M). From scratch uses
+  the "around" picks; no abstraction does not depend on the distance. The rate .01 is kept; it was chosen with "through" on the
+  "rates new" maps.
+- **Closed scores** (added before any was computed): the final scores of "around", zero-shot and learning curves, are computed but
+  not opened, printed, pushed or reported until Nick has confirmed the main distance.
+- **Confirmed by Nick, December 31, 08:26 UTC** (written 08:26 UTC, before any final score of "around" was computed): "show both distances but main
+  is around". Main method "around"; "through" is shown next to it in every table and figure, also for the baselines where they
+  have both. The scores of "around" are therefore no longer closed once they are computed.
+- **D2L for "around"** (written 08:27 UTC, before its final scores): the same choice as for "through" (`d2l-held`): greedy selections
+  of sizes 4 to 8 and the exact one of size 8, per operator the one with the highest validation success, then the smaller share of
+  unseen states, then the training score. Sizes 4 to 7 come from the saved pool without a solver (`d2l_around.py`). This is
+  the D2L row for both distances; the choice by larger maps compares the greedy selections of size 8, as written in the
+  ninth addendum. D2L has one selection and no loop filter.
+- **Final table:** "around" and "through" under the same rule (plan starts, a run without a complete pick is 0), "through" with
+  the old picks (validation only, not filtered for loops: those of its learning curves), the comparison rules, and D2L.
+- **Queue:** "around" normalized first; then from scratch and no abstraction; then the remaining parts for both distances.
+- **D2L changed (written before its final scores):** its selections for "around", greedy with optimal steps and greedy with slack, sizes 4
+  to 8, are made in another thread (branch `claude/project-thread-whdgno`, `results/studies/d2l_runs/around/`). They replace the
+  selection described above, which was tried in CraftWorld only and is not used. The D2L rows of the final table and the
+  selections for D2L's curves come from there. Here only the greedy selections of size 8 are scored, for the choice by larger
+  maps. Office has no candidates for "around" yet.

@@ -1,0 +1,92 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    return 'soft' if gc in s['soft'] else 'free'"
+    },
+    {
+     "name": "goal",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    h = s['holding']\n    k = 'none' if h is None else s['object'][h]['kind']\n    if k == 'laser':\n        return 'na'\n    if k == 'none':\n        if gc in s['soft']:\n            sup = set(s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'bomb' and s['object'][o]['at'] is not None)\n            ready = s['agent'] in sup\n            target = sup\n        else:\n            ready = s['agent'] == gc\n            target = gc\n    elif gc in s['soft']:\n        ready = gc in s['next'].get(s['agent'], {}).values()\n        target = gc\n    else:\n        ready = any(c in s['soft'] for c in s['next'].get(s['agent'], {}).values())\n        target = s['soft']\n    if ready:\n        return 'act'\n    if dist(s, s['agent'], target).infinite:\n        return 'cut'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return 'gold' if a['object'] == P['G'] else 'other'\n    if a['name'] == 'putdown':\n        return 'other'\n    return 'gold' if a['to'] == s['object'][P['G']]['at'] else 'other'"
+    },
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    def tgt(t):\n        gc = t['object'][P['G']]['at']\n        h = t['holding']\n        if h is None:\n            if gc in t['soft']:\n                return set(t['object'][o]['at'] for o in t['object'] if t['object'][o]['kind'] == 'bomb' and t['object'][o]['at'] is not None)\n            return gc\n        if t['object'][h]['kind'] == 'laser':\n            return t['agent']\n        if gc in t['soft']:\n            return gc\n        return set(t['soft'])\n    return change(lambda t: dist(t, t['agent'], tgt(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    h = s['holding']\n    if h is None:\n        return 'fetch' if gc in s['soft'] else 'grab'\n    k = s['object'][h]['kind']\n    if k == 'laser':\n        return 'drop'\n    return 'dig' if gc in s['soft'] else 'clear'"
+    },
+    {
+     "name": "goal",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'laser':\n        return 'na'\n    if h is None:\n        if gc in s['soft']:\n            ready = s['agent'] in set(s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'bomb' and s['object'][o]['at'] is not None)\n        else:\n            ready = s['agent'] == gc\n    elif gc in s['soft']:\n        ready = gc in s['next'].get(s['agent'], {}).values()\n    else:\n        ready = any(c in s['soft'] for c in s['next'].get(s['agent'], {}).values())\n    return 'act' if ready else 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return 'gold' if a['object'] == P['G'] else 'other'\n    if a['name'] == 'putdown':\n        return 'other'\n    return 'gold' if a['to'] == s['object'][P['G']]['at'] else 'other'"
+    },
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    def tgt(t):\n        gc = t['object'][P['G']]['at']\n        h = t['holding']\n        if h is None:\n            if gc in t['soft']:\n                return set(t['object'][o]['at'] for o in t['object'] if t['object'][o]['kind'] == 'bomb' and t['object'][o]['at'] is not None)\n            return gc\n        if t['object'][h]['kind'] == 'laser':\n            return t['agent']\n        if gc in t['soft']:\n            return gc\n        return set(t['soft'])\n    return change(lambda t: dist(t, t['agent'], tgt(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    return 'soft' if gc in s['soft'] else 'free'"
+    },
+    {
+     "name": "goal",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    h = s['holding']\n    k = 'none' if h is None else s['object'][h]['kind']\n    if k == 'laser':\n        return 'na'\n    if k == 'none':\n        if gc in s['soft']:\n            sup = set(s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'bomb' and s['object'][o]['at'] is not None)\n            ready = s['agent'] in sup\n            target = sup\n        else:\n            ready = s['agent'] == gc\n            target = gc\n    elif gc in s['soft']:\n        ready = gc in s['next'].get(s['agent'], {}).values()\n        target = gc\n    else:\n        ready = any(c in s['soft'] for c in s['next'].get(s['agent'], {}).values())\n        target = s['soft']\n    if ready:\n        return 'act'\n    if dist(s, s['agent'], target).infinite:\n        return 'cut'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    def tgt(t):\n        gc = t['object'][P['G']]['at']\n        h = t['holding']\n        if h is None:\n            if gc in t['soft']:\n                return set(t['object'][o]['at'] for o in t['object'] if t['object'][o]['kind'] == 'bomb' and t['object'][o]['at'] is not None)\n            return gc\n        if t['object'][h]['kind'] == 'laser':\n            return t['agent']\n        if gc in t['soft']:\n            return gc\n        return set(t['soft'])\n    return change(lambda t: dist(t, t['agent'], tgt(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    h = s['holding']\n    if h is None:\n        return 'fetch' if gc in s['soft'] else 'grab'\n    k = s['object'][h]['kind']\n    if k == 'laser':\n        return 'drop'\n    return 'dig' if gc in s['soft'] else 'clear'"
+    },
+    {
+     "name": "goal",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'laser':\n        return 'na'\n    if h is None:\n        if gc in s['soft']:\n            ready = s['agent'] in set(s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'bomb' and s['object'][o]['at'] is not None)\n        else:\n            ready = s['agent'] == gc\n    elif gc in s['soft']:\n        ready = gc in s['next'].get(s['agent'], {}).values()\n    else:\n        ready = any(c in s['soft'] for c in s['next'].get(s['agent'], {}).values())\n    return 'act' if ready else 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "prog",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    def tgt(t):\n        gc = t['object'][P['G']]['at']\n        h = t['holding']\n        if h is None:\n            if gc in t['soft']:\n                return set(t['object'][o]['at'] for o in t['object'] if t['object'][o]['kind'] == 'bomb' and t['object'][o]['at'] is not None)\n            return gc\n        if t['object'][h]['kind'] == 'laser':\n            return t['agent']\n        if gc in t['soft']:\n            return gc\n        return set(t['soft'])\n    return change(lambda t: dist(t, t['agent'], tgt(t)), s, a)"
+    }
+   ]
+  }
+ ]
+}
