@@ -388,3 +388,67 @@ the first 5,000 steps run again with the unchanged learner (`why_goldminer.py`),
   ('laser', 'soft') the best action goes from firing at the soft rock to firing at a hard rock. The values of the four sensible actions lie
   between -.76 and -1.01 before and between -1.45 and -1.55 after 5,000 steps (592 to 1130 updates each): the gaps are small from the start,
   and learning makes them smaller than its own noise. Run 3, whose picks are others, never falls to 0.
+
+## Final maps, zero-shot: "around" (main) and "through" (December 31, 10:58 UTC)
+
+Tenth and eleventh addendum of the plan. Rules, picks and choices were committed before (1f75d616, db7d4d69). Whole task, mean over the maps of a size, then over
+sizes, then over 5 runs; a run without a complete set of loop-free candidates is 0. In brackets: complete runs. "through, not filtered for loops": the
+picks of its learning curves. D2L: one greedy selection of size 8, for the choice by larger maps only; the D2L rows of the paper come from
+`../d2l_runs`. Known when "around" was made the main distance: everything but the scores of "around" here.
+
+Within the normal limit:
+
+| row | minigrid | dungeon | craftworld | goldminer | boxworld | mean |
+|---|---|---|---|---|---|---|
+| around, plan starts, picks | 1.00 (5) | 0.90 (5) | 1.00 (5) | 0.48 (5) | 1.00 (5) | 0.88 |
+| around, plan starts, no_validation | 1.00 (5) | 0.90 (5) | 1.00 (5) | 0.18 (5) | 1.00 (5) | 0.82 |
+| around, every state, picks | 0.00 (0) | 0.73 (4) | 1.00 (5) | 0.00 (0) | 1.00 (5) | 0.55 |
+| around, every state, no_validation | 0.00 (0) | 0.73 (4) | 1.00 (5) | 0.00 (0) | 1.00 (5) | 0.55 |
+| around, starts only, picks | 1.00 (5) | 0.90 (5) | 1.00 (5) | 0.57 (5) | 1.00 (5) | 0.89 |
+| around, starts only, no_validation | 1.00 (5) | 0.90 (5) | 1.00 (5) | 0.27 (5) | 1.00 (5) | 0.83 |
+| through, plan starts, picks | 0.00 (0) | 0.00 (1) | 0.74 (4) | 0.00 (0) | 0.00 (0) | 0.15 |
+| through, plan starts, no_validation | 0.00 (0) | 0.00 (1) | 0.74 (4) | 0.00 (0) | 0.00 (0) | 0.15 |
+| larger maps choose | 1.00 (5) | 0.90 (5) | 1.00 (5) | 0.48 (5) | 1.00 (5) | 0.88 |
+| through, not filtered for loops | 0.92 (5) | 0.85 (5) | 0.97 (5) | 0.97 (5) | 0.94 (5) | 0.93 |
+| D2L size 8, around | 0.00 (1) | 0.00 (1) | 1.00 (1) | 0.00 (1) | 1.00 (1) | 0.40 |
+| D2L size 8, through | 0.00 (1) | 0.00 (1) | 0.80 (1) | 0.00 (1) | 0.52 (1) | 0.27 |
+| D2L size 8, larger maps choose | 0.00 (1) | 0.00 (1) | 1.00 (1) | 0.00 (1) | 1.00 (1) | 0.40 |
+| through, every state, picks | 0.00 (0) | 0.00 (0) | 0.39 (2) | 0.00 (0) | 0.00 (0) | 0.08 |
+| through, every state, no_validation | 0.00 (0) | 0.00 (0) | 0.39 (2) | 0.00 (0) | 0.00 (0) | 0.08 |
+
+Within twice the plan (not scored in Box World):
+
+| row | minigrid | dungeon | craftworld | goldminer | mean |
+|---|---|---|---|---|---|
+| around, plan starts, picks | 1.00 (5) | 0.90 (5) | 1.00 (5) | 0.09 (5) | 0.75 |
+| around, plan starts, no_validation | 1.00 (5) | 0.90 (5) | 1.00 (5) | 0.02 (5) | 0.73 |
+| around, every state, picks | 0.00 (0) | 0.73 (4) | 1.00 (5) | 0.00 (0) | 0.43 |
+| around, every state, no_validation | 0.00 (0) | 0.73 (4) | 1.00 (5) | 0.00 (0) | 0.43 |
+| around, starts only, picks | 1.00 (5) | 0.90 (5) | 1.00 (5) | 0.10 (5) | 0.75 |
+| around, starts only, no_validation | 1.00 (5) | 0.90 (5) | 1.00 (5) | 0.03 (5) | 0.73 |
+| through, plan starts, picks | 0.00 (0) | 0.00 (1) | 0.69 (4) | 0.00 (0) | 0.17 |
+| through, plan starts, no_validation | 0.00 (0) | 0.00 (1) | 0.69 (4) | 0.00 (0) | 0.17 |
+| larger maps choose | 1.00 (5) | 0.90 (5) | 1.00 (5) | 0.09 (5) | 0.75 |
+| through, not filtered for loops | 0.92 (5) | 0.85 (5) | 0.91 (5) | 0.90 (5) | 0.89 |
+| D2L size 8, around | 0.00 (1) | 0.00 (1) | 1.00 (1) | 0.00 (1) | 0.25 |
+| D2L size 8, through | 0.00 (1) | 0.00 (1) | 0.74 (1) | 0.00 (1) | 0.19 |
+| D2L size 8, larger maps choose | 0.00 (1) | 0.00 (1) | 1.00 (1) | 0.00 (1) | 0.25 |
+| through, every state, picks | 0.00 (0) | 0.00 (0) | 0.36 (2) | 0.00 (0) | 0.09 |
+| through, every state, no_validation | 0.00 (0) | 0.00 (0) | 0.36 (2) | 0.00 (0) | 0.09 |
+
+How the episodes of the main rule end (Box World's scoring has the success only; "through": its complete runs):
+
+| domain, distance | solved | loop | limit | unseen | broken | in which operator |
+|---|---|---|---|---|---|---|
+| minigrid, around | 1.000 | 0.000 | 0.000 | 0.000 | 0.000 |  |
+| dungeon, around | 0.901 | 0.080 | 0.000 | 0.019 | 0.000 | get_key_in_door loop 0.080, get_key_in_door unseen 0.019 |
+| dungeon, through | 0.000 | 0.146 | 0.000 | 0.854 | 0.000 | attack_enemy loop 0.002, get_key_in_door loop 0.144, get_key_in_door unseen 0.854 |
+| craftworld, around | 1.000 | 0.000 | 0.000 | 0.000 | 0.000 |  |
+| craftworld, through | 0.930 | 0.070 | 0.000 | 0.000 | 0.000 | pick loop 0.018, go_to loop 0.052 |
+| goldminer, around | 0.480 | 0.355 | 0.000 | 0.165 | 0.000 | get loop 0.018, reach loop 0.229, reach unseen 0.165, mine loop 0.108 |
+
+- "Around" solves everything in MiniGrid, CraftWorld and Box World, .90 in Dungeon World and .48 in Gold Miner.
+- **Gold Miner decides the comparison:** mean .88 for "around" and .93 for "through" without the loop filter; without Gold Miner .98 and .92. Its success falls with
+  the size: .95, .65 and .41 on 8x8, 10x10 and 12x12 for runs 0, 2 and 4, and .03 to .04 on 12x12 for runs 1 and 3.
+- Validation matters in Gold Miner only (.48 against .18 without it).
+- "Every training state" as loop rule leaves MiniGrid and Gold Miner without a complete run.

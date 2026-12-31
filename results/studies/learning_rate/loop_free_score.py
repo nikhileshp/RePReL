@@ -137,12 +137,14 @@ def choose() -> None:
 
 
 def table(twice: str = "") -> None:
-    """Final maps: mean over 5 runs; a run without a complete pick counts as 0."""
+    """Final maps: mean over 5 runs; a run without a complete pick counts as 0. Box World has no
+    score within twice the plan."""
     k = int(bool(twice))
+    doms = lf.DOMAINS[:-1] if k else lf.DOMAINS
     choices = json.loads((lf.OUT / "choices.json").read_text())
     cm.OUT = lf.OUT
     rows: dict = {}
-    for dom in lf.DOMAINS:
+    for dom in doms:
         got = {v: cm.success(dom, v, "final", k) for v in VERSIONS}
         for v in VERSIONS:
             for label, s in SETS.items():
@@ -158,12 +160,12 @@ def table(twice: str = "") -> None:
         for label, v in (("D2L size 8, around", "around"), ("D2L size 8, through", "through"),
                          ("D2L size 8, larger maps choose", choices[dom]["d2l"]["chosen"])):
             rows.setdefault(label, {})[dom] = got[v]["d2l"], 1
-    print("| row | " + " | ".join(lf.DOMAINS) + " | mean |\n"
-          + "|---" * (len(lf.DOMAINS) + 2) + "|")
+    print("| row | " + " | ".join(doms) + " | mean |\n"
+          + "|---" * (len(doms) + 2) + "|")
     for label, x in rows.items():
-        cells = [f"{x[d][0]:.2f} ({x[d][1]})" if d in x else "0.00 (0)" for d in lf.DOMAINS]
+        cells = [f"{x[d][0]:.2f} ({x[d][1]})" if d in x else "0.00 (0)" for d in doms]
         print(f"| {label} | " + " | ".join(cells)
-              + f" | {np.mean([x.get(d, (0,))[0] for d in lf.DOMAINS]):.2f} |")
+              + f" | {np.mean([x.get(d, (0,))[0] for d in doms]):.2f} |")
 
 
 def fails() -> None:
