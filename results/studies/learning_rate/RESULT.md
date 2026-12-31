@@ -339,3 +339,21 @@ twice the plan's steps
 | dungeon | 0.90 [+0.80, +0.98] | 0.81 [+0.61, +0.96] | -0.08 [-0.30, +0.09] | 100% of 504 | 71% of 900 |
 | craftworld | 0.86 [+0.79, +0.93] | 1.00 [+1.00, +1.00] | +0.14 [+0.07, +0.21] | 100% of 560 | no failures |
 | goldminer | 0.91 [+0.85, +0.97] | 0.18 [+0.08, +0.34] | -0.73 [-0.86, -0.56] | 100% of 152 | 59% of 2131 |
+
+## Can larger validation maps choose between "through" and "around"? (eighth addendum, exploratory)
+
+Zero-shot, whole task, normal limit, saved picks, 5 runs; `RATE_MAPS`, 4 maps per size; no LLM call. They choose the
+version that was better on the old test maps in all three domains. **Weak points:** the old test results were known
+before; only three domains; in CraftWorld and MiniGrid the difference comes from one size each (14x14), in MiniGrid
+it is .03; in run 1 of Gold Miner both versions solve everything (counted as right). Nothing in the main method changes.
+| domain | validation: through | around | chosen | old test: through | around | better | runs where the choice is right |
+|---|---|---|---|---|---|---|---|
+| craftworld | 0.91 | 1.00 | around | 0.92 | 1.00 | around | 5 of 5 |
+|  validation, per run | [0.89, 0.91, 0.91, 0.91, 0.91] | [1.0, 1.0, 1.0, 1.0, 1.0] | | | | | |
+|  old test, per run | [0.9, 0.94, 0.9, 0.94, 0.94] | [1.0, 1.0, 1.0, 1.0, 1.0] | | | | | |
+| minigrid | 0.97 | 1.00 | around | 0.80 | 0.97 | around | 5 of 5 |
+|  validation, per run | [0.97, 0.97, 0.97, 0.97, 0.97] | [1.0, 0.98, 1.0, 1.0, 1.0] | | | | | |
+|  old test, per run | [0.8, 0.8, 0.8, 0.8, 0.8] | [1.0, 0.94, 0.95, 0.95, 1.0] | | | | | |
+| goldminer | 0.96 | 0.69 | through | 0.97 | 0.63 | through | 5 of 5 |
+|  validation, per run | [0.89, 1.0, 1.0, 0.9, 1.0] | [0.83, 1.0, 0.83, 0.0, 0.81] | | | | | |
+|  old test, per run | [0.92, 1.0, 1.0, 0.93, 1.0] | [0.66, 1.0, 0.66, 0.17, 0.64] | | | | | |

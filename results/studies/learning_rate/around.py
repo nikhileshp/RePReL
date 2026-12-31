@@ -113,24 +113,26 @@ def score(dom: str, version: str, maps: str = "") -> None:
 
 
 def choice() -> None:
-    """Which version the larger validation maps choose, and which was better on the old test maps."""
+    """The version that the larger validation maps choose, and the better one on the old test."""
     def runs(dom: str, v: str, maps: str) -> np.ndarray:
         by: dict = {}
         for k, m in read(f"score_{dom}_{v}{maps}").items():
             x = np.sum(m, 0)
             by.setdefault(k.split("|")[0], []).append(x[0] / x[-1])
         return np.array([np.mean(by[n]) for n in sorted(by)])
-    print("| domain | validation: through | around | chosen | old test: through | around | better | "
-          "runs where the choice is right |\n" + "|---" * 8 + "|")
+    print("| domain | validation: through | around | chosen | old test: through | around | "
+          "better | runs where the choice is right |\n" + "|---" * 8 + "|")
     for dom in nm.RATE_MAPS:
         val, test = ([runs(dom, v, m) for v in VERSIONS] for m in ("_rates", ""))
         name = [VERSIONS[int(x[1].mean() > x[0].mean())] if x[0].mean() != x[1].mean() else "tie"
                 for x in (val, test)]
-        right = sum(np.sign(a - b) == np.sign(c - d) for a, b, c, d in zip(*val, *test, strict=True))
+        right = sum(np.sign(a - b) == np.sign(c - d)
+                    for a, b, c, d in zip(*val, *test, strict=True))
         print(f"| {dom} | {val[0].mean():.2f} | {val[1].mean():.2f} | {name[0]} | "
               f"{test[0].mean():.2f} | {test[1].mean():.2f} | {name[1]} | {right} of 5 |")
         for what, x in (("validation", val), ("old test", test)):
-            print(f"|  {what}, per run | {x[0].round(2).tolist()} | {x[1].round(2).tolist()} | | | | | |")
+            print(f"|  {what}, per run | {x[0].round(2).tolist()} | {x[1].round(2).tolist()} "
+                  "| | | | | |")
 
 
 def table() -> None:
