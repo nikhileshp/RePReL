@@ -33,3 +33,7 @@ interval from resampling runs and maps. Whatever comes out is reported.
 
 **Seen before this plan was written:** a pilot on MiniGrid's validation maps (40 starts), right turns only: pickup written .84, ours
 .95 with old and with new values; unlock written .86, ours .98 with both. So there the features alone carried over.
+
+**Second pilot, seen before any test run** (Dungeon World, attack_enemy, 40 validation starts, five runs, `defend` no longer blocks;
+values learned again from the exact training maps, not yet from sampled data): written policy .08 (1.00 before the change), ours with
+old values .31 (.97 before), ours with new values .97. get_key_in_door, one run: 1.00 for all three. Gold Miner has had no pilot.
