@@ -21,8 +21,12 @@ the state of the task (place, what is held, where the tools lie, partly which ro
 | | 7 | Dijkstra | map | .30 |
 | | 8 | breadth first | map | .37 |
 
-**Round 1, accepted so far (4 in Gold Miner, 5 in CraftWorld): 9 of 9 contain a search over the task**, most of them called exact, with a cap on the
-number of states. Gold Miner 0, 3 and 4 and CraftWorld 5 also return the first action of a shortest plan. The rest of round 1 and round 2 will be added after run 0.
+**Rounds 1 and 2, complete for run 0 (added Dec 31, 22:50 UTC).** Round 1: 12 of 12 accepted answers contain a search over the task. Round 2: 11 of 12; the
+other one (CraftWorld 5) searches paths on the map. Over all three rounds 36 of 36 accepted answers contain a search, 26 of them over the task.
+
+**The answers behind the final networks**, both of round 2: Gold Miner 8 computes the exact number of remaining actions and one flag per kind of action
+that begins an optimal plan; CraftWorld 0 does an exact breadth-first search over the whole task state and gives one flag for the first action of
+an optimal plan (move north, south, west, east, pick up, drop). So the best action is one of the inputs of the network.
 
 For the comparison: our prompt forbids features that compute a plan (no search, no loops over cells to find routes), only the given distances
 may be used. LESR's prompt invites complex calculations. A good result of LESR's networks from round 1 on may therefore come from a planner
