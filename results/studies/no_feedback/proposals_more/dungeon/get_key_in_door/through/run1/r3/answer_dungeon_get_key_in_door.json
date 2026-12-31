@@ -1,0 +1,124 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    return 'carry' if s['key'][P['K']]['held'] else 'fetch'"
+    },
+    {
+     "name": "aligned",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    goal = s['door'] if k['held'] else k['at']\n    nb = s['next'][s['agent']]\n    if nb.get(s['facing']) == goal:\n        return 'ready'\n    if goal in nb.values():\n        return 'adjacent'\n    return 'far'"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    nb = s['next'][s['agent']].values()\n    level = 'none'\n    for e in s['enemy'].values():\n        if e['dead'] or e['at'] is None or e['at'] not in nb:\n            continue\n        if not e['agitated']:\n            if level == 'none':\n                level = 'calm'\n        elif dmg[e['kind']] >= s['hp']:\n            return 'lethal'\n        else:\n            level = 'agitated'\n    return level"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    obj = a.get('object')\n    return a['name'] == 'unlock' or obj == P['K'] or obj == s['key'][P['K']]['enemy']"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def goal_adj(t):\n        k = t['key'][P['K']]\n        goal = t['door'] if k['held'] else k['at']\n        return [c for c in t['next'] if goal in t['next'][c].values()]\n    return change(lambda t: dist(t, t['agent'], goal_adj(t)), s, a)"
+    },
+    {
+     "name": "aligned_after",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    goal = s['door'] if k['held'] else k['at']\n    if a['name'] == 'move':\n        d = None\n        for dd, c in s['next'][s['agent']].items():\n            if c == a['to']:\n                d = dd\n        new = a['to'] if a['to'] in s['free'] else s['agent']\n        return s['next'][new].get(d) == goal\n    return s['next'][s['agent']].get(s['facing']) == goal"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    return 'carry' if s['key'][P['K']]['held'] else 'fetch'"
+    },
+    {
+     "name": "aligned",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    goal = s['door'] if k['held'] else k['at']\n    nb = s['next'][s['agent']]\n    if nb.get(s['facing']) == goal:\n        return 'ready'\n    if goal in nb.values():\n        return 'adjacent'\n    return 'far'"
+    },
+    {
+     "name": "lethal",
+     "code": "def f(s, P):\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    nb = s['next'][s['agent']].values()\n    return any(not e['dead'] and e['at'] in nb and e['agitated'] and dmg[e['kind']] >= s['hp'] for e in s['enemy'].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    obj = a.get('object')\n    return a['name'] == 'unlock' or obj == P['K'] or obj == s['key'][P['K']]['enemy']"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def goal_adj(t):\n        k = t['key'][P['K']]\n        goal = t['door'] if k['held'] else k['at']\n        return [c for c in t['next'] if goal in t['next'][c].values()]\n    return change(lambda t: dist(t, t['agent'], goal_adj(t)), s, a)"
+    },
+    {
+     "name": "aligned_after",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    goal = s['door'] if k['held'] else k['at']\n    if a['name'] == 'move':\n        d = None\n        for dd, c in s['next'][s['agent']].items():\n            if c == a['to']:\n                d = dd\n        new = a['to'] if a['to'] in s['free'] else s['agent']\n        return s['next'][new].get(d) == goal\n    return s['next'][s['agent']].get(s['facing']) == goal"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    return 'carry' if s['key'][P['K']]['held'] else 'fetch'"
+    },
+    {
+     "name": "aligned",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    goal = s['door'] if k['held'] else k['at']\n    nb = s['next'][s['agent']]\n    if nb.get(s['facing']) == goal:\n        return 'ready'\n    if goal in nb.values():\n        return 'adjacent'\n    return 'far'"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    nb = s['next'][s['agent']].values()\n    level = 'none'\n    for e in s['enemy'].values():\n        if e['dead'] or e['at'] is None or e['at'] not in nb:\n            continue\n        if not e['agitated']:\n            if level == 'none':\n                level = 'calm'\n        elif dmg[e['kind']] >= s['hp']:\n            return 'lethal'\n        else:\n            level = 'agitated'\n    return level"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    obj = a.get('object')\n    return a['name'] == 'unlock' or obj == P['K'] or obj == s['key'][P['K']]['enemy']"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def goal_adj(t):\n        k = t['key'][P['K']]\n        goal = t['door'] if k['held'] else k['at']\n        return [c for c in t['next'] if goal in t['next'][c].values()]\n    return change(lambda t: dist(t, t['agent'], goal_adj(t)), s, a)"
+    },
+    {
+     "name": "aligned_after",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    goal = s['door'] if k['held'] else k['at']\n    if a['name'] == 'move':\n        d = None\n        for dd, c in s['next'][s['agent']].items():\n            if c == a['to']:\n                d = dd\n        new = a['to'] if a['to'] in s['free'] else s['agent']\n        return s['next'][new].get(d) == goal\n    return s['next'][s['agent']].get(s['facing']) == goal"
+    },
+    {
+     "name": "escape",
+     "code": "def g(s, P, a):\n    def danger(t):\n        nb = t['next'][t['agent']].values()\n        return sum(1 for e in t['enemy'].values() if not e['dead'] and e['agitated'] and e['at'] in nb)\n    return change(lambda t: danger(t), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    return 'carry' if s['key'][P['K']]['held'] else 'fetch'"
+    },
+    {
+     "name": "aligned",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    goal = s['door'] if k['held'] else k['at']\n    nb = s['next'][s['agent']]\n    if nb.get(s['facing']) == goal:\n        return 'ready'\n    if goal in nb.values():\n        return 'adjacent'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_param",
+     "code": "def g(s, P, a):\n    obj = a.get('object')\n    return a['name'] == 'unlock' or obj == P['K'] or obj == s['key'][P['K']]['enemy']"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def goal_adj(t):\n        k = t['key'][P['K']]\n        goal = t['door'] if k['held'] else k['at']\n        return [c for c in t['next'] if goal in t['next'][c].values()]\n    return change(lambda t: dist(t, t['agent'], goal_adj(t)), s, a)"
+    },
+    {
+     "name": "aligned_after",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    goal = s['door'] if k['held'] else k['at']\n    if a['name'] == 'move':\n        d = None\n        for dd, c in s['next'][s['agent']].items():\n            if c == a['to']:\n                d = dd\n        new = a['to'] if a['to'] in s['free'] else s['agent']\n        return s['next'][new].get(d) == goal\n    return s['next'][s['agent']].get(s['facing']) == goal"
+    }
+   ]
+  }
+ ]
+}

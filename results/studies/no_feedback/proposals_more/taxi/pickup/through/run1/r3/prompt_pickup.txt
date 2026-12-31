@@ -1,0 +1,31 @@
+You design a compact abstraction for one subtask of a grid Taxi domain: pickup(P), pick up passenger P (it boards the taxi).
+Precondition: at(taxi,L0), at(P,L), not in(Q,taxi), not delivered(P). Termination: in(P,taxi).
+Reward per step -0.1; +11 when the subtask terminates; discount 0.99.
+Actions available to the learner in every state: move(to an adjacent free cell), pickup(p) and drop(p) of any passenger p. A pickup or drop that is not possible changes nothing and costs 1 extra. The subtask fails, with -11, if its precondition stops holding before it ends.
+
+Training data: 4 maps of 4x4 with 0 or 2 wall cells, 2 passengers. Test: larger maps, other walls, more passengers. So features must NOT name cells, passengers or maps, and must have a fixed number of values whatever the map size or the number of passengers.
+Abstraction already found by selecting among the domain's own predicates (refined with counterexamples, then pruned to what the optimal actions need): state = ['at(P,Location)', 'at(taxi,Location)', 'wall(Location,Dir)'], where a predicate stands for the values of its other arguments (Location, Q, ...) for which it holds; action = [the action's name, argument 1, as the subtask's parameter or by name, the direction of a move]. It has 232 abstract states on the training data, 0 of them unsafe. Abstract actions that are never optimal: pickup other; drop P; drop other. It is not the answer: it depends on concrete cells or objects, or is not safe. Start from the information that it keeps.
+Cells have names without a meaning, such as 'c7'. Directions: north, south, west, east. What changes in the test. There are more cells and more passengers. These do not change: directions, whether a passenger is in the taxi or delivered. The agent has learned nothing for an abstract state that never occurred in training, so it fails there. That happens when a state feature takes a new value, and also when values that each occurred in training occur together for the first time. So prefer few state features, with few values each, whose combinations already all occur in training.
+
+State view given to your code:
+s = {"taxi": cell,
+     "passengers": {p: {"at": cell or None,   # None while in the taxi
+                        "dest": cell, "in_taxi": bool, "delivered": bool}},
+     "next": {cell: {direction: cell}},   # the neighboring cells; no entry where a wall is}
+a = {"name": "move", "to": cell}           # an adjacent free cell
+  | {"name": "pickup", "passenger": p} | {"name": "drop", "passenger": p}
+
+Write state features f(s, P) and action features g(s, P, a). The abstract state is the tuple of state features; the abstract action is (a['name'],) + the tuple of action features. Rules: only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports; small hashable return values. Features must not compute a plan: no search and no loops over cells to find routes. Two functions are given. dist(s, X, Y) is the fewest steps from X to Y, each a cell or a collection of cells. Steps go from a cell to a neighboring cell and never through a wall. Other obstacles are ignored. Of a distance you can read only .zero and .infinite, not the number, and two distances cannot be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps it the 'same', where f is a function of the state that returns a dist(...) or a count, for example change(lambda t: dist(t, t['taxi'], goal_cell), s, a). change works only with the action a that an action feature is given: a state feature cannot use it, and neither function accepts a state or an action that you build yourself.
+Goal: in every abstract state some abstract action must be optimal for all states in it (checked against exact Q*), with as few abstract states as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"phi": [{"name": ..., "code": "def f(s, P):\n    ..."}], "psi": [{"name": ..., "code": "def g(s, P, a):\n    ..."}]}.
+
+Earlier candidates, best first (unsafe = abstract states with no action optimal for all members):
+- r1c0: state ['phase'], action ['move_toward']: 2 states, unsafe 0 (0%), 0.0% of the training states without a shared optimal action, max loss 0, mean dev 1.95
+- r1c1: state ['in_taxi', 'at_taxi'], action ['move_toward']: 2 states, unsafe 0 (0%), 0.0% of the training states without a shared optimal action, max loss 0, mean dev 1.95
+- r1c2: state ['phase', 'reach'], action ['move_toward']: 2 states, unsafe 0 (0%), 0.0% of the training states without a shared optimal action, max loss 0, mean dev 1.95
+- r2c0: state ['at_p'], action ['who_progress']: 2 states, unsafe 0 (0%), 0.0% of the training states without a shared optimal action, max loss 0, mean dev 1.95
+- r2c1: state ['at_p', 'reach'], action ['who_progress']: 2 states, unsafe 0 (0%), 0.0% of the training states without a shared optimal action, max loss 0, mean dev 1.95
+- r1c3: state ['phase', 'adjacent'], action ['move_toward']: 3 states, unsafe 0 (0%), 0.0% of the training states without a shared optimal action, max loss 0, mean dev 1.92
+- r2c2: state ['at_p', 'adjacent'], action ['who_progress']: 3 states, unsafe 0 (0%), 0.0% of the training states without a shared optimal action, max loss 0, mean dev 1.92
+- r2c3: state ['at_p', 'adjacent', 'reach'], action ['who_progress']: 3 states, unsafe 0 (0%), 0.0% of the training states without a shared optimal action, max loss 0, mean dev 1.92
