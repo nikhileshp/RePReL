@@ -1175,11 +1175,25 @@ def load_state(f: Path, task: gt.Task, learners: dict) -> int:
     return x["step"]
 
 
+GROUP = 8  # maps learned together
+
+
+def group(set_name: str, count: int, seed: int) -> list[int]:
+    """The maps of a set that are learned together: all, or for the final test maps ("fresh", 32 of
+    a size) the ``seed``-th 8 in the order of their index, as for the other methods."""
+    if "fresh" not in set_name:
+        return list(range(count))
+    if GROUP * (seed + 1) > count:
+        raise ValueError(f"{set_name} has {count} maps, no group {seed}")
+    return list(range(GROUP * seed, GROUP * (seed + 1)))
+
+
 def few(name: str, version: str, mode: str, seed: int, set_name: str, most: int = MOST) -> dict:
     """Learning on one test set for ``most`` steps from the networks ``run`` saved (GRL_FRESH=1:
     from new networks). Written after every checkpoint. Grid domains: success with both limits;
     Taxi and Box World: within the task's horizon. In the grid domains the end is saved (states/),
-    and a call with a higher ``most`` continues there, with a new episode."""
+    and a call with a higher ``most`` continues there, with a new episode. On the final test maps
+    only the maps of ``group`` are used."""
     t0 = time.time()
     config = {**CONFIG, "learning_rate": ALPHA}
     f = OUT / "few" / version / f"{name}_{mode}_s{seed}{RUN_TAG}_{set_name.replace(' ', '_')}.json"
@@ -1203,8 +1217,12 @@ def few(name: str, version: str, mode: str, seed: int, set_name: str, most: int 
                 lower(x, out["shift"][o])
         if name in PLANAR:
             starts = src.starts(set_name)
+            maps = list(range(len(test.layouts)))
         else:
-            starts = [(test.enter(k, s), n) for k, s, n in gt.saved_starts(name, set_name)]
+            maps = group(set_name, len(test.layouts), seed)
+            starts = [(test.enter(k, s), n) for k, s, n in gt.saved_starts(name, set_name)
+                      if k in maps]
+        out["maps"] = maps
         random.seed(seed)
         np.random.seed(seed)
         state, done = OUT / "states" / version / f"{f.stem}.pkl", 0
@@ -1232,8 +1250,7 @@ def few(name: str, version: str, mode: str, seed: int, set_name: str, most: int 
 
         if not done:
             after(0)
-        episodes(test, learners, list(range(len(test.layouts))), src.limit, steps=most - done,
-                 after=after)
+        episodes(test, learners, maps, src.limit, steps=most - done, after=after)
         if name not in PLANAR:
             save_state(state, most, test, learners)
     return out

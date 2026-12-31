@@ -1,0 +1,45 @@
+# Which runs are current, and which are old
+
+Asked for by Nick on December 30, 2026: "Mark all the old runs as old". Every old folder also has a file `OLD.md`. Nothing was changed or deleted. Written by `python -m reprel.scripts.mark_old`; paths are below `results/`.
+
+## Current
+
+| What | Where | Status |
+|---|---|---|
+| Pick rule and measure for every method | `studies/no_feedback/FINAL_TEST.md` | fixed December 30 |
+| Ours, answers of the LLM | `studies/same_facts/proposals_v2/` (Dungeon World: `proposals_v3/`), folders `through` | six domains; the new Office is running |
+| Ours, picks | `studies/learning_rate/picks/` | six domains; the new Office is running |
+| Ours with 100k to 3M steps, one or three stages | `studies/sample_efficiency/TEST_TABLE.md` | Gold Miner, CraftWorld; final |
+| D2L, and greedy D2L with slack, on the new maps | branch `claude/project-thread-whdgno`, files `fresh_<domain>.json` | Gold Miner, CraftWorld, MiniGrid, Dungeon World; Box World, Taxi and the new Office are running |
+| Learning curves of 1M steps on larger maps | branch `same-facts-runs`, `studies/learning_rate/long_llm/` | newest, but provisional: first larger maps; MiniGrid and CraftWorld complete. Old once curves on the new maps exist |
+| Without feedback; feedback about loops; rounds 4 to 6 | `studies/no_feedback/`, `studies/no_loops/` | running |
+| The LLM writes the policy; adapted and original LESR | `studies/llm_policy/`, `studies/lesr/` | running |
+| Safety against reward and the goal-reaching test, 955 candidates | `studies/no_loops/test/feedback/`, `studies/no_feedback/measures/`, `studies/validation/goal_reaching/` | current, except that their Office rows are old |
+| Rules and maps of the new Office, harder Taxi maps | `studies/harder_tests/PLAN.md`, `studies/taxi_fuel/PLAN.md` | current |
+| Sampled Q-values | `<domain>/learned_q/` | current; in Office only those made after December 30, 23:12 UTC |
+
+## Old
+
+| Runs | Why old | Replaced by | Folders |
+|---|---|---|---|
+| **Office by the old rules** | Until December 30, 23:12 UTC the agent could walk over plants at no cost, and training and tests used one map. | New rules and maps: `studies/harder_tests/PLAN.md`. | `studies/office_old_rules/`, `office/abstractions/`, `office/proposals/`, `office/runs/` |
+| **Other facts and prompts (before December 28)** | The methods had other facts (coordinates and a window around the agent; no distances) and other prompts. | `studies/same_facts/proposals_v2` and `proposals_v3`. | `taxi/abstractions/`, `taxi/proposals/`, `taxi/runs/`, `taxi/summary/`, `boxworld/abstractions/`, `boxworld/proposals/`, `boxworld/runs/`, `boxworld/summary/`, `minigrid/abstractions/`, `minigrid/proposals/`, `minigrid/runs/`, `dungeon/abstractions/`, `dungeon/proposals/`, `dungeon/runs/`, `craftworld/abstractions/`, `craftworld/proposals/`, `craftworld/runs/`, `goldminer/abstractions/`, `goldminer/proposals/`, `goldminer/runs/`, `dungeon/feedback_test/`, `studies/selection/`, `studies/loop_ablation/`, `studies/locality/`, `studies/sampled_q/`, `studies/fallback/`, `studies/grid/`, `studies/larger_maps/`, `studies/refine_prune/`, `studies/training_success/`, `studies/distances/`, `studies/logic/` |
+| **First prompt of the runs with the same facts** | The prompt had an error: 334 of 1,680 candidates crashed. | `studies/same_facts/proposals_v2`. | `studies/same_facts/proposals/`, `studies/same_facts/through/score/`, `studies/same_facts/around/score/` |
+| **Dungeon World without the door** | The door's cell was missing from the neighbor facts, so every distance to the door was infinite. | `studies/same_facts/proposals_v3`. | `studies/same_facts/proposals_v2/dungeon/`, `studies/same_facts/through/d2l_no_door/`, `studies/same_facts/around/d2l_no_door/`, `studies/same_facts/through/score_no_door/`, `studies/same_facts/around/score_no_door/` |
+| **Tests on the first larger maps** | Tested on the first set of larger maps (few maps per size). The final test uses new maps, 32 per size in the grid domains, with one pick rule and one measure. This also holds for the first Taxi maps (up to 6x6) and for all runs with distances around obstacles. | `studies/no_feedback/FINAL_TEST.md`. | `studies/same_facts/through/score_proposals_v2/`, `studies/same_facts/around/score_proposals_v2/`, `studies/same_facts/through/score_proposals_v3/`, `studies/same_facts/around/score_proposals_v3/`, `studies/same_facts/through/score_final/`, `studies/same_facts/around/score_final/`, `studies/validation/test/`, `studies/validation/goldminer_40/`, `studies/validation/longer/`, `studies/validation/split/`, `studies/validation/loops/` |
+| **First test of feedback about loops** | Loops were only added to the feedback on optimal actions, in two domains. | `studies/no_loops`. | `studies/loop_feedback/` |
+| **Planning domains** | Blocksworld, Hanoi, Logistics and Miconic are not part of the current experiments. The methods had other facts (coordinates and a window around the agent; no distances) and other prompts. | Nothing yet. | `blocksworld/`, `hanoi/`, `logistics/`, `miconic/`, `studies/planning/` |
+| **Earlier methods** | Work that the current experiments replaced. | This page. | `archive/` |
+
+## Old, but not a folder of their own
+
+| Runs | Where | Why |
+|---|---|---|
+| GRL, every number so far | `*/runs/*/grl*`, the GRL rows of `studies/same_facts/RESULT*.md`, and `studies/grl_authors/` on branches `claude/project-thread-pp906q` and `-87dwf6` before the new choice of settings | First our own version of GRL, then the authors' code with a cost of 250 for a failure and one fixed feature size. It is retrained with the authors' handling of failures, and settings picked on the validation maps. |
+| D2L with slack from the solver, sizes up to 8 | `studies/validation/d2l_slack2/` | The solver finished only 4 of 16 operators in 10 minutes. Still the only complete set; old once the rerun with sizes up to 7 and 2 hours is in (`d2l_slack2_k7`). |
+| D2L's tests on the first larger maps | `test_<domain>.json` in `studies/validation/d2l*/` | First larger maps. D2L's features and picks in these folders are current; its new scores are in `fresh_<domain>.json`. |
+| Tables of the runs with the same facts | `studies/same_facts/RESULT.md`, `RESULT_first_prompt.md`, `RESULT_door_missing.md` | First larger maps, another pick rule, old Office, old GRL. |
+| First table of the pick on validation maps | `studies/validation/RESULT.md` | First larger maps, old Office; the picks counted success within twice the fewest steps. |
+| Learning curves of 50,000 steps on larger maps | `*/runs/few_shot/`, `studies/validation/test/*_warm.json`, branch `claude/project-thread-qjx8lw` | Another learning rate and the first larger maps. Curves of 1M steps are running. |
+| Recorded episodes of the replay page | project files, `policy_replay/current` | First larger maps, curves of 50,000 steps. To be recorded again when the final tests are in. |
+| Scores within twice the fewest steps | in the score files, keys that end in "twice" | Kept as a second measure, never the main one. |

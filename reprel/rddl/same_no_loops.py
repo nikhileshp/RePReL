@@ -350,6 +350,30 @@ def table() -> None:
             [[x - y for x, y in zip(whole[a][d], whole[b][d], strict=True)] for d in whole[a]])))
 
 
+def sizes() -> None:
+    """The picks (validation maps only) on the training data, mean over runs per operator: abstract
+    states, share of states from which the policy surely reaches the end, and in how many runs one
+    of the 12 candidates does so from every state, with the fewest abstract states among those."""
+    print("| Operator | Feedback | Abstract states | Reaches the end | Runs with a candidate that "
+          "always does | Its fewest abstract states |\n|---|---|---|---|---|---|")
+    for dom in nf.OPS:
+        for side, word in (("none", "none"), ("feedback", "pi*"), ("loops", "no loops")):
+            test = sv.read(HOME / "test" / side / f"{dom}.json")
+            if not test or (side == "loops" and not (nf.HOME / f"validation_loops/{dom}.json"
+                                                     ).exists()):
+                continue
+            got = nf.picks(side, dom)
+            for op in nf.OPS[dom]:
+                mine = [test[f"{n}|{op}|{sv.cid(p[op])}"] for n, p in got.items() if p]
+                least = [min((r["abstract_states"] for k, r in test.items()
+                              if k.startswith(f"{n}|{op}|") and not r["bad"]), default=None)
+                         for n in range(5)]
+                least = [x for x in least if x is not None]
+                print(f"| {dom} {op} | {word} | {np.mean([r['abstract_states'] for r in mine]):.0f}"
+                      f" | {1 - np.mean([r['lost'] for r in mine]):.3f} | {len(least)}/5 | "
+                      f"{np.mean(least) if least else float('nan'):.0f} |")
+
+
 def main(argv: list[str]) -> int:
     if not nf.gr.SAMPLED:
         raise SystemExit("set GRID_SAMPLED=1")
@@ -358,6 +382,8 @@ def main(argv: list[str]) -> int:
     elif argv[0] == "table":
         nf.MARK = "|twice" if "twice" in argv else ""
         table()
+    elif argv[0] == "sizes":
+        sizes()
     elif argv[0] == "judge":
         judge_all(argv[1], int(argv[2]) if len(argv) > 2 else 4, *argv[3:])
     else:

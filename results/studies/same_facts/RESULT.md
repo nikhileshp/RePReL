@@ -1,3 +1,5 @@
+> **OLD, do not use these numbers.** Why, and what replaces them: `results/STATUS.md`.
+
 # Both distances: results (December 30, Dungeon World repeated)
 
 Values are success on the whole task on larger maps, through / around obstacles; LLM: 5 runs, D2L and GRL: 5 seeds. The last column is around minus through over the domains with two versions, with a 95% interval. For D2L and GRL it covers seeds only, not feature selections or maps.
