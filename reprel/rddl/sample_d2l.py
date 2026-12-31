@@ -118,7 +118,8 @@ def _pick(j: tuple) -> str:
 def pick(dom: str, jobs: int) -> None:
     sr.use(sd.V)
     todo = [(m, dom, b, r) for m in METHODS for b in se.BUDGETS for r in range(se.RUNS)
-            if not out(f"pick_{m}", dom, b, r).exists()]
+            if not out(f"pick_{m}", dom, b, r).exists()
+            and all(out("select", dom, b, r, op).exists() for op in gt.OPS[dom])]
     with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
         for line in pool.imap_unordered(_pick, todo):
             print(line, flush=True)
@@ -151,7 +152,8 @@ def test(dom: str, jobs: int) -> None:
     res = sv.read(f)
     STARTS.update({t: gt.saved_starts(dom, t) for t in nf.TESTS[dom]})
     todo = [(m, dom, b, r) for m in METHODS for b in se.BUDGETS for r in range(se.RUNS)
-            if not any(k.startswith(st.name_of(m, b, r) + "|") for k in res)]
+            if not any(k.startswith(st.name_of(m, b, r) + "|") for k in res)
+            and out(f"pick_{m}", dom, b, r).exists()]
     with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
         for j, got in pool.imap_unordered(_test, todo):
             res |= got
