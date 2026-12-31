@@ -56,3 +56,16 @@ def test_a_random_walk_on_a_large_map(name, tmp_path):
         s = rng.choice(rare or [t for _, t, _, _ in want])
         if dom.is_success(s):
             break
+
+
+def test_the_cells_of_the_large_maps_are_known():
+    from reprel.rddl import taxi_generalize as tg
+    from reprel.rddl.taxi_propose import view
+
+    for name in tn.LARGE:
+        dom = TaxiDomain(num_passengers=tg.TEST_SETS[name][1], layout=name)
+        s = tx.start_states(dom, tg.TASKS.get(name))[0]
+        v = view(s)  # reads the instances
+        n = {"eight": 8, "ten": 10, "twelve": 12, "ten8": 10, "twenty": 20}[name.rsplit("_", 1)[0]]
+        assert v["size"] == (n, n)
+        assert len(v["free"]) == len(s.objects_of_type("location"))

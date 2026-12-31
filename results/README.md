@@ -22,6 +22,8 @@ A domain has only the folders it has results for.
 
 ## Which numbers are current
 
+**See [STATUS.md](STATUS.md).** Every folder with old runs has a file `OLD.md` that says why. The commands below rebuild old tables:
+
 | Result | Files | Rebuild |
 |---|---|---|
 | Taxi, all methods | `taxi/summary/` | `python -m reprel.rddl.taxi_export` (needs the models), `... whole-task`, `... reset` |

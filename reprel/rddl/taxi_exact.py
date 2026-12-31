@@ -34,7 +34,7 @@ from reprel.domains.taxi import TAXI, TaxiDomain, loc_name, passenger_name
 from reprel.domains.taxi_planning import TAXI_OPERATORS
 from reprel.planning.operators import OperatorInstance
 
-from .taxi import INSTANCE_DIR, make_env
+from .taxi import INSTANCE_DIR, make_env, write_taxi_instance
 
 TERMINAL_REWARD = 11.0
 GAMMA = 0.99
@@ -107,7 +107,10 @@ def build(layout: str, passengers: int, log_every: int = 5000, fast: bool = Fals
     choices of where the passengers wait and want to go, instead of all."""
     dom = TaxiDomain(num_passengers=passengers, layout=layout)
     starts = start_states(dom, tasks)
-    env = None if fast else make_env(dom, starts[0], INSTANCE_DIR / f"{layout}_{passengers}p.rddl")
+    path = INSTANCE_DIR / f"{layout}_{passengers}p.rddl"
+    if fast:
+        write_taxi_instance(dom, starts[0], path)  # ``taxi_propose.coords`` reads the cells there
+    env = None if fast else make_env(dom, starts[0], path)
     model = ExactModel(layout, passengers, [], {})
     todo: deque[State] = deque()
     for s in starts:
