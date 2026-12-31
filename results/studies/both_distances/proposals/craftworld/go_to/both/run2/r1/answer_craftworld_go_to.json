@@ -1,0 +1,96 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if s['object'][h]['kind'] == 'hammer':\n        return 'hammer'\n    return 'other'"
+    },
+    {
+     "name": "near_P",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at']\n    if a == t:\n        return 'on'\n    if any(c == t for c in s['next'][a].values()):\n        return 'adj'\n    if dist_around(s, a, t).infinite:\n        return 'cut'\n    return 'reach'"
+    },
+    {
+     "name": "hammer_rel",
+     "code": "def f(s, P):\n    a = s['agent']\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'hammer':\n        return 'held'\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'hammer':\n            t = s['object'][o]['at']\n            if t == a:\n                return 'here'\n            if any(c == t for c in s['next'][a].values()):\n                return 'adj'\n            if dist_around(s, a, t).infinite:\n                return 'cut'\n            return 'reach'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_flag",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'none'\n    if a['object'] == P['P']:\n        return 'P'\n    if s['object'][a['object']]['kind'] == 'hammer':\n        return 'hammer'\n    return 'other'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'hammer':\n        t = s['object'][P['P']]['at']\n    else:\n        t = None\n        for o in s['object']:\n            if s['object'][o]['kind'] == 'hammer':\n                t = s['object'][o]['at']\n    return change(lambda u: dist_around(u, u['agent'], t), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if s['object'][h]['kind'] == 'hammer':\n        return 'hammer'\n    return 'other'"
+    },
+    {
+     "name": "goal_reach",
+     "code": "def f(s, P):\n    a = s['agent']\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'hammer':\n        t = s['object'][P['P']]['at']\n    else:\n        t = None\n        for o in s['object']:\n            if s['object'][o]['kind'] == 'hammer':\n                t = s['object'][o]['at']\n    if t is None:\n        return 'none'\n    if t == a:\n        return 'on'\n    if any(c == t for c in s['next'][a].values()):\n        return 'adj'\n    if dist_around(s, a, t).infinite:\n        return 'cut'\n    return 'reach'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'hammer':\n        t = s['object'][P['P']]['at']\n    else:\n        t = None\n        for o in s['object']:\n            if s['object'][o]['kind'] == 'hammer':\n                t = s['object'][o]['at']\n    return change(lambda u: dist_around(u, u['agent'], t), s, a)"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    n = s['next'][s['agent']]\n    for d in n:\n        if n[d] == a['to']:\n            return d\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'hammer':\n        return 'carry'\n    return 'fetch'"
+    },
+    {
+     "name": "goal_reach",
+     "code": "def f(s, P):\n    a = s['agent']\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'hammer':\n        t = s['object'][P['P']]['at']\n    else:\n        t = None\n        for o in s['object']:\n            if s['object'][o]['kind'] == 'hammer':\n                t = s['object'][o]['at']\n    if t is None:\n        return 'none'\n    if t == a:\n        return 'on'\n    if any(c == t for c in s['next'][a].values()):\n        return 'adj'\n    if dist_around(s, a, t).infinite:\n        return 'cut'\n    return 'reach'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'hammer':\n        t = s['object'][P['P']]['at']\n    else:\n        t = None\n        for o in s['object']:\n            if s['object'][o]['kind'] == 'hammer':\n                t = s['object'][o]['at']\n    return change(lambda u: dist_around(u, u['agent'], t), s, a)"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    n = s['next'][s['agent']]\n    for d in n:\n        if n[d] == a['to']:\n            return d\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'hammer':\n        return 'carry'\n    return 'fetch'"
+    },
+    {
+     "name": "near_P",
+     "code": "def f(s, P):\n    a = s['agent']\n    t = s['object'][P['P']]['at']\n    if a == t:\n        return 'on'\n    if any(c == t for c in s['next'][a].values()):\n        return 'adj'\n    if dist_around(s, a, t).infinite:\n        return 'cut'\n    return 'reach'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_flag",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'none'\n    if a['object'] == P['P']:\n        return 'P'\n    if s['object'][a['object']]['kind'] == 'hammer':\n        return 'hammer'\n    return 'other'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'hammer':\n        t = s['object'][P['P']]['at']\n    else:\n        t = None\n        for o in s['object']:\n            if s['object'][o]['kind'] == 'hammer':\n                t = s['object'][o]['at']\n    return change(lambda u: dist_around(u, u['agent'], t), s, a)"
+    }
+   ]
+  }
+ ]
+}

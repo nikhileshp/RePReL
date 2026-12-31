@@ -1,0 +1,112 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_rock",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'held'\n    return 'soft' if g in s['soft'] else 'open'"
+    },
+    {
+     "name": "gold_reach",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'held'\n    if g in s['next'].get(s['agent'], {}).values():\n        return 'adjacent'\n    d = dist_around(s, s['agent'], g)\n    return 'cut' if d.infinite else 'reachable'"
+    },
+    {
+     "name": "supply",
+     "code": "def f(s, P):\n    if s['holding'] is not None:\n        return 'busy'\n    for o in s['object'].values():\n        if o['kind'] == 'bomb' and o['at'] is not None:\n            if o['at'] == s['agent']:\n                return 'here'\n            return 'cut' if dist_around(s, s['agent'], o['at']).infinite else 'reachable'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if a['name'] in ('move', 'fire', 'detonate'):\n        return 'goal' if a['to'] == s['object'][P['G']]['at'] else 'other'\n    return 'goal' if a['object'] == P['G'] else 'tool'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    gc = s['object'][P['G']]['at']\n    tgt = gc\n    if s['holding'] is None and gc in s['soft']:\n        for o in s['object'].values():\n            if o['kind'] == 'bomb' and o['at'] is not None:\n                tgt = o['at']\n                break\n    return change(lambda t: dist_around(t, t['agent'], tgt), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'laser':\n        return 'stow'\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'done'\n    if g in s['soft']:\n        return 'blast' if h is not None else 'fetch'\n    return 'stuck' if h is not None else 'enter'"
+    },
+    {
+     "name": "gold_reach",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'held'\n    if g in s['next'].get(s['agent'], {}).values():\n        return 'adjacent'\n    d = dist_around(s, s['agent'], g)\n    return 'cut' if d.infinite else 'reachable'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if a['name'] in ('move', 'fire', 'detonate'):\n        return 'goal' if a['to'] == s['object'][P['G']]['at'] else 'other'\n    return 'goal' if a['object'] == P['G'] else 'tool'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    gc = s['object'][P['G']]['at']\n    tgt = gc\n    if s['holding'] is None and gc in s['soft']:\n        for o in s['object'].values():\n            if o['kind'] == 'bomb' and o['at'] is not None:\n                tgt = o['at']\n                break\n    return change(lambda t: dist_around(t, t['agent'], tgt), s, a)"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'here'\n    for d, c in s['next'].get(s['agent'], {}).items():\n        if c == a['to']:\n            return d\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'laser':\n        return 'stow'\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'done'\n    if g in s['soft']:\n        return 'blast' if h is not None else 'fetch'\n    return 'stuck' if h is not None else 'enter'"
+    },
+    {
+     "name": "gold_reach",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'held'\n    if g in s['next'].get(s['agent'], {}).values():\n        return 'adjacent'\n    d = dist_around(s, s['agent'], g)\n    return 'cut' if d.infinite else 'reachable'"
+    },
+    {
+     "name": "supply",
+     "code": "def f(s, P):\n    if s['holding'] is not None:\n        return 'busy'\n    for o in s['object'].values():\n        if o['kind'] == 'bomb' and o['at'] is not None:\n            if o['at'] == s['agent']:\n                return 'here'\n            return 'cut' if dist_around(s, s['agent'], o['at']).infinite else 'reachable'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if a['name'] in ('move', 'fire', 'detonate'):\n        return 'goal' if a['to'] == s['object'][P['G']]['at'] else 'other'\n    return 'goal' if a['object'] == P['G'] else 'tool'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    gc = s['object'][P['G']]['at']\n    tgt = gc\n    if s['holding'] is None and gc in s['soft']:\n        for o in s['object'].values():\n            if o['kind'] == 'bomb' and o['at'] is not None:\n                tgt = o['at']\n                break\n    return change(lambda t: dist_around(t, t['agent'], tgt), s, a)"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'here'\n    for d, c in s['next'].get(s['agent'], {}).items():\n        if c == a['to']:\n            return d\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'laser':\n        return 'stow'\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'done'\n    if g in s['soft']:\n        return 'blast' if h is not None else 'fetch'\n    return 'stuck' if h is not None else 'enter'"
+    },
+    {
+     "name": "gold_reach",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'held'\n    if g in s['next'].get(s['agent'], {}).values():\n        return 'adjacent'\n    d = dist_around(s, s['agent'], g)\n    return 'cut' if d.infinite else 'reachable'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if a['name'] in ('move', 'fire', 'detonate'):\n        return 'goal' if a['to'] == s['object'][P['G']]['at'] else 'other'\n    return 'goal' if a['object'] == P['G'] else 'tool'"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'here'\n    for d, c in s['next'].get(s['agent'], {}).items():\n        if c == a['to']:\n            return d\n    return 'none'"
+    }
+   ]
+  }
+ ]
+}

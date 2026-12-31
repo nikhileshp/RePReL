@@ -1,0 +1,128 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold_status",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h == P['X']:\n        return 'X'\n    return 'other'"
+    },
+    {
+     "name": "target_status",
+     "code": "def f(s, P):\n    loc = s['object'][P['X']]['at']\n    if loc is None:\n        return 'held'\n    d = dist_around(s, s['agent'], loc)\n    if d.zero:\n        return 'here'\n    if d.infinite:\n        return 'blocked'\n    return 'away'"
+    },
+    {
+     "name": "gold_near",
+     "code": "def f(s, P):\n    near = set(s['next'].get(s['agent'], {}).values())\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] in near:\n            return 'near'\n    return 'far'"
+    },
+    {
+     "name": "rock_near",
+     "code": "def f(s, P):\n    near = list(s['next'].get(s['agent'], {}).values())\n    if any(c in s['soft'] for c in near):\n        return 'soft'\n    if any(c in s['hard'] for c in near):\n        return 'hard'\n    return 'clear'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object_is_X",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    if a['object'] == P['X']:\n        return 'X'\n    return 'other'"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    nb = s['next'].get(s['agent'], {})\n    for d in nb:\n        if nb[d] == a['to']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "target_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    loc = s['object'][P['X']]['at']\n    if loc is None:\n        return 'none'\n    return change(lambda t: dist_around(t, t['agent'], loc), s, a)"
+    },
+    {
+     "name": "fire_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'none'\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] == a['to']:\n            return 'gold'\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "target_status",
+     "code": "def f(s, P):\n    loc = s['object'][P['X']]['at']\n    if loc is None:\n        return 'held'\n    d = dist_around(s, s['agent'], loc)\n    if d.zero:\n        return 'here'\n    if d.infinite:\n        return 'blocked'\n    return 'away'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object_is_X",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    if a['object'] == P['X']:\n        return 'X'\n    return 'other'"
+    },
+    {
+     "name": "fire_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'none'\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] == a['to']:\n            return 'gold'\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_status",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h == P['X']:\n        return 'X'\n    return 'other'"
+    },
+    {
+     "name": "target_through",
+     "code": "def f(s, P):\n    loc = s['object'][P['X']]['at']\n    if loc is None:\n        return 'held'\n    if dist_through(s, s['agent'], loc).zero:\n        return 'here'\n    return 'away'"
+    },
+    {
+     "name": "gold_near",
+     "code": "def f(s, P):\n    near = set(s['next'].get(s['agent'], {}).values())\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] in near:\n            return 'near'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object_is_X",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    if a['object'] == P['X']:\n        return 'X'\n    return 'other'"
+    },
+    {
+     "name": "target_change_through",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    loc = s['object'][P['X']]['at']\n    if loc is None:\n        return 'none'\n    return change(lambda t: dist_through(t, t['agent'], loc), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "target_status",
+     "code": "def f(s, P):\n    loc = s['object'][P['X']]['at']\n    if loc is None:\n        return 'held'\n    d = dist_around(s, s['agent'], loc)\n    if d.zero:\n        return 'here'\n    if d.infinite:\n        return 'blocked'\n    return 'away'"
+    },
+    {
+     "name": "rock_near",
+     "code": "def f(s, P):\n    near = list(s['next'].get(s['agent'], {}).values())\n    if any(c in s['soft'] for c in near):\n        return 'soft'\n    if any(c in s['hard'] for c in near):\n        return 'hard'\n    return 'clear'"
+    },
+    {
+     "name": "gold_near",
+     "code": "def f(s, P):\n    near = set(s['next'].get(s['agent'], {}).values())\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] in near:\n            return 'near'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object_is_X",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    if a['object'] == P['X']:\n        return 'X'\n    return 'other'"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    nb = s['next'].get(s['agent'], {})\n    for d in nb:\n        if nb[d] == a['to']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "target_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    loc = s['object'][P['X']]['at']\n    if loc is None:\n        return 'none'\n    return change(lambda t: dist_around(t, t['agent'], loc), s, a)"
+    },
+    {
+     "name": "fire_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'none'\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'gold' and s['object'][o]['at'] == a['to']:\n            return 'gold'\n    return 'other'"
+    }
+   ]
+  }
+ ]
+}

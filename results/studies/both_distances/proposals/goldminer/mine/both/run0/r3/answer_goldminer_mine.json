@@ -1,0 +1,88 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    G = P['G']\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'gold':\n        return 'done'\n    if h is not None and s['object'][h]['kind'] == 'laser':\n        return 'stow'\n    c = s['object'][G]['at']\n    if h is not None:\n        return 'deliver' if c in s['soft'] else 'walk'\n    if c in s['soft'] or c in s['hard']:\n        return 'fetch'\n    return 'pickup'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    G = P['G']\n    a = s['agent']\n    h = s['holding']\n    c = s['object'][G]['at']\n    if h is not None and s['object'][h]['kind'] in ('gold', 'laser'):\n        tgt = {a}\n    elif h is not None:\n        if c in s['soft']:\n            tgt = set(n for n in s['next'].get(c, {}).values() if n in s['free'])\n        else:\n            tgt = {c}\n    elif c in s['soft'] or c in s['hard']:\n        tgt = set(s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'bomb')\n    else:\n        tgt = {c}\n    d = dist_around(s, a, tgt)\n    if d.zero:\n        return 'here'\n    if d.infinite:\n        return 'blocked'\n    return 'reachable'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    G = P['G']\n    def tgt(t):\n        h = t['holding']\n        c = t['object'][G]['at']\n        if h is not None and t['object'][h]['kind'] in ('gold', 'laser'):\n            return {t['agent']}\n        if h is not None:\n            if c in t['soft']:\n                return set(n for n in t['next'].get(c, {}).values() if n in t['free'])\n            return {c}\n        if c in t['soft'] or c in t['hard']:\n            return set(t['object'][o]['at'] for o in t['object'] if t['object'][o]['kind'] == 'bomb')\n        return {c}\n    return change(lambda t: dist_around(t, t['agent'], tgt(t)), s, a)"
+    },
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    G = P['G']\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    x = a['to']\n    if x == s['object'][G]['at']:\n        return 'gold_cell'\n    if x in s['soft']:\n        return 'soft'\n    if x in s['hard']:\n        return 'hard'\n    return 'free'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    G = P['G']\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'gold':\n        return 'done'\n    if h is not None and s['object'][h]['kind'] == 'laser':\n        return 'stow'\n    c = s['object'][G]['at']\n    if h is not None:\n        return 'deliver' if c in s['soft'] else 'walk'\n    if c in s['soft'] or c in s['hard']:\n        return 'fetch'\n    return 'pickup'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    G = P['G']\n    a = s['agent']\n    h = s['holding']\n    c = s['object'][G]['at']\n    if h is not None and s['object'][h]['kind'] in ('gold', 'laser'):\n        tgt = {a}\n    elif h is not None:\n        if c in s['soft']:\n            tgt = set(n for n in s['next'].get(c, {}).values() if n in s['free'])\n        else:\n            tgt = {c}\n    elif c in s['soft'] or c in s['hard']:\n        tgt = set(s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'bomb')\n    else:\n        tgt = {c}\n    d = dist_around(s, a, tgt)\n    if d.zero:\n        return 'here'\n    if d.infinite:\n        return 'blocked'\n    return 'reachable'"
+    },
+    {
+     "name": "access",
+     "code": "def f(s, P):\n    G = P['G']\n    c = s['object'][G]['at']\n    if c is None:\n        return 'here'\n    tgt = set(n for n in s['next'].get(c, {}).values() if n in s['free'])\n    d = dist_around(s, s['agent'], tgt)\n    if d.zero:\n        return 'here'\n    if d.infinite:\n        return 'blocked'\n    return 'reachable'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    G = P['G']\n    def tgt(t):\n        h = t['holding']\n        c = t['object'][G]['at']\n        if h is not None and t['object'][h]['kind'] in ('gold', 'laser'):\n            return {t['agent']}\n        if h is not None:\n            if c in t['soft']:\n                return set(n for n in t['next'].get(c, {}).values() if n in t['free'])\n            return {c}\n        if c in t['soft'] or c in t['hard']:\n            return set(t['object'][o]['at'] for o in t['object'] if t['object'][o]['kind'] == 'bomb')\n        return {c}\n    return change(lambda t: dist_around(t, t['agent'], tgt(t)), s, a)"
+    },
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    G = P['G']\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    x = a['to']\n    if x == s['object'][G]['at']:\n        return 'gold_cell'\n    if x in s['soft']:\n        return 'soft'\n    if x in s['hard']:\n        return 'hard'\n    return 'free'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    G = P['G']\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'gold':\n        return 'done'\n    if h is not None and s['object'][h]['kind'] == 'laser':\n        return 'stow'\n    c = s['object'][G]['at']\n    if h is not None:\n        return 'deliver' if c in s['soft'] else 'walk'\n    if c in s['soft'] or c in s['hard']:\n        return 'fetch'\n    return 'pickup'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    G = P['G']\n    def tgt(t):\n        h = t['holding']\n        c = t['object'][G]['at']\n        if h is not None and t['object'][h]['kind'] in ('gold', 'laser'):\n            return {t['agent']}\n        if h is not None:\n            if c in t['soft']:\n                return set(n for n in t['next'].get(c, {}).values() if n in t['free'])\n            return {c}\n        if c in t['soft'] or c in t['hard']:\n            return set(t['object'][o]['at'] for o in t['object'] if t['object'][o]['kind'] == 'bomb')\n        return {c}\n    return change(lambda t: dist_around(t, t['agent'], tgt(t)), s, a)"
+    },
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    G = P['G']\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    x = a['to']\n    if x == s['object'][G]['at']:\n        return 'gold_cell'\n    if x in s['soft']:\n        return 'soft'\n    if x in s['hard']:\n        return 'hard'\n    return 'free'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    G = P['G']\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'gold':\n        return 'done'\n    if h is not None and s['object'][h]['kind'] == 'laser':\n        return 'stow'\n    c = s['object'][G]['at']\n    if h is not None:\n        return 'deliver' if c in s['soft'] else 'walk'\n    if c in s['soft'] or c in s['hard']:\n        return 'fetch'\n    return 'pickup'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    G = P['G']\n    a = s['agent']\n    h = s['holding']\n    c = s['object'][G]['at']\n    if h is not None and s['object'][h]['kind'] in ('gold', 'laser'):\n        tgt = {a}\n    elif h is not None:\n        if c in s['soft']:\n            tgt = set(n for n in s['next'].get(c, {}).values() if n in s['free'])\n        else:\n            tgt = {c}\n    elif c in s['soft'] or c in s['hard']:\n        tgt = set(s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'bomb')\n    else:\n        tgt = {c}\n    d = dist_around(s, a, tgt)\n    if d.zero:\n        return 'here'\n    if d.infinite:\n        return 'blocked'\n    return 'reachable'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    G = P['G']\n    def tgt(t):\n        h = t['holding']\n        c = t['object'][G]['at']\n        if h is not None and t['object'][h]['kind'] in ('gold', 'laser'):\n            return {t['agent']}\n        if h is not None:\n            if c in t['soft']:\n                return set(n for n in t['next'].get(c, {}).values() if n in t['free'])\n            return {c}\n        if c in t['soft'] or c in t['hard']:\n            return set(t['object'][o]['at'] for o in t['object'] if t['object'][o]['kind'] == 'bomb')\n        return {c}\n    return change(lambda t: dist_around(t, t['agent'], tgt(t)), s, a)"
+    }
+   ]
+  }
+ ]
+}
