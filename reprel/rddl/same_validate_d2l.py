@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import multiprocessing as mp
+import os
 import random
 import sys
 
@@ -25,7 +26,8 @@ from . import same_run as sr
 from . import same_validate as sv
 from . import same_validate_exact as sx
 
-V = "through"
+V = os.environ.get("SAME_VERSION", "through")
+DIR = sv.HOME / ("d2l" if V == "through" else f"d2l_{V}")
 KS = (4, 5, 6, 7)
 EXACT_TESTS = {"taxi": ("six_walls_2p",), "boxworld": ("three new", "four new", "ten new")}
 TRAIN: dict = {}
@@ -44,7 +46,7 @@ def training(dom: str, op: str) -> gm.Train:
 
 
 def out(dom: str, op: str):  # noqa: ANN201
-    return sv.HOME / "d2l" / f"{dom}_{op}.json"
+    return DIR / f"{dom}_{op}.json"
 
 
 def select(dom: str, op: str) -> None:
@@ -114,12 +116,12 @@ def validate(dom: str, jobs: int) -> None:
     with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
         for op, n, r in pool.imap_unordered(_validate, todo):
             res[f"{op}|{n}"] = r
-            sv.write(sv.HOME / "d2l" / f"validation_{dom}.json", res)
+            sv.write(DIR / f"validation_{dom}.json", res)
             print(dom, op, n, r, flush=True)
 
 
 def picks(dom: str) -> dict[str, dict[str, str]]:
-    val = sv.read(sv.HOME / "d2l" / f"validation_{dom}.json")
+    val = sv.read(DIR / f"validation_{dom}.json")
     got: dict = {"greedy8": {}, "exact8": {}, "held": {}}
     for op, cs in candidates(dom).items():
         def held(n: str) -> tuple:
@@ -140,9 +142,9 @@ def _exact(j: tuple) -> tuple:
 def test(dom: str, jobs: int) -> None:
     ps = picks(dom)
     ids = {k: ",".join(p.values()) for k, p in ps.items()}
-    f = sv.HOME / "d2l" / f"test_{dom}.json"
+    f = DIR / f"test_{dom}.json"
     res = sv.read(f)
-    sv.write(sv.HOME / "d2l" / f"picks_{dom}.json", ids)
+    sv.write(DIR / f"picks_{dom}.json", ids)
     if dom in se.OPS:
         for t in EXACT_TESTS[dom]:
             todo = {(ids[k], s): (dom, ids[k], p, s) for k, p in ps.items() for s in gr.SEEDS

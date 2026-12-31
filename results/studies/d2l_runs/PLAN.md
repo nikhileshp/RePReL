@@ -23,3 +23,20 @@ D2L differ in the data. Both intervals resample runs and maps.
 **Box World and Taxi (checked Dec 31, 07:15 UTC).** Their training data are all states of the
 training maps with the exact Q*, not samples. The greedy has no chance in it, so another run would
 select the same features. They stay at one run, and their intervals resample the maps only.
+
+## Distances around obstacles (written Dec 31, 08:35 UTC, before any of these selections)
+
+Nick, Dec 31 08:16 UTC: "use around mainly but we will need to decide later since i need to check if
+the baselines do the exact same (shortest path distance) in the original paper".
+
+- Same data, sizes, slack, greedy, pick rule and validation maps as above; only the relation `step`
+  changes (`SAME_VERSION=around`). Runs 0 to 4 in Gold Miner, CraftWorld, MiniGrid and Dungeon World,
+  one run in Box World (complete data). Run 0 uses the data of the first selection.
+- Taxi has nothing in the way and Office's LLM runs have "through" only, so both keep their results.
+- The final maps stay closed: `test` refuses this version until the thread on larger maps has
+  committed its rule and Nick has confirmed the distance. The choice may not depend on scores.
+- The LLM's candidates for "around" pass a loop filter before validation (`learning_rate/PLAN.md`,
+  tenth addendum). D2L has no such filter there, so none is added here.
+- **Decided (Nick, Dec 31 08:26 UTC): "show both distances but main is around".** The plot and the table
+  use "around" for every method, with "through" next to it. The final maps are opened for "around" once
+  the thread on larger maps has committed its rule.

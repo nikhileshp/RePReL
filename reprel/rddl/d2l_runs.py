@@ -14,6 +14,10 @@ Starts, pick rule and measures are those of results/studies/no_feedback/FINAL_TE
 the highest success on the validation maps within the normal step limit, then fewer unseen states,
 then the fewest failing training states, then the smaller size.
 
+With SAME_VERSION=around the distances go around obstacles, and everything is kept in ``around/``:
+the same data, runs 0 to 4 all selected here, and no final test before the paper's main distance is
+fixed (PLAN.md).
+
 A size with slack is a candidate twice, without and with ("+q") the fallback to the highest mean
 Q-value where no known step is good. When the two tie on the validation maps, the rule's last step
 takes the one without. ``ties`` scores the other one, to show what that tie is worth.
@@ -43,6 +47,8 @@ from . import sample_d2l as d2
 from .paths import LEARNED_Q, RESULTS, place
 
 HOME, RUNS = RESULTS / "studies/d2l_runs", (1, 2, 3, 4)
+if sd.V == "around":  # run 0 too: there is no saved selection by the current rules
+    HOME, RUNS = HOME / "around", (0, *RUNS)
 CASES: dict = {}
 STARTS: dict = {}
 
@@ -132,6 +138,8 @@ def _test(j: tuple) -> tuple:
 
 
 def test(dom: str, jobs: int) -> None:
+    if sd.V != "through":
+        raise SystemExit("the final maps stay closed for this distance (PLAN.md)")
     sr.use(sd.V)
     f = HOME / f"test_{dom}.json"
     res = sv.read(f)
@@ -157,6 +165,8 @@ def _ties(j: tuple) -> tuple:
 
 
 def ties(dom: str, jobs: int) -> None:
+    if sd.V != "through":
+        raise SystemExit("the final maps stay closed for this distance (PLAN.md)")
     sd.HOME = dg.home(.01)
     sd.cheapest = lambda cs: {n: c for n, c in sorted(cs.items()) if c["features"]}
     sd.setup(dom)
