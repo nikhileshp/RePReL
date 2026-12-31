@@ -468,3 +468,19 @@ Picks committed before (801d8191); 15x12, 18x15 and 21x18, 32 maps each, step li
 
 With Office the means over six domains are .90 for "around" and .94 for "through" without the loop filter; without Gold Miner .98 and .93. The table above
 has the first five domains; `loop_free_score.py table` prints all six.
+
+## Why learning hurts in Box World with "around" in runs 0 and 4 (exploratory, December 31, 18:12 UTC)
+
+**A diagnosis; nothing in the method may be tuned from it.** Larger validation maps, not the final ones (24 maps, 8 per size), the learner of the curves, 5,000 steps
+(`why_boxworld.py`). The same runs fall as on the final maps: run 0 on 24 of 24 maps, run 4 on 21 of 24, runs 1 to 3 on none.
+
+- **One operator each:** run 0 ends in loops in `unlock`, run 4 in `pick_key`. With the zero-shot table back for that operator alone, the success is 1.00 again; the learned table
+  for it alone gives 0 and .12.
+- **What swaps:** in the only abstract state that the operator visits, the best action goes from "closer to the target" to "further away" or "no change".
+- **Why:** in runs 0 and 4 the action feature asks for the target's position *after* the action (`dist(t, t['agent'], t['locks'][P]['at'])`). With the last step the lock is
+  open or the key is taken, the position is None and the distance infinite. So **the step that succeeds is labelled "further away"**, and learning gives the reward at the end
+  to that action. Traced on one map: every success of the operator in 3,000 steps came with "up", and the best action flipped after 54 (run 0) and 22 steps (run 4). Runs 1 to 3 take
+  the position before the action; there the last step is "closer", and the values grow to about +10.
+- **Zero-shot hides it:** the training values are means over all states, in which real steps away outweigh the last step. "Closer" still wins, but by less: .16 and .14
+  in runs 0 and 4, .24 in runs 1 to 3 (runs 3 and 4 have candidates with the same numbers r1c0, r1c0, but other code).
+- The loop test and the validation maps cannot show this: both look at the zero-shot policy only.
