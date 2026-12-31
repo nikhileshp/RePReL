@@ -15,6 +15,8 @@ modulo 4.
 
 from __future__ import annotations
 
+import ctypes
+import gc
 import json
 import logging
 import multiprocessing as mp
@@ -55,6 +57,8 @@ def grid(dom: str, name: str, g: int) -> tuple[gt.Task, list]:
     if not keep or (len(keep) % SIZE and name != "12x9"):
         raise RuntimeError(f"{dom} {name} group {g} has {len(keep)} maps")
     task.sims, task.layouts = ([x[k] for k in keep] for x in (task.sims, task.layouts))
+    gc.collect()  # on the large Office maps the other groups take 3 GB
+    ctypes.CDLL("libc.so.6").malloc_trim(0)
     return task, [(keep.index(k), s, n) for k, s, n in gt.saved_starts(dom, name) if k in keep]
 
 
