@@ -178,6 +178,13 @@ def test_groups_of_the_final_test_maps() -> None:
     parts = [g.group("10x10 fresh", 32, seed) for seed in range(4)]
     assert sorted(sum(parts, [])) == list(range(32))
     assert all(len(p) == 8 for p in parts)
+    names = list(dict.fromkeys(  # the maps in the order of ``grid_task.Task``, by their seeds
+        x.key.rsplit("_", 1)[0] for x in g.gd.du_instances("attack_enemy", "large room fresh")))
+    seeds = [int(x.rsplit("_s", 1)[1]) for x in names]
+    assert len(seeds) == 96
+    for part in range(4):
+        assert g.group("large room fresh", 96, part) == [
+            k for k, s in enumerate(seeds) if (s - min(seeds)) // 8 == part]
     assert g.group("10x10 new", 8, 3) == list(range(8))
     with pytest.raises(ValueError, match="no group"):
         g.group("10x10 fresh", 32, 4)

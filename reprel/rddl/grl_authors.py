@@ -1175,17 +1175,18 @@ def load_state(f: Path, task: gt.Task, learners: dict) -> int:
     return x["step"]
 
 
-GROUP = 8  # maps learned together
+GROUP, FRESH_SEEDS = 8, 32  # maps learned together; maps of a kind in a final test set
 
 
 def group(set_name: str, count: int, seed: int) -> list[int]:
-    """The maps of a set that are learned together: all, or for the final test maps ("fresh", 32 of
-    a size) the ``seed``-th 8 in the order of their index, as for the other methods."""
+    """The maps of a set that are learned together: all, or for the final test maps ("fresh") the
+    ``seed``-th 8 of the 32 of each kind, in the order of their index, as for the other methods.
+    Only Dungeon World's large room has more than one kind, its 3 enemy layouts."""
     if "fresh" not in set_name:
         return list(range(count))
-    if GROUP * (seed + 1) > count:
+    if count % FRESH_SEEDS or GROUP * (seed + 1) > FRESH_SEEDS:
         raise ValueError(f"{set_name} has {count} maps, no group {seed}")
-    return list(range(GROUP * seed, GROUP * (seed + 1)))
+    return [k for k in range(count) if k % FRESH_SEEDS // GROUP == seed]
 
 
 def few(name: str, version: str, mode: str, seed: int, set_name: str, most: int = MOST) -> dict:
