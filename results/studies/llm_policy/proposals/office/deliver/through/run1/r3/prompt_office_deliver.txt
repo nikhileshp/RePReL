@@ -1,0 +1,74 @@
+You write the policy for one subtask, deliver(X): bring the held item X to the office.
+Office World: a map with rooms separated by thin walls between cells, with doors in them, and plants in the middle of some rooms. Cells have names without a meaning, such as 'c7'. Directions: up, down, left, right. move(c) enters the adjacent cell c; no move crosses a wall. The agent cannot enter the cell of a plant: a move onto it leaves the agent where it is and costs 1.1 instead of 0.1. Entering the cell of an item takes it; entering the office delivers the held mail and coffee. Coffee can be on two cells.
+The subtask ends when delivered(X); it fails if its precondition (at(agent,L0), with(X), office(L)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: 12 maps of 4 or 6 rooms with 3 items and the office. Test: larger maps with other walls, doors and plants, also with more items. So the policy must NOT name cells or objects, except through P.
+What changes in the test. There are more cells. Items lie on other cells, and there can be more of them. These do not change: directions, what is held or delivered.
+
+State and applicable action given to your code (P is a dict from the subtask's parameters ['X'] to objects):
+s = {"agent": cell, "item": {i: [cells where item i is]},
+     "with": [items], "delivered": [items], "office": cell,
+     "next": {cell: {direction: cell}},   # the neighboring cells; no entry where a wall is
+     "free": {cells that the agent can enter now}}   # every cell without a plant
+a = {"name": "move", "to": cell}   # an adjacent cell with no wall in between, free or not
+
+Write the policy: a function policy(s, P, actions) that returns the list of the actions to take in the state s. 'actions' is the list of the applicable actions; return only members of it. If you return more than one, one of them is drawn at random, so all of them must be good. An empty list means that the agent gives up. Rules: The policy must not compute a plan: no search and no loops over cells to find routes. Two functions are given. dist(s, X, Y) is the fewest steps from X to Y, each a cell or a collection of cells. Steps go from a cell to a neighboring cell and never through a wall. Other obstacles are ignored. Of a distance you can read only .zero and .infinite, not the number, and two distances cannot be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps it the 'same', where f is a function of the state that returns a dist(...) or a count, for example change(lambda t: dist(t, t['agent'], goal_cell), s, a). change works only with a member of 'actions', and neither function accepts a state or an action that you build yourself. Only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports, no while loops and no classes.
+Goal: from every state the agent must reach the end of the subtask, without a loop and without failing it, in as few steps as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"idea": one sentence, "code": "def policy(s, P, actions):\n    ..."}.
+
+Earlier policies, best first, on the training maps:
+- r1c3: Use separate goal functions for the two phases (fetch X, then deliver), move only along decreasing-distance free steps, and when stuck take an increasing free step to get around a plant rather than giving up. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.25.
+- r1c1: Prefer free moves that decrease the goal distance; if none exists because a plant blocks the way, take a free move that keeps the distance the same, and as a last resort any free move. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 9.79.
+- r2c3: Give up immediately if the current goal is unreachable; otherwise prefer free descent, then free sideways moves, then free ascent, so the agent never takes a plant move that leaves it in place. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 9.79.
+- r2c0: Take free moves that decrease the distance to the current goal (the item while X is not held, otherwise the office); if none, take free moves that increase it, and give up only when no free move exists. From 7.3% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 7.30.
+- r2c2: While fetching the item, when the direct route is blocked, prefer free sidestep moves that also bring the agent closer to the office, so the detour is not wasted; once X is held, use plain free descent to the office. From 7.3% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 7.30.
+- r1c2: Check first whether the current goal is unreachable (infinite distance) and give up if so; otherwise move along decreasing-distance free steps, falling back to sideways free steps when plants block the direct route. From 81.7% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 1.77.
+- r1c0: Greedily take any free move that the distance to the current goal (the item X if not yet held, otherwise the office) decreases, and give up if there is none. From 86.7% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode -0.41.
+- r2c1: Use free greedy steps toward the goal; when none exist, sidestep with a free 'up' move only if a plant-blocked move would have decreased the distance, and give up if the goal is truly unreachable. From 86.7% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode -0.41.
+
+The code of r1c3:
+def policy(s, P, actions):
+    X = P['X']
+    free = [a for a in actions if a['to'] in s['free']]
+    def to_item(t):
+        return dist(t, t['agent'], t['item'][X])
+    def to_office(t):
+        return dist(t, t['agent'], t['office'])
+    if X in s['with']:
+        f = to_office
+    else:
+        f = to_item
+    down = [a for a in free if change(f, s, a) == 'down']
+    if down:
+        return down
+    same = [a for a in free if change(f, s, a) == 'same']
+    if same:
+        return same
+    return [a for a in free if change(f, s, a) == 'up']
+
+The code of r2c0:
+def policy(s, P, actions):
+    X = P['X']
+    free = [a for a in actions if a['to'] in s['free']]
+    if not free:
+        return []
+    def f(t):
+        if X in t['with']:
+            return dist(t, t['agent'], t['office'])
+        return dist(t, t['agent'], t['item'][X])
+    down = [a for a in free if change(f, s, a) == 'down']
+    if down:
+        return down
+    return [a for a in free if change(f, s, a) == 'up']
+
+Loops and failures of r2c0 (for each state: the action that the agent takes):
+Loop: after 2 steps the agent is back in the first state. Its states, in order:
+{"P": {"X": "coffee"}, "s": {"agent": "c0", "item": {"a": ["c45"], "coffee": ["c19", "c0"], "mail": ["c14"]}, "with": ["a", "coffee", "mail"], "delivered": [], "office": "c53", "next": {"c0": {"up": "c2", "down": "c53", "left": "c39", "right": "c1"}, "c1": {"up": "c13", "left": "c0"}, "c12": {"down": "c21", "right": "c53"}, "c13": {"up": "c29", "down": "c1", "left": "c2", "right": "c14"}, "c15": {"up": "c53", "down": "c9", "left": "c21", "right": "c41"}, "c18": {"down": "c2", "left": "c35", "right": "c29"}, "c2": {"up": "c18", "down": "c0", "left": "c28", "right": "c13"}, "c28": {"up": "c35", "down": "c39", "right": "c2"}, "c39": {"up": "c28", "right": "c0"}, "c46": {"down": "c41", "left": "c53"}, "c53": {"up": "c0", "down": "c15", "left": "c12", "right": "c46"}, "...": "cells further away"}, "free": ["c0", "c1", "c10", "c11", "c12", "c13", "c14", "c15", "c16", "c17", "c18", "c19", "c20", "c21", "c22", "c25", "c26", "c27", "c28", "c29", "c3", "c30", "c31", "c32", "c33", "c34", "c35", "c36", "c37", "c38", "c39", "c4", "c40", "c41", "c42", "c43", "c44", "c45", "c46", "c47", "c48", "c49", "c5", "c50", "c51", "c52", "c53", "c6", "c7", "c8", "c9"]}, "action taken": "move(c39)"}
+{"P": {"X": "coffee"}, "s": {"agent": "c39", "item": {"a": ["c45"], "coffee": ["c19", "c0"], "mail": ["c14"]}, "with": ["a", "coffee", "mail"], "delivered": [], "office": "c53", "next": {"c0": {"up": "c2", "down": "c53", "left": "c39", "right": "c1"}, "c1": {"up": "c13", "left": "c0"}, "c2": {"up": "c18", "down": "c0", "left": "c28", "right": "c13"}, "c28": {"up": "c35", "down": "c39", "right": "c2"}, "c35": {"down": "c28", "right": "c18"}, "c39": {"up": "c28", "right": "c0"}, "c53": {"up": "c0", "down": "c15", "left": "c12", "right": "c46"}, "...": "cells further away"}, "free": ["c0", "c1", "c10", "c11", "c12", "c13", "c14", "c15", "c16", "c17", "c18", "c19", "c20", "c21", "c22", "c25", "c26", "c27", "c28", "c29", "c3", "c30", "c31", "c32", "c33", "c34", "c35", "c36", "c37", "c38", "c39", "c4", "c40", "c41", "c42", "c43", "c44", "c45", "c46", "c47", "c48", "c49", "c5", "c50", "c51", "c52", "c53", "c6", "c7", "c8", "c9"]}, "action taken": "move(c0)"}
+Loop: after 2 steps the agent is back in the first state. Its states, in order:
+{"P": {"X": "coffee"}, "s": {"agent": "c2", "item": {"a": ["c6"], "coffee": ["c28", "c35"], "mail": ["c29"]}, "with": ["coffee"], "delivered": [], "office": "c16", "next": {"c18": {"up": "c19", "left": "c32", "right": "c2"}, "c19": {"up": "c4", "down": "c18", "left": "c3", "right": "c27"}, "c2": {"up": "c27", "left": "c18"}, "c27": {"up": "c8", "down": "c2", "left": "c19"}, "c32": {"up": "c3", "right": "c18"}, "c8": {"down": "c27", "left": "c4"}, "...": "cells further away"}, "free": ["c0", "c1", "c10", "c11", "c12", "c13", "c14", "c15", "c16", "c17", "c18", "c2", "c20", "c21", "c22", "c23", "c24", "c25", "c26", "c27", "c28", "c29", "c3", "c30", "c31", "c32", "c33", "c34", "c35", "c4", "c6", "c7", "c8", "c9"]}, "action taken": "move(c18)"}
+{"P": {"X": "coffee"}, "s": {"agent": "c18", "item": {"a": ["c6"], "coffee": ["c28", "c35"], "mail": ["c29"]}, "with": ["coffee"], "delivered": [], "office": "c16", "next": {"c18": {"up": "c19", "left": "c32", "right": "c2"}, "c19": {"up": "c4", "down": "c18", "left": "c3", "right": "c27"}, "c2": {"up": "c27", "left": "c18"}, "c27": {"up": "c8", "down": "c2", "left": "c19"}, "c3": {"up": "c28", "down": "c32", "right": "c19"}, "c32": {"up": "c3", "right": "c18"}, "c4": {"up": "c13", "down": "c19", "left": "c28", "right": "c8"}, "...": "cells further away"}, "free": ["c0", "c1", "c10", "c11", "c12", "c13", "c14", "c15", "c16", "c17", "c18", "c2", "c20", "c21", "c22", "c23", "c24", "c25", "c26", "c27", "c28", "c29", "c3", "c30", "c31", "c32", "c33", "c34", "c35", "c4", "c6", "c7", "c8", "c9"]}, "action taken": "move(c2)"}
+Loop: after 2 steps the agent is back in the first state. Its states, in order:
+{"P": {"X": "coffee"}, "s": {"agent": "c13", "item": {"a": ["c6"], "coffee": ["c28", "c35"], "mail": ["c29"]}, "with": ["coffee"], "delivered": [], "office": "c16", "next": {"c0": {"down": "c23", "left": "c24", "right": "c9"}, "c10": {"up": "c9", "down": "c7", "left": "c23"}, "c13": {"up": "c23", "down": "c4", "left": "c35", "right": "c7"}, "c16": {"up": "c24", "down": "c35", "left": "c29", "right": "c23"}, "c19": {"up": "c4", "down": "c18", "left": "c3", "right": "c27"}, "c23": {"up": "c0", "down": "c13", "left": "c16", "right": "c10"}, "c28": {"down": "c3", "right": "c4"}, "c35": {"up": "c16", "right": "c13"}, "c4": {"up": "c13", "down": "c19", "left": "c28", "right": "c8"}, "c7": {"up": "c10", "left": "c13"}, "c8": {"down": "c27", "left": "c4"}, "...": "cells further away"}, "free": ["c0", "c1", "c10", "c11", "c12", "c13", "c14", "c15", "c16", "c17", "c18", "c2", "c20", "c21", "c22", "c23", "c24", "c25", "c26", "c27", "c28", "c29", "c3", "c30", "c31", "c32", "c33", "c34", "c35", "c4", "c6", "c7", "c8", "c9"]}, "action taken": "move(c23)"}
+{"P": {"X": "coffee"}, "s": {"agent": "c23", "item": {"a": ["c6"], "coffee": ["c28", "c35"], "mail": ["c29"]}, "with": ["coffee"], "delivered": [], "office": "c16", "next": {"c0": {"down": "c23", "left": "c24", "right": "c9"}, "c10": {"up": "c9", "down": "c7", "left": "c23"}, "c13": {"up": "c23", "down": "c4", "left": "c35", "right": "c7"}, "c16": {"up": "c24", "down": "c35", "left": "c29", "right": "c23"}, "c23": {"up": "c0", "down": "c13", "left": "c16", "right": "c10"}, "c24": {"down": "c16", "right": "c0"}, "c29": {"up": "c20", "down": "c15", "left": "c5", "right": "c16"}, "c35": {"up": "c16", "right": "c13"}, "c4": {"up": "c13", "down": "c19", "left": "c28", "right": "c8"}, "c7": {"up": "c10", "left": "c13"}, "c9": {"down": "c10", "left": "c0"}, "...": "cells further away"}, "free": ["c0", "c1", "c10", "c11", "c12", "c13", "c14", "c15", "c16", "c17", "c18", "c2", "c20", "c21", "c22", "c23", "c24", "c25", "c26", "c27", "c28", "c29", "c3", "c30", "c31", "c32", "c33", "c34", "c35", "c4", "c6", "c7", "c8", "c9"]}, "action taken": "move(c13)"}

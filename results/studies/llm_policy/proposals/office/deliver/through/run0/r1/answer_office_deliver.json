@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Fix the goal from the current state (office if X is held, otherwise X's item cells), then keep only free moves that reduce the distance to it, giving up when none exist.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    g = s['office'] if X in s['with'] else s['item'][X]\n    f = lambda t: dist(t, t['agent'], g)\n    return [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Use the same fixed goal and greedy distance-reducing free moves, but when none exist, fall back to any free move so the agent can step around a plant.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    g = s['office'] if X in s['with'] else s['item'][X]\n    f = lambda t: dist(t, t['agent'], g)\n    down = [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'down']\n    if down:\n        return down\n    return [a for a in actions if a['to'] in s['free']]"
+  },
+  {
+   "idea": "When X is not yet held, first take any action that steps onto one of X's item cells; otherwise use the greedy free distance-reducing moves toward the goal.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X not in s['with']:\n        pick = [a for a in actions if a['to'] in s['item'][X] and a['to'] in s['free']]\n        if pick:\n            return pick\n    g = s['office'] if X in s['with'] else s['item'][X]\n    f = lambda t: dist(t, t['agent'], g)\n    return [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Use tiered fallbacks: prefer free distance-reducing moves, then free sideways moves, then free moves that increase distance, so the agent detours around plants only when it must.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    g = s['office'] if X in s['with'] else s['item'][X]\n    f = lambda t: dist(t, t['agent'], g)\n    free = [a for a in actions if a['to'] in s['free']]\n    down = [a for a in free if change(f, s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in free if change(f, s, a) == 'same']\n    if same:\n        return same\n    return [a for a in free if change(f, s, a) == 'up']"
+  }
+ ]
+}

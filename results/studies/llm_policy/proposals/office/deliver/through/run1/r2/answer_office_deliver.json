@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take free moves that decrease the distance to the current goal (the item while X is not held, otherwise the office); if none, take free moves that increase it, and give up only when no free move exists.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    free = [a for a in actions if a['to'] in s['free']]\n    if not free:\n        return []\n    def f(t):\n        if X in t['with']:\n            return dist(t, t['agent'], t['office'])\n        return dist(t, t['agent'], t['item'][X])\n    down = [a for a in free if change(f, s, a) == 'down']\n    if down:\n        return down\n    return [a for a in free if change(f, s, a) == 'up']"
+  },
+  {
+   "idea": "Use free greedy steps toward the goal; when none exist, sidestep with a free 'up' move only if a plant-blocked move would have decreased the distance, and give up if the goal is truly unreachable.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    free = [a for a in actions if a['to'] in s['free']]\n    def f(t):\n        if X in t['with']:\n            return dist(t, t['agent'], t['office'])\n        return dist(t, t['agent'], t['item'][X])\n    down = [a for a in free if change(f, s, a) == 'down']\n    if down:\n        return down\n    blocked = [a for a in actions if a['to'] not in s['free'] and change(f, s, a) == 'down']\n    if not blocked:\n        return []\n    return [a for a in free if change(f, s, a) == 'up']"
+  },
+  {
+   "idea": "While fetching the item, when the direct route is blocked, prefer free sidestep moves that also bring the agent closer to the office, so the detour is not wasted; once X is held, use plain free descent to the office.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    free = [a for a in actions if a['to'] in s['free']]\n    def f(t):\n        if X in t['with']:\n            return dist(t, t['agent'], t['office'])\n        return dist(t, t['agent'], t['item'][X])\n    def g(t):\n        return dist(t, t['agent'], t['office'])\n    down = [a for a in free if change(f, s, a) == 'down']\n    if down:\n        return down\n    if X in s['with']:\n        return [a for a in free if change(f, s, a) == 'up']\n    side = [a for a in free if change(f, s, a) == 'up' and change(g, s, a) == 'down']\n    if side:\n        return side\n    return [a for a in free if change(f, s, a) == 'up']"
+  },
+  {
+   "idea": "Give up immediately if the current goal is unreachable; otherwise prefer free descent, then free sideways moves, then free ascent, so the agent never takes a plant move that leaves it in place.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    free = [a for a in actions if a['to'] in s['free']]\n    def f(t):\n        if X in t['with']:\n            return dist(t, t['agent'], t['office'])\n        return dist(t, t['agent'], t['item'][X])\n    if f(s).infinite:\n        return []\n    down = [a for a in free if change(f, s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in free if change(f, s, a) == 'same']\n    if same:\n        return same\n    return [a for a in free if change(f, s, a) == 'up']"
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Move to a free neighbor that reduces the distance to the item's cells, falling back to free neighbors that keep it the same.",
+   "code": "def policy(s, P, actions):\n    goal = s['item'][P['X']]\n    f = lambda t: dist(t, t['agent'], goal)\n    free = [a for a in actions if a['to'] in s['free']]\n    down = [a for a in free if change(f, s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in free if change(f, s, a) == 'same']\n    return same"
+  },
+  {
+   "idea": "Step directly onto an adjacent free item cell when one exists, otherwise take free moves that reduce the distance to the item.",
+   "code": "def policy(s, P, actions):\n    goal = s['item'][P['X']]\n    f = lambda t: dist(t, t['agent'], goal)\n    free = [a for a in actions if a['to'] in s['free']]\n    near = [a for a in free if a['to'] in goal]\n    if near:\n        return near\n    down = [a for a in free if change(f, s, a) == 'down']\n    if down:\n        return down\n    return [a for a in free if change(f, s, a) == 'same']"
+  },
+  {
+   "idea": "Pick one deterministic free move, preferring a distance-reducing move, then a distance-keeping move, then a distance-increasing move, with ties broken by sorted destination.",
+   "code": "def policy(s, P, actions):\n    goal = s['item'][P['X']]\n    f = lambda t: dist(t, t['agent'], goal)\n    free = [a for a in actions if a['to'] in s['free']]\n    for d in ['down', 'same', 'up']:\n        cand = sorted([a for a in free if change(f, s, a) == d], key=lambda a: a['to'])\n        if cand:\n            return cand[:1]\n    return []"
+  },
+  {
+   "idea": "Head for the item when it is adjacent, otherwise choose among all free neighbors ordered by whether they bring the agent closer, letting the random draw break ties among the best group.",
+   "code": "def policy(s, P, actions):\n    goal = s['item'][P['X']]\n    f = lambda t: dist(t, t['agent'], goal)\n    free = [a for a in actions if a['to'] in s['free']]\n    near = [a for a in free if a['to'] in goal]\n    if near:\n        return near\n    down = [a for a in free if change(f, s, a) == 'down']\n    if down:\n        return down\n    return free"
+  }
+ ]
+}
