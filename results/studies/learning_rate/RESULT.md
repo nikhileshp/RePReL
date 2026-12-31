@@ -357,3 +357,34 @@ it is .03; in run 1 of Gold Miner both versions solve everything (counted as rig
 | goldminer | 0.96 | 0.69 | through | 0.97 | 0.63 | through | 5 of 5 |
 |  validation, per run | [0.89, 1.0, 1.0, 0.9, 1.0] | [0.83, 1.0, 0.83, 0.0, 0.81] | | | | | |
 |  old test, per run | [0.92, 1.0, 1.0, 0.93, 1.0] | [0.66, 1.0, 0.66, 0.17, 0.64] | | | | | |
+
+## Choice between the distances by larger validation maps (December 31, 09:09 UTC)
+
+Tenth and eleventh addendum of the plan; picks that are loop-free by "plan starts"; 16 maps per size; committed before the final maps
+(1f75d616). Success on the whole task within the normal limit, mean over sizes. "-": the run is not complete.
+
+| Domain | "around", runs 0 to 4 | "through", runs 0 to 4 | chosen |
+|---|---|---|---|
+| MiniGrid | 1.00, 1.00, 1.00, 1.00, 1.00 | -, -, -, -, - | around, 5 of 5 |
+| Dungeon World | .86, .86, .86, .93, .93 | -, -, .00, -, - | around, 5 of 5 |
+| CraftWorld | .98, .98, .98, .98, .98 | .86, .86, -, .87, .87 | around, 5 of 5 |
+| Gold Miner | .78, .34, .78, .16, .78 | -, -, -, -, - | around, 5 of 5 |
+| Box World | 1.00, 1.00, 1.00, 1.00, 1.00 | -, -, -, -, - | around, 5 of 5 |
+
+A real comparison took place in 5 of the 25 runs. So the row "larger maps choose" equals "around" everywhere. D2L (greedy, size 8), around
+and through: MiniGrid 0 and 0, Dungeon World 0 and 0, Gold Miner 0 and 0 (tie: through), CraftWorld .98 and .80, Box World 1.00 and
+.56 (around in both).
+
+## Why learning hurts in Gold Miner (exploratory, on final maps)
+
+**Nothing in the method may be tuned from this.** "Through", the picks of the learning curves, normalized start, 10x10 "fresh", 5 runs x 4 groups;
+the first 5,000 steps run again with the unchanged learner (`why_goldminer.py`), which gave the saved scores exactly.
+
+- **All or nothing:** 11 of the 20 curves fall to 0, the other 9 stay at .92 or more (mean .96).
+- **How:** in the 11 every episode ends in a loop, in `reach` (10) or `mine` (1). No unseen state, no failed task.
+- **One operator is enough:** with the zero-shot table back for `reach` alone, 9 of the 11 are at .92 to 1.00 again; one needs `mine`, one needs
+  both. The other way round, the learned table for `reach` alone brings 10 of the 11 to 0.
+- **What changes:** `reach` has 2 to 4 visited abstract states, so one flipped action affects every map. Example (run 0, 3 groups): in
+  ('laser', 'soft') the best action goes from firing at the soft rock to firing at a hard rock. The values of the four sensible actions lie
+  between -.76 and -1.01 before and between -1.45 and -1.55 after 5,000 steps (592 to 1130 updates each): the gaps are small from the start,
+  and learning makes them smaller than its own noise. Run 3, whose picks are others, never falls to 0.
