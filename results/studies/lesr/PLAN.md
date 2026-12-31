@@ -109,3 +109,10 @@ underscore (`_BIG`) and `heapq`, `collections`, `itertools`, `math`; and LESR's 
 prose behind the code along. Now the code block itself is taken, these four modules and names with one underscore are allowed. File access, other
 imports, attributes with an underscore, names with two and Python's internals stay blocked. The 24 saved answers are used again in
 their order. Only run 0 of each domain goes on; runs 2 and 3 wait for a decision.
+
+**Second change of the check, after the start (Dec 31, 07:34 UTC).** The scores of round 0 existed in both domains; no answer that had been accepted
+changed. Gold Miner had stopped in round 1: 10 of 12 answers import `functools.lru_cache`. The original LESR does not restrict imports, so the check
+should refuse only what is unsafe to run. New, only as `from ... import ...`: `lru_cache`, `cache`, `reduce`, `partial` of functools;
+`bisect`, `bisect_left`, `bisect_right`, `insort`; the public names of typing without an underscore (typing also holds `sys`, which stays blocked). Whole
+modules, `warnings`, `sys`, `os` and names with two underscores stay blocked. The saved answers of round 1 are checked again in their order,
+without new calls; the one that imports `warnings` stays refused.
