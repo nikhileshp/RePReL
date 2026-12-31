@@ -2,8 +2,8 @@
 LLM is asked again where a run has none (PLAN.md, tenth addendum).
 
     export GRID_SAMPLED=1 PYTHONHASHSEED=0 PYTHONPATH=. OMP_NUM_THREADS=1 BOXWORLD_NEW=1
-    python results/studies/learning_rate/loop_free.py judge VERSION     # test/VERSION.json
-    python results/studies/learning_rate/loop_free.py starts VERSION    # test/VERSION_starts.json
+    python results/studies/learning_rate/loop_free.py judge VERSION [DOMAIN]  # test/VERSION.json
+    python results/studies/learning_rate/loop_free.py starts VERSION [DOMAIN]   # test/..._starts
     python results/studies/learning_rate/loop_free.py same              # the saved prompts again?
     python results/studies/learning_rate/loop_free.py show DOMAIN OP RUN   # prompt of round 4
     python results/studies/learning_rate/loop_free.py ask [jobs]        # at most 42 Haiku calls
@@ -66,10 +66,10 @@ def history(dom: str, op: str, n: int) -> list[dict]:
 
 
 # ------------------------------------------------------------------ the test
-def judge(version: str) -> None:
+def judge(version: str, only: str = "") -> None:
     f = OUT / "test" / f"{version}.json"
     res = sv.read(f)
-    for dom in DOMAINS:
+    for dom in (only,) if only else DOMAINS:
         use(version, dom)
         if dom not in se.OPS:
             same_measures.remember()
@@ -117,11 +117,11 @@ def lost(dom: str, op: str, cand: dict) -> np.ndarray:
     return (nl.reaches(p, rows, p.to[rows] == -2, shut) | shut) & alive
 
 
-def starts(version: str) -> None:
+def starts(version: str, only: str = "") -> None:
     """The tests "starts only" and "plan starts": the same share over other states."""
     whole = json.loads((OUT / "test" / f"{version}.json").read_text())
-    res = {}
-    for dom in DOMAINS:
+    res = sv.read(OUT / "test" / f"{version}_starts.json") if only else {}
+    for dom in (only,) if only else DOMAINS:
         use(version, dom)
         if dom not in se.OPS:
             same_measures.remember()

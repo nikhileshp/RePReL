@@ -71,7 +71,7 @@ def episode(task: gt.Task, agents: dict, node: gt.Node, plan: int, rng: random.R
             memo: dict) -> list[bool]:
     """``OUTCOMES`` of one episode, with the random choices of ``new_maps.score``."""
     seen, back, how = {node}, False, "limit"
-    for t in range(1, max(gt.HORIZON, 2 * plan) + 1):
+    for t in range(1, max(task.limit, 2 * plan) + 1):
         if node not in memo:
             memo[node] = agents[node[0]].best(task.envs[node[0]], node[1])
         if not memo[node]:
@@ -79,7 +79,7 @@ def episode(task: gt.Task, agents: dict, node: gt.Node, plan: int, rng: random.R
             break
         node = task.step(node, rng.choice(memo[node]))[1]
         if node in (gt.DONE, gt.FAILED):
-            how = "broken" if node == gt.FAILED else "solved" if t <= gt.HORIZON else "limit"
+            how = "broken" if node == gt.FAILED else "solved" if t <= task.limit else "limit"
             return [how == "solved", node == gt.DONE and t <= 2 * plan, how == "limit" and back,
                     how == "limit" and not back, False, how == "broken"]
         back |= node in seen
