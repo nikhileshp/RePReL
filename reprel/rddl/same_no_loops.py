@@ -394,7 +394,7 @@ def table() -> None:
 
 
 def strict() -> None:
-    """Only candidates that pass the test may be validated or tested (Nick, Dec 31, 03:41 UTC): a run
+    """Only candidates that pass the test are validated or tested (Nick, Dec 31, 03:41 UTC): a run
     with an operator without one has failed. The other runs' picks are those of "+"."""
     sides = ("none", "feedback", "loops")
     print("| Domain | " + " | ".join(f"{w}: complete runs | {w}: whole task" for w in (
