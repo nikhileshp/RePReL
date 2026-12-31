@@ -52,7 +52,7 @@ not counted as learning steps and not replayed; in training they are ordinary st
 and learner, chosen by zero-shot success on the validation maps. The authors fix the size at 5 and
 call it "a tunable hyperparameter".
 
-OUT OF DATE: files with `_goal` in their name (size 5, a cost of 250 at a failure) and those without
+OLD, do not use: files with `_goal` in their name (size 5, a cost of 250 at a failure) and those without
 a setting (our reward with 1.0 and .8; 30 of CraftWorld's 39 training maps); RESULT.md, ZERO.md,
 SHORT.md and the figures are made from them. All Office files but the features use its old rules.
 `GRL_STEPS=N`: exactly N training steps, over all operators
