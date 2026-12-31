@@ -55,7 +55,12 @@ def training(dom: str, op: str, budget: int, run: int) -> gm.Train:
 
 def select(dom: str, op: str, budget: int, run: int) -> dict:
     sr.use(sd.V)
-    t0, train = time.time(), training(dom, op, budget, run)
+    return search(training(dom, op, budget, run))
+
+
+def search(train: gm.Train) -> dict:
+    """Both greedy versions for every feature size, from a pool generated on ``train``."""
+    t0 = time.time()
     p = gm.pool(gm.DL(train), train, max(KS), log=lambda _: None)
     size = np.array([f.compute_complexity() for f in p.feats])
     prob = sd.problem(train, p, exact=False)
