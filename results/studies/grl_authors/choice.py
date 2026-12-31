@@ -10,9 +10,18 @@ the setting, "choice.py DOMAIN LEARNER size" the size.
 Added before any validation score of a per-operator learner existed: these learners have a third
 setting, "goal", in which a failure ends the episode and costs 250, a full episode. Most of their
 failures are broken preconditions of the operator, which exist only because we split the task; the
-authors' tasks have nothing like them, and the waiting steps made up most of the learning."""
+authors' tasks have nothing like them, and the waiting steps made up most of the learning.
+
+Few-shot has its own choice, fixed before any few-shot score of these networks on a validation or
+test map: zero-shot scores on the validation maps are 0 to 4% at size 5 and do not tell the
+settings apart, and the setting matters for learning. The rule is the same, the setting at size 5
+and then the size with that setting, but the score is the success after learning on the validation
+maps for 50,000 steps, and ties are broken by the mean of the curve in place of the success on the
+training maps.
+"PICK=few" in the environment makes the script answer for this choice."""
 
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -27,6 +36,24 @@ WORDS = {"g10": "discount 1.0, rate 0.8", "g09": "discount 0.9, rate 0.05",
 
 def settings(m: str) -> list[str]:
     return [g for g in WORDS if g != "goal" or m == "operators"]
+
+
+VALIDATION = {"goldminer": "6x6_few", "craftworld": "8x8", "minigrid": "10x10_few",
+              "taxi": "five_2p", "dungeon": "large_room", "office": "12x9", "boxworld": "eight_few"}
+FEW_STEPS = 50_000
+
+
+def few_scores() -> dict:
+    """(domain, learner, setting, size) -> (validation at the end, mean of the curve, seeds)."""
+    runs: dict = {}
+    for d, t in VALIDATION.items():
+        for f in sorted((HERE / "few/through").glob(f"{d}_*_{t}.json")):
+            x = re.match(rf"{d}_([a-z]+)_s(\d)(?:_k(\d))?_(g..|goal)_{t}$", f.stem)
+            r = json.loads(f.read_text())
+            if x and int(x[2]) < SEEDS and FEW_STEPS in r["steps"]:
+                y = [v[0] for v in r["success"][:r["steps"].index(FEW_STEPS) + 1]]
+                runs.setdefault((d, x[1], x[4], int(x[3] or 5)), []).append((y[-1], np.mean(y)))
+    return {x: (*np.mean(v, 0).round(2).tolist(), len(v)) for x, v in runs.items()}
 
 
 def scores() -> dict:
@@ -52,19 +79,9 @@ def pick(got: dict, d: str, m: str) -> tuple[str | None, int | None]:
     return g, max(SIZES, key=lambda k: sizes[k][:2])
 
 
-def main(argv: list[str]) -> None:
-    got = scores()
-    if argv:
-        x = pick(got, *argv[:2])[len(argv) > 2]
-        if x is None:
-            sys.exit(f"not chosen yet: {argv}")
-        print(x)
-        return
-    out = ["# GRL's learning setting and feature size, chosen on the validation maps", "",
-           __doc__.split("\n\n")[1].split(' "choice.py')[0].replace("\n", " "), "",
-           __doc__.split("\n\n")[2].replace("\n", " "), "",
-           "Each entry is the success on the validation maps / on the training maps. **Bold** is "
-           "the choice.", "", "| Domain | Learner | " + " | ".join(
+def table(got: dict, second: str) -> list[str]:
+    out = [f"Each entry is the success on the validation maps / {second}. **Bold** is the choice.",
+           "", "| Domain | Learner | " + " | ".join(
                [f"{w}, size 5" for w in WORDS.values()] + [f"size {k}" for k in SIZES if k != 5])
            + " | Chosen |", "|---" * (3 + len(WORDS) + len(SIZES) - 1) + "|"]
     for d, m in sorted({x[:2] for x in got}):
@@ -77,7 +94,23 @@ def main(argv: list[str]) -> None:
             c += f" ({v[2]} seeds)" if v and v[2] < SEEDS else ""
             cells.append(f"**{c}**" if (h, x) == (g, k) else c)
         out.append(f"| {d} | {m} | " + " | ".join(cells) + f" | {g or '-'}, size {k or '-'} |")
-    (HERE / "CHOICE.md").write_text("\n".join(out) + "\n")
+    return [*out, ""]
+
+
+def main(argv: list[str]) -> None:
+    if argv:
+        x = pick(few_scores() if os.environ.get("PICK") == "few" else scores(), *argv[:2])
+        if x[len(argv) > 2] is None:
+            sys.exit(f"not chosen yet: {argv}")
+        print(x[len(argv) > 2])
+        return
+    text = [p.split(' "choice.py')[0].split('\n"PICK')[0].replace("\n", " ")
+            for p in __doc__.split("\n\n")[1:]]
+    out = ["# GRL's learning setting and feature size, chosen on the validation maps", "",
+           "## For zero-shot", "", text[0], "", text[1], "",
+           *table(scores(), "on the training maps"), "## For few-shot", "", text[2], "",
+           *table(few_scores(), "mean of the curve")]
+    (HERE / "CHOICE.md").write_text("\n".join(out))
 
 
 if __name__ == "__main__":
