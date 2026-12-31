@@ -23,3 +23,15 @@ size, 3 starts, 5 seeds for random ties. Candidates are picked on the 8x8 valida
     python results/studies/taxi_fuel/validate_ours.py
     python results/studies/taxi_fuel/test_ours.py "10x10 fresh" 4
     D2L_TOL=0 python -m reprel.rddl.d2l_greedy_slack fresh taxifuel 4
+
+## Why drop fails (no LLM calls)
+
+- One missing check. `repair_drop.py` changes only the calls of `enough` in the 60 drop candidates, so that
+  each also asks for the drive from the destination to the station. Then 21 candidates are safe on the
+  training data (before: 0), and 49 reach 1.00 on the validation maps (before: best .61).
+- The counterexamples do not make this check easy to find (`counterexample_distances.py`). In 10 of the 20
+  pairs shown for drop, the two states differ in this check and not in the fuel for the destination alone.
+  In none of the 10 can all distances be worked out from the cells shown. The pairs for pickup have the
+  same gap (6 of 17, 0 of 6), so this alone does not explain why pickup succeeds.
+- In pickup, 2 of 5 runs use the check in round 1, before any feedback. In drop no run does.
+- More rounds with the same feedback: `run_drop_rounds.sh` (rounds 4 to 6, 15 calls, separate folder).
