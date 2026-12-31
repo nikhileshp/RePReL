@@ -1,7 +1,7 @@
 # Learning curves on the final maps: the LLM's abstraction, normalized start
 
 **"Through", picks not filtered for loops, abstraction fixed.** Plan: `../PLAN.md`, seventh addendum. By the later rule of the tenth
-addendum (only loop-free candidates) most of these picks would not have been tested. Office is still running.
+addendum (only loop-free candidates) most of these picks would not have been tested. Office (60 curves, 15x12, 18x15, 21x18) is finished, too.
 
 One JSON per domain: `steps` = the checkpoints (0 to 1M); every other key is one curve, `pick|maps|rate|start|seed`:
 
