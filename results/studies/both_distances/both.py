@@ -4,6 +4,7 @@
     python results/studies/both_distances/both.py same         # old candidates in the new version
     python results/studies/both_distances/both.py check DOMAIN     # new maps in no other set?
     python results/studies/both_distances/both.py ask [jobs]   # at most 250 Haiku calls in all
+    python results/studies/both_distances/both.py again       # rounds 4 to 6, two runs
     python results/studies/both_distances/both.py build K ...      # Box World's models
     python results/studies/both_distances/both.py picks DOMAIN     # loop test, then the picks
     python results/studies/both_distances/both.py score DOMAIN both|around
@@ -29,6 +30,7 @@ import new_maps as nm  # noqa: E402
 from reprel.rddl import prompt_ablation as pa  # noqa: E402
 from reprel.rddl import same_exact as se  # noqa: E402
 from reprel.rddl import same_no_feedback as nf  # noqa: E402
+from reprel.rddl import same_no_loops as nl  # noqa: E402
 from reprel.rddl import same_planar as sl  # noqa: E402
 from reprel.rddl import same_prompt as sp  # noqa: E402
 from reprel.rddl import same_validate as sv  # noqa: E402
@@ -36,7 +38,9 @@ from reprel.rddl import same_validate as sv  # noqa: E402
 FIRST = ("goldminer", "craftworld")
 DOMAINS = (*FIRST, "minigrid", "dungeon", "boxworld", "office")
 RUNS, ROUNDS, MOST = 5, 3, 250
-NEW = HERE / "proposals"
+NEW, MORE = HERE / "proposals", HERE / "proposals_more"
+AGAIN, MOST_AGAIN = (("dungeon", "attack_enemy", 4), ("goldminer", "mine", 4)), 6
+SCORES = "scores_new_maps"  # "scores": the maps before the two runs were asked again
 AROUND = lf.OUT  # the picks of "around"
 
 
@@ -45,14 +49,15 @@ def use(dom: str, version: str = "both") -> None:
     if version == "both":
         sv.PROPOSALS |= dict.fromkeys(DOMAINS, NEW)
         lf.OUT, lf.DOMAINS = HERE, DOMAINS
-    lf.NEW, lf.MOST = NEW, MOST
+    lf.NEW, lf.MOST, lf.LATER = MORE, MOST_AGAIN, version == "both"
     lf.use(version, dom)
 
 
 def maps() -> None:
-    """16 new maps per size, seeds 920 to 935; Box World 260 to 315."""
-    cm.SEEDS, cm.LABEL = range(920, 936), "choice2"
-    cm.BOX = {"three": (260, 7, 3), "four": (280, 8, 4), "ten": (300, 10, 2)}
+    """16 new maps per size, seeds 940 to 955; Box World 320 to 375. (The maps of ``scores``: 920 to
+    935 and 260 to 315, "choice2".)"""
+    cm.SEEDS, cm.LABEL = range(940, 956), "choice3"
+    cm.BOX = {"three": (320, 7, 3), "four": (340, 8, 4), "ten": (360, 10, 2)}
 
 
 def build(*ks: str) -> None:
@@ -82,6 +87,9 @@ def check(dom: str) -> None:
     """One domain per process: the seeds of the sets are changed for good."""
     if dom == "boxworld":
         cm.box_sets()
+        cm.LABEL, cm.BOX = "choice2", {"three": (260, 7, 3), "four": (280, 8, 4),
+                                       "ten": (300, 10, 2)}
+        cm.box_sets()
         maps()
         cm.check(dom)
         return
@@ -93,8 +101,10 @@ def check(dom: str) -> None:
     if dom in nm.RATE_MAPS:
         nm.rate_maps()
         other |= {t: cm.looks(dom, t) for t in nm.RATE_MAPS[dom]}
-    if dom != "office":  # it has no older choice maps
+    if dom != "office":  # no maps of the first choice
         other |= {t: cm.looks(dom, t) for t in cm.grid_sets(dom)}
+    cm.SEEDS, cm.LABEL = range(920, 936), "choice2"
+    other |= {t: cm.looks(dom, t) for t in cm.grid_sets(dom)}
     maps()
     for t in cm.grid_sets(dom):
         got = cm.looks(dom, t)
@@ -107,6 +117,7 @@ def check(dom: str) -> None:
 def chain(job: tuple) -> str:
     dom, op, n = job
     use(dom)
+    lf.NEW, lf.MOST = NEW, MOST
     run, name = NEW / dom / op / "both" / f"run{n}", pa.tag(dom, op)
     try:
         for r in range(1, ROUNDS + 1):
@@ -139,6 +150,35 @@ def ask(jobs: int) -> None:
         for line in pool.imap_unordered(chain, todo, chunksize=1):
             print(line, flush=True)
     print(len((NEW / "calls.txt").read_text().splitlines()), "calls", flush=True)
+
+
+def again() -> None:
+    """The two runs without a loop-free candidate: the prompt with loops as feedback, up to round 6,
+    until a candidate passes "plan starts"."""
+    MORE.mkdir(exist_ok=True)
+    for dom, op, n in AGAIN:
+        use(dom)
+        nf.ready(dom, op)
+        plan, name, found = lf.begins(dom, op)[1], pa.tag(dom, op), []
+        run = lf.copy(dom, op, n, MORE)
+        for r in range(4, lf.LAST + 1):
+            rd = run / f"r{r}"
+            f = rd / f"answer_{name}.json"
+            if not f.exists():
+                text = nl.prompt(dom, op, run)
+                rd.mkdir(parents=True, exist_ok=True)
+                (rd / f"prompt_{name}.txt").write_text(text)
+                f.write_text(json.dumps(lf.ask(text, rd, name), indent=1))
+            cands = json.loads(f.read_text())["candidates"]
+            res = [nf.score(dom, op, c) for c in cands]
+            (rd / f"scores_{name}.json").write_text(json.dumps(res, indent=1, default=list))
+            found.append([None if "error" in x else round(float(
+                lf.lost(dom, op, c)[plan].mean()), 4) for c, x in zip(cands, res, strict=True)])
+            print(dom, op, n, "round", r, "stuck from the plans' starts", found[-1], flush=True)
+            if 0 in found[-1]:
+                break
+        print("FOUND" if 0 in found[-1] else "NONE", dom, op, n, flush=True)
+    print(len((MORE / "calls.txt").read_text().splitlines()), "calls", flush=True)
 
 
 # ------------------------------------------------------------------ picks and scores
@@ -178,12 +218,12 @@ def table(dom: str, version: str) -> dict:
 
 def score(dom: str, version: str) -> None:
     maps()
-    cm.OUT, cm.tables, ls.ar.episode = HERE / "scores", table, ls.episode
+    cm.OUT, cm.tables, ls.ar.episode = HERE / SCORES, table, ls.episode
     cm.score(dom, version, "choice")
 
 
 def result() -> None:
-    cm.OUT, mean = HERE / "scores", {}
+    cm.OUT, mean = HERE / SCORES, {}
     for dom in DOMAINS:
         if not (cm.OUT / f"choice_{dom}_both.json").exists():
             continue
@@ -210,5 +250,5 @@ if __name__ == "__main__":
     if cmd == "ask":
         ask(int(a[0]) if a else 2)
     else:
-        {"same": same, "check": check, "build": build, "picks": picks, "score": score,
-         "result": result}[cmd](*a)
+        {"same": same, "check": check, "again": again, "build": build, "picks": picks,
+         "score": score, "result": result}[cmd](*a)

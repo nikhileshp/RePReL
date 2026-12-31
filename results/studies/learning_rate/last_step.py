@@ -63,7 +63,7 @@ def main(version: str, dom: str) -> None:
 
 def table() -> None:
     """Per run: the share of wrong last steps by operator, and the learning curve."""
-    print("| domain, version | run | wrong last steps | curve: start | 5k | lowest | end |\\n"
+    print("| domain, version | run | wrong last steps | curve: start | 5k | lowest | end |\n"
           + "|---" * 7 + "|")
     for dom in DOMAINS:
         for v, part in CURVES.items():

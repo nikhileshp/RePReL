@@ -115,3 +115,22 @@ UTC, before the first of these calls. Known: the first step (`RESULT.md`) and th
 - **Office:** "around" is the thread's 5 runs of today with the picks of `../learning_rate/loop_free` (801d8191); step limit 600.
 - **Decision rule 2 as written above.** The decision is committed. Only if "both" becomes the main method, its picks are scored on the final maps, once. Otherwise they are not.
 - **D2L and GRL with both distances** are not started; they need another yes.
+
+## Asking again where a run has no loop-free candidate, and a new decision
+
+Written December 31, 2026, 19:39 UTC, before the calls. Nick, 19:37 UTC: "Ask again, then decide". The card said that this "changes the plan after seeing scores".
+
+**To be said openly:** the extra rounds are Nick's rule for runs without a loop-free candidate, given for "around" ("Ask the LLM again", December 31, 03:43 UTC;
+`../learning_rate/PLAN.md`, tenth addendum). This plan had left it out ("No further rounds ..."). It is added **after the scores were seen**: "both" had failed rule 2 because
+of one such run (Dungeon World .77 against .92, `RESULT.md`). So the decision is made again, on maps that nobody has seen. The first decision and its scores stay in `RESULT.md`.
+
+- **Calls:** Dungeon World `attack_enemy` run 4 and Gold Miner `mine` run 4, the only two operators and runs of "both" without a candidate that passes "plan starts". Rounds 4 to 6 with
+  the prompt that shows loops (`same_no_loops`, as for "around"), stop at the first round with a passing candidate, at most 6 calls. If none passes, the run counts as 0.
+- **Not equal in one point:** "around" needed no extra rounds, because all its runs are complete under "plan starts" with rounds 1 to 3.
+- **Picks:** main rule, for these two again; all others stay. Committed before the scores.
+- **Maps:** a third set of larger validation maps for all six domains, 16 per size as before: seeds 940 to 955, Box World three 320 to 335, four 340 to 355, ten 360 to 375, checked against
+  all other sets including the second set. "Both" and "around" are scored on them (`scores_new_maps`). The scoring of Office and Box World on the second set was stopped (Office was
+  finished, `scores`), because it no longer decides anything.
+- **Rule 2 unchanged:** "both" becomes the main method if its mean over the six domains is above "around" and no domain is more than .05 worse. The decision is committed.
+  Only then is "both" scored on the final maps, once, and its curves (normalized, from scratch) are queued after "around".
+- **No third time:** whatever this gives is the decision. D2L and GRL with both distances need another yes.

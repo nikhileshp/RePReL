@@ -41,6 +41,7 @@ from reprel.rddl import same_validate as sv
 
 OUT = nm.HOME / "loop_free"
 NEW, MOST, LAST = OUT / "proposals", 42, 6
+LATER = False  # whether rounds 4 to 6 also count in the tests "starts" and "plans" (``both.py``)
 DOMAINS = ("minigrid", "dungeon", "craftworld", "goldminer", "boxworld")
 CASES = {("minigrid", "reach"): (0, 1, 2, 3, 4), ("goldminer", "mine"): (0, 1, 2, 3, 4),
          ("goldminer", "get"): (1, 2, 3), ("dungeon", "get_key_in_door"): (0,)}
@@ -59,7 +60,7 @@ def saved(dom: str, op: str, n: int) -> Path:
 def history(dom: str, op: str, n: int) -> list[dict]:
     """The candidates of a run that work: rounds 1 to 3, and the new ones for "around"."""
     out = [h for h in nf.history("feedback", dom, op, n) if nf.works(h)]
-    if nf.VERSION == "around":
+    if nf.VERSION == "around" or LATER:
         out += [h for h in pa.history(NEW, dom, op, nf.VERSION, n)
                 if nf.works(h) and h["round"] > 3]
     return out
@@ -130,7 +131,7 @@ def starts(version: str, only: str = "") -> None:
             for n in range(5):
                 keys = []
                 for h in history(dom, op, n):
-                    if h["round"] > 3:
+                    if h["round"] > 3 and not LATER:
                         continue
                     k, bad = f"{dom}|{n}|{op}|{sv.cid(h)}", lost(dom, op, h["cand"])
                     if abs(bad.sum() / whole[k]["lost"] - len(bad)) > 1e-6 * len(bad) \
@@ -154,7 +155,7 @@ def free(dom: str, op: str, n: int, test: str = "") -> list[dict]:
     name = f"{nf.VERSION}_starts" if test else nf.VERSION
     what = "plan_starts" if test == "plans" else "bad"
     t = json.loads((OUT / "test" / f"{name}.json").read_text())
-    return [h for h in history(dom, op, n) if not (test and h["round"] > 3)
+    return [h for h in history(dom, op, n) if not (test and h["round"] > 3 and not LATER)
             and t[f"{dom}|{n}|{op}|{sv.cid(h)}"][what] == 0]
 
 
