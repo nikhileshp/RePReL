@@ -1,3 +1,5 @@
+> **OLD: the tables of 50,000 steps below (both choices of the rate, and the final test).** First larger maps, another learning rate, old Office. Not old: the section "Three starts and eight rates", where this file has it (its Office rows are old), and the picks in `picks/` (except Office). Full list: `results/STATUS.md`.
+
 # One learning rate for few-shot: result
 
 Plan: PLAN.md. Written in two steps; this part was committed before any test run.
@@ -300,3 +302,58 @@ after 50,000 steps
 | scratch | 0.001 | 0.080 | 0.872 | 0.093 | 0.000 | 1.000 | 1.000 | 0.272 | 0.474 | 0.000 |
 
 before learning: minigrid 0.840, craftworld 1.000, goldminer 0.990, dungeon 1.000, office 1.000, boxworld 1.000, taxi 1.000
+
+## Runs of 1M steps on the "new" maps: WRONG after 50,000 steps
+
+`long_llm/` and `more_llm/`: from 50,000 steps on the success was not measured from the test starts (PLAN.md, seventh
+addendum). No number after 50,000 steps from there may be used; this includes all statements about collapses at
+1M steps. Up to 50,000 steps the numbers are right, on the old maps. The runs are repeated on the final maps.
+The corrected code passes, in MiniGrid, CraftWorld, Dungeon World and Gold Miner: (1) curve and values up to 100,000 steps
+equal those of a run that forgets nothing, for the LLM's abstraction and without abstraction; (2) with rate 0 the
+score stays exactly the zero-shot score up to 125,000 steps, with a stop and resume (`fresh_long.py still`);
+`tests/test_longer.py` has short versions of both. Every real run also compares its first checkpoint with the
+zero-shot score.
+
+## Distances "through" and "around", zero-shot (sixth addendum)
+
+LLM, 5 runs, validation picks, the "new" maps (8 per size, old test maps), 5 seeds. Intervals: maps (paired) and runs resampled.
+Mean of the four domains within the normal limit: through .90, around .85. No version is better everywhere: "around" wins
+in CraftWorld and MiniGrid, "through" in Gold Miner; in Dungeon World nothing is shown. With "around" two runs of
+Dungeon World and one of Gold Miner solve everything, others do not: the runs differ more. The picks for "through"
+are the saved ones (20 of 20) and the scores equal the saved zero-shot scores (55 of 55).
+
+normal step limit
+
+| domain | through | around | around - through | failures that are loops, through | around |
+|---|---|---|---|---|---|
+| minigrid | 0.80 [+0.65, +0.91] | 0.97 [+0.92, +1.00] | +0.17 [+0.08, +0.28] | 100% of 1470 | 100% of 231 |
+| dungeon | 0.90 [+0.80, +0.98] | 0.81 [+0.61, +0.96] | -0.08 [-0.29, +0.09] | 100% of 504 | 71% of 900 |
+| craftworld | 0.92 [+0.86, +0.98] | 1.00 [+1.00, +1.00] | +0.08 [+0.02, +0.14] | 100% of 560 | no failures |
+| goldminer | 0.97 [+0.93, +1.00] | 0.63 [+0.37, +0.86] | -0.35 [-0.60, -0.12] | 100% of 152 | 59% of 2131 |
+
+twice the plan's steps
+
+| domain | through | around | around - through | failures that are loops, through | around |
+|---|---|---|---|---|---|
+| minigrid | 0.80 [+0.66, +0.91] | 0.97 [+0.92, +1.00] | +0.17 [+0.08, +0.29] | 100% of 1470 | 100% of 231 |
+| dungeon | 0.90 [+0.80, +0.98] | 0.81 [+0.61, +0.96] | -0.08 [-0.30, +0.09] | 100% of 504 | 71% of 900 |
+| craftworld | 0.86 [+0.79, +0.93] | 1.00 [+1.00, +1.00] | +0.14 [+0.07, +0.21] | 100% of 560 | no failures |
+| goldminer | 0.91 [+0.85, +0.97] | 0.18 [+0.08, +0.34] | -0.73 [-0.86, -0.56] | 100% of 152 | 59% of 2131 |
+
+## Can larger validation maps choose between "through" and "around"? (eighth addendum, exploratory)
+
+Zero-shot, whole task, normal limit, saved picks, 5 runs; `RATE_MAPS`, 4 maps per size; no LLM call. They choose the
+version that was better on the old test maps in all three domains. **Weak points:** the old test results were known
+before; only three domains; in CraftWorld and MiniGrid the difference comes from one size each (14x14), in MiniGrid
+it is .03; in run 1 of Gold Miner both versions solve everything (counted as right). Nothing in the main method changes.
+| domain | validation: through | around | chosen | old test: through | around | better | runs where the choice is right |
+|---|---|---|---|---|---|---|---|
+| craftworld | 0.91 | 1.00 | around | 0.92 | 1.00 | around | 5 of 5 |
+|  validation, per run | [0.89, 0.91, 0.91, 0.91, 0.91] | [1.0, 1.0, 1.0, 1.0, 1.0] | | | | | |
+|  old test, per run | [0.9, 0.94, 0.9, 0.94, 0.94] | [1.0, 1.0, 1.0, 1.0, 1.0] | | | | | |
+| minigrid | 0.97 | 1.00 | around | 0.80 | 0.97 | around | 5 of 5 |
+|  validation, per run | [0.97, 0.97, 0.97, 0.97, 0.97] | [1.0, 0.98, 1.0, 1.0, 1.0] | | | | | |
+|  old test, per run | [0.8, 0.8, 0.8, 0.8, 0.8] | [1.0, 0.94, 0.95, 0.95, 1.0] | | | | | |
+| goldminer | 0.96 | 0.69 | through | 0.97 | 0.63 | through | 5 of 5 |
+|  validation, per run | [0.89, 1.0, 1.0, 0.9, 1.0] | [0.83, 1.0, 0.83, 0.0, 0.81] | | | | | |
+|  old test, per run | [0.92, 1.0, 1.0, 0.93, 1.0] | [0.66, 1.0, 0.66, 0.17, 0.64] | | | | | |

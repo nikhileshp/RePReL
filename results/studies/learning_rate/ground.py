@@ -4,6 +4,7 @@
     python results/studies/learning_rate/ground.py choose DOMAIN [jobs]
     python results/studies/learning_rate/ground.py final DOMAIN SETTING [jobs]
     python results/studies/learning_rate/ground.py long DOMAIN SETTING [jobs] [checkpoints] [part]
+    python results/studies/learning_rate/ground.py more DOMAIN SETTING JOBS SEEDS
 """
 
 from __future__ import annotations
@@ -26,13 +27,16 @@ def main(cmd: str, dom: str, *a: str) -> int:
     (se if exact else sr).use(nm.base.V)
     # ``grid_task.Ground``: entry 16 * member + action; a member is an operator call and a state
     nm.PICKS["ground"] = {op: gt.Ground() for op in (se.OPS[dom] if exact else gt.OPS[dom])}
-    if cmd in ("check", "long") and not exact:
+    if cmd in ("check", "long", "more") and not exact:
         nm.PICKS["ground"] = {op: longer.Ground() for op in gt.OPS[dom]}
     if cmd == "choose":
         nm.run(dom, "ground_validation", (nm.VALIDATION[dom],),
                [(c, "scratch") for c in SETTINGS], range(3), int(a[0]) if a else 4)
     elif cmd == "check":
         nm.check_long(dom, "ground_final", [(a[0], "scratch")], int(a[1]))
+    elif cmd == "more":
+        nm.run_long(dom, "more_ground", nm.TESTS[dom], [(a[0], "scratch")], range(int(a[2])),
+                    int(a[1]), longer.MORE)
     elif cmd == "long":
         c, jobs, steps, part = (*a, *("", "4", "", "long_ground")[len(a):])
         nm.run_long(dom, part, nm.TESTS[dom], [(c, "scratch")], range(5), int(jobs),

@@ -17,3 +17,11 @@ about other maps. No LLM call, nothing is learned or picked again.
   maps). Differences: LLM minus D2L, and validation pick minus rule so far, on the same maps.
   All numbers are reported, also where they are lower than on the "new" maps.
 - **Check first:** the same code must give the saved zero-shot scores of the "new" maps exactly.
+
+**Stopped, December 30, 22:38 UTC.** The final scores on these maps come from `same_no_feedback.py` with the
+rule in `results/studies/no_feedback/FINAL_TEST.md`. Scored here before the stop, first file 21:55 UTC, last
+22:37 UTC: Office, Dungeon World, MiniGrid and CraftWorld completely, Gold Miner 8x8 and 10x10; the LLM's
+validation picks and rule so far, and D2L with optimal steps only. The Claude session that ran it saw the
+table of the first four domains (LLM and D2L) and single Gold Miner numbers; they were not pushed or
+reported. The plan above, with the validation pick and the normal limit as main row, was pushed at 21:44 UTC,
+before the first score; no pick or rule was changed afterwards. The scores are kept unused outside of git.

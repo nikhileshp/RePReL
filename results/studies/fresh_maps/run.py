@@ -61,7 +61,8 @@ def check(dom: str) -> None:
         for p in nm.PICKS:
             if f"{p}|{t}|-|zero|0" in old:
                 got = _job((dom, p, t, False))[1]
-                same += [got[s][0] == old[f"{p}|{t}|-|zero|{s}"] for s in SEEDS]
+                same += [got[s][0] == old[k] for s in SEEDS
+                         if (k := f"{p}|{t}|-|zero|{s}") in old]  # old D2L: some seeds
     print("CHECK", dom, sum(same), "of", len(same), "scores equal the saved ones", flush=True)
 
 
@@ -92,7 +93,8 @@ def table() -> None:
         less = {"LLM - D2L, validation picks": ("held", "d2l-held"),
                 "LLM, validation pick - rule so far": ("held", "now")}
         print(f"\n{what}\n\n| domain | maps | LLM, validation pick | LLM, rule so far | "
-              "D2L, validation pick | D2L, greedy | " + " | ".join(less) + " |\n" + "|---" * 8 + "|")
+              "D2L, validation pick | D2L, greedy | " + " | ".join(less) + " |\n"
+              + "|---" * 8 + "|")
 
         def row(doms: list[str]) -> str:
             cells = [show(*nf.both([got[d][r] for d in doms])) for r in RULES]  # noqa: B023

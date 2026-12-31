@@ -6,7 +6,8 @@ export GRID_SAMPLED=1 PYTHONHASHSEED=0 PYTHONPATH=. OMP_NUM_THREADS=1 OPENBLAS_N
 export BOXWORLD_NEW=1
 JOBS_FILE=${JOBS_FILE:-temp/long_jobs}
 HERE=results/studies/learning_rate
-DOMAINS="minigrid craftworld goldminer dungeon office boxworld taxi"
+# Office and Taxi were taken out on Dec 30, 22:55 UTC (PLAN.md)
+DOMAINS="minigrid craftworld goldminer dungeon boxworld"
 declare -A RATE=([low]=0.01 [scratch]=0.1/250 [warm]=0.5/50)
 
 part() {

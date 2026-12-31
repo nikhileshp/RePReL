@@ -204,3 +204,115 @@ continued in a new process equal the ones not stopped at 110,000 steps, with the
 **D2L with slack is on hold** (Dec 30, 20:56Z): its selection hit the time limit of the solver and is
 repeated, so the picks can change. None of its 1M-step runs had started. The zero-shot scores of Office and
 CraftWorld made with the first picks are kept in `slack_zero_before_repeat/` and are not results.
+
+**Office and Taxi are out of the 1M-step runs** (Dec 30, 22:55 UTC), for all methods and starts: Office gets
+new rules (plants block and cost), and both get harder test maps. None of their 1M-step jobs had started. The
+other five domains go on in the same order, and means over domains are over these five. The finished
+50,000-step results stay (`final/`, `ground_final/`, the validation comparisons), with these marks:
+Office is "old rules", Taxi is "old test maps". The rates were chosen with both domains included.
+
+## Fifth addendum: 5M steps, and a shrinking rate for the lowered start
+
+Written December 30, 2026, before any run it describes. Nick, 23:07 UTC: "You can add more steps in these big
+environments to show that learning will level off later". Seen before: the 1M-step curves of the lowered
+start in MiniGrid and CraftWorld and 10 curves of Gold Miner. In CraftWorld 48 of 75 curves fall below
+.30 at some checkpoint and 7 are there at 1M steps; the others stay near zero-shot. So it is open whether
+learning levels off with a constant rate; the result is reported either way.
+
+**1. Up to 5M steps.** Test maps, picks, starts and rates of the fourth addendum, further checkpoints 1.5M, 2M,
+3M, 4M, 5M. Order: CraftWorld with `low` (0.01), 5 seeds, all 75 curves; then `scratch` (0.1/250) and no
+abstraction (1). MiniGrid and Gold Miner after that, 3 seeds first. A job goes on from its state at 1M
+steps if that was kept, else it starts again, and its first 1M steps must equal the saved curve.
+
+**2. A shrinking rate, chosen without test maps.** Validation maps of the test maps' sizes: CraftWorld 10x10,
+12x12, 14x14; MiniGrid 14x14, 18x18; Gold Miner 8x8, 10x10; 4 maps each, drawn like the "new" sets with the
+seeds 800 to 803. None of them occurs in a training, validation, test, "new" or "fresh" set (compared by
+their atoms without the agent). 3 seeds, 1M steps, the checkpoints of the 1M-step runs, normal limit.
+- `low`, for the LLM (validation picks, 5 runs) and for D2L with optimal steps only (`d2l-held`): 0.01;
+  0.01/(1+n/1000); 0.01/(1+n/10000), n = updates of the entry. D2L with slack later, when its picks are final.
+- `scratch`, LLM: its own rate 0.1/(1+n/250), which shrinks already, and the two longer tails
+  0.1/(1+n/1000) and 0.1/(1+n/10000).
+- **Choice:** every method and start its own rate, one for all domains: the highest mean success over the
+  checkpoints from 200k on, mean over sizes, then domains. If two are within .005, the one with fewer curves
+  below .30 at 1M steps. Also reported: that share, and the mean absolute change between neighboring
+  checkpoints from 200k on.
+
+**3.** If a shrinking rate wins for `low`, it runs on the test maps up to 5M steps as an additional version. The
+curves with 0.01 are still reported.
+
+## Sixth addendum: distances "around", zero-shot
+
+Written December 30, 2026, before any of its scores. Reason: on the "new" CraftWorld maps nearly all failures of
+the "through" picks are loops, and in 84% of them an obstacle stands on every way that looks shorter. So that
+nobody picks the better version per domain, "around" is scored in all grid domains with two versions and
+unchanged rules: MiniGrid, Dungeon World, CraftWorld, Gold Miner (Office has one version and gets new rules).
+Zero-shot only, the "new" test maps, no "fresh" maps, no LLM call. The candidates are the saved ones made with
+"around" (5 runs); the pick uses the rule and maps of `held`: success of the operator within the normal limit on
+the validation maps, then the smallest unseen share, then the rule so far. Reported per domain: success of both
+versions within the normal limit (and twice the plan's steps), the difference with a 95% interval that
+resamples the maps (paired) and the runs of each version, and the share of failures that are loops: not
+solved within 300 steps and back in an earlier ground state. It is known that "around" was better in CraftWorld
+and worse in Gold Miner on the older maps. All four domains are reported.
+
+## Seventh addendum: the learning curves on the final test maps
+
+Written December 31, 2026, before any learning run on these maps. Nick, 00:07 UTC, on a card: "Move to the final
+maps" for the remaining 1M-step learning curves. The queue on the "new" maps was stopped at 00:08 UTC: finished
+there were `low` in MiniGrid and CraftWorld (75 curves each), 31 of 75 in Gold Miner, and 4 curves up to 5M.
+
+**Correction, found while preparing this.** In `long_llm/` and `more_llm/` every success after 50,000 steps is
+wrong. From there on the environments forget states to save memory, and the starts of the scoring were forgotten
+too, because they were entered after the list of states to keep was made. In the case that was traced 0 of 96
+starts were right. The Q-values are the same with and without the mistake. The earlier checks compared only the
+first 50,000 steps. Now the starts are kept, every score verifies them, and the curve of the traced job equals
+the one of a run that forgets nothing. Nothing after 50,000 steps from those folders is used.
+
+- **Maps:** `same_no_feedback.TESTS` ("... fresh"). MiniGrid, CraftWorld, Gold Miner, Dungeon World: 32 maps per size, in 4
+  fixed groups of 8 by their seeds (600 to 607, ...), each group learned separately, as the 8 "new" maps were
+  learned together. (32 together would leave a learner with one value per ground state a quarter of the steps per
+  map.) Dungeon World's large room has three enemy layouts of 32 maps; a group has 8 of each, 24 maps, as before.
+  Box World ("three/four/ten fresh 0" to "7") and later Taxi (`taxi_new_maps.HARD`): every map alone, 1M steps per
+  map.
+- **Seeds:** grid domains: 5 LLM runs x 4 groups x 1 seed, the seed is the number of the group (before: 5 seeds on one
+  group). Box World and Taxi: 5 LLM runs x every map x 1 seed, the number of the map modulo 4. No abstraction and
+  D2L: the same groups, maps and seeds. GRL, in its own runs: the network of training seed g for group g.
+- **Unchanged:** picks (`held_0` to `held_4`, `d2l-held`), one rate per start (`low` 0.01, `scratch` 0.1/250, `warm`
+  0.5/50, no abstraction 1), checkpoints, step limits, both success measures.
+- **Value of a size:** mean over its groups or maps and the runs; then sizes, then domains.
+- **Check only:** the value at 0 steps must match the zero-shot test on the same maps up to random ties.
+- **Order:** `low` in all domains; `scratch` and no abstraction; the choice of the shrinking rate on the validation maps
+  (fifth addendum, unchanged); `warm`; D2L; then up to 5M steps, CraftWorld first. Office and Taxi join when their
+  picks and models exist. If it takes too long, the steps are reduced for all methods alike, not the maps.
+- **Known before:** zero-shot scores of some picks on these maps were seen by the session that writes this (see
+  `fresh_maps/PLAN.md`); no pick, rate or setting was changed after that.
+
+**Added before their first score (December 31, 00:31 and 00:42 UTC).**
+
+- **New Office** (plants block and cost, c0ce6cc2; picks `held_0` to `held_4` of 1513cc19): 15x12, 18x15 and 21x18 "fresh", 32
+  maps each, 4 groups of 8, step limit of the whole task 600 instead of 300 (`task.limit`). LLM and no abstraction;
+  D2L has no selection on the new Office yet. The learner now uses the environment's own cost of a step (-0.1,
+  and -1.1 for a move onto a plant); in the other domains this is the same -0.1 as before. **Limit:** the rates
+  were chosen in the other domains and on the OLD Office, not on the new one. Checked on its validation maps: with rate
+  0 the score stays the zero-shot score up to 125,000 steps with a stop, and no abstraction gives the same with
+  and without forgetting. Order: after the `low` runs of the other domains, then with them in every later part.
+- **D2L with slack** (solver, sizes up to 7, `validation/d2l_slack2_k7`, pick `held`, 0ad9f63d): a column of its own next to
+  D2L, same maps, groups, seeds, starts and rates, right after D2L; not in Office. Its zero-shot policy takes the
+  transitions it calls good, and learning starts from the mean training values on the same features. So
+  the first checkpoint is another policy than its zero-shot score. The first checkpoint is compared with the
+  greedy policy of the values, and its own zero-shot score is reported next to the curve.
+
+## Eighth addendum: can larger validation maps choose between "through" and "around"? (exploratory)
+
+Written December 31, 2026, 01:55 UTC, before these scores. **Question:** would the larger validation maps of the fifth
+addendum ("... rates new", seeds 800 to 803, 4 maps per size, not in any other set) choose, per domain, the version
+of the distances that was better on the old test maps? The current validation maps cannot: the picks of "around"
+score about 1.00 there, also in Gold Miner, where they fail on larger maps. **Exploratory:** the result on the old
+test maps is known (sixth addendum: "around" better in CraftWorld and MiniGrid, "through" in Gold Miner), so this can
+only show whether such a choice would have worked there. Nothing in the main method changes, no pick changes, no
+LLM call, and the final maps are not used.
+
+Zero-shot, whole task, normal limit, 5 seeds for ties, the existing picks of both versions, 5 runs, `RATE_MAPS`: CraftWorld
+10x10, 12x12, 14x14; MiniGrid 14x14, 18x18; Gold Miner 8x8, 10x10. Dungeon World has no such maps. The version chosen is
+the one with the higher mean over sizes and runs. Also shown: the choice per run number (run n of "through" against
+run n of "around"; the runs are not related). A choice per operator would need every operator's own starts
+on these maps, which exist for none; it is left out.

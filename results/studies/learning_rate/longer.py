@@ -31,6 +31,7 @@ logger = logging.getLogger(__name__)
 FORGET, EXACT_UNTIL = 20_000, 50_000
 OLD = tuple(range(0, 50_001, 5_000))
 LONG = (0, 5_000, 10_000, 25_000, 50_000, 100_000, 200_000, 300_000, 500_000, 750_000, 1_000_000)
+MORE = (*LONG, 1_500_000, 2_000_000, 3_000_000, 4_000_000, 5_000_000)
 
 
 def marks(text: str) -> tuple[int, ...]:
@@ -81,6 +82,8 @@ class Grid:
     def __init__(self, task: gt.Task) -> None:
         self.task = task
         self.keep = {op: len(e.members) for op, e in task.envs.items()}
+        if not any(self.keep.values()):
+            raise ValueError("enter the starts of the scoring first, or they are forgotten")
 
     def forget(self, agents: dict, node: gt.Node) -> gt.Node:
         """Drops the other members and what was computed from them; ``node`` gets a new number."""
@@ -102,14 +105,14 @@ class Grid:
             k = rng.randrange(len(self.task.layouts))
             node = self.task.enter(k, rng.choice(self.task.layouts[k]))
             if node not in (gt.DONE, gt.FAILED) and self.task.envs[node[0]].rows(node[1]):
-                return node, gt.HORIZON
+                return node, self.task.limit
 
     def step(self, agents: dict, node: gt.Node, rng: random.Random) -> gt.Node | None:
         op, m = node
         env, agent = self.task.envs[op], agents[op]
         r = agent.act(env, m, rng)
         j, node = self.task.step(node, r)
-        agent.learn(env, m, r, gd.STEP_REWARD + (
+        agent.learn(env, m, r, env.reward(m, r) + (
             gt.TERMINAL_REWARD if j == gd.SUCCESS else
             -gt.TERMINAL_REWARD if j == gd.FAILURE else gt.GAMMA * max(agent.values(env, j))))
         return None if node in (gt.DONE, gt.FAILED) else node
