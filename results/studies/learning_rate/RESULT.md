@@ -1,3 +1,5 @@
+> **OLD: the tables of 50,000 steps below (both choices of the rate, and the final test).** First larger maps, another learning rate, old Office. Not old: the section "Three starts and eight rates", where this file has it (its Office rows are old), and the picks in `picks/` (except Office). Full list: `results/STATUS.md`.
+
 # One learning rate for few-shot: result
 
 Plan: PLAN.md. Written in two steps; this part was committed before any test run.
