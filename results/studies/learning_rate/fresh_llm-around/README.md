@@ -1,4 +1,4 @@
 # Learning curves on the final maps: the LLM's abstraction with "around" (main method)
 
 Picks that are loop-free by "plan starts" (`../loop_free/picks_*_around_plans.json`), normalized start, abstraction fixed. Plan: `../PLAN.md`, eleventh addendum.
-Format, maps, groups and seeds are those of `../fresh_llm/README.md`. Finished: MiniGrid, CraftWorld, Dungeon World, Box World.
+Format, maps, groups and seeds are those of `../fresh_llm/README.md`. Finished: all but Office.
