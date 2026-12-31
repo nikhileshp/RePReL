@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Move down toward the key when a move reduces the agent's distance to it; otherwise turn toward the direction whose adjacent cell is closer to the key, and once next to the key, turn to face it.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    K = s['at'][X]\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    nb = s['next'].get(s['agent'], {})\n    if K in nb.values():\n        return [a for a in actions if a['name'] == 'turn' and nb.get(a['to']) == K]\n    moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], K), s, a) == 'down']\n    if moves:\n        return moves\n    turns = [a for a in actions if a['name'] == 'turn' and change(lambda t: dist(t, t['next'][t['agent']].get(t['facing'], t['agent']), K), s, a) == 'down']\n    if turns:\n        return turns\n    return [a for a in actions if a['name'] == 'move' or a['name'] == 'turn']"
+  },
+  {
+   "idea": "Aim for the approach set of cells next to the key, moving down toward it and turning to the direction whose cell ahead is closer to the set, and face the key once adjacent.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    K = s['at'][X]\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    nb = s['next'].get(s['agent'], {})\n    if K in nb.values():\n        return [a for a in actions if a['name'] == 'turn' and nb.get(a['to']) == K]\n    ap = set(s['next'].get(K, {}).values())\n    if not ap:\n        ap = {K}\n    if s['agent'] in ap:\n        return [a for a in actions if a['name'] == 'turn' and nb.get(a['to']) == K]\n    moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], ap), s, a) == 'down']\n    if moves:\n        return moves\n    return [a for a in actions if a['name'] == 'turn' and change(lambda t: dist(t, t['next'][t['agent']].get(t['facing'], t['agent']), ap), s, a) == 'down']"
+  },
+  {
+   "idea": "Move down toward the key when possible; otherwise turn to a free neighbor that is in the approach set of the key, and fall back to turns that bring the cell ahead closer to the key.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    K = s['at'][X]\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    nb = s['next'].get(s['agent'], {})\n    if K in nb.values():\n        return [a for a in actions if a['name'] == 'turn' and nb.get(a['to']) == K]\n    moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], K), s, a) == 'down']\n    if moves:\n        return moves\n    ap = set(s['next'].get(K, {}).values())\n    good = [a for a in actions if a['name'] == 'turn' and nb.get(a['to']) in ap and nb.get(a['to']) in s['free']]\n    if good:\n        return good\n    return [a for a in actions if a['name'] == 'turn' and change(lambda t: dist(t, t['next'][t['agent']].get(t['facing'], t['agent']), K), s, a) == 'down']"
+  },
+  {
+   "idea": "Use the same down-moves and down-turns toward the key, but when no progress action exists, only turn to free neighbors from which the key is reachable, so the agent never turns into a dead end.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    K = s['at'][X]\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    nb = s['next'].get(s['agent'], {})\n    if K in nb.values():\n        return [a for a in actions if a['name'] == 'turn' and nb.get(a['to']) == K]\n    moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], K), s, a) == 'down']\n    if moves:\n        return moves\n    turns = [a for a in actions if a['name'] == 'turn' and change(lambda t: dist(t, t['next'][t['agent']].get(t['facing'], t['agent']), K), s, a) == 'down']\n    if turns:\n        return turns\n    return [a for a in actions if a['name'] == 'turn' and nb.get(a['to']) in s['free'] and not dist(s, nb[a['to']], K).infinite]"
+  }
+ ]
+}

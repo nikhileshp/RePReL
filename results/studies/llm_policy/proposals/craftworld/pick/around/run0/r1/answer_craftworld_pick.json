@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Pick up P when its cell is reached with an empty hand, drop any held object when a drop is possible, otherwise step toward P's cell, and step off it if the hand is still full there.",
+   "code": "def policy(s, P, actions):\n    p = P['P']\n    target = s['object'][p]['at']\n    pk = [a for a in actions if a['name'] == 'pickup' and a['object'] == p]\n    if pk:\n        return pk\n    if s['holding'] is not None:\n        drops = [a for a in actions if a['name'] == 'drop']\n        if drops:\n            return drops\n    moves = [a for a in actions if a['name'] == 'move']\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n    if down:\n        return down\n    if s['holding'] is not None:\n        return [a for a in moves if change(lambda t: dist(t, t['agent'], target), s, a) == 'up']\n    return []"
+  },
+  {
+   "idea": "Use the .zero test on the distance to P's cell to choose between stepping toward P, stepping off P's cell while holding something, and dropping the held object before walking.",
+   "code": "def policy(s, P, actions):\n    p = P['P']\n    target = s['object'][p]['at']\n    pk = [a for a in actions if a['name'] == 'pickup' and a['object'] == p]\n    if pk:\n        return pk\n    moves = [a for a in actions if a['name'] == 'move']\n    at_target = dist(s, s['agent'], target).zero\n    if s['holding'] is not None and not at_target:\n        drops = [a for a in actions if a['name'] == 'drop']\n        if drops:\n            return drops\n    if at_target:\n        return [a for a in moves if change(lambda t: dist(t, t['agent'], target), s, a) == 'up']\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  },
+  {
+   "idea": "When the hand is full and not on P's cell, offer both the drop and the steps toward P, since either makes progress; step off P's cell when standing on it.",
+   "code": "def policy(s, P, actions):\n    p = P['P']\n    target = s['object'][p]['at']\n    pk = [a for a in actions if a['name'] == 'pickup' and a['object'] == p]\n    if pk:\n        return pk\n    if dist(s, s['agent'], target).zero:\n        return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'up']\n    down = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n    drops = [a for a in actions if a['name'] == 'drop']\n    return drops + down"
+  },
+  {
+   "idea": "Give up immediately when P's cell is unreachable through free cells, otherwise pick P up when possible, step off P's cell while holding something, drop when away from P, and move toward P.",
+   "code": "def policy(s, P, actions):\n    p = P['P']\n    target = s['object'][p]['at']\n    d = dist(s, s['agent'], target)\n    if d.infinite:\n        return []\n    pk = [a for a in actions if a['name'] == 'pickup' and a['object'] == p]\n    if pk:\n        return pk\n    moves = [a for a in actions if a['name'] == 'move']\n    if s['holding'] is not None and d.zero:\n        return [a for a in moves if change(lambda t: dist(t, t['agent'], target), s, a) == 'up']\n    if s['holding'] is not None:\n        drops = [a for a in actions if a['name'] == 'drop']\n        if drops:\n            return drops\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  }
+ ]
+}

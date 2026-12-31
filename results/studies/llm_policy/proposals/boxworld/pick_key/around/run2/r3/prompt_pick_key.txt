@@ -1,0 +1,45 @@
+You write the policy for one subtask of a grid Box World domain: pick_key(K), collect key K (or the gem when K is the gem).
+Box World: a chain of boxes [content | lock] on an open grid. The free key opens lock 1, whose box holds key 2, ... and the last box holds the gem. Moving onto a free key collects it (replacing any owned key); moving onto a lock whose colour matches the owned key opens it; moving onto a locked key or a non-matching lock is a bump (no move). Moves off the grid do not exist.
+Precondition: at(K,C), not locked(K), not own(K). Termination: own(K).
+Reward per step -0.1, bump -0.2 extra; +11 when the subtask terminates, -11 if its precondition is lost; discount 0.99.
+Actions available to the learner: move to one of the up to 4 adjacent cells.
+
+Training data: 4 layouts of 6x6 with 2 boxes. Test: other layouts, larger grids and more boxes. So the policy must NOT name cells, objects other than the parameter, colours or layouts.
+Cells have names without a meaning, such as 'c7'. Directions: north, south, west, east. What changes in the test. There are more cells and more boxes. These do not change: directions, whether a key is locked or owned and whether a lock is open.
+
+State view given to your code (P is the operator's parameter):
+s = {"agent": cell, "owned": colour or None,   # colour of the agent's key
+     "keys":  {k: {"at": cell or None,         # None once collected
+                   "locked": bool,             # still inside a closed box
+                   "own": bool, "colour": c, "gem": bool}},
+     "locks": {l: {"at": cell or None,         # None once opened
+                   "open": bool, "colour": c,
+                   "holds": k}},              # the key (or gem) inside this lock's box
+     "next": {cell: {direction: cell}},   # the neighboring cells; no entry at the edge
+     "free": {cells that the agent can enter now}}   # not free: a locked key, or a lock
+                                               # that the owned key does not open
+a = {"name": "move", "to": cell}             # an adjacent cell; a cell that is not free is a
+                                             # bump
+
+Write the policy: a function policy(s, P, actions) that returns the list of the actions to take in the state s. 'actions' is the list of the applicable actions; return only members of it. If you return more than one, one of them is drawn at random, so all of them must be good. An empty list means that the agent gives up. Rules: only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports, no while loops and no classes. The policy must not compute a plan: no search and no loops over cells to find routes. Two functions are given. dist(s, X, Y) is the fewest steps from X to Y, each a cell or a collection of cells. Steps go from a cell to a neighboring cell, never through a wall and never through a cell that is not in s['free']; only the first and the last cell need not be free. Of a distance you can read only .zero and .infinite, not the number, and two distances cannot be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps it the 'same', where f is a function of the state that returns a dist(...) or a count, for example change(lambda t: dist(t, t['agent'], goal_cell), s, a). change works only with a member of 'actions', and neither function accepts a state or an action that you build yourself.
+Goal: from every state the agent must reach the end of the subtask, without a loop and without failing it, in as few steps as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"idea": one sentence, "code": "def policy(s, P, actions):\n    ..."}.
+
+Earlier policies, best first, on the training maps:
+- r1c0: Step to whichever neighbour shrinks the distance to the target key, and when the target is unreachable, step to whichever neighbour shrinks the distance to the nearest other free key so the agent collects keys that may open the way. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.59.
+- r1c1: Step greedily toward the target key; when it is blocked, first head for locks that the owned key opens (opening them frees keys and paths), and only then for other free keys. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.59.
+- r1c2: Step greedily toward the target key, and when it is blocked, step toward the nearest cell that is either an openable lock or a free non-target key, treating both as one set of progress points. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.59.
+- r1c3: Test reachability of the target with the infinite flag: if it is reachable, follow the distance down; if not, move to whichever action increases the number of enterable cells (unlocking something), and give up if no such action exists. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.59.
+- r2c0: Step greedily toward the target key; when it is unreachable, step toward the nearest openable lock, then toward free keys whose colour opens a closed lock, then toward any other free key, and give up if none is reachable. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.59.
+- r2c1: Use the same layered progress as the first candidate, but when no key or lock makes progress, take a step that increases the number of enterable cells (unlocking something) instead of giving up. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.59.
+- r2c2: Follow the target when reachable; otherwise, treat openable locks and useful free keys as one set of progress points and step toward the nearest one, giving up if none is reachable. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.59.
+- r2c3: Follow the target when reachable, otherwise head for openable locks first and for useful free keys second, and never collect a key that does not open a closed lock. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.59.
+
+The code of r1c0:
+def policy(s, P, actions):
+    target = s['keys'][P]['at']
+    best = [a for a in actions if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']
+    if best:
+        return best
+    return [a for a in actions if change(lambda t: dist(t, t['agent'], [t['keys'][k]['at'] for k in t['keys'] if k != P and t['keys'][k]['at'] is not None and not t['keys'][k]['locked'] and not t['keys'][k]['own']]), s, a) == 'down']

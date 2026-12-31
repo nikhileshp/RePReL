@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Step onto a free neighbour that strictly shortens the distance to the lock cell, skipping any key cell of a different colour since collecting it would lose the owned key, and fall back to a distance-preserving safe move if no shortening move exists.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and k['colour'] != s['owned'])\n    ok = [a for a in actions if a['to'] in s['free'] and a['to'] not in bad]\n    down = [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    return [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']"
+  },
+  {
+   "idea": "Treat every free key cell as forbidden, choose only distance-decreasing moves onto free non-key cells, and otherwise keep the distance the same on such cells.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    keycells = set(k['at'] for k in s['keys'].values() if k['at'] is not None)\n    ok = [a for a in actions if a['to'] in s['free'] and a['to'] not in keycells]\n    down = [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    return [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']"
+  },
+  {
+   "idea": "If the lock cell is a direct neighbour of the agent, step onto it at once to open it; otherwise use the same safe distance-decreasing rule as the first candidate.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    direct = [a for a in actions if a['to'] == goal and a['to'] in s['free']]\n    if direct:\n        return direct\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and k['colour'] != s['owned'])\n    ok = [a for a in actions if a['to'] in s['free'] and a['to'] not in bad]\n    down = [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    return [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']"
+  },
+  {
+   "idea": "Accept only strictly distance-decreasing moves onto free cells that hold no key of another colour, and give up (empty list) rather than take any move that does not reduce the distance.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and k['colour'] != s['owned'])\n    ok = [a for a in actions if a['to'] in s['free'] and a['to'] not in bad]\n    return [a for a in ok if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']"
+  }
+ ]
+}

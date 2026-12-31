@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Enter the sticks directly when adjacent; otherwise return every move that makes the distance to the sticks go down, and give up if the sticks are unreachable.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    direct = [a for a in moves if a['to'] == goal]\n    if direct:\n        return direct\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']"
+  },
+  {
+   "idea": "Enter the sticks when adjacent; otherwise return exactly one distance-reducing move, chosen deterministically by the sorted name of its destination cell, so the policy never depends on random tie-breaking.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    direct = [a for a in moves if a['to'] == goal]\n    if direct:\n        return direct[:1]\n    good = [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if not good:\n        return []\n    return [sorted(good, key=lambda a: a['to'])[0]]"
+  },
+  {
+   "idea": "Enter the sticks when adjacent; otherwise prefer distance-reducing moves that do not step onto another unbuilt sticks cell (which would build an unwanted house), and fall back to all distance-reducing moves only if no such move exists.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    direct = [a for a in moves if a['to'] == goal]\n    if direct:\n        return direct\n    good = [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    safe = [a for a in good if not any(o != P['P'] and s['object'][o]['kind'] == 'sticks' and not s['object'][o]['used'] and s['object'][o]['at'] == a['to'] for o in s['object'])]\n    return safe if safe else good"
+  },
+  {
+   "idea": "Rely only on change() to detect progress with no separate reachability check: any move onto the sticks or any move that makes the distance go down is returned, which is empty when the sticks cannot be reached.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    return [a for a in actions if a['name'] == 'move' and (a['to'] == goal or change(lambda t: dist(t, t['agent'], goal), s, a) == 'down')]"
+  }
+ ]
+}

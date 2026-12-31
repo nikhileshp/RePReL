@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Pick up the hammer when it is under the agent; otherwise drop the held object once the agent is next to the hammer's cell, then descend the distance to that cell, and step off it only if it is already occupied.",
+   "code": "def policy(s, P, actions):\n    h = P['P']\n    hc = s['object'][h]['at']\n    f = lambda t: dist(t, t['agent'], hc)\n    pick = [a for a in actions if a['name'] == 'pickup' and a['object'] == h]\n    if pick:\n        return pick\n    moves = [a for a in actions if a['name'] == 'move']\n    drops = [a for a in actions if a['name'] == 'drop']\n    if drops and any(a['to'] == hc for a in moves):\n        return drops\n    down = [a for a in moves if change(f, s, a) == 'down']\n    if down:\n        return down\n    if f(s).zero:\n        return moves\n    return drops"
+  },
+  {
+   "idea": "Drop whatever is held as soon as possible, since one drop is needed before the pickup anyway, and then descend the distance to the hammer's cell.",
+   "code": "def policy(s, P, actions):\n    h = P['P']\n    hc = s['object'][h]['at']\n    f = lambda t: dist(t, t['agent'], hc)\n    pick = [a for a in actions if a['name'] == 'pickup' and a['object'] == h]\n    if pick:\n        return pick\n    drops = [a for a in actions if a['name'] == 'drop']\n    if drops:\n        return drops\n    moves = [a for a in actions if a['name'] == 'move']\n    down = [a for a in moves if change(f, s, a) == 'down']\n    if down:\n        return down\n    return moves"
+  },
+  {
+   "idea": "Same as the adjacency-drop policy, but give up immediately when the hammer's cell is unreachable from the current state, rather than discarding the held object.",
+   "code": "def policy(s, P, actions):\n    h = P['P']\n    hc = s['object'][h]['at']\n    f = lambda t: dist(t, t['agent'], hc)\n    pick = [a for a in actions if a['name'] == 'pickup' and a['object'] == h]\n    if pick:\n        return pick\n    if f(s).infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    drops = [a for a in actions if a['name'] == 'drop']\n    if drops and any(a['to'] == hc for a in moves):\n        return drops\n    down = [a for a in moves if change(f, s, a) == 'down']\n    if down:\n        return down\n    if f(s).zero:\n        return moves\n    return drops"
+  },
+  {
+   "idea": "Drop the held object when next to the hammer's cell, and when standing on that cell with something held, step only to neighbours that increase the distance, so the agent leaves the hammer's cell to free its hand.",
+   "code": "def policy(s, P, actions):\n    h = P['P']\n    hc = s['object'][h]['at']\n    f = lambda t: dist(t, t['agent'], hc)\n    pick = [a for a in actions if a['name'] == 'pickup' and a['object'] == h]\n    if pick:\n        return pick\n    moves = [a for a in actions if a['name'] == 'move']\n    drops = [a for a in actions if a['name'] == 'drop']\n    if drops and any(a['to'] == hc for a in moves):\n        return drops\n    down = [a for a in moves if change(f, s, a) == 'down']\n    if down:\n        return down\n    if f(s).zero:\n        return [a for a in moves if change(f, s, a) == 'up']\n    return drops"
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Descend the shortest-path distance to the current goal (the item cells before pickup, the office after), keeping only free moves whose change is 'down'.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['with']:\n        target = s['office']\n    else:\n        target = s['item'][X]\n    return [a for a in actions if a['to'] in s['free'] and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  },
+  {
+   "idea": "Grab an adjacent item cell for X immediately when possible, and otherwise descend the distance to the current goal.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X not in s['with']:\n        pick = [a for a in actions if a['to'] in s['item'][X] and a['to'] in s['free']]\n        if pick:\n            return pick\n    target = s['office'] if X in s['with'] else s['item'][X]\n    return [a for a in actions if a['to'] in s['free'] and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  },
+  {
+   "idea": "Once X is held, step straight into the office when it is adjacent, and otherwise descend the distance to the goal.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['with']:\n        goal = s['office']\n        step = [a for a in actions if a['to'] == goal]\n        if step:\n            return step\n    else:\n        goal = s['item'][X]\n    return [a for a in actions if a['to'] in s['free'] and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']"
+  },
+  {
+   "idea": "Descend the distance to the goal, and if no free move is strictly closer (for example a dead end where only a plant-blocked move reduces distance), fall back to free moves that keep the distance the same.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    target = s['office'] if X in s['with'] else s['item'][X]\n    down = [a for a in actions if a['to'] in s['free'] and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n    if down:\n        return down\n    return [a for a in actions if a['to'] in s['free'] and change(lambda t: dist(t, t['agent'], target), s, a) == 'same']"
+  }
+ ]
+}

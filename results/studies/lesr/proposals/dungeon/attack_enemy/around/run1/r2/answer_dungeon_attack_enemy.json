@@ -1,0 +1,96 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    E = P['E']\n    me = s['agent']\n    ec = s['enemy'][E]['at']\n    nbm = set(s['next'][me].values())\n    if s['enemy'][E]['agitated'] or any(s['enemy'][q]['agitated'] and not s['enemy'][q]['dead'] and s['enemy'][q]['at'] in nbm for q in s['enemy'] if q != E):\n        return 4\n    nbE = set(s['next'].get(ec, {}).values())\n    if me in nbE:\n        if s['next'][me].get(s['facing']) == ec:\n            return 3\n        return 2\n    if dist(s, me, nbE & set(s['free'])).infinite:\n        return 0\n    return 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "targets",
+     "code": "def g(s, P, a):\n    E = P['E']\n    if a['name'] == 'move':\n        return 1 if a['to'] == s['enemy'][E]['at'] else 0\n    if a['name'] == 'attack':\n        return 1 if a['object'] == E else 0\n    return 2 if a['name'] == 'defend' else 0"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    ec = s['enemy'][P['E']]['at']\n    return change(lambda t: dist(t, t['agent'], set(t['next'].get(ec, {}).values()) & set(t['free'])), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stance",
+     "code": "def f(s, P):\n    E = P['E']\n    me = s['agent']\n    ec = s['enemy'][E]['at']\n    nbE = set(s['next'].get(ec, {}).values())\n    if me in nbE:\n        return 3 if s['next'][me].get(s['facing']) == ec else 2\n    if dist(s, me, nbE & set(s['free'])).infinite:\n        return 0\n    return 1"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    E = P['E']\n    me = s['agent']\n    nbm = set(s['next'][me].values())\n    if s['enemy'][E]['agitated']:\n        return 1\n    return 1 if any(s['enemy'][q]['agitated'] and not s['enemy'][q]['dead'] and s['enemy'][q]['at'] in nbm for q in s['enemy'] if q != E) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "targets",
+     "code": "def g(s, P, a):\n    E = P['E']\n    if a['name'] == 'move':\n        return 1 if a['to'] == s['enemy'][E]['at'] else 0\n    if a['name'] == 'attack':\n        return 1 if a['object'] == E else 0\n    return 2 if a['name'] == 'defend' else 0"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    ec = s['enemy'][P['E']]['at']\n    return change(lambda t: dist(t, t['agent'], set(t['next'].get(ec, {}).values()) & set(t['free'])), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stance",
+     "code": "def f(s, P):\n    E = P['E']\n    me = s['agent']\n    ec = s['enemy'][E]['at']\n    nbE = set(s['next'].get(ec, {}).values())\n    if me in nbE:\n        return 3 if s['next'][me].get(s['facing']) == ec else 2\n    if dist(s, me, nbE & set(s['free'])).infinite:\n        return 0\n    return 1"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    E = P['E']\n    me = s['agent']\n    nbm = set(s['next'][me].values())\n    if s['enemy'][E]['agitated']:\n        return 1\n    return 1 if any(s['enemy'][q]['agitated'] and not s['enemy'][q]['dead'] and s['enemy'][q]['at'] in nbm for q in s['enemy'] if q != E) else 0"
+    },
+    {
+     "name": "hits_left",
+     "code": "def f(s, P):\n    return min(s['enemy'][P['E']]['hp'], 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "targets",
+     "code": "def g(s, P, a):\n    E = P['E']\n    if a['name'] == 'move':\n        return 1 if a['to'] == s['enemy'][E]['at'] else 0\n    if a['name'] == 'attack':\n        return 1 if a['object'] == E else 0\n    return 2 if a['name'] == 'defend' else 0"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    ec = s['enemy'][P['E']]['at']\n    return change(lambda t: dist(t, t['agent'], set(t['next'].get(ec, {}).values()) & set(t['free'])), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stance",
+     "code": "def f(s, P):\n    E = P['E']\n    me = s['agent']\n    ec = s['enemy'][E]['at']\n    nbE = set(s['next'].get(ec, {}).values())\n    if me in nbE:\n        return 3 if s['next'][me].get(s['facing']) == ec else 2\n    if dist(s, me, nbE & set(s['free'])).infinite:\n        return 0\n    return 1"
+    },
+    {
+     "name": "pending",
+     "code": "def f(s, P):\n    return 1 if s['enemy'][P['E']]['agitated'] else 0"
+    },
+    {
+     "name": "other_threat",
+     "code": "def f(s, P):\n    E = P['E']\n    nbm = set(s['next'][s['agent']].values())\n    return 1 if any(s['enemy'][q]['agitated'] and not s['enemy'][q]['dead'] and s['enemy'][q]['at'] in nbm for q in s['enemy'] if q != E) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "targets",
+     "code": "def g(s, P, a):\n    E = P['E']\n    if a['name'] == 'move':\n        return 1 if a['to'] == s['enemy'][E]['at'] else 0\n    if a['name'] == 'attack':\n        return 1 if a['object'] == E else 0\n    return 2 if a['name'] == 'defend' else 0"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    ec = s['enemy'][P['E']]['at']\n    return change(lambda t: dist(t, t['agent'], set(t['next'].get(ec, {}).values()) & set(t['free'])), s, a)"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take the goal move directly when the lock cell is an adjacent safe move, otherwise take the safe moves that decrease the distance to the lock.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and not k['own'])\n    safe = [a for a in actions if a['to'] in s['free'] and a['to'] not in bad]\n    for a in safe:\n        if a['to'] == goal:\n            return [a]\n    return [a for a in safe if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']"
+  },
+  {
+   "idea": "Return a single deterministic safe descent move toward the lock, so the chosen action never varies between runs.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and not k['own'])\n    safe = [a for a in actions if a['to'] in s['free'] and a['to'] not in bad]\n    down = [a for a in safe if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    return down[:1]"
+  },
+  {
+   "idea": "Among the safe descent moves, prefer those whose target cell is not adjacent to any non-owned key cell, falling back to all safe descent moves otherwise.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and not k['own'])\n    safe = [a for a in actions if a['to'] in s['free'] and a['to'] not in bad]\n    down = [a for a in safe if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    calm = [a for a in down if not any(c in bad for c in s['next'].get(a['to'], {}).values())]\n    return calm if calm else down"
+  },
+  {
+   "idea": "Give up immediately if the owned key does not match the lock colour, otherwise take the free, non-key-collecting moves that decrease the distance to the lock.",
+   "code": "def policy(s, P, actions):\n    lk = s['locks'][P]\n    goal = lk['at']\n    if goal is None or s['owned'] != lk['colour']:\n        return []\n    safe = [a for a in actions if a['to'] in s['free'] and not any(k['at'] == a['to'] and not k['own'] for k in s['keys'].values())]\n    return [a for a in safe if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']"
+  }
+ ]
+}

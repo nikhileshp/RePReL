@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Step to whichever neighbour shrinks the distance to the target key, and when the target is unreachable, step to whichever neighbour shrinks the distance to the nearest other free key so the agent collects keys that may open the way.",
+   "code": "def policy(s, P, actions):\n    target = s['keys'][P]['at']\n    best = [a for a in actions if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n    if best:\n        return best\n    return [a for a in actions if change(lambda t: dist(t, t['agent'], [t['keys'][k]['at'] for k in t['keys'] if k != P and t['keys'][k]['at'] is not None and not t['keys'][k]['locked'] and not t['keys'][k]['own']]), s, a) == 'down']"
+  },
+  {
+   "idea": "Step greedily toward the target key; when it is blocked, first head for locks that the owned key opens (opening them frees keys and paths), and only then for other free keys.",
+   "code": "def policy(s, P, actions):\n    target = s['keys'][P]['at']\n    best = [a for a in actions if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n    if best:\n        return best\n    openable = [a for a in actions if change(lambda t: dist(t, t['agent'], [t['locks'][l]['at'] for l in t['locks'] if t['locks'][l]['at'] is not None and not t['locks'][l]['open'] and t['locks'][l]['colour'] == t['owned']]), s, a) == 'down']\n    if openable:\n        return openable\n    return [a for a in actions if change(lambda t: dist(t, t['agent'], [t['keys'][k]['at'] for k in t['keys'] if k != P and t['keys'][k]['at'] is not None and not t['keys'][k]['locked'] and not t['keys'][k]['own']]), s, a) == 'down']"
+  },
+  {
+   "idea": "Step greedily toward the target key, and when it is blocked, step toward the nearest cell that is either an openable lock or a free non-target key, treating both as one set of progress points.",
+   "code": "def policy(s, P, actions):\n    target = s['keys'][P]['at']\n    best = [a for a in actions if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n    if best:\n        return best\n    return [a for a in actions if change(lambda t: dist(t, t['agent'], [t['locks'][l]['at'] for l in t['locks'] if t['locks'][l]['at'] is not None and not t['locks'][l]['open'] and t['locks'][l]['colour'] == t['owned']] + [t['keys'][k]['at'] for k in t['keys'] if k != P and t['keys'][k]['at'] is not None and not t['keys'][k]['locked'] and not t['keys'][k]['own']]), s, a) == 'down']"
+  },
+  {
+   "idea": "Test reachability of the target with the infinite flag: if it is reachable, follow the distance down; if not, move to whichever action increases the number of enterable cells (unlocking something), and give up if no such action exists.",
+   "code": "def policy(s, P, actions):\n    target = s['keys'][P]['at']\n    if not dist(s, s['agent'], target).infinite:\n        return [a for a in actions if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n    return [a for a in actions if change(lambda t: len(t['free']), s, a) == 'up']"
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Walk down the free-path distance to the gold's neighbours when possible, otherwise fire the rock whose clearing makes that distance go down, then fire any rock next to the gold, then any non-gold rock, and move only as a last resort.",
+   "code": "def policy(s, P, actions):\n    G = P['G']\n    C = s['object'][G]['at']\n    def goal(t):\n        return set(t['next'].get(C, {}).values())\n    def dgoal(t):\n        return dist(t, t['agent'], goal(t))\n    moves = [a for a in actions if a['name'] == 'move']\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]\n    walk = [a for a in moves if change(dgoal, s, a) == 'down']\n    if walk:\n        return walk\n    pushed = [a for a in fires if change(dgoal, s, a) == 'down']\n    if pushed:\n        return pushed\n    nb = goal(s)\n    near = [a for a in fires if a['to'] in nb]\n    if near:\n        return near\n    return fires if fires else moves"
+  },
+  {
+   "idea": "Pool every progress action, namely the down-steps along the free path and the fires whose clearing opens a route to the gold's neighbours, and let the random choice pick among them, falling back to any non-gold fire and then to moves.",
+   "code": "def policy(s, P, actions):\n    G = P['G']\n    C = s['object'][G]['at']\n    def goal(t):\n        return set(t['next'].get(C, {}).values())\n    def dgoal(t):\n        return dist(t, t['agent'], goal(t))\n    moves = [a for a in actions if a['name'] == 'move']\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]\n    walk = [a for a in moves if change(dgoal, s, a) == 'down']\n    opens = [a for a in fires if not dist(s, a['to'], goal(s)).infinite]\n    pool = walk + opens\n    if pool:\n        return pool\n    if fires:\n        return fires\n    return moves"
+  },
+  {
+   "idea": "Fire first at rocks adjacent to the gold, then take down-steps along the free path, then fire rocks whose clearing makes the distance go down, and move only when no rock can be fired.",
+   "code": "def policy(s, P, actions):\n    G = P['G']\n    C = s['object'][G]['at']\n    def goal(t):\n        return set(t['next'].get(C, {}).values())\n    def dgoal(t):\n        return dist(t, t['agent'], goal(t))\n    moves = [a for a in actions if a['name'] == 'move']\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]\n    nb = goal(s)\n    near = [a for a in fires if a['to'] in nb]\n    if near:\n        return near\n    walk = [a for a in moves if change(dgoal, s, a) == 'down']\n    if walk:\n        return walk\n    opens = [a for a in fires if change(dgoal, s, a) == 'down']\n    if opens:\n        return opens\n    if fires:\n        return fires\n    return moves"
+  },
+  {
+   "idea": "Pool the down-steps along the free path with the fires on rocks adjacent to the gold, let the random choice pick among them, then fall back to route-opening fires and finally to any non-gold fire or move.",
+   "code": "def policy(s, P, actions):\n    G = P['G']\n    C = s['object'][G]['at']\n    def goal(t):\n        return set(t['next'].get(C, {}).values())\n    def dgoal(t):\n        return dist(t, t['agent'], goal(t))\n    moves = [a for a in actions if a['name'] == 'move']\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]\n    nb = goal(s)\n    pool = [a for a in moves if change(dgoal, s, a) == 'down'] + [a for a in fires if a['to'] in nb]\n    if pool:\n        return pool\n    opens = [a for a in fires if not dist(s, a['to'], goal(s)).infinite]\n    if opens:\n        return opens\n    return fires if fires else moves"
+  }
+ ]
+}

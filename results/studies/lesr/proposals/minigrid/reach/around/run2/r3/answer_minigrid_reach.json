@@ -1,0 +1,80 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    goal = s['at'][P['G']]\n    if not dist(s, s['agent'], goal).infinite:\n        return 'to_goal'\n    h = s['holding']\n    if h is not None and s['color'].get(h) == s['color'].get('door'):\n        return 'to_door'\n    return 'to_key'\n"
+    },
+    {
+     "name": "closeness",
+     "code": "def f(s, P):\n    def tg(t, P):\n        goal = t['at'][P['G']]\n        if not dist(t, t['agent'], goal).infinite:\n            return goal\n        h = t['holding']\n        if h is not None and t['color'].get(h) == t['color'].get('door'):\n            return t['at']['door']\n        keys = [t['at'][k] for k in t['at'] if k not in ('door', P['G']) and t['at'][k] is not None]\n        return keys if keys else t['at']['door']\n    tgt = tg(s, P)\n    nbrs = s['next'][s['agent']]\n    ahead = nbrs.get(s['facing'], s['agent'])\n    if dist(s, ahead, tgt).zero:\n        return 'facing'\n    for c in nbrs.values():\n        if dist(s, c, tgt).zero:\n            return 'adjacent'\n    return 'far'\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def tg(t, P):\n        goal = t['at'][P['G']]\n        if not dist(t, t['agent'], goal).infinite:\n            return goal\n        h = t['holding']\n        if h is not None and t['color'].get(h) == t['color'].get('door'):\n            return t['at']['door']\n        keys = [t['at'][k] for k in t['at'] if k not in ('door', P['G']) and t['at'][k] is not None]\n        return keys if keys else t['at']['door']\n    if a['name'] == 'turn':\n        def fa(t):\n            ahead = t['next'][t['agent']].get(t['facing'], t['agent'])\n            return dist(t, ahead, tg(t, P))\n        return change(fa, s, a)\n    return change(lambda t: dist(t, t['agent'], tg(t, P)), s, a)\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    goal = s['at'][P['G']]\n    if not dist(s, s['agent'], goal).infinite:\n        return 'to_goal'\n    h = s['holding']\n    if h is not None and s['color'].get(h) == s['color'].get('door'):\n        return 'to_door'\n    return 'to_key'\n"
+    },
+    {
+     "name": "closeness",
+     "code": "def f(s, P):\n    def tg(t, P):\n        goal = t['at'][P['G']]\n        if not dist(t, t['agent'], goal).infinite:\n            return goal\n        h = t['holding']\n        if h is not None and t['color'].get(h) == t['color'].get('door'):\n            return t['at']['door']\n        keys = [t['at'][k] for k in t['at'] if k not in ('door', P['G']) and t['at'][k] is not None]\n        return keys if keys else t['at']['door']\n    tgt = tg(s, P)\n    nbrs = s['next'][s['agent']]\n    ahead = nbrs.get(s['facing'], s['agent'])\n    if dist(s, ahead, tgt).zero:\n        return 'facing'\n    for c in nbrs.values():\n        if dist(s, c, tgt).zero:\n            return 'adjacent'\n    return 'far'\n"
+    },
+    {
+     "name": "door_status",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if s['locked']:\n        return 'locked'\n    return 'closed'\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def tg(t, P):\n        goal = t['at'][P['G']]\n        if not dist(t, t['agent'], goal).infinite:\n            return goal\n        h = t['holding']\n        if h is not None and t['color'].get(h) == t['color'].get('door'):\n            return t['at']['door']\n        keys = [t['at'][k] for k in t['at'] if k not in ('door', P['G']) and t['at'][k] is not None]\n        return keys if keys else t['at']['door']\n    if a['name'] == 'turn':\n        def fa(t):\n            ahead = t['next'][t['agent']].get(t['facing'], t['agent'])\n            return dist(t, ahead, tg(t, P))\n        return change(fa, s, a)\n    return change(lambda t: dist(t, t['agent'], tg(t, P)), s, a)\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    goal = s['at'][P['G']]\n    if not dist(s, s['agent'], goal).infinite:\n        return 'to_goal'\n    h = s['holding']\n    if h is not None and s['color'].get(h) == s['color'].get('door'):\n        return 'to_door'\n    return 'to_key'\n"
+    },
+    {
+     "name": "closeness",
+     "code": "def f(s, P):\n    def tg(t, P):\n        goal = t['at'][P['G']]\n        if not dist(t, t['agent'], goal).infinite:\n            return goal\n        h = t['holding']\n        if h is not None and t['color'].get(h) == t['color'].get('door'):\n            return t['at']['door']\n        keys = [t['at'][k] for k in t['at'] if k not in ('door', P['G']) and t['at'][k] is not None]\n        return keys if keys else t['at']['door']\n    tgt = tg(s, P)\n    nbrs = s['next'][s['agent']]\n    ahead = nbrs.get(s['facing'], s['agent'])\n    if dist(s, ahead, tgt).zero:\n        return 'facing'\n    for c in nbrs.values():\n        if dist(s, c, tgt).zero:\n            return 'adjacent'\n    return 'far'\n"
+    },
+    {
+     "name": "holding_fit",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'fit' if s['color'].get(h) == s['color'].get('door') else 'wrong'\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def tg(t, P):\n        goal = t['at'][P['G']]\n        if not dist(t, t['agent'], goal).infinite:\n            return goal\n        h = t['holding']\n        if h is not None and t['color'].get(h) == t['color'].get('door'):\n            return t['at']['door']\n        keys = [t['at'][k] for k in t['at'] if k not in ('door', P['G']) and t['at'][k] is not None]\n        return keys if keys else t['at']['door']\n    if a['name'] == 'turn':\n        def fa(t):\n            ahead = t['next'][t['agent']].get(t['facing'], t['agent'])\n            return dist(t, ahead, tg(t, P))\n        return change(fa, s, a)\n    return change(lambda t: dist(t, t['agent'], tg(t, P)), s, a)\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    goal = s['at'][P['G']]\n    if not dist(s, s['agent'], goal).infinite:\n        return 'to_goal'\n    h = s['holding']\n    if h is not None and s['color'].get(h) == s['color'].get('door'):\n        return 'to_door'\n    return 'to_key'\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def tg(t, P):\n        goal = t['at'][P['G']]\n        if not dist(t, t['agent'], goal).infinite:\n            return goal\n        h = t['holding']\n        if h is not None and t['color'].get(h) == t['color'].get('door'):\n            return t['at']['door']\n        keys = [t['at'][k] for k in t['at'] if k not in ('door', P['G']) and t['at'][k] is not None]\n        return keys if keys else t['at']['door']\n    if a['name'] == 'turn':\n        def fa(t):\n            ahead = t['next'][t['agent']].get(t['facing'], t['agent'])\n            return dist(t, ahead, tg(t, P))\n        return change(fa, s, a)\n    return change(lambda t: dist(t, t['agent'], tg(t, P)), s, a)\n"
+    }
+   ]
+  }
+ ]
+}

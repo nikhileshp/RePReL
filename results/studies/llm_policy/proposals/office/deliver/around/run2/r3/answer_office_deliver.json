@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Return every free move that the change function reports as decreasing the distance to the goal (the office if the item is held, otherwise the item's cells), and give up if the goal is unreachable.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['delivered']:\n        return []\n    goal = [s['office']] if X in s['with'] else list(s['item'][X])\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    return [a for a in actions if a['to'] in s['free'] and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']"
+  },
+  {
+   "idea": "Prefer any free move that lands directly on the goal cell to finish at once; otherwise return all free moves that decrease the distance to the goal.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['delivered']:\n        return []\n    goal = [s['office']] if X in s['with'] else list(s['item'][X])\n    free_moves = [a for a in actions if a['to'] in s['free']]\n    direct = [a for a in free_moves if a['to'] in goal]\n    if direct:\n        return direct\n    return [a for a in free_moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']"
+  },
+  {
+   "idea": "Give up if the goal is unreachable, otherwise return only the first distance-decreasing free move in sorted order, making the choice deterministic.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['delivered']:\n        return []\n    goal = [s['office']] if X in s['with'] else list(s['item'][X])\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    cands = sorted([a for a in actions if a['to'] in s['free'] and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down'], key=lambda a: a['to'])\n    return cands[:1]"
+  },
+  {
+   "idea": "Among the distance-decreasing free moves, rank those landing directly on the goal first, then the rest by cell name, and return only the top one so the choice is deterministic.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['delivered']:\n        return []\n    goal = [s['office']] if X in s['with'] else list(s['item'][X])\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    cands = [a for a in actions if a['to'] in s['free'] and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    cands = sorted(cands, key=lambda a: (a['to'] not in goal, a['to']))\n    return cands[:1]"
+  }
+ ]
+}

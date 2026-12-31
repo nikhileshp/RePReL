@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Step onto the target lock if adjacent; otherwise take only non-bad moves that strictly reduce the distance to the lock, with no same-distance moves so the agent cannot loop, and give up when none exist.",
+   "code": "def policy(s, P, actions):\n    lock = s['locks'][P]\n    target = lock['at']\n    if target is None:\n        return []\n    col = lock['colour']\n    for a in actions:\n        if a['to'] == target:\n            return [a]\n    bad = set()\n    for k in s['keys']:\n        kk = s['keys'][k]\n        if kk['at'] is None or kk['locked'] or kk['own']:\n            continue\n        if kk['gem'] or kk['colour'] != col:\n            bad.add(kk['at'])\n    out = []\n    for a in actions:\n        if a['to'] in bad:\n            continue\n        c = change(lambda t: dist(t, t['agent'], target), s, a)\n        if c == 'down':\n            out.append(a)\n    return out"
+  },
+  {
+   "idea": "Use the strictly-descending safe moves from the first candidate, and break ties by preferring the moves that increase the distance to the nearest bad key cell, so the agent keeps clear of keys that would break the precondition.",
+   "code": "def policy(s, P, actions):\n    lock = s['locks'][P]\n    target = lock['at']\n    if target is None:\n        return []\n    col = lock['colour']\n    for a in actions:\n        if a['to'] == target:\n            return [a]\n    bad = set()\n    for k in s['keys']:\n        kk = s['keys'][k]\n        if kk['at'] is None or kk['locked'] or kk['own']:\n            continue\n        if kk['gem'] or kk['colour'] != col:\n            bad.add(kk['at'])\n    down = []\n    for a in actions:\n        if a['to'] in bad:\n            continue\n        if change(lambda t: dist(t, t['agent'], target), s, a) == 'down':\n            down.append(a)\n    if not down or not bad:\n        return down\n    bads = tuple(bad)\n    away = []\n    for a in down:\n        if change(lambda t: dist(t, t['agent'], bads), s, a) == 'up':\n            away.append(a)\n    if away:\n        return away\n    return down"
+  },
+  {
+   "idea": "Give up at once when the lock is unreachable through free cells; otherwise step onto the lock if adjacent, else take only the non-bad strictly-descending moves.",
+   "code": "def policy(s, P, actions):\n    lock = s['locks'][P]\n    target = lock['at']\n    if target is None:\n        return []\n    if dist(s, s['agent'], target).infinite:\n        return []\n    col = lock['colour']\n    for a in actions:\n        if a['to'] == target:\n            return [a]\n    bad = set()\n    for k in s['keys']:\n        kk = s['keys'][k]\n        if kk['at'] is None or kk['locked'] or kk['own']:\n            continue\n        if kk['gem'] or kk['colour'] != col:\n            bad.add(kk['at'])\n    out = []\n    for a in actions:\n        if a['to'] in bad:\n            continue\n        if change(lambda t: dist(t, t['agent'], target), s, a) == 'down':\n            out.append(a)\n    return out"
+  },
+  {
+   "idea": "Take the strictly-descending non-bad moves toward the lock, like the first candidate, but return a single deterministic move (the one with the smallest target cell name) so the outcome does not depend on random choice.",
+   "code": "def policy(s, P, actions):\n    lock = s['locks'][P]\n    target = lock['at']\n    if target is None:\n        return []\n    col = lock['colour']\n    for a in actions:\n        if a['to'] == target:\n            return [a]\n    bad = set()\n    for k in s['keys']:\n        kk = s['keys'][k]\n        if kk['at'] is None or kk['locked'] or kk['own']:\n            continue\n        if kk['gem'] or kk['colour'] != col:\n            bad.add(kk['at'])\n    out = []\n    for a in actions:\n        if a['to'] in bad:\n            continue\n        if change(lambda t: dist(t, t['agent'], target), s, a) == 'down':\n            out.append(a)\n    return sorted(out, key=lambda a: a['to'])[:1]"
+  }
+ ]
+}

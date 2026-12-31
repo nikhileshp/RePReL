@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Approach the door through its free neighbor cells: once on one, turn to face the door; otherwise step or turn along a shortest route to that set, preferring moves that lower the distance.",
+   "code": "def policy(s, P, actions):\n    D = P['D']\n    if s['ahead'] == D:\n        return [a for a in actions if a['name'] == 'toggle' and a['object'] == D]\n    dc = s['at'][D]\n    A = {n for n in s['next'].get(dc, {}).values() if n in s['free']}\n    turns = [a for a in actions if a['name'] == 'turn']\n    moves = [a for a in actions if a['name'] == 'move']\n    nxt = s['next'].get(s['agent'], {})\n    if s['agent'] in A:\n        return [a for a in turns if nxt.get(a['to']) == dc] or turns\n    if not A or dist(s, s['agent'], A).infinite:\n        return []\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], A), s, a) == 'down']\n    if down:\n        return down\n    ok = [a for a in turns if nxt.get(a['to']) in s['free']]\n    good = [a for a in ok if change(lambda t: dist(t, t['next'][t['agent']].get(t['facing'], t['agent']), A), s, a) == 'down']\n    return good or ok or turns"
+  },
+  {
+   "idea": "Measure progress by the distance to the door cell: move whenever a move lowers it, otherwise turn toward a free neighbor that is closer, and toggle as soon as the door is ahead.",
+   "code": "def policy(s, P, actions):\n    D = P['D']\n    if s['ahead'] == D:\n        return [a for a in actions if a['name'] == 'toggle' and a['object'] == D]\n    dc = s['at'][D]\n    if dist(s, s['agent'], dc).infinite:\n        return []\n    turns = [a for a in actions if a['name'] == 'turn']\n    moves = [a for a in actions if a['name'] == 'move']\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], dc), s, a) == 'down']\n    if down:\n        return down\n    nxt = s['next'].get(s['agent'], {})\n    ok = [a for a in turns if nxt.get(a['to']) in s['free'] or nxt.get(a['to']) == dc]\n    good = [a for a in ok if change(lambda t: dist(t, t['next'][t['agent']].get(t['facing'], t['agent']), dc), s, a) == 'down']\n    return good or ok or turns or moves"
+  },
+  {
+   "idea": "Collect every action that lowers either the agent's distance to the door cell or the distance of the cell ahead, and pick one at random, so each returned action makes progress.",
+   "code": "def policy(s, P, actions):\n    D = P['D']\n    if s['ahead'] == D:\n        return [a for a in actions if a['name'] == 'toggle' and a['object'] == D]\n    dc = s['at'][D]\n    if dist(s, s['agent'], dc).infinite:\n        return []\n    turns = [a for a in actions if a['name'] == 'turn']\n    moves = [a for a in actions if a['name'] == 'move']\n    nxt = s['next'].get(s['agent'], {})\n    prog = [a for a in moves if change(lambda t: dist(t, t['agent'], dc), s, a) == 'down']\n    prog += [a for a in turns if change(lambda t: dist(t, t['next'][t['agent']].get(t['facing'], t['agent']), dc), s, a) == 'down']\n    return prog or [a for a in turns if nxt.get(a['to']) in s['free']] or turns"
+  },
+  {
+   "idea": "Combine the approach-set idea with a combined progress test: from the free neighbors of the door, take any move or turn that lowers the distance to that set, and turn to face the door when already in it.",
+   "code": "def policy(s, P, actions):\n    D = P['D']\n    if s['ahead'] == D:\n        return [a for a in actions if a['name'] == 'toggle' and a['object'] == D]\n    dc = s['at'][D]\n    A = {n for n in s['next'].get(dc, {}).values() if n in s['free']}\n    turns = [a for a in actions if a['name'] == 'turn']\n    moves = [a for a in actions if a['name'] == 'move']\n    nxt = s['next'].get(s['agent'], {})\n    if s['agent'] in A:\n        return [a for a in turns if nxt.get(a['to']) == dc] or turns\n    if not A or dist(s, s['agent'], A).infinite:\n        return []\n    prog = [a for a in moves if change(lambda t: dist(t, t['agent'], A), s, a) == 'down']\n    prog += [a for a in turns if change(lambda t: dist(t, t['next'][t['agent']].get(t['facing'], t['agent']), A), s, a) == 'down']\n    return prog or [a for a in turns if nxt.get(a['to']) in s['free']] or turns"
+  }
+ ]
+}

@@ -1,0 +1,68 @@
+You write the policy for one subtask, mine(G): hold the gold G (a bomb is in hand at the start).
+Gold Miner: a grid whose first column is clear and holds a laser and an endless supply of bombs; the other cells start as soft or hard rock, and the gold lies in the last column inside soft rock. Cells have names without a meaning, such as 'c7'. Directions: north, south, west, east. move(c) enters the adjacent cell c, which must have no rock. fire(c), with the laser in hand, removes any rock from the adjacent cell c, and destroys gold that is there. detonate(c), with a bomb in hand, removes soft rock from the adjacent cell c, leaves gold there and uses up the bomb. pickup(o) takes the laser, a bomb or the gold o on the agent's cell (empty hand); putdown(o) leaves the laser on the agent's cell. A bomb leaves the hand only by detonate. If the gold is destroyed, the subtask fails. connected(L,C) means that the cells L and C are next to each other.
+The subtask ends when holding(G); it fails if its precondition (at(G,C)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: maps from 3x3 to 4x4. Test: maps larger than every training map. So the policy must NOT name cells or objects, except through P.
+What changes in the test. There are more cells. These do not change: the kinds of objects, the kinds of rock and what is held.
+
+State and applicable action given to your code (P is a dict from the subtask's parameters ['G'] to objects):
+s = {"agent": cell, "holding": object or None,
+     "object": {o: {"kind": "laser" | "bomb" | "gold", "at": cell or None}},  # None while held;
+                                            # "bomb": the supply, which stays where it is
+     "soft": {cells with soft rock}, "hard": {cells with hard rock},
+     "next": {cell: {direction: cell}},   # the neighboring cells; no entry where a wall is
+     "free": {cells that the agent can enter now}}
+a = {"name": "move" | "fire" | "detonate", "to": cell}   # an adjacent cell
+  | {"name": "pickup" | "putdown", "object": object}
+
+Write the policy: a function policy(s, P, actions) that returns the list of the actions to take in the state s. 'actions' is the list of the applicable actions; return only members of it. If you return more than one, one of them is drawn at random, so all of them must be good. An empty list means that the agent gives up. Rules: The policy must not compute a plan: no search and no loops over cells to find routes. Two functions are given. dist(s, X, Y) is the fewest steps from X to Y, each a cell or a collection of cells. Steps go from a cell to a neighboring cell, never through a wall and never through a cell that is not in s['free']; only the first and the last cell need not be free. Of a distance you can read only .zero and .infinite, not the number, and two distances cannot be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps it the 'same', where f is a function of the state that returns a dist(...) or a count, for example change(lambda t: dist(t, t['agent'], goal_cell), s, a). change works only with a member of 'actions', and neither function accepts a state or an action that you build yourself. Only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports, no while loops and no classes.
+Goal: from every state the agent must reach the end of the subtask, without a loop and without failing it, in as few steps as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"idea": one sentence, "code": "def policy(s, P, actions):\n    ..."}.
+
+Earlier policies, best first, on the training maps:
+- r2c0: Fetch a bomb before any gold-directed movement, then descend the distance to the gold while holding it, detonating only rock that opens a route, which removes the move-toward-gold versus move-toward-supply oscillation seen in r1c1. From 10.1% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode -1.02.
+- r2c1: Use the reusable laser to open a route when the gold is unreachable, put it down once a route exists, then fetch a bomb and descend to the gold, so bombs are spent only on the gold cell and the empty-handed agent never chases the gold. From 10.1% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode -1.02.
+- r2c3: Combine laser route-opening with bomb detonation on the gold, but when holding a bomb and no route exists, give up instead of spending bombs, so the agent never burns the supply in a loop. From 10.1% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode -1.02.
+- r2c2: Descend toward the set of cells adjacent to the gold rather than the gold cell itself, so the bomb-holding agent heads straight to a detonation position and stops wasting bombs on rock that does not open a route. From 12.1% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode -1.02.
+- r1c1: Use the reusable laser to clear rock toward the gold and reserve bombs only for the gold cell, swapping tools at the gold's neighbour by putting the laser down there and fetching a bomb from the supply. From 49.4% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.43.
+- r1c0: Finish or open the gold with the bomb first, then take distance-decreasing moves, then detonate only rock whose far side has a free route to the gold, and otherwise fetch a bomb from the supply and wasting one only when stuck. From 49.8% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.43.
+- r1c3: Use the same route-opening logic as the first candidate, but as a last resort return any applicable action that cannot destroy the gold, so the agent does not stall. From 50.1% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.43.
+- r1c2: Same bomb-based distance descent as the first candidate, but never spend a bomb on rock that does not open a route; when stuck, walk instead. From 50.6% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.43.
+
+The code of r2c0:
+def policy(s, P, actions):
+    G = P['G']
+    gc = s['object'][G]['at']
+    kind = {o: s['object'][o]['kind'] for o in s['object']}
+    hand = s['holding']
+    acts = actions
+    for a in acts:
+        if a['name'] == 'pickup' and a['object'] == G:
+            return [a]
+    det = [a for a in acts if a['name'] == 'detonate' and a['to'] == gc]
+    if det:
+        return det
+    if hand is not None and kind[hand] == 'laser':
+        put = [a for a in acts if a['name'] == 'putdown']
+        if put:
+            return put
+        return [a for a in acts if a['name'] == 'fire' and a['to'] != gc]
+    if hand is not None:
+        down = [a for a in acts if a['name'] in ('move', 'detonate') and a['to'] != gc and change(lambda t: dist(t, t['agent'], gc), s, a) == 'down']
+        if down:
+            return down
+        return [a for a in acts if a['name'] == 'detonate' and a['to'] != gc and not dist(s, a['to'], gc).infinite]
+    bombs = [a for a in acts if a['name'] == 'pickup' and kind[a['object']] == 'bomb']
+    if bombs:
+        return bombs
+    sup = [s['object'][o]['at'] for o in s['object'] if kind[o] == 'bomb'][0]
+    return [a for a in acts if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], sup), s, a) == 'down']
+
+Loops and failures of r2c0 (for each state: the action that the agent takes):
+No action: the policy returns an empty list:
+{"P": {"G": "gold_0"}, "s": {"agent": "c13", "holding": "bomb_0", "object": {"bomb_0": {"kind": "bomb", "at": "c8"}, "gold_0": {"kind": "gold", "at": "c7"}, "laser_0": {"kind": "laser", "at": "c13"}}, "next": {"c0": {"north": "c11", "south": "c13", "west": "c6", "east": "c15"}, "c11": {"north": "c4", "south": "c0", "west": "c5", "east": "c14"}, "c13": {"north": "c0", "west": "c9", "east": "c7"}, "c15": {"north": "c14", "south": "c7", "west": "c0"}, "c2": {"north": "c1", "east": "c9"}, "c6": {"north": "c5", "south": "c9", "west": "c1", "east": "c0"}, "c7": {"north": "c15", "west": "c13"}, "c9": {"north": "c6", "west": "c2", "east": "c13"}, "...": "cells further away"}, "free": ["c1", "c12", "c13", "c2", "c3", "c5", "c7", "c8", "c9"], "soft": ["c10", "c4"], "hard": ["c0", "c11", "c14", "c15", "c6"]}, "action taken": "none"}
+No action: the policy returns an empty list:
+{"P": {"G": "gold_0"}, "s": {"agent": "c6", "holding": "bomb_0", "object": {"bomb_0": {"kind": "bomb", "at": "c9"}, "gold_0": {"kind": "gold", "at": "c6"}, "laser_0": {"kind": "laser", "at": "c8"}}, "next": {"c11": {"north": "c6", "south": "c4", "west": "c3"}, "c2": {"south": "c8", "west": "c5", "east": "c7"}, "c3": {"north": "c7", "south": "c1", "west": "c8", "east": "c11"}, "c4": {"north": "c11", "west": "c1"}, "c6": {"south": "c11", "west": "c7"}, "c7": {"south": "c3", "west": "c2", "east": "c6"}, "...": "cells further away"}, "free": ["c0", "c1", "c10", "c2", "c3", "c5", "c6", "c7", "c8", "c9"], "soft": ["c11"], "hard": ["c4"]}, "action taken": "none"}
+No action: the policy returns an empty list:
+{"P": {"G": "gold_0"}, "s": {"agent": "c7", "holding": "bomb_0", "object": {"bomb_0": {"kind": "bomb", "at": "c9"}, "gold_0": {"kind": "gold", "at": "c6"}, "laser_0": {"kind": "laser", "at": "c2"}}, "next": {"c1": {"north": "c3", "west": "c0", "east": "c4"}, "c11": {"north": "c6", "south": "c4", "west": "c3"}, "c2": {"south": "c8", "west": "c5", "east": "c7"}, "c3": {"north": "c7", "south": "c1", "west": "c8", "east": "c11"}, "c5": {"south": "c10", "east": "c2"}, "c6": {"south": "c11", "west": "c7"}, "c7": {"south": "c3", "west": "c2", "east": "c6"}, "c8": {"north": "c2", "south": "c0", "west": "c10", "east": "c3"}, "...": "cells further away"}, "free": ["c0", "c1", "c10", "c11", "c2", "c3", "c5", "c6", "c7", "c8", "c9"], "soft": ["c4"], "hard": []}, "action taken": "none"}

@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Return every applicable move that makes the distance to the cells holding item X go down, and give up if X's cells are unreachable.",
+   "code": "def policy(s, P, actions):\n    f = lambda t: dist(t, t['agent'], t['item'][P['X']])\n    if f(s).infinite:\n        return []\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Take an immediate move onto an item-X cell if one exists, otherwise return a single distance-decreasing move.",
+   "code": "def policy(s, P, actions):\n    targets = s['item'][P['X']]\n    hit = [a for a in actions if a['to'] in targets]\n    if hit:\n        return hit[:1]\n    f = lambda t: dist(t, t['agent'], t['item'][P['X']])\n    if f(s).infinite:\n        return []\n    return [a for a in actions if change(f, s, a) == 'down'][:1]"
+  },
+  {
+   "idea": "Give up at once if X is already held or unreachable, and otherwise return all distance-decreasing moves toward the item's cells.",
+   "code": "def policy(s, P, actions):\n    if P['X'] in s['with']:\n        return []\n    f = lambda t: dist(t, t['agent'], t['item'][P['X']])\n    if f(s).infinite:\n        return []\n    down = [a for a in actions if change(f, s, a) == 'down']\n    return down if down else []"
+  },
+  {
+   "idea": "Use the single-move greedy rule with a distance measured to the item's cells, returning only the first such move to keep the choice deterministic.",
+   "code": "def policy(s, P, actions):\n    f = lambda t: dist(t, t['agent'], t['item'][P['X']])\n    if f(s).infinite:\n        return []\n    good = [a for a in actions if change(f, s, a) == 'down']\n    return good[:1]"
+  }
+ ]
+}

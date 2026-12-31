@@ -1,0 +1,57 @@
+You write the policy for one subtask, deliver(X): bring the held item X to the office.
+Office World: a map with rooms separated by thin walls between cells, with doors in them, and plants in the middle of some rooms. Cells have names without a meaning, such as 'c7'. Directions: up, down, left, right. move(c) enters the adjacent cell c; no move crosses a wall. The agent cannot enter the cell of a plant: a move onto it leaves the agent where it is and costs 1.1 instead of 0.1. Entering the cell of an item takes it; entering the office delivers the held mail and coffee. Coffee can be on two cells.
+The subtask ends when delivered(X); it fails if its precondition (at(agent,L0), with(X), office(L)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: 12 maps of 4 or 6 rooms with 3 items and the office. Test: larger maps with other walls, doors and plants, also with more items. So the policy must NOT name cells or objects, except through P.
+What changes in the test. There are more cells. Items lie on other cells, and there can be more of them. These do not change: directions, what is held or delivered.
+
+State and applicable action given to your code (P is a dict from the subtask's parameters ['X'] to objects):
+s = {"agent": cell, "item": {i: [cells where item i is]},
+     "with": [items], "delivered": [items], "office": cell,
+     "next": {cell: {direction: cell}},   # the neighboring cells; no entry where a wall is
+     "free": {cells that the agent can enter now}}   # every cell without a plant
+a = {"name": "move", "to": cell}   # an adjacent cell with no wall in between, free or not
+
+Write the policy: a function policy(s, P, actions) that returns the list of the actions to take in the state s. 'actions' is the list of the applicable actions; return only members of it. If you return more than one, one of them is drawn at random, so all of them must be good. An empty list means that the agent gives up. Rules: The policy must not compute a plan: no search and no loops over cells to find routes. Two functions are given. dist(s, X, Y) is the fewest steps from X to Y, each a cell or a collection of cells. Steps go from a cell to a neighboring cell, never through a wall and never through a cell that is not in s['free']; only the first and the last cell need not be free. Of a distance you can read only .zero and .infinite, not the number, and two distances cannot be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps it the 'same', where f is a function of the state that returns a dist(...) or a count, for example change(lambda t: dist(t, t['agent'], goal_cell), s, a). change works only with a member of 'actions', and neither function accepts a state or an action that you build yourself. Only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports, no while loops and no classes.
+Goal: from every state the agent must reach the end of the subtask, without a loop and without failing it, in as few steps as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"idea": one sentence, "code": "def policy(s, P, actions):\n    ..."}.
+
+Earlier policies, best first, on the training maps:
+- r1c2: Split into two explicit branches, one measuring distance to the office when X is held and one measuring distance to the item cells otherwise, and return the approaching actions from the chosen branch. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.33.
+- r2c0: Capture the goal cells from the current state s (the office if X is held, otherwise X's item cells) so the distance function uses a fixed target, and return every applicable action that decreases it. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.33.
+- r2c1: Fix the goal from s, give up explicitly only if the goal is unreachable, otherwise return the approaching actions, and fall back to a free sideways step only when no action approaches. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.33.
+- r2c2: Use the fixed goal from s and return only the approaching action with the smallest target cell name, so the choice is deterministic and never mixes alternatives. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.33.
+- r2c3: Fix the goal from s, and prefer approaching moves onto free cells, returning only those when available and falling back to any approaching move otherwise. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.33.
+- r1c3: Compute the approaching actions as in the other candidates, then return only one of them, chosen deterministically by the smallest target cell name, so the policy is stable and never mixes choices. From 80.6% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode -0.57.
+- r1c0: Choose the goal by whether the item is held (office if held, otherwise the item's cells), and return every applicable action that the distance to that goal decreases. From 82.4% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode -0.57.
+- r1c1: Use the same goal-distance test, but first give up if the goal is unreachable (checked via .infinite), so the agent never wanders without a path. From 82.4% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode -0.57.
+
+The code of r1c2:
+def policy(s, P, actions):
+    X = P['X']
+    if X in s['with']:
+        def f(t):
+            return dist(t, t['agent'], t['office'])
+    else:
+        def f(t):
+            return dist(t, t['agent'], t['item'][X])
+    return [a for a in actions if change(f, s, a) == 'down']
+
+The code of r1c3:
+def policy(s, P, actions):
+    X = P['X']
+    def f(t):
+        if X in t['with']:
+            return dist(t, t['agent'], t['office'])
+        return dist(t, t['agent'], t['item'][X])
+    down = [a for a in actions if change(f, s, a) == 'down']
+    return sorted(down, key=lambda a: a['to'])[:1]
+
+Loops and failures of r1c3 (for each state: the action that the agent takes):
+No action: the policy returns an empty list:
+{"P": {"X": "coffee"}, "s": {"agent": "c31", "item": {"a": ["c12"], "coffee": ["c15", "c9"], "mail": ["c31"]}, "with": ["coffee", "mail"], "delivered": [], "office": "c21", "next": {"c20": {"down": "c29", "left": "c21"}, "c21": {"down": "c5", "left": "c31", "right": "c20"}, "c31": {"down": "c6", "right": "c21"}, "c34": {"up": "c6", "right": "c1"}, "c5": {"up": "c21", "down": "c1", "left": "c6", "right": "c29"}, "c6": {"up": "c31", "down": "c34", "right": "c5"}, "...": "cells further away"}, "free": ["c0", "c1", "c10", "c11", "c12", "c13", "c14", "c15", "c16", "c17", "c18", "c2", "c20", "c21", "c22", "c23", "c24", "c25", "c26", "c27", "c28", "c29", "c3", "c30", "c31", "c32", "c33", "c34", "c35", "c4", "c6", "c7", "c8", "c9"]}, "action taken": "none"}
+No action: the policy returns an empty list:
+{"P": {"X": "coffee"}, "s": {"agent": "c20", "item": {"a": ["c12"], "coffee": ["c15", "c9"], "mail": ["c31"]}, "with": ["a", "coffee", "mail"], "delivered": [], "office": "c21", "next": {"c15": {"up": "c29", "left": "c1"}, "c20": {"down": "c29", "left": "c21"}, "c21": {"down": "c5", "left": "c31", "right": "c20"}, "c29": {"up": "c20", "down": "c15", "left": "c5"}, "c31": {"down": "c6", "right": "c21"}, "c5": {"up": "c21", "down": "c1", "left": "c6", "right": "c29"}, "...": "cells further away"}, "free": ["c0", "c1", "c10", "c11", "c12", "c13", "c14", "c15", "c16", "c17", "c18", "c2", "c20", "c21", "c22", "c23", "c24", "c25", "c26", "c27", "c28", "c29", "c3", "c30", "c31", "c32", "c33", "c34", "c35", "c4", "c6", "c7", "c8", "c9"]}, "action taken": "none"}
+No action: the policy returns an empty list:
+{"P": {"X": "mail"}, "s": {"agent": "c18", "item": {"a": ["c32"], "coffee": ["c51", "c20"], "mail": ["c34"]}, "with": ["coffee", "mail"], "delivered": ["coffee"], "office": "c35", "next": {"c0": {"up": "c2", "down": "c53", "left": "c39", "right": "c1"}, "c13": {"up": "c29", "down": "c1", "left": "c2", "right": "c14"}, "c18": {"down": "c2", "left": "c35", "right": "c29"}, "c2": {"up": "c18", "down": "c0", "left": "c28", "right": "c13"}, "c28": {"up": "c35", "down": "c39", "right": "c2"}, "c29": {"down": "c13", "left": "c18"}, "c35": {"down": "c28", "right": "c18"}, "...": "cells further away"}, "free": ["c0", "c1", "c10", "c11", "c12", "c13", "c14", "c16", "c17", "c18", "c19", "c2", "c20", "c21", "c22", "c23", "c25", "c26", "c27", "c28", "c29", "c3", "c30", "c31", "c32", "c33", "c34", "c35", "c36", "c37", "c38", "c39", "c4", "c40", "c41", "c42", "c43", "c44", "c45", "c46", "c47", "c48", "c49", "c5", "c50", "c51", "c53", "c6", "c7", "c8", "c9"]}, "action taken": "none"}

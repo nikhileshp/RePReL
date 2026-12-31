@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take any shortest-path move; otherwise turn toward the key if it is a direct neighbour, else turn counterclockwise to the next facing that has an open neighbour.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    K = s['at'].get(X)\n    if s['holding'] is not None or K is None:\n        return []\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    if dist(s, s['agent'], K).infinite:\n        return []\n    f = lambda t: dist(t, t['agent'], t['at'][X])\n    down = [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']\n    if down:\n        return down\n    nb = s['next'].get(s['agent'], {})\n    turns = [a for a in actions if a['name'] == 'turn']\n    direct = [a for a in turns if nb.get(a['to']) == K]\n    if direct:\n        return direct\n    ccw = {'north': 'west', 'west': 'south', 'south': 'east', 'east': 'north'}\n    d1 = ccw[s['facing']]\n    d2 = ccw[d1]\n    d3 = ccw[d2]\n    order = [d for d in [d1, d2, d3] if nb.get(d) in s['free']]\n    if not order:\n        return []\n    return [a for a in turns if a['to'] == order[0]]"
+  },
+  {
+   "idea": "Same as the first candidate, but the fallback scan turns clockwise instead of counterclockwise.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    K = s['at'].get(X)\n    if s['holding'] is not None or K is None:\n        return []\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    if dist(s, s['agent'], K).infinite:\n        return []\n    f = lambda t: dist(t, t['agent'], t['at'][X])\n    down = [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']\n    if down:\n        return down\n    nb = s['next'].get(s['agent'], {})\n    turns = [a for a in actions if a['name'] == 'turn']\n    direct = [a for a in turns if nb.get(a['to']) == K]\n    if direct:\n        return direct\n    cw = {'north': 'east', 'east': 'south', 'south': 'west', 'west': 'north'}\n    d1 = cw[s['facing']]\n    d2 = cw[d1]\n    d3 = cw[d2]\n    order = [d for d in [d1, d2, d3] if nb.get(d) in s['free']]\n    if not order:\n        return []\n    return [a for a in turns if a['to'] == order[0]]"
+  },
+  {
+   "idea": "Take a shortest-path move when one exists; otherwise turn counterclockwise toward the next facing that has an open neighbour, without a separate direct-key rule.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    K = s['at'].get(X)\n    if s['holding'] is not None or K is None:\n        return []\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    if dist(s, s['agent'], K).infinite:\n        return []\n    f = lambda t: dist(t, t['agent'], t['at'][X])\n    down = [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']\n    if down:\n        return down\n    nb = s['next'].get(s['agent'], {})\n    turns = [a for a in actions if a['name'] == 'turn']\n    ccw = {'north': 'west', 'west': 'south', 'south': 'east', 'east': 'north'}\n    d1 = ccw[s['facing']]\n    d2 = ccw[d1]\n    d3 = ccw[d2]\n    order = [d for d in [d1, d2, d3] if nb.get(d) in s['free']]\n    if not order:\n        return []\n    return [a for a in turns if a['to'] == order[0]]"
+  },
+  {
+   "idea": "Take a shortest-path move when one exists; otherwise turn clockwise to the next facing, with no check of open neighbours.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    K = s['at'].get(X)\n    if s['holding'] is not None or K is None:\n        return []\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    if dist(s, s['agent'], K).infinite:\n        return []\n    f = lambda t: dist(t, t['agent'], t['at'][X])\n    down = [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']\n    if down:\n        return down\n    cw = {'north': 'east', 'east': 'south', 'south': 'west', 'west': 'north'}\n    return [a for a in actions if a['name'] == 'turn' and a['to'] == cw[s['facing']]]"
+  }
+ ]
+}

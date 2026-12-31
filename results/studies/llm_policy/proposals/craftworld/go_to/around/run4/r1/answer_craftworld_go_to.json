@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take every move that lowers the distance from the agent to the sticks' cell, since the hammer stays in hand and the target is reached by walking onto it.",
+   "code": "def policy(s, P, actions):\n    target = s['object'][P]['at']\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  },
+  {
+   "idea": "Take only one distance-decreasing move, the first in the action order, to keep the choice deterministic.",
+   "code": "def policy(s, P, actions):\n    target = s['object'][P]['at']\n    downs = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n    return downs[:1]"
+  },
+  {
+   "idea": "If a move lands directly on the sticks' cell, take it to build the house at once; otherwise take all distance-decreasing moves.",
+   "code": "def policy(s, P, actions):\n    target = s['object'][P]['at']\n    direct = [a for a in actions if a['name'] == 'move' and a['to'] == target]\n    if direct:\n        return direct\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  },
+  {
+   "idea": "Check first whether the sticks' cell is reachable at all and give up if not, otherwise take all distance-decreasing moves.",
+   "code": "def policy(s, P, actions):\n    target = s['object'][P]['at']\n    d = dist(s, s['agent'], target)\n    if d.infinite:\n        return []\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  }
+ ]
+}

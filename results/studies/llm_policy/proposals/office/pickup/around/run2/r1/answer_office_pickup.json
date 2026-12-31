@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take the item immediately if a move enters an item cell; otherwise return every move that the change in distance to the nearest item cell marks as 'down'.",
+   "code": "def policy(s, P, actions):\n    target = tuple(s['item'][P['X']])\n    goal = [a for a in actions if a['to'] in target]\n    if goal:\n        return goal\n    f = lambda t: dist(t, t['agent'], target)\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Take the item immediately if a move enters an item cell; otherwise return only the first 'down' move toward the nearest item cell, which is deterministic.",
+   "code": "def policy(s, P, actions):\n    target = tuple(s['item'][P['X']])\n    goal = [a for a in actions if a['to'] in target]\n    if goal:\n        return goal\n    f = lambda t: dist(t, t['agent'], target)\n    downs = [a for a in actions if change(f, s, a) == 'down']\n    return downs[:1]"
+  },
+  {
+   "idea": "Accept in one comprehension any move that enters an item cell or that decreases the distance to the nearest item cell, using short-circuit evaluation so the goal case never relies on the successor's item list.",
+   "code": "def policy(s, P, actions):\n    target = tuple(s['item'][P['X']])\n    f = lambda t: dist(t, t['agent'], target)\n    return [a for a in actions if a['to'] in target or change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Take the item immediately if a move enters an item cell; give up when the item is unreachable from the current state; otherwise return the 'down' moves toward the nearest item cell.",
+   "code": "def policy(s, P, actions):\n    target = tuple(s['item'][P['X']])\n    goal = [a for a in actions if a['to'] in target]\n    if goal:\n        return goal\n    if dist(s, s['agent'], target).infinite:\n        return []\n    f = lambda t: dist(t, t['agent'], target)\n    return [a for a in actions if change(f, s, a) == 'down']"
+  }
+ ]
+}

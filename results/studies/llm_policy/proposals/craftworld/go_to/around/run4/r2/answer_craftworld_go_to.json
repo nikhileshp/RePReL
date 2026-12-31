@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Fix the r1c0 bug by reading the sticks object from P['P'], then take every move that lowers the distance to its cell; the hammer stays in hand, so the final move onto the sticks builds the house.",
+   "code": "def policy(s, P, actions):\n    target = s['object'][P['P']]['at']\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  },
+  {
+   "idea": "If a legal move lands directly on the sticks' cell, take it to build the house at once; otherwise take all moves that lower the distance to the sticks.",
+   "code": "def policy(s, P, actions):\n    target = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    final = [a for a in moves if a['to'] == target]\n    if final:\n        return final\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  },
+  {
+   "idea": "Give up at once if the sticks' cell is unreachable from the agent (no route can succeed), otherwise take all moves that lower the distance to the sticks.",
+   "code": "def policy(s, P, actions):\n    target = s['object'][P['P']]['at']\n    if dist(s, s['agent'], target).infinite:\n        return []\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  },
+  {
+   "idea": "Take only one distance-lowering move, the first in the action order, so the choice is deterministic; every such move keeps the agent on a shortest path, so this is as short as taking all of them.",
+   "code": "def policy(s, P, actions):\n    target = s['object'][P['P']]['at']\n    good = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n    return good[:1]"
+  }
+ ]
+}

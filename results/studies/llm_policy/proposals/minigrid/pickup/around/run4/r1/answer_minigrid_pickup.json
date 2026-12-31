@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Pick up the key when it is ahead, otherwise take a move that shortens the distance to the key, and if no move does, turn toward a free neighbor (or the key) that is closer to it.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    K = s['at'][X]\n    if K is None:\n        return []\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    if dist(s, s['agent'], K).infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], K), s, a) == 'down']\n    if moves:\n        return moves\n    nbrs = s['next'].get(s['agent'], {})\n    return [a for a in actions if a['name'] == 'turn' and (nbrs.get(a['to']) == K or nbrs.get(a['to']) in s['free']) and change(lambda t: dist(t, t['next'].get(t['agent'], {}).get(t['facing'], t['agent']), K), s, a) == 'down']"
+  },
+  {
+   "idea": "Pick up the key when it is ahead, otherwise turn first toward a free neighbor (or the key) that is closer to the key, and move along the shortest path only when no such turn exists.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    K = s['at'][X]\n    if K is None:\n        return []\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    if dist(s, s['agent'], K).infinite:\n        return []\n    nbrs = s['next'].get(s['agent'], {})\n    turns = [a for a in actions if a['name'] == 'turn' and (nbrs.get(a['to']) == K or nbrs.get(a['to']) in s['free']) and change(lambda t: dist(t, t['next'].get(t['agent'], {}).get(t['facing'], t['agent']), K), s, a) == 'down']\n    if turns:\n        return turns\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], K), s, a) == 'down']"
+  },
+  {
+   "idea": "Pick up the key when it is ahead, otherwise return every action that makes progress (moves that shorten the distance to the key and turns toward a closer free neighbor) and let the random draw pick one, since each kind of progress is monotone and cannot loop.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    K = s['at'][X]\n    if K is None:\n        return []\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    if dist(s, s['agent'], K).infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], K), s, a) == 'down']\n    nbrs = s['next'].get(s['agent'], {})\n    turns = [a for a in actions if a['name'] == 'turn' and (nbrs.get(a['to']) == K or nbrs.get(a['to']) in s['free']) and change(lambda t: dist(t, t['next'].get(t['agent'], {}).get(t['facing'], t['agent']), K), s, a) == 'down']\n    return moves + turns"
+  },
+  {
+   "idea": "Pick up the key when it is ahead, otherwise walk toward the key; if the key is unreachable, open an unlocked closed door ahead or route to the door as the target, and give up only when neither is possible.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    K = s['at'][X]\n    if K is None:\n        return []\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    T = K\n    if dist(s, s['agent'], K).infinite:\n        D = s['at'].get('door')\n        if D is None:\n            return []\n        if s['ahead'] == 'door' and not s['locked'] and not s['open']:\n            return [a for a in actions if a['name'] == 'toggle' and a['object'] == 'door']\n        T = D\n        if dist(s, s['agent'], D).infinite:\n            return []\n    moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], T), s, a) == 'down']\n    if moves:\n        return moves\n    nbrs = s['next'].get(s['agent'], {})\n    return [a for a in actions if a['name'] == 'turn' and (nbrs.get(a['to']) == T or nbrs.get(a['to']) in s['free']) and change(lambda t: dist(t, t['next'].get(t['agent'], {}).get(t['facing'], t['agent']), T), s, a) == 'down']"
+  }
+ ]
+}

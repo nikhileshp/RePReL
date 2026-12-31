@@ -1,0 +1,124 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'].get(h, {}).get('kind', 'none')"
+    },
+    {
+     "name": "gold_reach",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    state = 'rock' if (gc in s['soft'] or gc in s['hard']) else 'open'\n    if gc in list(s['next'].get(s['agent'], {}).values()):\n        return 'adj_' + state\n    if dist(s, s['agent'], gc).infinite:\n        return 'blocked_' + state\n    return 'path_' + state"
+    },
+    {
+     "name": "here",
+     "code": "def f(s, P):\n    kinds = []\n    for o in s['object']:\n        ob = s['object'][o]\n        if ob['at'] == s['agent'] and ob['kind'] in ('laser', 'bomb'):\n            kinds.append(ob['kind'])\n    return tuple(sorted(kinds))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "change_gold",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    return change(lambda t: dist(t, t['agent'], gc), s, a)"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    o = a['object']\n    if o == P['G']:\n        return 'gold'\n    return s['object'].get(o, {}).get('kind', 'none')"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'].get(h, {}).get('kind', 'none')"
+    },
+    {
+     "name": "gold_reach",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    state = 'rock' if (gc in s['soft'] or gc in s['hard']) else 'open'\n    if gc in list(s['next'].get(s['agent'], {}).values()):\n        return 'adj_' + state\n    if dist(s, s['agent'], gc).infinite:\n        return 'blocked_' + state\n    return 'path_' + state"
+    },
+    {
+     "name": "here",
+     "code": "def f(s, P):\n    kinds = []\n    for o in s['object']:\n        ob = s['object'][o]\n        if ob['at'] == s['agent'] and ob['kind'] in ('laser', 'bomb'):\n            kinds.append(ob['kind'])\n    return tuple(sorted(kinds))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "change_gold",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    return change(lambda t: dist(t, t['agent'], gc), s, a)"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    o = a['object']\n    if o == P['G']:\n        return 'gold'\n    return s['object'].get(o, {}).get('kind', 'none')"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    nb = s['next'].get(s['agent'], {})\n    for d in nb:\n        if nb[d] == a.get('to'):\n            return d\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'].get(h, {}).get('kind', 'none')"
+    },
+    {
+     "name": "gold_reach",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    state = 'rock' if (gc in s['soft'] or gc in s['hard']) else 'open'\n    if gc in list(s['next'].get(s['agent'], {}).values()):\n        return 'adj_' + state\n    if dist(s, s['agent'], gc).infinite:\n        return 'blocked_' + state\n    return 'path_' + state"
+    },
+    {
+     "name": "supply_reach",
+     "code": "def f(s, P):\n    for o in s['object']:\n        ob = s['object'][o]\n        if ob['kind'] == 'bomb' and ob['at'] is not None:\n            if ob['at'] == s['agent']:\n                return 'here'\n            if dist(s, s['agent'], ob['at']).infinite:\n                return 'blocked'\n            return 'path'\n    return 'none'"
+    },
+    {
+     "name": "laser_reach",
+     "code": "def f(s, P):\n    for o in s['object']:\n        ob = s['object'][o]\n        if ob['kind'] == 'laser':\n            if ob['at'] is None:\n                return 'held'\n            if ob['at'] == s['agent']:\n                return 'here'\n            if dist(s, s['agent'], ob['at']).infinite:\n                return 'blocked'\n            return 'path'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "change_gold",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    return change(lambda t: dist(t, t['agent'], gc), s, a)"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    o = a['object']\n    if o == P['G']:\n        return 'gold'\n    return s['object'].get(o, {}).get('kind', 'none')"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'].get(h, {}).get('kind', 'none')"
+    },
+    {
+     "name": "gold_reach",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    state = 'rock' if (gc in s['soft'] or gc in s['hard']) else 'open'\n    if gc in list(s['next'].get(s['agent'], {}).values()):\n        return 'adj_' + state\n    if dist(s, s['agent'], gc).infinite:\n        return 'blocked_' + state\n    return 'path_' + state"
+    },
+    {
+     "name": "here",
+     "code": "def f(s, P):\n    kinds = []\n    for o in s['object']:\n        ob = s['object'][o]\n        if ob['at'] == s['agent'] and ob['kind'] in ('laser', 'bomb'):\n            kinds.append(ob['kind'])\n    return tuple(sorted(kinds))"
+    },
+    {
+     "name": "laser_reach",
+     "code": "def f(s, P):\n    for o in s['object']:\n        ob = s['object'][o]\n        if ob['kind'] == 'laser':\n            if ob['at'] is None:\n                return 'held'\n            if ob['at'] == s['agent']:\n                return 'here'\n            if dist(s, s['agent'], ob['at']).infinite:\n                return 'blocked'\n            return 'path'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "change_gold",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    return change(lambda t: dist(t, t['agent'], gc), s, a)"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    o = a['object']\n    if o == P['G']:\n        return 'gold'\n    return s['object'].get(o, {}).get('kind', 'none')"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    nb = s['next'].get(s['agent'], {})\n    for d in nb:\n        if nb[d] == a.get('to'):\n            return d\n    return 'none'"
+    }
+   ]
+  }
+ ]
+}

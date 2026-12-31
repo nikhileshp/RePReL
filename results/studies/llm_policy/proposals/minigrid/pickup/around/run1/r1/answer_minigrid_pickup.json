@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take every move that shortens the distance to the key, and when none does, turn clockwise to the next direction until a shortest-path step appears; pick up the key once it is ahead.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    K = s['at'][X]\n    if s['holding'] is not None:\n        return []\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    if dist(s, s['agent'], K).infinite:\n        return []\n    f = lambda t: dist(t, t['agent'], t['at'][X])\n    down = [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']\n    if down:\n        return down\n    cw = {'north': 'east', 'east': 'south', 'south': 'west', 'west': 'north'}\n    return [a for a in actions if a['name'] == 'turn' and a['to'] == cw[s['facing']]]"
+  },
+  {
+   "idea": "Same as the clockwise scan, but when no shortest-path move exists, turn counterclockwise instead.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    K = s['at'][X]\n    if s['holding'] is not None:\n        return []\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    if dist(s, s['agent'], K).infinite:\n        return []\n    f = lambda t: dist(t, t['agent'], t['at'][X])\n    down = [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']\n    if down:\n        return down\n    ccw = {'north': 'west', 'west': 'south', 'south': 'east', 'east': 'north'}\n    return [a for a in actions if a['name'] == 'turn' and a['to'] == ccw[s['facing']]]"
+  },
+  {
+   "idea": "When the key is adjacent, turn directly toward it if that turn is applicable; otherwise take shortest-path moves, and if none exists scan clockwise.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    K = s['at'][X]\n    if s['holding'] is not None:\n        return []\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    if dist(s, s['agent'], K).infinite:\n        return []\n    f = lambda t: dist(t, t['agent'], t['at'][X])\n    down = [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']\n    if down:\n        return down\n    nb = s['next'].get(s['agent'], {})\n    dirs = [d for d in nb if nb[d] == K]\n    turns = [a for a in actions if a['name'] == 'turn']\n    direct = [a for a in turns if a['to'] in dirs]\n    if direct:\n        return direct\n    cw = {'north': 'east', 'east': 'south', 'south': 'west', 'west': 'north'}\n    return [a for a in turns if a['to'] == cw[s['facing']]]"
+  },
+  {
+   "idea": "Same as the direct-turn variant, but the fallback scan turns counterclockwise.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    K = s['at'][X]\n    if s['holding'] is not None:\n        return []\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    if dist(s, s['agent'], K).infinite:\n        return []\n    f = lambda t: dist(t, t['agent'], t['at'][X])\n    down = [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']\n    if down:\n        return down\n    nb = s['next'].get(s['agent'], {})\n    dirs = [d for d in nb if nb[d] == K]\n    turns = [a for a in actions if a['name'] == 'turn']\n    direct = [a for a in turns if a['to'] in dirs]\n    if direct:\n        return direct\n    ccw = {'north': 'west', 'west': 'south', 'south': 'east', 'east': 'north'}\n    return [a for a in turns if a['to'] == ccw[s['facing']]]"
+  }
+ ]
+}
