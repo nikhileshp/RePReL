@@ -393,6 +393,29 @@ def table() -> None:
             [[x - y for x, y in zip(whole[a][d], whole[b][d], strict=True)] for d in whole[a]])))
 
 
+def strict() -> None:
+    """Only candidates that pass the test may be validated or tested (Nick, Dec 31, 03:41 UTC): a run
+    with an operator without one has failed. The other runs' picks are those of "+"."""
+    sides = ("none", "feedback", "loops")
+    print("| Domain | " + " | ".join(f"{w}: complete runs | {w}: whole task" for w in (
+        "no feedback", "pi*", "no loops")) + " |\n|" + "---|" * 7)
+    means: dict = {s: [] for s in sides}
+    for dom in nf.OPS:
+        res, ids = ({**sv.read(nf.HOME / f"test/{dom}{x}.json"),
+                     **sv.read(nf.HOME / f"test_loops/{dom}{x}.json")} for x in ("", "_picks"))
+        cells = []
+        for side in sides:
+            t = sv.read(HOME / "test" / side / f"{dom}.json")
+            full = [n for n in range(5) if all(any(
+                r["bad"] == 0 for k, r in t.items() if k.startswith(f"{n}|{op}|"))
+                for op in nf.OPS[dom])]
+            means[side].append(sum(nf.middle(nf.whole(res, ids, [f"{side}+_{n}"], dom))
+                                   for n in full) / 5)
+            cells += [f"{len(full)}/5", f"{means[side][-1]:.3f}"]
+        print(f"| {dom} | " + " | ".join(cells) + " |")
+    print("| mean | " + " | ".join(f" | {np.mean(means[s]):.3f}" for s in sides) + " |")
+
+
 def sizes() -> None:
     """The picks (validation maps only) on the training data, mean over runs per operator: abstract
     states, share of states from which the policy surely reaches the end, and in how many runs one
@@ -427,6 +450,8 @@ def main(argv: list[str]) -> int:
         table()
     elif argv[0] == "sizes":
         sizes()
+    elif argv[0] == "strict":
+        strict()
     elif argv[0] == "judge":
         judge_all(argv[1], int(argv[2]) if len(argv) > 2 else 4, *argv[3:])
     else:
