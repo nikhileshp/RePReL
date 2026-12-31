@@ -17,6 +17,7 @@ import json
 import random
 import subprocess
 import sys
+from collections.abc import Callable
 
 import around as ar
 import choice_maps as cm
@@ -76,7 +77,7 @@ def wanted(dom: str, version: str) -> dict[str, tuple[int, dict]]:
     return out
 
 
-def tables(part: str):  # noqa: ANN201
+def tables() -> Callable[[str, str], dict]:
     def make(dom: str, version: str) -> dict:
         lf.use(version, dom)
         nm.sd.candidates = lambda _: {}
@@ -85,9 +86,8 @@ def tables(part: str):  # noqa: ANN201
         for k, (n, pick) in wanted(dom, version).items():
             hs = {op: {sv.cid(h): h for h in lf.history(dom, op, n)} for op in pick}
             out[k] = {op: nm.values(dom, op, "llm", hs[op][c]) for op, c in pick.items()}
-        if part == "final":  # D2L; in the choice part ``choice_maps`` scores it
-            out["d2l"] = {op: nm.values(dom, op, "d2l", json.loads(
-                nm.sr.d2l_file(version, dom, op).read_text())["greedy"]) for op in nf.OPS[dom]}
+        out["d2l"] = {op: nm.values(dom, op, "d2l", json.loads(
+            nm.sr.d2l_file(version, dom, op).read_text())["greedy"]) for op in nf.OPS[dom]}
         return out
     return make
 
@@ -99,7 +99,7 @@ def score(part: str, dom: str, version: str) -> None:
                              capture_output=True, text=True, check=True).stdout
         if new or not (lf.OUT / "choices.json").exists():
             raise SystemExit(f"commit the picks and the choices first: {new}")
-    cm.OUT, cm.tables, ar.episode = lf.OUT, tables(part), episode
+    cm.OUT, cm.tables, ar.episode = lf.OUT, tables(), episode
     cm.score(dom, version, part)
 
 
@@ -107,15 +107,13 @@ def choose() -> None:
     """Per run the version with the higher success on the choice maps (two decimals, ties
     "through"); a version without a complete run cannot be chosen."""
     out: dict = {}
+    cm.OUT = lf.OUT
     for dom in lf.DOMAINS:
-        val, old = {}, cm.OUT
+        val = {}
         for v in VERSIONS:
             p = sv.read(lf.OUT / f"picks_{dom}_{v}{MAIN}.json").get("picks", {})
             val[v] = {n: x for n, x in p.items() if all(x.values())}
-        both = [n for n in val["through"] if n in val["around"]]
-        cm.OUT = lf.OUT
-        got = {v: cm.success(dom, v, "choice") if both else {} for v in VERSIONS}
-        cm.OUT = old
+        got = {v: cm.success(dom, v, "choice") for v in VERSIONS}
         out[dom] = {}
         for n in map(str, range(5)):
             have = [v for v in VERSIONS if n in val[v]]
@@ -124,7 +122,7 @@ def choose() -> None:
             best = None if not have else have[0] if len(have) == 1 else \
                 "around" if round(x["around"], 2) > round(x["through"], 2) else "through"
             out[dom][n] = {"complete": have, **x, "chosen": best}
-        d = {v: cm.success(dom, v, "choice")["d2l"] for v in VERSIONS}
+        d = {v: got[v]["d2l"] for v in VERSIONS}
         out[dom]["d2l"] = {**{v: round(x, 4) for v, x in d.items()}, "chosen": "around" if round(
             d["around"], 2) > round(d["through"], 2) else "through"}
         print(dom, out[dom])

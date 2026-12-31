@@ -150,7 +150,8 @@ def score(dom: str, version: str, part: str) -> None:
                             task, agents, node, c, random.Random(1000 * seed + i), memo))
                 res[f"{name}|{t}"] = [np.sum(by[k], 0).tolist() + [len(by[k])] for k in sorted(by)]
             x = np.sum(res[f"{name}|{t}"], 0)
-            print(dom, version, part, name, t, round(float(x[0] / x[-1]), 3), flush=True)
+            print(dom, version, part, name, t, "scored" if part == "final" else round(
+                float(x[0] / x[-1]), 3), flush=True)
     OUT.mkdir(exist_ok=True)
     (OUT / f"{part}_{dom}_{version}.json").write_text(json.dumps(res))
 
