@@ -457,3 +457,6 @@ distance) in the original paper".
   "rates new" maps.
 - **Closed scores** (added before any was computed): the final scores of "around", zero-shot and learning curves, are computed but
   not opened, printed, pushed or reported until Nick has confirmed the main distance.
+- **Confirmed by Nick, December 31, 08:26 UTC** (written 08:26 UTC, before any final score of "around" was computed): "show both distances but main
+  is around". Main method "around"; "through" is shown next to it in every table and figure, also for the baselines where they
+  have both. The scores of "around" are therefore no longer closed once they are computed.
