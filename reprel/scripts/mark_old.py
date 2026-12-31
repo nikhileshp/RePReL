@@ -24,8 +24,6 @@ CURRENT = (
      "Gold Miner, CraftWorld; final"),
     ("D2L, and greedy D2L with slack, on the new maps", "branch `claude/project-thread-whdgno`, files `fresh_<domain>.json`",
      "Gold Miner, CraftWorld, MiniGrid, Dungeon World; Box World, Taxi and the new Office are running"),
-    ("Learning curves of 1M steps on larger maps", "branch `same-facts-runs`, `studies/learning_rate/long_llm/`",
-     "newest, but provisional: first larger maps; MiniGrid and CraftWorld complete. Old once curves on the new maps exist"),
     ("Without feedback; feedback about loops; rounds 4 to 6", "`studies/no_feedback/`, `studies/no_loops/`", "running"),
     ("The LLM writes the policy; adapted and original LESR", "`studies/llm_policy/`, `studies/lesr/`", "running"),
     ("Safety against reward and the goal-reaching test, 955 candidates",
@@ -85,9 +83,11 @@ FILES = (  # single files, or runs on other branches
      "First larger maps, another pick rule, old Office, old GRL."),
     ("First table of the pick on validation maps", "`studies/validation/RESULT.md`", "First larger maps, old Office; the picks counted success within twice the fewest steps."),
     ("Learning curves of 50,000 steps on larger maps", "`*/runs/few_shot/`, `studies/validation/test/*_warm.json`, "
-     "branch `claude/project-thread-qjx8lw`", "Another learning rate and the first larger maps. Curves of 1M steps are running."),
+     "branch `claude/project-thread-qjx8lw`", "Another learning rate and the first larger maps. Curves of 1M steps on the final maps follow."),
     ("Recorded episodes of the replay page", "project files, `policy_replay/current`",
      "First larger maps, curves of 50,000 steps. To be recorded again when the final tests are in."),
+    ("Learning curves of 1M steps on the first larger maps", "branch `same-facts-runs`, `studies/learning_rate/long_llm/`",
+     "Nick chose on December 31 to move them to the final test maps; those runs are being set up."),
     ("Scores within twice the fewest steps", "in the score files, keys that end in \"twice\"", "Kept as a second measure, never the main one."),
 )
 BANNER = "> **OLD, do not use these numbers.** Why, and what replaces them: `results/STATUS.md`.\n\n"
