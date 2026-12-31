@@ -313,3 +313,29 @@ equal those of a run that forgets nothing, for the LLM's abstraction and without
 score stays exactly the zero-shot score up to 125,000 steps, with a stop and resume (`fresh_long.py still`);
 `tests/test_longer.py` has short versions of both. Every real run also compares its first checkpoint with the
 zero-shot score.
+
+## Distances "through" and "around", zero-shot (sixth addendum)
+
+LLM, 5 runs, validation picks, the "new" maps (8 per size, old test maps), 5 seeds. Intervals: maps (paired) and runs resampled.
+Mean of the four domains within the normal limit: through .90, around .85. No version is better everywhere: "around" wins
+in CraftWorld and MiniGrid, "through" in Gold Miner; in Dungeon World nothing is shown. With "around" two runs of
+Dungeon World and one of Gold Miner solve everything, others do not: the runs differ more. The picks for "through"
+are the saved ones (20 of 20) and the scores equal the saved zero-shot scores (55 of 55).
+
+normal step limit
+
+| domain | through | around | around - through | failures that are loops, through | around |
+|---|---|---|---|---|---|
+| minigrid | 0.80 [+0.65, +0.91] | 0.97 [+0.92, +1.00] | +0.17 [+0.08, +0.28] | 100% of 1470 | 100% of 231 |
+| dungeon | 0.90 [+0.80, +0.98] | 0.81 [+0.61, +0.96] | -0.08 [-0.29, +0.09] | 100% of 504 | 71% of 900 |
+| craftworld | 0.92 [+0.86, +0.98] | 1.00 [+1.00, +1.00] | +0.08 [+0.02, +0.14] | 100% of 560 | no failures |
+| goldminer | 0.97 [+0.93, +1.00] | 0.63 [+0.37, +0.86] | -0.35 [-0.60, -0.12] | 100% of 152 | 59% of 2131 |
+
+twice the plan's steps
+
+| domain | through | around | around - through | failures that are loops, through | around |
+|---|---|---|---|---|---|
+| minigrid | 0.80 [+0.66, +0.91] | 0.97 [+0.92, +1.00] | +0.17 [+0.08, +0.29] | 100% of 1470 | 100% of 231 |
+| dungeon | 0.90 [+0.80, +0.98] | 0.81 [+0.61, +0.96] | -0.08 [-0.30, +0.09] | 100% of 504 | 71% of 900 |
+| craftworld | 0.86 [+0.79, +0.93] | 1.00 [+1.00, +1.00] | +0.14 [+0.07, +0.21] | 100% of 560 | no failures |
+| goldminer | 0.91 [+0.85, +0.97] | 0.18 [+0.08, +0.34] | -0.73 [-0.86, -0.56] | 100% of 152 | 59% of 2131 |
