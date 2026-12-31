@@ -482,7 +482,7 @@ def chain(job: tuple) -> str:
             rd.mkdir(parents=True, exist_ok=True)
             text = prompt(dom, op, version, run)
             (rd / f"prompt_{name}.txt").write_text(text)
-            if len(list(out.glob(f"{dom}/*/*/run*/r*/reply_*.json"))) >= MOST:
+            if len(list(out.glob(f"{dom}/*/{version}/run*/r*/reply_*.json"))) >= MOST:
                 raise RuntimeError(f"{MOST} calls are used in {dom}")
             ans = pa.ask(text, rd, name)
             (rd / f"answer_{name}.json").write_text(json.dumps(ans, indent=1))

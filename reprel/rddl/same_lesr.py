@@ -36,7 +36,7 @@ from . import same_validate as sv
 from .taxi_exact import TERMINAL_REWARD
 
 HOME = Path("results/studies/lesr")
-OUT, MOST, SEEDS = HOME / "proposals", 160, 3
+OUT, MOST, SEEDS = HOME / "proposals", nf.MOST, 3
 GOAL = ("Goal: the policy that is learned with your abstraction must get as much reward per "
         "episode as possible, with as few abstract states as possible.")
 
@@ -162,7 +162,7 @@ def prompt(dom: str, op: str, run: Path) -> str:
 
 # ------------------------------------------------------------------ the calls
 def calls() -> int:
-    return len(list(OUT.glob("*/*/*/run*/r[23]/reply_*.json")))
+    return len(list(OUT.glob(f"*/*/{nf.VERSION}/run*/r[23]/reply_*.json")))
 
 
 def chain(job: tuple) -> str:

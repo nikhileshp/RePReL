@@ -41,7 +41,9 @@ from . import taxi_new_maps as tn
 
 HOME = Path("results/studies/no_feedback")
 OUT = HOME / "proposals"
-VERSION, MOST = "through", 160
+# "around": the repeats of results/studies/main/PLAN.md, with fewer calls (no Taxi)
+VERSION = os.environ.get("SAME_VERSION", "through")
+MOST = 160 if VERSION == "through" else 140
 SIDES = ("feedback", "none")
 MORE, LAST, MOST_MORE = HOME / "proposals_more", 6, 240
 FIXED = Path("results/studies/learning_rate/picks")  # the picks of every table (FINAL_TEST.md)
@@ -76,7 +78,7 @@ def works(h: dict) -> bool:
 
 # ------------------------------------------------------------------ the calls
 def calls() -> int:
-    return len(list(OUT.glob("*/*/*/run*/r[23]/reply_*.json")))
+    return len(list(OUT.glob(f"*/*/{VERSION}/run*/r[23]/reply_*.json")))
 
 
 def ready(dom: str, op: str) -> None:
@@ -296,6 +298,9 @@ def names_of(dom: str, which: str = "") -> dict[str, tuple[str, dict]]:
     "more": "upto<r>_run", the pick from the rounds up to r with feedback. With "loops": the runs
     with "no loops" as feedback, and "+" for the pick with the test "no loops" on every side."""
     out = {}
+    if which.startswith("main"):  # "main_<distance>", every method and both pick rules
+        from .same_main import names
+        return names(dom)
     if which == "plans":
         from .same_no_loops import plan_picks
     if which in ("lesr", "cause", "plans"):
@@ -327,9 +332,10 @@ def test(dom: str, jobs: int, which: str = "") -> None:
     res, names = sv.read(f), names_of(dom, which)
     sv.write(f.with_name(f"{dom}_picks.json"), {k: i for k, (i, _) in names.items()})
     once = dict(names.values())  # rounds with the same pick share its scores
-    if which == "plans":  # picks that the main test has scored already
-        res |= {k: r for k, r in sv.read(HOME / f"test/{dom}.json").items()
-                if k.split("|")[0] in once}
+    if which == "plans" or which == "main_through":  # picks that were scored before
+        for t in ("test", *(("test_lesr", "test_plans") if which != "plans" else ())):
+            res |= {k: r for k, r in sv.read(HOME / f"{t}/{dom}.json").items()
+                    if k.split("|")[0] in once}
         sv.write(f, res)
     if dom in se.OPS:
         for t in TESTS[dom]:

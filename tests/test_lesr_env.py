@@ -133,7 +133,16 @@ def test_the_code_block_is_taken_without_the_prose():
     "import os\n", "from os import path\n", "import numpy\n", "from numpy import load\n",
     "import collections\ncollections._sys\n", "from collections import _sys\n",
     "from math import *\n", "x = __name__\n", "x = __builtins__\n", "open('x')\n",
+    "import functools\n", "from functools import wraps\n", "from typing import sys\n",
+    "from typing import get_type_hints\n", "import warnings\n", "import bisect\n",
+    "from functools import cache\nf = cache(abs)\nf.__wrapped__\n",
     "().__class__\n", "import numpy as np\nnp.load('x')\n", "getattr(1, 'x')\n"])
 def test_what_stays_blocked(bad):
     with pytest.raises(ValueError):
         lo.screen(bad)
+
+
+def test_harmless_names_may_be_imported():
+    lo.screen("from functools import lru_cache, cache, reduce, partial\nfrom typing import List\n"
+              "from bisect import bisect, bisect_left, bisect_right, insort\n"
+              "@lru_cache(maxsize=8)\ndef f(x):\n    return x\n")

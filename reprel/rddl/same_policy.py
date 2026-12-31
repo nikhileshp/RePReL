@@ -39,7 +39,7 @@ from . import same_validate_exact as sx
 from .propose_runs import screen
 
 HOME = Path("results/studies/llm_policy")
-OUT, MOST, ROUNDS = HOME / "proposals", 240, 3
+OUT, MOST, ROUNDS = HOME / "proposals", 240 if nf.VERSION == "through" else 210, 3
 SECONDS = 600  # for one policy on all training states
 STARTS = 60  # training episodes that the reward is measured on
 TASK = (
@@ -266,7 +266,7 @@ def prompt(dom: str, op: str, run: Path) -> str:
 
 # ------------------------------------------------------------------ the calls
 def calls() -> int:
-    return len(list(OUT.glob("*/*/*/run*/r[123]/reply_*.json")))
+    return len(list(OUT.glob(f"*/*/{nf.VERSION}/run*/r[123]/reply_*.json")))
 
 
 def parse(text: str) -> dict:
@@ -330,6 +330,10 @@ def run_all(jobs: int) -> None:
 CASES: dict = {}
 
 
+def validation() -> str:
+    return "validation" + ("" if nf.VERSION == "through" else f"_{nf.VERSION}")
+
+
 def runs(dom: str, op: str, n: int) -> list[dict]:
     hs = history(folder(dom, op, n), dom, op)
     if {h["round"] for h in hs} != set(range(1, ROUNDS + 1)):
@@ -346,7 +350,7 @@ def _validate(j: tuple) -> tuple:
 
 def validate(dom: str, jobs: int) -> None:
     """The maps, starts and measure on which our candidates are picked."""
-    f = HOME / "validation" / f"{dom}.json"
+    f = HOME / validation() / f"{dom}.json"
     res = sv.read(f)
     if dom in se.OPS:
         if " " not in sx.SET["boxworld"]:
@@ -372,7 +376,7 @@ def validate(dom: str, jobs: int) -> None:
 def picks(dom: str) -> dict[int, dict[str, dict] | None]:
     """Run -> operator -> the policy with the highest success on the validation maps; ties by the
     order on the training maps. None if an operator has no policy that runs."""
-    val, out = sv.read(HOME / "validation" / f"{dom}.json"), {}
+    val, out = sv.read(HOME / validation() / f"{dom}.json"), {}
     for n in range(5):
         got = {}
         for op in nf.OPS[dom]:
@@ -406,15 +410,16 @@ def _grid(j: tuple) -> tuple:
     return i, t, s, nf.per_map(gt.Task(dom, t), agents, CASES["starts"][t], s)
 
 
-def test(dom: str, jobs: int) -> None:
-    """Success of every map, as ``same_no_feedback.test``."""
-    f = HOME / "test" / f"{dom}.json"
-    res, ps = sv.read(f), {n: p for n, p in picks(dom).items() if p}
-    ids = {f"policy_{n}": f"policy{n}:" + ",".join(sv.cid(p[op]) for op in nf.OPS[dom])
-           for n, p in ps.items()}
-    sv.write(f.with_name(f"{dom}_picks.json"), ids)
-    codes = {ids[f"policy_{n}"]: {op: h["cand"]["code"] for op, h in p.items()}
-             for n, p in ps.items()}
+def test(dom: str, jobs: int, f: Path | None = None, names: dict | None = None) -> None:
+    """Success of every map, as ``same_no_feedback.test``. ``names``: name -> (id, operator ->
+    policy), as ``same_no_feedback.names_of``; without it the picks of ``picks``."""
+    f = f or HOME / "test" / f"{dom}.json"
+    names = names or {
+        f"policy_{n}": (f"policy{n}:" + ",".join(sv.cid(p[op]) for op in nf.OPS[dom]), p)
+        for n, p in picks(dom).items() if p}
+    res = sv.read(f)
+    sv.write(f.with_name(f"{dom}_picks.json"), {k: i for k, (i, _) in names.items()})
+    codes = {i: {op: h["cand"]["code"] for op, h in p.items()} for i, p in names.values()}
     if dom in se.OPS:
         for t in nf.TESTS[dom]:
             todo = [(dom, i, c, s) for i, c in codes.items() for s in gr.SEEDS
