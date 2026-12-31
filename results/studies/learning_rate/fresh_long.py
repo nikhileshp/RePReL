@@ -7,12 +7,12 @@
     python results/studies/learning_rate/fresh_long.py table [twice]
 
 METHOD: llm ("through", picks not filtered for loops), llm-around (the main picks, loop-free by
-"plan starts": PLAN.md, eleventh addendum), d2l, d2l-slack (needs D2L_TAG=_k7) or ground (no
+"plan starts": PLAN.md, eleventh addendum), d2l, d2l-slack or ground (no
 abstraction, START scratch). Steps: 1M (default) or 5M; 5M goes on from the saved states. In the
 grid domains the 32 maps of a set are 4 groups of 8, by their seeds, and "10x10 fresh#2" is the
 third group; the seed of the learner is the number of the group. In Box World every map is learned
-alone, with the seed (number of the map) modulo 4. d2l-around and d2l-slack-around:
-``d2l_around.py``.
+alone, with the seed (number of the map) modulo 4. d2l-slack is greedy, for both
+distances. d2l-around, d2l-slack and d2l-slack-around: ``d2l_around.py``.
 """
 
 from __future__ import annotations
@@ -38,6 +38,8 @@ from reprel.rddl import same_exact as se
 from reprel.rddl import same_no_feedback as nf
 
 GROUPS, SIZE = 4, 8
+NAMES = {"d2l-slack": "D2L with slack, greedy (through)",
+         "d2l-slack-around": "D2L with slack, greedy (around)"}
 RATE = {"low": "0.01", "scratch": "0.1/250", "warm": "0.5/50"}
 STEPS = {"1M": longer.LONG, "5M": longer.MORE, "50k": longer.OLD, "time": (0, 50_000, 100_000)}
 
@@ -155,12 +157,10 @@ def run(dom: str, method: str, start: str, jobs: int, steps: str, only: int | No
     else:
         if method == "llm-around":
             load_around(dom)
-        elif method in ("d2l-around", "d2l-slack-around"):
+        elif method in ("d2l-around", "d2l-slack-around", "d2l-slack"):
             import d2l_around  # sets the version for the whole process
 
             d2l_around.load(dom, method)
-        elif method == "d2l-slack":
-            nm.load_slack(dom)
         else:
             nm.load(dom, final=True, rules=(nm.LONG_RULES[method],))
     rate = "1" if method == "ground" else RATE[start]
@@ -235,7 +235,7 @@ def table(twice: bool) -> None:
                         rows.append((dom, res["steps"], x, np.mean(
                             [np.mean(v, 0) for v in by.values()], 0)))
                 if rows:
-                    print(f"\n{steps} {method} {start}\n\n| domain | curves | "
+                    print(f"\n{steps} {NAMES.get(method, method)} {start}\n\n| domain | curves | "
                           + " | ".join(f"{s // 1000}k" for s in rows[0][1])
                           + " | fell | low at end |\n" + "|---" * (len(rows[0][1]) + 4) + "|")
                 for dom, _, x, m in rows:

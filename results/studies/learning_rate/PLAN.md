@@ -475,5 +475,7 @@ distance) in the original paper".
   maps. Office has no candidates for "around" yet.
 - **D2L's curves with "around"** (December 31, before any of them): run 0 of `../d2l_runs/around`, greedy and greedy with slack, Box World's only
   selection (`d2l_around.py`, `d2l_around.json` with the source commit). Learning starts from the mean training values on the
-  features, so with slack the first checkpoint is not its zero-shot score. The curves of D2L with slack and "through" use
-  the solver's selection, those with "around" the greedy one: none was selected by the solver for "around".
+  features, so with slack the first checkpoint is not its zero-shot score.
+- **D2L with slack is greedy in both columns** (changed before any of its curves): "D2L with slack, greedy" is run 0 of the D2L runs with "around" and the
+  selection that is run 0 there with "through" (`validation/d2l_greedy_slack2_tol/through`). It replaces the solver's selection named above
+  for "through", because the solver made none for "around". Office is added to D2L's curves for both distances.

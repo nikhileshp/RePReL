@@ -1,5 +1,6 @@
-"""D2L with "around" for the learning curves: run 0 of ``results/studies/d2l_runs/around``, which is
-made on another branch; Box World's only selection. No selection is made here.
+"""D2L's selections for the learning curves, from another branch: "around" is run 0 of
+``results/studies/d2l_runs/around`` (Box World: its only selection). d2l-slack is "D2L with slack,
+greedy" with "through": the selection that is run 0 there. No selection is made here.
 
     export GRID_SAMPLED=1 PYTHONHASHSEED=0 PYTHONPATH=. OMP_NUM_THREADS=1 BOXWORLD_NEW=1
     python results/studies/learning_rate/d2l_around.py BRANCH      # writes d2l_around.json
@@ -17,12 +18,21 @@ from reprel.rddl import same_no_feedback as nf
 
 FILE = nm.HOME / "d2l_around.json"
 METHODS = {"d2l-around": "d2l", "d2l-slack-around": "slack"}  # curve -> name in the picks
+SLACK = "validation/d2l_greedy_slack2_tol"
 
 
 def _show(branch: str, f: str) -> dict | None:
     p = subprocess.run(["git", "show", f"{branch}:results/studies/{f}"], capture_output=True,
                        text=True, check=False)
     return json.loads(p.stdout) if p.returncode == 0 else None
+
+
+def single(branch: str, version: str, dom: str) -> dict:
+    """The only greedy selection with slack and the sizes with which it was scored on the final
+    maps."""
+    used = next(iter(_show(branch, f"{SLACK}/{version}/fresh_{dom}.json"))).split("|")[0]
+    return {op: [k, _show(branch, f"{SLACK}/{version}/{dom}_{op}.json")[k.removesuffix("+q")][
+        "features"]] for op, k in zip(nf.OPS[dom], used.split(","), strict=True)}
 
 
 def fetch(branch: str) -> None:
@@ -38,15 +48,12 @@ def fetch(branch: str) -> None:
             kind][k]["features"]] for op, k in p[f"{kind}_run0"].items()}
             for m, kind in METHODS.items()}
     held = _show(branch, "validation/d2l_around/picks_boxworld.json")["d2l-held"]
-    slack = next(iter(_show(branch, "validation/d2l_greedy_slack2_tol/around/fresh_boxworld.json"))
-                 ).split("|")[0].split(",")
     out["boxworld"] = {
         "d2l-around": {op: [k, _show(branch, f"validation/d2l_around/boxworld_{op}.json")[k][
             "features"]] for op, k in held.items()},
-        "d2l-slack-around": {op: [k, _show(
-            branch, f"validation/d2l_greedy_slack2_tol/around/boxworld_{op}.json")[
-                k.removesuffix("+q")]["features"]]
-            for op, k in zip(nf.OPS["boxworld"], slack, strict=True)}}
+        "d2l-slack-around": single(branch, "around", "boxworld")}
+    for dom in ("minigrid", "dungeon", "craftworld", "goldminer", "office", "boxworld"):
+        out.setdefault(dom, {})["d2l-slack"] = single(branch, "through", dom)
     FILE.write_text(json.dumps(out, indent=1))
     for dom, x in out.items():
         if dom != "commit":
@@ -56,7 +63,7 @@ def fetch(branch: str) -> None:
 def load(dom: str, method: str) -> None:
     """Fills ``new_maps.PICKS``. Learning starts from the mean training values on the features, also
     with slack, whose zero-shot policy is another one."""
-    nm.base.V = "around"
+    nm.base.V = "around" if method.endswith("around") else "through"
     nm.sd.candidates = lambda _: {}
     nm.setup(dom)
     x = json.loads(FILE.read_text())[dom][method]
