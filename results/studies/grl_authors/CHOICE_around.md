@@ -12,16 +12,16 @@ Each entry is the success on the validation maps / on the training maps. **Bold*
 
 | Domain | Learner | discount 1.0, rate 0.8, size 5 | discount 0.9, rate 0.05, size 5 | discount 1.0, rate 0.8, a failure ends the episode, size 5 | size 4 | size 6 | size 7 | Chosen |
 |---|---|---|---|---|---|---|---|---|
-| boxworld | operators | 0.00 / 0.02 | 0.00 / 0.03 (2 seeds) | - | - | - | - | -, size - |
-| boxworld | whole | 0.00 / 0.09 | 0.00 / 0.00 | - | - | - | - | g10, size - |
-| craftworld | operators | 0.02 / 0.11 | 0.03 / 0.15 | - | - | - | - | -, size - |
-| craftworld | whole | 0.04 / 0.19 (2 seeds) | 0.06 / 0.13 (2 seeds) | - | - | - | - | -, size - |
-| dungeon | operators | 0.00 / 0.00 (2 seeds) | 0.00 / 0.02 (2 seeds) | - | - | - | - | -, size - |
-| dungeon | whole | 0.00 / 0.00 (2 seeds) | 0.00 / 0.00 (2 seeds) | - | - | - | - | -, size - |
-| goldminer | operators | 0.00 / 0.00 (2 seeds) | 0.00 / 0.00 (2 seeds) | - | - | - | - | -, size - |
-| goldminer | whole | 0.00 / 0.00 (2 seeds) | 0.00 / 0.00 (2 seeds) | - | - | - | - | -, size - |
-| minigrid | operators | 0.00 / 0.02 (2 seeds) | 0.00 / 0.00 (2 seeds) | - | - | - | - | -, size - |
-| minigrid | whole | 0.00 / 0.04 (2 seeds) | 0.00 / 0.00 (2 seeds) | - | - | - | - | -, size - |
+| boxworld | operators | 0.00 / 0.02 | 0.00 / 0.03 | 0.00 / 0.09 | 0.00 / 0.02 (1 seeds) | 0.00 / 0.22 (1 seeds) | - | goal, size - |
+| boxworld | whole | 0.00 / 0.09 | 0.00 / 0.00 | - | 0.00 / 0.02 (1 seeds) | - | - | g10, size - |
+| craftworld | operators | 0.02 / 0.11 | 0.03 / 0.15 | 0.05 / 0.32 | 0.03 / 0.13 (1 seeds) | 0.00 / 0.17 (1 seeds) | - | goal, size - |
+| craftworld | whole | 0.03 / 0.15 | 0.05 / 0.11 | - | 0.00 / 0.00 (1 seeds) | 0.10 / 0.31 (1 seeds) | - | g09, size - |
+| dungeon | operators | 0.00 / 0.00 | 0.00 / 0.01 | 0.00 / 0.18 | 0.00 / 0.24 (1 seeds) | - | - | goal, size - |
+| dungeon | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | 0.00 / 0.00 (1 seeds) | - | - | g10, size - |
+| goldminer | operators | 0.00 / 0.03 | 0.00 / 0.02 | 0.00 / 0.05 | 0.00 / 0.00 (1 seeds) | - | - | goal, size - |
+| goldminer | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | 0.00 / 0.00 (1 seeds) | - | - | g10, size - |
+| minigrid | operators | 0.00 / 0.01 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.05 (1 seeds) | - | - | g10, size - |
+| minigrid | whole | 0.00 / 0.04 | 0.00 / 0.00 | - | 0.00 / 0.05 (1 seeds) | - | - | g10, size - |
 | office | operators | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 (1 seeds) | 0.00 / 0.01 (1 seeds) | 0.00 / 0.00 (1 seeds) | g10, size - |
 | office | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | 0.00 / 0.00 (1 seeds) | 0.00 / 0.04 (1 seeds) | 0.00 / 0.02 (1 seeds) | g10, size - |
 | taxi | operators | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.02 | 0.00 / 0.01 (1 seeds) | 0.00 / 0.00 (1 seeds) | 0.00 / 0.00 (1 seeds) | goal, size - |
