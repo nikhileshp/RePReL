@@ -26,7 +26,7 @@ def test_values_are_kept_once_and_found_again() -> None:
     assert [p["atoms"][i] for i in atoms] == ["on-rod(d1,r1)"]
     assert p["maps"][layout]["static"] == ["smaller(d1,d2)"]
     ground, b, known = actions[action]
-    assert (ground, p["acts"][b], known) == ("move(d1,r2)", ("move", "yes"), 1)
+    assert (p["names"][ground], p["acts"][b], known) == ("move(d1,r2)", ("move", "yes"), 1)
     assert p["q"][q] == (None, 2.5)
 
 
@@ -44,8 +44,14 @@ def test_current_domains_have_the_same_methods() -> None:
         assert pk.label(domain, "llm_0")[1:] == ("Ours", "LLM run 1")
         assert pk.label(domain, "d2l")[1:] == ("D2L (greedy)", "")
         assert pk.label(domain, "d2l_greedy_slack")[1:] == ("D2L (greedy) with slack", "")
-        assert pk.label(domain, "d2l_slack")[1:] == ("D2L with slack", "provisional")
+        assert pk.label(domain, "d2l_slack")[1] == "D2L with slack"
         assert pk.label(domain, "none")[1:] == ("No abstraction", "")
+
+
+def test_provisional_and_old_are_named() -> None:
+    assert pk.label("office", "d2l_slack")[2] == "provisional"
+    assert pk.label("minigrid", "d2l_slack")[2] == ""
+    assert set(pk.OLD) == set(pk.OLDER)
 
 
 def test_older_domains_leave_out_fixed_rules_and_expert() -> None:

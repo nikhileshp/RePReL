@@ -72,7 +72,7 @@ function choose() {
   const seeds = [...new Set(all.map(e => e[1]))], starts = [...new Set(all.map(e => e[2]))], out = [el("span", "")];
   starts.forEach((_, i) => out.push(el("span", "start " + (i + 1))));
   for (const s of seeds) {
-    out.push(el("span", "seed " + (s + 1)));
+    out.push(el("span", !domain().older && want.mode !== "zero" ? "learned" : "seed " + (s + 1)));
     for (const [i, k] of starts.entries()) {
       const e = all.find(x => x[1] === s && x[2] === k), b = el("button", "", e && e[4]);
       if (!e) { out.push(el("span")); continue; }
@@ -85,10 +85,10 @@ function choose() {
   $("grid").style.gridTemplateColumns = `56px repeat(${starts.length},minmax(0,1fr))`;
   $("grid").replaceChildren(...out);
   const share = method().success[want.mode], twice = method().twice[want.mode], pct = x => `${Math.round(x * 100)}%`;
-  const limit = domain().older ? " within twice the fewest steps" : ["taxi", "boxworld"].includes(rec.domain) ? "" : ` within 300 steps (${pct(twice)} within twice the fewest)`;
-  $("share").textContent = `${pct(share)} success${limit} over all test starts and 5 seeds, ${starts.length} starts recorded`;
+  const {older, limit, tested} = domain(), within = older ? " within twice the fewest steps" : limit ? ` within ${limit} steps (${pct(twice)} within twice the fewest)` : "";
+  $("share").textContent = `${pct(share)} success${within}. Mean over ${tested ? tested[want.mode === "zero" ? 0 : 1] : "all test starts and 5 seeds"}. ${starts.length} starts are shown`;
   const notes = [domain().old, domain().older ? (rec.note && "Retraining did not give exactly the saved numbers here: " + rec.note)
-    : method().version === "provisional" ? "The solver is selecting the features of this D2L again with more time, so these results will change." : ""];
+    : method().version === "provisional" ? "The solver gets more time for some operators here, so these results can change." : ""];
   const note = notes.filter(Boolean).join(" ");
   $("note").hidden = !note; $("note").textContent = note;
   // a loop is a return to the same original state: again[t] is the earlier step with the state of step t
@@ -120,7 +120,7 @@ function atomsAt(t) { const s = episode[6]; return (t < s.length ? rec.decisions
 
 function show() {
   const steps = episode[6], over = step >= steps.length, [di, act, qi] = steps[Math.min(step, steps.length - 1)];
-  const [op, layout, , x, seen, actions] = rec.decisions[di], q = rec.q[qi], map = rec.maps[layout];
+  const [op, layout, , x, seen, acts] = rec.decisions[di], actions = acts.map(([n, ...r]) => [rec.names[n], ...r]), q = rec.q[qi], map = rec.maps[layout];
   const atoms = atomsAt(step), before = new Set(step ? atomsAt(step - 1) : atoms), parsed = atoms.map(BOARD.parse);
   const features = rec.features[(op || Object.keys(rec.features)[0]).split("(")[0]];
   $("time").value = step; $("time").ariaValueText = `Step ${step}`;
