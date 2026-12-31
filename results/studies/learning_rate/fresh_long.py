@@ -6,10 +6,11 @@
     python results/studies/learning_rate/fresh_long.py still DOMAIN   # rate 0: a constant score
     python results/studies/learning_rate/fresh_long.py table [twice]
 
-METHOD: llm, d2l or ground (no abstraction, START scratch). Steps: 1M (default) or 5M; 5M goes on
-from the saved states. In the grid domains the 32 maps of a set are 4 groups of 8, by their seeds,
-and "10x10 fresh#2" is the third group; the seed of the learner is the number of the group. In Box
-World every map is learned alone, with the seed (number of the map) modulo 4.
+METHOD: llm, d2l, d2l-slack (needs D2L_TAG=_k7) or ground (no abstraction, START scratch). Steps:
+1M (default) or 5M; 5M goes on from the saved states. In the grid domains the 32 maps of a set are 4
+groups of 8, by their seeds, and "10x10 fresh#2" is the third group; the seed of the learner is the
+number of the group. In Box World every map is learned alone, with the seed (number of the map)
+modulo 4.
 """
 
 from __future__ import annotations
@@ -92,7 +93,8 @@ def _job(j: tuple) -> tuple:
         shutil.copy(old, f)
     curve = longer.learn(world, agents, success, seed, steps, f)
     zero = None
-    if start in ("low", "warm"):  # the first checkpoint must be the zero-shot score
+    if start in ("low", "warm"):  # the first checkpoint must be the zero-shot score of the values
+        # (D2L with slack also has a zero-shot policy of its own, which is scored elsewhere)
         tables = {op: gt.Table(v, "zero") for op, v in nm.PICKS[pick].items()}
         if dom in nm.EXACT:
             zero = se.success(task, tables, random.Random(seed))
@@ -126,7 +128,10 @@ def run(dom: str, method: str, start: str, jobs: int, steps: str, only: int | No
         make = gt.Ground if dom in nm.EXACT else longer.Ground
         nm.PICKS["ground"] = {op: make() for op in nf.OPS[dom]}
     else:
-        nm.load(dom, final=True, rules=(nm.LONG_RULES[method],))
+        if method == "d2l-slack":
+            nm.load_slack(dom)
+        else:
+            nm.load(dom, final=True, rules=(nm.LONG_RULES[method],))
     rate = "1" if method == "ground" else RATE[start]
     part = {"1M": "fresh", "5M": "fresh5M"}.get(steps, f"fresh_{steps}") + f"_{method}"
     f = nm.HOME / part / f"{dom}.json"

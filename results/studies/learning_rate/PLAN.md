@@ -285,3 +285,18 @@ the one of a run that forgets nothing. Nothing after 50,000 steps from those fol
   picks and models exist. If it takes too long, the steps are reduced for all methods alike, not the maps.
 - **Known before:** zero-shot scores of some picks on these maps were seen by the session that writes this (see
   `fresh_maps/PLAN.md`); no pick, rate or setting was changed after that.
+
+**Added before their first score (December 31, 00:31 and 00:42 UTC).**
+
+- **New Office** (plants block and cost, c0ce6cc2; picks `held_0` to `held_4` of 1513cc19): 15x12, 18x15 and 21x18 "fresh", 32
+  maps each, 4 groups of 8, step limit of the whole task 600 instead of 300 (`task.limit`). LLM and no abstraction;
+  D2L has no selection on the new Office yet. The learner now uses the environment's own cost of a step (-0.1,
+  and -1.1 for a move onto a plant); in the other domains this is the same -0.1 as before. **Limit:** the rates
+  were chosen in the other domains and on the OLD Office, not on the new one. Checked on its validation maps: with rate
+  0 the score stays the zero-shot score up to 125,000 steps with a stop, and no abstraction gives the same with
+  and without forgetting. Order: after the `low` runs of the other domains, then with them in every later part.
+- **D2L with slack** (solver, sizes up to 7, `validation/d2l_slack2_k7`, pick `held`, 0ad9f63d): a column of its own next to
+  D2L, same maps, groups, seeds, starts and rates, right after D2L; not in Office. Its zero-shot policy takes the
+  transitions it calls good, and learning starts from the mean training values on the same features. So
+  the first checkpoint is another policy than its zero-shot score. The first checkpoint is compared with the
+  greedy policy of the values, and its own zero-shot score is reported next to the curve.
