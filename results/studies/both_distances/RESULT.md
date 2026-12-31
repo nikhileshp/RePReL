@@ -57,3 +57,14 @@ December 31, 2026, 20:32 UTC. 5 more Haiku calls (217 in all), picks committed b
 
 **Decision: "around" stays the main method.** Dungeon World is .155 worse and rule 2 allows .05, whatever the other five domains give (they are still being scored, for the table). "Both"
 is not scored on the final maps and gets no learning curves. As written in the plan, there is no third decision.
+
+**The other domains on the third set** (for the table; they came after the decision was committed):
+
+| Domain | version | run 0 | run 1 | run 2 | run 3 | run 4 | mean |
+|---|---|---|---|---|---|---|---|
+| Gold Miner (8x8, 10x10) | both | 1.00 | 1.00 | .70 | 1.00 | 1.00 | **.94** |
+| | around | .79 | .27 | .79 | .19 | .79 | .56 |
+| CraftWorld, MiniGrid, Office | both and around | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
+
+Mean of these five domains: "both" .944, "around" .899 (Box World is still to come). So "both" meets the first half of rule 2 so far (the higher mean) and fails the second (no domain more
+than .05 worse), because of the one run in Dungeon World without a loop-free candidate. The decision above does not change.
