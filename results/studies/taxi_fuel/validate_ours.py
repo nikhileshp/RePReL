@@ -3,7 +3,11 @@ from pathlib import Path
 import multiprocessing as mp
 from reprel.rddl import same_no_feedback as nf, prompt_ablation as pa
 sv,gr,gt,sr=nf.sv,nf.gr,nf.gt,nf.sr
-D="taxifuel"; F=Path("results/studies/taxi_fuel/ours/validation.json"); O=nf.home("feedback",D)
+D="taxifuel"; 
+import os
+SET=os.environ.get("SET","ours")  # "fixed_prompt": the runs with the corrected sentence
+SCORES=Path("results/studies/taxi_fuel")/(SET if SET=="ours" else SET+"_scores")
+F=SCORES/"validation.json"; O=nf.home("feedback",D) if SET=="ours" else Path("results/studies/taxi_fuel")/SET
 def hist(op,n): return [h for h in pa.history(O,D,op,"through",n) if nf.works(h)]
 if __name__=="__main__":
     sr.use("through"); t0=time.time(); res=sv.read(F)

@@ -11,7 +11,7 @@ def pick(op,n):
     for h in hs: h["result"]["growth"]={"new":h["result"].get("new",0)}
     return min(hs,key=held)
 if __name__=="__main__":
-    t=sys.argv[1]; J=int(sys.argv[2]); f=Path(f"results/studies/taxi_fuel/ours/test_{t.removesuffix(' fresh').replace(' ','_')}.json"); sr.use("through"); t0=time.time()
+    t=sys.argv[1]; J=int(sys.argv[2]); f=SCORES/f"test_{t.removesuffix(' fresh').replace(' ','_')}.json"; sr.use("through"); t0=time.time()
     P={n:{op:pick(op,n) for op in("pickup","drop")} for n in range(5)}
     gt.STARTS={t:gt.saved_starts(D,t)}; gt.VALUES={}
     for op in("pickup","drop"):
