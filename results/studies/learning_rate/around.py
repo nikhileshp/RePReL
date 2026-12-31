@@ -3,7 +3,9 @@
     export GRID_SAMPLED=1 PYTHONHASHSEED=0 PYTHONPATH=. OMP_NUM_THREADS=1 BOXWORLD_NEW=1
     python results/studies/learning_rate/around.py picks DOMAIN VERSION   # one process per version
     python results/studies/learning_rate/around.py score DOMAIN VERSION
+    python results/studies/learning_rate/around.py score DOMAIN VERSION rates   # eighth addendum
     python results/studies/learning_rate/around.py table
+    python results/studies/learning_rate/around.py choice
 """
 
 from __future__ import annotations
@@ -86,7 +88,10 @@ def episode(task: gt.Task, agents: dict, node: gt.Node, plan: int, rng: random.R
             False]
 
 
-def score(dom: str, version: str) -> None:
+def score(dom: str, version: str, maps: str = "") -> None:
+    if maps:  # the larger validation maps; this process builds no test set
+        nm.rate_maps()
+        nm.TESTS = nm.RATE_MAPS
     llm, p = setup(dom, version), read(f"picks_{dom}_{version}")["picks"]
     res = {}
     for t in nm.TESTS[dom]:
@@ -104,7 +109,28 @@ def score(dom: str, version: str) -> None:
             x = np.sum(res[f"{n}|{t}"], 0)
             print(dom, version, n, t, dict(zip(OUTCOMES, (x[:-1] / x[-1]).round(3).tolist(),
                                                strict=True)), flush=True)
-    write(f"score_{dom}_{version}", res)
+    write(f"score_{dom}_{version}{maps and '_' + maps}", res)
+
+
+def choice() -> None:
+    """Which version the larger validation maps choose, and which was better on the old test maps."""
+    def runs(dom: str, v: str, maps: str) -> np.ndarray:
+        by: dict = {}
+        for k, m in read(f"score_{dom}_{v}{maps}").items():
+            x = np.sum(m, 0)
+            by.setdefault(k.split("|")[0], []).append(x[0] / x[-1])
+        return np.array([np.mean(by[n]) for n in sorted(by)])
+    print("| domain | validation: through | around | chosen | old test: through | around | better | "
+          "runs where the choice is right |\n" + "|---" * 8 + "|")
+    for dom in nm.RATE_MAPS:
+        val, test = ([runs(dom, v, m) for v in VERSIONS] for m in ("_rates", ""))
+        name = [VERSIONS[int(x[1].mean() > x[0].mean())] if x[0].mean() != x[1].mean() else "tie"
+                for x in (val, test)]
+        right = sum(np.sign(a - b) == np.sign(c - d) for a, b, c, d in zip(*val, *test, strict=True))
+        print(f"| {dom} | {val[0].mean():.2f} | {val[1].mean():.2f} | {name[0]} | "
+              f"{test[0].mean():.2f} | {test[1].mean():.2f} | {name[1]} | {right} of 5 |")
+        for what, x in (("validation", val), ("old test", test)):
+            print(f"|  {what}, per run | {x[0].round(2).tolist()} | {x[1].round(2).tolist()} | | | | | |")
 
 
 def table() -> None:
@@ -142,4 +168,4 @@ def table() -> None:
 
 if __name__ == "__main__":
     cmd, *a = sys.argv[1:]
-    {"picks": picks, "score": score, "table": table}[cmd](*a)
+    {"picks": picks, "score": score, "table": table, "choice": choice}[cmd](*a)

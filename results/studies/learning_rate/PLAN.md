@@ -300,3 +300,19 @@ the one of a run that forgets nothing. Nothing after 50,000 steps from those fol
   transitions it calls good, and learning starts from the mean training values on the same features. So
   the first checkpoint is another policy than its zero-shot score. The first checkpoint is compared with the
   greedy policy of the values, and its own zero-shot score is reported next to the curve.
+
+## Eighth addendum: can larger validation maps choose between "through" and "around"? (exploratory)
+
+Written December 31, 2026, 01:55 UTC, before these scores. **Question:** would the larger validation maps of the fifth
+addendum ("... rates new", seeds 800 to 803, 4 maps per size, not in any other set) choose, per domain, the version
+of the distances that was better on the old test maps? The current validation maps cannot: the picks of "around"
+score about 1.00 there, also in Gold Miner, where they fail on larger maps. **Exploratory:** the result on the old
+test maps is known (sixth addendum: "around" better in CraftWorld and MiniGrid, "through" in Gold Miner), so this can
+only show whether such a choice would have worked there. Nothing in the main method changes, no pick changes, no
+LLM call, and the final maps are not used.
+
+Zero-shot, whole task, normal limit, 5 seeds for ties, the existing picks of both versions, 5 runs, `RATE_MAPS`: CraftWorld
+10x10, 12x12, 14x14; MiniGrid 14x14, 18x18; Gold Miner 8x8, 10x10. Dungeon World has no such maps. The version chosen is
+the one with the higher mean over sizes and runs. Also shown: the choice per run number (run n of "through" against
+run n of "around"; the runs are not related). A choice per operator would need every operator's own starts
+on these maps, which exist for none; it is left out.
