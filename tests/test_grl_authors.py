@@ -179,8 +179,9 @@ def test_groups_of_the_final_test_maps() -> None:
     parts = [g.group("10x10 fresh", 32, seed) for seed in range(4)]
     assert sorted(sum(parts, [])) == list(range(32))
     assert all(len(p) == 8 for p in parts)
-    names = list(dict.fromkeys(  # the maps in the order of ``grid_task.Task``, by their seeds
-        re.match(r".*_s\d+", x.key)[0] for x in g.gd.du_instances("attack_enemy", "large room fresh")))
+    names = list(dict.fromkeys(  # the maps in the order of ``grid_task.Task``
+        re.match(r".*_s\d+", x.key)[0]
+        for x in g.gd.du_instances("attack_enemy", "large room fresh")))
     seeds = [int(x.rsplit("_s", 1)[1]) for x in names]
     assert len(seeds) == 96
     for part in range(4):
