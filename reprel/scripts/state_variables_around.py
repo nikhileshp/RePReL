@@ -14,9 +14,15 @@ from reprel.scripts.plot_final import DOMAINS, HELD, RUNS
 
 
 def ours(dom: str, op: str) -> list[tuple[int, dict]]:
-    picks = sv.read(pd.OURS / f"picks_{dom}_around_plans.json").get("picks", {})
-    return [(int(n), next(h["cand"] for h in nf.history("feedback", dom, op, int(n))
-                          if sv.cid(h) == p[op])) for n, p in picks.items() if p[op]]
+    nf.VERSION = "through" if dom == "taxi" else "around"  # nothing is in the way in Taxi
+    _, ids, names = pd.loop_free(dom, "around")
+    out = []
+    for n, name in enumerate(names):
+        if name in ids:
+            pick = dict(zip(nf.OPS[dom], ids[name].split(":")[1].split(","), strict=True))
+            out.append((n, next(h["cand"] for h in nf.history("feedback", dom, op, n)
+                                if sv.cid(h) == pick[op])))
+    return out
 
 
 def d2l(dom: str, op: str, label: str) -> list[tuple[int, str, list[str]]]:
@@ -39,16 +45,13 @@ def d2l(dom: str, op: str, label: str) -> list[tuple[int, str, list[str]]]:
 
 
 def main() -> None:
-    nf.VERSION = "around"
     text = ["# State variables of the abstractions with distances around obstacles", "",
             "Ours: the candidate of each LLM run, picked on the validation maps among those "
             "without a loop from the states where training plans begin the operator. D2L: its "
-            'selected features ("+q": with the fallback to the highest mean Q-value). Taxi is the '
-            'same for both distances, see the table for "through".', ""]
+            'selected features ("+q": with the fallback to the highest mean Q-value). D2L in '
+            'Taxi is the same for both distances, see the table for "through".', ""]
     code: list[str] = []
     for dom, (title, _) in DOMAINS.items():
-        if dom == "taxi":
-            continue
         text += [f"## {title}", ""]
         for op in vd.ops(dom):
             text += [f"### `{op}`", ""]
@@ -58,7 +61,7 @@ def main() -> None:
                 code += [f"## {title}, `{op}`, run {n + 1}", "", *(
                     f"```python\n# {f['name']}\n{f['code']}\n```\n"
                     for f in (*cand["phi"], *cand["psi"]))]
-            for label in pd.GREEDY:
+            for label in pd.GREEDY if dom != "taxi" else ():
                 text += [f"- {label}, run {n + 1} ({name}): " + ", ".join(f"`{f}`" for f in fs)
                          for n, name, fs in d2l(dom, op, label)]
             text.append("")

@@ -5,8 +5,9 @@
 
 Final maps, measure, intervals and "through" are those of ``plot_final``. With "around" the greedy
 versions of D2L have five runs (results/studies/d2l_runs/around), one in Box World. Nothing is in
-the way in Taxi, so its value holds for both. A part without a complete test is left out of the
-figure and is "not run" in the table.
+the way in Taxi, so one value is drawn; Ours has two in the table, for its two pick rules. Ours with
+"around" is picked under the loop rule, everything else without it. A part without a complete test is
+left out of the figure and is "not run" in the table.
 """
 
 from __future__ import annotations
@@ -18,7 +19,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
 
-from reprel.rddl import grid_run as gr
 from reprel.rddl import same_no_feedback as nf
 from reprel.rddl import same_validate as sv
 from reprel.scripts import plot_final as pf
@@ -26,32 +26,26 @@ from reprel.scripts.plot_same_facts import save, style
 
 GREEDY = {"D2L (greedy)": ("d2l", pf.HELD / "d2l_around"),
           "D2L (greedy, slack)": ("slack", pf.HELD / "d2l_greedy_slack2_tol/around")}
-OURS = Path("results/studies/learning_rate/loop_free")
 Got = tuple[dict, dict, list[str]]
 
 
 def loop_free(dom: str, version: str) -> Got:
-    """Ours under the loop rule (learning_rate/PLAN.md, "plan starts"). A saved row counts one map's
-    episodes over all seeds: the solved ones first, all of them last. A run in which an operator has
-    no candidate without a loop solves nothing."""
-    saved = sv.read(OURS / f"final_{dom}_{version}.json")
-    picks = sv.read(OURS / f"picks_{dom}_{version}_plans.json").get("picks", {})
-    if not saved or len(picks) != 5:
+    """Ours under the loop rule: the scores behind results/studies/main/TABLE.md. A run in which an
+    operator has no candidate without a loop solves nothing."""
+    version = "through" if dom == "taxi" else version  # nothing is in the way
+    f = nf.HOME / f"test_main_{version}" / f"{dom}.json"
+    if not f.exists():
         return {}, {}, []
-    res, ids = {}, {}
-    for n, pick in picks.items():
-        if all(pick.values()):
-            ids[n] = f"{n}:" + ",".join(f"{op}={c}" for op, c in pick.items())
-            res |= {f"{ids[n]}|{t}|{s}": [x[0] / x[-1] for x in saved[f"{ids[n]}|{t}"]]
-                    for t in nf.TESTS[dom] for s in gr.SEEDS}
-    return res, ids, list(picks)
+    names = [f"feedback:loops_{n}" for n in range(5)]
+    ids = sv.read(f.with_name(f"{dom}_picks.json"))
+    return sv.read(f), {n: ids[n] for n in names if n in ids}, names
 
 
 def around(dom: str, label: str) -> Got:
-    if dom == "taxi":
-        return pf.METHODS[label][2](dom)
     if label == "Ours":
         return loop_free(dom, "around")
+    if dom == "taxi":
+        return pf.METHODS[label][2](dom)
     if label not in GREEDY:
         return {}, {}, []
     m, home = GREEDY[label]
@@ -104,7 +98,7 @@ def draw(out: Path) -> list[str]:
                     by_size.append(
                         f"| {title} | {name.replace(chr(10), ' ')} | {label} | {version} | "
                         f"{mean:.2f} [{lo:.2f}, {hi:.2f}] | {x.shape[1]} |")
-                    if dom == "taxi" and v:  # one value for both
+                    if dom == "taxi" and v:  # the same distance
                         continue
                     ax.errorbar(i + (j - 1.5) * .22 + (v - .5) * .09, mean,
                                 [[max(mean - lo, 0)], [max(hi - mean, 0)]], fmt=marker,
@@ -132,7 +126,9 @@ def draw(out: Path) -> list[str]:
     save(fig, out, "zero_shot_both_distances")
     head = [f"{m}, {v}" for m in pf.METHODS for v in VERSIONS]
     return ["Success of the whole task on the final maps, zero-shot, within the step limit, with "
-            "95% intervals.", "", "| Domain | " + " | ".join(head) + " |",
+            "95% intervals. Only Ours with \"around\" is picked under the loop rule. In Taxi both "
+            "distances are the same, so its two values for Ours differ only by the pick rule.", "",
+            "| Domain | " + " | ".join(head) + " |",
             "|" + "---|" * (len(head) + 1), *means, "",
             "| Domain | Size | Method | Distance | Success | Maps |", "|---|---|---|---|---|---|",
             *by_size, "", "| Domain | Method | Distance | Every run |", "|---|---|---|---|",

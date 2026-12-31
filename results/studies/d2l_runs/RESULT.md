@@ -32,17 +32,17 @@ The rule was not changed after the test. Both numbers should be given.
 
 Nick, Dec 31: "show both distances but main is around". New selections (five runs, first run also
 new), same rules, no LLM call. Ours: five LLM runs, rounds 1 to 3, picked on the validation maps
-among the candidates that pass the loop check (`../learning_rate/loop_free/`). D2L has no loop check.
+among the candidates that pass the loop check (scores of the main table, `../main/TABLE.md`, same scoring code as D2L here). D2L has no loop check.
 
 | Domain | Ours | D2L (greedy) | D2L (greedy, slack) | its five runs |
 |---|---|---|---|---|
-| Gold Miner | .48 [.28, .67] | .00 | .28 [.19, .43] | .20 .20 .58 .20 .20 |
+| Gold Miner | .46 [.27, .65] | .00 | .28 [.19, .43] | .20 .20 .58 .20 .20 |
 | CraftWorld | 1.00 | .98 [.95, 1.00] | 1.00 | |
 | MiniGrid | 1.00 | .00 | .75 [.49, .97] | .63 .99 .93 .24 .97 |
 | Dungeon World | .90 [.82, .97] | .00 | .46 [.22, .69] | .33 .47 .81 .64 .05 |
 | Office | 1.00 | 1.00 | 1.00 | |
 | Box World | 1.00 | 1.00 | 1.00 | one run, complete data |
-| Taxi | .95 | 1.00 | 1.00 | nothing in the way, same as "through" |
+| Taxi | .98 | 1.00 | 1.00 | nothing in the way, same as "through" |
 
 - Greedy D2L without slack gains most from this distance: Office .08 to 1.00, Box World .56 to 1.00,
   CraftWorld .84 to .98. With it, it reaches .98 or more in four of seven domains.
