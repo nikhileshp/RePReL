@@ -1,5 +1,7 @@
 # Success with short tasks
 
+**OLD (Dec 30, 2026). Do not use these numbers.** They come from a cost of 250 for a failure and one fixed feature size (5). GRL is being retrained with the authors' handling of failures, and with its settings chosen on the validation maps.
+
 Tasks start this many steps from their end, on the same maps. GRL trains on 50,000 steps per part. Made by table_short.py.
 
 | domain | learner | steps to the end | seeds | maps | random actions | GRL, no training on these maps | GRL after 50,000 steps on them |
