@@ -12,20 +12,20 @@ Each entry is the success on the validation maps / on the training maps. **Bold*
 
 | Domain | Learner | discount 1.0, rate 0.8, size 5 | discount 0.9, rate 0.05, size 5 | discount 1.0, rate 0.8, a failure ends the episode, size 5 | size 4 | size 6 | size 7 | Chosen |
 |---|---|---|---|---|---|---|---|---|
-| boxworld | operators | 0.00 / 0.02 | 0.00 / 0.03 | 0.00 / 0.09 | 0.00 / 0.06 (2 seeds) | 0.00 / 0.22 (1 seeds) | 0.29 / 0.25 (1 seeds) | goal, size - |
-| boxworld | whole | 0.00 / 0.09 | 0.00 / 0.00 | - | 0.00 / 0.01 (2 seeds) | 0.00 / 0.16 (1 seeds) | 0.11 / 0.23 (1 seeds) | g10, size - |
-| craftworld | operators | 0.02 / 0.11 | 0.03 / 0.15 | 0.05 / 0.32 | 0.03 / 0.21 (2 seeds) | 0.00 / 0.17 (1 seeds) | 0.00 / 0.28 (1 seeds) | goal, size - |
-| craftworld | whole | 0.03 / 0.15 | 0.05 / 0.11 | - | 0.00 / 0.00 (1 seeds) | 0.10 / 0.31 (1 seeds) | - | g09, size - |
-| dungeon | operators | 0.00 / 0.00 | 0.00 / 0.01 | 0.00 / 0.18 | 0.00 / 0.24 (1 seeds) | 0.00 / 0.07 (1 seeds) | 0.00 / 0.00 (1 seeds) | goal, size - |
-| dungeon | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | 0.00 / 0.00 (1 seeds) | 0.00 / 0.00 (1 seeds) | 0.00 / 0.00 (1 seeds) | g10, size - |
-| goldminer | operators | 0.00 / 0.03 | 0.00 / 0.02 | 0.00 / 0.05 | 0.00 / 0.00 (1 seeds) | 0.00 / 0.00 (1 seeds) | 0.00 / 0.09 (1 seeds) | goal, size - |
-| goldminer | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | 0.00 / 0.00 (1 seeds) | 0.00 / 0.00 (1 seeds) | 0.00 / 0.00 (1 seeds) | g10, size - |
-| minigrid | operators | 0.00 / 0.01 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.05 (1 seeds) | 0.00 / 0.00 (1 seeds) | - | g10, size - |
-| minigrid | whole | 0.00 / 0.04 | 0.00 / 0.00 | - | 0.00 / 0.05 (1 seeds) | 0.00 / 0.00 (1 seeds) | 0.00 / 0.06 (1 seeds) | g10, size - |
-| office | operators | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 (1 seeds) | 0.00 / 0.01 (1 seeds) | 0.00 / 0.00 (1 seeds) | g10, size - |
-| office | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | 0.00 / 0.00 (1 seeds) | 0.00 / 0.04 (1 seeds) | 0.00 / 0.02 (1 seeds) | g10, size - |
-| taxi | operators | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.02 | 0.00 / 0.01 (1 seeds) | 0.00 / 0.00 (1 seeds) | 0.00 / 0.00 (1 seeds) | goal, size - |
-| taxi | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | 0.00 / 0.00 (1 seeds) | 0.00 / 0.00 (1 seeds) | 0.00 / 0.00 (1 seeds) | g10, size - |
+| boxworld | operators | 0.00 / 0.02 | 0.00 / 0.03 | 0.00 / 0.09 | 0.00 / 0.04 | 0.00 / 0.22 (2 seeds) | 0.19 / 0.37 (2 seeds) | goal, size - |
+| boxworld | whole | 0.00 / 0.09 | 0.00 / 0.00 | - | 0.00 / 0.01 | 0.00 / 0.14 (2 seeds) | 0.09 / 0.28 (2 seeds) | g10, size - |
+| craftworld | operators | 0.02 / 0.11 | 0.03 / 0.15 | 0.05 / 0.32 | 0.03 / 0.15 | 0.02 / 0.24 (2 seeds) | 0.00 / 0.20 (2 seeds) | goal, size - |
+| craftworld | whole | 0.03 / 0.15 | 0.05 / 0.11 | - | 0.02 / 0.09 | 0.05 / 0.20 (2 seeds) | 0.02 / 0.15 (2 seeds) | g09, size - |
+| dungeon | operators | 0.00 / 0.00 | 0.00 / 0.01 | 0.00 / 0.18 | 0.00 / 0.23 (2 seeds) | 0.00 / 0.10 (2 seeds) | 0.00 / 0.00 (2 seeds) | goal, size - |
+| dungeon | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | 0.00 / 0.00 (2 seeds) | 0.00 / 0.00 (2 seeds) | 0.00 / 0.00 (2 seeds) | g10, size - |
+| goldminer | operators | 0.00 / 0.03 | 0.00 / 0.02 | 0.00 / 0.05 | 0.00 / 0.10 (2 seeds) | 0.00 / 0.00 (2 seeds) | 0.00 / 0.09 (2 seeds) | goal, size - |
+| goldminer | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | 0.00 / 0.00 (2 seeds) | 0.00 / 0.00 (2 seeds) | 0.00 / 0.00 (2 seeds) | g10, size - |
+| minigrid | operators | 0.00 / 0.01 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.03 (2 seeds) | 0.00 / 0.00 (2 seeds) | 0.00 / 0.00 (2 seeds) | g10, size - |
+| minigrid | whole | 0.00 / 0.04 | 0.00 / 0.00 | - | 0.00 / 0.08 (2 seeds) | 0.00 / 0.05 (2 seeds) | 0.00 / 0.05 (2 seeds) | g10, size - |
+| office | operators | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 (2 seeds) | 0.00 / 0.02 (2 seeds) | 0.00 / 0.00 (1 seeds) | g10, size - |
+| office | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | 0.00 / 0.00 (2 seeds) | 0.00 / 0.04 (2 seeds) | 0.00 / 0.01 (2 seeds) | g10, size - |
+| taxi | operators | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.02 | 0.00 / 0.00 (2 seeds) | 0.00 / 0.06 (2 seeds) | 0.00 / 0.00 (1 seeds) | goal, size - |
+| taxi | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | 0.00 / 0.00 (2 seeds) | 0.00 / 0.00 (2 seeds) | 0.00 / 0.00 (1 seeds) | g10, size - |
 
 ## For few-shot
 
