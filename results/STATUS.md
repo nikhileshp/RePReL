@@ -15,7 +15,7 @@ Asked for by Nick on December 30, 2026: "Mark all the old runs as old". Every ol
 | Feedback about loops | `studies/no_loops/TABLE.md` | all seven domains; final |
 | Feedback that also shows the cause of a loop | `studies/loop_cause/RESULT.md` | Dungeon World; final, does not help |
 | Rounds 4 to 6 | `studies/no_feedback/ROUNDS.md` | all seven domains; final, three rounds are enough |
-| Only candidates without loops; loops counted from every state, or where training plans begin | `studies/no_loops/STRICT.md`, `PLAN_STARTS.md` | distance `through`; Taxi's new picks are being scored |
+| Only candidates without loops; loops counted from every state, or where training plans begin | `studies/no_loops/STRICT.md`, `PLAN_STARTS.md` | distance `through`, all seven domains; final |
 | Edit the best abstraction | `studies/edit_best/` | Box World's unlock; final, no gain shown by its rule |
 | A rule of the domain changes | `studies/changed_rules/RESULT.md` | Dungeon World, MiniGrid, Gold Miner; final |
 | The LLM writes the policy | `studies/llm_policy/TABLE.md` | all seven domains; final |
