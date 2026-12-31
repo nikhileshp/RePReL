@@ -47,8 +47,8 @@ SETS = {
     "taxifuel": {"10x10 fresh": "10x10", "12x12 fresh": "12x12",
                  "10x10 8 places fresh": "10x10, 8 places",
                  "20x20 4 passengers fresh": "20x20, 4 passengers"}}
-# two versions of the distance features; Office and both Taxis have one
-DISTANCES = {"through": "through obstacles", "around": "around obstacles"}
+# two versions of the distance features, the main one first; Office and both Taxis have one
+DISTANCES = {"around": "around obstacles", "through": "through obstacles"}
 BOTH = ("minigrid", "craftworld", "goldminer", "dungeon", "boxworld")
 # what a success is the mean of: zero-shot, then after learning
 _GRID = ("96 starts, 5 seeds", "96 starts, 4 learners on separate maps")
@@ -71,8 +71,13 @@ LATER = {"GRL": "being rerun",
 LATER_IN = {"taxifuel": {"D2L (greedy)": "not scored", "D2L with slack": "not scored",
                          "GRL": "not run", "Expert-written": "not run",
                          "PDDL with refinement": "not run"}}
+LATER_AROUND = dict.fromkeys(("D2L (greedy)", "D2L (greedy) with slack", "D2L with slack"),
+                             "being selected")
 VERSION = {("taxifuel", "d2l_greedy_slack"): "tolerance 0"}
-NOTE = {("taxifuel", "D2L (greedy) with slack"): "Tolerance 0, chosen on the validation maps. With "
+NOTE = {("around", "Ours"): "The abstraction is chosen among the candidates that never loop from "
+        "the states where the training plans begin an operator. With the distance through "
+        "obstacles, candidates were not filtered for loops.",
+        ("taxifuel", "D2L (greedy) with slack"): "Tolerance 0, chosen on the validation maps. With "
         "the tolerance of the other domains (.01) it selects no feature for drop."}
 # why the recordings of a domain are old, after results/STATUS.md; "" once they are current
 OLD = dict.fromkeys(OLDER, "Old runs of December 24: other facts and prompts than now, and not "
@@ -295,8 +300,8 @@ def entry(domain: str) -> tuple[dict, dict[str, str]]:
             "around" if r.method.startswith("around_") else "through")
         sets.setdefault(r.set, []).append((place, {
             "method": group, "version": version, "distance": distance,
-            "note": NOTE.get((domain, group), ""), "success": shares(r, 0),
-            "twice": shares(r, 1)}, _lines(pack(r))))
+            "note": NOTE.get((domain, group), NOTE.get((distance, group), "")),
+            "success": shares(r, 0), "twice": shares(r, 1)}, _lines(pack(r))))
     entries, files = [], {}
     for s in [s for s in SETS.get(domain, sets) if s in sets]:
         rows = sorted(sets[s], key=lambda x: x[0])
@@ -312,7 +317,8 @@ def entry(domain: str) -> tuple[dict, dict[str, str]]:
     print(domain, {e["title"]: len(e["methods"]) for e in entries}, flush=True)
     return {"id": domain, "title": (CURRENT | OLDER)[domain], "older": old, "sets": entries,
             "methods": OLD_METHODS if old else METHODS, "later": {} if old else
-            LATER_IN.get(domain, LATER), "distances": DISTANCES if domain in BOTH else {},
+            LATER_IN.get(domain, LATER), "laterAround": LATER_AROUND,
+            "distances": DISTANCES if domain in BOTH else {},
             "old": OLD.get(domain, ""), "tested": TESTED.get(domain)}, {
                 n: "[\n" + ",\n".join(ts) + "]\n" for n, ts in files.items()}
 

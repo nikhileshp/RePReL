@@ -10,6 +10,10 @@ largest one, .01); its checkpoints are kept in ``curves/`` of the store, to be c
 runs up to 1M steps. ``cold``: no abstraction, compared with the saved curves. A score that differs
 from the saved one stops the program. ``D2L_TAG`` names the solver's set of selections with
 slack; the greedy ones are in ``d2l_greedy_slack2_tol`` (branch claude/project-thread-whdgno).
+
+``DISTANCE=around``: the distances around obstacles, a process of its own because the study's
+modules hold one version. Its methods are named ``around_llm_0`` and so on, with the main picks of
+``results/studies/learning_rate/loop_free`` (no loop from where the training plans begin).
 """
 
 from __future__ import annotations
@@ -48,6 +52,7 @@ from reprel.rddl import same_validate as sv  # noqa: E402
 
 from . import record as rc  # noqa: E402
 
+AROUND = os.environ.get("DISTANCE") == "around"
 START, RATE, GROUND_RATE = "low", "0.01", "1"
 STEPS = tuple(t for t in longer.LONG if t <= gr.STEPS)
 MODES = ("zero", "warm", "cold")
@@ -133,7 +138,37 @@ def fuel_picks() -> tuple[dict, dict]:
                  for n, ops in llm.items()}
 
 
+def load_around(dom: str) -> None:
+    """The main picks of Ours for "around", as ``fresh_long.load_around`` has them."""
+    import loop_free as lf
+    lf.use("around", dom)
+    nm.sd.candidates = lambda _: {}
+    nm.setup(dom)
+    picks = json.loads((lf.OUT / f"picks_{dom}_around_plans.json").read_text())["picks"]
+    for n, pick in picks.items():
+        hs = {op: {sv.cid(h): h for h in lf.history(dom, op, int(n))} for op in pick}
+        m = f"around_llm_{n}"
+        NAMES[m] = f"{n}:" + ",".join(f"{op}={c}" for op, c in pick.items())
+        VALUES[m] = {op: nm.values(dom, op, "llm", hs[op][c]) for op, c in pick.items()}
+        FEATURES[m] = {op: of_llm(hs[op][c]["cand"]) for op, c in pick.items()}
+
+
+def check_around(dom: str, method: str, t: str, shares: dict) -> None:
+    """The saved scores of "around" are sums over the seeds, per map: [solved, within twice the
+    plan (not in Box World), ..., episodes]."""
+    f = STUDY / "loop_free" / f"final_{dom}_around.json"
+    x = json.loads(f.read_text())[f"{NAMES[method]}|{t}"]
+    for i, k in enumerate(sorted(shares[0])):
+        for j in range(1 if dom in nm.EXACT else 2):
+            mine, want = np.mean([s[k][j] for s in shares.values()]), x[i][j] / x[i][-1]
+            if abs(mine - want) > 2e-4:
+                raise ValueError(f"{t} {method} map {k}: {mine}, saved {want}")
+
+
 def load(dom: str) -> None:
+    if AROUND:
+        load_around(dom)
+        return
     if dom == "taxifuel":
         (llm, p), d2l = fuel_picks(), {}
     else:
@@ -251,11 +286,13 @@ class Grids:
 
     def play(self, agents: dict, method: str, mode: str, seed: int) -> tuple[dict, list]:
         """Map -> the share of its starts, and the episodes. Ties are broken as in the saved scores:
-        by the start's number on its map, and after learning by its number in the group."""
+        by the start's number on its map, and after learning (and for "around") by its number in
+        the group."""
         task, memo, out, shares = self.task, collections.defaultdict(dict), [], {}
         for i, (node, n, k) in enumerate(self.starts):
             mine = shares.setdefault(self.ids[k], [])
-            rng = random.Random(1000 * seed + (len(mine) if mode == "zero" else i))
+            rng = random.Random(1000 * seed + (
+                len(mine) if mode == "zero" and not AROUND else i))
             how, steps, end, state, keep = "slow", [], 0, None, i in self.keep
             for step in range(1, max(task.limit, 2 * n) + 1):
                 op, m = node
@@ -394,11 +431,13 @@ def job(j: tuple) -> str:
         if mode == "zero":
             for s in gr.SEEDS:
                 share, eps = world.play(agents_of(method, mode), method, mode, s)
-                for k, x in share.items():
+                for k, x in () if AROUND else share.items():
                     if x[0 if exact else slice(None)] != (y := saved(dom, method, t, s, k))[
                             0 if exact else slice(None)]:
                         raise ValueError(f"{t} {method} seed {s} map {k}: {x}, saved {y}")
                 got["shares"][s], got["episodes"] = share, got["episodes"] + eps
+            if AROUND:
+                check_around(dom, method, t, got["shares"])
         else:
             seed = world.k % fl.GROUPS if exact else group
             agents = agents_of(method, mode)
@@ -436,7 +475,11 @@ def main(argv: list[str]) -> int:
 def join(dom: str, name: str, method: str, mode: str, files: list[Path]) -> None:
     """The recording of one method on one set from its parts."""
     r, parts_ = rc.Recording(dom, name, method, FEATURES[method]), [rc.load(f) for f in files]
-    if mode == "zero" and dom in nm.EXACT:  # the saved scores also have the maps not replayed
+    if mode == "zero" and dom in nm.EXACT and AROUND:  # the same, saved as a mean over the seeds
+        x = json.loads((STUDY / "loop_free" / f"final_{dom}_around.json").read_text())
+        mean = float(np.mean([x[f"{NAMES[method]}|{t}"][0][0] for t in sets(dom)[name]]))
+        r.success[mode] = {s: [mean] * 2 for s in gr.SEEDS}
+    elif mode == "zero" and dom in nm.EXACT:  # the saved scores also have the maps not replayed
         r.success[mode] = {s: list(np.mean([saved(dom, method, t, s, 0) for t in sets(dom)[name]],
                                            0)) for s in gr.SEEDS}
     else:

@@ -10,15 +10,15 @@ const CARRY = {holding: "Holding", carrying: "Carrying", own: "Has", with: "Carr
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
 
 let index, rec, episode, again = [], step = 0, timer = 0, asked = 0, held = {};
-let want = {domain: "minigrid", set: "12x12", method: "Ours", version: "", distance: "through", mode: "zero", seed: 0, start: 0};
+let want = {domain: "minigrid", set: "12x12", method: "Ours", version: "", distance: "around", mode: "zero", seed: 0, start: 0};
 try { want = {...want, ...JSON.parse(localStorage[KEEP] || "{}")}; } catch { /* storage is optional */ }
 const remember = () => { try { localStorage[KEEP] = JSON.stringify(want); } catch { /* optional */ } };
 
 const domain = () => index.domains.find(d => d.id === want.domain) || index.domains[0];
 const set = () => domain().sets.find(s => s.title === want.set) || domain().sets[0];
 // where a domain has two versions of the distance; a method without distances is in both
-const recorded = d => set().methods.some(m => m.distance === d);
-const distance = () => recorded(want.distance) ? want.distance : "through";
+const recorded = d => !!d && set().methods.some(m => m.distance === d);
+const distance = () => recorded(want.distance) ? want.distance : Object.keys(domain().distances || {}).find(recorded) || "";
 const listed = () => set().methods.filter(m => !m.distance || m.distance === distance());
 const versions = name => listed().filter(m => m.method === name);
 const method = () => {
@@ -37,7 +37,7 @@ function menus() {
   $("distance").parentElement.hidden = !far.length;
   $("method").replaceChildren(...domain().methods.map(name => {
     const mine = versions(name), one = mine.length === 1 && mine[0].version;
-    const o = el("option", one ? `${name}, ${one}` : mine.length ? name : `${name} (${domain().later[name] || "not run"})`);
+    const o = el("option", one ? `${name}, ${one}` : mine.length ? name : `${name} (${distance() === "around" && domain().laterAround[name] || domain().later[name] || "not run"})`);
     o.value = name; o.disabled = !versions(name).length; o.selected = name === now.method;
     return o;
   }));
