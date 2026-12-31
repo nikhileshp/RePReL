@@ -102,3 +102,10 @@ CraftWorld (mean of 3 seeds), random applicable actions .40 and .30.
 **Why plain TD3 is below random actions** (`lesr_original cycles`, final networks, training maps, `original/plain/cycles_*.json`): all 102
 unfinished episodes in Gold Miner and all 241 in CraftWorld come back to an earlier state and then repeat a cycle, with a median length of 2
 steps, until step 300. With the noise plain TD3 finishes .02, .15 and .02 in Gold Miner and .40, .02 and .60 in CraftWorld (3 seeds).
+
+**Repair of the check of the answers (Dec 31, 05:45 UTC). No network had been trained and no score existed.** The first runs stopped in round 0:
+of 12 answers each, the check took 1 in Gold Miner and 0 in CraftWorld, although every one holds valid Python. It refused names with a leading
+underscore (`_BIG`) and `heapq`, `collections`, `itertools`, `math`; and LESR's way of cutting the code out (up to the last "return") took
+prose behind the code along. Now the code block itself is taken, these four modules and names with one underscore are allowed. File access, other
+imports, attributes with an underscore, names with two and Python's internals stay blocked. The 24 saved answers are used again in
+their order. Only run 0 of each domain goes on; runs 2 and 3 wait for a decision.
