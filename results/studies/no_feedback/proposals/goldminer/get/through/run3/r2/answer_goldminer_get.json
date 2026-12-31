@@ -1,0 +1,124 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "x_status",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 'held'\n    at = s['object'][X]['at']\n    if at == s['agent']:\n        return 'here'\n    if any(c == at for c in s['next'][s['agent']].values()):\n        return 'adjacent'\n    return 'away'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_is_X",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return a['object'] == P['X']\n    return False"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    Xc = s['object'][P['X']]['at']\n    if Xc is None:\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], Xc), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "x_status",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 'held'\n    at = s['object'][X]['at']\n    if at == s['agent']:\n        return 'here'\n    if any(c == at for c in s['next'][s['agent']].values()):\n        return 'adjacent'\n    return 'away'"
+    },
+    {
+     "name": "soft_neighbor",
+     "code": "def f(s, P):\n    return any(c in s['soft'] for c in s['next'][s['agent']].values())"
+    },
+    {
+     "name": "hard_neighbor",
+     "code": "def f(s, P):\n    return any(c in s['hard'] for c in s['next'][s['agent']].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_is_X",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return a['object'] == P['X']\n    return False"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    Xc = s['object'][P['X']]['at']\n    if Xc is None:\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], Xc), s, a)"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'na'\n    c = a['to']\n    if c in s['hard']:\n        return 'hard'\n    if c in s['soft']:\n        return 'soft'\n    return 'free'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "x_status",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 'held'\n    at = s['object'][X]['at']\n    if at == s['agent']:\n        return 'here'\n    if any(c == at for c in s['next'][s['agent']].values()):\n        return 'adjacent'\n    return 'away'"
+    },
+    {
+     "name": "free_neighbors",
+     "code": "def f(s, P):\n    return sum(1 for c in s['next'][s['agent']].values() if c in s['free'])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_is_X",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return a['object'] == P['X']\n    return False"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    Xc = s['object'][P['X']]['at']\n    if Xc is None:\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], Xc), s, a)"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'na'\n    c = a['to']\n    if c in s['hard']:\n        return 'hard'\n    if c in s['soft']:\n        return 'soft'\n    return 'free'"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    for d in s['next'][s['agent']]:\n        if s['next'][s['agent']][d] == a['to']:\n            return d\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "x_status",
+     "code": "def f(s, P):\n    X = P['X']\n    if s['holding'] == X:\n        return 'held'\n    at = s['object'][X]['at']\n    if at == s['agent']:\n        return 'here'\n    if any(c == at for c in s['next'][s['agent']].values()):\n        return 'adjacent'\n    return 'away'"
+    },
+    {
+     "name": "laser_status",
+     "code": "def f(s, P):\n    L = [o for o in s['object'] if s['object'][o]['kind'] == 'laser']\n    if not L:\n        return 'none'\n    o = L[0]\n    if s['holding'] == o:\n        return 'held'\n    at = s['object'][o]['at']\n    if at == s['agent']:\n        return 'here'\n    if any(c == at for c in s['next'][s['agent']].values()):\n        return 'adjacent'\n    return 'away'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_is_X",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return a['object'] == P['X']\n    return False"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    Xc = s['object'][P['X']]['at']\n    if Xc is None:\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], Xc), s, a)"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('fire', 'detonate'):\n        return 'na'\n    c = a['to']\n    if c in s['hard']:\n        return 'hard'\n    if c in s['soft']:\n        return 'soft'\n    return 'free'"
+    }
+   ]
+  }
+ ]
+}

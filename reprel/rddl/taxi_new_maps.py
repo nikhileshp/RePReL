@@ -3,6 +3,7 @@
     PYTHONHASHSEED=0 python -m reprel.rddl.taxi_new_maps build [jobs]
     PYTHONHASHSEED=0 python -m reprel.rddl.taxi_new_maps run [jobs]
     python -m reprel.rddl.taxi_new_maps table
+    PYTHONHASHSEED=0 python -m reprel.rddl.taxi_new_maps hard [jobs]   # 8x8 to 20x20
 
 Four 5 x 5 maps with 5 random wall cells and four 6 x 6 maps with 8, two passengers, the depots in
 the corners, drawn with one fixed seed. The rules are the keys of ``proposal_picks.picks``. Whole
@@ -32,8 +33,9 @@ DIR = tx.OUT / "runs/whole_task/new_maps"
 
 
 def layouts(maps: dict[str, tuple[int, int]] = MAPS, seed: int = 24,
-            other: tuple[str, ...] = ()) -> dict[str, str]:
-    """name -> ASCII map, registered in ``taxi_layouts``; none of them is one of ``other``."""
+            other: tuple[str, ...] = (), places: int = 4) -> dict[str, str]:
+    """name -> ASCII map, registered in ``taxi_layouts``; none of them is one of ``other``. Depots:
+    the corners and, up to ``places``, random cells."""
     from reprel.domains.taxi_layouts import LAYOUTS, parse_layout
 
     rng, out = np.random.default_rng(seed), {}
@@ -52,6 +54,13 @@ def layouts(maps: dict[str, tuple[int, int]] = MAPS, seed: int = 24,
             text = "\n".join(["w" * (n + 2), *("w" + "".join(
                 "w" if (r, c) in wall else label.get((r, c), " ") for c in range(n)) + "w"
                 for r in range(n)), "w" * (n + 2)]) + "\n"
+            if places > 4:
+                rows = [list(x) for x in text.splitlines()]
+                rest = sorted(free - set(label))
+                for k, i in enumerate(rng.choice(len(rest), places - 4, replace=False)):
+                    r, c = rest[int(i)]
+                    rows[r + 1][c + 1] = "ACDE"[k]
+                text = "\n".join(map("".join, rows)) + "\n"
             if reach == free and text not in out.values() and text not in other:
                 break
         out[name], LAYOUTS[name] = text, parse_layout(text)
@@ -62,7 +71,20 @@ layouts()
 # the test of ``same_no_feedback``: 6x6 maps that no other study uses
 FRESH = {f"six_f{k}": (6, 8) for k in range(12)}
 layouts(FRESH, 30, tuple(layouts().values()))
-tg.TEST_SETS.update({name: (lambda name=name: [name], 2) for name in (*MAPS, *FRESH)})
+# larger test maps with the same share of wall cells (8 of 36), 12 per size
+HARD = {f"{word}_h{k}": (n, round(n * n * 8 / 36)) for word, n in (
+    ("eight", 8), ("ten", 10), ("twelve", 12)) for k in range(12)}
+layouts(HARD, 31)
+# 10x10 with 8 places where passengers wait and want to go (Diuk et al. 2008), and 20x20 with 4
+# passengers; each model has a few random choices of the passengers, with the taxi on every cell
+PLACES = {f"ten8_h{k}": (10, 22) for k in range(12)}
+PEOPLE = {f"twenty_h{k}": (20, 89) for k in range(12)}
+layouts(PLACES, 32, places=8)
+layouts(PEOPLE, 33)
+LARGE = [*HARD, *PLACES, *PEOPLE]
+tg.TASKS.update({**dict.fromkeys(PLACES, 20), **dict.fromkeys(PEOPLE, 3)})
+tg.TEST_SETS.update({name: (lambda name=name: [name], 4) for name in PEOPLE})
+tg.TEST_SETS.update({name: (lambda name=name: [name], 2) for name in (*MAPS, *FRESH, *HARD, *PLACES)})
 
 
 def candidate_id(rule: str, op: str, run: int) -> tuple[int, int, int]:
@@ -149,8 +171,8 @@ def main(argv: list[str]) -> int:
     if argv[0] == "build":
         DIR.mkdir(parents=True, exist_ok=True)
         (DIR / "maps.json").write_text(json.dumps(layouts(), indent=1))
-    if argv[0] == "fresh":
-        todo = [s for s in FRESH if not (tx.OUT / f"models/gen_{s}/summary.json").exists()]
+    if argv[0] in ("fresh", "hard"):
+        todo = [s for s in (FRESH if argv[0] == "fresh" else LARGE) if not (tx.OUT / f"models/gen_{s}/summary.json").exists()]
         with mp.get_context("spawn").Pool(n) as pool:
             for _ in pool.imap(tg.build_set, todo, chunksize=1):
                 pass

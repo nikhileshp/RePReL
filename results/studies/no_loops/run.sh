@@ -14,3 +14,4 @@ for d in goldminer minigrid craftworld dungeon office taxi boxworld; do
 done
 python -m reprel.rddl.same_no_loops table > results/studies/no_loops/TABLE.md
 python -m reprel.rddl.same_measures table > results/studies/no_loops/MEASURES.md
+python -m reprel.rddl.same_no_loops sizes > results/studies/no_loops/SIZES.md

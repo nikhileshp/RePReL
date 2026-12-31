@@ -9,9 +9,10 @@ Tasks (test layouts of ``grid_domains``, agent on any free cell):
 
   minigrid    fetch the door's key, unlock the door, walk to the goal
   dungeon     kill every enemy and put its key in the door
-  office      deliver the mail and the coffee and visit a (6 items: also b, c, d)
+  office      deliver the mail and the coffee and visit a (test: also b, c, d)
   craftworld  fetch the hammer, build a house at the sticks nearest to it
   goldminer   fetch the laser, dig to the gold, fetch a bomb, blast and take the gold
+  taxifuel    drive every passenger to the destination without running out of fuel
 
 The planner (``*_planning``) is asked for the next operator when one ends; an operator whose
 precondition breaks, and the death of the Dungeon's agent, end the episode as a failure. Measure:
@@ -42,11 +43,13 @@ from . import goldminer_model as gold
 from . import grid_domains as gd
 from . import grid_run as gr
 from . import planning_grl as grl
+from . import taxifuel_model as tf
 from .paths import RESULTS, WHOLE_TASK, place
 from .taxi_exact import GAMMA, TERMINAL_REWARD
 
 NETWORKS = f"{WHOLE_TASK}/nets{'' if gr.SAMPLED else '_exact_q'}"
 SEEDS, N_STARTS, HORIZON = gr.SEEDS, 100, 300
+LIMITS = {"office": 600, "taxifuel 20x20": 900}  # the whole task's step limit where twice the longest plan > 300
 OPS = {n: [op for d, op in gd.OPS if d == n] for n in gd.NAMES}
 DONE, FAILED = "done", "failed"
 Node = tuple[str, int]  # operator, member of the operator's environment
@@ -64,6 +67,8 @@ def planner(name: str) -> Callable[[State], list]:
     elif name == "goldminer":
         p = gold.make_goldminer_planner()
         return lambda s: p.plan(s.with_atoms(add=gold.connected(s)), frozenset())
+    elif name == "taxifuel":
+        return tf.plan
     else:
         p = craftworld_planning.make_craftworld_planner()
 
@@ -84,7 +89,8 @@ class Task:
     def __init__(self, name: str, set_name: str,
                  resets: list[gd.Instance] | None = None) -> None:
         g = gd.grid(name)
-        self.ops, self.plan = OPS[name], planner(name)
+        self.ops, self.plan, self.limit = OPS[name], planner(name), LIMITS.get(
+            name, LIMITS.get(f"{name} {set_name.split()[0]}", HORIZON))
         layouts: dict[str, gd.Instance] = {}
         for inst in resets or (
                 gd.gm_resets(set_name) if name == "goldminer" else
@@ -179,9 +185,12 @@ class Flat(Task):
 
     outcome = gd.Env.outcome
 
+    def reward(self, m: int, r: int) -> float:
+        return self.sims[self.members[m][0]].reward(self.rows(m)[r][0])
+
     def finished(self, s: State, t: State) -> bool:
         """The plan is asked only when something other than the agent's place changed."""
-        moved = {"at", "facing", "hp", "agitated"}
+        moved = {"at", "facing", "hp", "agitated", "fuel"}
         if all(a.pred in moved for a in s.atoms ^ t.atoms) and "goal" not in {
                 o.type for o in t.objects}:
             return False
@@ -325,18 +334,18 @@ def learn(task: Task, agents: dict, starts: list[tuple[Node, int]], seed: int) -
                 return node
 
     out = [score(task, agents, starts, (seed,))[DONE]]
-    node, left = first(), HORIZON
+    node, left = first(), task.limit
     for step in range(1, gr.STEPS + 1):
         op, m = node
         env, agent = task.envs[op], agents[op]
         r = agent.act(env, m, rng)
         j, node = task.step(node, r)
-        agent.learn(env, m, r, gd.STEP_REWARD + (
+        agent.learn(env, m, r, env.reward(m, r) + (
             TERMINAL_REWARD if j == gd.SUCCESS else -TERMINAL_REWARD if j == gd.FAILURE else
             GAMMA * max(agent.values(env, j))))
         left -= 1
         if node in (DONE, FAILED) or not left:
-            node, left = first(), HORIZON
+            node, left = first(), task.limit
         if step % grl.REFIT == 0:
             for a in agents.values():
                 a.refit()

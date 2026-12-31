@@ -51,3 +51,6 @@ up to 3 starts (was 8 with 7 to 11); Box World 8 maps with 100 starts (was 2 wit
 maps (was 4 used before). Seeds 600 to 631; Box World 30 to 37, 40 to 47 and 50 to 57; Taxi drawn with seed 30.
 Intervals now resample the maps too, so they also say how sure the result is for other maps. The same sets serve
 rounds 4 to 6 and `no_loops`. The validation maps stay as they are, since the saved candidates were scored on them.
+
+**Dec 30, 22:45 UTC, before any score on the fresh maps:** pick rule and measure are those of `no_feedback/FINAL_TEST.md`. The picks no
+longer prefer safe candidates; picking with the pi* test or the no loops test first is reported as extra columns.

@@ -32,6 +32,7 @@ from .taxi_propose import load_rows
 # environment steps on the test map (Nick, Dec 21: x-axis = training steps, not episodes)
 CHECKPOINTS = tuple(range(0, 50_001, 1_000))  # regular intervals (Nick, Dec 21)
 ALPHA, EPSILON, MAX_STEPS = 0.1, 0.1, 50
+LONG = 900  # step limit on 20 x 20 with 4 passengers
 TOL = 1e-6
 
 
@@ -53,6 +54,11 @@ def is_start(state) -> bool:  # noqa: ANN001
 
 
 def task_horizon(model) -> int:  # noqa: ANN001
+    """Step limit of the whole task, at least twice the longest plan (121 steps on 12 x 12)."""
+    if len(model.states[0].objects_of_type("passenger")) > 3:
+        return LONG
+    if len(model.states[0].objects_of_type("location")) > 36:
+        return 300
     return 2 * MAX_STEPS * len(model.states[0].objects_of_type("passenger"))
 
 

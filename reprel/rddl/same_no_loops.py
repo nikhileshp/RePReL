@@ -8,11 +8,13 @@ and told about (results/studies/no_loops/PLAN.md). Rounds 2 and 3 of the saved r
     python -m reprel.rddl.same_no_loops table
 
 The test, on the training data alone: the policy takes in every abstract state the abstract action
-with the highest mean Q-value (all ground actions behind it, and all ties, must work). An abstract
-state has a loop if from one of its training states the policy can come back to that same ground
-state, and it has a wrong end if the action taken there makes the operator fail. Coming back to the
-same ABSTRACT state is no error ("one step closer" stays in one abstract state all the way).
-"lost": the share of training states from which the policy can loop or fail.
+with the highest mean Q-value; among equal ground actions it draws one at random. An abstract state
+has a loop if one of its training states lies on a loop that the policy never leaves: it comes back
+to the same ground state, and no draw leads to the operator's end. It has a wrong end if an action
+taken there makes the operator fail. Coming back to the same ABSTRACT state is no error ("one step
+closer" stays in one abstract state all the way), and neither is a loop that a random draw ends.
+"lost": the share of training states from which the policy can get into such a loop or fail.
+"can_loop": the same if every loop counts (reported only).
 """
 
 from __future__ import annotations
@@ -47,7 +49,7 @@ OUT, MOST = HOME / "proposals", 160
 EXAMPLES, SHOWN = 3, 4
 GOAL = ("Goal: the agent takes in every abstract state the abstract action with the highest mean "
         "Q-value over the training states in it. From every training state this must end the "
-        "subtask: the agent must never come back to a state where it was before (a loop) and never "
+        "subtask: the agent must never get into a loop of states that it does not leave, and never "
         "fail the subtask. The way need not be the shortest. Use as few abstract "
         "states as possible.")
 DATA: dict = {}
@@ -70,8 +72,9 @@ def judge(dom: str, op: str, cand: dict) -> dict:
     np.maximum.at(top, train.row_m, q[b])
     good = q[b] == top[train.row_m]
     alive = p.dist[:p.n] < ds.DEAD
-    lost = ds.check(p, good, 2)["never"]
     rows = np.flatnonzero(good)
+    shut = ~reaches(p, rows, (p.to[rows] == -1) | (p.to[rows] >= p.n)) & alive
+    lost = (reaches(p, rows, p.to[rows] == -2, shut) | shut) & alive
     inside = rows[(p.to[rows] >= 0) & (p.to[rows] < p.n)]
     graph = coo_matrix((np.ones(len(inside)), (p.state[inside], p.to[inside])), (p.n, p.n))
     part = connected_components(graph, connection="strong")[1]
@@ -79,9 +82,10 @@ def judge(dom: str, op: str, cand: dict) -> dict:
     turn[p.state[inside][p.state[inside] == p.to[inside]]] = True
     fails = np.zeros(p.n, bool)
     fails[p.state[rows[p.to[rows] == -2]]] = True
-    turn, fails = turn & alive, fails & alive
+    turn, fails = turn & shut, fails & alive
     out = {"abstract_states": int(x.max()) + 1, "loops": len(np.unique(x[turn])),
-           "wrong_ends": len(np.unique(x[fails])), "lost": float(lost.sum() / alive.sum())}
+           "wrong_ends": len(np.unique(x[fails])), "lost": float(lost.sum() / alive.sum()),
+           "can_loop": float(ds.check(p, good, 2)["never"].sum() / alive.sum())}
     out["bad"] = len(np.unique(x[turn | fails]))
     names = [f["name"] for f in cand.get("phi", [])]
 
@@ -109,6 +113,21 @@ def judge(dom: str, op: str, cand: dict) -> dict:
                  and x[p.state[r]] == c)
         some.append({"loop": 0, "states": [say(int(p.state[r]), r)]})
     return {**out, "examples": some}
+
+
+def reaches(p: ds.Problem, rows: np.ndarray, hit: np.ndarray, start: np.ndarray | None = None
+            ) -> np.ndarray:
+    """[state] whether some draw of the policy's ``rows`` leads to a row that ``hit`` marks or to a
+    state in ``start``."""
+    to = p.to[rows]
+    inside = (to >= 0) & (to < p.n)
+    out = np.zeros(p.n, bool) if start is None else start.copy()
+    while True:
+        new = out.copy()
+        new[p.state[rows[hit | (inside & out[np.clip(to, 0, p.n - 1)])]]] = True
+        if (new == out).all():
+            return out
+        out = new
 
 
 def cycle(p: ds.Problem, good: np.ndarray, m: int) -> list[int]:
@@ -196,8 +215,8 @@ def prompt(dom: str, op: str, run: Path) -> str:
     text = swap(text, r", \d+ of them unsafe\.", ".")
     text = swap(text, r"it depends on concrete cells or objects, or is not safe\.",
                 "it depends on concrete cells or objects.")
-    lines = ["", "Earlier candidates, best first (bad = abstract states in which the agent comes "
-             "back to the same state or fails the subtask):"]
+    lines = ["", "Earlier candidates, best first (bad = abstract states in which the agent goes "
+             "round a loop forever or fails the subtask):"]
     hist = history(run, dom, op)
     for h in hist[:8]:
         t, r, tag = h["test"], h["result"], f"- r{h['round']}c{h['index']}"
@@ -207,8 +226,8 @@ def prompt(dom: str, op: str, run: Path) -> str:
         lines.append(
             f"{tag}: state {[f['name'] for f in h['cand'].get('phi', [])]}, action "
             f"{[f['name'] for f in h['cand'].get('psi', [])]}: {t['abstract_states']} states, bad "
-            f"{t['bad']}, from {100 * t['lost']:.1f}% of the training states the agent can loop or "
-            f"fail, mean dev {r['mean_dev']:.3g}" + (
+            f"{t['bad']}, from {100 * t['lost']:.1f}% of the training states the agent can get "
+            f"into a loop forever or fail, mean dev {r['mean_dev']:.3g}" + (
                 f"; {100 * r['new']:.1f}% of the states on the largest training maps are in an "
                 "abstract state that never occurs on the smaller training maps"
                 if "new" in r else ""))
@@ -312,21 +331,47 @@ def table() -> None:
             continue
         res = old | new
         sides = ("feedback", "none", "loops")
-        for name in (*sides, *(f"{s}+" for s in sides)):
+        for name in (s + mark for mark in ("", "*", "+") for s in sides):
             whole.setdefault(name, {})[dom] = nf.whole(
                 res, ids, [f"{name}_{n}" for n in range(5)], dom)
     words = {"none": "none", "feedback": "pi*", "loops": "no loops"}
     print("| Domain | " + " | ".join(
-        f"feedback {words[k.rstrip('+')]}, test {'no loops' if k.endswith('+') else 'pi*'}"
+        f"feedback {words[k.rstrip('*+')]}, test "
+        f"{'no loops' if k.endswith('+') else 'pi*' if k.endswith('*') else 'none'}"
         for k in whole) + " |\n|" + "---|" * (len(whole) + 1))
     for dom in next(iter(whole.values())):
         print(f"| {dom} | " + " | ".join(f"{nf.middle(w[dom]):.3f}" for w in whole.values()) + " |")
     print("| mean | " + " | ".join(
         f"{np.mean([nf.middle(x) for x in w.values()]):.3f}" for w in whole.values()) + " |")
-    for a, b in (("loops+", "feedback"), ("loops+", "feedback+"), ("loops+", "none+"),
-                 ("feedback+", "feedback")):
+    for a, b in (("loops", "feedback"), ("loops", "none"), ("feedback", "none"),
+                 ("loops+", "feedback*"), ("feedback+", "feedback*"), ("feedback+", "feedback"),
+                 ("feedback*", "feedback")):
         print(f"{a} minus {b}: " + "{:+.3f} [{:+.3f}, {:+.3f}]".format(*nf.both(
             [[x - y for x, y in zip(whole[a][d], whole[b][d], strict=True)] for d in whole[a]])))
+
+
+def sizes() -> None:
+    """The picks (validation maps only) on the training data, mean over runs per operator: abstract
+    states, share of states from which the policy surely reaches the end, and in how many runs one
+    of the 12 candidates does so from every state, with the fewest abstract states among those."""
+    print("| Operator | Feedback | Abstract states | Reaches the end | Runs with a candidate that "
+          "always does | Its fewest abstract states |\n|---|---|---|---|---|---|")
+    for dom in nf.OPS:
+        for side, word in (("none", "none"), ("feedback", "pi*"), ("loops", "no loops")):
+            test = sv.read(HOME / "test" / side / f"{dom}.json")
+            if not test or (side == "loops" and not (nf.HOME / f"validation_loops/{dom}.json"
+                                                     ).exists()):
+                continue
+            got = nf.picks(side, dom)
+            for op in nf.OPS[dom]:
+                mine = [test[f"{n}|{op}|{sv.cid(p[op])}"] for n, p in got.items() if p]
+                least = [min((r["abstract_states"] for k, r in test.items()
+                              if k.startswith(f"{n}|{op}|") and not r["bad"]), default=None)
+                         for n in range(5)]
+                least = [x for x in least if x is not None]
+                print(f"| {dom} {op} | {word} | {np.mean([r['abstract_states'] for r in mine]):.0f}"
+                      f" | {1 - np.mean([r['lost'] for r in mine]):.3f} | {len(least)}/5 | "
+                      f"{np.mean(least) if least else float('nan'):.0f} |")
 
 
 def main(argv: list[str]) -> int:
@@ -335,7 +380,10 @@ def main(argv: list[str]) -> int:
     if argv[0] == "run":
         run_all(int(argv[1]) if len(argv) > 1 else 2)
     elif argv[0] == "table":
+        nf.MARK = "|twice" if "twice" in argv else ""
         table()
+    elif argv[0] == "sizes":
+        sizes()
     elif argv[0] == "judge":
         judge_all(argv[1], int(argv[2]) if len(argv) > 2 else 4, *argv[3:])
     else:

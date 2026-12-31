@@ -1,0 +1,84 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    p = s['passengers'][P['P']]\n    if p['delivered']:\n        return 'done'\n    if p['in_taxi']:\n        return 'carried'\n    return 'waiting'"
+    },
+    {
+     "name": "route",
+     "code": "def f(s, P):\n    p = s['passengers'][P['P']]\n    if p['delivered']:\n        return 'done'\n    if p['in_taxi']:\n        direct = enough(s, s['agent'], p['dest'])\n    else:\n        direct = enough(s, s['agent'], p['at'], p['dest'])\n    if direct:\n        return 'direct'\n    if enough(s, s['agent'], s['station']) and s['fuel'] < s['tank']:\n        if dist(s, s['agent'], s['station']).zero:\n            return 'refuel_here'\n        return 'refuel_away'\n    return 'stuck'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object_is_P",
+     "code": "def g(s, P, a):\n    return 'object' in a and a['object'] == P['P']"
+    },
+    {
+     "name": "dir_to_goal",
+     "code": "def g(s, P, a):\n    p = s['passengers'][P['P']]\n    if p['delivered']:\n        return 'none'\n    if p['in_taxi']:\n        direct = enough(s, s['agent'], p['dest'])\n        goal = p['dest']\n    else:\n        direct = enough(s, s['agent'], p['at'], p['dest'])\n        goal = p['at']\n    if not direct:\n        goal = s['station']\n    if a['name'] != 'move':\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    p = s['passengers'][P['P']]\n    if p['delivered']:\n        return 'done'\n    if p['in_taxi']:\n        return 'carried'\n    return 'waiting'"
+    },
+    {
+     "name": "route",
+     "code": "def f(s, P):\n    p = s['passengers'][P['P']]\n    if p['delivered']:\n        return 'done'\n    if p['in_taxi']:\n        direct = enough(s, s['agent'], p['dest'])\n    else:\n        direct = enough(s, s['agent'], p['at'], p['dest'])\n    if direct:\n        return 'direct'\n    if enough(s, s['agent'], s['station']) and s['fuel'] < s['tank']:\n        if dist(s, s['agent'], s['station']).zero:\n            return 'refuel_here'\n        return 'refuel_away'\n    return 'stuck'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir_to_goal",
+     "code": "def g(s, P, a):\n    p = s['passengers'][P['P']]\n    if p['delivered']:\n        return 'none'\n    if p['in_taxi']:\n        direct = enough(s, s['agent'], p['dest'])\n        goal = p['dest']\n    else:\n        direct = enough(s, s['agent'], p['at'], p['dest'])\n        goal = p['at']\n    if not direct:\n        goal = s['station']\n    if a['name'] != 'move':\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase_route",
+     "code": "def f(s, P):\n    p = s['passengers'][P['P']]\n    if p['delivered']:\n        return 'done'\n    pre = 'carry' if p['in_taxi'] else 'pick'\n    if p['in_taxi']:\n        direct = enough(s, s['agent'], p['dest'])\n    else:\n        direct = enough(s, s['agent'], p['at'], p['dest'])\n    if direct:\n        return pre + '_direct'\n    if enough(s, s['agent'], s['station']) and s['fuel'] < s['tank']:\n        if dist(s, s['agent'], s['station']).zero:\n            return pre + '_refuel_here'\n        return pre + '_refuel_away'\n    return pre + '_stuck'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object_is_P",
+     "code": "def g(s, P, a):\n    return 'object' in a and a['object'] == P['P']"
+    },
+    {
+     "name": "dir_to_goal",
+     "code": "def g(s, P, a):\n    p = s['passengers'][P['P']]\n    if p['delivered']:\n        return 'none'\n    if p['in_taxi']:\n        direct = enough(s, s['agent'], p['dest'])\n        goal = p['dest']\n    else:\n        direct = enough(s, s['agent'], p['at'], p['dest'])\n        goal = p['at']\n    if not direct:\n        goal = s['station']\n    if a['name'] != 'move':\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    p = s['passengers'][P['P']]\n    if p['delivered']:\n        return 'done'\n    if p['in_taxi']:\n        return 'carried'\n    return 'waiting'"
+    },
+    {
+     "name": "route_here_or_other",
+     "code": "def f(s, P):\n    p = s['passengers'][P['P']]\n    if p['delivered']:\n        return 'done'\n    if p['in_taxi']:\n        direct = enough(s, s['agent'], p['dest'])\n    else:\n        direct = enough(s, s['agent'], p['at'], p['dest'])\n    if direct:\n        return 'direct'\n    if enough(s, s['agent'], s['station']) and s['fuel'] < s['tank'] and dist(s, s['agent'], s['station']).zero:\n        return 'refuel_here'\n    return 'other'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object_is_P",
+     "code": "def g(s, P, a):\n    return 'object' in a and a['object'] == P['P']"
+    },
+    {
+     "name": "dir_to_goal",
+     "code": "def g(s, P, a):\n    p = s['passengers'][P['P']]\n    if p['delivered']:\n        return 'none'\n    if p['in_taxi']:\n        direct = enough(s, s['agent'], p['dest'])\n        goal = p['dest']\n    else:\n        direct = enough(s, s['agent'], p['at'], p['dest'])\n        goal = p['at']\n    if not direct:\n        goal = s['station']\n    if a['name'] != 'move':\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  }
+ ]
+}

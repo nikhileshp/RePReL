@@ -3,45 +3,81 @@
   {
    "phi": [
     {
-     "name": "at_office",
-     "code": "def f(s, P):\n    return dist(s, s['agent'], s['office']).zero"
-    }
-   ],
-   "psi": [
-    {
-     "name": "toward_office",
-     "code": "def g(s, P, a):\n    return change(lambda t: dist(t, t['agent'], t['office']), s, a)"
-    }
-   ]
-  },
-  {
-   "phi": [
-    {
-     "name": "one_state",
-     "code": "def f(s, P):\n    return 0"
-    }
-   ],
-   "psi": [
-    {
-     "name": "toward_office",
-     "code": "def g(s, P, a):\n    return change(lambda t: dist(t, t['agent'], t['office']), s, a)"
-    }
-   ]
-  },
-  {
-   "phi": [
-    {
-     "name": "at_office",
-     "code": "def f(s, P):\n    return dist(s, s['agent'], s['office']).zero"
-    },
-    {
-     "name": "holds_X",
+     "name": "held",
      "code": "def f(s, P):\n    return P['X'] in s['with']"
+    },
+    {
+     "name": "office_dir",
+     "code": "def f(s, P):\n    nb = s['next'].get(s['agent'], {})\n    for d in ['up', 'down', 'left', 'right']:\n        if d in nb and nb[d] == s['office']:\n            return d\n    return 'none'"
     }
    ],
    "psi": [
     {
-     "name": "toward_office",
+     "name": "dir",
+     "code": "def g(s, P, a):\n    nb = s['next'].get(s['agent'], {})\n    for d in ['up', 'down', 'left', 'right']:\n        if d in nb and nb[d] == a['to']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "chg",
+     "code": "def g(s, P, a):\n    return change(lambda t: dist(t, t['agent'], t['office']), s, a)"
+    },
+    {
+     "name": "free",
+     "code": "def g(s, P, a):\n    return a['to'] in s['free']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "held",
+     "code": "def f(s, P):\n    return P['X'] in s['with']"
+    },
+    {
+     "name": "office_dir",
+     "code": "def f(s, P):\n    nb = s['next'].get(s['agent'], {})\n    for d in ['up', 'down', 'left', 'right']:\n        if d in nb and nb[d] == s['office']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "blocked_dirs",
+     "code": "def f(s, P):\n    nb = s['next'].get(s['agent'], {})\n    out = []\n    for d in ['up', 'down', 'left', 'right']:\n        if d in nb and nb[d] not in s['free']:\n            out.append(d)\n    return tuple(out)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    nb = s['next'].get(s['agent'], {})\n    for d in ['up', 'down', 'left', 'right']:\n        if d in nb and nb[d] == a['to']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "chg",
+     "code": "def g(s, P, a):\n    return change(lambda t: dist(t, t['agent'], t['office']), s, a)"
+    },
+    {
+     "name": "free",
+     "code": "def g(s, P, a):\n    return a['to'] in s['free']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "held",
+     "code": "def f(s, P):\n    return P['X'] in s['with']"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    return dist(s, s['agent'], s['office']).infinite"
+    },
+    {
+     "name": "plant_count",
+     "code": "def f(s, P):\n    nb = s['next'].get(s['agent'], {})\n    n = 0\n    for d in ['up', 'down', 'left', 'right']:\n        if d in nb and nb[d] not in s['free']:\n            n += 1\n    return n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    nb = s['next'].get(s['agent'], {})\n    for d in ['up', 'down', 'left', 'right']:\n        if d in nb and nb[d] == a['to']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "chg",
      "code": "def g(s, P, a):\n    return change(lambda t: dist(t, t['agent'], t['office']), s, a)"
     }
    ]
@@ -49,22 +85,30 @@
   {
    "phi": [
     {
-     "name": "at_office",
-     "code": "def f(s, P):\n    return dist(s, s['agent'], s['office']).zero"
+     "name": "held",
+     "code": "def f(s, P):\n    return P['X'] in s['with']"
     },
     {
-     "name": "office_unreachable",
-     "code": "def f(s, P):\n    return dist(s, s['agent'], s['office']).infinite"
+     "name": "office_dir",
+     "code": "def f(s, P):\n    nb = s['next'].get(s['agent'], {})\n    for d in ['up', 'down', 'left', 'right']:\n        if d in nb and nb[d] == s['office']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "free_count",
+     "code": "def f(s, P):\n    nb = s['next'].get(s['agent'], {})\n    n = 0\n    for d in ['up', 'down', 'left', 'right']:\n        if d in nb and nb[d] in s['free']:\n            n += 1\n    return n"
     }
    ],
    "psi": [
     {
-     "name": "toward_office",
+     "name": "dir",
+     "code": "def g(s, P, a):\n    nb = s['next'].get(s['agent'], {})\n    for d in ['up', 'down', 'left', 'right']:\n        if d in nb and nb[d] == a['to']:\n            return d\n    return 'none'"
+    },
+    {
+     "name": "chg",
      "code": "def g(s, P, a):\n    return change(lambda t: dist(t, t['agent'], t['office']), s, a)"
     },
     {
-     "name": "enters_office",
-     "code": "def g(s, P, a):\n    return a['to'] == s['office']"
+     "name": "free",
+     "code": "def g(s, P, a):\n    return a['to'] in s['free']"
     }
    ]
   }
