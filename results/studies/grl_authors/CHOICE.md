@@ -22,10 +22,10 @@ Each entry is the success on the validation maps / on the training maps. **Bold*
 | goldminer | whole | 0.00 / 0.00 | 0.00 / 0.03 | - | 0.00 / 0.06 (1 seeds) | 0.00 / 0.00 (1 seeds) | - | g09, size - |
 | minigrid | operators | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.08 | 0.00 / 0.07 (1 seeds) | 0.00 / 0.00 (1 seeds) | 0.00 / 0.01 (1 seeds) | goal, size - |
 | minigrid | whole | 0.00 / 0.07 | 0.00 / 0.00 | - | 0.00 / 0.05 (1 seeds) | 0.00 / 0.00 (1 seeds) | - | g10, size - |
-| office | operators | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 (2 seeds) | 0.00 / 0.02 (2 seeds) | 0.00 / 0.00 (1 seeds) | g10, size - |
-| office | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | 0.00 / 0.00 (2 seeds) | 0.00 / 0.04 (2 seeds) | 0.00 / 0.01 (2 seeds) | g10, size - |
-| taxi | operators | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.02 | 0.00 / 0.00 (2 seeds) | 0.00 / 0.06 (2 seeds) | 0.00 / 0.00 (1 seeds) | goal, size - |
-| taxi | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | 0.00 / 0.00 (2 seeds) | 0.00 / 0.00 (2 seeds) | 0.00 / 0.00 (1 seeds) | g10, size - |
+| office | operators | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.02 | 0.00 / 0.02 (2 seeds) | g10, size - |
+| office | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | 0.00 / 0.00 | 0.00 / 0.02 | 0.00 / 0.01 (2 seeds) | g10, size - |
+| taxi | operators | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.02 | 0.00 / 0.01 | 0.00 / 0.04 | 0.00 / 0.05 (2 seeds) | goal, size - |
+| taxi | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 (2 seeds) | g10, size - |
 
 ## For few-shot
 
