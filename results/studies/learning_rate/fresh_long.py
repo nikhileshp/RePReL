@@ -51,7 +51,7 @@ def grid(dom: str, name: str, g: int) -> tuple[gt.Task, list]:
     """The task on the maps of one group, and its starts."""
     task = gt.Task(dom, name)
     keep = [k for k, x in enumerate(groups(dom, name)) if x == g]
-    if len(keep) % SIZE or not keep:
+    if not keep or (len(keep) % SIZE and name != "12x9"):
         raise RuntimeError(f"{dom} {name} group {g} has {len(keep)} maps")
     task.sims, task.layouts = ([x[k] for k in keep] for x in (task.sims, task.layouts))
     return task, [(keep.index(k), s, n) for k, s, n in gt.saved_starts(dom, name) if k in keep]
@@ -167,7 +167,8 @@ def still(dom: str) -> None:
     forgetting and after a stop (old maps)."""
     nm.load(dom, final=True, rules=("held",))
     for pick in list(nm.PICKS)[:2]:
-        k = (dom, pick, f"{nm.TESTS[dom][0]}#0", "0", "low", 0)
+        old = f"{nm.TESTS[dom][0]}#0" if dom != "office" else "12x9#0"  # Office: validation maps
+        k = (dom, pick, old, "0", "low", 0)
         nm._state("fresh_still", k).unlink(missing_ok=True)  # noqa: SLF001
         steps = (0, 50_000, 75_000, 100_000, 125_000)
         with mp.get_context("fork").Pool(1) as pool:  # a new process each time

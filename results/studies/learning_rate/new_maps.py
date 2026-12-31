@@ -79,7 +79,7 @@ def score(task: gt.Task, agents: dict, starts: list, seeds: tuple) -> dict:
     for seed in seeds:
         for k, (node, n) in enumerate(starts):
             rng, end = random.Random(1000 * seed + k), 0
-            for t in range(1, max(gt.HORIZON, 2 * n) + 1):
+            for t in range(1, max(task.limit, 2 * n) + 1):
                 if node not in memo:
                     memo[node] = agents[node[0]].best(task.envs[node[0]], node[1])
                 if not memo[node]:
@@ -88,7 +88,7 @@ def score(task: gt.Task, agents: dict, starts: list, seeds: tuple) -> dict:
                 if node in (gt.DONE, gt.FAILED):
                     end = t if node == gt.DONE else 0
                     break
-            out.append((0 < end <= gt.HORIZON, 0 < end <= 2 * n))
+            out.append((0 < end <= task.limit, 0 < end <= 2 * n))
     return {gt.DONE: [round(float(x), 4) for x in np.mean(out, 0)]}
 
 
@@ -210,7 +210,12 @@ def setup(dom: str) -> tuple[dict, dict]:
     (se if dom in EXACT else sr).use(base.V)
     ops = list(se.OPS[dom]) if dom in EXACT else gt.OPS[dom]
     TRAIN.update({op: sd.training(dom, op) for op in ops})
-    return sr.llm_runs(dom, ops, base.V, {}), sd.candidates(dom)
+    try:
+        d2l = sd.candidates(dom)
+    except FileNotFoundError as e:  # the new Office: D2L has not been selected there yet
+        print("no D2L selection for", dom, "-", e.filename, flush=True)
+        d2l = {}
+    return sr.llm_runs(dom, ops, base.V, {}), d2l
 
 
 def values(dom: str, op: str, kind: str, c: dict) -> gr.Values:

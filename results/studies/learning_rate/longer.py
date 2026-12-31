@@ -105,14 +105,14 @@ class Grid:
             k = rng.randrange(len(self.task.layouts))
             node = self.task.enter(k, rng.choice(self.task.layouts[k]))
             if node not in (gt.DONE, gt.FAILED) and self.task.envs[node[0]].rows(node[1]):
-                return node, gt.HORIZON
+                return node, self.task.limit
 
     def step(self, agents: dict, node: gt.Node, rng: random.Random) -> gt.Node | None:
         op, m = node
         env, agent = self.task.envs[op], agents[op]
         r = agent.act(env, m, rng)
         j, node = self.task.step(node, r)
-        agent.learn(env, m, r, gd.STEP_REWARD + (
+        agent.learn(env, m, r, env.reward(m, r) + (
             gt.TERMINAL_REWARD if j == gd.SUCCESS else
             -gt.TERMINAL_REWARD if j == gd.FAILURE else gt.GAMMA * max(agent.values(env, j))))
         return None if node in (gt.DONE, gt.FAILED) else node

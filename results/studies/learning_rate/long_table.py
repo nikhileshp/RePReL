@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 HOME = Path(__file__).parent
-DOMAINS = ("minigrid", "craftworld", "goldminer", "dungeon", "boxworld")
+DOMAINS = ("minigrid", "craftworld", "goldminer", "dungeon", "boxworld", "office")
 LOW = 0.3
 
 
