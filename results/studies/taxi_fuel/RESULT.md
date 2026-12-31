@@ -34,4 +34,16 @@ size, 3 starts, 5 seeds for random ties. Candidates are picked on the 8x8 valida
   In none of the 10 can all distances be worked out from the cells shown. The pairs for pickup have the
   same gap (6 of 17, 0 of 6), so this alone does not explain why pickup succeeds.
 - In pickup, 2 of 5 runs use the check in round 1, before any feedback. In drop no run does.
-- More rounds with the same feedback: `run_drop_rounds.sh` (rounds 4 to 6, 15 calls, separate folder).
+
+## Rounds 4 to 6 for drop (15 more calls, same prompt and feedback)
+
+| Ours | 10x10 | 12x12 | 10x10, 8 places | 20x20, 4 passengers |
+|---|---|---|---|---|
+| mean of 5 runs | .75 | .81 | .81 | .67 |
+| runs 0 to 4 | 1.00 1.00 .50 1.00 .25 | 1.00 1.00 .66 1.00 .38 | 1.00 1.00 .66 1.00 .39 | 1.00 1.00 .25 1.00 .12 |
+
+- drop is picked from rounds 1 to 6, pickup from rounds 1 to 3, both on the 8x8 validation maps.
+- 3 of 5 runs write the missing check (runs 0, 1, 3 in rounds 4, 6, 5) and reach 1.00 on the validation maps.
+  3 of the 60 new candidates are safe, all in run 0, round 4.
+- Runs 0 and 3 lose the check again in the next round; the pick is over all rounds.
+- Scripts: `run_drop_rounds.sh`, `validate_rounds4to6.py`, `test_rounds4to6.py`.
