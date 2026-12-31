@@ -58,5 +58,7 @@ SHORT.md and the figures are made from them. All Office files but the features u
 `GRL_STEPS=N`: exactly N training steps, over all operators
 and a third per part.
 
-`run_few.sh`: learning on the new test maps (`same_validate.TESTS`) for 1M steps from the saved
-networks, scored at 11 checkpoints within 300 steps and within twice the plan's steps.
+`run_final.sh nets|zero|few` (`jobs.py`), after the choice: the networks of seeds 3 and 4, zero-shot
+on the final test maps (`same_no_feedback.TESTS`; the main result), and learning there for 1M steps:
+in the grid domains on 4 groups of 8 maps, group g with the network of seed g; in Taxi and Box World
+on one map at a time. `DRY=1` lists the jobs.
