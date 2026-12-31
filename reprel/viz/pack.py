@@ -58,7 +58,7 @@ NAMES = {"d2l": "D2L (greedy)", "d2l_greedy_slack": "D2L (greedy) with slack",
          "d2l_slack": "D2L with slack", "none": "No abstraction"}
 # the solver gets more time for some of the operators of these domains
 PROVISIONAL = {("goldminer", "d2l_slack"), ("office", "d2l_slack")}
-LATER = {"No abstraction": "being recorded", "GRL": "being rerun",
+LATER = {"GRL": "being rerun",
          "Expert-written": "not rerun yet", "PDDL with refinement": "not rerun yet"}
 # why the recordings of a domain are old, after results/STATUS.md; "" once they are current
 OLD = dict.fromkeys(OLDER, "Old runs of December 24: other facts and prompts than now, and not "
