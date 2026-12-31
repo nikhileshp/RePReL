@@ -47,6 +47,7 @@ from . import same_validate_d2l as vd
 HOME = Path("results/studies/no_loops")
 OUT, MOST = HOME / "proposals", 160
 EXAMPLES, SHOWN = 3, 4
+CAUSE = False  # same_cause.py: also show why the agent takes the action that starts the loop
 GOAL = ("Goal: the agent takes in every abstract state the abstract action with the highest mean "
         "Q-value over the training states in it. From every training state this must end the "
         "subtask: the agent must never get into a loop of states that it does not leave, and never "
@@ -105,6 +106,8 @@ def judge(dom: str, op: str, cand: dict) -> dict:
             used.add(key)
             some.append({"loop": len(way), "states": [say(int(p.state[r]), int(r))
                                                       for r in way[:SHOWN]]})
+            if CAUSE:
+                some[-1]["cause"] = cause(train, p, x, b, q, way, say)
     count = np.bincount(x[fails], minlength=out["abstract_states"])
     for c in np.argsort(-count, kind="stable"):
         if not count[c] or len(some) == EXAMPLES:
@@ -113,6 +116,46 @@ def judge(dom: str, op: str, cand: dict) -> dict:
                  and x[p.state[r]] == c)
         some.append({"loop": 0, "states": [say(int(p.state[r]), r)]})
     return {**out, "examples": some}
+
+
+def cause(train: gm.Train, p: ds.Problem, x: np.ndarray, b: np.ndarray, q: np.ndarray,
+          way: list[int], say) -> list[str]:  # noqa: ANN001
+    """Why the policy takes the first action of the loop ``way`` that is not optimal, as a training
+    state of the same abstract state: the one in which that abstract action is optimal, the other
+    one is not, and the gap between them is largest; if there is none, the one in which the abstract
+    action that is optimal in the loop loses the most. Nothing if the two actions are merged."""
+    first = train.first
+    r = next((int(r) for r in way if not train.row_opt[r]), None)
+    if r is None:
+        return []
+    m = int(p.state[r])
+    o = max((k for k in range(first[m], first[m + 1]) if train.row_opt[k]), key=lambda k: q[b[k]])
+    if b[o] == b[r]:
+        return []
+    best = np.maximum.reduceat(train.row_q, first[:-1])
+    right, wrong = (-np.inf, -1), (0.0, -1)
+    for k in np.flatnonzero(x == x[m]):
+        rows = range(first[k], first[k + 1])
+        mine, other = ([i for i in rows if b[i] == c] for c in (b[r], b[o]))
+        for i in mine:
+            if train.row_opt[i] and not any(train.row_opt[j] for j in other):
+                loss = best[k] - np.mean([train.row_q[j] for j in other]) if other else 0.0
+                right = max(right, (float(loss), i))
+        for i in other:
+            wrong = max(wrong, (float(best[k] - train.row_q[i]), i))
+    i = right[1] if right[1] >= 0 else wrong[1]
+    if i < 0:
+        return []
+    a, c = say(m, r)["action taken"], say(m, o)["action taken"]
+    there = say(int(p.state[i]), i)
+    act = there.pop("action taken")
+    old, how = (a, "optimal, which raises") if right[1] >= 0 else (c, "bad, which lowers")
+    same = "" if act == old else f"is the same abstract action as {old} and "
+    what = f"{act} {same}is {how} the mean of {old}"
+    return [f"Why the agent takes {a} there and not the optimal {c}: over the "
+            f"{int((x == x[m]).sum())} training states in this abstract state, the abstract action "
+            f"of {a} has mean Q-value {q[b[r]]:.2f} and that of {c} {q[b[o]]:.2f}. One of these "
+            f"states is the following. In it, {what}:", json.dumps(there, default=list)]
 
 
 def reaches(p: ds.Problem, rows: np.ndarray, hit: np.ndarray, start: np.ndarray | None = None
@@ -242,7 +285,7 @@ def prompt(dom: str, op: str, run: Path) -> str:
             lines.append((f"Loop: after {n} step{'s' * (n > 1)} the agent is back in the first "
                           f"state.{some}, in order:") if n else "Failure: this action fails the "
                          "subtask:")
-            lines += [json.dumps(s, default=list) for s in e["states"]]
+            lines += [json.dumps(s, default=list) for s in e["states"]] + e.get("cause", [])
     return text.rstrip("\n") + "\n" + "\n".join(lines) + "\n"
 
 
@@ -350,6 +393,29 @@ def table() -> None:
             [[x - y for x, y in zip(whole[a][d], whole[b][d], strict=True)] for d in whole[a]])))
 
 
+def strict() -> None:
+    """Only candidates that pass the test are validated or tested (Nick, Dec 31, 03:41 UTC): a run
+    with an operator without one has failed. The other runs' picks are those of "+"."""
+    sides = ("none", "feedback", "loops")
+    print("| Domain | " + " | ".join(f"{w}: complete runs | {w}: whole task" for w in (
+        "no feedback", "pi*", "no loops")) + " |\n|" + "---|" * 7)
+    means: dict = {s: [] for s in sides}
+    for dom in nf.OPS:
+        res, ids = ({**sv.read(nf.HOME / f"test/{dom}{x}.json"),
+                     **sv.read(nf.HOME / f"test_loops/{dom}{x}.json")} for x in ("", "_picks"))
+        cells = []
+        for side in sides:
+            t = sv.read(HOME / "test" / side / f"{dom}.json")
+            full = [n for n in range(5) if all(any(
+                r["bad"] == 0 for k, r in t.items() if k.startswith(f"{n}|{op}|"))
+                for op in nf.OPS[dom])]
+            means[side].append(sum(nf.middle(nf.whole(res, ids, [f"{side}+_{n}"], dom))
+                                   for n in full) / 5)
+            cells += [f"{len(full)}/5", f"{means[side][-1]:.3f}"]
+        print(f"| {dom} | " + " | ".join(cells) + " |")
+    print("| mean | " + " | ".join(f" | {np.mean(means[s]):.3f}" for s in sides) + " |")
+
+
 def sizes() -> None:
     """The picks (validation maps only) on the training data, mean over runs per operator: abstract
     states, share of states from which the policy surely reaches the end, and in how many runs one
@@ -384,6 +450,8 @@ def main(argv: list[str]) -> int:
         table()
     elif argv[0] == "sizes":
         sizes()
+    elif argv[0] == "strict":
+        strict()
     elif argv[0] == "judge":
         judge_all(argv[1], int(argv[2]) if len(argv) > 2 else 4, *argv[3:])
     else:
