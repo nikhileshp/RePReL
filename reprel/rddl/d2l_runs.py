@@ -6,12 +6,17 @@
     python -m reprel.rddl.d2l_runs select DOMAIN OP RUN [jobs]    # sizes 4 to 8
     python -m reprel.rddl.d2l_runs validate DOMAIN [jobs]    # validation maps, and the picks
     python -m reprel.rddl.d2l_runs test DOMAIN [jobs]        # final maps, once
+    python -m reprel.rddl.d2l_runs ties DOMAIN [jobs]        # after the test, not a pick: see below
 
 D2L's greedy has no chance in it, so its runs differ in the data: ``grid_sampled`` with the run's
 number as the seed. Selection is that of ``sample_d2l`` (features generated on the run's own data).
 Starts, pick rule and measures are those of results/studies/no_feedback/FINAL_TEST.md: per operator
 the highest success on the validation maps within the normal step limit, then fewer unseen states,
 then the fewest failing training states, then the smaller size.
+
+A size with slack is a candidate twice, without and with ("+q") the fallback to the highest mean
+Q-value where no known step is good. When the two tie on the validation maps, the rule's last step
+takes the one without. ``ties`` scores the other one, to show what that tie is worth.
 """
 
 from __future__ import annotations
@@ -23,6 +28,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import d2l_greedy_slack as dg
 from . import grid_domains as gd
 from . import grid_methods as gm
 from . import grid_run as gr
@@ -32,6 +38,7 @@ from . import same_d2l_slack as sd
 from . import same_no_feedback as nf
 from . import same_run as sr
 from . import same_validate as sv
+from . import same_validate_d2l as vd
 from . import sample_d2l as d2
 from .paths import LEARNED_Q, RESULTS, place
 
@@ -139,6 +146,45 @@ def test(dom: str, jobs: int) -> None:
                                                   if not k.endswith("|twice")])), 3), flush=True)
 
 
+def _ties(j: tuple) -> tuple:
+    """One set and run with "+q" added to its picks. Run 0 has its own files."""
+    dom, run, pick, t = j
+    agents = {op: dg.best(dom, op, n, "slack") if run == 0 else d2.table_of(
+        "slack", training(dom, op, run), sv.read(out("select", dom, op, run))["slack"][n])
+        for op, n in pick.items()}
+    task = gt.Task(dom, t)
+    return run, t, {s: nf.per_map(task, agents, STARTS[t], s) for s in gr.SEEDS}
+
+
+def ties(dom: str, jobs: int) -> None:
+    sd.HOME = dg.home(.01)
+    sd.cheapest = lambda cs: {n: c for n, c in sorted(cs.items()) if c["features"]}
+    sd.setup(dom)
+    sd.TRAIN.update({op: vd.training(dom, op) for op in gt.OPS[dom]})
+    f = HOME / f"ties_{dom}.json"
+    res, val = sv.read(f), sv.read(HOME / f"validation_{dom}.json")
+    first = sv.read(sd.HOME / sd.V / f"validation_{dom}.json")
+    STARTS.update({t: gt.saved_starts(dom, t) for t in nf.TESTS[dom]})
+    todo = []
+    for run in (0, *RUNS):
+        pick = sd.picks(dom)["held"] if run == 0 else sv.read(HOME / f"picks_{dom}.json").get(
+            f"slack_run{run}", {})
+        new = {}
+        for op, n in pick.items():
+            r = [first[f"{op}|{x}"] if run == 0 else val[f"{op}|run{run}|slack|{x}"]
+                 for x in (n, n.removesuffix("+q") + "+q")]
+            tie = all(round(r[0][k], 2) == round(r[1][k], 2) for k in ("done", "unseen"))
+            new[op] = n.removesuffix("+q") + "+q" if tie else n
+        print(dom, run, pick, "->", new, flush=True)
+        todo += [(dom, run, new, t) for t in STARTS if pick and f"run{run}|{t}|0" not in res]
+    with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
+        for run, t, got in pool.imap_unordered(_ties, todo):
+            for s, (done, twice) in got.items():
+                res[f"run{run}|{t}|{s}"], res[f"run{run}|{t}|{s}|twice"] = done, twice
+            sv.write(f, res)
+            print(dom, run, t, round(float(np.mean([x[0] for x in got.values()])), 3), flush=True)
+
+
 if __name__ == "__main__":
     cmd, dom_, *a = sys.argv[1:]
     if cmd == "collect":
@@ -146,4 +192,4 @@ if __name__ == "__main__":
     elif cmd == "select":
         select(dom_, a[0], int(a[1]), int(a[2]) if len(a) > 2 else 1)
     else:
-        {"validate": validate, "test": test}[cmd](dom_, int(a[0]) if a else 1)
+        {"validate": validate, "test": test, "ties": ties}[cmd](dom_, int(a[0]) if a else 1)
