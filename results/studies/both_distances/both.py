@@ -8,6 +8,9 @@
     python results/studies/both_distances/both.py build K ...      # Box World's models
     python results/studies/both_distances/both.py picks DOMAIN     # loop test, then the picks
     python results/studies/both_distances/both.py score DOMAIN both|around
+    python results/studies/both_distances/both.py choices      # final/choices.json, to be committed
+    python results/studies/both_distances/both.py final DOMAIN     # the extra row on the final maps
+    python results/studies/both_distances/both.py table        # "both", "around", "through"
     python results/studies/both_distances/both.py result       # decision rules 1 and 2
 """
 
@@ -222,6 +225,56 @@ def score(dom: str, version: str) -> None:
     cm.score(dom, version, "choice")
 
 
+def choices() -> None:
+    """The picks of the second decision, for the final maps."""
+    out = {dom: sv.read(HERE / dom / f"picks_{dom}_both_plans.json")["picks"] for dom in DOMAINS}
+    sv.write(HERE / "final" / "choices.json", out)
+
+
+def final(dom: str) -> None:
+    """Zero-shot on the final maps. ``choice_maps.score`` wants the choices committed."""
+    if json.loads((HERE / "final" / "choices.json").read_text())[dom] != sv.read(
+            HERE / dom / f"picks_{dom}_both_plans.json")["picks"]:
+        raise SystemExit("the picks are not the committed choices")
+    cm.OUT, cm.tables, ls.ar.episode = HERE / "final", table, ls.episode
+    cm.score(dom, "both", "final")
+
+
+def final_table() -> None:
+    """Means over 5 runs, a run without a pick counts as 0; and how the episodes end."""
+    rows: dict = {}
+    for dom in DOMAINS:
+        for k, limit in enumerate(("normal limit", "twice the plan")):
+            if k and dom == "boxworld":
+                continue
+            cm.OUT = HERE / "final"
+            new = cm.success(dom, "both", "final", k)
+            cm.OUT = AROUND
+            a, t = (cm.success(dom, v, "final", k) for v in ("around", "through"))
+            p = sv.read(AROUND / f"picks_{dom}_around_plans.json")["picks"]
+            rows[dom, limit] = (
+                sum(new.values()) / RUNS, len(new), sum(new.values()) / len(new),
+                sum(a[ls.name(q, int(n))] for n, q in p.items()) / RUNS,
+                sum(t[ls.name(q, n)] for n, q in ls.old_picks(dom).items()) / RUNS,
+                {n[0]: round(float(x), 2) for n, x in new.items()})
+    print("| domain, limit | both (complete runs) | complete runs only | around | through, "
+          "old picks | runs of both |\n" + "|---" * 6 + "|")
+    for (dom, limit), (b, n, c, a, t, runs) in rows.items():
+        print(f"| {dom}, {limit} | {b:.2f} ({n}) | {c:.2f} | {a:.2f} | {t:.2f} | {runs} |")
+    m = [x for (_, limit), x in rows.items() if limit == "normal limit"]
+    print("mean of six domains, normal limit: both, around, through",
+          *(round(float(sum(x[i] for x in m) / len(m)), 3) for i in (0, 3, 4)))
+    for dom in DOMAINS[:-2] + DOMAINS[-1:]:  # Box World's scores have no outcomes
+        by: dict = {}
+        for m in sv.read(HERE / "final" / f"final_{dom}_both.json").values():
+            n = sum(r[-1] for r in m)
+            for i, op in enumerate(nf.OPS[dom]):
+                for j, how in enumerate(ls.FAILS):
+                    by.setdefault(f"{op} {how}", []).append(sum(r[6 + 4 * i + j] for r in m) / n)
+        print(dom, "episodes that fail:", {k: round(sum(x) / len(x), 3) for k, x in by.items()
+                                           if sum(x) / len(x) >= .0005})
+
+
 def result() -> None:
     cm.OUT, mean = HERE / SCORES, {}
     for dom in DOMAINS:
@@ -251,4 +304,5 @@ if __name__ == "__main__":
         ask(int(a[0]) if a else 2)
     else:
         {"same": same, "check": check, "again": again, "build": build, "picks": picks,
-         "score": score, "result": result}[cmd](*a)
+         "score": score, "result": result, "choices": choices, "final": final,
+         "table": final_table}[cmd](*a)

@@ -134,3 +134,14 @@ of one such run (Dungeon World .77 against .92, `RESULT.md`). So the decision is
 - **Rule 2 unchanged:** "both" becomes the main method if its mean over the six domains is above "around" and no domain is more than .05 worse. The decision is committed.
   Only then is "both" scored on the final maps, once, and its curves (normalized, from scratch) are queued after "around".
 - **No third time:** whatever this gives is the decision. D2L and GRL with both distances need another yes.
+
+## Extra row on the final maps
+
+Written December 31, 2026, 22:35 UTC, before any score of "both" on the final maps. Nick, 22:34 UTC: "Score it as extra row".
+
+**The paper must say:** this row was added after "both" had failed decision rule 2 twice and after its scores on the larger validation maps were known. **"Around" stays the main method,
+whatever this gives.** The earlier sections say that "both" is not scored on the final maps if it fails; this section changes that with Nick's yes.
+
+- **Picks:** those of the second decision, unchanged (4685c761; `final/choices.json`): Gold Miner run 4 with the candidate of its extra round, Dungeon World run 4 without a candidate = 0.
+- **As for "around":** final maps, 5 seeds for ties, step limits, loop rule, measure. Zero-shot only, six domains, once. No learning curves, no LLM calls, no D2L or GRL.
+- **Table:** "both", "around", "through" with its old picks; "both" also over its complete runs; how and in which operator episodes fail (not for Box World).

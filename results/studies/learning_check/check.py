@@ -1,8 +1,11 @@
-"""The learning check of PLAN.md, measured only: which picks would change? Training maps only.
+"""The learning check of PLAN.md: which picks would change, and the extra row with these changes.
 
     export GRID_SAMPLED=1 PYTHONHASHSEED=0 PYTHONPATH=. OMP_NUM_THREADS=1 BOXWORLD_NEW=1
     python results/studies/learning_check/check.py VERSION DOMAIN     # around or both
     python results/studies/learning_check/check.py table
+    python results/studies/learning_check/check.py choices       # picks/, to be committed
+    python results/studies/learning_check/check.py final DOMAIN  # the changed runs, zero-shot
+    python results/studies/learning_check/check.py row           # "around" without and with check
 
 The candidates of an operator and run are tried in the order of the main rule until one passes.
 """
@@ -18,7 +21,9 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "both_distances"), str(HERE.parent / "learning_rate")]
 
 import both  # noqa: E402
+import choice_maps as cm  # noqa: E402
 import loop_free as lf  # noqa: E402
+import loop_free_score as ls  # noqa: E402
 import new_maps as nm  # noqa: E402
 import numpy as np  # noqa: E402
 
@@ -108,6 +113,67 @@ def main(version: str, dom: str) -> None:
     sv.write(HERE / "results" / f"{version}_{dom}.json", out)
 
 
+def choices() -> None:
+    """"around" with the check: the runs in which a pick changes, and their new picks."""
+    out: dict = {}
+    for dom in DOMAINS:
+        p = json.loads((lf.OUT / f"picks_{dom}_around_plans.json").read_text())["picks"]
+        r = sv.read(HERE / "results" / f"around_{dom}.json")
+        new = {n: {op: r[f"{n}|{op}"]["passes"] or c for op, c in q.items()} for n, q in p.items()}
+        out[dom] = {n: q for n, q in new.items() if q != p[n]}
+        sv.write(HERE / "picks" / f"picks_{dom}_checked_plans.json", {"picks": out[dom]})
+        print(dom, {n: {op: (p[n][op], c) for op, c in q.items() if c != p[n][op]}
+                    for n, q in out[dom].items()})
+    sv.write(HERE / "final" / "choices.json", out)
+
+
+def final(dom: str) -> None:
+    def make(dom: str, version: str) -> dict:
+        lf.use(version, dom)
+        nm.sd.candidates = lambda _: {}
+        nm.setup(dom)
+        p = json.loads((HERE / "final" / "choices.json").read_text())[dom]
+        hs = {(n, op): {sv.cid(h): h for h in lf.history(dom, op, int(n))} for n, q in p.items()
+              for op in q}
+        return {ls.name(q, int(n)): {op: nm.values(dom, op, "llm", hs[n, op][c])
+                                     for op, c in q.items()} for n, q in p.items()}
+    cm.OUT, cm.tables, ls.ar.episode = HERE / "final", make, ls.episode
+    cm.score(dom, "around", "final")
+
+
+def row() -> None:
+    """Per domain: zero-shot, and the curves at some steps; unchanged runs keep their numbers."""
+    at = (0, 5_000, 100_000, 1_000_000)
+    print("| domain | changed runs | zero-shot: around | with check | curve: around, 0, 5k, 100k, "
+          "1M | with check |\n" + "|---" * 6 + "|")
+    for dom in DOMAINS:
+        p = json.loads((lf.OUT / f"picks_{dom}_around_plans.json").read_text())["picks"]
+        new = json.loads((HERE / "final" / "choices.json").read_text())[dom]
+        cm.OUT = lf.OUT
+        old = cm.success(dom, "around", "final")
+        z = {n: float(old[ls.name(q, int(n))]) for n, q in p.items()}
+        cm.OUT = HERE / "final"
+        got = cm.success(dom, "around", "final") if new else {}
+        w = z | {n: float(got[ls.name(q, int(n))]) for n, q in new.items()}
+        curves = []
+        for part, runs in (("fresh_llm-around", p), ("fresh_llm-checked", new)):
+            r = sv.read(nm.HOME / part / f"{dom}.json") if runs else {}
+            by: dict = {}
+            for k, v in r.items():
+                if k != "steps" and k.split("|")[3] == "low":
+                    size = k.split("|")[1].split("#")[0].split(" fresh")[0]
+                    by.setdefault(k[3], {}).setdefault(size, []).append(
+                        [v[r["steps"].index(s)] for s in at])
+            curves.append({n: np.mean([np.mean([[y[0] if isinstance(y, list) else y for y in c]
+                                                for c in x], 0) for x in s.values()], 0)
+                           for n, s in by.items()})
+        a, b = curves[0], curves[0] | curves[1]
+        say = lambda c: " ".join(f"{x:.2f}" for x in np.mean(list(c.values()), 0))  # noqa: E731
+        done = len(curves[1]) == len(new)
+        print(f"| {dom} | {', '.join(new) or '-'} | {np.mean(list(z.values())):.2f} | "
+              f"{np.mean(list(w.values())):.2f} | {say(a)} | {say(b) if done else 'running'} |")
+
+
 def table() -> None:
     print("| domain, version | picks | fail the check | another candidate passes | none passes | "
           "which (success before and after learning) |\n" + "|---" * 6 + "|")
@@ -125,4 +191,6 @@ def table() -> None:
 
 
 if __name__ == "__main__":
-    table() if sys.argv[1] == "table" else main(*sys.argv[1:])
+    cmd, *a = sys.argv[1:]
+    {"table": table, "choices": choices, "final": final, "row": row}[cmd](*a) if cmd not in (
+        "around", "both") else main(cmd, *a)

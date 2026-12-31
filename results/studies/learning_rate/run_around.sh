@@ -29,6 +29,9 @@ each llm-around low
 office low
 each llm-around scratch
 office low scratch
+for d in minigrid goldminer boxworld office; do  # ../learning_check, an extra row
+  part $HERE/fresh_long.py run $d llm-checked low
+done
 $OFFICE llm scratch
 each ground scratch
 $OFFICE ground scratch

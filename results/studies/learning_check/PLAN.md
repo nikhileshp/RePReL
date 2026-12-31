@@ -44,3 +44,26 @@ are small. Finding out costs about 1 to 2 hours with 2 jobs (70 operators and ru
 First only measure, on the training maps, how many picks would change. Then decide between (a) leaving the rule and reporting the diagnosis as a limit of the method, and (b) the check for all methods
 with new final maps. A third way without a new rule: tell the LLM in the prompt that the target may be gone after the last step. That needs new LLM calls and has the same problem of
 having seen the curves.
+
+# Extra row: "around" with the learning check
+
+Written December 31, 2026, 22:35 UTC, before any score of the changed picks on the final maps. Nick, 22:34 UTC: "Add an extra row".
+
+**The paper must say:** the check was added after the learning curves on these final maps had been seen. **It is not the main result**; the main method and all finished tables stay as they are.
+
+- **Test, as measured before (`RESULT.md`):** 5,000 learning steps on the operator's training maps, seeds 0 to 2, normalized start, rate .01; a candidate passes if its mean success after
+  learning is at least .95 of that before.
+- **Replacement:** the next candidate of the same LLM run under the main rule (validation success, fewest abstract states, the earlier one) that passes the loop rule and the check. For "around" only.
+- **The 11 replacements** (`final/choices.json`), one operator in 11 of 30 runs:
+
+| Domain | run: operator, old to new |
+|---|---|
+| Gold Miner | 0: reach r3c0 to r1c2; 1: reach r1c0 to r2c3; 2: reach r3c0 to r1c1; 3: reach r1c3 to r2c1; 4: reach r1c0 to r3c3 |
+| Box World | 0: unlock r1c0 to r1c1; 4: pick_key r1c0 to r1c2 |
+| Office | 0: deliver r1c2 to r2c3; 4: deliver r1c2 to r2c0 |
+| MiniGrid | 0: pickup r3c3 to r1c0; 3: unlock r1c0 to r3c1 |
+
+- **Runs:** the changed runs only, zero-shot on the final maps and learning curves (normalized start, 1M steps, same groups, seeds and rate). The other 19 runs keep their numbers. From scratch only after the
+  main queue.
+- **Order:** after the zero-shot row of "both"; the curves right after "around" from scratch, before no abstraction.
+- **Report:** per domain "around" without and with the check, zero-shot and after 0, 5,000, 100,000 and 1M steps.

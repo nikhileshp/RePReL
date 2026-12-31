@@ -8,6 +8,7 @@
 
 METHOD: llm ("through", picks not filtered for loops), llm-around and llm-both (loop-free by "plan
 starts": PLAN.md, eleventh addendum; a run without a pick has no curve, ``table`` counts it as 0),
+llm-checked (the runs that ../learning_check changes, table: its check.py row),
 d2l, d2l-around, d2l-slack and d2l-slack-around (greedy, ``d2l_around.py``), or ground (no
 abstraction, START scratch). Steps: 1M (default) or 5M; 5M goes on from the saved states. In the
 grid domains the 32 maps of a set are 4 groups of 8, by their seeds, and "10x10 fresh#2" is the
@@ -146,7 +147,9 @@ def load_main(dom: str, version: str) -> None:
 
         folder = both.HERE / dom
         both.use(dom)
-    lf.use(version, dom)
+    if version == "checked":  # only the runs that ``../learning_check`` changes
+        folder = nm.HOME.parent / "learning_check" / "picks"
+    lf.use("around" if version == "checked" else version, dom)
     nm.sd.candidates = lambda _: {}
     nm.setup(dom)
     p = json.loads((folder / f"picks_{dom}_{version}_plans.json").read_text())["picks"]
@@ -165,7 +168,7 @@ def run(dom: str, method: str, start: str, jobs: int, steps: str, only: int | No
         make = gt.Ground if dom in nm.EXACT else longer.Ground
         nm.PICKS["ground"] = {op: make() for op in nf.OPS[dom]}
     else:
-        if method in ("llm-around", "llm-both"):
+        if method in ("llm-around", "llm-both", "llm-checked"):
             load_main(dom, method.removeprefix("llm-"))
         elif method in ("d2l-around", "d2l-slack-around", "d2l-slack") or (
                 method, dom) == ("d2l", "office"):
