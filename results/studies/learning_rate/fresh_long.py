@@ -157,7 +157,8 @@ def run(dom: str, method: str, start: str, jobs: int, steps: str, only: int | No
     else:
         if method == "llm-around":
             load_around(dom)
-        elif method in ("d2l-around", "d2l-slack-around", "d2l-slack"):
+        elif method in ("d2l-around", "d2l-slack-around", "d2l-slack") or (
+                method, dom) == ("d2l", "office"):
             import d2l_around  # sets the version for the whole process
 
             d2l_around.load(dom, method)

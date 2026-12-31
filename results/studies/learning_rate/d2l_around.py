@@ -54,6 +54,11 @@ def fetch(branch: str) -> None:
         "d2l-slack-around": single(branch, "around", "boxworld")}
     for dom in ("minigrid", "dungeon", "craftworld", "goldminer", "office", "boxworld"):
         out.setdefault(dom, {})["d2l-slack"] = single(branch, "through", dom)
+    old = _show(branch, "validation/d2l/picks_office.json")  # new Office, "through"
+    old = next(old[k] for k in ("d2l-held", "held") if k in old)
+    out["office"]["d2l"] = {op: [k, _show(branch, f"validation/d2l/office_{op}.json")[k][
+        "features"]]
+                            for op, k in old.items()}
     FILE.write_text(json.dumps(out, indent=1))
     for dom, x in out.items():
         if dom != "commit":
