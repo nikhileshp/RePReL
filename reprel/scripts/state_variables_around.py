@@ -42,9 +42,9 @@ def main() -> None:
     nf.VERSION = "around"
     text = ["# State variables of the abstractions with distances around obstacles", "",
             "Ours: the candidate of each LLM run, picked on the validation maps among those "
-            "without a loop from the states where training plans begin the operator. D2L: its selected "
-            'features ("+q": with the fallback to the highest mean Q-value). Taxi is the same '
-            'for both distances, see the table for "through".', ""]
+            "without a loop from the states where training plans begin the operator. D2L: its "
+            'selected features ("+q": with the fallback to the highest mean Q-value). Taxi is the '
+            'same for both distances, see the table for "through".', ""]
     code: list[str] = []
     for dom, (title, _) in DOMAINS.items():
         if dom == "taxi":
