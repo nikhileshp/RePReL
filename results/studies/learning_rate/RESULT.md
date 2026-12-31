@@ -509,3 +509,24 @@ Success of the "around" curves after 1M steps, normalized start:
 - In Dungeon World the share of .39 does no lasting harm: these runs end at .96.
 - **"Both"** has the label in 5 of 28 complete runs, among them 3 of 4 in Gold Miner. (Corrected the same day: a wrong label need not do harm. These Gold Miner picks pass the learning
   check on the training maps, `../learning_check/RESULT.md`; of the five only Box World 4 fails it.)
+
+## Real loops or wandering? (December 31, 22:37 UTC)
+
+`loop_kinds.py`, final maps, zero-shot, normal limit, shares of all episodes. closed: a loop that no draw of the policy leaves. wander: back in an old state and at the step limit, but a way to the
+operator's end exists. large: more than 3,000 reachable states and no end among them, not decided.
+
+| domain, distance, rule | runs | solved | closed | wander | large | limit | unseen | broken | where |
+|---|---|---|---|---|---|---|---|---|---|
+| minigrid, around, plan starts | 5 | 1.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |  |
+| minigrid, through, not filtered | 5 | 0.917 | 0.083 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | closed in unlock 0.06, closed in pickup 0.02 |
+| dungeon, around, plan starts | 5 | 0.901 | 0.080 | 0.000 | 0.000 | 0.000 | 0.019 | 0.000 | closed in get_key_in_door 0.08, unseen in get_key_in_door 0.02 |
+| dungeon, through, plan starts | 1 | 0.000 | 0.146 | 0.000 | 0.000 | 0.000 | 0.854 | 0.000 | unseen in get_key_in_door 0.85, closed in get_key_in_door 0.14 |
+| dungeon, through, not filtered | 5 | 0.849 | 0.151 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | closed in get_key_in_door 0.15 |
+| craftworld, around, plan starts | 5 | 1.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |  |
+| craftworld, through, plan starts | 4 | 0.930 | 0.070 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | closed in go_to 0.05, closed in pick 0.02 |
+| craftworld, through, not filtered | 5 | 0.975 | 0.023 | 0.000 | 0.000 | 0.000 | 0.003 | 0.000 | closed in pick 0.02 |
+| goldminer, around, plan starts | 5 | 0.480 | 0.000 | 0.285 | 0.070 | 0.000 | 0.165 | 0.000 | unseen in reach 0.16, wander in reach 0.16, wander in mine 0.11, large in reach 0.07, wander in get 0.02 |
+| goldminer, through, not filtered | 5 | 0.967 | 0.033 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | closed in mine 0.03 |
+
+**In Gold Miner "around" has no closed loop at all:** .285 of the episodes wander to the step limit, .070 are not decided, .165 stop in an unseen state. In all other cases what was called
+"loop" is a closed loop.
