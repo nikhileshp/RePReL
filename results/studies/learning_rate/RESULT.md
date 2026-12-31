@@ -484,3 +484,27 @@ has the first five domains; `loop_free_score.py table` prints all six.
 - **Zero-shot hides it:** the training values are means over all states, in which real steps away outweigh the last step. "Closer" still wins, but by less: .16 and .14
   in runs 0 and 4, .24 in runs 1 to 3 (runs 3 and 4 have candidates with the same numbers r1c0, r1c0, but other code).
 - The loop test and the validation maps cannot show this: both look at the zero-shot policy only.
+
+## Which chosen candidates label the last step wrongly? (exploratory, December 31, 19:43 UTC)
+
+`last_step.py`, training data only: of the training states from which one step ends the operator with success, the share in which no such step has an abstract action that the
+zero-shot policy prefers there. 88 runs: 30 "around", 30 "through" (old picks), the 28 complete runs of "both" before its extra rounds.
+
+| Version | runs with a share of at least .5 | smaller shares | none |
+|---|---|---|---|
+| around | Box World 0 (unlock 1.00), 4 (pick_key 1.00); Office 0, 4 (deliver .84), 3 (pickup .71) | Dungeon World 0, 1, 3 (attack_enemy .39) | the other 22 |
+| through | none | none | all 30 |
+| both | Gold Miner 1, 2, 3 (reach 1.00); Box World 3 (unlock .65), 4 (pick_key 1.00) | MiniGrid 0, 3 (reach .06, .24); Dungeon World 1, 3 (attack_enemy .39) | the other 19 |
+
+Success of the "around" curves after 1M steps, normalized start:
+
+| Domain | runs with a share of at least .5 | the other runs |
+|---|---|---|
+| Box World | .25, .33 | 1.00, 1.00, 1.00 |
+| Office | .11, .42, .36 | .67, .75 |
+
+- **It explains the drop in Box World completely and in Office partly:** the marked runs are the worst ones in both domains.
+- **It does not explain** Gold Miner (no marked run, "around" 0 to .69, "through" .38 to .98), MiniGrid run 0 (.78), CraftWorld run 2 (.72), or the drop of Office runs 1 and 2. There must be
+  another cause; the diagnosis of Gold Miner with "through" found values that lie close together.
+- In Dungeon World the share of .39 does no lasting harm: these runs end at .96.
+- **"Both" would be hit, too:** 5 of 28 complete runs, among them 3 of 4 in Gold Miner. Its zero-shot scores do not show it.
