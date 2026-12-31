@@ -42,7 +42,8 @@ PLANAR = {"taxi": _WAYS, "boxworld": _WAYS}
 
 # ------------------------------------------------------------------ the state given to the code
 class View(dict):
-    """The state as a dict; ``graph`` and ``shut`` are for ``dist``, ``fuel`` for ``enough``."""
+    """The state as a dict; ``graph`` and ``shut`` are for ``dist``, ``fuel`` for ``enough``. In the
+    version "both", ``shut`` is for ``dist_around`` only."""
 
     graph: tuple
     shut: frozenset
@@ -130,6 +131,16 @@ def dist(s: View, start: str | Iterable | None, goal: str | Iterable | None) -> 
     return Distance(min(found) if found else None)
 
 
+def dist_through(s: View, start: str | Iterable | None, goal: str | Iterable | None) -> Distance:
+    """``dist`` of the version "through"."""
+    if not isinstance(s, View):
+        raise TypeError("dist_through: the first argument must be the given state, not one you "
+                        "built")
+    n = _steps(s.graph, frozenset(), _cells(goal))
+    found = [n[c] for c in _cells(start) if c in n]
+    return Distance(min(found) if found else None)
+
+
 def enough(s: View, *stops: str | Iterable | None) -> bool:
     """Whether the fuel covers the steps from the first stop to the second, from there to the third
     and so on."""
@@ -189,7 +200,7 @@ def view(dom: gd.Grid, s: State) -> View:
     here = gd.where(s)[gd.AGENT]
     out.graph = key
     out.shut = frozenset(call[c] for c in blocked if c in call and c != here
-                         ) if VERSION == "around" else frozenset()
+                         ) if VERSION in ("around", "both") else frozenset()
     return out
 
 
@@ -210,6 +221,9 @@ def compile_fn(code: str):  # noqa: ANN201
     if re.search(r"""['"]c\d+['"]""", code):
         raise ValueError("a feature must not name a cell")
     env: dict = {"__builtins__": SAFE_BUILTINS, "dist": dist, "change": change, "enough": enough}
+    if VERSION == "both":
+        del env["dist"]
+        env |= {"dist_through": dist_through, "dist_around": dist}
     known = set(env)
     exec(code, env)  # noqa: S102 - proposer code, restricted builtins
     fns = [v for k, v in env.items() if callable(v) and k not in known]
@@ -350,6 +364,18 @@ RULE = (
     "example change(lambda t: dist(t, t['agent'], goal_cell), s, a). change works only with the "
     "action a that an action feature is given: a state feature cannot use it, and neither function "
     "accepts a state or an action that you build yourself.")
+RULE_BOTH = (  # RULE, with both distances in the words of COUNTS
+    "Features must not compute a plan: no search and no loops over cells to find routes. "
+    "Three functions are given. dist_through(s, X, Y) and dist_around(s, X, Y) are two ways to "
+    "count the fewest steps from X to Y, each a cell or a collection of cells. dist_through: "
+    f"{COUNTS['through']} dist_around: {COUNTS['around']} You can use either, both or none. "
+    "Of a distance you can read only .zero and .infinite, not the number, and two distances cannot "
+    "be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps "
+    "it the 'same', where f is a function of the state that returns a distance or a count, for "
+    "example change(lambda t: D(t, t['agent'], goal_cell), s, a), where D is one of the two "
+    "distance functions. change works only with the "
+    "action a that an action feature is given: a state feature cannot use it, and none of the "
+    "functions accepts a state or an action that you build yourself.")
 ENOUGH = (
     " A third function is given for the fuel. enough(s, X, Y) says whether s['fuel'] is at least "
     "the steps from X to Y, and enough(s, X, Y, Z) whether it is at least the steps from X to Y "
@@ -383,8 +409,8 @@ def prompt(dom: str, op: str, version: str, run: Path) -> str:
     text = swap(text, old[0], new[0])
     text = swap(text, old[1], new[1])
     text = swap(text, f"Test: {old[3]}. So", f"Test: {new[2]}. So")
-    text = swap(text, gp.RULE, RULE.format(counts=COUNTS[version])
-                + ENOUGH * (dom == "taxifuel"))
+    text = swap(text, gp.RULE, RULE_BOTH if version == "both" else RULE.format(
+        counts=COUNTS[version]) + ENOUGH * (dom == "taxifuel"))
     text = swap(text, " Coordinate differences are allowed, also capped ones.", "")
     text = swap(text, "exact Q*" if dom != "goldminer" else "learned Q-values",
                 "learned Q-values")
@@ -505,7 +531,7 @@ def main(argv: list[str] | None = None) -> int:
     a = sub.add_parser("show")
     a.add_argument("dom")
     a.add_argument("op")
-    a.add_argument("version", choices=sf.VERSIONS)
+    a.add_argument("version", choices=(*sf.VERSIONS, "both"))
     a = sub.add_parser("run")
     a.add_argument("out", type=Path)
     a.add_argument("--ops", nargs="*", default=[

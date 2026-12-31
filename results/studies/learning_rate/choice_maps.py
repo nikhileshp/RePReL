@@ -33,6 +33,7 @@ from reprel.rddl import same_validate as sv
 OUT = nm.HOME / "choice"
 DOMAINS = ("minigrid", "dungeon", "craftworld", "goldminer", "boxworld")
 MAPS, SEEDS = 16, range(900, 916)
+LABEL = "choice"  # in the names of the sets; ``both.py`` has its own maps
 BOX = {"three": (200, 7, 3), "four": (220, 8, 4), "ten": (240, 10, 2)}  # first seed, size, boxes
 SETS = {"craftworld": ("10x10", "12x12", "14x14"), "minigrid": ("14x14", "18x18"),
         "goldminer": ("8x8", "10x10"), "dungeon": ("large room", "3 enemies"),
@@ -51,9 +52,9 @@ def box_sets() -> None:
 def grid_sets(dom: str) -> tuple[str, ...]:
     """The choice maps of a grid domain. From now on this process must not build another set."""
     gd.NEW_SEEDS = gd.FRESH_SEEDS = SEEDS
-    names = tuple(f"{t} choice new" for t in SETS[dom])
+    names = tuple(f"{t} {LABEL} new" for t in SETS[dom])
     for t in names:
-        old = t.replace("choice ", "")
+        old = t.replace(f"{LABEL} ", "")
         if dom == "craftworld":
             gd.CW_TESTS[t] = gd.CW_TESTS[old]
         elif dom == "minigrid":

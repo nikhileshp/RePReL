@@ -88,3 +88,17 @@ it with 2 jobs.
 
 1. The first step (at most 90 Haiku calls): yes or no?
 2. Office: ask for both distances at once instead of the 30 calls for "around"? (Then the row "around" has no Office.)
+
+## First step approved
+
+December 31, 2026, 10:59 UTC: Nick chose "Try two domains first" (Gold Miner and CraftWorld, at most 90 Haiku calls). Written 11:03 UTC, before the first
+call. Nothing else starts without another yes: no other domain, no D2L or GRL run, no final map with "both".
+
+- **Prompt:** the functions are called `dist_through` and `dist_around` and described with the sentences used so far, with "You can use either, both or
+  none". The example for `change` has a placeholder for either. No hint about domains. Everything else is unchanged; the old prompts
+  come out byte for byte.
+- **Checked:** ten saved candidates (every operator, both versions) score exactly the same with the new function names. The new maps, 16 per size, seeds 920
+  to 935 (Gold Miner 8x8, 10x10; CraftWorld 10x10, 12x12, 14x14), are in no other set.
+- **Calls:** new round 1, feedback in rounds 2 and 3 as for "around"; 2 at a time.
+- **Then:** loop test and picks ("plan starts"), "both" and "around" on the new maps, decision rule 1. Per pick: which distances its code uses.
+- **Known by now:** the final zero-shot scores of "around" and "through" (`../learning_rate/RESULT.md`).
