@@ -131,13 +131,17 @@ def draw(out: Path) -> list[str]:
             "|---|---|---|", *by_run]
 
 
-def main() -> None:
-    out = Path(sys.argv[1])
-    out.mkdir(parents=True, exist_ok=True)
+def rc() -> None:
     plt.rcParams.update({"font.family": "STIXGeneral", "mathtext.fontset": "stix",
                          "pdf.fonttype": 42, "axes.linewidth": .6, "xtick.labelsize": 7,
                          "ytick.labelsize": 7, "xtick.major.width": .6, "ytick.major.width": .6,
                          "xtick.major.size": 2.5, "ytick.major.size": 2.5})
+
+
+def main() -> None:
+    out = Path(sys.argv[1])
+    out.mkdir(parents=True, exist_ok=True)
+    rc()
     (out / "numbers.md").write_text("\n".join(draw(out)) + "\n")
 
 
