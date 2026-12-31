@@ -18,6 +18,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
 
+from reprel.rddl import grid_run as gr
 from reprel.rddl import same_no_feedback as nf
 from reprel.rddl import same_validate as sv
 from reprel.scripts import plot_final as pf
@@ -25,17 +26,32 @@ from reprel.scripts.plot_same_facts import save, style
 
 GREEDY = {"D2L (greedy)": ("d2l", pf.HELD / "d2l_around"),
           "D2L (greedy, slack)": ("slack", pf.HELD / "d2l_greedy_slack2_tol/around")}
-OURS = nf.HOME / "around" / "test"  # written by the thread on larger maps
+OURS = Path("results/studies/learning_rate/loop_free")
 Got = tuple[dict, dict, list[str]]
+
+
+def loop_free(dom: str, version: str) -> Got:
+    """Ours under the loop rule (learning_rate/PLAN.md, "plan starts"). A saved row counts one map's
+    episodes over all seeds: the solved ones first, all of them last. A run in which an operator has
+    no candidate without a loop solves nothing."""
+    saved = sv.read(OURS / f"final_{dom}_{version}.json")
+    picks = sv.read(OURS / f"picks_{dom}_{version}_plans.json").get("picks", {})
+    if not saved or len(picks) != 5:
+        return {}, {}, []
+    res, ids = {}, {}
+    for n, pick in picks.items():
+        if all(pick.values()):
+            ids[n] = f"{n}:" + ",".join(f"{op}={c}" for op, c in pick.items())
+            res |= {f"{ids[n]}|{t}|{s}": [x[0] / x[-1] for x in saved[f"{ids[n]}|{t}"]]
+                    for t in nf.TESTS[dom] for s in gr.SEEDS}
+    return res, ids, list(picks)
 
 
 def around(dom: str, label: str) -> Got:
     if dom == "taxi":
         return pf.METHODS[label][2](dom)
     if label == "Ours":
-        f = OURS / f"{dom}.json"
-        return sv.read(f), sv.read(f.with_name(f"{dom}_picks.json")), [
-            f"feedback_{n}" for n in range(5)]
+        return loop_free(dom, "around")
     if label not in GREEDY:
         return {}, {}, []
     m, home = GREEDY[label]
@@ -53,9 +69,9 @@ def around(dom: str, label: str) -> Got:
 VERSIONS = {"around": around, "through": lambda dom, label: pf.METHODS[label][2](dom)}
 
 
-def sizes(dom: str, label: str, version: str) -> list[np.ndarray] | None:
+def sizes(dom: str, got: Got) -> list[np.ndarray] | None:
     """[run, map] success for every size, or None while the test is not complete."""
-    res, ids, names = VERSIONS[version](dom, label)
+    res, ids, names = got
     if not res or not ids:
         return None
     try:
@@ -70,13 +86,13 @@ def draw(out: Path) -> list[str]:
     grid = fig.add_gridspec(2, 12, left=.065, right=.99, top=.85, bottom=.11, wspace=1.1,
                             hspace=.62)
     place = [(0, 0, 3), (0, 3, 6), (0, 6, 9), (0, 9, 12), (1, 0, 3), (1, 3, 6), (1, 6, 12)]
-    means, by_size, by_run = [], [], []
+    means, by_size, by_run, loops = [], [], [], []
     for (dom, (title, names)), (row, a, b) in zip(pf.DOMAINS.items(), place, strict=True):
         ax = fig.add_subplot(grid[row, a:b])
         cells = []
         for j, (label, (color, marker, _)) in enumerate(pf.METHODS.items()):
             for v, version in enumerate(VERSIONS):
-                got = sizes(dom, label, version)
+                got = sizes(dom, VERSIONS[version](dom, label))
                 if got is None:
                     cells.append("not run")
                     continue
@@ -96,6 +112,11 @@ def draw(out: Path) -> list[str]:
                                 elinewidth=.5 if v else .9, clip_on=False, zorder=3 - v,
                                 ms=(3 if v else 3.6) + (.6 if marker in "o^" else 0))
         means.append(f"| {title} | " + " | ".join(cells) + " |")
+        both = [loop_free(dom, v) for v in VERSIONS]
+        both = [sizes(dom, g) if g[1] else np.zeros((1, 5, 1)) if g[2] else None for g in both]
+        loops.append(f"| {title} | " + " | ".join(
+            "not run" if g is None else "{:.2f} [{:.2f}, {:.2f}]".format(*nf.both([g]))
+            for g in both) + " |")
         ax.set_title(title, fontsize=8, pad=5)
         ax.set_xlim(-.5, len(names) - .5)
         ax.set_xticks(range(len(names)), names)
@@ -115,7 +136,9 @@ def draw(out: Path) -> list[str]:
             "|" + "---|" * (len(head) + 1), *means, "",
             "| Domain | Size | Method | Distance | Success | Maps |", "|---|---|---|---|---|---|",
             *by_size, "", "| Domain | Method | Distance | Every run |", "|---|---|---|---|",
-            *by_run]
+            *by_run, "", "Ours when only candidates without a loop from the states where training "
+            "plans begin the operator may be picked (a run without one is 0):", "",
+            "| Domain | around | through |", "|---|---|---|", *loops]
 
 
 def main() -> None:
