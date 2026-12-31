@@ -29,7 +29,8 @@ MANY, SHOWN = 60, 40  # with more state features than MANY, the SHOWN that vary 
 
 # recorded by ``current``: the same facts and pick rule for every method, on the final test maps
 CURRENT = {"minigrid": "MiniGrid", "craftworld": "CraftWorld", "goldminer": "Gold Miner",
-           "dungeon": "Dungeon World", "office": "Office", "boxworld": "Box World", "taxi": "Taxi"}
+           "dungeon": "Dungeon World", "office": "Office", "boxworld": "Box World", "taxi": "Taxi",
+           "taxifuel": "Taxi with fuel"}
 # not in the current runs; recorded by ``planning`` with the facts and rules of December 24
 OLDER = {"blocksworld": "Blocksworld", "hanoi": "Hanoi", "logistics": "Logistics"}
 SETS = {
@@ -42,13 +43,20 @@ SETS = {
     "boxworld": {"three fresh": "7x7, 3 boxes", "four fresh": "8x8, 4 boxes",
                  "ten fresh": "10x10, 2 boxes"},
     "taxi": {"eight": "8x8", "ten": "10x10", "twelve": "12x12", "ten8": "10x10, 8 places",
-             "twenty": "20x20, 4 passengers"}}
+             "twenty": "20x20, 4 passengers"},
+    "taxifuel": {"10x10 fresh": "10x10", "12x12 fresh": "12x12",
+                 "10x10 8 places fresh": "10x10, 8 places",
+                 "20x20 4 passengers fresh": "20x20, 4 passengers"}}
+# two versions of the distance features; Office and both Taxis have one
+DISTANCES = {"through": "through obstacles", "around": "around obstacles"}
+BOTH = ("minigrid", "craftworld", "goldminer", "dungeon", "boxworld")
 # what a success is the mean of: zero-shot, then after learning
 _GRID = ("96 starts, 5 seeds", "96 starts, 4 learners on separate maps")
 TESTED = {**dict.fromkeys(CURRENT, _GRID),
           "boxworld": ("8 maps, 5 seeds", "8 maps, one learner per map"),
           "taxi": ("12 maps, 5 seeds", "8 maps, one learner per map")}
-LIMIT = {**dict.fromkeys(("minigrid", "craftworld", "goldminer", "dungeon"), 300), "office": 600}
+LIMIT = {**dict.fromkeys(("minigrid", "craftworld", "goldminer", "dungeon", "taxifuel"), 300),
+         "office": 600, "taxifuel, 20x20 4 passengers fresh": 900}
 WORDS = {"blocks6": "6 blocks", "disks6": "6 disks", "disks7": "7 disks",
          "c4b3": "4 cities, 3 boxes", "c6b4": "6 cities, 4 boxes"}
 # the same methods in the same order for every domain; where one has versions, a second menu
@@ -60,6 +68,12 @@ NAMES = {"d2l": "D2L (greedy)", "d2l_greedy_slack": "D2L (greedy) with slack",
 PROVISIONAL = {("goldminer", "d2l_slack"), ("office", "d2l_slack")}
 LATER = {"GRL": "being rerun",
          "Expert-written": "not rerun yet", "PDDL with refinement": "not rerun yet"}
+LATER_IN = {"taxifuel": {"D2L (greedy)": "not scored", "D2L with slack": "not scored",
+                         "GRL": "not run", "Expert-written": "not run",
+                         "PDDL with refinement": "not run"}}
+VERSION = {("taxifuel", "d2l_greedy_slack"): "tolerance 0"}
+NOTE = {("taxifuel", "D2L (greedy) with slack"): "Tolerance 0, chosen on the validation maps. With "
+        "the tolerance of the other domains (.01) it selects no feature for drop."}
 # why the recordings of a domain are old, after results/STATUS.md; "" once they are current
 OLD = dict.fromkeys(OLDER, "Old runs of December 24: other facts and prompts than now, and not "
                     "part of the current experiments.")
@@ -71,10 +85,12 @@ BEST_K = {"blocksworld": 5, "hanoi": 9, "logistics": 9}
 def label(domain: str, method: str) -> tuple[tuple, str, str] | None:
     """Place in the menus, method and version, or None for a recording the page leaves out."""
     if domain in CURRENT:
+        method = method.removeprefix("around_")
         n = method.removeprefix("llm_")
         group = NAMES.get(method, "Ours")
         version = f"LLM run {int(n) + 1}" if group == "Ours" else (
-            "provisional" if (domain, method) in PROVISIONAL else "")
+            "provisional" if (domain, method) in PROVISIONAL else
+            VERSION.get((domain, method), ""))
         return (METHODS.index(group), version), group, version
     if m := re.fullmatch(r"haiku_(?:named_)?(\d)", method):
         group, version = "Ours", f"LLM run {int(m[1]) + 1}"
@@ -275,24 +291,29 @@ def entry(domain: str) -> tuple[dict, dict[str, str]]:
         if (named := label(domain, r.method)) is None:
             continue
         place, group, version = named
+        distance = "" if domain not in BOTH or r.method == "none" else (
+            "around" if r.method.startswith("around_") else "through")
         sets.setdefault(r.set, []).append((place, {
-            "method": group, "version": version, "success": shares(r, 0),
+            "method": group, "version": version, "distance": distance,
+            "note": NOTE.get((domain, group), ""), "success": shares(r, 0),
             "twice": shares(r, 1)}, _lines(pack(r))))
     entries, files = [], {}
     for s in [s for s in SETS.get(domain, sets) if s in sets]:
         rows = sorted(sets[s], key=lambda x: x[0])
         for _, m, text in rows:  # small older domains: a file per set, else one per kind of method
             kind = "" if domain in OLDER else m["method"].split(" ")[0]
-            m["file"] = file_name(domain, s, kind)
+            m["file"] = file_name(domain, s, m["distance"].replace("through", ""), kind)
             m["at"] = len(files.setdefault(m["file"], []))
             files[m["file"]].append(text)
-        entries.append({"title": set_title(domain, s), "methods": [m for _, m, _ in rows]})
+        entries.append({"title": set_title(domain, s),
+                        "limit": LIMIT.get(f"{domain}, {s}", LIMIT.get(domain)),
+                        "methods": [m for _, m, _ in rows]})
     old = domain in OLDER
     print(domain, {e["title"]: len(e["methods"]) for e in entries}, flush=True)
     return {"id": domain, "title": (CURRENT | OLDER)[domain], "older": old, "sets": entries,
-            "methods": OLD_METHODS if old else METHODS, "later": {} if old else LATER,
-            "old": OLD.get(domain, ""), "limit": LIMIT.get(domain),
-            "tested": TESTED.get(domain)}, {
+            "methods": OLD_METHODS if old else METHODS, "later": {} if old else
+            LATER_IN.get(domain, LATER), "distances": DISTANCES if domain in BOTH else {},
+            "old": OLD.get(domain, ""), "tested": TESTED.get(domain)}, {
                 n: "[\n" + ",\n".join(ts) + "]\n" for n, ts in files.items()}
 
 

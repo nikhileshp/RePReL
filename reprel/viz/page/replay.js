@@ -5,20 +5,24 @@ const MODE = {zero: ["Zero-shot", "training values only"], warm: ["Few-shot", "a
 const END = {done: "Solved", slow: "Ran out of steps", failed: "Failed",
   unseen: "Stopped: this abstract state never occurred in training",
   nogood: "Stopped: D2L calls none of the actions good in this abstract state"};
-const CARRY = {holding: "Holding", carrying: "Carrying", own: "Has", with: "Carrying", in: "In the vehicle", delivered: "Delivered",
+const CARRY = {holding: "Holding", carrying: "Carrying", own: "Has", with: "Carrying", in: "In the taxi", carried: "In the taxi", delivered: "Delivered",
   in_door: "Used in the door", open: "Open", docked: "Docked"};
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
 
 let index, rec, episode, again = [], step = 0, timer = 0, asked = 0, held = {};
-let want = {domain: "minigrid", set: "12x12", method: "Ours", version: "", mode: "zero", seed: 0, start: 0};
+let want = {domain: "minigrid", set: "12x12", method: "Ours", version: "", distance: "through", mode: "zero", seed: 0, start: 0};
 try { want = {...want, ...JSON.parse(localStorage[KEEP] || "{}")}; } catch { /* storage is optional */ }
 const remember = () => { try { localStorage[KEEP] = JSON.stringify(want); } catch { /* optional */ } };
 
 const domain = () => index.domains.find(d => d.id === want.domain) || index.domains[0];
 const set = () => domain().sets.find(s => s.title === want.set) || domain().sets[0];
-const versions = name => set().methods.filter(m => m.method === name);
+// where a domain has two versions of the distance; a method without distances is in both
+const recorded = d => set().methods.some(m => m.distance === d);
+const distance = () => recorded(want.distance) ? want.distance : "through";
+const listed = () => set().methods.filter(m => !m.distance || m.distance === distance());
+const versions = name => listed().filter(m => m.method === name);
 const method = () => {
-  const mine = versions(want.method), all = mine.length ? mine : set().methods;
+  const mine = versions(want.method), all = mine.length ? mine : listed();
   return all.find(m => m.version === want.version) || all[0];
 };
 
@@ -27,7 +31,10 @@ function menus() {
   fill("domain", index.domains.map(d => [d.id, d.old ? `${d.title} (old runs)` : d.title]), domain().id);
   fill("set", domain().sets.map(s => [s.title, s.title]), set().title);
   $("set-name").textContent = domain().older ? "Operator and test set" : "Test map";
-  const now = method();
+  const now = method(), far = Object.entries(domain().distances || {});
+  fill("distance", far.map(([v, t]) => [v, recorded(v) ? t : `${t} (being scored)`]), distance());
+  for (const o of $("distance").options) o.disabled = !recorded(o.value);
+  $("distance").parentElement.hidden = !far.length;
   $("method").replaceChildren(...domain().methods.map(name => {
     const mine = versions(name), one = mine.length === 1 && mine[0].version;
     const o = el("option", one ? `${name}, ${one}` : mine.length ? name : `${name} (${domain().later[name] || "not run"})`);
@@ -85,10 +92,10 @@ function choose() {
   $("grid").style.gridTemplateColumns = `56px repeat(${starts.length},minmax(0,1fr))`;
   $("grid").replaceChildren(...out);
   const share = method().success[want.mode], twice = method().twice[want.mode], pct = x => `${Math.round(x * 100)}%`;
-  const {older, limit, tested} = domain(), within = older ? " within twice the fewest steps" : limit ? ` within ${limit} steps (${pct(twice)} within twice the fewest)` : "";
+  const {older, tested} = domain(), {limit} = set(), within = older ? " within twice the fewest steps" : limit ? ` within ${limit} steps (${pct(twice)} within twice the fewest)` : "";
   $("share").textContent = `${pct(share)} success${within}. Mean over ${tested ? tested[want.mode === "zero" ? 0 : 1] : "all test starts and 5 seeds"}. ${starts.length} starts are shown`;
   const notes = [domain().old, domain().older ? (rec.note && "Retraining did not give exactly the saved numbers here: " + rec.note)
-    : method().version === "provisional" ? "The solver gets more time for some operators here, so these results can change." : ""];
+    : method().version === "provisional" ? "The solver gets more time for some operators here, so these results can change." : "", method().note];
   const note = notes.filter(Boolean).join(" ");
   $("note").hidden = !note; $("note").textContent = note;
   // a loop is a return to the same original state: again[t] is the earlier step with the state of step t
@@ -139,10 +146,10 @@ function show() {
   const target = g => { const [, c] = BOARD.parse(g); return c && (c.startsWith("l_") || /^c\d/.test(c)) ? c : null; };
   BOARD.draw($("board"), {domain: rec.domain, map, atoms, focus: new Set(over || !op ? [] : BOARD.parse(op).slice(1)),
     moves: over ? [] : actions.map(([g], i) => ({cell: target(g), chosen: i === act})).sort((a, b) => a.chosen - b.chosen)});
-  const load = {};
+  const load = {}, of = p => (parsed.find(a => a[0] === p) || [])[1]?.slice(1), fuel = of("fuel");
   for (const [p, a] of parsed) if (CARRY[p]) (load[CARRY[p]] ||= []).push(a);
   $("carry").textContent = [over ? "" : act < 0 ? "No action" : "Next action: " + actions[act][0],
-    ...Object.entries(load).map(([k, v]) => `${k}: ${v.join(", ")}`)].filter(Boolean).join(" · ");
+    fuel && `Fuel: ${fuel} of ${of("tank")}`, ...Object.entries(load).map(([k, v]) => `${k}: ${v.join(", ")}`)].filter(Boolean).join(" · ");
 
   $("atoms").replaceChildren(...atoms.map(a => el("li", a, before.has(a) ? "" : "new")),
     ...(map.static.length ? [el("li", `and ${map.static.length} ${BOARD.parse(map.static[0])[0]} atoms, which never change`, "small")] : []));
@@ -200,6 +207,7 @@ function play() {
 
 $("domain").onchange = e => { want.domain = e.target.value; load(); };
 $("set").onchange = e => { want.set = e.target.value; load(); };
+$("distance").onchange = e => { want.distance = e.target.value; want.version = ""; load(); };
 $("method").onchange = e => { want.method = e.target.value; want.version = ""; load(); };
 $("version").onchange = e => { want.version = e.target.value; load(); };
 $("pick").onsubmit = e => e.preventDefault();

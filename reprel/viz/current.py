@@ -28,7 +28,9 @@ from pathlib import Path
 
 import numpy as np
 
+os.environ["WITH"] = "taxifuel"  # the studies leave Taxi with fuel out without it
 STUDY = Path("results/studies/learning_rate")
+FUEL = Path("results/studies/taxi_fuel")
 sys.path.insert(0, str(STUDY))
 
 import fresh_long as fl  # noqa: E402
@@ -53,7 +55,8 @@ NAMES: dict[str, str] = {}  # method as recorded -> name of its pick in the save
 VALUES: dict[str, dict] = {}  # method -> operator -> training values
 POLICIES: dict = {}  # method -> operator -> selection, the versions of D2L with slack
 SLACK = {"d2l_slack": ("d2l_slack2_k7", "d2l_slack2"),
-         "d2l_greedy_slack": ("d2l_greedy_slack2_tol",)}
+         "d2l_greedy_slack": ("d2l_greedy_slack2_tol",
+                              "d2l_greedy_slack2")}  # the second: tolerance 0, Taxi with fuel
 FEATURES: dict[str, dict] = {}
 
 
@@ -95,6 +98,15 @@ def home(dom: str, method: str) -> Path:
 @functools.cache
 def scores(dom: str, method: str) -> dict:
     """The saved zero-shot scores on the final maps."""
+    if dom == "taxifuel" and method.startswith("llm"):  # in the form of the other domains
+        out = {}
+        for name in nf.TESTS[dom]:
+            f = FUEL / "fixed_prompt_scores" / f"test_{rc.slug(name.removesuffix(' fresh'))}.json"
+            for k, (done, twice) in json.loads(f.read_text().replace("NaN", "null")).items():
+                run, seed = k[1:].split("|")
+                key = f"{NAMES[f'llm_{run}']}|{name}|{seed}"
+                out[key], out[key + "|twice"] = done, twice
+        return out
     f = nf.HOME / "test" / f"{dom}.json" if method.startswith("llm") else (
         home(dom, method) / f"fresh_{dom}.json")
     return json.loads(f.read_text())
@@ -108,22 +120,41 @@ def with_slack(dom: str, op: str, method: str, pick: str) -> dict:
     return {**found[k], "rule": plus + rule}
 
 
+def fuel_picks() -> tuple[dict, dict]:
+    """Run -> operator -> [the pick], and the picks' names, by the rule of ``test_ours.py`` (the
+    runs with the corrected prompt)."""
+    nf.sr.use("through")
+    os.environ["SET"] = "fixed_prompt"
+    sys.path.insert(0, str(FUEL))
+    import test_ours
+    nm.TRAIN.update({op: gr.training("taxifuel", op) for op in gt.OPS["taxifuel"]})
+    llm = {n: {op: [test_ours.pick(op, n)] for op in gt.OPS["taxifuel"]} for n in range(5)}
+    return llm, {f"held_{n}": {op: sv.cid(hs[0]) for op, hs in ops.items()}
+                 for n, ops in llm.items()}
+
+
 def load(dom: str) -> None:
-    llm, d2l = nm.setup(dom)
-    p = json.loads((STUDY / "picks" / f"{dom}.json").read_text())
+    if dom == "taxifuel":
+        (llm, p), d2l = fuel_picks(), {}
+    else:
+        llm, d2l = nm.setup(dom)
+        p = json.loads((STUDY / "picks" / f"{dom}.json").read_text())
     for n, ops in llm.items():
         pick = p[f"held_{n}"]
         cs = {op: next(h for h in hs if sv.cid(h) == pick[op]) for op, hs in ops.items()}
         NAMES[f"llm_{n}"] = f"feedback{n}:" + ",".join(pick.values())
         VALUES[f"llm_{n}"] = {op: nm.values(dom, op, "llm", c) for op, c in cs.items()}
         FEATURES[f"llm_{n}"] = {op: of_llm(c["cand"]) for op, c in cs.items()}
-    NAMES["d2l"] = next(iter(scores(dom, "d2l"))).split("|")[0]
-    cs = {op: d2l[op][c] for op, c in zip(nf.OPS[dom], NAMES["d2l"].split(","), strict=True)}
-    for m in SLACK:
+    found = {}
+    if d2l:
+        NAMES["d2l"] = next(iter(scores(dom, "d2l"))).split("|")[0]
+        found["d2l"] = {op: d2l[op][c] for op, c in zip(
+            nf.OPS[dom], NAMES["d2l"].split(","), strict=True)}
+    for m in SLACK if d2l else ("d2l_greedy_slack",):  # the others are not scored with fuel
         NAMES[m] = next(iter(scores(dom, m))).split("|")[0]
         POLICIES[m] = {op: with_slack(dom, op, m, x)
-                       for op, x in zip(cs, NAMES[m].split(","), strict=True)}
-    for m, of in (("d2l", cs), *POLICIES.items()):
+                       for op, x in zip(nf.OPS[dom], NAMES[m].split(","), strict=True)}
+    for m, of in (found | POLICIES).items():
         VALUES[m] = {op: nm.values(dom, op, "d2l", c) for op, c in of.items()}
         FEATURES[m] = {op: of_d2l(c) for op, c in of.items()}
     NAMES["none"] = "ground"

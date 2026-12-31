@@ -43,8 +43,10 @@ def test_current_domains_have_the_same_methods() -> None:
     for domain in pk.CURRENT:
         assert pk.label(domain, "llm_0")[1:] == ("Ours", "LLM run 1")
         assert pk.label(domain, "d2l")[1:] == ("D2L (greedy)", "")
-        assert pk.label(domain, "d2l_greedy_slack")[1:] == ("D2L (greedy) with slack", "")
+        note = "tolerance 0" if domain == "taxifuel" else ""
+        assert pk.label(domain, "d2l_greedy_slack")[1:] == ("D2L (greedy) with slack", note)
         assert pk.label(domain, "d2l_slack")[1] == "D2L with slack"
+        assert pk.label(domain, "around_llm_0")[1:] == ("Ours", "LLM run 1")
         assert pk.label(domain, "none")[1:] == ("No abstraction", "")
 
 
