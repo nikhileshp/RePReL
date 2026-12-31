@@ -319,7 +319,7 @@ on these maps, which exist for none; it is left out.
 
 ## Ninth addendum: an extra row in which larger validation maps choose between "through" and "around"
 
-Written December 31, 2026, 03:25 UTC, before any score on the choice maps and before any score of "around" on the final
+Written December 31, 2026, 03:12 UTC, before any score on the choice maps and before any score of "around" on the final
 maps. Decided by Nick (December 31, 03:08 UTC: "Add it as an extra row"). The main method stays "through"; its picks,
 rates and learning curves do not change and go first. Zero-shot only, no learning curves, no LLM call.
 
