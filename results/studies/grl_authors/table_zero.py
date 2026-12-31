@@ -16,18 +16,27 @@ NAMES = {"minigrid": "MiniGrid", "dungeon": "Dungeon World", "craftworld": "Craf
          "goldminer": "Gold Miner", "boxworld": "Box World", "office": "Office", "taxi": "Taxi"}
 
 
-def sizes(dom: str, mode: str, picked: tuple, who: list[str],
-          what: str) -> tuple[list[str], list[np.ndarray]]:
-    """The names of the sizes, and [network, map] success for each."""
-    by: dict = {}
+def file(dom: str, mode: str, picked: tuple, t: str) -> Path:
     setting, k = picked
     tag = ("" if k == 5 else f"_k{k}") + f"_{setting}"
+    return HERE / "zero" / choice.folder(dom) / f"{dom}_{mode}{tag}_{t.replace(' ', '_')}.json"
+
+
+def complete(dom: str, picks: dict) -> tuple[dict[str, list[str]], list[str]]:
+    """The test sets of the sizes that both learners have finished, and the other sizes."""
+    by: dict = {}
     for t in nf.TESTS[dom]:
-        f = HERE / "zero" / choice.folder(dom) / f"{dom}_{mode}{tag}_{t.replace(' ', '_')}.json"
-        r = json.loads(f.read_text())[what]
-        by.setdefault(re.sub(r" fresh.*|_h\d+$", "", t), []).append(
-            np.array([r[w] for w in who]))
-    return list(by), [np.concatenate(x, 1) for x in by.values()]
+        by.setdefault(re.sub(r" fresh.*|_h\d+$", "", t), []).append(t)
+    done = {n: ts for n, ts in by.items()
+            if all(p[1] and file(dom, m, p, t).exists() for m, p in picks.items() for t in ts)}
+    return done, [n for n in by if n not in done]
+
+
+def sizes(dom: str, mode: str, picked: tuple, who: list[str], what: str) -> list[np.ndarray]:
+    """[network, map] success for each size."""
+    return [np.concatenate([np.array([r[w] for w in who]) for r in (
+        json.loads(file(dom, mode, picked, t).read_text())[what] for t in ts)], 1)
+        for ts in SETS[dom].values()]
 
 
 def show(x: list[list[np.ndarray]]) -> str:
@@ -44,34 +53,35 @@ text = ["# GRL with the authors' code: zero-shot on the final test maps", "",
         "| domain | maps | per operator | whole task | random actions, per operator | "
         "highest single network, any size | setting and size, per operator / whole task |",
         "|" + "---|" * 7]
-scores = choice.scores()
+scores, SETS, missing = choice.scores(), {}, []
 nets, rand, detail, total = [str(s) for s in range(5)], ["random"], [], {}
 for dom, name in NAMES.items():
     planar = dom in ("taxi", "boxworld")
     main = "score" if planar else "horizon"
     picks = {m: choice.pick(scores, dom, m) for m in ("operators", "whole")}
-    try:
-        if any(k is None for _, k in picks.values()):
-            raise FileNotFoundError
-        got = {m: sizes(dom, m, picks[m], nets, main) for m in ("operators", "whole")}
-    except FileNotFoundError:
+    SETS[dom], left = complete(dom, picks)
+    if not SETS[dom]:
         text.append(f"| {name} | not run | | | | | |")
         continue
-    chance = sizes(dom, "operators", picks["operators"], rand, main)[1]
-    for m, (_, x) in got.items():
+    missing += [f"{name} {t}" for t in left]
+    got = {m: sizes(dom, m, picks[m], nets, main) for m in ("operators", "whole")}
+    chance = sizes(dom, "operators", picks["operators"], rand, main)
+    for m, x in got.items():
         total.setdefault(m, []).append(x)
-    text.append(f"| {name} | {sum(x.shape[1] for x in got['whole'][1])} | "
-                + " | ".join(show([got[m][1]]) for m in got) + f" | {nf.middle(chance):.3f} | "
-                f"{max(x.mean(1).max() for m in got for x in got[m][1]):.3f} | "
+    text.append(f"| {name} | {sum(x.shape[1] for x in got['whole'])} | "
+                + " | ".join(show([got[m]]) for m in got) + f" | {nf.middle(chance):.3f} | "
+                f"{max(x.mean(1).max() for m in got for x in got[m]):.3f} | "
                 + " / ".join(f"{g}, {k}" for g, k in picks.values()) + " |")
-    short = {} if planar else {m: sizes(dom, m, picks[m], nets, "score")[1] for m in got}
-    for k, t in enumerate(got["whole"][0]):
-        detail.append(f"| {name} {t} | {got['whole'][1][k].shape[1]} | " + " | ".join(
-            f"{got[m][1][k].mean():.3f}" for m in got) + " | " + " | ".join(
+    short = {} if planar else {m: sizes(dom, m, picks[m], nets, "score") for m in got}
+    for k, t in enumerate(SETS[dom]):
+        detail.append(f"| {name} {t} | {got['whole'][k].shape[1]} | " + " | ".join(
+            f"{got[m][k].mean():.3f}" for m in got) + " | " + " | ".join(
             f"{short[m][k].mean():.3f}" if short else "" for m in got) + " |")
 if total:
     text.append(f"| Mean of {len(total['whole'])} domains | | " + " | ".join(
         show(total[m]) for m in ("operators", "whole")) + " | | | |")
+if missing:
+    text += ["", f"Not finished, left out: {', '.join(missing)}."]
 text += ["", "| size | maps | per operator | whole task | per operator, within twice "
          "the plan's steps | whole task, within twice the plan's steps |",
          "|" + "---|" * 6, *detail, ""]
