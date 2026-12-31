@@ -13,6 +13,7 @@ neither is shown.
 
 from __future__ import annotations
 
+import multiprocessing as mp
 import random
 import sys
 from collections import deque
@@ -68,6 +69,25 @@ def episode(task: gt.Task, agents: dict, node: gt.Node, plan: int, rng: random.R
     return known[node], node[0]
 
 
+AGENTS: dict = {}  # (rule, run) -> operator -> table; set before the fork
+
+
+def _part(j: tuple) -> tuple:
+    """The episodes on a few maps of a set, in a process of its own: a wandering agent meets so many
+    states that all maps together need over 15 GB."""
+    dom, rule, n, t, maps = j
+    nm.wait_for_memory(20)
+    task, memo, known, out = gt.Task(dom, t), {}, {}, {}
+    for i, (k, s, c) in enumerate(gt.saved_starts(dom, t)):
+        if k in maps:
+            node = task.enter(k, s)
+            for seed in range(5):
+                x = "|".join(episode(task, AGENTS[rule, n], node, c, random.Random(
+                    1000 * seed + i), memo, known))
+                out[x] = out.get(x, 0) + 1
+    return f"{rule}|{n}|{t}", out
+
+
 def main(dom: str, version: str) -> None:
     p = sv.read(lf.OUT / f"picks_{dom}_{version}{ls.MAIN}.json")["picks"]
     rules = {"plan starts": {int(n): q for n, q in p.items() if all(q.values())}}
@@ -76,23 +96,21 @@ def main(dom: str, version: str) -> None:
     lf.use(version, dom)
     nm.sd.candidates = lambda _: {}
     nm.setup(dom)
-    res: dict = {}
+    todo: list = []
     for rule, picks in rules.items():
         for n, q in picks.items():
             hs = {op: {sv.cid(h): h for h in lf.history(dom, op, n)} for op in q}
-            agents = {op: gt.Table(nm.values(dom, op, "llm", hs[op][c]), "zero")
-                      for op, c in q.items()}
+            AGENTS[rule, n] = {op: gt.Table(nm.values(dom, op, "llm", hs[op][c]), "zero")
+                               for op, c in q.items()}
             for t in nf.TESTS[dom]:
-                nm.wait_for_memory()
-                task, memo, known, out = gt.Task(dom, t), {}, {}, {}
-                starts = [(task.enter(k, s), c) for k, s, c in gt.saved_starts(dom, t)]
-                for seed in range(5):
-                    for i, (node, c) in enumerate(starts):
-                        k = "|".join(episode(task, agents, node, c, random.Random(
-                            1000 * seed + i), memo, known))
-                        out[k] = out.get(k, 0) + 1
-                res[f"{rule}|{n}|{t}"] = out
-                print(dom, version, rule, n, t, out, flush=True)
+                ks = sorted({k for k, _, _ in gt.saved_starts(dom, t)})
+                todo += [(dom, rule, n, t, ks[x:x + 4]) for x in range(0, len(ks), 4)]
+    res: dict = {}
+    with mp.get_context("fork").Pool(1, maxtasksperchild=1) as pool:
+        for key, out in pool.imap(_part, todo):
+            for x, c in out.items():
+                res.setdefault(key, {})[x] = res.get(key, {}).get(x, 0) + c
+            print(dom, version, key, sum(res[key].values()), "episodes", flush=True)
     sv.write(lf.OUT / f"kinds_{dom}_{version}.json", res)
 
 
