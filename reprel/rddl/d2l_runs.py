@@ -3,7 +3,7 @@
 
     export GRID_SAMPLED=1 PYTHONHASHSEED=0 OMP_NUM_THREADS=1
     python -m reprel.rddl.d2l_runs collect DOMAIN OP RUN     # same acting rules and steps as run 0
-    python -m reprel.rddl.d2l_runs select DOMAIN OP RUN      # feature sizes 4 to 8
+    python -m reprel.rddl.d2l_runs select DOMAIN OP RUN [jobs]    # sizes 4 to 8
     python -m reprel.rddl.d2l_runs validate DOMAIN [jobs]    # validation maps, and the picks
     python -m reprel.rddl.d2l_runs test DOMAIN [jobs]        # final maps, once
 
@@ -56,9 +56,9 @@ def collect(dom: str, op: str, run: int) -> None:
     gs.main(dom, op, steps, run)
 
 
-def select(dom: str, op: str, run: int) -> None:
+def select(dom: str, op: str, run: int, jobs: int) -> None:
     sr.use(sd.V)
-    res = d2.search(training(dom, op, run))
+    res = d2.search(training(dom, op, run), jobs)
     sv.write(out("select", dom, op, run), res)
     print("DONE", dom, op, run, res["states"], "states", res["pool"], "features", res["seconds"],
           "s", flush=True)
@@ -141,7 +141,9 @@ def test(dom: str, jobs: int) -> None:
 
 if __name__ == "__main__":
     cmd, dom_, *a = sys.argv[1:]
-    if cmd in ("collect", "select"):
-        {"collect": collect, "select": select}[cmd](dom_, a[0], int(a[1]))
+    if cmd == "collect":
+        collect(dom_, a[0], int(a[1]))
+    elif cmd == "select":
+        select(dom_, a[0], int(a[1]), int(a[2]) if len(a) > 2 else 1)
     else:
         {"validate": validate, "test": test}[cmd](dom_, int(a[0]) if a else 1)

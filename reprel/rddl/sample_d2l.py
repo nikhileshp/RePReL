@@ -58,28 +58,46 @@ def select(dom: str, op: str, budget: int, run: int) -> dict:
     return search(training(dom, op, budget, run))
 
 
-def search(train: gm.Train) -> dict:
-    """Both greedy versions for every feature size, from a pool generated on ``train``."""
+SHARED: tuple = ()
+
+
+def _search(j: tuple[str, int]) -> tuple:
+    m, k = j
+    train, p, prob, size, names = SHARED
+    at = np.flatnonzero(size <= k)
+    if m == "d2l":
+        q = p if len(at) == len(size) else gm.Pool([p.feats[c] for c in at], p.nz[:, at],
+                                                   p.chg[:, at], None)
+        cols = d2.greedy(train, q, max_steps=14, log=lambda _: None)
+        bad = d2._score(train, q, cols)  # noqa: SLF001
+        return m, k, {"features": [names[at[c]] for c in cols], "bad": bad[0]}
+    r = dg.finish(prob, dg.greedy(prob, sd.DELTA, lambda _: None, TOL, at), sd.DELTA, 60)
+    return m, k, {"features": [names[c] for c in r["chosen"]],
+                  "good": [[str(train.actions[a]), *c] for a, *c in r["good"]],
+                  "bad": r["stuck"] + r["late"] + r["never"], "value": r["value"]}
+
+
+def search(train: gm.Train, jobs: int = 1) -> dict:
+    """Both greedy versions for every feature size, from a pool generated on ``train``. The
+    processes share the features' values, which take gigabytes."""
+    global SHARED
     t0 = time.time()
     p = gm.pool(gm.DL(train), train, max(KS), log=lambda _: None)
     size = np.array([f.compute_complexity() for f in p.feats])
-    prob = sd.problem(train, p, exact=False)
-    prob.codes = np.asfortranarray(prob.codes)
+    SHARED = train, p, sd.problem(train, p, exact=False), size, [str(f) for f in p.feats]
+    got = {}
+    todo = [(m, k) for k in sorted(KS, reverse=True) for m in ("slack", "d2l")]
+    with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
+        for m, k, r in pool.imap_unordered(_search, todo, 1):
+            got[m, k] = r
+            print(f"{time.time() - t0:.0f}s {m} {k}", flush=True)
     res: dict = {"states": train.n, "pool": len(size), "d2l": {}, "slack": {}}
-    names = [str(f) for f in p.feats]
     for k in KS:
-        at = np.flatnonzero(size <= k)
-        q = gm.Pool([p.feats[c] for c in at], p.nz[:, at], p.chg[:, at], None)
-        cols = d2.greedy(train, q, max_steps=14, log=lambda _: None)
-        bad = d2._score(train, q, cols)  # noqa: SLF001
-        res["d2l"][f"greedy{k}"] = {"features": [names[at[c]] for c in cols], "bad": bad[0]}
-        r = dg.finish(prob, dg.greedy(prob, sd.DELTA, lambda _: None, TOL, at), sd.DELTA, 60)
-        if r["chosen"]:
+        res["d2l"][f"greedy{k}"] = got["d2l", k]
+        r = got["slack", k]
+        if r["features"]:
             for rule in sd.RULES:
-                res["slack"][f"k{k}{rule}"] = {
-                    "features": [names[c] for c in r["chosen"]], "rule": rule,
-                    "good": [[str(train.actions[a]), *c] for a, *c in r["good"]],
-                    "bad": r["stuck"] + r["late"] + r["never"], "value": r["value"]}
+                res["slack"][f"k{k}{rule}"] = {"features": r["features"], "rule": rule, **r}
     res["seconds"] = round(time.time() - t0)
     return res
 
