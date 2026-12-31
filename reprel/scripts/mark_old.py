@@ -16,14 +16,20 @@ MAPS = ("Tested on the first set of larger maps (few maps per size). The final t
 FRESH = "`studies/no_feedback/FINAL_TEST.md`"
 
 CURRENT = (
+    ("MAIN TABLE: first 4 candidates, no feedback, LESR-style feedback, ours, the LLM writes the policy",
+     "`studies/main/TABLE.md`, plan in `studies/main/PLAN.md`",
+     "all seven domains, distance `around` (main) next to `through`; candidates that loop from where training plans begin are "
+     "removed first, the rule before December 31 is the second table; final"),
     ("Pick rule and measure for every method", "`studies/no_feedback/FINAL_TEST.md`", "fixed December 30"),
-    ("Ours, answers of the LLM", "`studies/same_facts/proposals_v2/` (Dungeon World: `proposals_v3/`), folders `through`",
+    ("Ours, answers of the LLM", "`studies/same_facts/proposals_v2/` (Dungeon World: `proposals_v3/`), folders `around` (main) "
+     "and `through`",
      "all seven domains"),
-    ("Ours, picks", "`studies/learning_rate/picks/`", "all seven domains"),
+    ("Ours, picks", "`studies/main/`; by the rule before December 31, `through`: `studies/learning_rate/picks/`",
+     "all seven domains"),
     ("Ours with 100k to 3M steps, one or three stages", "`studies/sample_efficiency/TEST_TABLE.md`",
      "Gold Miner, CraftWorld; final"),
     ("D2L, and greedy D2L with slack, on the new maps", "`fresh_<domain>.json` in `studies/validation/d2l/`, `d2l_greedy_slack2_tol/through/` and, solver with slack, `d2l_slack2_k7/through/` (Office: `d2l_slack2/through/`)",
-     "all seven domains; the solver runs again with more time on Gold Miner mine and the new Office"),
+     "all seven domains; distance `through`; the longer solver runs on Gold Miner mine and the new Office (`d2l_slack2_k7_long/TABLE.md`) found nothing better"),
     ("First 4 candidates, 12 without and 12 with feedback", "`studies/no_feedback/TABLE.md`", "all seven domains; final"),
     ("Feedback about loops", "`studies/no_loops/TABLE.md`", "all seven domains; final"),
     ("Feedback that also shows the cause of a loop", "`studies/loop_cause/RESULT.md`", "Dungeon World; final, does not help"),
@@ -31,7 +37,12 @@ CURRENT = (
     ("Only candidates without loops; loops counted from every state, or where training plans begin",
      "`studies/no_loops/STRICT.md`, `PLAN_STARTS.md`", "distance `through`, all seven domains; final"),
     ("Edit the best abstraction", "`studies/edit_best/`", "Box World's unlock; final, no gain shown by its rule"),
-    ("A rule of the domain changes", "`studies/changed_rules/RESULT.md`", "Dungeon World, MiniGrid, Gold Miner; final"),
+    ("A rule of the domain changes", "`studies/changed_rules/RESULT.md`; `around`: `studies/changed_rules/test_around/`",
+     "Dungeon World, MiniGrid, Gold Miner; final"),
+    ("GRL by the authors' code, no learning on the final maps, distance `around`",
+     "`studies/grl_authors/zero/around/` on branch `claude/project-thread-87dwf6` (bf30faa2; Office in `zero/through`, files with "
+     "`_k6_g10`), choice in `CHOICE_around.md`; table in the project files, `grl_authors/grl-zero-shot-around.md`",
+     "six domains; Taxi running"),
     ("The LLM writes the policy", "`studies/llm_policy/TABLE.md`", "all seven domains; final"),
     ("Adapted LESR", "`studies/lesr/TABLE.md`", "all seven domains; final"),
     ("Original LESR", "`studies/lesr/`", "Gold Miner and CraftWorld, first run only so far; running"),
@@ -79,7 +90,7 @@ OLD = {
     "Earlier methods": ("Work that the current experiments replaced.", "This page.", ("archive",)),
 }
 FILES = (  # single files, or runs on other branches
-    ("GRL, every number so far", "`*/runs/*/grl*`, the GRL rows of `studies/same_facts/RESULT*.md`, and "
+    ("GRL, every other number, also `ZERO.md` with the distance `through` until its rerun", "`*/runs/*/grl*`, the GRL rows of `studies/same_facts/RESULT*.md`, and "
      "`studies/grl_authors/` on branches `claude/project-thread-pp906q` and `-87dwf6` before the new choice of settings",
      "First our own version of GRL, then the authors' code with a cost of 250 for a failure and one fixed feature size. It is "
      "retrained with the authors' handling of failures, and settings picked on the validation maps."),
