@@ -1,7 +1,7 @@
 {
 const $ = id => document.getElementById(id), KEEP = "policy-replay";
-const MODE = {zero: ["Zero-shot", "training values only"], warm: ["Few-shot", "after 50,000 Q-learning steps"],
-  cold: ["From scratch", "50,000 Q-learning steps"]};
+const MODE = {zero: ["Zero-shot", "training values only"], warm: ["Few-shot", "after 50k Q-learning steps"],
+  long: ["Few-shot", "after 1M Q-learning steps"], cold: ["From scratch", "50k Q-learning steps"]};
 const END = {done: "Solved", slow: "Ran out of steps", failed: "Failed",
   unseen: "Stopped: this abstract state never occurred in training",
   nogood: "Stopped: D2L calls none of the actions good in this abstract state"};
@@ -185,7 +185,7 @@ function show() {
     if (typeof q[i] === "number") { const bar = el("span", undefined, "bar"); bar.style.width = `${hi > lo ? 6 + 94 * (q[i] - lo) / (hi - lo) : 100}%`; v.append(bar); }
     r.append(el("td", g), a, v); return r;
   })));
-  $("qnote").textContent = over ? "" : !nums.length ? "D2L's own rule: it takes a random one of the actions whose abstract action it calls good." : (want.mode === "zero" && method().method.endsWith("with slack") ? "D2L calls no action good here, so the highest training value decides. " : "") + (want.mode === "zero" ? "Q-values learned on the training maps." : "Q-values after learning on this map." + (method().method === "Ours" ? " The abstraction was found on the training maps and stays fixed. The LLM is not used on this map." : method().method.startsWith("D2L") ? " The features were found on the training maps and stay fixed." : ""))
+  $("qnote").textContent = over ? "" : !nums.length ? "D2L's own rule: it takes a random one of the actions whose abstract action it calls good." : (want.mode === "zero" && method().method.endsWith("with slack") ? "D2L calls no action good here, so the highest training value decides. " : "") + (want.mode === "zero" ? "Q-values learned on the training maps." : `Q-values after learning on this map${domain().tested?.[1].includes("4 learners") ? " and 7 others" : ""}.` + (method().method === "Ours" ? " The abstraction was found on the training maps and stays fixed. The LLM is not used on the new maps." : method().method.startsWith("D2L") ? " The features were found on the training maps and stay fixed." : ""))
     + " Bars run from the lowest to the highest value in this state." + (features.signs ? " An arrow shows a feature that the action raises or lowers." : "");
 }
 

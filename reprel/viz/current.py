@@ -2,14 +2,16 @@
 picks of ``results/studies/learning_rate/picks`` and the new test maps.
 
     export GRID_SAMPLED=1 PYTHONHASHSEED=0 OMP_NUM_THREADS=1 BOXWORLD_NEW=1
-    python -m reprel.viz.current <domain> [jobs] [zero|warm|cold ...]
+    python -m reprel.viz.current <domain> [jobs] [zero|warm|cold|long ...]
 
 ``zero``: Ours and the versions of D2L, compared with the saved zero-shot scores. ``warm``: the same
 after 50,000 steps with the start and rate chosen on the validation maps (training values minus the
 largest one, .01); its checkpoints are kept in ``curves/`` of the store, to be compared with the
-runs up to 1M steps. ``cold``: no abstraction, compared with the saved curves. A score that differs
-from the saved one stops the program. ``D2L_TAG`` names the solver's set of selections with
-slack; the greedy ones are in ``d2l_greedy_slack2_tol`` (branch claude/project-thread-whdgno).
+runs up to 1M steps. ``cold``: no abstraction, compared with the saved curves. ``long`` (only when
+named): the learners of ``fresh_long.py`` after 1M steps, read from its saved states in ``LEARNED``
+and not trained again. A score that differs from the saved one stops the program. ``D2L_TAG``
+names the solver's set of selections with slack; the greedy ones are in ``d2l_greedy_slack2_tol``
+(branch claude/project-thread-whdgno).
 
 ``DISTANCE=around``: the distances around obstacles, a process of its own because the study's
 modules hold one version. Its methods are named ``around_llm_0`` and so on, with the main picks of
@@ -25,6 +27,7 @@ import json
 import logging
 import multiprocessing as mp
 import os
+import pickle
 import random
 import re
 import sys
@@ -63,6 +66,7 @@ SLACK = {"d2l_slack": ("d2l_slack2_k7", "d2l_slack2"),
          "d2l_greedy_slack": ("d2l_greedy_slack2_tol",
                               "d2l_greedy_slack2")}  # the second: tolerance 0, Taxi with fuel
 FEATURES: dict[str, dict] = {}
+LEARNED = Path(os.environ.get("LEARNED", "temp/few_shot_state"))
 
 
 # ------------------------------------------------------------------------------- the methods
@@ -197,6 +201,25 @@ def load(dom: str) -> None:
     VALUES["none"] = {op: ground() for op in nm.TRAIN}
     FEATURES["none"] = {op: {"phi": ["ground state"], "psi": ["ground action"]}
                         for op in nm.TRAIN}
+
+
+def learned(dom: str, method: str, t: str, seed: int) -> tuple[dict, list]:
+    """The agents of ``fresh_long.py`` after its last step, and their scores at its checkpoints."""
+    n, ids = method[-1], [x.split("=")[-1] for x in NAMES[method].split(":")[1].split(",")]
+    maps = t if dom in nm.EXACT else f"{t}#{seed}"
+    key = dom, f"llm{n}:" + ",".join(ids), maps, RATE, START, seed
+    f = LEARNED / ("fresh_llm-around" if AROUND else "fresh_llm") / nm._state("", key).name  # noqa: SLF001
+    x = pickle.loads(f.read_bytes())  # noqa: S301 - written by longer.learn
+    if x["at"][0] != longer.LONG[-1] or len(x["out"]) != len(longer.LONG):
+        raise ValueError(f"{f} stopped at {x['at']}")
+    agents = agents_of(method, "warm")
+    for op, (q, count, pairs) in x["agents"].items():
+        v = agents[op].v
+        if list(pairs)[:v.seen] != list(v.ids)[:v.seen]:
+            raise ValueError(f"{f}: other training pairs in {op}")
+        agents[op].q, agents[op].n, v.ids = q, count, pairs
+        v._pairs = {}  # noqa: SLF001
+    return agents, x["out"]
 
 
 def agents_of(method: str, mode: str) -> dict:
@@ -406,7 +429,8 @@ def sets(dom: str) -> dict[str, list[str]]:
 def jobs_of(dom: str, name: str, modes: tuple) -> list[tuple]:
     """(domain, set, maps, group, methods, modes). Zero-shot in the grid domains: one job per method
     and all maps of the set. After learning: per method and group. Taxi and Box World: per map."""
-    methods = {m: [x for x in NAMES if (x == "none") == (m == "cold")] for m in modes}
+    methods = {m: [x for x in NAMES if (x == "none") == (m == "cold") and (
+        m != "long" or "llm_" in x)] for m in modes}
     if dom in nm.EXACT:
         return [(dom, name, t, None, [(m, x) for x, ms in methods.items() for m in ms])
                 for t in sets(dom)[name][:rc.EPISODES]]
@@ -440,8 +464,12 @@ def job(j: tuple) -> str:
                 check_around(dom, method, t, got["shares"])
         else:
             seed = world.k % fl.GROUPS if exact else group
-            agents = agents_of(method, mode)
-            got["curve"] = curve = world.learn(agents, seed, STEPS)
+            if mode == "long":
+                agents, curve = learned(dom, method, t, seed)
+            else:
+                agents = agents_of(method, mode)
+                curve = world.learn(agents, seed, STEPS)
+            got["curve"] = curve
             got["shares"][0], got["episodes"] = world.play(agents, method, mode, seed)
             mean = np.mean(list(got["shares"][0].values()), 0)
             if abs(np.atleast_1d(curve[-1])[0] - mean[0]) > 2e-4:
