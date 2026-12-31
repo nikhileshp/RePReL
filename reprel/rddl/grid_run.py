@@ -140,6 +140,7 @@ def select(name: str, op: str, k: int, seconds: float = 600) -> None:
                  "all_features": d2._score(train, p, list(range(len(names))))}
     path = d2l_file(name, op, k)
     log(f"all features: {res['all_features']}")
+    path.write_text(json.dumps(res, indent=1))  # the pool takes long: keep it if the search fails
 
     def save(key: str, cols: list[int], extra: dict) -> None:
         r = d2._score(train, p, cols)

@@ -109,3 +109,22 @@ any score, and noted here.
   "paper" is now size 7 with D2L's own policy. The new test maps' scores for the first selections were known before
   this rerun, so it is reported as such. An operator that is still not finished is named, with its cost and lower
   bound. First results stay in `d2l_slack2/`, these are in `d2l_slack2_k7/`: `run_d2l_slack_k7.sh`.
+
+## Greedy D2L with slack (Dec 30, before any run)
+
+- Nick: "Is it possible to do d2l greedy with slack", then "Yes" to building it. `d2l_greedy_slack.py`; our own
+  variant, since the published D2L uses a solver. Sizes 4 to 8, the same training data, features, validation maps,
+  policy ("" and "+q") and pick rule as D2L with slack. No parameter is tuned on the validation or test maps.
+- **Rule.** CraftWorld and Gold Miner first (five operators). All seven domains and the new test maps are run only if
+  the mean over the five operators of the success within twice the fewest steps on the validation maps, each at its
+  best size, is higher than for the greedy selection with optimal transitions only (sizes 4 to 8). The larger number
+  of settings of the slack variant (10 against 5) favors it, so the comparison with "+q" only is reported too.
+- **Changed after the first validation scores of CraftWorld, before any test score.** The first version took the
+  highest value (success of the policy on the training states). For `go_to` it chose the distance to the sticks over
+  the distance to P, for one or two training states more, and reached .41 on the validation maps; `pick` reached .84.
+  The greedy selection with optimal transitions breaks ties by the fewest abstract states, which the first version
+  left out. Second version: values within .01 count as equal, then the fewest classes, and a feature has to add .01.
+  Both versions are kept (`d2l_greedy_slack2`, `d2l_greedy_slack2_tol`), and the validation maps choose one version for
+  all domains.
+- **Version chosen on the validation maps, before any test score:** the second (tolerance .01). It is at least level
+  with the first in all operators of CraftWorld, Gold Miner (`get`, `reach`), MiniGrid, Dungeon World and Office.

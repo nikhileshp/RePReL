@@ -400,7 +400,7 @@ def whole(res: dict, ids: dict, names: list[str], dom: str) -> list[np.ndarray]:
                if n in ids else None for n in names]
         maps = max((len(g) for g in got if g is not None), default=1)
         one = np.array([np.zeros(maps) if g is None else g for g in got])
-        key = "six" if dom == "taxi" else t.rsplit(" ", 1)[0] if dom == "boxworld" else t
+        key = t.rsplit({"taxi": "_", "boxworld": " "}[dom], 1)[0] if dom in se.OPS else t
         sizes.setdefault(key, []).append(one)
     return [np.concatenate(x, 1) for x in sizes.values()]
 

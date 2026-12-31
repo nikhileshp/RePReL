@@ -185,6 +185,7 @@ def view(dom: gd.Grid, s: State) -> View:
             out[k] = frozenset(call[gd.cell(a.args[0])] for a in s.atoms_with(f"{k}_rock"))
     if dom.name == "taxifuel":
         out.fuel = out["fuel"]
+        del out["free"]  # nothing but walls blocks the taxi
     here = gd.where(s)[gd.AGENT]
     out.graph = key
     out.shut = frozenset(call[c] for c in blocked if c in call and c != here
