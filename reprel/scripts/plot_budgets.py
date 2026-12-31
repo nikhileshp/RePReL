@@ -21,6 +21,9 @@ import numpy as np
 
 from reprel.rddl import same_no_feedback as nf
 from reprel.rddl import same_validate as sv
+from reprel.rddl import same_validate_d2l as vd
+from reprel.rddl import sample_d2l as d2
+from reprel.rddl import sample_test as st
 from reprel.scripts.plot_same_facts import EXACT, GREEDY, OURS, save, style
 
 HOME = Path("results/studies/sample_efficiency")
@@ -41,6 +44,34 @@ def sizes(dom: str, method: str, steps: int, runs: int = 5) -> list[np.ndarray]:
                           for n in range(runs)]) for t in sets]
     except KeyError:
         return []
+
+
+def variables() -> list[str]:
+    """What every picked abstraction reads, for each operator, budget, method and run."""
+    text = ["# State variables behind the training-steps figure", ""]
+    for dom in ("goldminer", "craftworld"):
+        for op in vd.ops(dom):
+            for b in STEPS:
+                text += [f"## {dom} `{op}`, {b}k steps", ""]
+                for label, (_, m, *_) in METHODS.items():
+                    for n in range(5):
+                        if m in d2.METHODS:
+                            f = d2.out(f"pick_{m}", dom, b * 1000, n)
+                            if not f.exists():
+                                continue
+                            name = sv.read(f)["picked"][op]
+                            fs = sv.read(d2.out("select", dom, b * 1000, n, op))[m][name][
+                                "features"]
+                            got = ", ".join(f"`{x}`" for x in fs)
+                        else:
+                            cid = st.picked(m, dom, b * 1000, n)[op]
+                            c = st.candidate(m, dom, op, b * 1000, n, cid)
+                            phi, psi = (", ".join(f"`{x['name']}`" for x in c[k])
+                                        for k in ("phi", "psi"))
+                            got = f"{phi}; for actions {psi}"
+                        text.append(f"- {label}, run {n + 1}: {got}")
+                text.append("")
+    return text
 
 
 def main() -> None:
@@ -91,6 +122,7 @@ def main() -> None:
          " mean and 95% interval.", "", *lines, "", "| Domain | Steps | Difference | |",
          "|---|---|---|---|", *diffs, "", "| Domain | Steps | Method | The five runs |",
          "|---|---|---|---|", *every, ""]))
+    (out / "state_variables.md").write_text("\n".join(variables()))
 
 
 if __name__ == "__main__":
