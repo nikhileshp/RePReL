@@ -75,3 +75,15 @@ a situation (membership in $S^+$) and is not used for the abstraction.
 $\pi' = \pi$ elsewhere. The situations of $(z, 0)$ and $(z, 1)$ are subsets of those of $z$, so $\pi(z) \in B(z, \cdot)$, and $\pi'$ draws from
 the same ground actions as $\pi$ in every situation. So $\pi'$ is proper on $\mathcal M$. The same holds on every subset of $\mathcal M$: fewer
 instances never destroy the property, more instances can.
+
+## 10. Why not a property of the abstract MDP (Nick, December 31, 00:17 UTC)
+The abstract MDP (Li, Walsh, Littman 2006) averages the ground transitions of an abstract state with weights $w(u) > 0$. Let $\pi$ be an
+abstract policy, finite $\mathcal M$, every situation in $S^+$.
+
+- **Necessary:** if $\pi$ is proper on $\mathcal M$, every $u$ has a path to the goal under $\pi$; its image is a path of positive probability in the
+  abstract MDP from every $z \in Z_{\mathcal M}$, so $\pi$ is proper there.
+- **Not sufficient:** let $z$ hold $u_1$, from which $\pi$ reaches the goal, and $u_2$, from which $\pi$ stays in $\{u_2, u_3\}$, $\phi(u_3) = z$. The
+  average leaves $z$ with positive probability in every step, so $\pi$ is proper in the abstract MDP, but never arrives from $u_2$.
+  This is CraftWorld's "far" with a free and with a blocked way.
+
+So the property is evaluated on the ground MDPs, with policies that see only $\phi(u)$. Under model-irrelevance (bisimulation) the two agree.
