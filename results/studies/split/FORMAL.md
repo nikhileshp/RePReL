@@ -66,3 +66,12 @@ actions are too coarse, or $Q$ lacks a question.
 | splitting single abstract states | known: U-Tree, CAT+RL and others; with lifted questions on many instances: not found |
 | goal-reaching as a property of $(\phi, \psi)$ on $\mathcal M$ | not found, ours |
 | smallest goal-reaching refinement of a given abstraction | not found, ours; closest: sensor synthesis 2018, D2L 2021 |
+
+## 9. Goal-reaching is a property of $(\phi, \psi)$ on $\mathcal M$ (Nick, December 31, 00:16 UTC)
+Not of the abstraction alone, and not of the policy in use: it says that a proper $\pi$ exists. "Goal-reachability" is a property of
+a situation (membership in $S^+$) and is not used for the abstraction.
+
+**Splitting keeps it.** Let $(\phi, \psi)$ be goal-reaching on $\mathcal M$ with $\pi$, and $\phi'$ a split of $z$ by $q$. Put $\pi'(z, \cdot) = \pi(z)$ and
+$\pi' = \pi$ elsewhere. The situations of $(z, 0)$ and $(z, 1)$ are subsets of those of $z$, so $\pi(z) \in B(z, \cdot)$, and $\pi'$ draws from
+the same ground actions as $\pi$ in every situation. So $\pi'$ is proper on $\mathcal M$. The same holds on every subset of $\mathcal M$: fewer
+instances never destroy the property, more instances can.
