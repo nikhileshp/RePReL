@@ -473,3 +473,7 @@ distance) in the original paper".
   selection described above, which was tried in CraftWorld only and is not used. The D2L rows of the final table and the
   selections for D2L's curves come from there. Here only the greedy selections of size 8 are scored, for the choice by larger
   maps. Office has no candidates for "around" yet.
+- **D2L's curves with "around"** (December 31, before any of them): run 0 of `../d2l_runs/around`, greedy and greedy with slack, Box World's only
+  selection (`d2l_around.py`, `d2l_around.json` with the source commit). Learning starts from the mean training values on the
+  features, so with slack the first checkpoint is not its zero-shot score. The curves of D2L with slack and "through" use
+  the solver's selection, those with "around" the greedy one: none was selected by the solver for "around".

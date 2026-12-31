@@ -452,3 +452,6 @@ How the episodes of the main rule end (Box World's scoring has the success only;
   the size: .95, .65 and .41 on 8x8, 10x10 and 12x12 for runs 0, 2 and 4, and .03 to .04 on 12x12 for runs 1 and 3.
 - Validation matters in Gold Miner only (.48 against .18 without it).
 - "Every training state" as loop rule leaves MiniGrid and Gold Miner without a complete run.
+- **D2L on the final maps** (five runs, sizes chosen on the validation maps, both distances) is scored in `../d2l_runs/RESULT.md` on the branch
+  `claude/project-thread-whdgno`; the rows "D2L size 8" above are not the ones to use in the paper. With "around" there: greedy MiniGrid .00, Dungeon World .00,
+  CraftWorld .98, Box World 1.00; greedy with slack .75, .46, 1.00, 1.00; Gold Miner is not finished (December 31, 12:41 UTC).
