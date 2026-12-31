@@ -3,6 +3,7 @@
     export GRID_SAMPLED=1 PYTHONHASHSEED=0 PYTHONPATH=. OMP_NUM_THREADS=1 BOXWORLD_NEW=1
     python results/studies/learning_rate/fresh_long.py run DOMAIN METHOD START [jobs] [steps]
     python results/studies/learning_rate/fresh_long.py check          # an old curve, 50,000 steps
+    python results/studies/learning_rate/fresh_long.py still DOMAIN   # rate 0: a constant score
     python results/studies/learning_rate/fresh_long.py table [twice]
 
 METHOD: llm, d2l or ground (no abstraction, START scratch). Steps: 1M (default) or 5M; 5M goes on
@@ -89,7 +90,17 @@ def _job(j: tuple) -> tuple:
     if not f.exists() and old.exists():
         f.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(old, f)
-    return j[0], longer.learn(world, agents, success, seed, steps, f)
+    curve = longer.learn(world, agents, success, seed, steps, f)
+    zero = None
+    if start in ("low", "warm"):  # the first checkpoint must be the zero-shot score
+        tables = {op: gt.Table(v, "zero") for op, v in nm.PICKS[pick].items()}
+        if dom in nm.EXACT:
+            zero = se.success(task, tables, random.Random(seed))
+        else:
+            task, saved = grid(dom, name, int(g))
+            zero = nm.score(task, tables, [(task.enter(k, s), n) for k, s, n in saved],
+                            (seed,))[gt.DONE]
+    return j[0], curve, zero
 
 
 def _pool(dom: str, f: object, todo: list, jobs: int) -> None:
@@ -98,8 +109,10 @@ def _pool(dom: str, f: object, todo: list, jobs: int) -> None:
         nm.base.world(dom, todo[0][0][2])
     res = json.loads(f.read_text())
     with mp.get_context("fork").Pool(jobs, maxtasksperchild=1) as pool:
-        for k, r in pool.imap_unordered(_job, todo):
+        for k, r, zero in pool.imap_unordered(_job, todo):
             res["|".join(map(str, k[1:]))] = r
+            if zero is not None:
+                print("ZERO", "same" if zero == r[0] else "DIFFERENT", *k, zero, r[0], flush=True)
             new = f.with_suffix(".new")
             new.write_text(json.dumps(res))
             new.replace(f)
@@ -149,6 +162,21 @@ def check() -> None:
     print("CHECK", got[:5] == old[f"{p}|{t}|0.01|low|0"][:5], got)
 
 
+def still(dom: str) -> None:
+    """With rate 0 every checkpoint must have the first score, also past several rounds of
+    forgetting and after a stop (old maps)."""
+    nm.load(dom, final=True, rules=("held",))
+    for pick in list(nm.PICKS)[:2]:
+        k = (dom, pick, f"{nm.TESTS[dom][0]}#0", "0", "low", 0)
+        nm._state("fresh_still", k).unlink(missing_ok=True)  # noqa: SLF001
+        steps = (0, 50_000, 75_000, 100_000, 125_000)
+        with mp.get_context("fork").Pool(1) as pool:  # a new process each time
+            pool.apply(_job, ((k, steps[:3], "fresh_still"),))
+        with mp.get_context("fork").Pool(1) as pool:
+            _, curve, zero = pool.apply(_job, ((k, steps, "fresh_still"),))
+        print("STILL", dom, pick, all(x == zero for x in curve), zero, curve, flush=True)
+
+
 def table(twice: bool) -> None:
     """Mean over the groups or maps of a size and the runs, then over the sizes."""
     for steps in ("fresh", "fresh5M"):
@@ -185,5 +213,7 @@ if __name__ == "__main__":
         run(d, m, s, int(n), k)
     elif cmd == "check":
         check()
+    elif cmd == "still":
+        still(a[0])
     else:
         table("twice" in a)

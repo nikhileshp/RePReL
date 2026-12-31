@@ -302,3 +302,14 @@ after 50,000 steps
 | scratch | 0.001 | 0.080 | 0.872 | 0.093 | 0.000 | 1.000 | 1.000 | 0.272 | 0.474 | 0.000 |
 
 before learning: minigrid 0.840, craftworld 1.000, goldminer 0.990, dungeon 1.000, office 1.000, boxworld 1.000, taxi 1.000
+
+## Runs of 1M steps on the "new" maps: WRONG after 50,000 steps
+
+`long_llm/` and `more_llm/`: from 50,000 steps on the success was not measured from the test starts (PLAN.md, seventh
+addendum). No number after 50,000 steps from there may be used; this includes all statements about collapses at
+1M steps. Up to 50,000 steps the numbers are right, on the old maps. The runs are repeated on the final maps.
+The corrected code passes, in MiniGrid, CraftWorld, Dungeon World and Gold Miner: (1) curve and values up to 100,000 steps
+equal those of a run that forgets nothing, for the LLM's abstraction and without abstraction; (2) with rate 0 the
+score stays exactly the zero-shot score up to 125,000 steps, with a stop and resume (`fresh_long.py still`);
+`tests/test_longer.py` has short versions of both. Every real run also compares its first checkpoint with the
+zero-shot score.
