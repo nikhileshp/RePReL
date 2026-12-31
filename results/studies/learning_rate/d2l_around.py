@@ -1,5 +1,5 @@
 """D2L (greedy, optimal steps) for "around" as for "through": sizes 4 to 8 and the exact selection
-of size 8, the one with the highest validation success per operator (``new_maps.picks``, "d2l-held").
+of size 8, the one with the highest validation success per operator ("d2l-held" of ``new_maps``).
 The sizes 4 to 7 are selected greedily from the saved pool: no solver, no LLM call.
 
     export GRID_SAMPLED=1 PYTHONHASHSEED=0 PYTHONPATH=. OMP_NUM_THREADS=1 BOXWORLD_NEW=1

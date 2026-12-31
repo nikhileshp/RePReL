@@ -9,35 +9,37 @@ HERE=results/studies/learning_rate DOMAINS="minigrid craftworld dungeon boxworld
 
 part() {
   echo "START $(date +%F_%T) $*"
-  case "$*" in *around*) out=$CLOSED ;; *) out=/dev/stdout ;; esac
-  nice -n 10 "$PY" "$@" "$(cat "$JOBS_FILE")" $STEPS >> "$out" 2>&1 &&
+  nice -n 10 "$PY" "$@" "$(cat "$JOBS_FILE")" $STEPS &&
     echo "DONE $(date +%F_%T) $*" || echo "FAIL $(date +%F_%T) $*"
 }
 each() { for d in $DOMAINS; do part $HERE/fresh_long.py run "$d" "$1" "$2"; done; }
 
-CLOSED=$HOME_/temp/around_closed.log  # scores of "around": closed until Nick confirms the distance
 [ -n "$1" ] && tail --pid="$1" -f /dev/null
 STEPS=
+OFFICE="part $HERE/fresh_long.py run office"  # one distance only
 each llm-around low
 each llm-around scratch
-part $HERE/fresh_long.py run office llm scratch
+$OFFICE llm scratch
 each ground scratch
-part $HERE/fresh_long.py run office ground scratch
-cd "$FIRST" || exit 1  # "through" from here on
+$OFFICE ground scratch
+in_first() { cd "$FIRST" || exit 1; "$@"; cd "$HOME_" || exit 1; }  # the older "through" results
+in_first each llm scratch
+for s in low scratch; do each d2l-around $s; in_first each d2l $s; done
 for m in llm d2l; do
-  for d in craftworld minigrid goldminer; do part $HERE/new_maps.py rates $d $m; done
+  for d in craftworld minigrid goldminer; do in_first part $HERE/new_maps.py rates $d $m; done
 done
-each llm warm
-cd "$HOME_" || exit 1
-part $HERE/fresh_long.py run office llm warm
-cd "$FIRST" || exit 1
-for s in low scratch warm; do each d2l $s; done
-cd "$HOME_" || exit 1
+each llm-around warm
+in_first each llm warm
+$OFFICE llm warm
+each d2l-around warm
+in_first each d2l warm
 for s in low scratch warm; do each d2l-slack $s; done
-cd "$FIRST" || exit 1
 STEPS=5M
 for d in craftworld minigrid goldminer; do
-  part $HERE/fresh_long.py run $d llm low
+  for s in low scratch; do
+    part $HERE/fresh_long.py run $d llm-around $s
+    in_first part $HERE/fresh_long.py run $d llm $s
+  done
   part $HERE/fresh_long.py run $d ground scratch
 done
 echo ALLDONE
