@@ -1,0 +1,96 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "door_phase",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if s['locked']:\n        return 'locked'\n    return 'closed'"
+    },
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if s['color'][h] == s['color']['door']:\n        return 'match'\n    return 'other'"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall' or a == 'empty' or a == 'door':\n        return a\n    if a == P['G']:\n        return 'goal'\n    if s['color'][a] == s['color']['door']:\n        return 'match_key'\n    return 'other_key'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def tg(t):\n        if t['open'] or not t['locked']:\n            return t['at'][P['G']]\n        h = t['holding']\n        if h is not None and t['color'][h] == t['color']['door']:\n            return t['at']['door']\n        for k in t['at']:\n            if k != 'door' and k != P['G'] and t['at'][k] is not None and t['color'][k] == t['color']['door']:\n                return t['at'][k]\n        return t['at']['door']\n    def fac(t):\n        nb = t['next'].get(t['agent'], {}).get(t['facing'])\n        X = () if nb is None else (nb,)\n        return dist(t, X, tg(t))\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], tg(t)), s, a)\n    if a['name'] == 'turn':\n        return change(fac, s, a)\n    return 'n/a'"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'turn':\n        return 'none'\n    if a['name'] == 'move':\n        return 'cell_goal' if a['to'] == s['at'][P['G']] else 'cell'\n    o = a['object']\n    if o == 'door':\n        return 'door'\n    if o == P['G']:\n        return 'goal'\n    if s['color'][o] == s['color']['door']:\n        return 'match_key'\n    return 'other_key'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_phase",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if s['locked']:\n        return 'locked'\n    return 'closed'"
+    },
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if s['color'][h] == s['color']['door']:\n        return 'match'\n    return 'other'"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall' or a == 'empty' or a == 'door':\n        return a\n    if a == P['G']:\n        return 'goal'\n    if s['color'][a] == s['color']['door']:\n        return 'match_key'\n    return 'other_key'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def tg(t):\n        if t['open'] or not t['locked']:\n            return t['at'][P['G']]\n        h = t['holding']\n        if h is not None and t['color'][h] == t['color']['door']:\n            return t['at']['door']\n        for k in t['at']:\n            if k != 'door' and k != P['G'] and t['at'][k] is not None and t['color'][k] == t['color']['door']:\n                return t['at'][k]\n        return t['at']['door']\n    def fac(t):\n        nb = t['next'].get(t['agent'], {}).get(t['facing'])\n        X = () if nb is None else (nb,)\n        return dist(t, X, tg(t))\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], tg(t)), s, a)\n    if a['name'] == 'turn':\n        return change(fac, s, a)\n    return 'n/a'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    d = 'open' if s['open'] else ('locked' if s['locked'] else 'closed')\n    h = s['holding']\n    if h is None:\n        k = 'none'\n    elif s['color'][h] == s['color']['door']:\n        k = 'match'\n    else:\n        k = 'other'\n    return d + '/' + k"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall' or a == 'empty' or a == 'door':\n        return a\n    if a == P['G']:\n        return 'goal'\n    if s['color'][a] == s['color']['door']:\n        return 'match_key'\n    return 'other_key'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def tg(t):\n        if t['open'] or not t['locked']:\n            return t['at'][P['G']]\n        h = t['holding']\n        if h is not None and t['color'][h] == t['color']['door']:\n            return t['at']['door']\n        for k in t['at']:\n            if k != 'door' and k != P['G'] and t['at'][k] is not None and t['color'][k] == t['color']['door']:\n                return t['at'][k]\n        return t['at']['door']\n    def fac(t):\n        nb = t['next'].get(t['agent'], {}).get(t['facing'])\n        X = () if nb is None else (nb,)\n        return dist(t, X, tg(t))\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], tg(t)), s, a)\n    if a['name'] == 'turn':\n        return change(fac, s, a)\n    return 'n/a'"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'turn':\n        return 'none'\n    if a['name'] == 'move':\n        return 'cell_goal' if a['to'] == s['at'][P['G']] else 'cell'\n    o = a['object']\n    if o == 'door':\n        return 'door'\n    if o == P['G']:\n        return 'goal'\n    if s['color'][o] == s['color']['door']:\n        return 'match_key'\n    return 'other_key'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_phase",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if s['locked']:\n        return 'locked'\n    return 'closed'"
+    },
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if s['color'][h] == s['color']['door']:\n        return 'match'\n    return 'other'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def tg(t):\n        if t['open'] or not t['locked']:\n            return t['at'][P['G']]\n        h = t['holding']\n        if h is not None and t['color'][h] == t['color']['door']:\n            return t['at']['door']\n        for k in t['at']:\n            if k != 'door' and k != P['G'] and t['at'][k] is not None and t['color'][k] == t['color']['door']:\n                return t['at'][k]\n        return t['at']['door']\n    def fac(t):\n        nb = t['next'].get(t['agent'], {}).get(t['facing'])\n        X = () if nb is None else (nb,)\n        return dist(t, X, tg(t))\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], tg(t)), s, a)\n    if a['name'] == 'turn':\n        return change(fac, s, a)\n    return 'n/a'"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'turn':\n        return 'none'\n    if a['name'] == 'move':\n        return 'cell_goal' if a['to'] == s['at'][P['G']] else 'cell'\n    o = a['object']\n    if o == 'door':\n        return 'door'\n    if o == P['G']:\n        return 'goal'\n    if s['color'][o] == s['color']['door']:\n        return 'match_key'\n    return 'other_key'"
+    }
+   ]
+  }
+ ]
+}
