@@ -123,3 +123,10 @@ def test_the_two_measures(monkeypatch):
     assert twice == nf.gt.score(task, agents, some, (0,))["done"] and done >= twice
     maps = nf.per_map(task, agents, starts, 0)
     assert len(maps) == 2 and len(maps[0]) == len({k for k, *_ in starts})
+
+
+def test_every_size_of_taxi_and_box_world_counts_on_its_own():
+    for dom, sizes, maps in (("taxi", 5, 12), ("boxworld", 3, 8)):
+        res = {f"a|{t}|{s}": 1.0 for t in nf.TESTS[dom] for s in nf.gr.SEEDS}
+        got = nf.whole(res, {"x_0": "a"}, ["x_0"], dom)
+        assert [x.shape for x in got] == [(1, maps)] * sizes

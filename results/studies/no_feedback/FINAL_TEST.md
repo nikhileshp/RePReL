@@ -31,4 +31,4 @@ candidates first" (`*`) and "no loops first" (`+`) are extra rows that compare t
 
 **Office and Taxi (Dec 30, 23:13 UTC).** Nick asked for new Office rules and harder tests of both (../harder_tests/PLAN.md). The rule and the
 measure stay. New: Office's normal step limit is 600 for the whole task, its picks come from `same_no_feedback fix office` (the same
-code as above) on its new validation maps, and Taxi is tested on the 36 maps of `taxi_new_maps.HARD`. All old Office scores are out.
+code as above) on its new validation maps, and Taxi is tested on the 60 maps of `taxi_new_maps.LARGE` (5 sizes, 12 maps each; the interval resamples maps within a size). All old Office scores are out.
