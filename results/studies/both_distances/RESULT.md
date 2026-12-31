@@ -20,3 +20,25 @@ candidate for an operator, counts as 0.
   distance). In run 4 every candidate can get stuck, the best ones from .08% of the states in which the plans begin `mine`.
 - **Limits:** two domains chosen because one of them showed the problem; five runs; the prompt of "both" was new in every round, so part of the difference
   may be chance between LLM runs.
+
+# The other domains and decision rule 2
+
+December 31, 2026, 19:19 UTC. 137 more Haiku calls (212 in all), picks committed before the scores (0e5bc2fa, adf0e811). New larger validation maps, as above.
+
+| Domain | version | run 0 | run 1 | run 2 | run 3 | run 4 | mean | complete runs only |
+|---|---|---|---|---|---|---|---|---|
+| MiniGrid (14x14, 18x18) | both | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | **1.00** | 1.00 |
+| | around | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
+| Dungeon World (large room, 3 enemies) | both | 1.00 | .87 | 1.00 | 1.00 | - (attack_enemy) | **.77** | .97 |
+| | around | .87 | .87 | .87 | 1.00 | 1.00 | .92 | .92 |
+
+Office and Box World are still being scored.
+
+**Decision: "around" stays the main method** (`main_method`). Rule 2 allows no domain to be more than .05 worse; Dungeon World is .146 worse, so the scores of the last two
+domains cannot change it. **"Both" is not scored on the final maps.**
+
+- The loss is one run: all 12 candidates of run 4 for `attack_enemy` can get into a loop, so the run counts as 0. The four complete runs are better than those of "around"
+  (.97 and .92).
+- Where nothing has to be removed, the LLM uses "around" almost only: MiniGrid 14 of 15 picks, Dungeon World 9 of 9, Box World 10 of 10, Office 9 of 10.
+- **Seen after the scores, not applied:** two missing candidates (Gold Miner `mine` run 4, Dungeon World `attack_enemy` run 4) decide the result. More rounds for such runs, as "around"
+  got them for its comparison rule, would be a new rule and would need new maps.
