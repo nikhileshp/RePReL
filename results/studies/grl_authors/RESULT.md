@@ -1,5 +1,7 @@
 # GRL with the authors' code: success on the whole task
 
+**OLD (Dec 30, 2026). Do not use these numbers.** They come from a cost of 250 for a failure and one fixed feature size (5). GRL is being retrained with the authors' handling of failures, and with its settings chosen on the validation maps.
+
 Setup "goal" (README). Mean over seeds [lowest seed, highest seed]. Made by table.py.
 
 ## through

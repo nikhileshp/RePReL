@@ -1,5 +1,7 @@
 # GRL with the authors' code: paper check and 10 times more training
 
+**OLD in part (Dec 30, 2026).** The check on the four domains of the GRL paper is current. Do not use the numbers on our own domains: they come from the first setup, with a wrong reward.
+
 OUT OF DATE: its own-domain part is from the first setup (see README); the runs are being repeated.
 
 ## Zero-shot on the four domains of the GRL paper

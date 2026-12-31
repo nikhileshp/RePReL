@@ -1,5 +1,7 @@
 # GRL with the authors' code: zero-shot on the fresh maps
 
+**OLD (Dec 30, 2026). Do not use these numbers.** They come from a cost of 250 for a failure and one fixed feature size (5). GRL is being retrained with the authors' handling of failures, and with its settings chosen on the validation maps.
+
 Success of the whole task without learning on the test maps, within the normal step limit: 300 steps, in Taxi and Box World the task's horizon (results/studies/no_feedback/FINAL_TEST.md). Five networks; mean over the sizes, 95% interval from resampling networks and maps. Made by table_zero.py.
 
 | domain | maps | per operator | whole task | random actions, per operator | highest single network, any size |
