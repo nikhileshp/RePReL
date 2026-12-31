@@ -29,9 +29,15 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).parent
+VERSION = os.environ.get("VERSION", "through")  # the distances: through or around obstacles
 SEEDS, SIZES = 3, (4, 5, 6, 7)
 WORDS = {"g10": "discount 1.0, rate 0.8", "g09": "discount 0.9, rate 0.05",
          "goal": "discount 1.0, rate 0.8, a failure ends the episode"}
+
+
+def folder(d: str) -> str:
+    """Office and Taxi have one version of the facts."""
+    return "through" if d in ("office", "taxi") else VERSION
 
 
 def settings(m: str) -> list[str]:
@@ -47,7 +53,7 @@ def few_scores() -> dict:
     """(domain, learner, setting, size) -> (validation at the end, mean of the curve, seeds)."""
     runs: dict = {}
     for d, t in VALIDATION.items():
-        for f in sorted((HERE / "few/through").glob(f"{d}_*_{t}.json")):
+        for f in sorted((HERE / "few" / folder(d)).glob(f"{d}_*_{t}.json")):
             x = re.match(rf"{d}_([a-z]+)_s(\d)(?:_k(\d))?_(g..|goal)_{t}$", f.stem)
             r = json.loads(f.read_text())
             if x and int(x[2]) < SEEDS and FEW_STEPS in r["steps"]:
@@ -59,9 +65,9 @@ def few_scores() -> dict:
 def scores() -> dict:
     """(domain, learner, setting, size) -> (validation, training, seeds)."""
     runs: dict = {}
-    for f in sorted((HERE / "choice/through").glob("*.json")):
+    for f in sorted((HERE / "choice").glob("*/*.json")):
         d, m, s, k, g = re.match(r"([a-z]+)_([a-z]+)_s(\d)(?:_k(\d))?_(g..|goal)$", f.stem).groups()
-        if int(s) < SEEDS:
+        if int(s) < SEEDS and f.parent.name == folder(d):
             r = json.loads(f.read_text())
             runs.setdefault((d, m, g, int(k or 5)), []).append(
                 (r["validation"]["limit"], r["network_on_training"]["done"]))
@@ -107,10 +113,12 @@ def main(argv: list[str]) -> None:
     text = [p.split(' "choice.py')[0].split('\n"PICK')[0].replace("\n", " ")
             for p in __doc__.split("\n\n")[1:]]
     out = ["# GRL's learning setting and feature size, chosen on the validation maps", "",
+           f"Distances {VERSION} obstacles.", "",
            "## For zero-shot", "", text[0], "", text[1], "",
            *table(scores(), "on the training maps"), "## For few-shot", "", text[2], "",
            *table(few_scores(), "mean of the curve")]
-    (HERE / "CHOICE.md").write_text("\n".join(out))
+    name = "CHOICE.md" if VERSION == "through" else f"CHOICE_{VERSION}.md"
+    (HERE / name).write_text("\n".join(out))
 
 
 if __name__ == "__main__":

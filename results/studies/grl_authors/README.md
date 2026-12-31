@@ -63,4 +63,5 @@ and a third per part.
 on the final test maps (`same_no_feedback.TESTS`; the main result), and learning there for 1M steps:
 in the grid domains on 4 groups of 8 maps (8 of each of the 3 enemy layouts in the large room), group g
 with the network of seed g; in Taxi and Box World
-on one map at a time. `DRY=1` lists the jobs.
+on one map at a time. `DRY=1` lists the jobs. `VERSION=around` before a script:
+the same with distances around obstacles (CHOICE_around.md). Office and Taxi have one version, `through`.
