@@ -13,7 +13,7 @@ Each entry is the success on the validation maps / on the training maps. **Bold*
 | Domain | Learner | discount 1.0, rate 0.8, size 5 | discount 0.9, rate 0.05, size 5 | discount 1.0, rate 0.8, a failure ends the episode, size 5 | size 4 | size 6 | size 7 | Chosen |
 |---|---|---|---|---|---|---|---|---|
 | boxworld | operators | 0.00 / 0.02 | 0.00 / 0.03 (2 seeds) | - | - | - | - | -, size - |
-| boxworld | whole | 0.00 / 0.09 | 0.00 / 0.00 (2 seeds) | - | - | - | - | -, size - |
+| boxworld | whole | 0.00 / 0.09 | 0.00 / 0.00 | - | - | - | - | g10, size - |
 | craftworld | operators | 0.02 / 0.11 | 0.03 / 0.15 | - | - | - | - | -, size - |
 | craftworld | whole | 0.04 / 0.19 (2 seeds) | 0.06 / 0.13 (2 seeds) | - | - | - | - | -, size - |
 | dungeon | operators | 0.00 / 0.00 (2 seeds) | 0.00 / 0.02 (2 seeds) | - | - | - | - | -, size - |
