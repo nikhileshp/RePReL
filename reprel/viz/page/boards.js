@@ -48,6 +48,7 @@ const BOARD = (() => {
     coffee: "M3 7h14v2h2a4 4 0 0 1 0 8h-2.500A7 7 0 0 1 10 21a7 7 0 0 1-7-7zM17 11v4h2a2 2 0 0 0 0-4zM7 1h2v4H7zM11 1h2v4h-2z",
     plant: "M8 15h8l-1 8H9zM12 14C5 14 3 9 4 4c5 0 8 3 8 8 0-6 3-9 8-9 0 6-2 11-8 11z",
     box: "M2 6l10-4 10 4v12l-10 4L2 18zM12 10.500L4.500 7.500M12 10.500l7.500-3M12 10.500V21",
+    station: "M3 2h11v9h2a2 2 0 0 1 2 2v4a1 1 0 0 0 2 0V9l-3-3 1.500-1.500L22 8v9a3 3 0 0 1-6 0v-4h-2v9H3zM5 4v5h7V4z",
     monster: "M4 22V9a8 8 0 0 1 16 0v13l-3-3-2.500 3L12 19l-2.500 3L7 19zM9 8a1.800 1.800 0 1 0 0 3.600a1.800 1.800 0 0 0 0-3.600zm6 0a1.800 1.800 0 1 0 0 3.600a1.800 1.800 0 0 0 0-3.600z"};
   const PAINT = {tree: "#2f8f4e", rock: "#7d8791", axe: "#8a5a2b", hammer: "#5b6470", sticks: "#a3703a", wheat: "#d5a021",
     bread: "#c07a35", bomb: "#30363d", laser: "#d8343f", gold: "#e0a800", mail: "#2f6fde", coffee: "#7a4a21", plant: "#2f8f4e",
@@ -63,7 +64,7 @@ const BOARD = (() => {
   // what an object looks like: [icon, colour, short label]
   function look(o, type, atoms, domain) {
     const of = (p, d) => (atoms.find(a => a[0] === p && a[1] === o) || [])[2] ?? d;
-    if (domain === "taxi") return ["person", LIST[(+o.slice(1) - 1) % 8], o];
+    if (domain.startsWith("taxi")) return ["person", LIST[(+o.slice(1) - 1) % 8], o];
     if (domain === "boxworld") {
       const hue = HUE[of("color")] || PAINT.gem;
       return o === "gem" ? ["gem", PAINT.gem, "gem"] : [o[0] === "l" ? "lock" : "key", hue, o];
@@ -119,6 +120,11 @@ const BOARD = (() => {
       rect(x + 3, y + 3, C - 6, C - 6, "none", {stroke: hue, "stroke-width": 2.500, "stroke-dasharray": "5 3", rx: 4});
       icon("flag", x + C - 17, y + 4 + 12 * ((+o.slice(1) - 1) % 2), 12, hue);
     }
+    for (const [p, c] of atoms) if (p === "station") {
+      const [x, y] = at(c);
+      rect(x + 2, y + 2, C - 4, C - 4, "light-dark(#cfe0f3,#23405c)");
+      icon("station", x + 10, y + 4, C - 20, "var(--orig)"); word(x + C / 2, y + C - 8, 9, "station");
+    }
     const agent = domain === "taxi" ? "taxi" : "agent", here = {};
     let me;
     for (const [p, o, c] of atoms) if (p === "at") o === agent ? me = c : (here[c] ||= []).push(o);
@@ -148,9 +154,14 @@ const BOARD = (() => {
     if (me) {
       const [x, y] = at(me), n = (here[me] || []).length + 1, s = (C - 6) / Math.ceil(Math.sqrt(n));
       const face = (atoms.find(a => a[0] === "facing") || []).at(-1);
-      if (domain === "taxi") {
+      if (domain.startsWith("taxi")) {
         icon("taxi", x + 3, y + 3, s, PAINT.taxi);
-        [...arg(atoms, "in")].forEach((p, i) => icon("person", x + 6 + i * 11, y + 15, 14, look(p, "", atoms, domain)[1]));
+        const fuel = [...arg(atoms, "fuel")][0], tank = [...arg(atoms, "tank")][0];
+        if (fuel) {  // the bar under the taxi: how full the tank is
+          rect(x + 4, y + C - 7, C - 8, 4, "var(--floor)", {stroke: "var(--ink)", "stroke-width": 1});
+          rect(x + 4, y + C - 7, (C - 8) * fuel.slice(1) / tank.slice(1), 4, "#2f9e58");
+        }
+        [...arg(atoms, "in"), ...arg(atoms, "carried")].forEach((p, i) => icon("person", x + 6 + i * 11, y + 15, 14, look(p, "", atoms, domain)[1]));
       } else if (face in TURN)
         put("path", {d: "M0 -14L11 12L0 6L-11 12z", fill: "var(--orig)", stroke: "var(--bg)", "stroke-width": 1.500,
           transform: `translate(${x + 3 + s / 2} ${y + 3 + s / 2}) rotate(${TURN[face]}) scale(${s / 34})`});

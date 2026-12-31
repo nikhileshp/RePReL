@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take free moves that shorten the distance to the target key's cell; if none, take sideways moves, and otherwise any free move.",
+   "code": "def policy(s, P, actions):\n    target = s['keys'][P]['at']\n    free_moves = [a for a in actions if a['to'] in s['free']]\n    if not free_moves:\n        return []\n    f = lambda t: dist(t, t['agent'], target)\n    down = [a for a in free_moves if change(f, s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in free_moves if change(f, s, a) == 'same']\n    if same:\n        return same\n    return free_moves"
+  },
+  {
+   "idea": "Follow the distance to the target, but when that is blocked, collect a spare free key (not the target) to get a new lock opener before taking sideways moves.",
+   "code": "def policy(s, P, actions):\n    target = s['keys'][P]['at']\n    free_moves = [a for a in actions if a['to'] in s['free']]\n    if not free_moves:\n        return []\n    f = lambda t: dist(t, t['agent'], target)\n    down = [a for a in free_moves if change(f, s, a) == 'down']\n    if down:\n        return down\n    spare = [a for a in free_moves if any(k != P and not s['keys'][k]['own'] and s['keys'][k]['at'] == a['to'] for k in s['keys'])]\n    if spare:\n        return spare\n    same = [a for a in free_moves if change(f, s, a) == 'same']\n    return same or free_moves"
+  },
+  {
+   "idea": "Accept any non-retreating free move, preferring moves that open a lock with the owned key since that clears the path toward the target.",
+   "code": "def policy(s, P, actions):\n    target = s['keys'][P]['at']\n    free_moves = [a for a in actions if a['to'] in s['free']]\n    if not free_moves:\n        return []\n    f = lambda t: dist(t, t['agent'], target)\n    progress = [a for a in free_moves if change(f, s, a) != 'up']\n    if not progress:\n        return free_moves\n    opening = [a for a in progress if any(l['at'] == a['to'] and not l['open'] for l in s['locks'].values())]\n    return opening or progress"
+  },
+  {
+   "idea": "When no key is owned, first collect any free key since it is needed to open locks; otherwise head down the distance to the target.",
+   "code": "def policy(s, P, actions):\n    target = s['keys'][P]['at']\n    free_moves = [a for a in actions if a['to'] in s['free']]\n    if not free_moves:\n        return []\n    f = lambda t: dist(t, t['agent'], target)\n    if s['owned'] is None:\n        grab = [a for a in free_moves if any(k['at'] == a['to'] and not k['own'] for k in s['keys'].values())]\n        if grab:\n            return grab\n    down = [a for a in free_moves if change(f, s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in free_moves if change(f, s, a) == 'same']\n    return same or free_moves"
+  }
+ ]
+}

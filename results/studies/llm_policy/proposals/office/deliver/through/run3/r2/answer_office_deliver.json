@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Move on free neighbours that descend the distance to the current goal, and when none does, fall back to free sideways moves, then to any free move, so the agent never gives up while a free cell exists.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    free = s['free']\n    fa = [a for a in actions if a['to'] in free]\n    down = [a for a in fa if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in fa if change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']\n    if same:\n        return same\n    return fa"
+  },
+  {
+   "idea": "When the goal distance cannot be decreased, prefer free sideways moves that also decrease the distance to the office, so a sidestep around a plant tends to head toward the delivery point rather than wander.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    free = s['free']\n    fa = [a for a in actions if a['to'] in free]\n    down = [a for a in fa if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in fa if change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']\n    tie = [a for a in same if change(lambda t: dist(t, t['agent'], s['office']), s, a) == 'down']\n    if tie:\n        return tie\n    if same:\n        return same\n    return fa"
+  },
+  {
+   "idea": "Head for the nearest copy of X by treating all of its cells as the goal set, take free descending moves when they exist, and otherwise take any free move rather than giving up.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    goal = s['office'] if X in s['with'] else set(s['item'][X])\n    free = s['free']\n    fa = [a for a in actions if a['to'] in free]\n    down = [a for a in fa if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    return fa"
+  },
+  {
+   "idea": "Use a free descending move when one exists, otherwise keep the distance the same, and only as a last resort step to any free neighbour, so the agent avoids giving up but prefers moves that do not lengthen the route.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    free = s['free']\n    fa = [a for a in actions if a['to'] in free]\n    down = [a for a in fa if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in fa if change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']\n    if same:\n        return same\n    return fa"
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Drop P on arrival (zero distance), give up if the destination is unreachable, otherwise return all distance-reducing moves and fall back to distance-preserving sideways moves only when no reducing move is applicable.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if not p['in_taxi'] or p['delivered']:\n        return []\n    dest = p['dest']\n    here = dist(s, s['taxi'], dest)\n    if here.zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    if here.infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    down = [a for a in moves if change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']\n    if down:\n        return down\n    return [a for a in moves if change(lambda t: dist(t, t['taxi'], dest), s, a) == 'same']"
+  },
+  {
+   "idea": "Use the same arrival and unreachable checks, but return exactly one shortest-path step chosen by sorting target cell names, falling back to a single sideways step in the same order.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if not p['in_taxi'] or p['delivered']:\n        return []\n    dest = p['dest']\n    here = dist(s, s['taxi'], dest)\n    if here.zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    if here.infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    down = [a for a in moves if change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']\n    if down:\n        return [sorted(down, key=lambda a: a['to'])[0]]\n    same = [a for a in moves if change(lambda t: dist(t, t['taxi'], dest), s, a) == 'same']\n    if same:\n        return [sorted(same, key=lambda a: a['to'])[0]]\n    return []"
+  },
+  {
+   "idea": "Prefer distance-reducing moves, then distance-preserving moves, and finally any applicable move when the taxi is boxed in, so the agent never gives up while the destination is reachable.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if not p['in_taxi'] or p['delivered']:\n        return []\n    dest = p['dest']\n    here = dist(s, s['taxi'], dest)\n    if here.zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    if here.infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    down = [a for a in moves if change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in moves if change(lambda t: dist(t, t['taxi'], dest), s, a) == 'same']\n    if same:\n        return same\n    return moves"
+  },
+  {
+   "idea": "Be conservative: drop at arrival, give up cleanly when the destination is unreachable or no distance-reducing move exists, and never take sideways moves that could cycle.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if not p['in_taxi'] or p['delivered']:\n        return []\n    dest = p['dest']\n    here = dist(s, s['taxi'], dest)\n    if here.zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    if here.infinite:\n        return []\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']"
+  }
+ ]
+}

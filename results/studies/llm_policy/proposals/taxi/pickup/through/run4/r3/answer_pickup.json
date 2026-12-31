@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Test arrival with the distance's .zero flag, return only P's pickup on arrival, give up if P's cell is unreachable (.infinite), and otherwise return the moves that make the taxi-to-P distance go down.",
+   "code": "def policy(s, P, actions):\n    L = s['passengers'][P]['at']\n    d = dist(s, s['taxi'], L)\n    if d.zero:\n        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    if d.infinite:\n        return []\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], L), s, a) == 'down']"
+  },
+  {
+   "idea": "Restrict the candidates to moves and P's pickup up front, then return P's pickup when the taxi has arrived and otherwise the moves that decrease the taxi-to-P distance.",
+   "code": "def policy(s, P, actions):\n    L = s['passengers'][P]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    pk = [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    if dist(s, s['taxi'], L).zero:\n        return pk\n    return [a for a in moves if change(lambda t: dist(t, t['taxi'], L), s, a) == 'down']"
+  },
+  {
+   "idea": "Use the same distance-decreasing rule as the others but return only the first such move, so the choice is deterministic; every distance-decreasing move is equally optimal.",
+   "code": "def policy(s, P, actions):\n    L = s['passengers'][P]['at']\n    if dist(s, s['taxi'], L).zero:\n        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    down = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], L), s, a) == 'down']\n    return down[:1]"
+  },
+  {
+   "idea": "Detect arrival by comparing the taxi cell to L, give up only when the distance to L is infinite, and otherwise return every distance-decreasing move, which never touches other passengers' pickups or drops.",
+   "code": "def policy(s, P, actions):\n    L = s['passengers'][P]['at']\n    if s['taxi'] == L:\n        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    if dist(s, s['taxi'], L).infinite:\n        return []\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], L), s, a) == 'down']"
+  }
+ ]
+}

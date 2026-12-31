@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Pick up P when the taxi is already on P's cell; otherwise take every move that lowers the taxi-to-P distance.",
+   "code": "def policy(s, P, actions):\n    target = s['passengers'][P]['at']\n    pk = [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    if s['taxi'] == target and pk:\n        return pk\n    d = lambda t: dist(t, t['taxi'], target)\n    return [a for a in actions if a['name'] == 'move' and change(d, s, a) == 'down']"
+  },
+  {
+   "idea": "Same goal-directed rule, but return a single distance-reducing move (any one is fine) and never pick up or drop other passengers.",
+   "code": "def policy(s, P, actions):\n    target = s['passengers'][P]['at']\n    pk = [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    if s['taxi'] == target:\n        return pk\n    d = lambda t: dist(t, t['taxi'], target)\n    down = [a for a in actions if a['name'] == 'move' and change(d, s, a) == 'down']\n    return down[:1]"
+  },
+  {
+   "idea": "Give up immediately if P's cell is unreachable, pick up when distance is zero, and otherwise move along any distance-decreasing step.",
+   "code": "def policy(s, P, actions):\n    target = s['passengers'][P]['at']\n    d = lambda t: dist(t, t['taxi'], target)\n    if d(s).infinite:\n        return []\n    if d(s).zero:\n        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    return [a for a in actions if a['name'] == 'move' and change(d, s, a) == 'down']"
+  },
+  {
+   "idea": "Filter out every action that involves a passenger other than P, then prefer pickup at the target and otherwise choose among distance-decreasing moves.",
+   "code": "def policy(s, P, actions):\n    target = s['passengers'][P]['at']\n    ok = [a for a in actions if a['name'] == 'move' or a.get('passenger') == P]\n    pk = [a for a in ok if a['name'] == 'pickup']\n    if s['taxi'] == target and pk:\n        return pk\n    d = lambda t: dist(t, t['taxi'], target)\n    return [a for a in ok if a['name'] == 'move' and change(d, s, a) == 'down']"
+  }
+ ]
+}

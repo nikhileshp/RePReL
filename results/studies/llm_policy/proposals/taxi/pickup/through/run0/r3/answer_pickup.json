@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Return no actions if P's cell is unreachable, pick up P when the taxi is on its cell, and otherwise take every move that lowers the taxi-to-P distance.",
+   "code": "def policy(s, P, actions):\n    target = s['passengers'][P]['at']\n    d = lambda t: dist(t, t['taxi'], target)\n    if d(s).infinite:\n        return []\n    pk = [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    if s['taxi'] == target and pk:\n        return pk\n    return [a for a in actions if a['name'] == 'move' and change(d, s, a) == 'down']"
+  },
+  {
+   "idea": "Take a single distance-decreasing move (the first one listed) so the policy is deterministic, and pick up P on arrival.",
+   "code": "def policy(s, P, actions):\n    target = s['passengers'][P]['at']\n    if s['taxi'] == target:\n        pk = [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n        if pk:\n            return pk[:1]\n    d = lambda t: dist(t, t['taxi'], target)\n    down = [a for a in actions if a['name'] == 'move' and change(d, s, a) == 'down']\n    return down[:1]"
+  },
+  {
+   "idea": "First discard every drop and every action on a passenger other than P, since those either break the precondition or waste a step, then pick up P on arrival and otherwise move along distance-decreasing steps.",
+   "code": "def policy(s, P, actions):\n    target = s['passengers'][P]['at']\n    acts = [a for a in actions if a['name'] == 'move' or (a['name'] == 'pickup' and a['passenger'] == P)]\n    d = lambda t: dist(t, t['taxi'], target)\n    if d(s).infinite:\n        return []\n    if d(s).zero:\n        return [a for a in acts if a['name'] == 'pickup']\n    return [a for a in acts if a['name'] == 'move' and change(d, s, a) == 'down']"
+  },
+  {
+   "idea": "Test arrival with the .zero property of the distance rather than cell equality, give up when the distance is infinite, and otherwise choose the distance-decreasing moves.",
+   "code": "def policy(s, P, actions):\n    target = s['passengers'][P]['at']\n    d = lambda t: dist(t, t['taxi'], target)\n    if d(s).infinite:\n        return []\n    pk = [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    if d(s).zero and pk:\n        return pk\n    return [a for a in actions if a['name'] == 'move' and change(d, s, a) == 'down']"
+  }
+ ]
+}

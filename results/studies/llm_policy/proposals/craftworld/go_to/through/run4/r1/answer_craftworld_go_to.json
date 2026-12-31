@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take a move onto the sticks cell if one is applicable; otherwise take the moves that decrease dist to the sticks, fall back to moves that keep it the same, and finally offer all moves.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    hit = [a for a in moves if a['to'] == goal]\n    if hit:\n        return hit[:1]\n    f = lambda t: dist(t, t['agent'], goal)\n    down = [a for a in moves if change(f, s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in moves if change(f, s, a) == 'same']\n    return same if same else moves"
+  },
+  {
+   "idea": "Use the same goal-directed descent, but among the dist-decreasing moves prefer the destination with the most free exits, so the agent avoids entering tree pockets.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    hit = [a for a in moves if a['to'] == goal]\n    if hit:\n        return hit[:1]\n    f = lambda t: dist(t, t['agent'], goal)\n    exits = lambda a: sum(1 for c in s['next'].get(a['to'], {}).values() if c in s['free'])\n    down = [a for a in moves if change(f, s, a) == 'down']\n    if down:\n        best = max(exits(a) for a in down)\n        return [a for a in down if exits(a) == best]\n    same = [a for a in moves if change(f, s, a) == 'same']\n    return same if same else moves"
+  },
+  {
+   "idea": "Descend on dist to the sticks; when stuck, sidestep only to same-distance cells that have at least two free exits, which avoids dead ends caused by trees that dist ignores.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    hit = [a for a in moves if a['to'] == goal]\n    if hit:\n        return hit[:1]\n    f = lambda t: dist(t, t['agent'], goal)\n    exits = lambda a: sum(1 for c in s['next'].get(a['to'], {}).values() if c in s['free'])\n    down = [a for a in moves if change(f, s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in moves if change(f, s, a) == 'same']\n    open_ = [a for a in same if exits(a) >= 2]\n    if open_:\n        return open_\n    return same if same else moves"
+  },
+  {
+   "idea": "Descend on dist to the sticks; if blocked, sidestep to same-distance cells, and if none exist, climb to the uphill cell with the most free exits to escape a pocket.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    hit = [a for a in moves if a['to'] == goal]\n    if hit:\n        return hit[:1]\n    f = lambda t: dist(t, t['agent'], goal)\n    exits = lambda a: sum(1 for c in s['next'].get(a['to'], {}).values() if c in s['free'])\n    down = [a for a in moves if change(f, s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in moves if change(f, s, a) == 'same']\n    if same:\n        return same\n    up = [a for a in moves if change(f, s, a) == 'up']\n    if up:\n        best = max(exits(a) for a in up)\n        return [a for a in up if exits(a) == best]\n    return moves"
+  }
+ ]
+}

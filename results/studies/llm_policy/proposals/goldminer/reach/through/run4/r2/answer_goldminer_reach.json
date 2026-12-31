@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take a move that brings the agent closer to the set of cells next to the gold; when none does, fire at a rock neighbour that brings the free frontier closer to that set, and never fire at the gold's cell.",
+   "code": "def policy(s, P, actions):\n    if s['holding'] is None:\n        return [a for a in actions if a['name'] == 'pickup' and s['object'][a['object']]['kind'] == 'laser'][:1]\n    C = s['object'][P['G']]['at']\n    N = set(s['next'].get(C, {}).values())\n    to_N = lambda t: dist(t, t['agent'], N)\n    free_to_N = lambda t: dist(t, t['free'], N)\n    moves = [a for a in actions if a['name'] == 'move']\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]\n    down = [a for a in moves if change(to_N, s, a) == 'down']\n    if down:\n        return down[:1]\n    toward = [a for a in fires if change(free_to_N, s, a) == 'down']\n    if toward:\n        return toward[:1]\n    return fires[:1]"
+  },
+  {
+   "idea": "If an adjacent rock cell is itself next to the gold, clear it first, since the next move enters it and ends the subtask; otherwise follow the closer-move, then frontier-fire, then any-fire order.",
+   "code": "def policy(s, P, actions):\n    if s['holding'] is None:\n        return [a for a in actions if a['name'] == 'pickup' and s['object'][a['object']]['kind'] == 'laser'][:1]\n    C = s['object'][P['G']]['at']\n    N = set(s['next'].get(C, {}).values())\n    to_N = lambda t: dist(t, t['agent'], N)\n    free_to_N = lambda t: dist(t, t['free'], N)\n    moves = [a for a in actions if a['name'] == 'move']\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]\n    next_to_gold = [a for a in fires if a['to'] in N]\n    if next_to_gold:\n        return next_to_gold[:1]\n    down = [a for a in moves if change(to_N, s, a) == 'down']\n    if down:\n        return down[:1]\n    toward = [a for a in fires if change(free_to_N, s, a) == 'down']\n    if toward:\n        return toward[:1]\n    return fires[:1]"
+  },
+  {
+   "idea": "Choose uniformly at random among all progress actions, meaning closer moves and frontier-closing fires, since each one lowers either the agent's distance to the gold's neighbours or the rock count.",
+   "code": "def policy(s, P, actions):\n    if s['holding'] is None:\n        return [a for a in actions if a['name'] == 'pickup' and s['object'][a['object']]['kind'] == 'laser'][:1]\n    C = s['object'][P['G']]['at']\n    N = set(s['next'].get(C, {}).values())\n    to_N = lambda t: dist(t, t['agent'], N)\n    free_to_N = lambda t: dist(t, t['free'], N)\n    moves = [a for a in actions if a['name'] == 'move']\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]\n    down = [a for a in moves if change(to_N, s, a) == 'down']\n    toward = [a for a in fires if change(free_to_N, s, a) == 'down']\n    if down or toward:\n        return down + toward\n    return fires[:1]"
+  },
+  {
+   "idea": "Prefer frontier-closing fires over moves so the agent opens the route before walking, then fall back to closer moves and finally any non-gold fire.",
+   "code": "def policy(s, P, actions):\n    if s['holding'] is None:\n        return [a for a in actions if a['name'] == 'pickup' and s['object'][a['object']]['kind'] == 'laser'][:1]\n    C = s['object'][P['G']]['at']\n    N = set(s['next'].get(C, {}).values())\n    to_N = lambda t: dist(t, t['agent'], N)\n    free_to_N = lambda t: dist(t, t['free'], N)\n    moves = [a for a in actions if a['name'] == 'move']\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]\n    toward = [a for a in fires if change(free_to_N, s, a) == 'down']\n    if toward:\n        return toward[:1]\n    down = [a for a in moves if change(to_N, s, a) == 'down']\n    if down:\n        return down[:1]\n    return fires[:1]"
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Drop P when the taxi is at P's destination; otherwise return every move that the change function reports as reducing the distance to the destination, so any random pick is a shortest-path step.",
+   "code": "def policy(s, P, actions):\n    dest = s['passengers'][P]['dest']\n    drops = [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    if drops and dist(s, s['taxi'], dest).zero:\n        return drops\n    moves = [a for a in actions if a['name'] == 'move']\n    return [a for a in moves if change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']"
+  },
+  {
+   "idea": "Same drop-at-destination rule, but return only one distance-reducing move so the choice is deterministic and never depends on a random draw.",
+   "code": "def policy(s, P, actions):\n    dest = s['passengers'][P]['dest']\n    drops = [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    if drops and dist(s, s['taxi'], dest).zero:\n        return drops\n    down = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']\n    return down[:1]"
+  },
+  {
+   "idea": "Test arrival by comparing the taxi cell to the destination cell directly, drop only then, and otherwise take one distance-decreasing move, giving up if none exists.",
+   "code": "def policy(s, P, actions):\n    dest = s['passengers'][P]['dest']\n    if s['taxi'] == dest:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    down = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']\n    return down[:1]"
+  },
+  {
+   "idea": "Give up immediately when the destination is unreachable, drop when the distance is zero, and otherwise return all distance-decreasing moves, which keeps the subtask from failing or looping.",
+   "code": "def policy(s, P, actions):\n    dest = s['passengers'][P]['dest']\n    if dist(s, s['taxi'], dest).infinite:\n        return []\n    if dist(s, s['taxi'], dest).zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']"
+  }
+ ]
+}

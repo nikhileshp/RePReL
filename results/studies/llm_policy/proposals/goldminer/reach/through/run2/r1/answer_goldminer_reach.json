@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Walk greedily down the rock-ignoring distance to the gold's neighbours, and when no move gets closer, fire the rock neighbour that the free-frontier distance shows is closer.",
+   "code": "def policy(s, P, actions):\n    C = s['object'][P['G']]['at']\n    T = set(s['next'][C].values())\n    d = lambda t: dist(t, t['agent'], T)\n    g = lambda t: dist(t, set(t['free']) | {t['agent']}, T)\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]\n    downs = [a for a in actions if a['name'] == 'move' and change(d, s, a) == 'down']\n    if downs:\n        return downs[:1]\n    down_fires = [a for a in fires if change(g, s, a) == 'down']\n    if down_fires:\n        return down_fires[:1]\n    return fires[:1]"
+  },
+  {
+   "idea": "Take any move or fire that reaches a neighbour of the gold first, since that finishes the subtask in at most two steps, and otherwise follow the greedy descent.",
+   "code": "def policy(s, P, actions):\n    C = s['object'][P['G']]['at']\n    T = set(s['next'][C].values())\n    finish = [a for a in actions if a['name'] in ('move', 'fire') and a['to'] in T]\n    if finish:\n        return sorted(finish, key=lambda a: 0 if a['name'] == 'move' else 1)[:1]\n    d = lambda t: dist(t, t['agent'], T)\n    g = lambda t: dist(t, set(t['free']) | {t['agent']}, T)\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]\n    downs = [a for a in actions if a['name'] == 'move' and change(d, s, a) == 'down']\n    if downs:\n        return downs[:1]\n    down_fires = [a for a in fires if change(g, s, a) == 'down']\n    if down_fires:\n        return down_fires[:1]\n    return fires[:1]"
+  },
+  {
+   "idea": "Measure progress by the distance to the gold cell itself, preferring moves that get closer, then fires that open a cell closer to it, and only then any remaining fire or a lateral move.",
+   "code": "def policy(s, P, actions):\n    C = s['object'][P['G']]['at']\n    d = lambda t: dist(t, t['agent'], C)\n    g = lambda t: dist(t, set(t['free']) | {t['agent']}, C)\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]\n    downs = [a for a in actions if a['name'] == 'move' and change(d, s, a) == 'down']\n    if downs:\n        return downs[:1]\n    down_fires = [a for a in fires if change(g, s, a) == 'down']\n    if down_fires:\n        return down_fires[:1]\n    if fires:\n        return fires[:1]\n    return [a for a in actions if a['name'] == 'move'][:1]"
+  },
+  {
+   "idea": "Use the same greedy descent, but break ties among closer moves toward cells with more rock-free neighbours so the agent stays in open areas that are less likely to need digging.",
+   "code": "def policy(s, P, actions):\n    C = s['object'][P['G']]['at']\n    T = set(s['next'][C].values())\n    rock = set(s['soft']) | set(s['hard'])\n    d = lambda t: dist(t, t['agent'], T)\n    g = lambda t: dist(t, set(t['free']) | {t['agent']}, T)\n    openness = lambda c: sum(1 for n in s['next'][c].values() if n not in rock)\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]\n    downs = [a for a in actions if a['name'] == 'move' and change(d, s, a) == 'down']\n    if downs:\n        return sorted(downs, key=lambda a: -openness(a['to']))[:1]\n    down_fires = [a for a in fires if change(g, s, a) == 'down']\n    if down_fires:\n        return down_fires[:1]\n    return fires[:1]"
+  }
+ ]
+}

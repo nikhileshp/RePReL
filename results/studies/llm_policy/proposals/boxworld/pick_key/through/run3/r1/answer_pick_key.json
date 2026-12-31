@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Move to any free neighbour that strictly reduces the walking distance to the target key's cell, ignoring whether other free keys are stepped on.",
+   "code": "def policy(s, P, actions):\n    T = s['keys'][P]['at']\n    f = lambda t: dist(t, t['agent'], T)\n    return [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Among free moves that reduce the distance to the target, prefer those that do not step on another free key, since collecting it would discard the owned key, and give up only when no such move exists.",
+   "code": "def policy(s, P, actions):\n    T = s['keys'][P]['at']\n    f = lambda t: dist(t, t['agent'], T)\n    down = [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'down']\n    if not down:\n        return []\n    keyc = set(k['at'] for k in s['keys'].values() if k['at'] is not None and not k['locked'] and not k['own'])\n    keyc.discard(T)\n    quiet = [a for a in down if a['to'] not in keyc]\n    return quiet if quiet else down"
+  },
+  {
+   "idea": "Follow the target descent while preferring moves that keep the owned key, and when the direct route is blocked by a closed lock, head toward the nearest free key whose colour opens a closed lock.",
+   "code": "def policy(s, P, actions):\n    T = s['keys'][P]['at']\n    f = lambda t: dist(t, t['agent'], T)\n    down = [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'down']\n    keyc = set(k['at'] for k in s['keys'].values() if k['at'] is not None and not k['locked'] and not k['own'])\n    keyc.discard(T)\n    quiet = [a for a in down if a['to'] not in keyc]\n    if quiet:\n        return quiet\n    if down:\n        return down\n    cols = set(l['colour'] for l in s['locks'].values() if not l['open'])\n    helpers = set(k['at'] for k in s['keys'].values() if k['at'] is not None and not k['locked'] and not k['own'] and k['colour'] in cols)\n    if not helpers:\n        return []\n    g = lambda t: dist(t, t['agent'], helpers)\n    return [a for a in actions if a['to'] in s['free'] and change(g, s, a) == 'down']"
+  },
+  {
+   "idea": "Same as the blocked-route fallback, but the helper keys are restricted to ordinary keys (not the gem), since the gem is only reached at the end of the chain and is not the key that opens a closed lock.",
+   "code": "def policy(s, P, actions):\n    T = s['keys'][P]['at']\n    f = lambda t: dist(t, t['agent'], T)\n    down = [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'down']\n    if down:\n        return down\n    cols = set(l['colour'] for l in s['locks'].values() if not l['open'])\n    helpers = set(k['at'] for k in s['keys'].values() if k['at'] is not None and not k['locked'] and not k['own'] and not k['gem'] and k['colour'] in cols)\n    if not helpers:\n        return []\n    g = lambda t: dist(t, t['agent'], helpers)\n    return [a for a in actions if a['to'] in s['free'] and change(g, s, a) == 'down']"
+  }
+ ]
+}

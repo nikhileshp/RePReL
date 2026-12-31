@@ -2,20 +2,23 @@
 
     PYTHONHASHSEED=0 GRID_SAMPLED=1 python -m reprel.viz.pack <folder> [domain ...]
 
-Writes ``index.json`` (domains, test sets, methods, success), one JSON file per test set under
-``episodes/`` and the page itself. Packed recordings are kept in the store, so only new ones are
-packed. In a recording file every atom, abstract action, decision and
-row of Q-values stands once and is referred to by its position.
+Writes ``index.json`` (domains, test sets, methods, success), one JSON file per test set and kind
+of method (Ours, D2L, no abstraction; per test set in the older domains) under ``episodes/`` and
+the page itself. With domains named, the index keeps the others as they are. In a recording file
+every atom, action, abstract action, decision and row of Q-values stands once and is referred to
+by its position.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import functools
 import json
 import re
 import shutil
 import sys
 from collections import Counter
+from collections.abc import Iterator
 from pathlib import Path
 
 from . import record as rc
@@ -24,56 +27,92 @@ PAGE = Path(__file__).parent / "page"
 STATIC = ("wall", "smaller")  # atoms that never change, kept once per layout
 MANY, SHOWN = 60, 40  # with more state features than MANY, the SHOWN that vary most are kept
 
-DOMAINS = {"taxi": "Taxi", "boxworld": "Box World", "minigrid": "MiniGrid",
-           "dungeon": "Dungeon World", "office": "Office", "craftworld": "CraftWorld",
-           "goldminer": "Gold Miner", "blocksworld": "Blocksworld", "hanoi": "Hanoi",
-           "logistics": "Logistics"}
+# recorded by ``current``: the same facts and pick rule for every method, on the final test maps
+CURRENT = {"minigrid": "MiniGrid", "craftworld": "CraftWorld", "goldminer": "Gold Miner",
+           "dungeon": "Dungeon World", "office": "Office", "boxworld": "Box World", "taxi": "Taxi",
+           "taxifuel": "Taxi with fuel"}
+# not in the current runs; recorded by ``planning`` with the facts and rules of December 24
+OLDER = {"blocksworld": "Blocksworld", "hanoi": "Hanoi", "logistics": "Logistics"}
 SETS = {
-    "taxi": {"walls_new_2p": "4x4, new walls", "five_2p": "5x5", "six_open_2p": "6x6, open",
-             "six_walls_2p": "6x6, walls", "four_open_3p": "4x4, 3 passengers"},
-    "boxworld": {"new6": "6x6, new layouts", "eight": "8x8", "three": "3 boxes",
-                 "four": "4 boxes", "five": "5 boxes", "ten": "10x10", "twelve": "12x12"}}
+    "minigrid": {"12x12 fresh": "12x12", "16x16 fresh": "16x16", "20x20 fresh": "20x20"},
+    "craftworld": {"10x10 fresh": "10x10", "12x12 fresh": "12x12", "14x14 fresh": "14x14"},
+    "goldminer": {"8x8 fresh": "8x8", "10x10 fresh": "10x10", "12x12 fresh": "12x12"},
+    "dungeon": {"large room fresh": "larger room", "3 enemies fresh": "3 enemies"},
+    "office": {"15x12 fresh": "15x12, 6 items", "18x15 fresh": "18x15, 6 items",
+               "21x18 fresh": "21x18, 6 items"},
+    "boxworld": {"three fresh": "7x7, 3 boxes", "four fresh": "8x8, 4 boxes",
+                 "ten fresh": "10x10, 2 boxes"},
+    "taxi": {"eight": "8x8", "ten": "10x10", "twelve": "12x12", "ten8": "10x10, 8 places",
+             "twenty": "20x20, 4 passengers"},
+    "taxifuel": {"10x10 fresh": "10x10", "12x12 fresh": "12x12",
+                 "10x10 8 places fresh": "10x10, 8 places",
+                 "20x20 4 passengers fresh": "20x20, 4 passengers"}}
+# two versions of the distance features, the main one first; both Taxis have one
+DISTANCES = {"around": "around obstacles", "through": "through obstacles"}
+BOTH = ("minigrid", "craftworld", "goldminer", "dungeon", "office", "boxworld")
+# what a success is the mean of: zero-shot, then after learning
+_GRID = ("96 starts, 5 seeds", "96 starts, 4 learners on separate maps")
+TESTED = {**dict.fromkeys(CURRENT, _GRID),
+          "boxworld": ("8 maps, 5 seeds", "8 maps, one learner per map"),
+          "taxi": ("12 maps, 5 seeds", "8 maps, one learner per map")}
+LIMIT = {**dict.fromkeys(("minigrid", "craftworld", "goldminer", "dungeon", "taxifuel"), 300),
+         "office": 600, "taxifuel, 20x20 4 passengers fresh": 900}
 WORDS = {"blocks6": "6 blocks", "disks6": "6 disks", "disks7": "7 disks",
          "c4b3": "4 cities, 3 boxes", "c6b4": "6 cities, 4 boxes"}
 # the same methods in the same order for every domain; where one has versions, a second menu
-METHODS = ("Ours", "Expert-written", "PDDL with refinement", "D2L MaxSAT", "GRL", "No abstraction")
-# the K of D2L MaxSAT with the most success after few-shot (the mean over the domain's test sets of
-# the whole task, or of the operators); on a tie the best zero-shot, then K = 9
-BEST_K = dict.fromkeys(DOMAINS, 9) | {"taxi": 12, "blocksworld": 5}
-ONE = {"dfoci": "", "expert": "", "refined": "",
-       "maxsat_qual": "K = 12", "grl": "K = 9", "none": "with operators",
-       "flat": "without operators"}
-GROUP = {"haiku": "Ours", "dfoci": "Expert-written", "expert": "Expert-written",
-         "refined": "PDDL with refinement", "maxsat": "D2L MaxSAT", "grl": "GRL",
-         "none": "No abstraction", "flat": "No abstraction"}
-# no published abstraction exists for the first three, and none is defined yet for the others
-MISSING = {"Expert-written": ("minigrid", "dungeon", "goldminer",
-                              "blocksworld", "hanoi", "logistics")}
+METHODS = ("Ours", "D2L (greedy)", "D2L (greedy) with slack", "D2L with slack", "GRL",
+           "Expert-written", "PDDL with refinement", "No abstraction")
+NAMES = {"d2l": "D2L (greedy)", "d2l_greedy_slack": "D2L (greedy) with slack",
+         "d2l_slack": "D2L with slack", "none": "No abstraction"}
+# the solver gets more time for some of the operators of these domains
+PROVISIONAL = {("goldminer", "d2l_slack"), ("office", "d2l_slack")}
+LATER = {"GRL": "being rerun",
+         "Expert-written": "not rerun yet", "PDDL with refinement": "not rerun yet"}
+LATER_IN = {"taxifuel": {"D2L (greedy)": "not scored", "D2L with slack": "not scored",
+                         "GRL": "not run", "Expert-written": "not run",
+                         "PDDL with refinement": "not run"}}
+LATER_AROUND = {"D2L with slack": "not run"}
+# zero-shot over the five runs of greedy D2L with slack, results/studies/d2l_runs/RESULT.md
+FIVE = {"goldminer": ".28", "minigrid": ".75", "dungeon": ".46"}
+VERSION = {("taxifuel", "d2l_greedy_slack"): "tolerance 0"}
+NOTE = {("around", "Ours"): "The abstraction is chosen among the candidates that never loop from "
+        "the states where the training plans begin an operator. With the distance through "
+        "obstacles, candidates were not filtered for loops.",
+        ("taxifuel", "D2L (greedy) with slack"): "Tolerance 0, chosen on the validation maps. With "
+        "the tolerance of the other domains (.01) it selects no feature for drop."}
+# why the recordings of a domain are old, after results/STATUS.md; "" once they are current
+OLD = dict.fromkeys(OLDER, "Old runs of December 24: other facts and prompts than now, and not "
+                    "part of the current experiments.")
+OLD_METHODS = ("Ours", "PDDL with refinement", "D2L MaxSAT", "GRL", "No abstraction")
+# the K of D2L MaxSAT with the most success after few-shot; on a tie the best zero-shot, then K = 9
+BEST_K = {"blocksworld": 5, "hanoi": 9, "logistics": 9}
 
 
 def label(domain: str, method: str) -> tuple[tuple, str, str] | None:
     """Place in the menus, method and version, or None for a recording the page leaves out."""
-    name, _, kind = method.partition(" / ")
-    alone = kind == "no operators"
-    if m := re.fullmatch(r"haiku_(?:named_)?(\d)", name):
-        group, version = "Ours", f"proposal run {int(m[1]) + 1}"
-    elif m := re.fullmatch(r"(?:maxsat_chg|d2l_maxsat)_k(\d+)", name):
-        group, version = "D2L MaxSAT", f"K = {m[1]}"
-    elif name in ONE:
-        group, version = GROUP[name.partition("_")[0]], ONE[name]
+    if domain in CURRENT:
+        method = method.removeprefix("around_")
+        n = method.removeprefix("llm_")
+        group = NAMES.get(method, "Ours")
+        version = f"LLM run {int(n) + 1}" if group == "Ours" else (
+            "provisional" if (domain, method) in PROVISIONAL else
+            VERSION.get((domain, method), ""))
+        return (METHODS.index(group), version), group, version
+    if m := re.fullmatch(r"haiku_(?:named_)?(\d)", method):
+        group, version = "Ours", f"LLM run {int(m[1]) + 1}"
+    elif method == f"d2l_maxsat_k{BEST_K[domain]}":
+        group, version = "D2L MaxSAT", f"K = {BEST_K[domain]}"
+    elif method in ("refined", "grl", "none", "flat"):
+        group, version = {"refined": ("PDDL with refinement", ""), "grl": ("GRL", "K = 9"),
+                          "none": ("No abstraction", "with operators"),
+                          "flat": ("No abstraction", "without operators")}[method]
     else:
         return None
-    if domain in MISSING.get(group, ()):
-        return None
-    if group == "D2L MaxSAT" and (alone or version != f"K = {BEST_K[domain]}"):
-        return None
-    if alone:
-        version = "without operators" if name == "none" else f"{version}, without operators"
-    return (METHODS.index(group), "without" in version, version), group, version
+    return (OLD_METHODS.index(group), "without" in version, version), group, version
 
 
 def set_title(domain: str, s: str) -> str:
-    if ", " in s and domain in ("blocksworld", "hanoi", "logistics"):
+    if domain in OLDER:
         op, t = s.split(", ")
         return f"{op}, {WORDS[t]}"
     return SETS.get(domain, {}).get(s, s)
@@ -95,32 +134,12 @@ def _planning(domain: str, op: str) -> dict:
     return out
 
 
-@functools.cache
-def _grid(domain: str, op: str) -> dict:
-    from reprel.rddl import grid_run as gr
-    return {n: h["cand"] for n, h in gr.haiku_runs(domain, op).items()}
-
-
-def candidate(domain: str, method: str, op: str) -> dict:
-    """The proposed or written features of a method, {} for the others."""
-    name = method.split(" / ")[0]
-    if domain == "taxi":
-        from reprel.rddl import taxi_cells as tc
-        return tc.table_candidate(op, name) if name.startswith(("ours", "haiku")) else {}
-    if domain == "boxworld":
-        from reprel.rddl import bw_eval_ours as bo
-        from reprel.rddl import bw_larger as bl
-        if name.startswith("haiku"):
-            from reprel.rddl.proposal_picks import ROUNDS, picks
-            return picks("boxworld")[ROUNDS][op][int(name[6:])]["cand"]
-        if not name.startswith("ours"):
-            return {}
-        c = bo.select(op) if name == "ours" else next(
-            h for h in bo.candidates(op) if (h["round"], h["index"]) == bl.PICKS[name][op])
-        return c["cand"]
-    if domain in ("blocksworld", "hanoi", "logistics"):
-        return _planning(domain, op).get(name, {}) if name.startswith(("haiku", "expert")) else {}
-    return _grid(domain, op).get(name, {}) if name.startswith("haiku") else {}
+def candidate(r: rc.Recording, op: str) -> dict[str, dict[str, str]]:
+    """The code of the proposed features by name, {} for the other methods."""
+    if r.domain in CURRENT:
+        return r.features[op].get("code", {})
+    c = _planning(r.domain, op).get(r.method, {}) if r.method.startswith("haiku") else {}
+    return {k: {x["name"]: x["code"].strip() for x in c.get(k, [])} for k in ("phi", "psi")}
 
 
 ROLES = {"pick_key": ("K",), "pickup": ("P",), "drop": ("P",)}  # Taxi and Box World
@@ -133,7 +152,7 @@ def roles(domain: str, op: str) -> tuple[str, ...]:
         return ()
     if domain in ("taxi", "boxworld"):
         return (ROLES | BOX)[op]
-    if domain in ("blocksworld", "hanoi", "logistics"):
+    if domain in OLDER:
         from reprel.rddl.planning_domains import DOMS
         return next(o for o in DOMS[domain].operators if o.name == op).roles
     from reprel.rddl import grid_domains as gd
@@ -145,14 +164,6 @@ def used(code: str, names: tuple[str, ...]) -> list[str]:
     body = code.split(":", 1)[1]
     found = [n for n in names if re.search(rf"P\[['\"]{n}['\"]\]", body)]
     return found or (list(names) if re.search(r"\bP\b", body) else [])
-
-
-# --------------------------------------------------------------------------------------- maps
-@functools.cache
-def _grid_maps(domain: str, s: str) -> dict[str, dict]:
-    from reprel.rddl import grid_task as gt
-    return {str(i): rc.layout_map(starts[:1]) for i, starts in
-            enumerate(gt.Task(domain, s).layouts)}
 
 
 # --------------------------------------------------------------------------------- recordings
@@ -181,9 +192,9 @@ def columns(r: rc.Recording) -> dict[str, list[int]]:
 
 
 def pack(r: rc.Recording) -> dict:
-    maps = getattr(r, "maps", None) or _grid_maps(r.domain, r.set)
+    maps = r.maps
     keep = columns(r)
-    atoms, acts, decisions, qs, layouts = Table(), Table(), Table(), Table(), {}
+    atoms, names, acts, decisions, qs, layouts = *(Table() for _ in range(5)), {}
     alone = next(iter(r.features))
     signs = {op: len(f["psi"]) - 1 for op, f in r.features.items()
              if f["psi"][-1] == "sign of each change"}
@@ -209,7 +220,7 @@ def pack(r: rc.Recording) -> dict:
         if x is not None and op in keep:
             x = tuple(x[c] for c in keep[op])
         return decisions((d.operator, d.layout, moving(d.atoms), x, int(d.seen), tuple(
-            (g, -1 if d.abstract is None else acts(action(op, b)), int(k))
+            (names(g), -1 if d.abstract is None else acts(action(op, b)), int(k))
             for g, b, k in d.actions)))
 
     episodes = [[e.mode, e.seed, e.start, e.fewest, e.end, moving(e.last),
@@ -217,17 +228,17 @@ def pack(r: rc.Recording) -> dict:
                 for e in sorted(r.episodes, key=lambda e: (e.mode, e.seed, e.start))]
     features = {}
     for op, f in r.features.items():
-        c, names = candidate(r.domain, r.method, op), roles(r.domain, op)
+        c, role = candidate(r, op), roles(r.domain, op)
         features[op] = {
             "phi": [f["phi"][i] for i in keep[op]] if op in keep else f["phi"],
             "psi": f["psi"][:signs[op]] if op in signs else f["psi"], "signs": op in signs,
-            "of": len(f["phi"]), "roles": names,
-            "uses": {k: {x["name"]: used(x["code"], names) for x in c.get(k, [])}
+            "of": len(f["phi"]), "roles": role,
+            "uses": {k: {n: used(x, role) for n, x in c.get(k, {}).items()}
                      for k in ("phi", "psi")},
-            "code": {k: {x["name"]: x["code"].strip() for x in c.get(k, [])}
-                     for k in ("phi", "psi")}}
+            "code": {k: c.get(k, {}) for k in ("phi", "psi")}}
     return {"domain": r.domain, "set": r.set, "method": r.method, "note": r.note,
-            "features": features, "maps": layouts, "atoms": list(atoms), "acts": list(acts),
+            "features": features, "maps": layouts, "atoms": list(atoms),
+            "names": list(names), "acts": list(acts),
             "decisions": list(decisions), "q": list(qs), "episodes": episodes}
 
 
@@ -242,44 +253,95 @@ def _lines(d: dict) -> str:
     return "{" + ",\n".join(parts) + "}\n"
 
 
-def packed(f: Path, domain: str) -> str:
-    """The packed text of a recording, from the store if it is newer than the recording."""
-    to = rc.STORE / "packed" / domain / f.name.replace(".pkl.gz", ".json")
-    if not to.exists() or to.stat().st_mtime < f.stat().st_mtime:
-        to.parent.mkdir(parents=True, exist_ok=True)
-        to.write_text(_lines(pack(rc.load(f))))
-    return to.read_text()
+def together(files: list[Path]) -> rc.Recording:
+    """One recording of the files of a method's modes."""
+    r = rc.load(files[0])
+    r.episodes, r.maps = [], {}
+    for f in files:
+        x = rc.load(f)
+        mode = next(iter(x.success))
+        r.success |= x.success
+        r.maps |= {f"{mode} {n}": m for n, m in x.maps.items()}
+        for e in x.episodes:
+            e.steps = [(dataclasses.replace(d, layout=f"{mode} {d.layout}"), a, q)
+                       for d, a, q in e.steps]
+        r.episodes += x.episodes
+    return r
+
+
+def recordings(domain: str) -> Iterator[rc.Recording]:
+    if domain in OLDER:
+        yield from rc.recordings(domain)
+        return
+    by: dict = {}
+    for f in sorted((rc.STORE / "final/raw" / domain).glob("*.pkl.gz")):
+        by.setdefault(f.name.rpartition("__")[0], []).append(f)
+    yield from map(together, by.values())
+
+
+def shares(r: rc.Recording, i: int) -> dict[str, float]:
+    """Mode -> mean over the seeds. Current runs have [within the step limit, within twice the
+    plan's steps]; the older ones only the second."""
+    return {m: round(sum(x[i] if isinstance(x, list) else x for x in v.values()) / len(v), 3)
+            for m, v in sorted(r.success.items(), reverse=True)}
+
+
+def file_name(*parts: str) -> str:
+    return "episodes/" + re.sub(r"[^a-z0-9]+", "-", " ".join(parts).lower()).strip("-") + ".json"
+
+
+def note(domain: str, distance: str, group: str) -> str:
+    if (distance, group) == ("around", "D2L (greedy) with slack") and domain in FIVE:
+        return f"The first of five D2L runs. Zero-shot success over the five: {FIVE[domain]}."
+    return NOTE.get((domain, group), NOTE.get((distance, group), ""))
+
+
+def entry(domain: str) -> tuple[dict, dict[str, str]]:
+    """The domain's part of the index, and its episode files."""
+    sets: dict[str, list] = {}
+    for r in recordings(domain):
+        if (named := label(domain, r.method)) is None:
+            continue
+        place, group, version = named
+        distance = "" if domain not in BOTH or r.method == "none" else (
+            "around" if r.method.startswith("around_") else "through")
+        sets.setdefault(r.set, []).append((place, {
+            "method": group, "version": version, "distance": distance,
+            "note": note(domain, distance, group),
+            "success": shares(r, 0), "twice": shares(r, 1)}, _lines(pack(r))))
+    entries, files = [], {}
+    for s in [s for s in SETS.get(domain, sets) if s in sets]:
+        rows = sorted(sets[s], key=lambda x: x[0])
+        for _, m, text in rows:  # small older domains: a file per set, else one per kind of method
+            kind = "" if domain in OLDER else m["method"].split(" ")[0]
+            m["file"] = file_name(domain, s, m["distance"].replace("through", ""), kind)
+            m["at"] = len(files.setdefault(m["file"], []))
+            files[m["file"]].append(text)
+        entries.append({"title": set_title(domain, s),
+                        "limit": LIMIT.get(f"{domain}, {s}", LIMIT.get(domain)),
+                        "methods": [m for _, m, _ in rows]})
+    old = domain in OLDER
+    print(domain, {e["title"]: len(e["methods"]) for e in entries}, flush=True)
+    return {"id": domain, "title": (CURRENT | OLDER)[domain], "older": old, "sets": entries,
+            "methods": OLD_METHODS if old else METHODS, "later": {} if old else
+            LATER_IN.get(domain, LATER), "laterAround": LATER_AROUND,
+            "distances": DISTANCES if domain in BOTH else {},
+            "old": OLD.get(domain, ""), "tested": TESTED.get(domain)}, {
+                n: "[\n" + ",\n".join(ts) + "]\n" for n, ts in files.items()}
 
 
 def main(argv: list[str]) -> int:
     out = Path(argv[0])
     (out / "episodes").mkdir(parents=True, exist_ok=True)
-    index = []
-    for domain, title in DOMAINS.items():
-        sets: dict[str, list] = {}
-        for f in sorted((rc.STORE / "raw" / domain).glob("*.pkl.gz")):
-            r = rc.load(f)
-            if (named := label(domain, r.method)) is None:
-                continue
-            place, group, version = named
-            sets.setdefault(r.set, []).append((place, {
-                "method": group, "version": version, "success": {
-                    m: round(sum(v.values()) / len(v), 3)
-                    for m, v in sorted(r.success.items(), reverse=True)}}, packed(f, domain)))
-        entries = []
-        for s in [s for s in SETS.get(domain, sets) if s in sets]:
-            rows = sorted(sets[s], key=lambda x: x[0])
-            name = "episodes/" + re.sub(r"[^a-z0-9]+", "-", f"{domain} {s}".lower()) + ".json"
-            (out / name).write_text("[\n" + ",\n".join(t for *_, t in rows) + "]\n")
-            entries.append({"title": set_title(domain, s), "file": name,
-                            "methods": [m for _, m, _ in rows]})
-        if entries:
-            index.append({"id": domain, "title": title, "sets": entries,
-                          "missing": [m for m, where in MISSING.items() if domain in where]})
-        print(domain, {e["title"]: len(e["methods"]) for e in entries}, flush=True)
-    (out / "index.json").write_text(_lines({"methods": METHODS, "domains": index}))
-    for f in PAGE.iterdir():
-        shutil.copy(f, out / f.name)
+    f = out / "index.json"
+    index = {d["id"]: d for d in json.loads(f.read_text())["domains"]} if f.exists() else {}
+    for domain in argv[1:] or (*CURRENT, *OLDER):
+        index[domain], files = entry(domain)
+        for name, text in files.items():
+            (out / name).write_text(text)
+    f.write_text(_lines({"domains": [index[d] for d in (*CURRENT, *OLDER) if d in index]}))
+    for p in PAGE.iterdir():
+        shutil.copy(p, out / p.name)
     return 0
 
 

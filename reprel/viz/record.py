@@ -19,7 +19,8 @@ from typing import Any
 # policies and raw recordings are not in git; policy_replay/ holds policies/ and raw/
 STORE = Path(os.environ.get("POLICY_REPLAY", "/mnt/project-files/policy_replay"))
 EPISODES = 8  # recorded per seed and mode, of the starts that were scored
-MODES = {"zero": "zero-shot", "warm": "few-shot", "cold": "learned from scratch"}
+MODES = {"zero": "zero-shot", "warm": "few-shot", "long": "few-shot, 1M steps",
+         "cold": "learned from scratch"}
 
 
 def text(v: Any) -> str:

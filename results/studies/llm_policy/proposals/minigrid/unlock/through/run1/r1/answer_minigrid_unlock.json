@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Toggle the door when it is ahead, otherwise take a forward move that brings the agent closer to the door, and if none does, turn toward a neighbor that is closer to the door.",
+   "code": "def policy(s, P, actions):\n    D = P['D']\n    door = s['at'][D]\n    tog = [a for a in actions if a['name'] == 'toggle' and a['object'] == D]\n    if tog:\n        return tog\n    moves = [a for a in actions if a['name'] == 'move']\n    down_m = [a for a in moves if change(lambda t: dist(t, t['agent'], door), s, a) == 'down']\n    if down_m:\n        return down_m\n    turns = [a for a in actions if a['name'] == 'turn']\n    return [a for a in turns if change(lambda t: dist(t, t['next'][t['agent']].get(t['facing'], t['agent']), door), s, a) == 'down']"
+  },
+  {
+   "idea": "When the door is adjacent, turn to face it directly (or to any turn if it is behind), and otherwise use the move-first greedy descent toward the door.",
+   "code": "def policy(s, P, actions):\n    D = P['D']\n    door = s['at'][D]\n    tog = [a for a in actions if a['name'] == 'toggle' and a['object'] == D]\n    if tog:\n        return tog\n    ag = s['agent']\n    nb = s['next'][ag]\n    if door in nb.values():\n        want = [d for d in nb if nb[d] == door][0]\n        ts = [a for a in actions if a['name'] == 'turn']\n        exact = [a for a in ts if a['to'] == want]\n        return exact if exact else ts\n    moves = [a for a in actions if a['name'] == 'move']\n    down_m = [a for a in moves if change(lambda t: dist(t, t['agent'], door), s, a) == 'down']\n    if down_m:\n        return down_m\n    turns = [a for a in actions if a['name'] == 'turn']\n    return [a for a in turns if change(lambda t: dist(t, t['next'][t['agent']].get(t['facing'], t['agent']), door), s, a) == 'down']"
+  },
+  {
+   "idea": "Toggle when the door is ahead, otherwise return every move and turn that decreases the distance (agent's distance for moves, distance from the cell ahead for turns), since the lexicographic progress rules out loops.",
+   "code": "def policy(s, P, actions):\n    D = P['D']\n    door = s['at'][D]\n    tog = [a for a in actions if a['name'] == 'toggle' and a['object'] == D]\n    if tog:\n        return tog\n    here = lambda t: dist(t, t['agent'], door)\n    ahead = lambda t: dist(t, t['next'][t['agent']].get(t['facing'], t['agent']), door)\n    return [a for a in actions if (a['name'] == 'move' and change(here, s, a) == 'down') or (a['name'] == 'turn' and change(ahead, s, a) == 'down')]"
+  },
+  {
+   "idea": "Toggle when possible, otherwise take the moves and turns that decrease the distance, and if none do, fall back to moves and turns that keep the distance the same so the agent can get around blocking keys.",
+   "code": "def policy(s, P, actions):\n    D = P['D']\n    door = s['at'][D]\n    tog = [a for a in actions if a['name'] == 'toggle' and a['object'] == D]\n    if tog:\n        return tog\n    here = lambda t: dist(t, t['agent'], door)\n    ahead = lambda t: dist(t, t['next'][t['agent']].get(t['facing'], t['agent']), door)\n    cands = [a for a in actions if a['name'] in ('move', 'turn')]\n    down = [a for a in cands if change(here if a['name'] == 'move' else ahead, s, a) == 'down']\n    if down:\n        return down\n    return [a for a in cands if change(here if a['name'] == 'move' else ahead, s, a) == 'same']"
+  }
+ ]
+}

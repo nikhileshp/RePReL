@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Pick up P when it is applicable at the taxi's cell; otherwise return every move that change() reports as reducing the taxi's distance to P's cell, and give up only if P's cell is unreachable.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if p['in_taxi'] or p['delivered']:\n        return []\n    target = p['at']\n    pick = [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    if dist(s, s['taxi'], target).zero:\n        return pick\n    if dist(s, s['taxi'], target).infinite:\n        return []\n    f = lambda t: dist(t, t['taxi'], target)\n    return [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Use the same distance-decreasing rule, but return a single move chosen deterministically as the first candidate when sorted by destination cell name, so the policy never relies on a random draw.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if p['in_taxi'] or p['delivered']:\n        return []\n    target = p['at']\n    pick = [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    if dist(s, s['taxi'], target).zero:\n        return pick\n    if dist(s, s['taxi'], target).infinite:\n        return []\n    f = lambda t: dist(t, t['taxi'], target)\n    moves = [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']\n    if not moves:\n        return []\n    return [sorted(moves, key=lambda a: a['to'])[0]]"
+  },
+  {
+   "idea": "Take P's pickup whenever it appears among the applicable actions, since that happens only at P's cell, and otherwise move along distance-decreasing steps toward P.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if p['in_taxi'] or p['delivered']:\n        return []\n    target = p['at']\n    pick = [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    if pick:\n        return pick\n    if dist(s, s['taxi'], target).infinite:\n        return []\n    f = lambda t: dist(t, t['taxi'], target)\n    return [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Take P's pickup when it is applicable; otherwise pick one distance-decreasing move, chosen deterministically by the smallest destination name, and never issue drops or pickups of other passengers so that not in(Q,taxi) holds.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if p['in_taxi'] or p['delivered']:\n        return []\n    target = p['at']\n    pick = [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    if pick:\n        return pick\n    if dist(s, s['taxi'], target).infinite:\n        return []\n    f = lambda t: dist(t, t['taxi'], target)\n    moves = [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']\n    if not moves:\n        return []\n    best = moves[0]\n    for a in moves:\n        if a['to'] < best['to']:\n            best = a\n    return [best]"
+  }
+ ]
+}

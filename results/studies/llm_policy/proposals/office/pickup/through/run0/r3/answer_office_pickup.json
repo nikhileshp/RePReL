@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Enter the item if adjacent; otherwise draw at random among the free moves in the best non-empty tier (down, then same, then up), so no up-move is taken while a down or same move exists.",
+   "code": "def policy(s, P, actions):\n    goal = s['item'][P['X']]\n    f = lambda t: dist(t, t['agent'], goal)\n    free = [a for a in actions if a['to'] in s['free']]\n    near = [a for a in free if a['to'] in goal]\n    if near:\n        return near\n    for d in ['down', 'same', 'up']:\n        cand = [a for a in free if change(f, s, a) == d]\n        if cand:\n            return cand\n    return []"
+  },
+  {
+   "idea": "Follow the distance tiers, but within the same and up tiers keep only moves into cells with at least two free neighbours, so the agent avoids dead ends and two-cell oscillations.",
+   "code": "def policy(s, P, actions):\n    goal = s['item'][P['X']]\n    f = lambda t: dist(t, t['agent'], goal)\n    free = [a for a in actions if a['to'] in s['free']]\n    near = [a for a in free if a['to'] in goal]\n    if near:\n        return near\n    def nfree(c):\n        return sum(1 for e in s['next'].get(c, {}).values() if e in s['free'])\n    for d in ['down', 'same', 'up']:\n        cand = [a for a in free if change(f, s, a) == d]\n        if cand:\n            if d == 'down':\n                return cand\n            roomy = [a for a in cand if nfree(a['to']) >= 2]\n            if roomy:\n                return roomy\n            return cand\n    return []"
+  },
+  {
+   "idea": "Take any down move; otherwise choose among the non-down free moves those leading to the cells with the most free neighbours, so the fallback escapes plant-blocked corridors instead of oscillating.",
+   "code": "def policy(s, P, actions):\n    goal = s['item'][P['X']]\n    f = lambda t: dist(t, t['agent'], goal)\n    free = [a for a in actions if a['to'] in s['free']]\n    near = [a for a in free if a['to'] in goal]\n    if near:\n        return near\n    down = [a for a in free if change(f, s, a) == 'down']\n    if down:\n        return down\n    rest = [a for a in free if change(f, s, a) != 'down']\n    if not rest:\n        return []\n    def nfree(c):\n        return sum(1 for e in s['next'].get(c, {}).values() if e in s['free'])\n    best = max(nfree(a['to']) for a in rest)\n    return [a for a in rest if nfree(a['to']) == best]"
+  },
+  {
+   "idea": "Enter the item if adjacent, then take all down moves, then all same moves without filtering; only when neither exists, fall back to up-moves into the most connected cells, with ties left to the random draw.",
+   "code": "def policy(s, P, actions):\n    goal = s['item'][P['X']]\n    f = lambda t: dist(t, t['agent'], goal)\n    free = [a for a in actions if a['to'] in s['free']]\n    near = [a for a in free if a['to'] in goal]\n    if near:\n        return near\n    down = [a for a in free if change(f, s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in free if change(f, s, a) == 'same']\n    if same:\n        return same\n    up = [a for a in free if change(f, s, a) == 'up']\n    if not up:\n        return []\n    def nfree(c):\n        return sum(1 for e in s['next'].get(c, {}).values() if e in s['free'])\n    best = max(nfree(a['to']) for a in up)\n    return [a for a in up if nfree(a['to']) == best]"
+  }
+ ]
+}

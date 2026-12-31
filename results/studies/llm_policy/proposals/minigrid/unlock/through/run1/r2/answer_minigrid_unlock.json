@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Toggle when the door is ahead; when adjacent to the door, turn to face it; otherwise descend the distance to the free cells beside the door, falling back to distance-preserving moves and turns.",
+   "code": "def policy(s, P, actions):\n    D = P['D']\n    door = s['at'][D]\n    tog = [a for a in actions if a['name'] == 'toggle' and a['object'] == D]\n    if tog:\n        return tog\n    nbrs = s['next'].get(door, {})\n    approach = [c for c in nbrs.values() if c in s['free']]\n    if s['agent'] in approach:\n        turns = [a for a in actions if a['name'] == 'turn' and s['next'].get(s['agent'], {}).get(a['to']) == door]\n        if turns:\n            return turns\n    here = lambda t: dist(t, t['agent'], approach)\n    ahead = lambda t: dist(t, t['next'].get(t['agent'], {}).get(t['facing'], t['agent']), approach)\n    cands = [a for a in actions if a['name'] in ('move', 'turn')]\n    f = lambda a: here if a['name'] == 'move' else ahead\n    down = [a for a in cands if change(f(a), s, a) == 'down']\n    if down:\n        return down\n    return [a for a in cands if change(f(a), s, a) == 'same']"
+  },
+  {
+   "idea": "Descend the distance to the door cell itself so that the approach to the door is implicit, toggling when the door is ahead and otherwise preferring moves before turns.",
+   "code": "def policy(s, P, actions):\n    D = P['D']\n    door = s['at'][D]\n    tog = [a for a in actions if a['name'] == 'toggle' and a['object'] == D]\n    if tog:\n        return tog\n    here = lambda t: dist(t, t['agent'], door)\n    ahead = lambda t: dist(t, t['next'].get(t['agent'], {}).get(t['facing'], t['agent']), door)\n    cands = [a for a in actions if a['name'] in ('move', 'turn')]\n    f = lambda a: here if a['name'] == 'move' else ahead\n    down = [a for a in cands if a['name'] == 'move' and change(f(a), s, a) == 'down']\n    if down:\n        return down\n    turn_down = [a for a in cands if a['name'] == 'turn' and change(f(a), s, a) == 'down']\n    if turn_down:\n        return turn_down\n    return [a for a in cands if change(f(a), s, a) == 'same']"
+  },
+  {
+   "idea": "Turn to face the door whenever adjacent, otherwise take only moves that decrease the distance to the free cells beside the door, and take distance-preserving moves as the last resort.",
+   "code": "def policy(s, P, actions):\n    D = P['D']\n    door = s['at'][D]\n    tog = [a for a in actions if a['name'] == 'toggle' and a['object'] == D]\n    if tog:\n        return tog\n    nbrs = s['next'].get(door, {})\n    approach = [c for c in nbrs.values() if c in s['free']]\n    adj = [d for d in ('east', 'south', 'west', 'north') if s['next'].get(s['agent'], {}).get(d) == door]\n    if adj:\n        turns = [a for a in actions if a['name'] == 'turn' and a['to'] in adj]\n        if turns:\n            return turns\n    here = lambda t: dist(t, t['agent'], approach)\n    cands = [a for a in actions if a['name'] == 'move']\n    down = [a for a in cands if change(here, s, a) == 'down']\n    if down:\n        return down\n    return [a for a in cands if change(here, s, a) == 'same']"
+  },
+  {
+   "idea": "Descend the distance to the free cells beside the door using only moves, with turns allowed only to face the door, and fall back to distance-preserving moves when no move descends.",
+   "code": "def policy(s, P, actions):\n    D = P['D']\n    door = s['at'][D]\n    tog = [a for a in actions if a['name'] == 'toggle' and a['object'] == D]\n    if tog:\n        return tog\n    nbrs = s['next'].get(door, {})\n    approach = [c for c in nbrs.values() if c in s['free']]\n    if s['agent'] in approach:\n        turns = [a for a in actions if a['name'] == 'turn' and s['next'].get(s['agent'], {}).get(a['to']) == door]\n        if turns:\n            return turns\n    here = lambda t: dist(t, t['agent'], approach)\n    moves = [a for a in actions if a['name'] == 'move']\n    down = [a for a in moves if change(here, s, a) == 'down']\n    if down:\n        return down\n    return [a for a in moves if change(here, s, a) == 'same']"
+  }
+ ]
+}

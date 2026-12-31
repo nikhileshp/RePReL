@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Step onto the target lock if it is adjacent and free, otherwise take the free, non-harmful moves that strictly reduce dist to the target lock's cell.",
+   "code": "def policy(s, P, actions):\n    target = s['locks'][P]['at']\n    if target is None:\n        return []\n    free = s['free']\n    for a in actions:\n        if a['to'] == target and target in free:\n            return [a]\n    harmful = set()\n    for k in s['keys'].values():\n        if k['at'] is not None and not k['own']:\n            harmful.add(k['at'])\n    for m in s['locks'].values():\n        if m['at'] is not None and m['at'] != target:\n            harmful.add(m['at'])\n    safe = [a for a in actions if a['to'] in free and a['to'] not in harmful]\n    if not safe:\n        return []\n    f = lambda t: dist(t, t['agent'], target)\n    return [a for a in safe if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Same greedy descent on dist to the target lock, but among the down moves prefer those whose destination is not adjacent to a harmful cell (a free key or a non-target lock), falling back to any down move.",
+   "code": "def policy(s, P, actions):\n    target = s['locks'][P]['at']\n    if target is None:\n        return []\n    free = s['free']\n    for a in actions:\n        if a['to'] == target and target in free:\n            return [a]\n    harmful = set()\n    for k in s['keys'].values():\n        if k['at'] is not None and not k['own']:\n            harmful.add(k['at'])\n    for m in s['locks'].values():\n        if m['at'] is not None and m['at'] != target:\n            harmful.add(m['at'])\n    safe = [a for a in actions if a['to'] in free and a['to'] not in harmful]\n    if not safe:\n        return []\n    f = lambda t: dist(t, t['agent'], target)\n    down = [a for a in safe if change(f, s, a) == 'down']\n    near = set()\n    for h in harmful:\n        for c in s['next'].get(h, {}).values():\n            near.add(c)\n    good = [a for a in down if a['to'] not in near]\n    return good if good else down"
+  },
+  {
+   "idea": "Take a single deterministic down move toward the target lock, choosing the first by destination name, so the policy never randomises between equally good moves.",
+   "code": "def policy(s, P, actions):\n    target = s['locks'][P]['at']\n    if target is None:\n        return []\n    free = s['free']\n    for a in actions:\n        if a['to'] == target and target in free:\n            return [a]\n    harmful = set()\n    for k in s['keys'].values():\n        if k['at'] is not None and not k['own']:\n            harmful.add(k['at'])\n    for m in s['locks'].values():\n        if m['at'] is not None and m['at'] != target:\n            harmful.add(m['at'])\n    safe = [a for a in actions if a['to'] in free and a['to'] not in harmful]\n    if not safe:\n        return []\n    f = lambda t: dist(t, t['agent'], target)\n    down = [a for a in safe if change(f, s, a) == 'down']\n    return sorted(down, key=lambda a: a['to'])[:1]"
+  },
+  {
+   "idea": "Greedy descent on dist to the target lock with a sideways fallback: when no safe move reduces the distance, take a safe move that keeps it the same, so the agent does not give up on a plateau.",
+   "code": "def policy(s, P, actions):\n    target = s['locks'][P]['at']\n    if target is None:\n        return []\n    free = s['free']\n    for a in actions:\n        if a['to'] == target and target in free:\n            return [a]\n    harmful = set()\n    for k in s['keys'].values():\n        if k['at'] is not None and not k['own']:\n            harmful.add(k['at'])\n    for m in s['locks'].values():\n        if m['at'] is not None and m['at'] != target:\n            harmful.add(m['at'])\n    safe = [a for a in actions if a['to'] in free and a['to'] not in harmful]\n    if not safe:\n        return []\n    f = lambda t: dist(t, t['agent'], target)\n    down = [a for a in safe if change(f, s, a) == 'down']\n    if down:\n        return down\n    return [a for a in safe if change(f, s, a) == 'same']"
+  }
+ ]
+}
