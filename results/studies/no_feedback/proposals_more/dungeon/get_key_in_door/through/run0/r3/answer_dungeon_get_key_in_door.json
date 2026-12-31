@@ -1,0 +1,140 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'done'\n    if k['held']:\n        return 'carry'\n    if k['at'] is not None:\n        return 'floor'\n    return 'other'"
+    },
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    def tgt(t):\n        k = t['key'][P['K']]\n        if k['held']:\n            T = t['door']\n        elif k['at'] is not None:\n            T = k['at']\n        else:\n            return None, set(), set()\n        ring = t['next'].get(T, {})\n        N = set(ring.values())\n        A = set()\n        for d in ring:\n            x = t['next'].get(ring[d], {}).get(d)\n            if x is not None:\n                A.add(x)\n        return T, N, A\n    T, N, A = tgt(s)\n    me = s['agent']\n    if T is None:\n        return 'done'\n    if me in N:\n        return 'adj'\n    if me in A:\n        return 'entry'\n    if set(s['next'].get(me, {}).values()) & N:\n        return 'near'\n    return 'far'"
+    },
+    {
+     "name": "facing",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['held']:\n        T = s['door']\n    elif k['at'] is not None:\n        T = k['at']\n    else:\n        return False\n    return s['next'].get(s['agent'], {}).get(s['facing']) == T"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    near = set(s['next'].get(s['agent'], {}).values())\n    level = 'none'\n    for e in s['enemy']:\n        v = s['enemy'][e]\n        if v['dead'] or v['at'] is None or v['at'] not in near:\n            continue\n        if v['agitated']:\n            return 'strike'\n        level = 'near'\n    return level"
+    },
+    {
+     "name": "hp_low",
+     "code": "def f(s, P):\n    return s['hp'] <= 2"
+    }
+   ],
+   "psi": [
+    {
+     "name": "param",
+     "code": "def g(s, P, a):\n    return a.get('object') == P['K']"
+    },
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    def tgt(t):\n        k = t['key'][P['K']]\n        if k['held']:\n            T = t['door']\n        elif k['at'] is not None:\n            T = k['at']\n        else:\n            return None, set(), set()\n        ring = t['next'].get(T, {})\n        N = set(ring.values())\n        A = set()\n        for d in ring:\n            x = t['next'].get(ring[d], {}).get(d)\n            if x is not None:\n                A.add(x)\n        return T, N, A\n    def dist_to_goal(t):\n        _, N2, A2 = tgt(t)\n        return dist(t, t['agent'], A2 if A2 else N2)\n    T, N, A = tgt(s)\n    if a['to'] in N:\n        return 'enter'\n    if a['to'] == T:\n        return 'turn'\n    return change(dist_to_goal, s, a)"
+    },
+    {
+     "name": "attack_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'attack':\n        return 'na'\n    v = s['enemy'][a['object']]\n    if v['dead'] or v['at'] is None:\n        return 'gone'\n    if v['at'] not in set(s['next'].get(s['agent'], {}).values()):\n        return 'far'\n    return 'agit' if v['agitated'] else 'calm'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'done'\n    if k['held']:\n        return 'carry'\n    if k['at'] is not None:\n        return 'floor'\n    return 'other'"
+    },
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    def tgt(t):\n        k = t['key'][P['K']]\n        if k['held']:\n            T = t['door']\n        elif k['at'] is not None:\n            T = k['at']\n        else:\n            return None, set(), set()\n        ring = t['next'].get(T, {})\n        N = set(ring.values())\n        A = set()\n        for d in ring:\n            x = t['next'].get(ring[d], {}).get(d)\n            if x is not None:\n                A.add(x)\n        return T, N, A\n    T, N, A = tgt(s)\n    me = s['agent']\n    if T is None:\n        return 'done'\n    if me in N:\n        return 'adj'\n    if me in A:\n        return 'entry'\n    if set(s['next'].get(me, {}).values()) & N:\n        return 'near'\n    return 'far'"
+    },
+    {
+     "name": "facing",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['held']:\n        T = s['door']\n    elif k['at'] is not None:\n        T = k['at']\n    else:\n        return False\n    return s['next'].get(s['agent'], {}).get(s['facing']) == T"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    near = set(s['next'].get(s['agent'], {}).values())\n    level = 'none'\n    for e in s['enemy']:\n        v = s['enemy'][e]\n        if v['dead'] or v['at'] is None or v['at'] not in near:\n            continue\n        if v['agitated']:\n            return 'strike'\n        level = 'near'\n    return level"
+    }
+   ],
+   "psi": [
+    {
+     "name": "param",
+     "code": "def g(s, P, a):\n    return a.get('object') == P['K']"
+    },
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    def tgt(t):\n        k = t['key'][P['K']]\n        if k['held']:\n            T = t['door']\n        elif k['at'] is not None:\n            T = k['at']\n        else:\n            return None, set(), set()\n        ring = t['next'].get(T, {})\n        N = set(ring.values())\n        A = set()\n        for d in ring:\n            x = t['next'].get(ring[d], {}).get(d)\n            if x is not None:\n                A.add(x)\n        return T, N, A\n    def dist_to_goal(t):\n        _, N2, A2 = tgt(t)\n        return dist(t, t['agent'], A2 if A2 else N2)\n    T, N, A = tgt(s)\n    if a['to'] in N:\n        return 'enter'\n    if a['to'] == T:\n        return 'turn'\n    return change(dist_to_goal, s, a)"
+    },
+    {
+     "name": "attack_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'attack':\n        return 'na'\n    v = s['enemy'][a['object']]\n    if v['dead'] or v['at'] is None:\n        return 'gone'\n    if v['at'] not in set(s['next'].get(s['agent'], {}).values()):\n        return 'far'\n    return 'agit' if v['agitated'] else 'calm'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'done'\n    if k['held']:\n        return 'carry'\n    if k['at'] is not None:\n        return 'floor'\n    return 'other'"
+    },
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    def tgt(t):\n        k = t['key'][P['K']]\n        if k['held']:\n            T = t['door']\n        elif k['at'] is not None:\n            T = k['at']\n        else:\n            return None, set(), set()\n        ring = t['next'].get(T, {})\n        N = set(ring.values())\n        A = set()\n        for d in ring:\n            x = t['next'].get(ring[d], {}).get(d)\n            if x is not None:\n                A.add(x)\n        return T, N, A\n    T, N, A = tgt(s)\n    me = s['agent']\n    if T is None:\n        return 'done'\n    if me in N:\n        return 'adj'\n    if me in A:\n        return 'entry'\n    if set(s['next'].get(me, {}).values()) & N:\n        return 'near'\n    return 'far'"
+    },
+    {
+     "name": "facing",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['held']:\n        T = s['door']\n    elif k['at'] is not None:\n        T = k['at']\n    else:\n        return False\n    return s['next'].get(s['agent'], {}).get(s['facing']) == T"
+    },
+    {
+     "name": "threat_strike",
+     "code": "def f(s, P):\n    near = set(s['next'].get(s['agent'], {}).values())\n    for e in s['enemy']:\n        v = s['enemy'][e]\n        if not v['dead'] and v['at'] is not None and v['at'] in near and v['agitated']:\n            return True\n    return False"
+    },
+    {
+     "name": "hp_low",
+     "code": "def f(s, P):\n    return s['hp'] <= 2"
+    }
+   ],
+   "psi": [
+    {
+     "name": "param",
+     "code": "def g(s, P, a):\n    return a.get('object') == P['K']"
+    },
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    def tgt(t):\n        k = t['key'][P['K']]\n        if k['held']:\n            T = t['door']\n        elif k['at'] is not None:\n            T = k['at']\n        else:\n            return None, set(), set()\n        ring = t['next'].get(T, {})\n        N = set(ring.values())\n        A = set()\n        for d in ring:\n            x = t['next'].get(ring[d], {}).get(d)\n            if x is not None:\n                A.add(x)\n        return T, N, A\n    def dist_to_goal(t):\n        _, N2, A2 = tgt(t)\n        return dist(t, t['agent'], A2 if A2 else N2)\n    T, N, A = tgt(s)\n    if a['to'] in N:\n        return 'enter'\n    if a['to'] == T:\n        return 'turn'\n    return change(dist_to_goal, s, a)"
+    },
+    {
+     "name": "attack_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'attack':\n        return 'na'\n    v = s['enemy'][a['object']]\n    if v['dead'] or v['at'] is None:\n        return 'gone'\n    if v['at'] not in set(s['next'].get(s['agent'], {}).values()):\n        return 'far'\n    return 'agit' if v['agitated'] else 'calm'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'done'\n    if k['held']:\n        return 'carry'\n    if k['at'] is not None:\n        return 'floor'\n    return 'other'"
+    },
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    def tgt(t):\n        k = t['key'][P['K']]\n        if k['held']:\n            T = t['door']\n        elif k['at'] is not None:\n            T = k['at']\n        else:\n            return None, set(), set()\n        ring = t['next'].get(T, {})\n        N = set(ring.values())\n        A = set()\n        for d in ring:\n            x = t['next'].get(ring[d], {}).get(d)\n            if x is not None:\n                A.add(x)\n        return T, N, A\n    T, N, A = tgt(s)\n    me = s['agent']\n    if T is None:\n        return 'done'\n    if me in N:\n        return 'adj'\n    if me in A:\n        return 'entry'\n    if set(s['next'].get(me, {}).values()) & N:\n        return 'near'\n    return 'far'"
+    },
+    {
+     "name": "facing",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['held']:\n        T = s['door']\n    elif k['at'] is not None:\n        T = k['at']\n    else:\n        return False\n    return s['next'].get(s['agent'], {}).get(s['facing']) == T"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    near = set(s['next'].get(s['agent'], {}).values())\n    level = 'none'\n    for e in s['enemy']:\n        v = s['enemy'][e]\n        if v['dead'] or v['at'] is None or v['at'] not in near:\n            continue\n        if v['agitated']:\n            return 'strike'\n        level = 'near'\n    return level"
+    }
+   ],
+   "psi": [
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    def tgt(t):\n        k = t['key'][P['K']]\n        if k['held']:\n            T = t['door']\n        elif k['at'] is not None:\n            T = k['at']\n        else:\n            return None, set(), set()\n        ring = t['next'].get(T, {})\n        N = set(ring.values())\n        A = set()\n        for d in ring:\n            x = t['next'].get(ring[d], {}).get(d)\n            if x is not None:\n                A.add(x)\n        return T, N, A\n    def dist_to_goal(t):\n        _, N2, A2 = tgt(t)\n        return dist(t, t['agent'], A2 if A2 else N2)\n    T, N, A = tgt(s)\n    if a['to'] in N:\n        return 'enter'\n    if a['to'] == T:\n        return 'turn'\n    return change(dist_to_goal, s, a)"
+    }
+   ]
+  }
+ ]
+}

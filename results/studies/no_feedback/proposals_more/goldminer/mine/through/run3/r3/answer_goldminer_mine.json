@@ -1,0 +1,108 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_state",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    if c == s['agent']:\n        return 'here'\n    return 'soft' if c in s['soft'] else 'free'"
+    },
+    {
+     "name": "gold_reach",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'none'\n    goal = set(s['next'].get(c, {}).values()) if c in s['soft'] else {c}\n    d = dist(s, s['agent'], goal)\n    return 'zero' if d.zero else ('infinite' if d.infinite else 'finite')"
+    },
+    {
+     "name": "bomb_reach",
+     "code": "def f(s, P):\n    bombs = {o['at'] for o in s['object'].values() if o['kind'] == 'bomb' and o['at'] is not None}\n    d = dist(s, s['agent'], bombs)\n    return 'zero' if d.zero else ('infinite' if d.infinite else 'finite')"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    G = P['G']\n    if 'to' in a:\n        c = a['to']\n        bombs = {o['at'] for o in s['object'].values() if o['kind'] == 'bomb' and o['at'] is not None}\n        if c == s['object'][G]['at']:\n            return 'gold'\n        return 'bomb' if c in bombs else 'other'\n    if a['object'] == G:\n        return 'gold'\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    G = P['G']\n    def goal(t):\n        c = t['object'][G]['at']\n        if c is None:\n            return set()\n        if c not in t['soft']:\n            return {c}\n        h = t['holding']\n        if h is not None and t['object'][h]['kind'] == 'bomb':\n            return set(t['next'].get(c, {}).values())\n        return {o['at'] for o in t['object'].values() if o['kind'] == 'bomb' and o['at'] is not None}\n    return change(lambda t: dist(t, t['agent'], goal(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_state",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    if c == s['agent']:\n        return 'here'\n    return 'soft' if c in s['soft'] else 'free'"
+    },
+    {
+     "name": "gold_reach",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'none'\n    goal = set(s['next'].get(c, {}).values()) if c in s['soft'] else {c}\n    d = dist(s, s['agent'], goal)\n    return 'zero' if d.zero else ('infinite' if d.infinite else 'finite')"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    G = P['G']\n    if 'to' in a:\n        c = a['to']\n        bombs = {o['at'] for o in s['object'].values() if o['kind'] == 'bomb' and o['at'] is not None}\n        if c == s['object'][G]['at']:\n            return 'gold'\n        return 'bomb' if c in bombs else 'other'\n    if a['object'] == G:\n        return 'gold'\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    G = P['G']\n    def goal(t):\n        c = t['object'][G]['at']\n        if c is None:\n            return set()\n        if c not in t['soft']:\n            return {c}\n        h = t['holding']\n        if h is not None and t['object'][h]['kind'] == 'bomb':\n            return set(t['next'].get(c, {}).values())\n        return {o['at'] for o in t['object'].values() if o['kind'] == 'bomb' and o['at'] is not None}\n    return change(lambda t: dist(t, t['agent'], goal(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_reach",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'none'\n    goal = set(s['next'].get(c, {}).values()) if c in s['soft'] else {c}\n    d = dist(s, s['agent'], goal)\n    return 'zero' if d.zero else ('infinite' if d.infinite else 'finite')"
+    },
+    {
+     "name": "bomb_reach",
+     "code": "def f(s, P):\n    bombs = {o['at'] for o in s['object'].values() if o['kind'] == 'bomb' and o['at'] is not None}\n    d = dist(s, s['agent'], bombs)\n    return 'zero' if d.zero else ('infinite' if d.infinite else 'finite')"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    G = P['G']\n    if 'to' in a:\n        c = a['to']\n        bombs = {o['at'] for o in s['object'].values() if o['kind'] == 'bomb' and o['at'] is not None}\n        if c == s['object'][G]['at']:\n            return 'gold'\n        return 'bomb' if c in bombs else 'other'\n    if a['object'] == G:\n        return 'gold'\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    G = P['G']\n    def goal(t):\n        c = t['object'][G]['at']\n        if c is None:\n            return set()\n        if c not in t['soft']:\n            return {c}\n        h = t['holding']\n        if h is not None and t['object'][h]['kind'] == 'bomb':\n            return set(t['next'].get(c, {}).values())\n        return {o['at'] for o in t['object'].values() if o['kind'] == 'bomb' and o['at'] is not None}\n    return change(lambda t: dist(t, t['agent'], goal(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_state",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    if c == s['agent']:\n        return 'here'\n    return 'soft' if c in s['soft'] else 'free'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    G = P['G']\n    if 'to' in a:\n        c = a['to']\n        bombs = {o['at'] for o in s['object'].values() if o['kind'] == 'bomb' and o['at'] is not None}\n        if c == s['object'][G]['at']:\n            return 'gold'\n        return 'bomb' if c in bombs else 'other'\n    if a['object'] == G:\n        return 'gold'\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    G = P['G']\n    def goal(t):\n        c = t['object'][G]['at']\n        if c is None:\n            return set()\n        if c not in t['soft']:\n            return {c}\n        h = t['holding']\n        if h is not None and t['object'][h]['kind'] == 'bomb':\n            return set(t['next'].get(c, {}).values())\n        return {o['at'] for o in t['object'].values() if o['kind'] == 'bomb' and o['at'] is not None}\n    return change(lambda t: dist(t, t['agent'], goal(t)), s, a)"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,140 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "holding",
+     "code": "def f(s, P):\n    return bool(s['key'][P['K']]['held'])"
+    },
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['held']:\n        t = s['door']\n    elif k['at'] is not None:\n        t = k['at']\n    else:\n        t = s['enemy'][k['enemy']]['at']\n    if t is None:\n        return 0\n    nb = s['next'].get(s['agent'], {})\n    if nb.get(s['facing']) == t:\n        return 2\n    if t in nb.values():\n        return 1\n    return 0"
+    },
+    {
+     "name": "behind",
+     "code": "def f(s, P):\n    if not s['key'][P['K']]['held']:\n        return False\n    items = sorted(s['next'].get(s['door'], {}).items())\n    if not items:\n        return False\n    d, cell = items[0]\n    b = s['next'].get(cell, {}).get(d)\n    return b is not None and s['agent'] == b"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    adj = set(s['next'].get(s['agent'], {}).values())\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    total = 0\n    hit = False\n    for e in s['enemy']:\n        info = s['enemy'][e]\n        if info['dead'] or not info['agitated'] or info['at'] not in adj:\n            continue\n        hit = True\n        total += dmg.get(info['kind'], 3)\n    if not hit:\n        return 0\n    return 2 if s['hp'] <= total else 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    def goal(t):\n        kk = t['key'][P['K']]\n        if kk['held']:\n            items = sorted(t['next'].get(t['door'], {}).items())\n            if items:\n                d, cell = items[0]\n                b = t['next'].get(cell, {}).get(d)\n                if b is not None:\n                    return b\n            return t['door']\n        if kk['at'] is not None:\n            return kk['at']\n        return t['enemy'][kk['enemy']]['at'] or t['door']\n    def h(t):\n        return dist(t, t['agent'], goal(t))\n    return change(h, s, a)"
+    },
+    {
+     "name": "to_behind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    items = sorted(s['next'].get(s['door'], {}).items())\n    if not items:\n        return False\n    d, cell = items[0]\n    b = s['next'].get(cell, {}).get(d)\n    return b is not None and a['to'] == b"
+    },
+    {
+     "name": "turns",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    adj = set(s['next'].get(s['agent'], {}).values())\n    return a['to'] in adj and a['to'] not in s['free']"
+    },
+    {
+     "name": "on_target",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    return a.get('object') in (P['K'], k['enemy'], s['door'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding",
+     "code": "def f(s, P):\n    return bool(s['key'][P['K']]['held'])"
+    },
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['held']:\n        t = s['door']\n    elif k['at'] is not None:\n        t = k['at']\n    else:\n        t = s['enemy'][k['enemy']]['at']\n    if t is None:\n        return 0\n    nb = s['next'].get(s['agent'], {})\n    if nb.get(s['facing']) == t:\n        return 2\n    if t in nb.values():\n        return 1\n    return 0"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    adj = set(s['next'].get(s['agent'], {}).values())\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    total = 0\n    hit = False\n    for e in s['enemy']:\n        info = s['enemy'][e]\n        if info['dead'] or not info['agitated'] or info['at'] not in adj:\n            continue\n        hit = True\n        total += dmg.get(info['kind'], 3)\n    if not hit:\n        return 0\n    return 2 if s['hp'] <= total else 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    def goal(t):\n        kk = t['key'][P['K']]\n        if kk['held']:\n            return t['door']\n        if kk['at'] is not None:\n            return kk['at']\n        return t['enemy'][kk['enemy']]['at'] or t['door']\n    def h(t):\n        return dist(t, t['agent'], goal(t))\n    return change(h, s, a)"
+    },
+    {
+     "name": "on_target",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    return a.get('object') in (P['K'], k['enemy'], s['door'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding",
+     "code": "def f(s, P):\n    return bool(s['key'][P['K']]['held'])"
+    },
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['held']:\n        t = s['door']\n    elif k['at'] is not None:\n        t = k['at']\n    else:\n        t = s['enemy'][k['enemy']]['at']\n    if t is None:\n        return 0\n    nb = s['next'].get(s['agent'], {})\n    if nb.get(s['facing']) == t:\n        return 2\n    if t in nb.values():\n        return 1\n    return 0"
+    },
+    {
+     "name": "behind",
+     "code": "def f(s, P):\n    if not s['key'][P['K']]['held']:\n        return False\n    items = sorted(s['next'].get(s['door'], {}).items())\n    if not items:\n        return False\n    d, cell = items[0]\n    b = s['next'].get(cell, {}).get(d)\n    return b is not None and s['agent'] == b"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    adj = set(s['next'].get(s['agent'], {}).values())\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    total = 0\n    hit = False\n    for e in s['enemy']:\n        info = s['enemy'][e]\n        if info['dead'] or not info['agitated'] or info['at'] not in adj:\n            continue\n        hit = True\n        total += dmg.get(info['kind'], 3)\n    if not hit:\n        return 0\n    return 2 if s['hp'] <= total else 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    def goal(t):\n        kk = t['key'][P['K']]\n        if kk['held']:\n            items = sorted(t['next'].get(t['door'], {}).items())\n            if items:\n                d, cell = items[0]\n                b = t['next'].get(cell, {}).get(d)\n                if b is not None:\n                    return b\n            return t['door']\n        if kk['at'] is not None:\n            return kk['at']\n        return t['enemy'][kk['enemy']]['at'] or t['door']\n    def h(t):\n        return dist(t, t['agent'], goal(t))\n    return change(h, s, a)"
+    },
+    {
+     "name": "enters_aimed",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    k = s['key'][P['K']]\n    if k['held']:\n        t = s['door']\n    elif k['at'] is not None:\n        t = k['at']\n    else:\n        t = s['enemy'][k['enemy']]['at']\n    if t is None:\n        return False\n    nb = s['next'].get(s['agent'], {})\n    d = None\n    for dd in sorted(nb):\n        if nb[dd] == a['to']:\n            d = dd\n    if d is None:\n        return False\n    return s['next'].get(a['to'], {}).get(d) == t"
+    },
+    {
+     "name": "on_target",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    return a.get('object') in (P['K'], k['enemy'], s['door'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding",
+     "code": "def f(s, P):\n    return bool(s['key'][P['K']]['held'])"
+    },
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['held']:\n        t = s['door']\n    elif k['at'] is not None:\n        t = k['at']\n    else:\n        t = s['enemy'][k['enemy']]['at']\n    if t is None:\n        return 0\n    nb = s['next'].get(s['agent'], {})\n    if nb.get(s['facing']) == t:\n        return 2\n    if t in nb.values():\n        return 1\n    return 0"
+    },
+    {
+     "name": "behind",
+     "code": "def f(s, P):\n    if not s['key'][P['K']]['held']:\n        return False\n    items = sorted(s['next'].get(s['door'], {}).items())\n    if not items:\n        return False\n    d, cell = items[0]\n    b = s['next'].get(cell, {}).get(d)\n    return b is not None and s['agent'] == b"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    adj = set(s['next'].get(s['agent'], {}).values())\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    total = 0\n    hit = False\n    for e in s['enemy']:\n        info = s['enemy'][e]\n        if info['dead'] or not info['agitated'] or info['at'] not in adj:\n            continue\n        hit = True\n        total += dmg.get(info['kind'], 3)\n    if not hit:\n        return 0\n    return 2 if s['hp'] <= total else 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    def goal(t):\n        kk = t['key'][P['K']]\n        if kk['held']:\n            items = sorted(t['next'].get(t['door'], {}).items())\n            if items:\n                d, cell = items[0]\n                b = t['next'].get(cell, {}).get(d)\n                if b is not None:\n                    return b\n            return t['door']\n        if kk['at'] is not None:\n            return kk['at']\n        return t['enemy'][kk['enemy']]['at'] or t['door']\n    def h(t):\n        return dist(t, t['agent'], goal(t))\n    return change(h, s, a)"
+    },
+    {
+     "name": "to_behind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    items = sorted(s['next'].get(s['door'], {}).items())\n    if not items:\n        return False\n    d, cell = items[0]\n    b = s['next'].get(cell, {}).get(d)\n    return b is not None and a['to'] == b"
+    },
+    {
+     "name": "enters_aimed",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    k = s['key'][P['K']]\n    if k['held']:\n        t = s['door']\n    elif k['at'] is not None:\n        t = k['at']\n    else:\n        t = s['enemy'][k['enemy']]['at']\n    if t is None:\n        return False\n    nb = s['next'].get(s['agent'], {})\n    d = None\n    for dd in sorted(nb):\n        if nb[dd] == a['to']:\n            d = dd\n    if d is None:\n        return False\n    return s['next'].get(a['to'], {}).get(d) == t"
+    },
+    {
+     "name": "on_target",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    return a.get('object') in (P['K'], k['enemy'], s['door'])"
+    }
+   ]
+  }
+ ]
+}
