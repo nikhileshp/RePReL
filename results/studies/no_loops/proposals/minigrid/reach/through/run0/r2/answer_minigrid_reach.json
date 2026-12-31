@@ -1,0 +1,100 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "door",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if s['locked']:\n        return 'locked'\n    return 'closed'"
+    },
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if s['color'][h] == s['color']['door']:\n        return 'match'\n    return 'other'"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a in ('wall', 'empty', 'door', 'goal'):\n        return a\n    if a.startswith('key'):\n        if s['color'][a] == s['color']['door']:\n            return 'key_match'\n        return 'key_other'\n    return 'other'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def tgt(t):\n        dc = t['color']['door']\n        if t['open']:\n            return t['at'][P['G']]\n        if not t['locked']:\n            return t['at']['door']\n        if t['holding'] is not None and t['color'][t['holding']] == dc:\n            return t['at']['door']\n        for k in t['at']:\n            if k != 'door' and k != 'goal' and t['color'][k] == dc and t['at'][k] is not None:\n                return t['at'][k]\n        return t['at']['door']\n    def aheadf(t):\n        nb = t['next'][t['agent']].get(t['facing'])\n        if nb is None:\n            return dist(t, t['agent'], tgt(t))\n        return dist(t, nb, tgt(t))\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], tgt(t)), s, a)\n    if a['name'] == 'turn':\n        return change(aheadf, s, a)\n    return 'na'"
+    },
+    {
+     "name": "objrel",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return 'match' if s['color'][a['object']] == s['color']['door'] else 'other'\n    if a['name'] == 'drop':\n        return 'free' if s['ahead'] == 'empty' else 'blocked'\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if s['locked']:\n        return 'locked'\n    return 'closed'"
+    },
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if s['color'][h] == s['color']['door']:\n        return 'match'\n    return 'other'"
+    },
+    {
+     "name": "facing_target",
+     "code": "def f(s, P):\n    nb = s['next'][s['agent']].get(s['facing'])\n    if nb is None:\n        return False\n    dc = s['color']['door']\n    goal = s['at'][P['G']]\n    if s['open']:\n        t = goal\n    elif not s['locked']:\n        t = s['at']['door']\n    elif s['holding'] is not None and s['color'][s['holding']] == dc:\n        t = s['at']['door']\n    else:\n        t = s['at']['door']\n        for k in s['at']:\n            if k != 'door' and k != 'goal' and s['color'][k] == dc and s['at'][k] is not None:\n                t = s['at'][k]\n                break\n    return dist(s, nb, t).zero"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def tgt(t):\n        dc = t['color']['door']\n        if t['open']:\n            return t['at'][P['G']]\n        if not t['locked']:\n            return t['at']['door']\n        if t['holding'] is not None and t['color'][t['holding']] == dc:\n            return t['at']['door']\n        for k in t['at']:\n            if k != 'door' and k != 'goal' and t['color'][k] == dc and t['at'][k] is not None:\n                return t['at'][k]\n        return t['at']['door']\n    def aheadf(t):\n        nb = t['next'][t['agent']].get(t['facing'])\n        if nb is None:\n            return dist(t, t['agent'], tgt(t))\n        return dist(t, nb, tgt(t))\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], tgt(t)), s, a)\n    if a['name'] == 'turn':\n        return change(aheadf, s, a)\n    return 'na'"
+    },
+    {
+     "name": "objrel",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return 'match' if s['color'][a['object']] == s['color']['door'] else 'other'\n    if a['name'] == 'drop':\n        return 'free' if s['ahead'] == 'empty' else 'blocked'\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if s['locked']:\n        return 'locked'\n    return 'closed'"
+    },
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if s['color'][h] == s['color']['door']:\n        return 'match'\n    return 'other'"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a in ('wall', 'empty', 'door', 'goal'):\n        return a\n    if a.startswith('key'):\n        if s['color'][a] == s['color']['door']:\n            return 'key_match'\n        return 'key_other'\n    return 'other'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def tgt(t):\n        dc = t['color']['door']\n        if t['open']:\n            return t['at'][P['G']]\n        if not t['locked']:\n            return t['at']['door']\n        if t['holding'] is not None and t['color'][t['holding']] == dc:\n            return t['at']['door']\n        for k in t['at']:\n            if k != 'door' and k != 'goal' and t['color'][k] == dc and t['at'][k] is not None:\n                return t['at'][k]\n        return t['at']['door']\n    def aheadf(t):\n        nb = t['next'][t['agent']].get(t['facing'])\n        if nb is None:\n            return dist(t, t['agent'], tgt(t))\n        return dist(t, nb, tgt(t))\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], tgt(t)), s, a)\n    if a['name'] == 'turn':\n        return change(aheadf, s, a)\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if s['locked']:\n        return 'locked'\n    return 'closed'"
+    },
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if s['color'][h] == s['color']['door']:\n        return 'match'\n    return 'other'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def tgt(t):\n        dc = t['color']['door']\n        if t['open']:\n            return t['at'][P['G']]\n        if not t['locked']:\n            return t['at']['door']\n        if t['holding'] is not None and t['color'][t['holding']] == dc:\n            return t['at']['door']\n        for k in t['at']:\n            if k != 'door' and k != 'goal' and t['color'][k] == dc and t['at'][k] is not None:\n                return t['at'][k]\n        return t['at']['door']\n    def aheadf(t):\n        nb = t['next'][t['agent']].get(t['facing'])\n        if nb is None:\n            return dist(t, t['agent'], tgt(t))\n        return dist(t, nb, tgt(t))\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], tgt(t)), s, a)\n    if a['name'] == 'turn':\n        return change(aheadf, s, a)\n    return 'na'"
+    },
+    {
+     "name": "objrel",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return 'match' if s['color'][a['object']] == s['color']['door'] else 'other'\n    if a['name'] == 'drop':\n        return 'free' if s['ahead'] == 'empty' else 'blocked'\n    return 'na'"
+    }
+   ]
+  }
+ ]
+}
