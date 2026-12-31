@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Pick up P when the taxi is on P's cell; otherwise move only to neighbors that make the taxi-to-P distance go down, never touching other passengers.",
+   "code": "def policy(s, P, actions):\n    L = s['passengers'][P]['at']\n    pk = [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    if s['taxi'] == L and pk:\n        return pk\n    down = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], L), s, a) == 'down']\n    return down"
+  },
+  {
+   "idea": "Test arrival with the distance's .zero flag instead of cell equality, return only the pickup of P when arrived, and otherwise return the distance-decreasing moves.",
+   "code": "def policy(s, P, actions):\n    pa = s['passengers'][P]\n    if pa['in_taxi']:\n        return []\n    L = pa['at']\n    if dist(s, s['taxi'], L).zero:\n        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], L), s, a) == 'down']"
+  },
+  {
+   "idea": "Compute each move's effect on the taxi-to-P distance once, return the pickup of P when on the cell, return all 'down' moves, and fall back to 'same' moves only if no move goes down.",
+   "code": "def policy(s, P, actions):\n    L = s['passengers'][P]['at']\n    if s['taxi'] == L:\n        pk = [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n        if pk:\n            return pk\n    mv = [a for a in actions if a['name'] == 'move']\n    ch = [(a, change(lambda t: dist(t, t['taxi'], L), s, a)) for a in mv]\n    down = [a for a, c in ch if c == 'down']\n    if down:\n        return down\n    return [a for a, c in ch if c == 'same']"
+  },
+  {
+   "idea": "Filter the applicable actions up front so that only moves and the pickup of P remain, then return that pickup on arrival and otherwise the distance-decreasing moves, which excludes drops and other passengers' pickups by construction.",
+   "code": "def policy(s, P, actions):\n    L = s['passengers'][P]['at']\n    ok = [a for a in actions if a['name'] == 'move' or (a['name'] == 'pickup' and a['passenger'] == P)]\n    if s['taxi'] == L:\n        pk = [a for a in ok if a['name'] == 'pickup']\n        if pk:\n            return pk\n    return [a for a in ok if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], L), s, a) == 'down']"
+  }
+ ]
+}

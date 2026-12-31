@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Walk toward the set of cells beside the key, using change on the distance to that set, then turn to face the key and pick it up.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if s['holding'] is not None:\n        return []\n    K = s['at'].get(X)\n    if K is None:\n        return []\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    nb = s['next'].get(K, {})\n    stand_face = {nb[d]: opp[d] for d in nb}\n    if s['agent'] in stand_face:\n        want = stand_face[s['agent']]\n        if s['facing'] != want:\n            return [a for a in actions if a['name'] == 'turn' and a['to'] == want]\n        return []\n    stands = set(stand_face.keys())\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], stands), s, a) == 'down']"
+  },
+  {
+   "idea": "Walk toward the key cell itself using change on the distance to it, and once the key is a neighbor, turn toward it and pick it up.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if s['holding'] is not None:\n        return []\n    K = s['at'].get(X)\n    if K is None:\n        return []\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    adj = s['next'].get(s['agent'], {})\n    dirs = [d for d in adj if adj[d] == K]\n    if dirs:\n        return [a for a in actions if a['name'] == 'turn' and a['to'] == dirs[0]]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], K), s, a) == 'down']"
+  },
+  {
+   "idea": "Same as the key-distance approach, but give up at once if the key cell is unreachable by walls, which is detected through the infinite flag of the distance.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if s['holding'] is not None:\n        return []\n    K = s['at'].get(X)\n    if K is None:\n        return []\n    if dist(s, s['agent'], K).infinite:\n        return []\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    adj = s['next'].get(s['agent'], {})\n    dirs = [d for d in adj if adj[d] == K]\n    if dirs:\n        return [a for a in actions if a['name'] == 'turn' and a['to'] == dirs[0]]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], K), s, a) == 'down']"
+  },
+  {
+   "idea": "Target the stand cells beside the key, and when the agent is already on one, turn to the key's direction without moving; give up if no move gets closer.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if s['holding'] is not None:\n        return []\n    K = s['at'].get(X)\n    if K is None:\n        return []\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    nb = s['next'].get(K, {})\n    stand_face = {nb[d]: opp[d] for d in nb}\n    if not stand_face:\n        return []\n    if s['agent'] in stand_face:\n        want = stand_face[s['agent']]\n        return [a for a in actions if a['name'] == 'turn' and a['to'] == want and s['facing'] != want]\n    stands = set(stand_face.keys())\n    if dist(s, s['agent'], stands).infinite:\n        return []\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], stands), s, a) == 'down']"
+  }
+ ]
+}

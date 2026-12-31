@@ -1,0 +1,47 @@
+You write the policy for one subtask of a grid Box World domain: pick_key(K), collect key K (or the gem when K is the gem).
+Box World: a chain of boxes [content | lock] on an open grid. The free key opens lock 1, whose box holds key 2, ... and the last box holds the gem. Moving onto a free key collects it (replacing any owned key); moving onto a lock whose colour matches the owned key opens it; moving onto a locked key or a non-matching lock is a bump (no move). Moves off the grid do not exist.
+Precondition: at(K,C), not locked(K), not own(K). Termination: own(K).
+Reward per step -0.1, bump -0.2 extra; +11 when the subtask terminates, -11 if its precondition is lost; discount 0.99.
+Actions available to the learner: move to one of the up to 4 adjacent cells.
+
+Training data: 4 layouts of 6x6 with 2 boxes. Test: other layouts, larger grids and more boxes. So the policy must NOT name cells, objects other than the parameter, colours or layouts.
+Cells have names without a meaning, such as 'c7'. Directions: north, south, west, east. What changes in the test. There are more cells and more boxes. These do not change: directions, whether a key is locked or owned and whether a lock is open.
+
+State view given to your code (P is the operator's parameter):
+s = {"agent": cell, "owned": colour or None,   # colour of the agent's key
+     "keys":  {k: {"at": cell or None,         # None once collected
+                   "locked": bool,             # still inside a closed box
+                   "own": bool, "colour": c, "gem": bool}},
+     "locks": {l: {"at": cell or None,         # None once opened
+                   "open": bool, "colour": c,
+                   "holds": k}},              # the key (or gem) inside this lock's box
+     "next": {cell: {direction: cell}},   # the neighboring cells; no entry at the edge
+     "free": {cells that the agent can enter now}}   # not free: a locked key, or a lock
+                                               # that the owned key does not open
+a = {"name": "move", "to": cell}             # an adjacent cell; a cell that is not free is a
+                                             # bump
+
+Write the policy: a function policy(s, P, actions) that returns the list of the actions to take in the state s. 'actions' is the list of the applicable actions; return only members of it. If you return more than one, one of them is drawn at random, so all of them must be good. An empty list means that the agent gives up. Rules: only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports, no while loops and no classes. The policy must not compute a plan: no search and no loops over cells to find routes. Two functions are given. dist(s, X, Y) is the fewest steps from X to Y, each a cell or a collection of cells. Steps go from a cell to a neighboring cell and never through a wall. Other obstacles are ignored. Of a distance you can read only .zero and .infinite, not the number, and two distances cannot be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps it the 'same', where f is a function of the state that returns a dist(...) or a count, for example change(lambda t: dist(t, t['agent'], goal_cell), s, a). change works only with a member of 'actions', and neither function accepts a state or an action that you build yourself.
+Goal: from every state the agent must reach the end of the subtask, without a loop and without failing it, in as few steps as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"idea": one sentence, "code": "def policy(s, P, actions):\n    ..."}.
+
+Earlier policies, best first, on the training maps:
+- r1c0: Move to any free neighbour that strictly reduces the walking distance to the target key's cell, ignoring whether other free keys are stepped on. From 17.3% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 9.58.
+- r1c1: Among free moves that reduce the distance to the target, prefer those that do not step on another free key, since collecting it would discard the owned key, and give up only when no such move exists. From 17.3% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 9.58.
+- r1c2: Follow the target descent while preferring moves that keep the owned key, and when the direct route is blocked by a closed lock, head toward the nearest free key whose colour opens a closed lock. From 17.3% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 9.58.
+- r1c3: Same as the blocked-route fallback, but the helper keys are restricted to ordinary keys (not the gem), since the gem is only reached at the end of the chain and is not the key that opens a closed lock. From 17.3% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 9.58.
+
+The code of r1c0:
+def policy(s, P, actions):
+    T = s['keys'][P]['at']
+    f = lambda t: dist(t, t['agent'], T)
+    return [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'down']
+
+Loops and failures of r1c0 (for each state: the action that the agent takes):
+No action: the policy returns an empty list:
+{"P": "k1", "s": {"agent": "c9", "owned": null, "keys": {"gem": {"at": "c3", "locked": true, "own": false, "colour": null, "gem": true}, "k1": {"at": "c27", "locked": false, "own": false, "colour": "c1", "gem": false}, "k2": {"at": "c7", "locked": true, "own": false, "colour": "c2", "gem": false}}, "locks": {"l1": {"at": "c10", "open": false, "colour": "c1", "holds": "k2"}, "l2": {"at": "c28", "open": false, "colour": "c2", "holds": "gem"}}, "next": {"c0": {"north": "c24", "south": "c9", "west": "c23"}, "c10": {"north": "c23", "west": "c7", "east": "c9"}, "c23": {"north": "c16", "south": "c10", "west": "c13", "east": "c0"}, "c24": {"north": "c20", "south": "c0", "west": "c16"}, "c7": {"north": "c13", "west": "c8", "east": "c10"}, "c9": {"north": "c0", "west": "c10"}, "...": "cells further away"}, "free": ["c0", "c1", "c11", "c12", "c13", "c14", "c15", "c16", "c17", "c18", "c19", "c2", "c20", "c21", "c22", "c23", "c24", "c25", "c26", "c27", "c29", "c30", "c31", "c32", "c33", "c34", "c35", "c4", "c5", "c6", "c8", "c9"]}, "action taken": "none"}
+No action: the policy returns an empty list:
+{"P": "k1", "s": {"agent": "c22", "owned": null, "keys": {"gem": {"at": "c23", "locked": true, "own": false, "colour": null, "gem": true}, "k1": {"at": "c20", "locked": false, "own": false, "colour": "c1", "gem": false}, "k2": {"at": "c11", "locked": true, "own": false, "colour": "c2", "gem": false}}, "locks": {"l1": {"at": "c15", "open": false, "colour": "c1", "holds": "k2"}, "l2": {"at": "c0", "open": false, "colour": "c2", "holds": "gem"}}, "next": {"c11": {"north": "c25", "south": "c28", "west": "c22", "east": "c15"}, "c12": {"north": "c14", "south": "c32", "east": "c22"}, "c14": {"north": "c30", "south": "c12", "east": "c26"}, "c15": {"north": "c1", "south": "c35", "west": "c11", "east": "c29"}, "c19": {"north": "c3", "south": "c27", "west": "c18", "east": "c4"}, "c22": {"north": "c26", "south": "c3", "west": "c12", "east": "c11"}, "c25": {"north": "c17", "south": "c11", "west": "c26", "east": "c1"}, "c26": {"north": "c33", "south": "c22", "west": "c14", "east": "c25"}, "c28": {"north": "c11", "south": "c4", "west": "c3", "east": "c35"}, "c3": {"north": "c22", "south": "c19", "west": "c32", "east": "c28"}, "c32": {"north": "c12", "south": "c18", "east": "c3"}, "c33": {"south": "c26", "west": "c30", "east": "c17"}, "...": "cells further away"}, "free": ["c1", "c10", "c12", "c13", "c14", "c16", "c17", "c18", "c19", "c2", "c20", "c21", "c22", "c24", "c25", "c26", "c27", "c28", "c29", "c3", "c30", "c31", "c32", "c33", "c34", "c35", "c4", "c5", "c6", "c7", "c8", "c9"]}, "action taken": "none"}
+No action: the policy returns an empty list:
+{"P": "k1", "s": {"agent": "c29", "owned": null, "keys": {"gem": {"at": "c23", "locked": true, "own": false, "colour": null, "gem": true}, "k1": {"at": "c12", "locked": false, "own": false, "colour": "c1", "gem": false}, "k2": {"at": "c11", "locked": true, "own": false, "colour": "c2", "gem": false}}, "locks": {"l1": {"at": "c15", "open": false, "colour": "c1", "holds": "k2"}, "l2": {"at": "c0", "open": false, "colour": "c2", "holds": "gem"}}, "next": {"c1": {"north": "c34", "south": "c15", "west": "c25", "east": "c5"}, "c11": {"north": "c25", "south": "c28", "west": "c22", "east": "c15"}, "c15": {"north": "c1", "south": "c35", "west": "c11", "east": "c29"}, "c16": {"north": "c29", "south": "c23", "west": "c35", "east": "c24"}, "c20": {"north": "c21", "south": "c24", "west": "c29"}, "c21": {"north": "c31", "south": "c20", "west": "c5"}, "c23": {"north": "c16", "south": "c10", "west": "c13", "east": "c0"}, "c24": {"north": "c20", "south": "c0", "west": "c16"}, "c29": {"north": "c5", "south": "c16", "west": "c15", "east": "c20"}, "c35": {"north": "c15", "south": "c13", "west": "c28", "east": "c16"}, "c5": {"north": "c6", "south": "c29", "west": "c1", "east": "c21"}, "c6": {"south": "c5", "west": "c34", "east": "c31"}, "...": "cells further away"}, "free": ["c1", "c10", "c12", "c13", "c14", "c16", "c17", "c18", "c19", "c2", "c20", "c21", "c22", "c24", "c25", "c26", "c27", "c28", "c29", "c3", "c30", "c31", "c32", "c33", "c34", "c35", "c4", "c5", "c6", "c7", "c8", "c9"]}, "action taken": "none"}

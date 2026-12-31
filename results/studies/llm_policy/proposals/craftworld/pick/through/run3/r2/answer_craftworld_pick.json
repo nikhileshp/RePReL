@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Drop any wrong held object, pick up the target when standing on it, otherwise take distance-decreasing moves, then distance-neutral moves, then any applicable move so the agent never gives up.",
+   "code": "def policy(s, P, actions):\n    o = P['P']\n    if s['holding'] is not None and s['holding'] != o:\n        d = [a for a in actions if a['name'] == 'drop' and a['object'] == s['holding']]\n        if d:\n            return d\n    t = s['object'][o]['at']\n    if t is None:\n        return []\n    if s['agent'] == t:\n        p = [a for a in actions if a['name'] == 'pickup' and a['object'] == o]\n        if p:\n            return p\n    moves = [a for a in actions if a['name'] == 'move']\n    down = [a for a in moves if change(lambda u: dist(u, u['agent'], t), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in moves if change(lambda u: dist(u, u['agent'], t), s, a) == 'same']\n    if same:\n        return same\n    return moves"
+  },
+  {
+   "idea": "Same greedy tiers, but when the target is unreachable in the distance model, act as an escape by taking a random applicable move instead of stalling.",
+   "code": "def policy(s, P, actions):\n    o = P['P']\n    if s['holding'] is not None and s['holding'] != o:\n        d = [a for a in actions if a['name'] == 'drop' and a['object'] == s['holding']]\n        if d:\n            return d\n    t = s['object'][o]['at']\n    if t is None:\n        return []\n    if s['agent'] == t:\n        p = [a for a in actions if a['name'] == 'pickup' and a['object'] == o]\n        if p:\n            return p\n    moves = [a for a in actions if a['name'] == 'move']\n    if dist(s, s['agent'], t).infinite:\n        return moves\n    down = [a for a in moves if change(lambda u: dist(u, u['agent'], t), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in moves if change(lambda u: dist(u, u['agent'], t), s, a) == 'same']\n    if same:\n        return same\n    return moves"
+  },
+  {
+   "idea": "Move greedily toward the target and, when blocked by a detour, sidestep with distance-neutral or slightly increasing moves, preferring cells that are free so the agent does not stall.",
+   "code": "def policy(s, P, actions):\n    o = P['P']\n    if s['holding'] is not None and s['holding'] != o:\n        d = [a for a in actions if a['name'] == 'drop' and a['object'] == s['holding']]\n        if d:\n            return d\n    t = s['object'][o]['at']\n    if t is None:\n        return []\n    if s['agent'] == t:\n        p = [a for a in actions if a['name'] == 'pickup' and a['object'] == o]\n        if p:\n            return p\n    moves = [a for a in actions if a['name'] == 'move' and a['to'] in s['free']]\n    down = [a for a in moves if change(lambda u: dist(u, u['agent'], t), s, a) == 'down']\n    if down:\n        return down\n    side = [a for a in moves if change(lambda u: dist(u, u['agent'], t), s, a) != 'down']\n    if side:\n        return side\n    return [a for a in actions if a['name'] == 'move']"
+  },
+  {
+   "idea": "Clear the hand, pick up the target on arrival, and otherwise choose among all moves that do not increase the distance to the target, falling back to any applicable move rather than giving up.",
+   "code": "def policy(s, P, actions):\n    o = P['P']\n    if s['holding'] is not None and s['holding'] != o:\n        d = [a for a in actions if a['name'] == 'drop' and a['object'] == s['holding']]\n        if d:\n            return d\n    t = s['object'][o]['at']\n    if t is None:\n        return []\n    if s['agent'] == t:\n        p = [a for a in actions if a['name'] == 'pickup' and a['object'] == o]\n        if p:\n            return p\n    moves = [a for a in actions if a['name'] == 'move']\n    ok = [a for a in moves if change(lambda u: dist(u, u['agent'], t), s, a) != 'up']\n    if ok:\n        return ok\n    return moves"
+  }
+ ]
+}

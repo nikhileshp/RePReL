@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take a move into a free gold neighbour first, then fire at a rock gold neighbour to open an entry, then closer moves toward the gold's neighbours, then frontier-closing fires, never firing at the gold's cell.",
+   "code": "def policy(s, P, actions):\n    C = s['object'][P['G']]['at']\n    nb = set(s['next'].get(C, {}).values())\n    moves = [a for a in actions if a['name'] == 'move']\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]\n    finish = [a for a in moves if a['to'] in nb]\n    if finish:\n        return finish[:1]\n    opening = [a for a in fires if a['to'] in nb]\n    if opening:\n        return opening[:1]\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], nb), s, a) == 'down']\n    if down:\n        return down[:1]\n    toward = [a for a in fires if change(lambda t: dist(t, nb, t['free']), s, a) == 'down']\n    if toward:\n        return toward[:1]\n    return fires[:1]"
+  },
+  {
+   "idea": "Measure progress against the set of gold neighbours rather than the gold cell itself, taking closer moves first and then frontier-closing fires that never target the gold.",
+   "code": "def policy(s, P, actions):\n    C = s['object'][P['G']]['at']\n    nb = set(s['next'].get(C, {}).values())\n    moves = [a for a in actions if a['name'] == 'move']\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], nb), s, a) == 'down']\n    if down:\n        return down[:1]\n    toward = [a for a in fires if change(lambda t: dist(t, nb, t['free']), s, a) == 'down']\n    if toward:\n        return toward[:1]\n    return fires[:1]"
+  },
+  {
+   "idea": "Fire-first ordering: open a rock that is itself a gold neighbour, then fire toward the free frontier of the gold's neighbours, and only then walk closer, avoiding the gold's cell.",
+   "code": "def policy(s, P, actions):\n    C = s['object'][P['G']]['at']\n    nb = set(s['next'].get(C, {}).values())\n    moves = [a for a in actions if a['name'] == 'move']\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]\n    opening = [a for a in fires if a['to'] in nb]\n    if opening:\n        return opening[:1]\n    toward = [a for a in fires if change(lambda t: dist(t, nb, t['free']), s, a) == 'down']\n    if toward:\n        return toward[:1]\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], nb), s, a) == 'down']\n    if down:\n        return down[:1]\n    return fires[:1]"
+  },
+  {
+   "idea": "Among all progress actions that are equally good, return every closer move toward the gold's neighbours; if none exists, return every frontier-closing fire, and only then fall back to one arbitrary non-gold fire.",
+   "code": "def policy(s, P, actions):\n    C = s['object'][P['G']]['at']\n    nb = set(s['next'].get(C, {}).values())\n    moves = [a for a in actions if a['name'] == 'move']\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], nb), s, a) == 'down']\n    if down:\n        return down\n    toward = [a for a in fires if change(lambda t: dist(t, nb, t['free']), s, a) == 'down']\n    if toward:\n        return toward\n    return fires[:1]"
+  }
+ ]
+}

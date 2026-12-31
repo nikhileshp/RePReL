@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Step onto the sticks' cell when it is adjacent, otherwise take only the moves that decrease the distance to it, and give up when none does.",
+   "code": "def policy(s, P, actions):\n    G = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    direct = [a for a in moves if a['to'] == G]\n    if direct:\n        return direct\n    f = lambda t: dist(t, t['agent'], G)\n    return [a for a in moves if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Use the same greedy distance descent, but when every shortest-direction move is blocked by a tree, fall back to any free move so the agent does not give up.",
+   "code": "def policy(s, P, actions):\n    G = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    direct = [a for a in moves if a['to'] == G]\n    if direct:\n        return direct\n    f = lambda t: dist(t, t['agent'], G)\n    down = [a for a in moves if change(f, s, a) == 'down']\n    if down:\n        return down\n    return moves"
+  },
+  {
+   "idea": "Use the same greedy descent, and when it is blocked, detour only through the free moves that increase the distance, so the agent sidesteps the tree instead of wandering back.",
+   "code": "def policy(s, P, actions):\n    G = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    direct = [a for a in moves if a['to'] == G]\n    if direct:\n        return direct\n    f = lambda t: dist(t, t['agent'], G)\n    down = [a for a in moves if change(f, s, a) == 'down']\n    if down:\n        return down\n    return [a for a in moves if change(f, s, a) == 'up']"
+  },
+  {
+   "idea": "Use the greedy descent, and when blocked, prefer the free moves into cells with the most open exits, which avoids dead-end pockets created by trees.",
+   "code": "def policy(s, P, actions):\n    G = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    direct = [a for a in moves if a['to'] == G]\n    if direct:\n        return direct\n    f = lambda t: dist(t, t['agent'], G)\n    down = [a for a in moves if change(f, s, a) == 'down']\n    if down:\n        return down\n    if not moves:\n        return []\n    best = max([len(s['next'].get(a['to'], {})) for a in moves])\n    return [a for a in moves if len(s['next'].get(a['to'], {})) == best]"
+  }
+ ]
+}

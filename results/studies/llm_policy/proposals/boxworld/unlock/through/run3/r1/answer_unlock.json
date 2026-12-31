@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Move only to neighbours that shorten the distance to the lock's cell, and never step onto a free key or gem of a colour other than the owned one, since that would replace the owned key and lose the precondition.",
+   "code": "def policy(s, P, actions):\n    tgt = s['locks'][P]['at']\n    if tgt is None:\n        return []\n    col = s['locks'][P]['colour']\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and not k['locked'] and not k['own'] and k['colour'] != col)\n    return [a for a in actions if a['to'] not in bad and change(lambda t: dist(t, t['agent'], tgt), s, a) == 'down']"
+  },
+  {
+   "idea": "Take a distance-reducing move to a safe cell if one exists; otherwise take a distance-keeping safe move; otherwise give up, so the policy never walks away from the lock without a reason.",
+   "code": "def policy(s, P, actions):\n    tgt = s['locks'][P]['at']\n    if tgt is None:\n        return []\n    col = s['locks'][P]['colour']\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and not k['locked'] and not k['own'] and k['colour'] != col)\n    f = lambda t: dist(t, t['agent'], tgt)\n    ok = [a for a in actions if a['to'] not in bad]\n    dn = [a for a in ok if change(f, s, a) == 'down']\n    if dn:\n        return dn\n    return [a for a in ok if change(f, s, a) == 'same']"
+  },
+  {
+   "idea": "Among the safe moves that approach the lock, prefer those that also do not approach any wrong-colour key, which keeps the agent away from the forbidden cells before it is forced near them.",
+   "code": "def policy(s, P, actions):\n    tgt = s['locks'][P]['at']\n    if tgt is None:\n        return []\n    col = s['locks'][P]['colour']\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and not k['locked'] and not k['own'] and k['colour'] != col)\n    f = lambda t: dist(t, t['agent'], tgt)\n    ok = [a for a in actions if a['to'] not in bad and change(f, s, a) == 'down']\n    if not bad or not ok:\n        return ok\n    bl = sorted(bad)\n    g = lambda t: dist(t, t['agent'], bl)\n    away = [a for a in ok if change(g, s, a) != 'down']\n    return away if away else ok"
+  },
+  {
+   "idea": "Use a three-tier fallback that accepts a sideways or a backward safe move when the direct route to the lock is blocked by wrong-colour keys, so the agent can route around them rather than give up.",
+   "code": "def policy(s, P, actions):\n    tgt = s['locks'][P]['at']\n    if tgt is None:\n        return []\n    col = s['locks'][P]['colour']\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and not k['locked'] and not k['own'] and k['colour'] != col)\n    f = lambda t: dist(t, t['agent'], tgt)\n    ok = [a for a in actions if a['to'] not in bad]\n    dn = [a for a in ok if change(f, s, a) == 'down']\n    if dn:\n        return dn\n    sm = [a for a in ok if change(f, s, a) == 'same']\n    if sm:\n        return sm\n    return [a for a in ok if change(f, s, a) == 'up']"
+  }
+ ]
+}

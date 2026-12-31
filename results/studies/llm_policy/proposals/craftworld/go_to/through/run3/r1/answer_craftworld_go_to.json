@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Move only to neighbours that the distance to the sticks' cell shrinks, and return all such moves so the random draw picks among equally short progress steps.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']"
+  },
+  {
+   "idea": "Take the same distance-decreasing move, but return only the first one so the choice is deterministic and there is no random tie-breaking.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    return down[:1]"
+  },
+  {
+   "idea": "If the move onto the sticks' cell is applicable, take it at once (it builds the house), otherwise take a distance-decreasing move.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    direct = [a for a in actions if a['name'] == 'move' and a['to'] == goal]\n    if direct:\n        return direct\n    moves = [a for a in actions if a['name'] == 'move']\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']"
+  },
+  {
+   "idea": "Give up at once if the agent does not hold the hammer, since no move can then build the house, otherwise move along distance-decreasing steps toward the sticks.",
+   "code": "def policy(s, P, actions):\n    h = s['holding']\n    if h is None or s['object'][h]['kind'] != 'hammer':\n        return []\n    goal = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']"
+  }
+ ]
+}

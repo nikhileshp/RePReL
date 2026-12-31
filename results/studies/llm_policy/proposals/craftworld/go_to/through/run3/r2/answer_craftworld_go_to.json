@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take the build move onto the sticks when it is applicable, otherwise take distance-decreasing moves (random among ties, which is safe because each step strictly shortens the distance), and fall back to distance-preserving moves when a tree blocks every decreasing step, giving up only if none exist.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    for a in moves:\n        if a['to'] == goal and s['holding'] and s['object'][s['holding']]['kind'] == 'hammer':\n            return [a]\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']\n    return same"
+  },
+  {
+   "idea": "Build first, then prefer distance-decreasing moves, then distance-preserving moves, then distance-increasing moves as a last resort to route around a tree that blocks the greedy step, and give up only when no move is applicable.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    for a in moves:\n        if a['to'] == goal and s['holding'] and s['object'][s['holding']]['kind'] == 'hammer':\n            return [a]\n    for kind in ['down', 'same', 'up']:\n        c = [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == kind]\n        if c:\n            return c\n    return []"
+  },
+  {
+   "idea": "Build first, then take only the first distance-decreasing move so the choice is deterministic, and give up immediately when no decreasing move is applicable, which avoids the sideways cycles that a memoryless policy can enter.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    for a in moves:\n        if a['to'] == goal and s['holding'] and s['object'][s['holding']]['kind'] == 'hammer':\n            return [a]\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    return down[:1]"
+  },
+  {
+   "idea": "Build first, then take a distance-decreasing move if one exists, otherwise take one distance-preserving move chosen deterministically by destination name so the agent does not randomly alternate between sideways cells.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    for a in moves:\n        if a['to'] == goal and s['holding'] and s['object'][s['holding']]['kind'] == 'hammer':\n            return [a]\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down[:1]\n    same = [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']\n    return sorted(same, key=lambda a: a['to'])[:1]"
+  }
+ ]
+}

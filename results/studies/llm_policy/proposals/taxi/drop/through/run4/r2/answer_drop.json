@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Drop P when the taxi's distance to the destination is zero, otherwise return every move that reduces that distance, so each returned move is a shortest-path step.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if not p['in_taxi'] or p['delivered']:\n        return []\n    dest = p['dest']\n    if dist(s, s['taxi'], dest).zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    f = lambda t: dist(t, t['taxi'], dest)\n    return [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Same shortest-path rule, but if no distance-reducing move is applicable (for example, a waiting passenger blocks the only reducing cell), fall back to distance-preserving sideways moves instead of giving up.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if not p['in_taxi'] or p['delivered']:\n        return []\n    dest = p['dest']\n    if dist(s, s['taxi'], dest).zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    f = lambda t: dist(t, t['taxi'], dest)\n    downs = [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']\n    if downs:\n        return downs\n    return [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'same']"
+  },
+  {
+   "idea": "Take the shortest-path step deterministically by returning only the first distance-reducing move in sorted order of its target cell name, so the choice is stable across runs.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if not p['in_taxi'] or p['delivered']:\n        return []\n    dest = p['dest']\n    if dist(s, s['taxi'], dest).zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    f = lambda t: dist(t, t['taxi'], dest)\n    downs = [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']\n    return sorted(downs, key=lambda a: a['to'])[:1]"
+  },
+  {
+   "idea": "Check the distance to the destination first: give up cleanly if the destination is unreachable (infinite distance), drop on arrival (zero distance), and otherwise follow the distance-reducing moves.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if not p['in_taxi'] or p['delivered']:\n        return []\n    dest = p['dest']\n    d = dist(s, s['taxi'], dest)\n    if d.infinite:\n        return []\n    if d.zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    f = lambda t: dist(t, t['taxi'], dest)\n    return [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']"
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take the goal move if available, otherwise drop any move whose destination has no free exit besides the agent's current cell (a dead-end pocket), then follow the distance tiers down, same, up.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    for a in moves:\n        if a['to'] == goal:\n            return [a]\n    free = s['free']\n    me = s['agent']\n    pool = [a for a in moves if any(n in free and n != me for n in s['next'].get(a['to'], {}).values())]\n    if not pool:\n        pool = moves\n    f = lambda t: dist(t, t['agent'], goal)\n    down = [a for a in pool if change(f, s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in pool if change(f, s, a) == 'same']\n    if same:\n        return same\n    return pool"
+  },
+  {
+   "idea": "Apply the same distance tiers, but filter destinations with a two-step lookahead so the agent avoids pockets that are deeper than one cell.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    for a in moves:\n        if a['to'] == goal:\n            return [a]\n    free = s['free']\n    nxt = s['next']\n    me = s['agent']\n    d1 = [a for a in moves if any(n in free and n != me for n in nxt.get(a['to'], {}).values())]\n    d2 = [a for a in d1 if any(n in free and n != me and any(m in free and m != a['to'] and m != me for m in nxt.get(n, {}).values()) for n in nxt.get(a['to'], {}).values())]\n    pool = d2 or d1 or moves\n    f = lambda t: dist(t, t['agent'], goal)\n    down = [a for a in pool if change(f, s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in pool if change(f, s, a) == 'same']\n    if same:\n        return same\n    return pool"
+  },
+  {
+   "idea": "Within the best distance tier, prefer the move whose destination has the fewest blocking trees among its neighbors, since dist ignores trees.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    for a in moves:\n        if a['to'] == goal:\n            return [a]\n    free = s['free']\n    nxt = s['next']\n    me = s['agent']\n    d1 = [a for a in moves if any(n in free and n != me for n in nxt.get(a['to'], {}).values())]\n    pool = d1 or moves\n    blocked = lambda a: sum(1 for n in nxt.get(a['to'], {}).values() if n not in free)\n    f = lambda t: dist(t, t['agent'], goal)\n    down = [a for a in pool if change(f, s, a) == 'down']\n    tier = down or [a for a in pool if change(f, s, a) == 'same'] or pool\n    return [min(tier, key=blocked)]"
+  },
+  {
+   "idea": "Combine the two-step pocket filter with the distance tiers, and within the best tier prefer moves that increase the number of open neighbors of the agent.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    for a in moves:\n        if a['to'] == goal:\n            return [a]\n    free = s['free']\n    nxt = s['next']\n    me = s['agent']\n    d1 = [a for a in moves if any(n in free and n != me for n in nxt.get(a['to'], {}).values())]\n    d2 = [a for a in d1 if any(n in free and n != me and any(m in free and m != a['to'] and m != me for m in nxt.get(n, {}).values()) for n in nxt.get(a['to'], {}).values())]\n    pool = d2 or d1 or moves\n    f = lambda t: dist(t, t['agent'], goal)\n    g = lambda t: sum(1 for n in t['next'].get(t['agent'], {}).values() if n in t['free'])\n    down = [a for a in pool if change(f, s, a) == 'down']\n    if down:\n        up = [a for a in down if change(g, s, a) == 'up']\n        return up or down\n    same = [a for a in pool if change(f, s, a) == 'same']\n    if same:\n        up = [a for a in same if change(g, s, a) == 'up']\n        return up or same\n    return pool"
+  }
+ ]
+}

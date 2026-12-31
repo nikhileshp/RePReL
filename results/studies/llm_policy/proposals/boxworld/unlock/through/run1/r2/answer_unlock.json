@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take the target lock if it is an applicable non-risky neighbour; otherwise step to a non-risky neighbour that descends the distance to the lock, then a distance-neutral one, and only as a last resort any non-risky move so the agent can sidestep a wall-induced local minimum.",
+   "code": "def policy(s, P, actions):\n    target = s['locks'][P]['at']\n    risky = {v['at'] for v in s['keys'].values() if v['at'] is not None and not v['own']}\n    ok = [a for a in actions if a['to'] not in risky]\n    for a in ok:\n        if a['to'] == target:\n            return [a]\n    d = lambda t: dist(t, t['agent'], target)\n    down = [a for a in ok if change(d, s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in ok if change(d, s, a) == 'same']\n    if same:\n        return same\n    return ok"
+  },
+  {
+   "idea": "Same tiering as the first candidate, but when no non-risky move keeps or reduces the distance to the lock, give up instead of stepping away from the lock, so the agent never wanders into a loop.",
+   "code": "def policy(s, P, actions):\n    target = s['locks'][P]['at']\n    risky = {v['at'] for v in s['keys'].values() if v['at'] is not None and not v['own']}\n    ok = [a for a in actions if a['to'] not in risky]\n    for a in ok:\n        if a['to'] == target:\n            return [a]\n    d = lambda t: dist(t, t['agent'], target)\n    down = [a for a in ok if change(d, s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in ok if change(d, s, a) == 'same']\n    return same"
+  },
+  {
+   "idea": "Deterministically pick one non-risky move: the lowest-named descending move, else the lowest-named distance-neutral move, else the lowest-named non-risky move, after taking the target lock directly when adjacent.",
+   "code": "def policy(s, P, actions):\n    target = s['locks'][P]['at']\n    risky = {v['at'] for v in s['keys'].values() if v['at'] is not None and not v['own']}\n    ok = [a for a in actions if a['to'] not in risky]\n    if not ok:\n        return []\n    for a in ok:\n        if a['to'] == target:\n            return [a]\n    d = lambda t: dist(t, t['agent'], target)\n    down = [a for a in ok if change(d, s, a) == 'down']\n    if down:\n        return [sorted(down, key=lambda a: a['to'])[0]]\n    same = [a for a in ok if change(d, s, a) == 'same']\n    if same:\n        return [sorted(same, key=lambda a: a['to'])[0]]\n    return [sorted(ok, key=lambda a: a['to'])[0]]"
+  },
+  {
+   "idea": "Descend the distance to the lock while preferring steps whose cell is not next to an unowned free key, to keep a safety margin from accidental pickups; fall back to descending moves, then distance-neutral moves, then any non-risky move.",
+   "code": "def policy(s, P, actions):\n    target = s['locks'][P]['at']\n    risky = {v['at'] for v in s['keys'].values() if v['at'] is not None and not v['own']}\n    ok = [a for a in actions if a['to'] not in risky]\n    for a in ok:\n        if a['to'] == target:\n            return [a]\n    d = lambda t: dist(t, t['agent'], target)\n    near_risky = lambda a: any(c in risky for c in s['next'].get(a['to'], {}).values())\n    down = [a for a in ok if change(d, s, a) == 'down']\n    safe_down = [a for a in down if not near_risky(a)]\n    if safe_down:\n        return safe_down\n    if down:\n        return down\n    same = [a for a in ok if change(d, s, a) == 'same']\n    if same:\n        return same\n    return ok"
+  }
+ ]
+}

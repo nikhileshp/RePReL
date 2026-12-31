@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Walk greedily toward the target cell by taking only the moves that the change() oracle reports as decreasing the distance, and pick up X once standing on its cell.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    T = s['object'][X]['at']\n    if s['agent'] == T:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], T), s, a) == 'down']"
+  },
+  {
+   "idea": "Before the greedy walk, if a held laser blocks the hand while X is a bomb, put the laser down on the current cell to free the hand.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    T = s['object'][X]['at']\n    h = s['holding']\n    if h is not None and h != X and s['object'][h]['kind'] == 'laser':\n        return [a for a in actions if a['name'] == 'putdown' and a['object'] == h]\n    if s['agent'] == T:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], T), s, a) == 'down']"
+  },
+  {
+   "idea": "If a bomb is held while X is the laser, detonate an adjacent soft rock to empty the hand (the only way a bomb leaves it); otherwise walk greedily toward X and pick it up on arrival.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    T = s['object'][X]['at']\n    h = s['holding']\n    if h is not None and h != X and s['object'][h]['kind'] == 'bomb':\n        return [a for a in actions if a['name'] == 'detonate']\n    if s['agent'] == T:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], T), s, a) == 'down']"
+  },
+  {
+   "idea": "Combine both hand-clearing rules (putdown a held laser when X is a bomb, detonate a held bomb when X is the laser) with the greedy walk, and give up with an empty list when no distance-reducing move exists rather than wander.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    T = s['object'][X]['at']\n    h = s['holding']\n    if h is not None and h != X:\n        if s['object'][h]['kind'] == 'laser':\n            return [a for a in actions if a['name'] == 'putdown' and a['object'] == h]\n        if s['object'][h]['kind'] == 'bomb':\n            return [a for a in actions if a['name'] == 'detonate']\n    if s['agent'] == T:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], T), s, a) == 'down']"
+  }
+ ]
+}

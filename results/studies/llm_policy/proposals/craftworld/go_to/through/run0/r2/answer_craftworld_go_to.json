@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Drop moves into cells with no onward free exit (dead-end pockets), then take the greedy distance-decreasing moves, breaking ties by the most free exits.",
+   "code": "def policy(s, P, actions):\n    G = s['object'][P['P']]['at']\n    me = s['agent']\n    moves = [a for a in actions if a['name'] == 'move']\n    direct = [a for a in moves if a['to'] == G]\n    if direct:\n        return direct\n    if not moves:\n        return []\n    cnt = {a['to']: len([d for d in s['next'].get(a['to'], {}).values() if d in s['free'] and d != me]) for a in moves}\n    alive = [a for a in moves if cnt[a['to']] > 0] or moves\n    f = lambda t: dist(t, t['agent'], G)\n    down = [a for a in alive if change(f, s, a) == 'down']\n    if down:\n        return down\n    best = max([cnt[a['to']] for a in alive])\n    return [a for a in alive if cnt[a['to']] == best]"
+  },
+  {
+   "idea": "Prefer greedy descent moves that do not reduce the number of open neighbours of the agent, and when stuck escape toward more open cells before any non-descending move.",
+   "code": "def policy(s, P, actions):\n    G = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    direct = [a for a in moves if a['to'] == G]\n    if direct:\n        return direct\n    if not moves:\n        return []\n    f = lambda t: dist(t, t['agent'], G)\n    g = lambda t: len([d for d in t['next'].get(t['agent'], {}).values() if d in t['free']])\n    down = [a for a in moves if change(f, s, a) == 'down']\n    good = [a for a in down if change(g, s, a) != 'down']\n    if good:\n        return good\n    if down:\n        return down\n    up = [a for a in moves if change(g, s, a) == 'up']\n    if up:\n        return up\n    return moves"
+  },
+  {
+   "idea": "Prefer distance-decreasing moves, then sideways moves that keep the distance (to sidestep a tree), then the rest, ranked by the number of open exits of the target cell.",
+   "code": "def policy(s, P, actions):\n    G = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    direct = [a for a in moves if a['to'] == G]\n    if direct:\n        return direct\n    if not moves:\n        return []\n    f = lambda t: dist(t, t['agent'], G)\n    down = [a for a in moves if change(f, s, a) == 'down']\n    same = [a for a in moves if change(f, s, a) == 'same']\n    pick = down or same or moves\n    cnt = {a['to']: len([d for d in s['next'].get(a['to'], {}).values() if d in s['free']]) for a in pick}\n    best = max([cnt[a['to']] for a in pick])\n    return [a for a in pick if cnt[a['to']] == best]"
+  },
+  {
+   "idea": "Among the distance-decreasing moves, prefer the target cells with the fewest tree-blocked neighbours, since cells walled in by trees are the ones that form pockets.",
+   "code": "def policy(s, P, actions):\n    G = s['object'][P['P']]['at']\n    moves = [a for a in actions if a['name'] == 'move']\n    direct = [a for a in moves if a['to'] == G]\n    if direct:\n        return direct\n    if not moves:\n        return []\n    f = lambda t: dist(t, t['agent'], G)\n    down = [a for a in moves if change(f, s, a) == 'down']\n    pool = down or moves\n    blocked = {a['to']: len(s['next'].get(a['to'], {})) - len([d for d in s['next'].get(a['to'], {}).values() if d in s['free']]) for a in pool}\n    least = min([blocked[a['to']] for a in pool])\n    return [a for a in pool if blocked[a['to']] == least]"
+  }
+ ]
+}
