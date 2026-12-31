@@ -2,6 +2,7 @@
 
 import os
 import random
+import re
 import sys
 from types import SimpleNamespace
 
@@ -179,7 +180,7 @@ def test_groups_of_the_final_test_maps() -> None:
     assert sorted(sum(parts, [])) == list(range(32))
     assert all(len(p) == 8 for p in parts)
     names = list(dict.fromkeys(  # the maps in the order of ``grid_task.Task``, by their seeds
-        x.key.rsplit("_", 1)[0] for x in g.gd.du_instances("attack_enemy", "large room fresh")))
+        re.match(r".*_s\d+", x.key)[0] for x in g.gd.du_instances("attack_enemy", "large room fresh")))
     seeds = [int(x.rsplit("_s", 1)[1]) for x in names]
     assert len(seeds) == 96
     for part in range(4):
