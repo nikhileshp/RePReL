@@ -1,3 +1,5 @@
+> **OLD, do not use these numbers.** Why, and what replaces them: `results/STATUS.md`.
+
 # Picking the LLM's candidate on held-out maps: result
 
 Plan and bar: PLAN.md. Zero-shot success on the whole task, new larger maps, 5 LLM runs x 5 seeds.

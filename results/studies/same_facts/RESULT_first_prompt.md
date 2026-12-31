@@ -1,3 +1,5 @@
+> **OLD, do not use these numbers.** Why, and what replaces them: `results/STATUS.md`.
+
 # Both distances: results with the first prompt (December 28)
 
 The LLM rows are provisional: 334 of 1,680 candidates crashed on an unclear prompt (PLAN.md). Values are success on the whole task on larger maps, through / around obstacles. The last column is around minus through over the five domains with two versions, with a 95% interval. For D2L and GRL it covers seeds only, not feature selections or maps. D2L's exact selection (maxsat) stopped at its 10-minute limit in 19 of 28 cases.
