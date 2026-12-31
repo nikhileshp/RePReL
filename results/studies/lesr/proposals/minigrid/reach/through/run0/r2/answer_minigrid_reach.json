@@ -1,0 +1,108 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if not s['locked']:\n        return 'unlocked'\n    if s['holding'] is not None:\n        return 'hold'\n    return 'need_key'"
+    },
+    {
+     "name": "target_near",
+     "code": "def f(s, P):\n    st = 'open' if s['open'] else ('unlocked' if not s['locked'] else ('hold' if s['holding'] is not None else 'need_key'))\n    t = s['at'][P['G']] if st == 'open' else s['at']['door']\n    if st == 'need_key':\n        ks = [k for k in s['at'] if k not in ('door', P['G']) and s['at'][k] is not None and s['color'][k] == s['color']['door']]\n        if ks:\n            t = s['at'][ks[0]]\n    ring1 = set(s['next'][t].values()) | {t}\n    ring2 = set(c for c1 in ring1 for c in s['next'].get(c1, {}).values()) | ring1\n    if s['agent'] in ring1:\n        return 'adj'\n    if s['agent'] in ring2:\n        return 'near'\n    return 'far'"
+    },
+    {
+     "name": "faces_target",
+     "code": "def f(s, P):\n    st = 'open' if s['open'] else ('unlocked' if not s['locked'] else ('hold' if s['holding'] is not None else 'need_key'))\n    t = s['at'][P['G']] if st == 'open' else s['at']['door']\n    if st == 'need_key':\n        ks = [k for k in s['at'] if k not in ('door', P['G']) and s['at'][k] is not None and s['color'][k] == s['color']['door']]\n        if ks:\n            t = s['at'][ks[0]]\n    return s['next'][s['agent']].get(s['facing']) == t"
+    }
+   ],
+   "psi": [
+    {
+     "name": "stage_move",
+     "code": "def g(s, P, a):\n    def r(t):\n        if t['open']:\n            return 3\n        if not t['locked']:\n            return 2\n        if t['holding'] is not None:\n            return 1\n        return 0\n    return change(r, s, a)"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def tg(t):\n        if t['open']:\n            return t['at'][P['G']]\n        if not t['locked'] or t['holding'] is not None:\n            return t['at']['door']\n        ks = [k for k in t['at'] if k not in ('door', P['G']) and t['at'][k] is not None and t['color'][k] == t['color']['door']]\n        return t['at'][ks[0]] if ks else t['at']['door']\n    return change(lambda t: dist(t, t['agent'], tg(t)), s, a)"
+    },
+    {
+     "name": "turn_to_target",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'na'\n    if s['open']:\n        t = s['at'][P['G']]\n    elif not s['locked'] or s['holding'] is not None:\n        t = s['at']['door']\n    else:\n        ks = [k for k in s['at'] if k not in ('door', P['G']) and s['at'][k] is not None and s['color'][k] == s['color']['door']]\n        t = s['at'][ks[0]] if ks else s['at']['door']\n    return s['next'][s['agent']].get(a['to']) == t"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if not s['locked']:\n        return 'unlocked'\n    if s['holding'] is not None:\n        return 'hold'\n    return 'need_key'"
+    },
+    {
+     "name": "target_near",
+     "code": "def f(s, P):\n    st = 'open' if s['open'] else ('unlocked' if not s['locked'] else ('hold' if s['holding'] is not None else 'need_key'))\n    t = s['at'][P['G']] if st == 'open' else s['at']['door']\n    if st == 'need_key':\n        ks = [k for k in s['at'] if k not in ('door', P['G']) and s['at'][k] is not None and s['color'][k] == s['color']['door']]\n        if ks:\n            t = s['at'][ks[0]]\n    ring1 = set(s['next'][t].values()) | {t}\n    ring2 = set(c for c1 in ring1 for c in s['next'].get(c1, {}).values()) | ring1\n    if s['agent'] in ring1:\n        return 'adj'\n    if s['agent'] in ring2:\n        return 'near'\n    return 'far'"
+    },
+    {
+     "name": "faces_target",
+     "code": "def f(s, P):\n    st = 'open' if s['open'] else ('unlocked' if not s['locked'] else ('hold' if s['holding'] is not None else 'need_key'))\n    t = s['at'][P['G']] if st == 'open' else s['at']['door']\n    if st == 'need_key':\n        ks = [k for k in s['at'] if k not in ('door', P['G']) and s['at'][k] is not None and s['color'][k] == s['color']['door']]\n        if ks:\n            t = s['at'][ks[0]]\n    return s['next'][s['agent']].get(s['facing']) == t"
+    }
+   ],
+   "psi": [
+    {
+     "name": "stage_move",
+     "code": "def g(s, P, a):\n    def r(t):\n        if t['open']:\n            return 3\n        if not t['locked']:\n            return 2\n        if t['holding'] is not None:\n            return 1\n        return 0\n    return change(r, s, a)"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def tg(t):\n        if t['open']:\n            return t['at'][P['G']]\n        if not t['locked'] or t['holding'] is not None:\n            return t['at']['door']\n        ks = [k for k in t['at'] if k not in ('door', P['G']) and t['at'][k] is not None and t['color'][k] == t['color']['door']]\n        return t['at'][ks[0]] if ks else t['at']['door']\n    return change(lambda t: dist(t, t['agent'], tg(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if not s['locked']:\n        return 'unlocked'\n    if s['holding'] is not None:\n        return 'hold'\n    return 'need_key'"
+    },
+    {
+     "name": "target_near",
+     "code": "def f(s, P):\n    st = 'open' if s['open'] else ('unlocked' if not s['locked'] else ('hold' if s['holding'] is not None else 'need_key'))\n    t = s['at'][P['G']] if st == 'open' else s['at']['door']\n    if st == 'need_key':\n        ks = [k for k in s['at'] if k not in ('door', P['G']) and s['at'][k] is not None and s['color'][k] == s['color']['door']]\n        if ks:\n            t = s['at'][ks[0]]\n    ring1 = set(s['next'][t].values()) | {t}\n    ring2 = set(c for c1 in ring1 for c in s['next'].get(c1, {}).values()) | ring1\n    if s['agent'] in ring1:\n        return 'adj'\n    if s['agent'] in ring2:\n        return 'near'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "stage_move",
+     "code": "def g(s, P, a):\n    def r(t):\n        if t['open']:\n            return 3\n        if not t['locked']:\n            return 2\n        if t['holding'] is not None:\n            return 1\n        return 0\n    return change(r, s, a)"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def tg(t):\n        if t['open']:\n            return t['at'][P['G']]\n        if not t['locked'] or t['holding'] is not None:\n            return t['at']['door']\n        ks = [k for k in t['at'] if k not in ('door', P['G']) and t['at'][k] is not None and t['color'][k] == t['color']['door']]\n        return t['at'][ks[0]] if ks else t['at']['door']\n    return change(lambda t: dist(t, t['agent'], tg(t)), s, a)"
+    },
+    {
+     "name": "turn_to_target",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'na'\n    if s['open']:\n        t = s['at'][P['G']]\n    elif not s['locked'] or s['holding'] is not None:\n        t = s['at']['door']\n    else:\n        ks = [k for k in s['at'] if k not in ('door', P['G']) and s['at'][k] is not None and s['color'][k] == s['color']['door']]\n        t = s['at'][ks[0]] if ks else s['at']['door']\n    return s['next'][s['agent']].get(a['to']) == t"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    if not s['locked']:\n        return 'unlocked'\n    if s['holding'] is not None:\n        return 'hold'\n    return 'need_key'"
+    },
+    {
+     "name": "faces_target",
+     "code": "def f(s, P):\n    st = 'open' if s['open'] else ('unlocked' if not s['locked'] else ('hold' if s['holding'] is not None else 'need_key'))\n    t = s['at'][P['G']] if st == 'open' else s['at']['door']\n    if st == 'need_key':\n        ks = [k for k in s['at'] if k not in ('door', P['G']) and s['at'][k] is not None and s['color'][k] == s['color']['door']]\n        if ks:\n            t = s['at'][ks[0]]\n    return s['next'][s['agent']].get(s['facing']) == t"
+    }
+   ],
+   "psi": [
+    {
+     "name": "stage_move",
+     "code": "def g(s, P, a):\n    def r(t):\n        if t['open']:\n            return 3\n        if not t['locked']:\n            return 2\n        if t['holding'] is not None:\n            return 1\n        return 0\n    return change(r, s, a)"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def tg(t):\n        if t['open']:\n            return t['at'][P['G']]\n        if not t['locked'] or t['holding'] is not None:\n            return t['at']['door']\n        ks = [k for k in t['at'] if k not in ('door', P['G']) and t['at'][k] is not None and t['color'][k] == t['color']['door']]\n        return t['at'][ks[0]] if ks else t['at']['door']\n    return change(lambda t: dist(t, t['agent'], tg(t)), s, a)"
+    }
+   ]
+  }
+ ]
+}
