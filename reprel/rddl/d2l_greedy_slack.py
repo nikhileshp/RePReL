@@ -252,8 +252,6 @@ def fresh_exact(dom: str, jobs: int, method: str, pick: dict, name: str, f: Path
 def fresh(dom: str, jobs: int, method: str = "slack") -> None:
     """The validation pick on the larger test sets with both measures, the rule and the keys of
     results/studies/no_feedback/FINAL_TEST.md. "d2l": the greedy with optimal transitions only."""
-    if sd.V != "through":
-        raise SystemExit("the final maps stay closed for this distance (d2l_runs/PLAN.md)")
     sets, f = TESTS[dom], sd.HOME / sd.V / f"fresh_{dom}.json"
     if method == "d2l":
         f, own = (vd.DIR / f"{x}_{dom}.json" for x in ("fresh", "picks"))

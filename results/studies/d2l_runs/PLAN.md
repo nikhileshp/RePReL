@@ -40,3 +40,4 @@ the baselines do the exact same (shortest path distance) in the original paper".
 - **Decided (Nick, Dec 31 08:26 UTC): "show both distances but main is around".** The plot and the table
   use "around" for every method, with "through" next to it. The final maps are opened for "around" once
   the thread on larger maps has committed its rule.
+- The rule is committed (same-facts-runs, cc136b61 and db7d4d69, 08:27 UTC), so `test` is open for this version.

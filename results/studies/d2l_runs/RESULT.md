@@ -6,7 +6,13 @@ single selection used before. Rule and measure were fixed before the runs (PLAN.
 | Domain | Ours | D2L (greedy), five runs | D2L (greedy, slack), five runs | mean |
 |---|---|---|---|---|
 | Gold Miner | .96 | .00 .01 .00 .00 .03 | .46 .39 .37 .50 .12 | .37 [.24, .47] |
-| Dungeon World | .84 | 0 0 0 0 0 | .42 .35 .35 .51 .37 | .40 [.32, .48] |
+| Dungeon World | .84 | 0 0 0 0 0 | .42 .35 .35 .51 .37 | .40 [.31, .49] |
+| CraftWorld | .98 | .85 .79 .84 .86 .85 | .99 .99 .99 .86 .89 | .94 [.88, .99] |
+| MiniGrid | .92 | 0 .01 0 0 .01 | .91 .91 .90 .91 .91 | .91 [.86, .95] |
+| Office | .97 | .15 0 .01 .08 .15 | 1 1 1 1 1 | 1.00 |
+
+All of this uses distances through obstacles. Box World and Taxi have one run: their training data are
+all states with exact values, so every run would select the same features.
 
 Ours minus greedy with slack: Gold Miner +.59 [.46, .74], Dungeon World +.45 [.36, .54].
 

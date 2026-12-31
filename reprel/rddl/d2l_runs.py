@@ -15,8 +15,7 @@ the highest success on the validation maps within the normal step limit, then fe
 then the fewest failing training states, then the smaller size.
 
 With SAME_VERSION=around the distances go around obstacles, and everything is kept in ``around/``:
-the same data, runs 0 to 4 all selected here, and no final test before the paper's main distance is
-fixed (PLAN.md).
+the same data, runs 0 to 4 all selected here.
 
 A size with slack is a candidate twice, without and with ("+q") the fallback to the highest mean
 Q-value where no known step is good. When the two tie on the validation maps, the rule's last step
@@ -138,8 +137,6 @@ def _test(j: tuple) -> tuple:
 
 
 def test(dom: str, jobs: int) -> None:
-    if sd.V != "through":
-        raise SystemExit("the final maps stay closed for this distance (PLAN.md)")
     sr.use(sd.V)
     f = HOME / f"test_{dom}.json"
     res = sv.read(f)
@@ -165,8 +162,6 @@ def _ties(j: tuple) -> tuple:
 
 
 def ties(dom: str, jobs: int) -> None:
-    if sd.V != "through":
-        raise SystemExit("the final maps stay closed for this distance (PLAN.md)")
     sd.HOME = dg.home(.01)
     sd.cheapest = lambda cs: {n: c for n, c in sorted(cs.items()) if c["features"]}
     sd.setup(dom)
