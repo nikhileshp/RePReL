@@ -1,0 +1,116 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "open",
+     "code": "def f(s, P):\n    return bool(s['locks'][P]['open'])\n"
+    },
+    {
+     "name": "key_status",
+     "code": "def f(s, P):\n    col = s['locks'][P]['colour']\n    r = 'none'\n    for kk in s['keys'].values():\n        if kk['colour'] == col and not kk['gem']:\n            if kk['own']:\n                return 'owned'\n            if kk['locked']:\n                r = 'locked'\n            elif kk['at'] is not None:\n                r = 'free'\n            else:\n                r = 'gone'\n    return r\n"
+    },
+    {
+     "name": "target_state",
+     "code": "def f(s, P):\n    def tgt():\n        lk = s['locks'][P]\n        if lk['open']:\n            return (s['agent'],)\n        kid = None\n        for k, kk in s['keys'].items():\n            if kk['colour'] == lk['colour'] and not kk['gem']:\n                if kk['own']:\n                    return (lk['at'],)\n                if not kk['locked'] and kk['at'] is not None:\n                    return (kk['at'],)\n                kid = k\n        if kid is None:\n            return (lk['at'],)\n        return tuple(l['at'] for l in s['locks'].values() if l['holds'] == kid and not l['open'] and l['at'] is not None)\n    d = dist(s, s['agent'], tgt())\n    if d.zero:\n        return 'zero'\n    if d.infinite:\n        return 'inf'\n    return 'pos'\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    for d, c in s['next'][s['agent']].items():\n        if c == a['to']:\n            return d\n    return 'none'\n"
+    },
+    {
+     "name": "change",
+     "code": "def g(s, P, a):\n    def tgt():\n        lk = s['locks'][P]\n        if lk['open']:\n            return (s['agent'],)\n        kid = None\n        for k, kk in s['keys'].items():\n            if kk['colour'] == lk['colour'] and not kk['gem']:\n                if kk['own']:\n                    return (lk['at'],)\n                if not kk['locked'] and kk['at'] is not None:\n                    return (kk['at'],)\n                kid = k\n        if kid is None:\n            return (lk['at'],)\n        return tuple(l['at'] for l in s['locks'].values() if l['holds'] == kid and not l['open'] and l['at'] is not None)\n    T = tgt()\n    return change(lambda t: dist(t, t['agent'], T), s, a)\n"
+    },
+    {
+     "name": "to_target",
+     "code": "def g(s, P, a):\n    def tgt():\n        lk = s['locks'][P]\n        if lk['open']:\n            return (s['agent'],)\n        kid = None\n        for k, kk in s['keys'].items():\n            if kk['colour'] == lk['colour'] and not kk['gem']:\n                if kk['own']:\n                    return (lk['at'],)\n                if not kk['locked'] and kk['at'] is not None:\n                    return (kk['at'],)\n                kid = k\n        if kid is None:\n            return (lk['at'],)\n        return tuple(l['at'] for l in s['locks'].values() if l['holds'] == kid and not l['open'] and l['at'] is not None)\n    return a['to'] in tgt()\n"
+    },
+    {
+     "name": "enters_key",
+     "code": "def g(s, P, a):\n    return any(kk['at'] == a['to'] for kk in s['keys'].values())\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "key_status",
+     "code": "def f(s, P):\n    col = s['locks'][P]['colour']\n    r = 'none'\n    for kk in s['keys'].values():\n        if kk['colour'] == col and not kk['gem']:\n            if kk['own']:\n                return 'owned'\n            if kk['locked']:\n                r = 'locked'\n            elif kk['at'] is not None:\n                r = 'free'\n            else:\n                r = 'gone'\n    return r\n"
+    },
+    {
+     "name": "target_state",
+     "code": "def f(s, P):\n    def tgt():\n        lk = s['locks'][P]\n        if lk['open']:\n            return (s['agent'],)\n        kid = None\n        for k, kk in s['keys'].items():\n            if kk['colour'] == lk['colour'] and not kk['gem']:\n                if kk['own']:\n                    return (lk['at'],)\n                if not kk['locked'] and kk['at'] is not None:\n                    return (kk['at'],)\n                kid = k\n        if kid is None:\n            return (lk['at'],)\n        return tuple(l['at'] for l in s['locks'].values() if l['holds'] == kid and not l['open'] and l['at'] is not None)\n    d = dist(s, s['agent'], tgt())\n    if d.zero:\n        return 'zero'\n    if d.infinite:\n        return 'inf'\n    return 'pos'\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "change",
+     "code": "def g(s, P, a):\n    def tgt():\n        lk = s['locks'][P]\n        if lk['open']:\n            return (s['agent'],)\n        kid = None\n        for k, kk in s['keys'].items():\n            if kk['colour'] == lk['colour'] and not kk['gem']:\n                if kk['own']:\n                    return (lk['at'],)\n                if not kk['locked'] and kk['at'] is not None:\n                    return (kk['at'],)\n                kid = k\n        if kid is None:\n            return (lk['at'],)\n        return tuple(l['at'] for l in s['locks'].values() if l['holds'] == kid and not l['open'] and l['at'] is not None)\n    T = tgt()\n    return change(lambda t: dist(t, t['agent'], T), s, a)\n"
+    },
+    {
+     "name": "to_target",
+     "code": "def g(s, P, a):\n    def tgt():\n        lk = s['locks'][P]\n        if lk['open']:\n            return (s['agent'],)\n        kid = None\n        for k, kk in s['keys'].items():\n            if kk['colour'] == lk['colour'] and not kk['gem']:\n                if kk['own']:\n                    return (lk['at'],)\n                if not kk['locked'] and kk['at'] is not None:\n                    return (kk['at'],)\n                kid = k\n        if kid is None:\n            return (lk['at'],)\n        return tuple(l['at'] for l in s['locks'].values() if l['holds'] == kid and not l['open'] and l['at'] is not None)\n    return a['to'] in tgt()\n"
+    },
+    {
+     "name": "enters_key",
+     "code": "def g(s, P, a):\n    return any(kk['at'] == a['to'] for kk in s['keys'].values())\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "key_status",
+     "code": "def f(s, P):\n    col = s['locks'][P]['colour']\n    r = 'none'\n    for kk in s['keys'].values():\n        if kk['colour'] == col and not kk['gem']:\n            if kk['own']:\n                return 'owned'\n            if kk['locked']:\n                r = 'locked'\n            elif kk['at'] is not None:\n                r = 'free'\n            else:\n                r = 'gone'\n    return r\n"
+    },
+    {
+     "name": "target_state",
+     "code": "def f(s, P):\n    def tgt():\n        lk = s['locks'][P]\n        if lk['open']:\n            return (s['agent'],)\n        kid = None\n        for k, kk in s['keys'].items():\n            if kk['colour'] == lk['colour'] and not kk['gem']:\n                if kk['own']:\n                    return (lk['at'],)\n                if not kk['locked'] and kk['at'] is not None:\n                    return (kk['at'],)\n                kid = k\n        if kid is None:\n            return (lk['at'],)\n        return tuple(l['at'] for l in s['locks'].values() if l['holds'] == kid and not l['open'] and l['at'] is not None)\n    d = dist(s, s['agent'], tgt())\n    if d.zero:\n        return 'zero'\n    if d.infinite:\n        return 'inf'\n    return 'pos'\n"
+    },
+    {
+     "name": "own_other",
+     "code": "def f(s, P):\n    col = s['locks'][P]['colour']\n    return any(kk['own'] and kk['colour'] != col for kk in s['keys'].values())\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "change",
+     "code": "def g(s, P, a):\n    def tgt():\n        lk = s['locks'][P]\n        if lk['open']:\n            return (s['agent'],)\n        kid = None\n        for k, kk in s['keys'].items():\n            if kk['colour'] == lk['colour'] and not kk['gem']:\n                if kk['own']:\n                    return (lk['at'],)\n                if not kk['locked'] and kk['at'] is not None:\n                    return (kk['at'],)\n                kid = k\n        if kid is None:\n            return (lk['at'],)\n        return tuple(l['at'] for l in s['locks'].values() if l['holds'] == kid and not l['open'] and l['at'] is not None)\n    T = tgt()\n    return change(lambda t: dist(t, t['agent'], T), s, a)\n"
+    },
+    {
+     "name": "to_target",
+     "code": "def g(s, P, a):\n    def tgt():\n        lk = s['locks'][P]\n        if lk['open']:\n            return (s['agent'],)\n        kid = None\n        for k, kk in s['keys'].items():\n            if kk['colour'] == lk['colour'] and not kk['gem']:\n                if kk['own']:\n                    return (lk['at'],)\n                if not kk['locked'] and kk['at'] is not None:\n                    return (kk['at'],)\n                kid = k\n        if kid is None:\n            return (lk['at'],)\n        return tuple(l['at'] for l in s['locks'].values() if l['holds'] == kid and not l['open'] and l['at'] is not None)\n    return a['to'] in tgt()\n"
+    },
+    {
+     "name": "bump_free",
+     "code": "def g(s, P, a):\n    return a['to'] in s['free']\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "key_status",
+     "code": "def f(s, P):\n    col = s['locks'][P]['colour']\n    r = 'none'\n    for kk in s['keys'].values():\n        if kk['colour'] == col and not kk['gem']:\n            if kk['own']:\n                return 'owned'\n            if kk['locked']:\n                r = 'locked'\n            elif kk['at'] is not None:\n                r = 'free'\n            else:\n                r = 'gone'\n    return r\n"
+    },
+    {
+     "name": "target_state",
+     "code": "def f(s, P):\n    def tgt():\n        lk = s['locks'][P]\n        if lk['open']:\n            return (s['agent'],)\n        kid = None\n        for k, kk in s['keys'].items():\n            if kk['colour'] == lk['colour'] and not kk['gem']:\n                if kk['own']:\n                    return (lk['at'],)\n                if not kk['locked'] and kk['at'] is not None:\n                    return (kk['at'],)\n                kid = k\n        if kid is None:\n            return (lk['at'],)\n        return tuple(l['at'] for l in s['locks'].values() if l['holds'] == kid and not l['open'] and l['at'] is not None)\n    d = dist(s, s['agent'], tgt())\n    if d.zero:\n        return 'zero'\n    if d.infinite:\n        return 'inf'\n    return 'pos'\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "change",
+     "code": "def g(s, P, a):\n    def tgt():\n        lk = s['locks'][P]\n        if lk['open']:\n            return (s['agent'],)\n        kid = None\n        for k, kk in s['keys'].items():\n            if kk['colour'] == lk['colour'] and not kk['gem']:\n                if kk['own']:\n                    return (lk['at'],)\n                if not kk['locked'] and kk['at'] is not None:\n                    return (kk['at'],)\n                kid = k\n        if kid is None:\n            return (lk['at'],)\n        return tuple(l['at'] for l in s['locks'].values() if l['holds'] == kid and not l['open'] and l['at'] is not None)\n    T = tgt()\n    return change(lambda t: dist(t, t['agent'], T), s, a)\n"
+    },
+    {
+     "name": "enters_key",
+     "code": "def g(s, P, a):\n    return any(kk['at'] == a['to'] for kk in s['keys'].values())\n"
+    }
+   ]
+  }
+ ]
+}
