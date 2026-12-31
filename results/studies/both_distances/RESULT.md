@@ -42,3 +42,18 @@ domains cannot change it. **"Both" is not scored on the final maps.**
 - Where nothing has to be removed, the LLM uses "around" almost only: MiniGrid 14 of 15 picks, Dungeon World 9 of 9, Box World 10 of 10, Office 9 of 10.
 - **Seen after the scores, not applied:** two missing candidates (Gold Miner `mine` run 4, Dungeon World `attack_enemy` run 4) decide the result. More rounds for such runs, as "around"
   got them for its comparison rule, would be a new rule and would need new maps.
+
+# Second and last decision, after asking again
+
+December 31, 2026, 20:32 UTC. 5 more Haiku calls (217 in all), picks committed before the scores (4685c761), third set of larger validation maps.
+
+- **Gold Miner `mine`, run 4:** two candidates of round 5 pass "plan starts"; the run is complete now.
+- **Dungeon World `attack_enemy`, run 4:** none of the 12 new candidates passes (the best gets stuck from 3.2% of the states in which the plans begin the operator). The run counts as 0.
+
+| Domain | version | run 0 | run 1 | run 2 | run 3 | run 4 | mean |
+|---|---|---|---|---|---|---|---|
+| Dungeon World (large room, 3 enemies) | both | 1.00 | .89 | 1.00 | 1.00 | - | **.78** |
+| | around | .89 | .89 | .89 | 1.00 | 1.00 | .93 |
+
+**Decision: "around" stays the main method.** Dungeon World is .155 worse and rule 2 allows .05, whatever the other five domains give (they are still being scored, for the table). "Both"
+is not scored on the final maps and gets no learning curves. As written in the plan, there is no third decision.
