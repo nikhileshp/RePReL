@@ -298,7 +298,7 @@ def picks(dom: str, jobs: int) -> None:
 def rate_maps() -> None:
     """Makes ``RATE_MAPS`` known to ``grid_domains``: like the "new" sets, 4 maps with the seeds 800
     to 803. From now on this process must not build a test set."""
-    gd.NEW_SEEDS = range(800, 804)
+    gd.NEW_SEEDS = gd.FRESH_SEEDS = range(800, 804)  # both: else CraftWorld makes 8 maps
     for t in RATE_MAPS["craftworld"]:
         gd.CW_TESTS[t] = gd.CW_TESTS[t.replace("rates ", "")]
     for t, n in zip(RATE_MAPS["minigrid"], (14, 18), strict=True):

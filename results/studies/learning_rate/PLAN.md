@@ -316,3 +316,43 @@ Zero-shot, whole task, normal limit, 5 seeds for ties, the existing picks of bot
 the one with the higher mean over sizes and runs. Also shown: the choice per run number (run n of "through" against
 run n of "around"; the runs are not related). A choice per operator would need every operator's own starts
 on these maps, which exist for none; it is left out.
+
+## Ninth addendum: an extra row in which larger validation maps choose between "through" and "around"
+
+Written December 31, 2026, 03:25 UTC, before any score on the choice maps and before any score of "around" on the final
+maps. Decided by Nick (December 31, 03:08 UTC: "Add it as an extra row"). The main method stays "through"; its picks,
+rates and learning curves do not change and go first. Zero-shot only, no learning curves, no LLM call.
+
+**Known before, and what this means.** The idea came after the results: the zero-shot scores of both versions on the
+old test maps were known (sixth addendum), and the eighth addendum had shown that larger validation maps choose the
+better version in three of three domains. The choice maps are as large as the test maps, so this row uses more than
+the main method, which sees small maps only. The paper has to say both wherever the row appears.
+
+- **Domains:** MiniGrid, Dungeon World, CraftWorld, Gold Miner, Box World: candidates of the LLM exist for both versions (5
+  runs, 3 rounds). Office and Taxi have "through" only; there the row repeats the main row's value, and the table
+  says so.
+- **Choice maps:** 16 per size, drawn like the final maps, seeds 900 to 915. CraftWorld 10x10, 12x12, 14x14; MiniGrid 14x14,
+  18x18; Gold Miner 8x8, 10x10; Dungeon World the large room (its 3 enemy layouts, 16 maps each) and 3 enemies; Box World
+  three (seeds 200 to 215), four (220 to 235) and ten (240 to 255). `choice_maps.py check` compares every map, without
+  the agent, with all other sets (training, validation, "rates new", "new", "fresh"): none is in another set.
+- **Picks:** those of the rule `held` on the small validation maps, for each version. They exist, except for "around" in
+  Box World; that one is made now by the same rule on the same validation maps ("eight few").
+- **Rule, per run and domain:** run n of "through" against run n of "around" (the runs are not related): the version with
+  the higher zero-shot success on the whole task within the normal limit, 5 seeds for ties between actions, mean over
+  the maps of a size, then over the sizes, rounded to two decimals. A tie goes to "through".
+- **D2L** (greedy, optimal steps): the same rule between its two selections of size 8, one per version, which exist in all
+  five domains. **Without a selection for "around":** greedy with sizes 4 to 7, among which the main D2L row
+  chooses on the validation maps, and D2L with slack (sizes up to 7). So the "through" side of this D2L comparison
+  can differ from the main D2L row. No solver is started for them now.
+- **Order:** score the choice maps; commit `choice/choices.json`; only then score on the final maps (the code refuses
+  before). Both versions are scored there, whichever is chosen: normal limit and twice the plan. In Box World the code
+  has the normal limit only.
+- **Reported:** the row "larger maps choose", next to "through" and "around", per domain, with the runs that chose
+  "around".
+
+**Correction of a check (no score changes).** The seventh addendum says that the first checkpoint of `low` and `warm` is the
+zero-shot score. That holds only if no unseen abstract pair comes up. The zero-shot rule cannot use an unseen pair and
+fails in an unseen state; the learner gives it the mean training value and goes on. Found in CraftWorld (run 0, 10x10,
+second group: .79 zero-shot, .88 at the first checkpoint; 5 states differ, all with unseen pairs). The check now
+compares with the policy that gives unseen pairs the mean value, which must be equal, and prints the zero-shot score next
+to it. Both are reported where they differ.

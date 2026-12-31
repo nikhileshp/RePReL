@@ -97,15 +97,20 @@ def _job(j: tuple) -> tuple:
         shutil.copy(old, f)
     curve = longer.learn(world, agents, success, seed, steps, f)
     zero = None
-    if start in ("low", "warm"):  # the first checkpoint must be the zero-shot score of the values
-        # (D2L with slack also has a zero-shot policy of its own, which is scored elsewhere)
-        tables = {op: gt.Table(v, "zero") for op, v in nm.PICKS[pick].items()}
-        if dom in nm.EXACT:
-            zero = se.success(task, tables, random.Random(seed))
-        else:
-            task, saved = grid(dom, name, int(g))
-            zero = nm.score(task, tables, [(task.enter(k, s), n) for k, s, n in saved],
-                            (seed,))[gt.DONE]
+    if start in ("low", "warm"):
+        # The first checkpoint must be the score of the training values in which an unseen pair has
+        # the mean value, as in learning ("warm"). The zero-shot rule ("zero") cannot use such a
+        # pair, so its score can differ (PLAN.md, ninth addendum).
+        # D2L with slack also has a zero-shot policy of its own, which is scored elsewhere.
+        zero = []
+        for mode in ("warm", "zero"):
+            tables = {op: gt.Table(v, mode) for op, v in nm.PICKS[pick].items()}
+            if dom in nm.EXACT:
+                zero.append(se.success(task, tables, random.Random(seed)))
+            else:
+                task, saved = grid(dom, name, int(g))
+                zero.append(nm.score(task, tables, [(task.enter(k, s), n) for k, s, n in saved],
+                                     (seed,))[gt.DONE])
     return j[0], curve, zero
 
 
@@ -118,7 +123,8 @@ def _pool(dom: str, f: object, todo: list, jobs: int) -> None:
         for k, r, zero in pool.imap_unordered(_job, todo):
             res["|".join(map(str, k[1:]))] = r
             if zero is not None:
-                print("ZERO", "same" if zero == r[0] else "DIFFERENT", *k, zero, r[0], flush=True)
+                print("ZERO", "same" if zero[0] == r[0] else "DIFFERENT", *k, r[0],
+                      "strict", zero[1], flush=True)
             new = f.with_suffix(".new")
             new.write_text(json.dumps(res))
             new.replace(f)
@@ -184,7 +190,7 @@ def still(dom: str) -> None:
             pool.apply(_job, ((k, steps[:3], "fresh_still"),))
         with mp.get_context("fork").Pool(1) as pool:
             _, curve, zero = pool.apply(_job, ((k, steps, "fresh_still"),))
-        print("STILL", dom, pick, all(x == zero for x in curve), zero, curve, flush=True)
+        print("STILL", dom, pick, all(x == zero[0] for x in curve), zero, curve, flush=True)
 
 
 def table(twice: bool) -> None:
