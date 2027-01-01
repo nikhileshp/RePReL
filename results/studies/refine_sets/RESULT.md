@@ -68,3 +68,17 @@ Last but one row: if at(E) is in a set, at of every object may be read. Per oper
 
 Repeat: `read_predicates <domain> <operator> results/studies/refine_sets/reads`, then
 `python results/studies/refine_sets/groups.py`; the sets: `refine_stages.py <domain> <operator>`.
+
+## Comparing across training problems (Nick, Jan 1, 17:31 UTC)
+
+Refine on transitions of different training problems together, before any action is removed (`sets/*.json`, before_across).
+
+* It finds the target's own cell in MiniGrid unlock and reach, MiniGrid and Office pickup, Office deliver and CraftWorld go_to and pick.
+  Gold Miner reach still lacks the gold's cell. Gold Miner mine was not finished. Taxi and Box World already compare this way.
+* Dungeon attack_enemy lacks at(Q) with the present 15 problems. With 27 problems (three placements per pair of enemy types) Refine adds it
+  (`vary/`). It needs two problems with the same E in the same cell and Q in different cells. For random placements the chance is 0 with 15
+  problems, .38 with 27, .66 with 33, .92 with 45 and 1.00 with 57 (`chance.txt`; agrees with the full data in all 8 cases tried).
+* Dungeon get_key_in_door: the door is in one fixed cell in the small and in the large room. With 15 problems and two door cells, Refine adds
+  at(door) in both draws tried; with the present cell only it cannot.
+
+`vary.py` uses at most 60,000 transitions, `need.py` all of them. Placements beyond the training set use seeds of no other set.
