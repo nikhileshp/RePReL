@@ -44,7 +44,7 @@ sets from the comparison across maps.
   reach and the gold's cell in Gold Miner reach.
 * Comparing across maps does not repair this: for attack_enemy that test passes without at(Q), because
   the other predicates give it away in the 15 training problems (`sets/dungeon_attack_enemy.json`,
-  before_across; not run to the end for Gold Miner mine).
+  before_across).
 
 ## What the candidates read
 
@@ -74,7 +74,7 @@ Repeat: `read_predicates <domain> <operator> results/studies/refine_sets/reads`,
 Refine on transitions of different training problems together, before any action is removed (`sets/*.json`, before_across).
 
 * It finds the target's own cell in MiniGrid unlock and reach, MiniGrid and Office pickup, Office deliver and CraftWorld go_to and pick.
-  Gold Miner reach still lacks the gold's cell. Gold Miner mine was not finished. Taxi and Box World already compare this way.
+  In Gold Miner it finds the target in get and mine; reach still lacks the gold's cell. Taxi and Box World already compare this way.
 * Dungeon attack_enemy lacks at(Q) with the present 15 problems. With 27 problems (three placements per pair of enemy types) Refine adds it
   (`vary/`). It needs two problems with the same E in the same cell and Q in different cells. For random placements the chance is 0 with 15
   problems, .38 with 27, .66 with 33, .92 with 45 and 1.00 with 57 (`chance.txt`; agrees with the full data in all 8 cases tried).
