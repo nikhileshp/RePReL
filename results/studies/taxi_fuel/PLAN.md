@@ -69,3 +69,16 @@ more steps in the first check with one passenger), so success alone does not sep
       --ops taxifuel/pickup taxifuel/drop --versions through --most 30   # 30 LLM calls: ask Nick first
     python -m reprel.rddl.same_run d2l taxifuel pickup through           # also for drop
     python -m reprel.rddl.taxi_new_maps hard 4             # plain Taxi's models, with the new sizes
+
+## Rounds 4 to 6 for drop with loops as the feedback (January 1, written before the calls)
+
+With the rule of `../main/PLAN.md` no drop candidate of the corrected prompt passes in any of the five
+runs, so Ours is 0. In the other domains such a run is asked again with its loops and failures as the
+feedback (`../both_distances/both.py again`). The same is done here, with the same prompt code
+(`same_no_loops.prompt`, unchanged): five runs, rounds 4 to 6, from the corrected prompt's rounds 1 to 3.
+A run stops at the first round with a candidate that has no loop or failure from the training states in
+which a plan begins drop. At most 15 Haiku calls, unusable answers included. Nothing is asked for pickup:
+it passes in all five runs. Picks and tests as before (`pick_no_loops.py`, `test_no_loops.py`); a run
+that still has no candidate counts as 0. Before it, rounds 4 to 6 were run with the old prompt and optimal
+actions as the feedback; that row stays separate.
+Code: `no_loop_rounds.py`, `run_no_loop_rounds.sh`. Answers: `no_loop_rounds/`.
