@@ -1,0 +1,134 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "holding_tool",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_adjacency",
+     "code": "def f(s, P):\n    G = s['object'][P['G']]['at']\n    a = s['agent']\n    if a == G:\n        return 'on'\n    if G in s['next'].get(a, {}).values():\n        return 'adj_free' if G in s['free'] else 'adj_rock'\n    return 'far'"
+    },
+    {
+     "name": "gold_walk_reachable",
+     "code": "def f(s, P):\n    G = s['object'][P['G']]['at']\n    if G is None:\n        return 'no'\n    return 'no' if dist(s, s['agent'], G).infinite else 'yes'"
+    },
+    {
+     "name": "gold_cell",
+     "code": "def f(s, P):\n    G = s['object'][P['G']]['at']\n    if G is None:\n        return 'held'\n    if G in s['soft']:\n        return 'soft'\n    if G in s['hard']:\n        return 'hard'\n    return 'open'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "gold_stand_approach",
+     "code": "def g(s, P, a):\n    G = s['object'][P['G']]['at']\n    if G is None:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], set(t['next'].get(G, {}).values()) & set(t['free'])), s, a)"
+    },
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return s['object'][a['object']]['kind']\n    c = a['to']\n    if c == s['object'][P['G']]['at']:\n        return 'gold'\n    if c in s['hard']:\n        return 'hard'\n    if c in s['soft']:\n        return 'soft'\n    return 'free'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_tool",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_adjacency",
+     "code": "def f(s, P):\n    G = s['object'][P['G']]['at']\n    a = s['agent']\n    if a == G:\n        return 'on'\n    if G in s['next'].get(a, {}).values():\n        return 'adj_free' if G in s['free'] else 'adj_rock'\n    return 'far'"
+    },
+    {
+     "name": "gold_walk_reachable",
+     "code": "def f(s, P):\n    G = s['object'][P['G']]['at']\n    if G is None:\n        return 'no'\n    return 'no' if dist(s, s['agent'], G).infinite else 'yes'"
+    },
+    {
+     "name": "gold_cell",
+     "code": "def f(s, P):\n    G = s['object'][P['G']]['at']\n    if G is None:\n        return 'held'\n    if G in s['soft']:\n        return 'soft'\n    if G in s['hard']:\n        return 'hard'\n    return 'open'"
+    },
+    {
+     "name": "bomb_status",
+     "code": "def f(s, P):\n    if s['holding'] is not None:\n        return 'held'\n    bombs = [o for o in s['object'] if s['object'][o]['kind'] == 'bomb']\n    if not bombs:\n        return 'none'\n    c = s['object'][bombs[0]]['at']\n    if c is None:\n        return 'none'\n    if s['agent'] == c:\n        return 'here'\n    if c in s['next'].get(s['agent'], {}).values():\n        return 'adj'\n    if dist(s, s['agent'], c).infinite:\n        return 'cut'\n    return 'reach'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "gold_approach",
+     "code": "def g(s, P, a):\n    G = s['object'][P['G']]['at']\n    if G is None:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], G), s, a)"
+    },
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return s['object'][a['object']]['kind']\n    c = a['to']\n    if c == s['object'][P['G']]['at']:\n        return 'gold'\n    if c in s['hard']:\n        return 'hard'\n    if c in s['soft']:\n        return 'soft'\n    return 'free'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_tool",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_adjacency",
+     "code": "def f(s, P):\n    G = s['object'][P['G']]['at']\n    a = s['agent']\n    if a == G:\n        return 'on'\n    if G in s['next'].get(a, {}).values():\n        return 'adj_free' if G in s['free'] else 'adj_rock'\n    return 'far'"
+    },
+    {
+     "name": "gold_walk_reachable",
+     "code": "def f(s, P):\n    G = s['object'][P['G']]['at']\n    if G is None:\n        return 'no'\n    return 'no' if dist(s, s['agent'], G).infinite else 'yes'"
+    },
+    {
+     "name": "gold_cell",
+     "code": "def f(s, P):\n    G = s['object'][P['G']]['at']\n    if G is None:\n        return 'held'\n    if G in s['soft'] or G in s['hard']:\n        return 'rock'\n    return 'open'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "gold_approach",
+     "code": "def g(s, P, a):\n    G = s['object'][P['G']]['at']\n    if G is None:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], G), s, a)"
+    },
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return s['object'][a['object']]['kind']\n    c = a['to']\n    if c == s['object'][P['G']]['at']:\n        return 'gold'\n    if c in s['hard']:\n        return 'hard'\n    if c in s['soft']:\n        return 'soft'\n    return 'free'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_tool",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_adjacency",
+     "code": "def f(s, P):\n    G = s['object'][P['G']]['at']\n    a = s['agent']\n    if a == G:\n        return 'on'\n    if G in s['next'].get(a, {}).values():\n        return 'adj_free' if G in s['free'] else 'adj_rock'\n    return 'far'"
+    },
+    {
+     "name": "gold_stand_reachable",
+     "code": "def f(s, P):\n    G = s['object'][P['G']]['at']\n    if G is None:\n        return 'no'\n    stands = set(s['next'].get(G, {}).values()) & set(s['free'])\n    if not stands:\n        return 'no'\n    return 'no' if dist(s, s['agent'], stands).infinite else 'yes'"
+    },
+    {
+     "name": "gold_cell",
+     "code": "def f(s, P):\n    G = s['object'][P['G']]['at']\n    if G is None:\n        return 'held'\n    if G in s['soft']:\n        return 'soft'\n    if G in s['hard']:\n        return 'hard'\n    return 'open'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "gold_approach",
+     "code": "def g(s, P, a):\n    G = s['object'][P['G']]['at']\n    if G is None:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], G), s, a)"
+    },
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return s['object'][a['object']]['kind']\n    c = a['to']\n    if c == s['object'][P['G']]['at']:\n        return 'gold'\n    if c in s['hard']:\n        return 'hard'\n    if c in s['soft']:\n        return 'soft'\n    return 'free'"
+    }
+   ]
+  }
+ ],
+ "changes": [
+  1,
+  1,
+  1,
+  1
+ ]
+}

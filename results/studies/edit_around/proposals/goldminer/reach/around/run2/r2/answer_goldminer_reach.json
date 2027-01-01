@@ -1,0 +1,130 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None:\n        return s['object'][h]['kind']\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'laser' and s['object'][o]['at'] == s['agent']:\n            return 'laser_here'\n    return 'none'"
+    },
+    {
+     "name": "route",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    nb = list(s['next'].get(gc, {}).values())\n    if not nb:\n        return 'none'\n    d = dist(s, s['agent'], nb)\n    if d.zero:\n        return 'zero'\n    if d.infinite:\n        return 'blocked'\n    return 'open'"
+    },
+    {
+     "name": "adjacent_rock",
+     "code": "def f(s, P):\n    nb = list(s['next'].get(s['agent'], {}).values())\n    if any(c in s['soft'] for c in nb):\n        return 'soft'\n    if any(c in s['hard'] for c in nb):\n        return 'hard'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    gc = s['object'][P['G']]['at']\n    if a['to'] == gc:\n        return 'gold'\n    return 'cell'"
+    },
+    {
+     "name": "change_route",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'same'\n    gc = s['object'][P['G']]['at']\n    return change(lambda t: dist(t, t['agent'], list(t['next'].get(gc, {}).values())), s, a)"
+    },
+    {
+     "name": "target_is_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    if a['to'] in s['soft'] or a['to'] in s['hard']:\n        return 'rock'\n    return 'free'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None:\n        return s['object'][h]['kind']\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'laser' and s['object'][o]['at'] == s['agent']:\n            return 'laser_here'\n    return 'none'"
+    },
+    {
+     "name": "route",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    nb = list(s['next'].get(gc, {}).values())\n    if not nb:\n        return 'none'\n    d = dist(s, s['agent'], nb)\n    if d.zero:\n        return 'zero'\n    if d.infinite:\n        return 'blocked'\n    return 'open'"
+    },
+    {
+     "name": "rock_adjacent",
+     "code": "def f(s, P):\n    return any(c in s['soft'] or c in s['hard'] for c in s['next'].get(s['agent'], {}).values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    gc = s['object'][P['G']]['at']\n    if a['to'] == gc:\n        return 'gold'\n    return 'cell'"
+    },
+    {
+     "name": "change_route",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'same'\n    gc = s['object'][P['G']]['at']\n    return change(lambda t: dist(t, t['agent'], list(t['next'].get(gc, {}).values())), s, a)"
+    },
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    if a['to'] in s['soft']:\n        return 'soft'\n    if a['to'] in s['hard']:\n        return 'hard'\n    return 'free'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None:\n        return s['object'][h]['kind']\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'laser' and s['object'][o]['at'] == s['agent']:\n            return 'laser_here'\n    return 'none'"
+    },
+    {
+     "name": "route",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    nb = list(s['next'].get(gc, {}).values())\n    if not nb:\n        return 'none'\n    d = dist(s, s['agent'], nb)\n    if d.zero:\n        return 'zero'\n    if d.infinite:\n        return 'blocked'\n    return 'open'"
+    },
+    {
+     "name": "rock_adjacent",
+     "code": "def f(s, P):\n    return any(c in s['soft'] or c in s['hard'] for c in s['next'].get(s['agent'], {}).values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    gc = s['object'][P['G']]['at']\n    if a['to'] == gc:\n        return 'gold'\n    return 'cell'"
+    },
+    {
+     "name": "change_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'same'\n    gc = s['object'][P['G']]['at']\n    return change(lambda t: dist(t, t['agent'], gc), s, a)"
+    },
+    {
+     "name": "target_is_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    if a['to'] in s['soft'] or a['to'] in s['hard']:\n        return 'rock'\n    return 'free'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None:\n        return s['object'][h]['kind']\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'laser' and s['object'][o]['at'] == s['agent']:\n            return 'laser_here'\n    return 'none'"
+    },
+    {
+     "name": "route_gold",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    d = dist(s, s['agent'], gc)\n    if d.zero:\n        return 'zero'\n    if d.infinite:\n        return 'blocked'\n    return 'open'"
+    },
+    {
+     "name": "rock_adjacent",
+     "code": "def f(s, P):\n    return any(c in s['soft'] or c in s['hard'] for c in s['next'].get(s['agent'], {}).values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    gc = s['object'][P['G']]['at']\n    if a['to'] == gc:\n        return 'gold'\n    return 'cell'"
+    },
+    {
+     "name": "change_route",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'same'\n    gc = s['object'][P['G']]['at']\n    return change(lambda t: dist(t, t['agent'], list(t['next'].get(gc, {}).values())), s, a)"
+    },
+    {
+     "name": "target_is_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    if a['to'] in s['soft'] or a['to'] in s['hard']:\n        return 'rock'\n    return 'free'"
+    }
+   ]
+  }
+ ],
+ "changes": [
+  1,
+  1,
+  1,
+  1
+ ]
+}

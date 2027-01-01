@@ -1,0 +1,126 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_access",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    nb = set(s['next'].get(gc, {}).values())\n    tg = nb & (set(s['free']) | {s['agent']})\n    d = dist(s, s['agent'], tg)\n    if d.zero:\n        return 'adjacent'\n    if not d.infinite:\n        return 'open'\n    rock = nb & (set(s['soft']) | set(s['hard']))\n    fp = set()\n    for r in rock:\n        fp |= set(s['next'].get(r, {}).values())\n    fp = fp & (set(s['free']) | {s['agent']})\n    d2 = dist(s, s['agent'], fp)\n    if d2.zero:\n        return 'fire_here'\n    if d2.infinite:\n        return 'sealed'\n    return 'fire_open'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'n/a'\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'n/a'\n    gc = s['object'][P['G']]['at']\n    return 'gold' if a['to'] == gc else 'other'"
+    },
+    {
+     "name": "access_progress",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    return change(lambda t: dist(t, t['agent'], ((set(t['next'].get(gc, {}).values()) & (set(t['free']) | {t['agent']})) | ({x for r in (set(t['next'].get(gc, {}).values()) & (set(t['soft']) | set(t['hard']))) for x in t['next'].get(r, {}).values()} & (set(t['free']) | {t['agent']})))), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_access",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    nb = set(s['next'].get(gc, {}).values())\n    tg = nb & (set(s['free']) | {s['agent']})\n    d = dist(s, s['agent'], tg)\n    if d.zero:\n        return 'adjacent'\n    if not d.infinite:\n        return 'open'\n    rock = nb & (set(s['soft']) | set(s['hard']))\n    fp = set()\n    for r in rock:\n        fp |= set(s['next'].get(r, {}).values())\n    fp = fp & (set(s['free']) | {s['agent']})\n    d2 = dist(s, s['agent'], fp)\n    if d2.zero:\n        return 'fire_here'\n    if d2.infinite:\n        return 'sealed'\n    return 'fire_open'"
+    },
+    {
+     "name": "bomb_reach",
+     "code": "def f(s, P):\n    bc = set(o['at'] for o in s['object'].values() if o['kind'] == 'bomb' and o['at'] is not None)\n    if s['agent'] in bc:\n        return 'here'\n    d = dist(s, s['agent'], bc)\n    if d.infinite:\n        return 'unreach'\n    return 'reach'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'n/a'\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'n/a'\n    gc = s['object'][P['G']]['at']\n    return 'gold' if a['to'] == gc else 'other'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    return change(lambda t: dist(t, t['agent'], set(t['next'].get(gc, {}).values()) & (set(t['free']) | {t['agent']})), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_access",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    nb = set(s['next'].get(gc, {}).values())\n    tg = nb & (set(s['free']) | {s['agent']})\n    d = dist(s, s['agent'], tg)\n    if d.zero:\n        return 'adjacent'\n    if not d.infinite:\n        return 'open'\n    rock = nb & (set(s['soft']) | set(s['hard']))\n    fp = set()\n    for r in rock:\n        fp |= set(s['next'].get(r, {}).values())\n    fp = fp & (set(s['free']) | {s['agent']})\n    d2 = dist(s, s['agent'], fp)\n    if d2.zero:\n        return 'fire_here'\n    if d2.infinite:\n        return 'sealed'\n    return 'fire_open'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'n/a'\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'n/a'\n    gc = s['object'][P['G']]['at']\n    return 'gold' if a['to'] == gc else 'other'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    return change(lambda t: dist(t, t['agent'], set(t['next'].get(gc, {}).values()) & (set(t['free']) | {t['agent']})), s, a)"
+    },
+    {
+     "name": "access_progress",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    return change(lambda t: dist(t, t['agent'], ((set(t['next'].get(gc, {}).values()) & (set(t['free']) | {t['agent']})) | ({x for r in (set(t['next'].get(gc, {}).values()) & (set(t['soft']) | set(t['hard']))) for x in t['next'].get(r, {}).values()} & (set(t['free']) | {t['agent']})))), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_access",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    nb = set(s['next'].get(gc, {}).values())\n    tg = nb & (set(s['free']) | {s['agent']})\n    d = dist(s, s['agent'], tg)\n    if d.zero:\n        return 'adjacent'\n    if not d.infinite:\n        return 'open'\n    rock = nb & (set(s['soft']) | set(s['hard']))\n    fp = set()\n    for r in rock:\n        fp |= set(s['next'].get(r, {}).values())\n    fp = fp & (set(s['free']) | {s['agent']})\n    d2 = dist(s, s['agent'], fp)\n    if d2.zero:\n        return 'fire_here'\n    if d2.infinite:\n        return 'sealed'\n    return 'fire_open'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'n/a'\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'n/a'\n    gc = s['object'][P['G']]['at']\n    return 'gold' if a['to'] == gc else 'other'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    return change(lambda t: dist(t, t['agent'], set(t['next'].get(gc, {}).values()) & (set(t['free']) | {t['agent']})), s, a)"
+    },
+    {
+     "name": "bomb_progress",
+     "code": "def g(s, P, a):\n    return change(lambda t: dist(t, t['agent'], {o['at'] for o in t['object'].values() if o['kind'] == 'bomb' and o['at'] is not None}), s, a)"
+    }
+   ]
+  }
+ ],
+ "changes": [
+  1,
+  1,
+  1,
+  1
+ ]
+}

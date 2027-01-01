@@ -1,0 +1,122 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    if c in s['soft']:\n        return 'soft'\n    if c in s['hard']:\n        return 'hard'\n    return 'open'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'done'\n    SUP = [v['at'] for v in s['object'].values() if v['kind'] == 'bomb' and v['at'] is not None][0]\n    h = s['holding']\n    if c in s['soft'] or c in s['hard']:\n        if h is not None and s['object'][h]['kind'] == 'bomb':\n            T = set(n for n in s['next'].get(c, {}).values() if n in s['free'])\n        else:\n            T = {SUP}\n    else:\n        T = {c}\n    d = dist(s, s['agent'], T)\n    if d.zero:\n        return 'here'\n    if d.infinite:\n        return 'cut'\n    if any(n in T for n in s['next'].get(s['agent'], {}).values()):\n        return 'near'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    SUP = [v['at'] for v in s['object'].values() if v['kind'] == 'bomb' and v['at'] is not None][0]\n    GA = lambda t: t['object'][P['G']]['at']\n    W = lambda t: {t['agent']} if GA(t) is None else ({GA(t)} if (GA(t) not in t['soft'] and GA(t) not in t['hard']) else (set(n for n in t['next'].get(GA(t), {}).values() if n in t['free']) if (t['holding'] is not None and t['object'][t['holding']]['kind'] == 'bomb') else {SUP}))\n    return change(lambda t: dist(t, t['agent'], W(t)), s, a)"
+    },
+    {
+     "name": "is_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return a['object'] == P['G']\n    return a['to'] == s['object'][P['G']]['at']"
+    },
+    {
+     "name": "blast",
+     "code": "def g(s, P, a):\n    return a['name'] == 'detonate' and a['to'] != s['object'][P['G']]['at']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    if c in s['soft']:\n        return 'soft'\n    if c in s['hard']:\n        return 'hard'\n    return 'open'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'done'\n    SUP = [v['at'] for v in s['object'].values() if v['kind'] == 'bomb' and v['at'] is not None][0]\n    h = s['holding']\n    if c in s['soft'] or c in s['hard']:\n        if h is not None and s['object'][h]['kind'] == 'bomb':\n            T = set(n for n in s['next'].get(c, {}).values() if n in s['free'])\n        else:\n            T = {SUP}\n    else:\n        T = {c}\n    d = dist(s, s['agent'], T)\n    if d.zero:\n        return 'here'\n    if d.infinite:\n        return 'cut'\n    if any(n in T for n in s['next'].get(s['agent'], {}).values()):\n        return 'near'\n    return 'far'"
+    },
+    {
+     "name": "gold_adj",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    if c in set(s['next'].get(s['agent'], {}).values()):\n        return 'adj'\n    return 'apart'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    SUP = [v['at'] for v in s['object'].values() if v['kind'] == 'bomb' and v['at'] is not None][0]\n    GA = lambda t: t['object'][P['G']]['at']\n    W = lambda t: {t['agent']} if GA(t) is None else ({GA(t)} if (GA(t) not in t['soft'] and GA(t) not in t['hard']) else (set(n for n in t['next'].get(GA(t), {}).values() if n in t['free']) if (t['holding'] is not None and t['object'][t['holding']]['kind'] == 'bomb') else {SUP}))\n    return change(lambda t: dist(t, t['agent'], W(t)), s, a)"
+    },
+    {
+     "name": "is_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return a['object'] == P['G']\n    return a['to'] == s['object'][P['G']]['at']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'done'\n    SUP = [v['at'] for v in s['object'].values() if v['kind'] == 'bomb' and v['at'] is not None][0]\n    h = s['holding']\n    if c in s['soft'] or c in s['hard']:\n        if h is not None and s['object'][h]['kind'] == 'bomb':\n            T = set(n for n in s['next'].get(c, {}).values() if n in s['free'])\n        else:\n            T = {SUP}\n    else:\n        T = {c}\n    d = dist(s, s['agent'], T)\n    if d.zero:\n        return 'here'\n    if d.infinite:\n        return 'cut'\n    if any(n in T for n in s['next'].get(s['agent'], {}).values()):\n        return 'near'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    SUP = [v['at'] for v in s['object'].values() if v['kind'] == 'bomb' and v['at'] is not None][0]\n    GA = lambda t: t['object'][P['G']]['at']\n    W = lambda t: {t['agent']} if GA(t) is None else ({GA(t)} if (GA(t) not in t['soft'] and GA(t) not in t['hard']) else (set(n for n in t['next'].get(GA(t), {}).values() if n in t['free']) if (t['holding'] is not None and t['object'][t['holding']]['kind'] == 'bomb') else {SUP}))\n    return change(lambda t: dist(t, t['agent'], W(t)), s, a)"
+    },
+    {
+     "name": "is_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return a['object'] == P['G']\n    return a['to'] == s['object'][P['G']]['at']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    if c in s['soft']:\n        return 'soft'\n    if c in s['hard']:\n        return 'hard'\n    return 'open'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'done'\n    SUP = [v['at'] for v in s['object'].values() if v['kind'] == 'bomb' and v['at'] is not None][0]\n    h = s['holding']\n    if c in s['soft'] or c in s['hard']:\n        if h is not None and s['object'][h]['kind'] == 'bomb':\n            T = set(n for n in s['next'].get(c, {}).values() if n in s['free'])\n        else:\n            T = {SUP}\n    else:\n        T = {c}\n    d = dist(s, s['agent'], T)\n    if d.zero:\n        return 'here'\n    if d.infinite:\n        return 'cut'\n    if any(n in T for n in s['next'].get(s['agent'], {}).values()):\n        return 'near'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    SUP = [v['at'] for v in s['object'].values() if v['kind'] == 'bomb' and v['at'] is not None][0]\n    GA = lambda t: t['object'][P['G']]['at']\n    W = lambda t: {t['agent']} if GA(t) is None else ({GA(t)} if (GA(t) not in t['soft'] and GA(t) not in t['hard']) else (set(n for n in t['next'].get(GA(t), {}).values() if n in t['free']) if (t['holding'] is not None and t['object'][t['holding']]['kind'] == 'bomb') else {SUP}))\n    return change(lambda t: dist(t, t['agent'], W(t)), s, a)"
+    },
+    {
+     "name": "is_gold",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return a['object'] == P['G']\n    return a['to'] == s['object'][P['G']]['at']"
+    },
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    GA = s['object'][P['G']]['at']\n    if GA is None:\n        return False\n    return a['to'] in set(s['next'].get(GA, {}).values())"
+    }
+   ]
+  }
+ ],
+ "changes": [
+  1,
+  1,
+  1,
+  1
+ ]
+}
