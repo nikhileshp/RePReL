@@ -12,16 +12,16 @@ Each entry is the success on the validation maps / on the training maps. **Bold*
 
 | Domain | Learner | discount 1.0, rate 0.8, size 5 | discount 0.9, rate 0.05, size 5 | discount 1.0, rate 0.8, a failure ends the episode, size 5 | size 4 | size 6 | size 7 | Chosen |
 |---|---|---|---|---|---|---|---|---|
-| boxworld | operators | 0.00 / 0.02 | 0.00 / 0.02 | 0.00 / 0.03 | 0.00 / 0.00 (2 seeds) | 0.04 / 0.09 (2 seeds) | 0.02 / 0.16 (2 seeds) | goal, size - |
-| boxworld | whole | 0.01 / 0.02 | 0.00 / 0.02 | - | 0.00 / 0.00 (2 seeds) | 0.00 / 0.02 (2 seeds) | 0.02 / 0.03 (2 seeds) | g10, size - |
-| craftworld | operators | 0.01 / 0.08 | 0.01 / 0.06 | 0.04 / 0.30 | 0.03 / 0.19 (2 seeds) | 0.06 / 0.33 (2 seeds) | 0.02 / 0.20 (2 seeds) | goal, size - |
-| craftworld | whole | 0.01 / 0.30 | 0.03 / 0.09 | - | 0.03 / 0.06 (2 seeds) | 0.00 / 0.04 (2 seeds) | 0.07 / 0.33 (1 seeds) | g09, size - |
-| dungeon | operators | 0.00 / 0.01 | 0.00 / 0.00 | 0.00 / 0.09 | 0.00 / 0.06 (2 seeds) | 0.00 / 0.02 (2 seeds) | 0.00 / 0.09 (1 seeds) | goal, size - |
-| dungeon | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | 0.00 / 0.00 (2 seeds) | 0.00 / 0.00 (2 seeds) | 0.00 / 0.00 (2 seeds) | g10, size - |
-| goldminer | operators | 0.00 / 0.00 | 0.00 / 0.08 | 0.00 / 0.00 | 0.00 / 0.07 (2 seeds) | 0.00 / 0.03 (2 seeds) | 0.00 / 0.07 (2 seeds) | g09, size - |
-| goldminer | whole | 0.00 / 0.00 | 0.00 / 0.03 | - | 0.00 / 0.07 (2 seeds) | 0.00 / 0.00 (2 seeds) | 0.00 / 0.00 (1 seeds) | g09, size - |
-| minigrid | operators | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.08 | 0.00 / 0.08 (2 seeds) | 0.00 / 0.00 (2 seeds) | 0.00 / 0.02 (2 seeds) | goal, size - |
-| minigrid | whole | 0.00 / 0.07 | 0.00 / 0.00 | - | 0.00 / 0.03 (2 seeds) | 0.00 / 0.01 (2 seeds) | 0.01 / 0.11 (2 seeds) | g10, size - |
+| boxworld | operators | 0.00 / 0.02 | 0.00 / 0.02 | 0.00 / 0.03 | 0.00 / 0.00 | **0.03 / 0.08** | 0.02 / 0.20 | goal, size 6 |
+| boxworld | whole | **0.01 / 0.02** | 0.00 / 0.02 | - | 0.00 / 0.00 | 0.00 / 0.03 | 0.01 / 0.02 | g10, size 5 |
+| craftworld | operators | 0.01 / 0.08 | 0.01 / 0.06 | 0.04 / 0.30 | 0.02 / 0.12 | **0.06 / 0.32** | 0.02 / 0.21 | goal, size 6 |
+| craftworld | whole | 0.01 / 0.30 | **0.03 / 0.09** | - | 0.02 / 0.07 | 0.00 / 0.04 | 0.02 / 0.15 | g09, size 5 |
+| dungeon | operators | 0.00 / 0.01 | 0.00 / 0.00 | 0.00 / 0.09 | 0.00 / 0.05 | 0.00 / 0.01 | **0.00 / 0.16** | goal, size 7 |
+| dungeon | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | 0.00 / 0.00 | 0.00 / 0.00 | **0.00 / 0.01** | g10, size 7 |
+| goldminer | operators | 0.00 / 0.00 | 0.00 / 0.08 | 0.00 / 0.00 | **0.00 / 0.12** | 0.00 / 0.07 | 0.00 / 0.05 | g09, size 4 |
+| goldminer | whole | 0.00 / 0.00 | 0.00 / 0.03 | - | **0.00 / 0.05** | 0.00 / 0.00 | 0.00 / 0.04 | g09, size 4 |
+| minigrid | operators | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.08 | **0.00 / 0.08** | 0.00 / 0.02 | 0.00 / 0.01 | goal, size 4 |
+| minigrid | whole | 0.00 / 0.07 | 0.00 / 0.00 | - | 0.00 / 0.05 | 0.00 / 0.00 | **0.01 / 0.11** | g10, size 7 |
 | office | operators | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | **0.00 / 0.02** | 0.00 / 0.02 | g10, size 6 |
 | office | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | 0.00 / 0.00 | **0.00 / 0.02** | 0.00 / 0.01 | g10, size 6 |
 | taxi | operators | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.02 | 0.00 / 0.01 | **0.00 / 0.04** | 0.00 / 0.03 | goal, size 6 |
@@ -35,3 +35,7 @@ Each entry is the success on the validation maps / mean of the curve. **Bold** i
 
 | Domain | Learner | discount 1.0, rate 0.8, size 5 | discount 0.9, rate 0.05, size 5 | discount 1.0, rate 0.8, a failure ends the episode, size 5 | size 4 | size 6 | size 7 | Chosen |
 |---|---|---|---|---|---|---|---|---|
+| office | operators | 0.10 / 0.02 | 0.00 / 0.00 | - | - | - | - | -, size - |
+| office | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | - | - | - | g10, size - |
+| taxi | operators | 0.10 / 0.02 | 0.00 / 0.00 | - | - | - | - | -, size - |
+| taxi | whole | 0.08 / 0.02 | 0.00 / 0.00 | - | - | - | - | g10, size - |
