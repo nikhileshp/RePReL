@@ -257,10 +257,14 @@ def candidate_code(cand: dict) -> gm.CodeFn:
     psis = [compile_fn(f["code"]) for f in cand.get("psi", [])]
 
     def code(e: gd.Env, m: int) -> gm.Code:
-        v, p = view(e.dom, e.members[m][1]), e.binding(m)
+        v, p, bs = view(e.dom, e.members[m][1]), e.binding(m), acts(e, m, old)
+        if cand.get("hide"):  # only some of the state is shown (``same_shown``)
+            from .same_prompt import limit
+            v = limit(v, cand["hide"])
+            for b in bs:
+                b.after = limit(b.after, cand["hide"])
         x: Hashable = repr(tuple(f(v, p) for f in phis))
-        return x, [repr((a["name"], *(g(v, p, a) for g in psis)))
-                   for a in acts(e, m, old)]
+        return x, [repr((a["name"], *(g(v, p, a) for g in psis))) for a in bs]
 
     return code
 

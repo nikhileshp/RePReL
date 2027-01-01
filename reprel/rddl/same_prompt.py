@@ -49,6 +49,26 @@ class View(dict):
     fuel: int | None = None
 
 
+class Shown(View):
+    """A state without some of its entries; reading one of them is an error, also with ``get``."""
+
+    hidden: frozenset
+
+    def __missing__(self, k: object) -> None:
+        raise KeyError(k)
+
+    def get(self, k: object, default: object = None) -> object:
+        if k in self.hidden:
+            raise KeyError(k)
+        return super().get(k, default)
+
+
+def limit(v: View, hide: Iterable[str]) -> Shown:
+    out = Shown({k: x for k, x in v.items() if k not in hide})
+    out.graph, out.shut, out.fuel, out.hidden = v.graph, v.shut, v.fuel, frozenset(hide)
+    return out
+
+
 class Distance:
     """Zero, positive or infinite. The number itself is not given."""
 
