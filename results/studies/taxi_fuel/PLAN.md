@@ -82,3 +82,8 @@ it passes in all five runs. Picks and tests as before (`pick_no_loops.py`, `test
 that still has no candidate counts as 0. Before it, rounds 4 to 6 were run with the old prompt and optimal
 actions as the feedback; that row stays separate.
 Code: `no_loop_rounds.py`, `run_no_loop_rounds.sh`. Answers: `no_loop_rounds/`.
+
+Changed before any call (January 1, 16:52 UTC): the example now also shows the state that misleads the
+agent, as in the no-loops feedback with "around" (7094e30b, Nick's yes at 16:49 UTC). `LOOP_CAUSE=1` turns
+it on here, because Taxi's maps have only walls and its version is named "through". The prompt of round 4
+was built without calls for all five runs: it has this state in runs 0 to 3 and not in run 4.

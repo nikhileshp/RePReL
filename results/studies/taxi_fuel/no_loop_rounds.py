@@ -4,7 +4,7 @@ are copied, and a run stops at the first round with a candidate that has no loop
 training states in which a plan begins drop. At most 15 Haiku calls, unusable answers included
 (Nick, January 1, 11:24 UTC).
 
-    export GRID_SAMPLED=1 PYTHONHASHSEED=0 WITH=taxifuel OMP_NUM_THREADS=1
+    export LOOP_CAUSE=1 GRID_SAMPLED=1 PYTHONHASHSEED=0 WITH=taxifuel OMP_NUM_THREADS=1
     python results/studies/taxi_fuel/no_loop_rounds.py show RUN    # the prompt of round 4, no call
     python results/studies/taxi_fuel/no_loop_rounds.py ask [jobs]  # can be started again
 """
@@ -53,7 +53,7 @@ def copy(n: int) -> Path:
     for r in ("r1", "r2", "r3"):
         if not (run / r).exists():
             shutil.copytree(OLD / D / OP / "through" / f"run{n}" / r, run / r,
-                            ignore=shutil.ignore_patterns("reply_*"))
+                            ignore=shutil.ignore_patterns("reply_*", "no_loops_*"))
     return run
 
 
