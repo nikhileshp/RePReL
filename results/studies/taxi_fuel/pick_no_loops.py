@@ -14,14 +14,17 @@ sv = nf.sv
 
 def runs(which: str, op: str, n: int) -> list[dict]:
     out = {"ours": nf.home("feedback", D), "fixed_prompt": HOME / "fixed_prompt",
-           "rounds4to6": HOME / ("rounds4to6" if op == "drop" else "none")}[which]
+           "rounds4to6": HOME / ("rounds4to6" if op == "drop" else "none"),
+           "no_loop_rounds": HOME / ("no_loop_rounds" if op == "drop" else "fixed_prompt")}[which]
     out = nf.home("feedback", D) if out.name == "none" else out
     return [h for h in pa.history(out, D, op, "through", n) if nf.works(h)]
 
 
 def val(which: str) -> dict:
-    if which == "fixed_prompt":
-        return sv.read(HOME / "fixed_prompt_scores/validation.json")
+    if which in ("fixed_prompt", "no_loop_rounds"):
+        v = sv.read(HOME / "fixed_prompt_scores/validation.json")
+        return v | (sv.read(HOME / "fixed_prompt_scores/validation_no_loop_rounds.json")
+                    if which == "no_loop_rounds" else {})
     v = sv.read(HOME / "ours/validation.json")
     return v | (sv.read(HOME / "ours/validation_rounds4to6.json") if which == "rounds4to6" else {})
 
@@ -34,7 +37,7 @@ def _job(j: tuple) -> tuple[str, dict]:
 
 if __name__ == "__main__":
     nf.sr.use("through")
-    ways = ("ours", "fixed_prompt", "rounds4to6")
+    ways = ("ours", "fixed_prompt", "rounds4to6", "no_loop_rounds")
     for op in ("pickup", "drop"):
         sm.nl.data(D, op)
         print(op, "states in which a plan begins it:", int(sm.begun(D, op).sum()))

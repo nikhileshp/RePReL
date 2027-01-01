@@ -1,7 +1,8 @@
-"""As test_rounds4to6.py with the picks of pick_no_loops.py; a run without a pick counts as 0. $1: map set, $2: processes."""
+"""As test_rounds4to6.py with the picks of pick_no_loops.py; a run without a pick counts as 0. $1: map set, $2: processes.
+SET=no_loop_rounds: the runs with loops as the feedback."""
 import multiprocessing as mp
+import os
 import sys
-from pathlib import Path
 
 import numpy as np
 
@@ -10,24 +11,26 @@ import pick_no_loops as pk  # noqa: E402
 import test_ours as t3  # noqa: E402
 
 nf, sv, gr, gt, D = t3.nf, t3.sv, t3.gr, t3.gt, "taxifuel"
+SET = os.environ.get("SET", "rounds4to6")
 
 if __name__ == "__main__":
     t = sys.argv[1]
     name = t.removesuffix(" fresh").replace(" ", "_")
     nf.sr.use("through")
-    got, v = sv.read(pk.HOME / "no_loops.json"), pk.val("rounds4to6")
+    got, v = sv.read(pk.HOME / "no_loops.json"), pk.val(SET)
     P = {}
     for n in range(5):
         P[n] = {}
         for op in ("pickup", "drop"):
-            res = lambda h: got[f"rounds4to6|{n}|{op}|{sv.cid(h)}"]  # noqa: B023,E731
-            ok = [h for h in pk.runs("rounds4to6", op, n) if res(h)["starts"] == 0]
+            res = lambda h: got[f"{SET}|{n}|{op}|{sv.cid(h)}"]  # noqa: B023,E731
+            ok = [h for h in pk.runs(SET, op, n) if res(h)["starts"] == 0]
             if ok:
                 P[n][op] = min(ok, key=lambda h: (-round(v[f"{n}|{op}|{sv.cid(h)}"]["done"], 2),  # noqa: B023
                                                   res(h)["states"], h["round"], h["index"]))  # noqa: B023
     P = {n: p for n, p in P.items() if len(p) == 2}
     print({n: {o: sv.cid(h) for o, h in p.items()} for n, p in P.items()})
-    f = pk.HOME / f"ours/test_{name}_rounds4to6_no_loops.json"
+    f = pk.HOME / (f"ours/test_{name}_rounds4to6_no_loops.json" if SET == "rounds4to6"
+                   else f"fixed_prompt_scores/test_{name}_{SET}.json")
     res = sv.read(f)
     gt.STARTS, gt.VALUES = {t: gt.saved_starts(D, t)}, {}
     for op in ("pickup", "drop"):
