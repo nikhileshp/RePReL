@@ -35,7 +35,7 @@ Each entry is the success on the validation maps / mean of the curve. **Bold** i
 
 | Domain | Learner | discount 1.0, rate 0.8, size 5 | discount 0.9, rate 0.05, size 5 | discount 1.0, rate 0.8, a failure ends the episode, size 5 | size 4 | size 6 | size 7 | Chosen |
 |---|---|---|---|---|---|---|---|---|
-| office | operators | 0.10 / 0.02 | 0.00 / 0.00 | 0.13 / 0.03 | 0.09 / 0.02 | 0.05 / 0.01 (2 seeds) | 0.90 / 0.28 (2 seeds) | goal, size - |
-| office | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | 0.00 / 0.00 | 0.02 / 0.01 | 0.00 / 0.00 (2 seeds) | g10, size - |
-| taxi | operators | 0.10 / 0.02 | 0.00 / 0.00 | 0.56 / 0.13 | 0.07 / 0.01 | 0.65 / 0.19 | 0.88 / 0.38 (2 seeds) | goal, size - |
-| taxi | whole | 0.08 / 0.02 | 0.00 / 0.00 | - | 0.00 / 0.00 | 0.03 / 0.01 | 0.15 / 0.05 (2 seeds) | g10, size - |
+| office | operators | 0.10 / 0.02 | 0.00 / 0.00 | 0.13 / 0.03 | 0.09 / 0.02 | 0.07 / 0.02 | **0.91 / 0.31** | goal, size 7 |
+| office | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | 0.00 / 0.00 | **0.02 / 0.01** | 0.00 / 0.00 | g10, size 6 |
+| taxi | operators | 0.10 / 0.02 | 0.00 / 0.00 | 0.56 / 0.13 | 0.07 / 0.01 | 0.65 / 0.19 | **0.86 / 0.35** | goal, size 7 |
+| taxi | whole | 0.08 / 0.02 | 0.00 / 0.00 | - | 0.00 / 0.00 | 0.03 / 0.01 | **0.19 / 0.06** | g10, size 7 |
