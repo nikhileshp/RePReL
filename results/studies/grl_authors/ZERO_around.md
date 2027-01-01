@@ -12,8 +12,10 @@ Success of the whole task without learning on the test maps, within the normal s
 | Gold Miner | 96 | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | 0.000 | 0.000 | goal, 7 / g10, 4 |
 | Box World | 24 | 0.013 [0.001, 0.033] | 0.019 [0.004, 0.041] | 0.039 | 0.067 | goal, 7 / g10, 7 |
 | Office | 96 | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | 0.000 | 0.000 | g10, 6 / g10, 6 |
-| Taxi | not run | | | | | |
-| Mean of 6 domains | | 0.007 [0.003, 0.013] | 0.006 [0.002, 0.011] | | | |
+| Taxi | 36 | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | 0.000 | 0.000 | goal, 6 / g10, 4 |
+| Mean of 7 domains | | 0.006 [0.002, 0.011] | 0.005 [0.001, 0.009] | | | |
+
+Not finished, left out: Taxi ten8, Taxi twenty.
 
 | size | maps | per operator | whole task | per operator, within twice the plan's steps | whole task, within twice the plan's steps |
 |---|---|---|---|---|---|
@@ -34,3 +36,6 @@ Success of the whole task without learning on the test maps, within the normal s
 | Office 15x12 | 32 | 0.000 | 0.000 | 0.000 | 0.000 |
 | Office 18x15 | 32 | 0.000 | 0.000 | 0.000 | 0.000 |
 | Office 21x18 | 32 | 0.000 | 0.000 | 0.000 | 0.000 |
+| Taxi eight | 12 | 0.000 | 0.000 |  |  |
+| Taxi ten | 12 | 0.000 | 0.000 |  |  |
+| Taxi twelve | 12 | 0.000 | 0.000 |  |  |
