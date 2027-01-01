@@ -226,6 +226,9 @@ def scores(dom: str, version: str) -> dict[str, list[np.ndarray]] | None:
     """"side:rule" -> success per size [run, map]."""
     v, out = "through" if dom == "taxi" else version, {}
     some = nf.HOME / f"test_main_{v}"
+    if not all(f.with_name(f"{dom}_picks.json").exists() for f in (
+            some / f"{dom}.json", file("policy", dom, v))):
+        return None  # not scored yet; a scored domain without a complete run has an empty file
     for sides, res, ids in (
             ([s for s in SIDES if s != "policy"], sv.read(some / f"{dom}.json"),
              sv.read(some / f"{dom}_picks.json")),
