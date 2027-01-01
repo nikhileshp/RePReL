@@ -6,6 +6,7 @@ writes. The LLM calls are made by those studies' own modules with SAME_VERSION=a
     python -m reprel.rddl.same_main prepare DOMAIN [jobs]   # validation maps and loops
     python -m reprel.rddl.same_main test DOMAIN [jobs]      # the picks, whole task, final maps
     python -m reprel.rddl.same_main table
+    python -m reprel.rddl.same_main usable                  # candidates before any pick
 
 Taxi is the same for both distances and is only run with SAME_VERSION=through.
 """
@@ -22,6 +23,7 @@ import numpy as np
 from . import goal_reaching as gl
 from . import grid_run as gr
 from . import grid_task as gt
+from . import prompt_ablation as pa
 from . import same_d2l_slack as sd
 from . import same_exact as se
 from . import same_no_feedback as nf
@@ -38,6 +40,9 @@ SIDES = {"feedback": "feedback", "first": "feedback", "none": "none", "lesr": "l
          "policy": "policy"}
 WORDS = {"first": "first 4 candidates", "none": "no feedback", "lesr": "LESR-style feedback",
          "feedback": "ours", "policy": "the LLM writes the policy"}
+if len(list(Path("results/studies/no_loops/proposals").glob(
+        "*/*/around/run*/r3/scores_*.json"))) == 70:  # all runs with this feedback are there
+    SIDES["loops"], WORDS["loops"] = "loops", "no loops as feedback"
 RULES = ("loops", "old")  # the main rule and the rule before December 31
 
 
@@ -127,7 +132,7 @@ def known(dom: str) -> dict:
     """The results of the earlier studies with "through"."""
     if nf.VERSION != "through" or SUFFIX:
         return {}
-    out = {f"{s}|{k}": r for s in ("feedback", "none", "lesr")
+    out = {f"{s}|{k}": r for s in ("feedback", "none", "lesr", "loops")
            for k, r in nf.shares(s, dom).items()}
     return out | {f"policy|{k}": r for k, r in sv.read(
         po.HOME / po.validation() / f"{dom}.json").items()}
@@ -140,7 +145,7 @@ def prepare(dom: str, jobs: int) -> None:
     for op in nf.OPS[dom]:
         nl.data(dom, op)  # before the fork
         begun(dom, op)
-    todo = [(side, dom, n, op, h) for side in ("feedback", "none", "lesr", "policy")
+    todo = [(side, dom, n, op, h) for side in sorted(set(SIDES.values()))
             for op in nf.OPS[dom] for n in range(5) for h in history(side, dom, op, n)]
     for what, f, ready in (("loops", _loops, None), ("validation", _validate, cases)):
         out = file(what, dom)
@@ -272,12 +277,39 @@ def table() -> None:
                             for x in got.values()])))
 
 
+def usable() -> None:
+    """Before any pick: the share of the candidates of rounds 2 and 3 with at least .98 success on
+    the validation maps; Taxi is the same for both distances."""
+    sides = [s for s in ("none", "feedback", "lesr", "loops") if s in SIDES]
+    print(f"\n## Usable candidates of rounds 2 and 3, distance {nf.VERSION}\n\n| Operator | "
+          + " | ".join(WORDS[s] for s in sides) + " |\n|" + "---|" * (len(sides) + 1))
+    got: dict = {s: [] for s in sides}
+    for dom in nf.OPS:
+        v = "through" if dom == "taxi" else nf.VERSION
+        val = sv.read(file("validation", dom, v))
+        for op in nf.OPS[dom]:
+            for s in sides:
+                hs = [[h for h in pa.history(nf.home(s, dom), dom, op, v, n) if h["round"] > 1]
+                      for n in range(5)]
+                got[s].append([float(np.mean([nf.works(h) and val[f"{s}|{n}|{op}|{sv.cid(h)}"][
+                    "done"] >= .98 for h in x])) for n, x in enumerate(hs)])
+            print(f"| {dom} {op} | " + " | ".join(
+                f"{np.mean(got[s][-1]):.2f}" for s in sides) + " |")
+    print("| mean | " + " | ".join(f"{np.mean(got[s]):.3f}" for s in sides) + " |\n")
+    for a, b in (("feedback", "none"), ("loops", "none"), ("loops", "feedback")):
+        if a in got:
+            print(f"- {WORDS[a]} minus {WORDS[b]}: " + "{:+.3f} [{:+.3f}, {:+.3f}]".format(
+                *nf.interval((np.array(got[a]) - np.array(got[b])).tolist())))
+
+
 def main(argv: list[str]) -> int:
     if not gr.SAMPLED:
         raise SystemExit("set GRID_SAMPLED=1")
     cmd, *a = argv
     if cmd == "table":
         table()
+    elif cmd == "usable":
+        usable()
     else:
         {"prepare": prepare, "test": test}[cmd](a[0], int(a[1]) if len(a) > 1 else 4)
     return 0

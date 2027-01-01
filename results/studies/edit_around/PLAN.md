@@ -35,3 +35,6 @@ success on the validation maps, before any pick. In the saved "around" runs it i
 before this was written. It doesn't decide whether edit replaces our feedback; it says whether the LLM's answers get better.
 
 **Also reported:** candidates without loops, mean validation success of rounds 2 and 3, abstract states and round of the picks, number of changed features.
+
+**Nick's prediction** (16:42 UTC, before any call): with "around", edit has more effect than the regular counterexample feedback. In the saved "around" runs of
+these four operators the regular feedback changes 3 to 9 features per candidate compared with the best one so far.

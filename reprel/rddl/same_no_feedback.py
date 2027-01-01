@@ -336,7 +336,7 @@ def test(dom: str, jobs: int, which: str = "") -> None:
     sv.write(f.with_name(f"{dom}_picks.json"), {k: i for k, (i, _) in names.items()})
     once = dict(names.values())  # rounds with the same pick share its scores
     if which == "plans" or which == "main_through":  # picks that were scored before
-        for t in ("test", *(("test_lesr", "test_plans") if which != "plans" else ())):
+        for t in ("test", *(("test_lesr", "test_plans", "test_loops") if which != "plans" else ())):
             res |= {k: r for k, r in sv.read(HOME / f"{t}/{dom}.json").items()
                     if k.split("|")[0] in once}
         sv.write(f, res)

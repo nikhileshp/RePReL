@@ -3,7 +3,7 @@ and told about (results/studies/no_loops/PLAN.md). Rounds 2 and 3 of the saved r
 
     export GRID_SAMPLED=1 PYTHONHASHSEED=0 BOXWORLD_NEW=1 OMP_NUM_THREADS=1
     python -m reprel.rddl.same_no_loops show DOMAIN OP RUN         # the prompt of round 2, no LLM
-    python -m reprel.rddl.same_no_loops run [jobs]                 # at most 160 Haiku calls
+    python -m reprel.rddl.same_no_loops run [jobs]       # at most 160 Haiku calls, around 140
     python -m reprel.rddl.same_no_loops judge DOMAIN [jobs] [side] # the test on every candidate
     python -m reprel.rddl.same_no_loops table
 
@@ -45,7 +45,7 @@ from . import same_validate as sv
 from . import same_validate_d2l as vd
 
 HOME = Path("results/studies/no_loops")
-OUT, MOST = HOME / "proposals", 160
+OUT, MOST = HOME / "proposals", 160 if nf.VERSION == "through" else 140  # "around": no Taxi
 EXAMPLES, SHOWN = 3, 4
 CAUSE = False  # same_cause.py: also show why the agent takes the action that starts the loop
 GOAL = ("Goal: the agent takes in every abstract state the abstract action with the highest mean "
@@ -291,7 +291,7 @@ def prompt(dom: str, op: str, run: Path) -> str:
 
 # ------------------------------------------------------------------ the calls
 def calls() -> int:
-    return len(list(OUT.glob("*/*/*/run*/r[23]/reply_*.json")))
+    return len(list(OUT.glob(f"*/*/{nf.VERSION}/run*/r[23]/reply_*.json")))
 
 
 def chain(job: tuple) -> str:
