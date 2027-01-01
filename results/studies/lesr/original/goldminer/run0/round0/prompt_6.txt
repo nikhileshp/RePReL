@@ -1,0 +1,79 @@
+
+Revise the state representation for a reinforcement learning agent. 
+=========================================================
+The agent’s task description is:
+Control a robot on a grid map to dig out the gold and pick it up in as few steps as possible. The first column (column 0) is free and holds a laser and an endless supply of bombs. All other cells start as soft or hard rock, and the gold lies in the last column inside soft rock. The robot moves north (row - 1), south (row + 1), west (column - 1) or east (column + 1) into cells without rock. With the laser in hand it can fire at an adjacent cell: this removes any rock, but destroys the gold if it is there. With a bomb in hand it can detonate at an adjacent cell: this removes soft rock, leaves the gold and uses up the bomb. It can hold one thing, and picks up the laser, a bomb or the gold on its own cell with an empty hand; it can put down the laser. Every step costs 0.1. Holding the gold ends the episode with +11, destroying the gold ends it with -11.
+=========================================================
+
+The current state is represented by a 45-dimensional Python NumPy array, denoted as `s`.
+
+Details of each dimension in the state `s` are as follows:
+- `s[0]`: number of rows of the map (at most 4) , the unit is count.
+- `s[1]`: number of columns of the map (at most 4) , the unit is count.
+- `s[2]`: row of the robot , the unit is row index.
+- `s[3]`: column of the robot , the unit is column index.
+- `s[4]`: row of the gold (-1 if it does not exist) , the unit is row index.
+- `s[5]`: column of the gold (-1 if it does not exist) , the unit is column index.
+- `s[6]`: 1 if the robot holds the gold, else 0 , the unit is 0 or 1.
+- `s[7]`: row of the laser (-1 if it does not exist) , the unit is row index.
+- `s[8]`: column of the laser (-1 if it does not exist) , the unit is column index.
+- `s[9]`: 1 if the robot holds the laser, else 0 , the unit is 0 or 1.
+- `s[10]`: row of the bomb supply (-1 if it does not exist) , the unit is row index.
+- `s[11]`: column of the bomb supply (-1 if it does not exist) , the unit is column index.
+- `s[12]`: 1 if the robot holds a bomb, else 0 , the unit is 0 or 1.
+- `s[13]`: 1 if there is soft rock on the cell in row 0, column 0, else 0 , the unit is 0 or 1.
+- `s[14]`: 1 if there is soft rock on the cell in row 0, column 1, else 0 , the unit is 0 or 1.
+- `s[15]`: 1 if there is soft rock on the cell in row 0, column 2, else 0 , the unit is 0 or 1.
+- `s[16]`: 1 if there is soft rock on the cell in row 0, column 3, else 0 , the unit is 0 or 1.
+- `s[17]`: 1 if there is soft rock on the cell in row 1, column 0, else 0 , the unit is 0 or 1.
+- `s[18]`: 1 if there is soft rock on the cell in row 1, column 1, else 0 , the unit is 0 or 1.
+- `s[19]`: 1 if there is soft rock on the cell in row 1, column 2, else 0 , the unit is 0 or 1.
+- `s[20]`: 1 if there is soft rock on the cell in row 1, column 3, else 0 , the unit is 0 or 1.
+- `s[21]`: 1 if there is soft rock on the cell in row 2, column 0, else 0 , the unit is 0 or 1.
+- `s[22]`: 1 if there is soft rock on the cell in row 2, column 1, else 0 , the unit is 0 or 1.
+- `s[23]`: 1 if there is soft rock on the cell in row 2, column 2, else 0 , the unit is 0 or 1.
+- `s[24]`: 1 if there is soft rock on the cell in row 2, column 3, else 0 , the unit is 0 or 1.
+- `s[25]`: 1 if there is soft rock on the cell in row 3, column 0, else 0 , the unit is 0 or 1.
+- `s[26]`: 1 if there is soft rock on the cell in row 3, column 1, else 0 , the unit is 0 or 1.
+- `s[27]`: 1 if there is soft rock on the cell in row 3, column 2, else 0 , the unit is 0 or 1.
+- `s[28]`: 1 if there is soft rock on the cell in row 3, column 3, else 0 , the unit is 0 or 1.
+- `s[29]`: 1 if there is hard rock on the cell in row 0, column 0, else 0 , the unit is 0 or 1.
+- `s[30]`: 1 if there is hard rock on the cell in row 0, column 1, else 0 , the unit is 0 or 1.
+- `s[31]`: 1 if there is hard rock on the cell in row 0, column 2, else 0 , the unit is 0 or 1.
+- `s[32]`: 1 if there is hard rock on the cell in row 0, column 3, else 0 , the unit is 0 or 1.
+- `s[33]`: 1 if there is hard rock on the cell in row 1, column 0, else 0 , the unit is 0 or 1.
+- `s[34]`: 1 if there is hard rock on the cell in row 1, column 1, else 0 , the unit is 0 or 1.
+- `s[35]`: 1 if there is hard rock on the cell in row 1, column 2, else 0 , the unit is 0 or 1.
+- `s[36]`: 1 if there is hard rock on the cell in row 1, column 3, else 0 , the unit is 0 or 1.
+- `s[37]`: 1 if there is hard rock on the cell in row 2, column 0, else 0 , the unit is 0 or 1.
+- `s[38]`: 1 if there is hard rock on the cell in row 2, column 1, else 0 , the unit is 0 or 1.
+- `s[39]`: 1 if there is hard rock on the cell in row 2, column 2, else 0 , the unit is 0 or 1.
+- `s[40]`: 1 if there is hard rock on the cell in row 2, column 3, else 0 , the unit is 0 or 1.
+- `s[41]`: 1 if there is hard rock on the cell in row 3, column 0, else 0 , the unit is 0 or 1.
+- `s[42]`: 1 if there is hard rock on the cell in row 3, column 1, else 0 , the unit is 0 or 1.
+- `s[43]`: 1 if there is hard rock on the cell in row 3, column 2, else 0 , the unit is 0 or 1.
+- `s[44]`: 1 if there is hard rock on the cell in row 3, column 3, else 0 , the unit is 0 or 1.
+
+You should design a task-related state representation based on the the source 45 dim to better for reinforcement training, using the detailed information mentioned above to do some caculations, and feel free to do complex caculations, and then concat them to the source state. 
+
+Besides, we want you to design an intrinsic reward function based on the revise_state python function.
+
+That is to say, we will:
+1. use your revise_state python function to get an updated state: updated_s = revise_state(s)
+2. use your intrinsic reward function to get an intrinsic reward for the task: r = intrinsic_reward(updated_s)
+3. to better design the intrinsic_reward, we recommond you use some source dim in the updated_s, which is between updated_s[0] and updated_s[44] 
+4. however, you must use the extra dim in your given revise_state python function, which is between updated_s[45] and the end of updated_s
+
+Your task is to create two Python functions, named `revise_state`, which takes the current state `s` as input and returns an updated state representation, and named `intrinsic_reward`, which takes the updated state `updated_s` as input and returns an intrinsic reward. The functions should be executable and ready for integration into a reinforcement learning environment.
+
+The goal is to better for reinforcement training. Lets think step by step. Below is an illustrative example of the expected output:
+
+```python
+import numpy as np
+def revise_state(s):
+    # Your state revision implementation goes here
+    return updated_s
+def intrinsic_reward(updated_s):
+    # Your intrinsic reward code implementation goes here
+    return intrinsic_reward
+```
