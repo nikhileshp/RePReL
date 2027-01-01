@@ -1,0 +1,76 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    ag = s['agent']\n    h = s['holding']\n    r = list(s['next'][ag].values())\n    if h is None:\n        for o in s['object']:\n            if s['object'][o]['kind'] == 'laser':\n                return 'pick' if s['object'][o]['at'] == ag else 'walk'\n        return 'walk'\n    if s['object'][h]['kind'] != 'laser':\n        return 'bomb_soft' if any(c in s['soft'] for c in r) else 'bomb_walk'\n    gc = s['object'][P['G']]['at']\n    if gc in r:\n        return 'done'\n    T = tuple(c for c in s['next'].get(gc, {}).values() if c in s['free'])\n    if not dist(s, ag, T).infinite:\n        return 'open'\n    if any(c in s['soft'] or c in s['hard'] for c in r):\n        return 'fire'\n    return 'seek'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "act",
+     "code": "def g(s, P, a):\n    kind = s['object'][a['object']]['kind'] if 'object' in a else 'none'\n    tk = 'none'\n    if a['name'] == 'detonate':\n        tk = 'soft' if a['to'] in s['soft'] else ('hard' if a['to'] in s['hard'] else 'free')\n    prog = 'none'\n    if a['name'] == 'move':\n        ag = s['agent']\n        gc = s['object'][P['G']]['at']\n        h = s['holding']\n        if h is None:\n            L = None\n            for o in s['object']:\n                if s['object'][o]['kind'] == 'laser':\n                    L = s['object'][o]['at']\n            prog = change(lambda t: dist(t, t['agent'], L), s, a)\n        elif s['object'][h]['kind'] != 'laser':\n            X = tuple(c for c in s['free'] if any(n in s['soft'] for n in s['next'].get(c, {}).values()))\n            prog = change(lambda t: dist(t, t['agent'], X), s, a)\n        else:\n            T = tuple(c for c in s['next'].get(gc, {}).values() if c in s['free'])\n            if dist(s, ag, T).infinite:\n                X = tuple(c for c in s['free'] if any(n in s['soft'] or n in s['hard'] for n in s['next'].get(c, {}).values()))\n                prog = change(lambda t: dist(t, t['agent'], X), s, a)\n            else:\n                prog = change(lambda t: dist(t, t['agent'], T), s, a)\n    return (kind, tk, prog)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        for o in s['object']:\n            if s['object'][o]['kind'] == 'laser':\n                return 'here' if s['object'][o]['at'] == s['agent'] else 'away'\n        return 'away'\n    return 'laser' if s['object'][h]['kind'] == 'laser' else 'other'"
+    },
+    {
+     "name": "route",
+     "code": "def f(s, P):\n    ag = s['agent']\n    h = s['holding']\n    if h is None or s['object'][h]['kind'] != 'laser':\n        return 'na'\n    gc = s['object'][P['G']]['at']\n    if gc in s['next'][ag].values():\n        return 'at'\n    T = tuple(c for c in s['next'].get(gc, {}).values() if c in s['free'])\n    return 'blocked' if dist(s, ag, T).infinite else 'open'"
+    },
+    {
+     "name": "nbr",
+     "code": "def f(s, P):\n    r = list(s['next'][s['agent']].values())\n    if any(c in s['soft'] for c in r):\n        return 'soft'\n    if any(c in s['hard'] for c in r):\n        return 'hard'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "act",
+     "code": "def g(s, P, a):\n    kind = s['object'][a['object']]['kind'] if 'object' in a else 'none'\n    tk = 'none'\n    if a['name'] == 'detonate':\n        tk = 'soft' if a['to'] in s['soft'] else ('hard' if a['to'] in s['hard'] else 'free')\n    prog = 'none'\n    if a['name'] == 'move':\n        ag = s['agent']\n        gc = s['object'][P['G']]['at']\n        h = s['holding']\n        if h is None:\n            L = None\n            for o in s['object']:\n                if s['object'][o]['kind'] == 'laser':\n                    L = s['object'][o]['at']\n            prog = change(lambda t: dist(t, t['agent'], L), s, a)\n        elif s['object'][h]['kind'] != 'laser':\n            X = tuple(c for c in s['free'] if any(n in s['soft'] for n in s['next'].get(c, {}).values()))\n            prog = change(lambda t: dist(t, t['agent'], X), s, a)\n        else:\n            T = tuple(c for c in s['next'].get(gc, {}).values() if c in s['free'])\n            if dist(s, ag, T).infinite:\n                X = tuple(c for c in s['free'] if any(n in s['soft'] or n in s['hard'] for n in s['next'].get(c, {}).values()))\n                prog = change(lambda t: dist(t, t['agent'], X), s, a)\n            else:\n                prog = change(lambda t: dist(t, t['agent'], T), s, a)\n    return (kind, tk, prog)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    ag = s['agent']\n    h = s['holding']\n    r = list(s['next'][ag].values())\n    if h is None:\n        for o in s['object']:\n            if s['object'][o]['kind'] == 'laser':\n                return 'pick' if s['object'][o]['at'] == ag else 'walk'\n        return 'walk'\n    if s['object'][h]['kind'] != 'laser':\n        return 'bomb_soft' if any(c in s['soft'] for c in r) else 'bomb_walk'\n    gc = s['object'][P['G']]['at']\n    if gc in r:\n        return 'done'\n    T = tuple(c for c in s['next'].get(gc, {}).values() if c in s['free'])\n    if not dist(s, ag, T).infinite:\n        return 'open'\n    if any(c in s['soft'] or c in s['hard'] for c in r):\n        return 'fire'\n    return 'seek'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "act_kind_prog",
+     "code": "def g(s, P, a):\n    kind = s['object'][a['object']]['kind'] if 'object' in a else 'none'\n    prog = 'none'\n    if a['name'] == 'move':\n        ag = s['agent']\n        gc = s['object'][P['G']]['at']\n        h = s['holding']\n        if h is None:\n            L = None\n            for o in s['object']:\n                if s['object'][o]['kind'] == 'laser':\n                    L = s['object'][o]['at']\n            prog = change(lambda t: dist(t, t['agent'], L), s, a)\n        elif s['object'][h]['kind'] != 'laser':\n            X = tuple(c for c in s['free'] if any(n in s['soft'] for n in s['next'].get(c, {}).values()))\n            prog = change(lambda t: dist(t, t['agent'], X), s, a)\n        else:\n            T = tuple(c for c in s['next'].get(gc, {}).values() if c in s['free'])\n            if dist(s, ag, T).infinite:\n                X = tuple(c for c in s['free'] if any(n in s['soft'] or n in s['hard'] for n in s['next'].get(c, {}).values()))\n                prog = change(lambda t: dist(t, t['agent'], X), s, a)\n            else:\n                prog = change(lambda t: dist(t, t['agent'], T), s, a)\n    return (kind, prog)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        for o in s['object']:\n            if s['object'][o]['kind'] == 'laser':\n                return 'here' if s['object'][o]['at'] == s['agent'] else 'away'\n        return 'away'\n    return 'laser' if s['object'][h]['kind'] == 'laser' else 'other'"
+    },
+    {
+     "name": "route",
+     "code": "def f(s, P):\n    ag = s['agent']\n    h = s['holding']\n    if h is None or s['object'][h]['kind'] != 'laser':\n        return 'na'\n    gc = s['object'][P['G']]['at']\n    if gc in s['next'][ag].values():\n        return 'at'\n    T = tuple(c for c in s['next'].get(gc, {}).values() if c in s['free'])\n    return 'blocked' if dist(s, ag, T).infinite else 'open'"
+    },
+    {
+     "name": "rock_nbr",
+     "code": "def f(s, P):\n    return any(c in s['soft'] or c in s['hard'] for c in s['next'][s['agent']].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "act",
+     "code": "def g(s, P, a):\n    kind = s['object'][a['object']]['kind'] if 'object' in a else 'none'\n    tk = 'none'\n    if a['name'] == 'detonate':\n        tk = 'soft' if a['to'] in s['soft'] else ('hard' if a['to'] in s['hard'] else 'free')\n    prog = 'none'\n    if a['name'] == 'move':\n        ag = s['agent']\n        gc = s['object'][P['G']]['at']\n        h = s['holding']\n        if h is None:\n            L = None\n            for o in s['object']:\n                if s['object'][o]['kind'] == 'laser':\n                    L = s['object'][o]['at']\n            prog = change(lambda t: dist(t, t['agent'], L), s, a)\n        elif s['object'][h]['kind'] != 'laser':\n            X = tuple(c for c in s['free'] if any(n in s['soft'] for n in s['next'].get(c, {}).values()))\n            prog = change(lambda t: dist(t, t['agent'], X), s, a)\n        else:\n            T = tuple(c for c in s['next'].get(gc, {}).values() if c in s['free'])\n            if dist(s, ag, T).infinite:\n                X = tuple(c for c in s['free'] if any(n in s['soft'] or n in s['hard'] for n in s['next'].get(c, {}).values()))\n                prog = change(lambda t: dist(t, t['agent'], X), s, a)\n            else:\n                prog = change(lambda t: dist(t, t['agent'], T), s, a)\n    return (kind, tk, prog)"
+    }
+   ]
+  }
+ ]
+}

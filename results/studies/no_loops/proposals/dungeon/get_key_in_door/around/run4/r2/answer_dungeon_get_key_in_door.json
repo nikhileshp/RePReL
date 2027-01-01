@@ -1,0 +1,100 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    if any(not s['enemy'][e]['dead'] for e in s['enemy']):\n        return 'fight'\n    if s['key'][P['K']]['held']:\n        return 'carry'\n    return 'fetch'"
+    },
+    {
+     "name": "target_relation",
+     "code": "def f(s, P):\n    a = s['agent']\n    k = P['K']\n    live = [e for e in sorted(s['enemy']) if not s['enemy'][e]['dead']]\n    T = None\n    if live:\n        for e in live:\n            if not dist(s, a, s['enemy'][e]['at']).infinite:\n                T = s['enemy'][e]['at']\n                break\n    elif s['key'][k]['held']:\n        T = s['door']\n    else:\n        T = s['key'][k]['at']\n        if dist(s, a, T).infinite:\n            T = None\n            for q in sorted(s['key']):\n                c = s['key'][q]['at']\n                if q != k and c is not None and not s['key'][q]['held'] and not dist(s, a, c).infinite:\n                    T = c\n                    break\n    if T is None:\n        return 'blocked'\n    if s['next'][a].get(s['facing']) == T:\n        return 'facing'\n    if T in s['next'][a].values():\n        return 'adjacent'\n    if dist(s, a, T).infinite:\n        return 'blocked'\n    return 'reach'"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    adj = set(s['next'][s['agent']].values())\n    for e in s['enemy']:\n        if not s['enemy'][e]['dead'] and s['enemy'][e]['agitated'] and s['enemy'][e]['at'] in adj:\n            return 'strike'\n    return 'calm'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    ag = s['agent']\n    k = P['K']\n    live = [e for e in sorted(s['enemy']) if not s['enemy'][e]['dead']]\n    T = None\n    obj = None\n    if live:\n        for e in live:\n            if not dist(s, ag, s['enemy'][e]['at']).infinite:\n                T = s['enemy'][e]['at']\n                obj = e\n                break\n    elif s['key'][k]['held']:\n        T = s['door']\n    else:\n        T = s['key'][k]['at']\n        obj = k\n        if dist(s, ag, T).infinite:\n            T = None\n            obj = None\n            for q in sorted(s['key']):\n                c = s['key'][q]['at']\n                if q != k and c is not None and not s['key'][q]['held'] and not dist(s, ag, c).infinite:\n                    T = c\n                    obj = q\n                    break\n    n = a['name']\n    if n == 'move':\n        return 'face' if a['to'] == T else 'step'\n    if n == 'attack':\n        return 'fight' if a['object'] == obj else 'other'\n    if n == 'pickup':\n        return 'take' if a['object'] == obj else 'other'\n    if n == 'unlock':\n        return 'unlock'\n    return 'defend'"
+    },
+    {
+     "name": "effect",
+     "code": "def g(s, P, a):\n    ag = s['agent']\n    k = P['K']\n    live = [e for e in sorted(s['enemy']) if not s['enemy'][e]['dead']]\n    T = None\n    obj = None\n    if live:\n        for e in live:\n            if not dist(s, ag, s['enemy'][e]['at']).infinite:\n                T = s['enemy'][e]['at']\n                obj = e\n                break\n    elif s['key'][k]['held']:\n        T = s['door']\n    else:\n        T = s['key'][k]['at']\n        obj = k\n        if dist(s, ag, T).infinite:\n            T = None\n            obj = None\n            for q in sorted(s['key']):\n                c = s['key'][q]['at']\n                if q != k and c is not None and not s['key'][q]['held'] and not dist(s, ag, c).infinite:\n                    T = c\n                    obj = q\n                    break\n    if a['name'] != 'move' or T is None:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    a = s['agent']\n    live = [e for e in sorted(s['enemy']) if not s['enemy'][e]['dead']]\n    if live:\n        adj = set(s['next'][a].values())\n        for e in live:\n            if s['enemy'][e]['agitated'] and s['enemy'][e]['at'] in adj:\n                return 'fight_strike'\n        return 'fight_calm'\n    if s['key'][P['K']]['held']:\n        return 'carry'\n    return 'fetch'"
+    },
+    {
+     "name": "target_relation",
+     "code": "def f(s, P):\n    a = s['agent']\n    k = P['K']\n    live = [e for e in sorted(s['enemy']) if not s['enemy'][e]['dead']]\n    T = None\n    if live:\n        for e in live:\n            if not dist(s, a, s['enemy'][e]['at']).infinite:\n                T = s['enemy'][e]['at']\n                break\n    elif s['key'][k]['held']:\n        T = s['door']\n    else:\n        T = s['key'][k]['at']\n        if dist(s, a, T).infinite:\n            T = None\n            for q in sorted(s['key']):\n                c = s['key'][q]['at']\n                if q != k and c is not None and not s['key'][q]['held'] and not dist(s, a, c).infinite:\n                    T = c\n                    break\n    if T is None:\n        return 'blocked'\n    if s['next'][a].get(s['facing']) == T:\n        return 'facing'\n    if T in s['next'][a].values():\n        return 'adjacent'\n    if dist(s, a, T).infinite:\n        return 'blocked'\n    return 'reach'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    ag = s['agent']\n    k = P['K']\n    live = [e for e in sorted(s['enemy']) if not s['enemy'][e]['dead']]\n    T = None\n    obj = None\n    if live:\n        for e in live:\n            if not dist(s, ag, s['enemy'][e]['at']).infinite:\n                T = s['enemy'][e]['at']\n                obj = e\n                break\n    elif s['key'][k]['held']:\n        T = s['door']\n    else:\n        T = s['key'][k]['at']\n        obj = k\n        if dist(s, ag, T).infinite:\n            T = None\n            obj = None\n            for q in sorted(s['key']):\n                c = s['key'][q]['at']\n                if q != k and c is not None and not s['key'][q]['held'] and not dist(s, ag, c).infinite:\n                    T = c\n                    obj = q\n                    break\n    n = a['name']\n    if n == 'move':\n        return 'face' if a['to'] == T else 'step'\n    if n == 'attack':\n        return 'fight' if a['object'] == obj else 'other'\n    if n == 'pickup':\n        return 'take' if a['object'] == obj else 'other'\n    if n == 'unlock':\n        return 'unlock'\n    return 'defend'"
+    },
+    {
+     "name": "effect",
+     "code": "def g(s, P, a):\n    ag = s['agent']\n    k = P['K']\n    live = [e for e in sorted(s['enemy']) if not s['enemy'][e]['dead']]\n    T = None\n    obj = None\n    if live:\n        for e in live:\n            if not dist(s, ag, s['enemy'][e]['at']).infinite:\n                T = s['enemy'][e]['at']\n                obj = e\n                break\n    elif s['key'][k]['held']:\n        T = s['door']\n    else:\n        T = s['key'][k]['at']\n        obj = k\n        if dist(s, ag, T).infinite:\n            T = None\n            obj = None\n            for q in sorted(s['key']):\n                c = s['key'][q]['at']\n                if q != k and c is not None and not s['key'][q]['held'] and not dist(s, ag, c).infinite:\n                    T = c\n                    obj = q\n                    break\n    if a['name'] != 'move' or T is None:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    if any(not s['enemy'][e]['dead'] for e in s['enemy']):\n        return 'fight'\n    if s['key'][P['K']]['held']:\n        return 'carry'\n    return 'fetch'"
+    },
+    {
+     "name": "coarse_relation",
+     "code": "def f(s, P):\n    a = s['agent']\n    k = P['K']\n    live = [e for e in sorted(s['enemy']) if not s['enemy'][e]['dead']]\n    T = None\n    if live:\n        for e in live:\n            if not dist(s, a, s['enemy'][e]['at']).infinite:\n                T = s['enemy'][e]['at']\n                break\n    elif s['key'][k]['held']:\n        T = s['door']\n    else:\n        T = s['key'][k]['at']\n        if dist(s, a, T).infinite:\n            T = None\n            for q in sorted(s['key']):\n                c = s['key'][q]['at']\n                if q != k and c is not None and not s['key'][q]['held'] and not dist(s, a, c).infinite:\n                    T = c\n                    break\n    if T is None:\n        return 'far'\n    if s['next'][a].get(s['facing']) == T:\n        return 'on'\n    if T in s['next'][a].values():\n        return 'near'\n    return 'far'"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    adj = set(s['next'][s['agent']].values())\n    for e in s['enemy']:\n        if not s['enemy'][e]['dead'] and s['enemy'][e]['agitated'] and s['enemy'][e]['at'] in adj:\n            return 'strike'\n    return 'calm'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    ag = s['agent']\n    k = P['K']\n    live = [e for e in sorted(s['enemy']) if not s['enemy'][e]['dead']]\n    T = None\n    obj = None\n    if live:\n        for e in live:\n            if not dist(s, ag, s['enemy'][e]['at']).infinite:\n                T = s['enemy'][e]['at']\n                obj = e\n                break\n    elif s['key'][k]['held']:\n        T = s['door']\n    else:\n        T = s['key'][k]['at']\n        obj = k\n        if dist(s, ag, T).infinite:\n            T = None\n            obj = None\n            for q in sorted(s['key']):\n                c = s['key'][q]['at']\n                if q != k and c is not None and not s['key'][q]['held'] and not dist(s, ag, c).infinite:\n                    T = c\n                    obj = q\n                    break\n    n = a['name']\n    if n == 'move':\n        return 'face' if a['to'] == T else 'step'\n    if n == 'attack':\n        return 'fight' if a['object'] == obj else 'other'\n    if n == 'pickup':\n        return 'take' if a['object'] == obj else 'other'\n    if n == 'unlock':\n        return 'unlock'\n    return 'defend'"
+    },
+    {
+     "name": "effect",
+     "code": "def g(s, P, a):\n    ag = s['agent']\n    k = P['K']\n    live = [e for e in sorted(s['enemy']) if not s['enemy'][e]['dead']]\n    T = None\n    obj = None\n    if live:\n        for e in live:\n            if not dist(s, ag, s['enemy'][e]['at']).infinite:\n                T = s['enemy'][e]['at']\n                obj = e\n                break\n    elif s['key'][k]['held']:\n        T = s['door']\n    else:\n        T = s['key'][k]['at']\n        obj = k\n        if dist(s, ag, T).infinite:\n            T = None\n            obj = None\n            for q in sorted(s['key']):\n                c = s['key'][q]['at']\n                if q != k and c is not None and not s['key'][q]['held'] and not dist(s, ag, c).infinite:\n                    T = c\n                    obj = q\n                    break\n    if a['name'] != 'move' or T is None:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    if any(not s['enemy'][e]['dead'] for e in s['enemy']):\n        return 'fight'\n    if s['key'][P['K']]['held']:\n        return 'carry'\n    return 'fetch'"
+    },
+    {
+     "name": "target_relation",
+     "code": "def f(s, P):\n    a = s['agent']\n    k = P['K']\n    live = [e for e in sorted(s['enemy']) if not s['enemy'][e]['dead']]\n    T = None\n    if live:\n        for e in live:\n            if not dist(s, a, s['enemy'][e]['at']).infinite:\n                T = s['enemy'][e]['at']\n                break\n    elif s['key'][k]['held']:\n        T = s['door']\n    else:\n        T = s['key'][k]['at']\n        if dist(s, a, T).infinite:\n            T = None\n            for q in sorted(s['key']):\n                c = s['key'][q]['at']\n                if q != k and c is not None and not s['key'][q]['held'] and not dist(s, a, c).infinite:\n                    T = c\n                    break\n    if T is None:\n        return 'blocked'\n    if s['next'][a].get(s['facing']) == T:\n        return 'facing'\n    if T in s['next'][a].values():\n        return 'adjacent'\n    if dist(s, a, T).infinite:\n        return 'blocked'\n    return 'reach'"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    adj = set(s['next'][s['agent']].values())\n    for e in s['enemy']:\n        if not s['enemy'][e]['dead'] and s['enemy'][e]['agitated'] and s['enemy'][e]['at'] in adj:\n            return 'strike'\n    return 'calm'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "act",
+     "code": "def g(s, P, a):\n    ag = s['agent']\n    k = P['K']\n    live = [e for e in sorted(s['enemy']) if not s['enemy'][e]['dead']]\n    T = None\n    obj = None\n    if live:\n        for e in live:\n            if not dist(s, ag, s['enemy'][e]['at']).infinite:\n                T = s['enemy'][e]['at']\n                obj = e\n                break\n    elif s['key'][k]['held']:\n        T = s['door']\n    else:\n        T = s['key'][k]['at']\n        obj = k\n        if dist(s, ag, T).infinite:\n            T = None\n            obj = None\n            for q in sorted(s['key']):\n                c = s['key'][q]['at']\n                if q != k and c is not None and not s['key'][q]['held'] and not dist(s, ag, c).infinite:\n                    T = c\n                    obj = q\n                    break\n    n = a['name']\n    if n == 'move':\n        if T is None:\n            return 'none'\n        if a['to'] == T:\n            return 'face'\n        r = change(lambda t: dist(t, t['agent'], T), s, a)\n        return 'closer' if r == 'down' else ('away' if r == 'up' else 'sideways')\n    if n == 'attack':\n        return 'fight' if a['object'] == obj else 'other_attack'\n    if n == 'pickup':\n        return 'take' if a['object'] == obj else 'other_take'\n    if n == 'unlock':\n        return 'unlock'\n    return 'defend'"
+    }
+   ]
+  }
+ ]
+}

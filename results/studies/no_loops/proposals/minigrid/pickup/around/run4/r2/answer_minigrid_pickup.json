@@ -1,0 +1,100 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h == P['X']:\n        return 'X'\n    if s['color'][h] == s['color']['door']:\n        return 'door_key'\n    return 'other'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    c = s['at'][P['X']]\n    if c is None:\n        return 'held'\n    if dist(s, s['agent'], c).infinite:\n        return 'blocked'\n    return 'reachable'"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall' or a == 'empty':\n        return a\n    if a == P['X']:\n        return 'X'\n    if a == 'door':\n        return 'door'\n    return 'other'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    if o is None:\n        return 'na'\n    if o == 'door':\n        return 'door'\n    if o == P['X']:\n        return 'X'\n    if s['color'][o] == s['color']['door']:\n        return 'door_key'\n    return 'other'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    x = P['X']\n    n = a['name']\n    if n in ('pickup', 'drop', 'toggle'):\n        return 'na'\n    def T(t):\n        h = t['holding']\n        c = t['at'][x]\n        if h is not None and h != x and t['color'][h] == t['color']['door'] and not t['open']:\n            return t['at']['door']\n        if c is None:\n            return t['agent']\n        if h is None and dist(t, t['agent'], c).infinite:\n            return tuple(t['at'][k] for k in t['at'] if k not in ('door', 'goal') and t['at'][k] is not None and t['color'][k] == t['color']['door'])\n        return c\n    if n == 'move':\n        return change(lambda t: dist(t, t['agent'], T(t)), s, a)\n    def A(t):\n        nb = t['next'][t['agent']]\n        return (nb[t['facing']],) if t['facing'] in nb else ()\n    return change(lambda t: dist(t, A(t), T(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h == P['X']:\n        return 'X'\n    if s['color'][h] == s['color']['door']:\n        return 'door_key'\n    return 'other'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    c = s['at'][P['X']]\n    if c is None:\n        return 'held'\n    if dist(s, s['agent'], c).infinite:\n        return 'blocked'\n    return 'reachable'"
+    },
+    {
+     "name": "ahead_open",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall' or a == 'empty':\n        return a\n    if a == P['X']:\n        return 'X'\n    if a == 'door':\n        return 'door_open' if s['open'] else 'door_shut'\n    return 'other'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    if o is None:\n        return 'na'\n    if o == 'door':\n        return 'door'\n    if o == P['X']:\n        return 'X'\n    if s['color'][o] == s['color']['door']:\n        return 'door_key'\n    return 'other'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    x = P['X']\n    n = a['name']\n    if n in ('pickup', 'drop', 'toggle'):\n        return 'na'\n    def T(t):\n        h = t['holding']\n        c = t['at'][x]\n        if h is not None and h != x and t['color'][h] == t['color']['door'] and not t['open']:\n            return t['at']['door']\n        if c is None:\n            return t['agent']\n        if h is None and dist(t, t['agent'], c).infinite:\n            return tuple(t['at'][k] for k in t['at'] if k not in ('door', 'goal') and t['at'][k] is not None and t['color'][k] == t['color']['door'])\n        return c\n    if n == 'move':\n        return change(lambda t: dist(t, t['agent'], T(t)), s, a)\n    def A(t):\n        nb = t['next'][t['agent']]\n        return (nb[t['facing']],) if t['facing'] in nb else ()\n    return change(lambda t: dist(t, A(t), T(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h == P['X']:\n        return 'X'\n    if s['color'][h] == s['color']['door']:\n        return 'door_key'\n    return 'other'"
+    },
+    {
+     "name": "ahead",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall' or a == 'empty':\n        return a\n    if a == P['X']:\n        return 'X'\n    if a == 'door':\n        return 'door'\n    return 'other'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    if o is None:\n        return 'na'\n    if o == 'door':\n        return 'door'\n    if o == P['X']:\n        return 'X'\n    if s['color'][o] == s['color']['door']:\n        return 'door_key'\n    return 'other'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    x = P['X']\n    n = a['name']\n    if n in ('pickup', 'drop', 'toggle'):\n        return 'na'\n    def T(t):\n        h = t['holding']\n        c = t['at'][x]\n        if h is not None and h != x and t['color'][h] == t['color']['door'] and not t['open']:\n            return t['at']['door']\n        if c is None:\n            return t['agent']\n        if h is None and dist(t, t['agent'], c).infinite:\n            return tuple(t['at'][k] for k in t['at'] if k not in ('door', 'goal') and t['at'][k] is not None and t['color'][k] == t['color']['door'])\n        return c\n    if n == 'move':\n        return change(lambda t: dist(t, t['agent'], T(t)), s, a)\n    def A(t):\n        nb = t['next'][t['agent']]\n        return (nb[t['facing']],) if t['facing'] in nb else ()\n    return change(lambda t: dist(t, A(t), T(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    if h == P['X']:\n        return 'X'\n    if s['color'][h] == s['color']['door']:\n        return 'door_key'\n    return 'other'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    c = s['at'][P['X']]\n    if c is None:\n        return 'held'\n    if dist(s, s['agent'], c).infinite:\n        return 'blocked'\n    return 'reachable'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    if o is None:\n        return 'na'\n    if o == 'door':\n        return 'door'\n    if o == P['X']:\n        return 'X'\n    if s['color'][o] == s['color']['door']:\n        return 'door_key'\n    return 'other'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    x = P['X']\n    n = a['name']\n    if n in ('pickup', 'drop', 'toggle'):\n        return 'na'\n    def T(t):\n        h = t['holding']\n        c = t['at'][x]\n        if h is not None and h != x and t['color'][h] == t['color']['door'] and not t['open']:\n            return t['at']['door']\n        if c is None:\n            return t['agent']\n        if h is None and dist(t, t['agent'], c).infinite:\n            return tuple(t['at'][k] for k in t['at'] if k not in ('door', 'goal') and t['at'][k] is not None and t['color'][k] == t['color']['door'])\n        return c\n    if n == 'move':\n        return change(lambda t: dist(t, t['agent'], T(t)), s, a)\n    def A(t):\n        nb = t['next'][t['agent']]\n        return (nb[t['facing']],) if t['facing'] in nb else ()\n    return change(lambda t: dist(t, A(t), T(t)), s, a)"
+    }
+   ]
+  }
+ ]
+}

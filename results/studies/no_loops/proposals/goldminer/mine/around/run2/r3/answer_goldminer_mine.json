@@ -1,0 +1,108 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_rock",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    if c in s['soft']:\n        return 'soft'\n    if c in s['hard']:\n        return 'hard'\n    return 'open'"
+    },
+    {
+     "name": "access_gold",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    if c in s['next'].get(s['agent'], {}).values():\n        return 'adj'\n    if dist(s, s['agent'], c).infinite:\n        return 'blocked'\n    return 'reach'"
+    },
+    {
+     "name": "supply",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if s['holding'] is not None or c is None or c not in s['soft']:\n        return 'na'\n    sup = {s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'bomb' and s['object'][o]['at'] is not None}\n    if s['agent'] in sup:\n        return 'here'\n    if not sup or dist(s, s['agent'], sup).infinite:\n        return 'blocked'\n    return 'reach'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    c = s['object'][P['G']]['at']\n    if a['to'] == c:\n        return 'gold'\n    if a['name'] == 'move':\n        return 'cell'\n    return 'soft' if a['to'] in s['soft'] else 'hard'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'same'\n    h = s['holding']\n    k = None if h is None else s['object'][h]['kind']\n    blocked = dist(s, s['agent'], c).infinite\n    sup = {s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'bomb' and s['object'][o]['at'] is not None}\n    if k is None:\n        tgt = sup if c in s['soft'] else {c}\n    elif k == 'bomb':\n        tgt = {c} if (c in s['soft'] and not blocked) else set(s['soft'])\n    else:\n        if blocked:\n            tgt = set(s['hard'])\n        elif c in s['soft']:\n            tgt = sup\n        else:\n            tgt = {c}\n    return change(lambda t: dist(t, t['agent'], tgt), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_rock",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    if c in s['soft']:\n        return 'soft'\n    if c in s['hard']:\n        return 'hard'\n    return 'open'"
+    },
+    {
+     "name": "access_gold",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    if c in s['next'].get(s['agent'], {}).values():\n        return 'adj'\n    if dist(s, s['agent'], c).infinite:\n        return 'blocked'\n    return 'reach'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    c = s['object'][P['G']]['at']\n    if a['to'] == c:\n        return 'gold'\n    if a['name'] == 'move':\n        return 'cell'\n    return 'soft' if a['to'] in s['soft'] else 'hard'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'same'\n    h = s['holding']\n    k = None if h is None else s['object'][h]['kind']\n    blocked = dist(s, s['agent'], c).infinite\n    sup = {s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'bomb' and s['object'][o]['at'] is not None}\n    if k is None:\n        tgt = sup if c in s['soft'] else {c}\n    elif k == 'bomb':\n        tgt = {c} if (c in s['soft'] and not blocked) else set(s['soft'])\n    else:\n        if blocked:\n            tgt = set(s['hard'])\n        elif c in s['soft']:\n            tgt = sup\n        else:\n            tgt = {c}\n    return change(lambda t: dist(t, t['agent'], tgt), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_rock",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    if c in s['soft']:\n        return 'soft'\n    if c in s['hard']:\n        return 'hard'\n    return 'open'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    c = s['object'][P['G']]['at']\n    if a['to'] == c:\n        return 'gold'\n    if a['name'] == 'move':\n        return 'cell'\n    return 'soft' if a['to'] in s['soft'] else 'hard'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'same'\n    h = s['holding']\n    k = None if h is None else s['object'][h]['kind']\n    blocked = dist(s, s['agent'], c).infinite\n    sup = {s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'bomb' and s['object'][o]['at'] is not None}\n    if k is None:\n        tgt = sup if c in s['soft'] else {c}\n    elif k == 'bomb':\n        tgt = {c} if (c in s['soft'] and not blocked) else set(s['soft'])\n    else:\n        if blocked:\n            tgt = set(s['hard'])\n        elif c in s['soft']:\n            tgt = sup\n        else:\n            tgt = {c}\n    return change(lambda t: dist(t, t['agent'], tgt), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_rock",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    if c in s['soft']:\n        return 'soft'\n    if c in s['hard']:\n        return 'hard'\n    return 'open'"
+    },
+    {
+     "name": "access_gold",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'held'\n    if c in s['next'].get(s['agent'], {}).values():\n        return 'adj'\n    if dist(s, s['agent'], c).infinite:\n        return 'blocked'\n    return 'reach'"
+    },
+    {
+     "name": "supply",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if s['holding'] is not None or c is None or c not in s['soft']:\n        return 'na'\n    sup = {s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'bomb' and s['object'][o]['at'] is not None}\n    if s['agent'] in sup:\n        return 'here'\n    if not sup or dist(s, s['agent'], sup).infinite:\n        return 'blocked'\n    return 'reach'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'same'\n    h = s['holding']\n    k = None if h is None else s['object'][h]['kind']\n    blocked = dist(s, s['agent'], c).infinite\n    sup = {s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'bomb' and s['object'][o]['at'] is not None}\n    if k is None:\n        tgt = sup if c in s['soft'] else {c}\n    elif k == 'bomb':\n        tgt = {c} if (c in s['soft'] and not blocked) else set(s['soft'])\n    else:\n        if blocked:\n            tgt = set(s['hard'])\n        elif c in s['soft']:\n            tgt = sup\n        else:\n            tgt = {c}\n    return change(lambda t: dist(t, t['agent'], tgt), s, a)"
+    }
+   ]
+  }
+ ]
+}

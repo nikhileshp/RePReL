@@ -1,0 +1,124 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['held']:\n        return 2\n    if k['at'] is not None:\n        return 1\n    return 0"
+    },
+    {
+     "name": "goal_relation",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['held']:\n        goal = s['door']\n    elif k['at'] is not None:\n        goal = k['at']\n    else:\n        goal = s['enemy'][k['enemy']]['at']\n    nb = s['next'][s['agent']]\n    if nb.get(s['facing']) == goal:\n        return 0\n    if goal in nb.values():\n        return 1\n    return 2"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    nb = s['next'][s['agent']].values()\n    return any(e['agitated'] and not e['dead'] and e['at'] in nb for e in s['enemy'].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_subtask_object",
+     "code": "def g(s, P, a):\n    if a['name'] == 'attack':\n        return a['object'] == s['key'][P['K']]['enemy']\n    if a['name'] == 'pickup':\n        return a['object'] == P['K']\n    return a['name'] == 'unlock'"
+    },
+    {
+     "name": "toward_goal",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    goal_of = lambda t: t['door'] if t['key'][P['K']]['held'] else (t['key'][P['K']]['at'] if t['key'][P['K']]['at'] is not None else t['enemy'][t['key'][P['K']]['enemy']]['at'])\n    return change(lambda t: dist(t, t['agent'], goal_of(t)), s, a) == 'down'"
+    },
+    {
+     "name": "exposes_agitated",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        nb = s['next'].get(a['to'], {}).values()\n        return any(e['agitated'] and not e['dead'] and e['at'] in nb for e in s['enemy'].values())\n    if a['name'] == 'attack':\n        return s['enemy'][a['object']]['hp'] > 1\n    if a['name'] == 'defend':\n        nb = s['next'][s['agent']].values()\n        return any(e['agitated'] and not e['dead'] and e['at'] in nb for e in s['enemy'].values())\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['held']:\n        return 2\n    if k['at'] is not None:\n        return 1\n    return 0"
+    },
+    {
+     "name": "goal_relation",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['held']:\n        goal = s['door']\n    elif k['at'] is not None:\n        goal = k['at']\n    else:\n        goal = s['enemy'][k['enemy']]['at']\n    nb = s['next'][s['agent']]\n    if nb.get(s['facing']) == goal:\n        return 0\n    if goal in nb.values():\n        return 1\n    return 2"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    nb = s['next'][s['agent']].values()\n    return any(e['agitated'] and not e['dead'] and e['at'] in nb for e in s['enemy'].values())"
+    },
+    {
+     "name": "agent_hp",
+     "code": "def f(s, P):\n    return min(s['hp'], 2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_subtask_object",
+     "code": "def g(s, P, a):\n    if a['name'] == 'attack':\n        return a['object'] == s['key'][P['K']]['enemy']\n    if a['name'] == 'pickup':\n        return a['object'] == P['K']\n    return a['name'] == 'unlock'"
+    },
+    {
+     "name": "toward_goal",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    goal_of = lambda t: t['door'] if t['key'][P['K']]['held'] else (t['key'][P['K']]['at'] if t['key'][P['K']]['at'] is not None else t['enemy'][t['key'][P['K']]['enemy']]['at'])\n    return change(lambda t: dist(t, t['agent'], goal_of(t)), s, a) == 'down'"
+    },
+    {
+     "name": "exposes_agitated",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        nb = s['next'].get(a['to'], {}).values()\n        return any(e['agitated'] and not e['dead'] and e['at'] in nb for e in s['enemy'].values())\n    if a['name'] == 'attack':\n        return s['enemy'][a['object']]['hp'] > 1\n    if a['name'] == 'defend':\n        nb = s['next'][s['agent']].values()\n        return any(e['agitated'] and not e['dead'] and e['at'] in nb for e in s['enemy'].values())\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['held']:\n        return 2\n    if k['at'] is not None:\n        return 1\n    return 0"
+    },
+    {
+     "name": "goal_relation",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['held']:\n        goal = s['door']\n    elif k['at'] is not None:\n        goal = k['at']\n    else:\n        goal = s['enemy'][k['enemy']]['at']\n    nb = s['next'][s['agent']]\n    if nb.get(s['facing']) == goal:\n        return 0\n    if goal in nb.values():\n        return 1\n    return 2"
+    },
+    {
+     "name": "agitated_any",
+     "code": "def f(s, P):\n    return any(e['agitated'] and not e['dead'] for e in s['enemy'].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_subtask_object",
+     "code": "def g(s, P, a):\n    if a['name'] == 'attack':\n        return a['object'] == s['key'][P['K']]['enemy']\n    if a['name'] == 'pickup':\n        return a['object'] == P['K']\n    return a['name'] == 'unlock'"
+    },
+    {
+     "name": "toward_goal",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    goal_of = lambda t: t['door'] if t['key'][P['K']]['held'] else (t['key'][P['K']]['at'] if t['key'][P['K']]['at'] is not None else t['enemy'][t['key'][P['K']]['enemy']]['at'])\n    return change(lambda t: dist(t, t['agent'], goal_of(t)), s, a) == 'down'"
+    },
+    {
+     "name": "exposes_agitated",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        nb = s['next'].get(a['to'], {}).values()\n        return any(e['agitated'] and not e['dead'] and e['at'] in nb for e in s['enemy'].values())\n    if a['name'] == 'attack':\n        return s['enemy'][a['object']]['hp'] > 1\n    if a['name'] == 'defend':\n        nb = s['next'][s['agent']].values()\n        return any(e['agitated'] and not e['dead'] and e['at'] in nb for e in s['enemy'].values())\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['held']:\n        return 2\n    if k['at'] is not None:\n        return 1\n    return 0"
+    },
+    {
+     "name": "goal_relation",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['held']:\n        goal = s['door']\n    elif k['at'] is not None:\n        goal = k['at']\n    else:\n        goal = s['enemy'][k['enemy']]['at']\n    nb = s['next'][s['agent']]\n    if nb.get(s['facing']) == goal:\n        return 0\n    if goal in nb.values():\n        return 1\n    return 2"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    nb = s['next'][s['agent']].values()\n    return any(e['agitated'] and not e['dead'] and e['at'] in nb for e in s['enemy'].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_subtask_object",
+     "code": "def g(s, P, a):\n    if a['name'] == 'attack':\n        return a['object'] == s['key'][P['K']]['enemy']\n    if a['name'] == 'pickup':\n        return a['object'] == P['K']\n    return a['name'] == 'unlock'"
+    },
+    {
+     "name": "toward_goal",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    goal_of = lambda t: t['door'] if t['key'][P['K']]['held'] else (t['key'][P['K']]['at'] if t['key'][P['K']]['at'] is not None else t['enemy'][t['key'][P['K']]['enemy']]['at'])\n    return change(lambda t: dist(t, t['agent'], goal_of(t)), s, a) == 'down'"
+    }
+   ]
+  }
+ ]
+}
