@@ -35,7 +35,7 @@ Each entry is the success on the validation maps / mean of the curve. **Bold** i
 
 | Domain | Learner | discount 1.0, rate 0.8, size 5 | discount 0.9, rate 0.05, size 5 | discount 1.0, rate 0.8, a failure ends the episode, size 5 | size 4 | size 6 | size 7 | Chosen |
 |---|---|---|---|---|---|---|---|---|
-| office | operators | 0.10 / 0.02 | 0.00 / 0.00 | - | - | - | - | -, size - |
+| office | operators | 0.10 / 0.02 | 0.00 / 0.00 | 0.13 / 0.03 | - | - | - | goal, size - |
 | office | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | - | - | - | g10, size - |
-| taxi | operators | 0.10 / 0.02 | 0.00 / 0.00 | - | - | - | - | -, size - |
+| taxi | operators | 0.10 / 0.02 | 0.00 / 0.00 | 0.56 / 0.13 | - | - | - | goal, size - |
 | taxi | whole | 0.08 / 0.02 | 0.00 / 0.00 | - | - | - | - | g10, size - |
