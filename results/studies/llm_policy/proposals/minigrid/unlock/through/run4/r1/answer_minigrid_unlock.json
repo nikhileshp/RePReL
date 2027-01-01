@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Greedy descent on the distance to the door cell while moving, and once the door is ahead on the adjacent cell, turn toward it (preferring the turn that reduces the facing gap) and toggle.",
+   "code": "def policy(s, P, actions):\n    D = P['D']\n    door = s['at'][D]\n    if s['open']:\n        return []\n    order = ['north', 'east', 'south', 'west']\n    def gap(x, y):\n        k = (order.index(x) - order.index(y)) % 4\n        return min(k, 4 - k)\n    face = [d for d, c in s['next'][s['agent']].items() if c == door]\n    if face:\n        d = face[0]\n        if s['facing'] != d:\n            return [a for a in actions if a['name'] == 'turn' and gap(a['to'], d) < gap(s['facing'], d)]\n        return [a for a in actions if a['name'] == 'toggle' and a['object'] == D]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], door), s, a) == 'down']"
+  },
+  {
+   "idea": "Move toward the set of cells adjacent to the door (the approach cells), and when the agent stands on one, face the door directly if a turn to it is applicable, otherwise take a quarter turn that is not the reverse, then toggle.",
+   "code": "def policy(s, P, actions):\n    D = P['D']\n    door = s['at'][D]\n    if s['open']:\n        return []\n    adj = set(s['next'][door].values())\n    if s['agent'] in adj:\n        face = [d for d, c in s['next'][s['agent']].items() if c == door]\n        if s['facing'] != face[0]:\n            opp = {'north': 'south', 'south': 'north', 'east': 'west', 'west': 'east'}\n            turns = [a for a in actions if a['name'] == 'turn']\n            direct = [a for a in turns if a['to'] == face[0]]\n            if direct:\n                return direct\n            return [a for a in turns if a['to'] != opp[s['facing']]]\n        return [a for a in actions if a['name'] == 'toggle' and a['object'] == D]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], adj), s, a) == 'down']"
+  },
+  {
+   "idea": "Prefer moves that reduce the distance to the door; if none is available because of an obstacle such as a spare key, take a free move that keeps the distance the same so the agent can step around it.",
+   "code": "def policy(s, P, actions):\n    D = P['D']\n    door = s['at'][D]\n    if s['open']:\n        return []\n    adj = set(s['next'][door].values())\n    if s['agent'] in adj:\n        face = [d for d, c in s['next'][s['agent']].items() if c == door]\n        if s['facing'] != face[0]:\n            return [a for a in actions if a['name'] == 'turn' and a['to'] == face[0]] or [a for a in actions if a['name'] == 'turn']\n        return [a for a in actions if a['name'] == 'toggle' and a['object'] == D]\n    moves = [a for a in actions if a['name'] == 'move']\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], adj), s, a) == 'down']\n    if down:\n        return down\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], adj), s, a) == 'same' and a['to'] in s['free']]"
+  },
+  {
+   "idea": "Use the zero test on the distance from the agent to the approach cells to decide when to stop moving, then toggle only when the door is actually ahead and otherwise turn toward it without a 180-degree turn.",
+   "code": "def policy(s, P, actions):\n    D = P['D']\n    door = s['at'][D]\n    if s['open']:\n        return []\n    adj = set(s['next'][door].values())\n    turns = [a for a in actions if a['name'] == 'turn']\n    if dist(s, s['agent'], adj).zero:\n        if s['ahead'] == D:\n            return [a for a in actions if a['name'] == 'toggle' and a['object'] == D]\n        face = [d for d, c in s['next'][s['agent']].items() if c == door]\n        return [a for a in turns if a['to'] == face[0]] or [a for a in turns if a['to'] != {'north': 'south', 'south': 'north', 'east': 'west', 'west': 'east'}[s['facing']]]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], adj), s, a) == 'down']"
+  }
+ ]
+}

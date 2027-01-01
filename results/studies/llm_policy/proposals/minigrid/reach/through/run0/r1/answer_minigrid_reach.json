@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take a move that brings the agent closer to the goal, otherwise turn toward a neighbor that is closer, otherwise pick up the key ahead.",
+   "code": "def policy(s, P, actions):\n    L = s[\"at\"][P[\"G\"]]\n    here = lambda t: dist(t, t[\"agent\"], L)\n    nb = lambda t: t[\"next\"].get(t[\"agent\"], {}).get(t[\"facing\"], t[\"agent\"])\n    face = lambda t: dist(t, nb(t), L)\n    moves = [a for a in actions if a[\"name\"] == \"move\" and change(here, s, a) == \"down\"]\n    if moves:\n        return moves[:1]\n    turns = [a for a in actions if a[\"name\"] == \"turn\" and change(face, s, a) == \"down\"]\n    if turns:\n        return turns[:1]\n    return [a for a in actions if a[\"name\"] == \"pickup\"]\n"
+  },
+  {
+   "idea": "Prefer any distance-reducing move, otherwise offer every turn that brings a closer neighbor ahead, otherwise offer all turns to keep the agent moving.",
+   "code": "def policy(s, P, actions):\n    L = s[\"at\"][P[\"G\"]]\n    here = lambda t: dist(t, t[\"agent\"], L)\n    nb = lambda t: t[\"next\"].get(t[\"agent\"], {}).get(t[\"facing\"], t[\"agent\"])\n    face = lambda t: dist(t, nb(t), L)\n    moves = [a for a in actions if a[\"name\"] == \"move\" and change(here, s, a) == \"down\"]\n    if moves:\n        return moves\n    turns = [a for a in actions if a[\"name\"] == \"turn\" and change(face, s, a) == \"down\"]\n    if turns:\n        return turns\n    return [a for a in actions if a[\"name\"] == \"turn\"]\n"
+  },
+  {
+   "idea": "Clear any key lying ahead first, since it blocks the cell, then move closer or turn toward a closer neighbor.",
+   "code": "def policy(s, P, actions):\n    L = s[\"at\"][P[\"G\"]]\n    here = lambda t: dist(t, t[\"agent\"], L)\n    nb = lambda t: t[\"next\"].get(t[\"agent\"], {}).get(t[\"facing\"], t[\"agent\"])\n    face = lambda t: dist(t, nb(t), L)\n    pick = [a for a in actions if a[\"name\"] == \"pickup\"]\n    if pick:\n        return pick\n    moves = [a for a in actions if a[\"name\"] == \"move\" and change(here, s, a) == \"down\"]\n    if moves:\n        return moves\n    turns = [a for a in actions if a[\"name\"] == \"turn\" and change(face, s, a) == \"down\"]\n    if turns:\n        return turns\n    return []\n"
+  },
+  {
+   "idea": "Move only into free cells that reduce the distance, and turn only toward free neighbors that are closer to the goal.",
+   "code": "def policy(s, P, actions):\n    L = s[\"at\"][P[\"G\"]]\n    here = lambda t: dist(t, t[\"agent\"], L)\n    face = lambda t: dist(t, t[\"next\"].get(t[\"agent\"], {}).get(t[\"facing\"], t[\"agent\"]), L)\n    nxt = s[\"next\"].get(s[\"agent\"], {})\n    moves = [a for a in actions if a[\"name\"] == \"move\" and a[\"to\"] in s[\"free\"] and change(here, s, a) == \"down\"]\n    if moves:\n        return moves\n    turns = [a for a in actions if a[\"name\"] == \"turn\" and nxt.get(a[\"to\"]) in s[\"free\"] and change(face, s, a) == \"down\"]\n    if turns:\n        return turns\n    return [a for a in actions if a[\"name\"] == \"turn\" and nxt.get(a[\"to\"]) in s[\"free\"]]\n"
+  }
+ ]
+}

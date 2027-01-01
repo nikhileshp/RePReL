@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Greedy shortest-path descent: among the applicable moves, return every move that lowers the agent's distance to the sticks cell, and give up if the sticks are unreachable.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']"
+  },
+  {
+   "idea": "Take the direct step onto the sticks when adjacent, otherwise return the distance-reducing moves, preferring those that avoid cells holding other sticks so no extra houses are built on the route.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    if goal is None:\n        return []\n    direct = [a for a in actions if a['name'] == 'move' and a['to'] == goal]\n    if direct:\n        return direct\n    others = [s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'sticks' and o != P['P']]\n    down = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    clean = [a for a in down if a['to'] not in others]\n    return clean if clean else down"
+  },
+  {
+   "idea": "Deterministic variant of the greedy descent: compute the distance-reducing moves and return exactly one of them (direct entry to the sticks first), so the policy never depends on random tie-breaking.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    direct = [a for a in actions if a['name'] == 'move' and a['to'] == goal]\n    moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    return (direct or moves)[:1]"
+  },
+  {
+   "idea": "Check reachability first, then enter the sticks directly when possible; otherwise return all distance-reducing moves, never pickup, drop, or the hammer-holding state changes, so the precondition holding(hammer) is preserved.",
+   "code": "def policy(s, P, actions):\n    goal = s['object'][P['P']]['at']\n    if goal is None or dist(s, s['agent'], goal).infinite:\n        return []\n    direct = [a for a in actions if a['name'] == 'move' and a['to'] == goal]\n    if direct:\n        return direct\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']"
+  }
+ ]
+}

@@ -33,6 +33,8 @@ from .bw_exact import OUT, SIG
 from .taxi_exact import TERMINAL_REWARD
 from .taxi_stages import static_relations
 
+THINGS = ("key", "lock")  # no predicate names a key or a lock
+
 
 class RddlBoxWorld(BoxWorldDomain):
     """The Python domain seen through the RDDL fluents: no sensor atoms, colour-free names."""
@@ -68,10 +70,10 @@ def run(set_name: str, out_root: Path, log=print) -> dict:  # noqa: ANN001
     for spec in BOXWORLD_OPERATORS:
         log(f"== {spec.name} on {set_name}")
         ns = nodes[spec.name]
-        scols = ab.state_columns(ns)
+        scols = ab.state_columns(ns, THINGS)
         loc_cols = [c for c in scols if c.name.startswith("at(") and not c.other]
         acols = ab.action_columns(["move"], {"move": 1}, loc_cols, relations)
-        cols = scols + ab.static_columns(ns, loc_cols) + acols
+        cols = scols + ab.static_columns(ns, loc_cols, nameless=THINGS) + acols
         groundings, cache = [], {}
         param = spec.params[0][0]
         for key, oq in qs.items():
@@ -114,7 +116,7 @@ def run(set_name: str, out_root: Path, log=print) -> dict:  # noqa: ANN001
                 f"a* {st['a_star']['a_star']} (eps {st['a_star']['max_q_spread']:.3g})")
 
         record("initial", phi0, psi0)
-        phi1, psi1, steps = ab.refine(rows, cols, phi0, psi0, model=model, log=log)
+        phi1, psi1, steps = ab.refine(rows, cols, phi0, psi0, model=model, log=log, fixed=psi0)
         record("refine", phi1, psi1, steps=steps)
         other = {c.name for c in scols if c.other}
         record("refine+drop", [c for c in phi1 if c not in other], psi1)
@@ -122,11 +124,11 @@ def run(set_name: str, out_root: Path, log=print) -> dict:  # noqa: ANN001
         bs = ab.keys(rows, psi1)
         sub = ab.restrict(rows, [k for k in range(len(rows)) if bs[k] not in pruned])
         log(f"  prune: never optimal {[dict(zip(psi1, b)) for b in pruned]}")
-        phi2, psi2, steps2 = ab.refine(sub, cols, phi0, psi1, model=model, log=log)
+        phi2, psi2, steps2 = ab.refine(sub, cols, phi0, psi1, model=model, log=log, fixed=psi1)
         record("prune+refine", phi2, psi2, sub=sub, steps=steps2,
                extra={"pruned": [dict(zip(psi1, b)) | {"rows": n} for b, n in pruned.items()]})
         phi3, psi3, steps3 = ab.refine(sub, cols, phi0, psi1, model=model, log=log,
-                                       by_instance=True)
+                                       by_instance=True, fixed=psi1)
         phi3, steps3b = ab.pi_refine(sub, qs, cols, phi3, psi3, op_key, log=log)
         record("prune+refine/instance", phi3, psi3, sub=sub, steps=steps3 + steps3b)
         report["operators"][spec.name] = {"rows": len(rows), "groundings": len(groundings),

@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Give up when no target is reachable; when standing on a target, take an adjacent target if there is one, otherwise step to a free neighbour (distance rises to 1 so the next move returns); elsewhere take distance-decreasing moves, preferring those that land on a target.",
+   "code": "def policy(s, P, actions):\n    targets = s['item'].get(P['X'], [])\n    d = dist(s, s['agent'], targets)\n    if d.infinite:\n        return []\n    f = lambda t: dist(t, t['agent'], targets)\n    if d.zero:\n        hit = [a for a in actions if a['to'] in targets and a['to'] in s['free']]\n        if hit:\n            return hit\n        return [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'up']\n    direct = [a for a in actions if a['to'] in targets and change(f, s, a) == 'down']\n    if direct:\n        return direct\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "When standing on a target, move to an adjacent target if one exists, else to any free neighbour (every free neighbour is one step from the target, so the next move returns and takes it); otherwise follow distance-decreasing moves.",
+   "code": "def policy(s, P, actions):\n    targets = s['item'].get(P['X'], [])\n    d = dist(s, s['agent'], targets)\n    if d.infinite:\n        return []\n    if d.zero:\n        free_moves = [a for a in actions if a['to'] in s['free']]\n        hit = [a for a in free_moves if a['to'] in targets]\n        return hit or free_moves\n    f = lambda t: dist(t, t['agent'], targets)\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "When standing on a target, prefer an adjacent target, then free neighbours that are not the office so no mail or coffee is delivered by accident, falling back to any free neighbour; otherwise take distance-decreasing moves that avoid the office when possible.",
+   "code": "def policy(s, P, actions):\n    targets = s['item'].get(P['X'], [])\n    d = dist(s, s['agent'], targets)\n    if d.infinite:\n        return []\n    f = lambda t: dist(t, t['agent'], targets)\n    if d.zero:\n        free_moves = [a for a in actions if a['to'] in s['free']]\n        hit = [a for a in free_moves if a['to'] in targets]\n        if hit:\n            return hit\n        away = [a for a in free_moves if a['to'] != s['office']]\n        return away or free_moves\n    down = [a for a in actions if change(f, s, a) == 'down']\n    away = [a for a in down if a['to'] != s['office']]\n    return away or down"
+  },
+  {
+   "idea": "When standing on a target, take an adjacent target if there is one, else only free neighbours whose distance to the targets goes up (to 1); away from targets, take only distance-decreasing moves.",
+   "code": "def policy(s, P, actions):\n    targets = s['item'].get(P['X'], [])\n    d = dist(s, s['agent'], targets)\n    if d.infinite:\n        return []\n    f = lambda t: dist(t, t['agent'], targets)\n    if d.zero:\n        hit = [a for a in actions if a['to'] in targets and a['to'] in s['free']]\n        if hit:\n            return hit\n        return [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'up']\n    return [a for a in actions if change(f, s, a) == 'down']"
+  }
+ ]
+}

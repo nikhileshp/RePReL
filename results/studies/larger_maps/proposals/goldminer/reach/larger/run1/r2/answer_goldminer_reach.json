@@ -1,0 +1,140 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "gold_dist_capped",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return min(abs(gr - ar) + abs(gc - ac), 3)"
+    },
+    {
+     "name": "toward_status",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    dr = (gr > ar) - (gr < ar)\n    dc = (gc > ac) - (gc < ac)\n    steps = []\n    if dr != 0:\n        steps.append((dr, 0))\n    if dc != 0:\n        steps.append((0, dc))\n    if any(s['rock'][d] == 'none' for d in steps):\n        return 'free'\n    return 'rock'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 0\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return 1 if abs(gr - tr) + abs(gc - tc) < abs(gr - ar) + abs(gc - ac) else 0"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 'na'\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return s['rock'][(tr - ar, tc - ac)]"
+    },
+    {
+     "name": "target_adj_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 0\n    gr, gc = s['object'][P['G']]['at']\n    tr, tc = a['to']\n    return 1 if abs(gr - tr) + abs(gc - tc) == 1 else 0"
+    },
+    {
+     "name": "hits_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 0\n    gg = tuple(s['object'][P['G']]['at'])\n    return 1 if tuple(a['to']) == gg else 0"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "gold_dist_capped",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return min(abs(gr - ar) + abs(gc - ac), 3)"
+    },
+    {
+     "name": "free_toward_count",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    dr = (gr > ar) - (gr < ar)\n    dc = (gc > ac) - (gc < ac)\n    steps = []\n    if dr != 0:\n        steps.append((dr, 0))\n    if dc != 0:\n        steps.append((0, dc))\n    return sum(1 for d in steps if s['rock'][d] == 'none')"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 0\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return 1 if abs(gr - tr) + abs(gc - tc) < abs(gr - ar) + abs(gc - ac) else 0"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 'na'\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return s['rock'][(tr - ar, tc - ac)]"
+    },
+    {
+     "name": "target_adj_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 0\n    gr, gc = s['object'][P['G']]['at']\n    tr, tc = a['to']\n    return 1 if abs(gr - tr) + abs(gc - tc) == 1 else 0"
+    },
+    {
+     "name": "hits_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 0\n    gg = tuple(s['object'][P['G']]['at'])\n    return 1 if tuple(a['to']) == gg else 0"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "gold_dist_capped",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return min(abs(gr - ar) + abs(gc - ac), 3)"
+    },
+    {
+     "name": "toward_rock_kind",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    dr = (gr > ar) - (gr < ar)\n    dc = (gc > ac) - (gc < ac)\n    steps = []\n    if dr != 0:\n        steps.append((dr, 0))\n    if dc != 0:\n        steps.append((0, dc))\n    kinds = [s['rock'][d] for d in steps]\n    if 'none' in kinds:\n        return 'free'\n    if 'soft' in kinds:\n        return 'soft'\n    return 'hard'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 0\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return 1 if abs(gr - tr) + abs(gc - tc) < abs(gr - ar) + abs(gc - ac) else 0"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 'na'\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return s['rock'][(tr - ar, tc - ac)]"
+    },
+    {
+     "name": "target_adj_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 0\n    gr, gc = s['object'][P['G']]['at']\n    tr, tc = a['to']\n    return 1 if abs(gr - tr) + abs(gc - tc) == 1 else 0"
+    },
+    {
+     "name": "hits_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 0\n    gg = tuple(s['object'][P['G']]['at'])\n    return 1 if tuple(a['to']) == gg else 0"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "gold_dist_capped",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return min(abs(gr - ar) + abs(gc - ac), 3)"
+    },
+    {
+     "name": "toward_status",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    dr = (gr > ar) - (gr < ar)\n    dc = (gc > ac) - (gc < ac)\n    steps = []\n    if dr != 0:\n        steps.append((dr, 0))\n    if dc != 0:\n        steps.append((0, dc))\n    if any(s['rock'][d] == 'none' for d in steps):\n        return 'free'\n    return 'rock'"
+    },
+    {
+     "name": "gold_aligned",
+     "code": "def f(s, P):\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    return 1 if (gr == ar or gc == ac) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 0\n    gr, gc = s['object'][P['G']]['at']\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return 1 if abs(gr - tr) + abs(gc - tc) < abs(gr - ar) + abs(gc - ac) else 0"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 'na'\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return s['rock'][(tr - ar, tc - ac)]"
+    },
+    {
+     "name": "hits_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 0\n    gg = tuple(s['object'][P['G']]['at'])\n    return 1 if tuple(a['to']) == gg else 0"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'na'"
+    }
+   ]
+  }
+ ]
+}

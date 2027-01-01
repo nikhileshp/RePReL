@@ -1,0 +1,136 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_relation",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    if s['agent'] == gc:\n        return 'on'\n    if gc in s['next'].get(s['agent'], {}).values():\n        return 'adj'\n    return 'far'"
+    },
+    {
+     "name": "standing_frontier",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'none'\n    tgt = set(s['next'].get(gc, {}).values())\n    rock = set(s['soft']) | set(s['hard'])\n    nb = set(s['next'].get(s['agent'], {}).values())\n    if any(c in rock for c in nb & tgt):\n        return 'rock'\n    if nb & tgt:\n        return 'free'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if gc is None or 'to' not in a:\n        return 'na'\n    tgt = set(s['next'].get(gc, {}).values())\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], tgt), s, a)\n    if a['name'] == 'fire':\n        return change(lambda t: len(tgt & (set(t['soft']) | set(t['hard']))), s, a)\n    return 'na'"
+    },
+    {
+     "name": "targets_gold",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    return 'na' if 'to' not in a else (a['to'] == gc)"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    for k, v in s['next'].get(s['agent'], {}).items():\n        if v == a['to']:\n            return k\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_relation",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    if s['agent'] == gc:\n        return 'on'\n    if gc in s['next'].get(s['agent'], {}).values():\n        return 'adj'\n    return 'far'"
+    },
+    {
+     "name": "rock_neighbors",
+     "code": "def f(s, P):\n    rock = set(s['soft']) | set(s['hard'])\n    nb = set(s['next'].get(s['agent'], {}).values())\n    return len(nb & rock)"
+    },
+    {
+     "name": "gold_cell_rock",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    if gc in s['soft']:\n        return 'soft'\n    if gc in s['hard']:\n        return 'hard'\n    return 'free'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if gc is None or 'to' not in a:\n        return 'na'\n    tgt = set(s['next'].get(gc, {}).values())\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], tgt), s, a)\n    if a['name'] == 'fire':\n        return change(lambda t: len(tgt & (set(t['soft']) | set(t['hard']))), s, a)\n    return 'na'"
+    },
+    {
+     "name": "targets_gold",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    return 'na' if 'to' not in a else (a['to'] == gc)"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    for k, v in s['next'].get(s['agent'], {}).items():\n        if v == a['to']:\n            return k\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_relation",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    if s['agent'] == gc:\n        return 'on'\n    if gc in s['next'].get(s['agent'], {}).values():\n        return 'adj'\n    return 'far'"
+    },
+    {
+     "name": "standing_frontier",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'none'\n    tgt = set(s['next'].get(gc, {}).values())\n    rock = set(s['soft']) | set(s['hard'])\n    nb = set(s['next'].get(s['agent'], {}).values())\n    if any(c in rock for c in nb & tgt):\n        return 'rock'\n    if nb & tgt:\n        return 'free'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if gc is None or 'to' not in a:\n        return 'na'\n    tgt = set(s['next'].get(gc, {}).values())\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], tgt), s, a)\n    if a['name'] == 'fire':\n        return change(lambda t: len(tgt & (set(t['soft']) | set(t['hard']))), s, a)\n    return 'na'"
+    },
+    {
+     "name": "targets_gold",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    return 'na' if 'to' not in a else (a['to'] == gc)"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'na'\n    return (s['object'][a['object']]['kind'], a['object'] == P['G'])"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_relation",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'held'\n    if s['agent'] == gc:\n        return 'on'\n    if gc in s['next'].get(s['agent'], {}).values():\n        return 'adj'\n    return 'far'"
+    },
+    {
+     "name": "standing_frontier",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc is None:\n        return 'none'\n    tgt = set(s['next'].get(gc, {}).values())\n    rock = set(s['soft']) | set(s['hard'])\n    nb = set(s['next'].get(s['agent'], {}).values())\n    if any(c in rock for c in nb & tgt):\n        return 'rock'\n    if nb & tgt:\n        return 'free'\n    return 'none'"
+    },
+    {
+     "name": "rock_neighbors",
+     "code": "def f(s, P):\n    rock = set(s['soft']) | set(s['hard'])\n    nb = set(s['next'].get(s['agent'], {}).values())\n    return len(nb & rock)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if gc is None or 'to' not in a:\n        return 'na'\n    tgt = set(s['next'].get(gc, {}).values())\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], tgt), s, a)\n    if a['name'] == 'fire':\n        return change(lambda t: len(tgt & (set(t['soft']) | set(t['hard']))), s, a)\n    return 'na'"
+    },
+    {
+     "name": "targets_gold",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    return 'na' if 'to' not in a else (a['to'] == gc)"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    for k, v in s['next'].get(s['agent'], {}).items():\n        if v == a['to']:\n            return k\n    return 'na'"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'na'\n    return (s['object'][a['object']]['kind'], a['object'] == P['G'])"
+    }
+   ]
+  }
+ ]
+}

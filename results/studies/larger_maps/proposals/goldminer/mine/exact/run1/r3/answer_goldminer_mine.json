@@ -1,0 +1,220 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_dir",
+     "code": "def f(s, P):\n    o = s['object'][P['G']]\n    if o['at'] is None:\n        return 'held'\n    dr = o['at'][0] - s['agent'][0]\n    dc = o['at'][1] - s['agent'][1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    o = s['object'][P['G']]\n    if o['at'] is None:\n        return 0\n    d = abs(o['at'][0] - s['agent'][0]) + abs(o['at'][1] - s['agent'][1])\n    return min(d, 4)"
+    },
+    {
+     "name": "gold_cell_rock",
+     "code": "def f(s, P):\n    o = s['object'][P['G']]\n    if o['at'] is None:\n        return 'held'\n    dr = o['at'][0] - s['agent'][0]\n    dc = o['at'][1] - s['agent'][1]\n    return s['rock'].get((dr, dc), 'far')"
+    },
+    {
+     "name": "neighbour_rock",
+     "code": "def f(s, P):\n    return (s['rock'][(-1, 0)], s['rock'][(1, 0)], s['rock'][(0, -1)], s['rock'][(0, 1)])"
+    },
+    {
+     "name": "laser_dir",
+     "code": "def f(s, P):\n    for k in s['object']:\n        L = s['object'][k]\n        if L['kind'] == 'laser':\n            if L['at'] is None:\n                return 'held'\n            dr = L['at'][0] - s['agent'][0]\n            dc = L['at'][1] - s['agent'][1]\n            return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))\n    return 'none'"
+    },
+    {
+     "name": "supply_dir",
+     "code": "def f(s, P):\n    for k in s['object']:\n        b = s['object'][k]\n        if b['kind'] == 'bomb' and b['at'] is not None:\n            if b['at'] == s['agent']:\n                return 'here'\n            dr = b['at'][0] - s['agent'][0]\n            dc = b['at'][1] - s['agent'][1]\n            return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_G",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return a['object'] == P['G']\n    return False"
+    },
+    {
+     "name": "step_dir",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    return (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    return s['rock'].get((a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1]), 'outside')"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return False\n    o = s['object'][P['G']]\n    return o['at'] is not None and tuple(a['to']) == tuple(o['at'])"
+    },
+    {
+     "name": "closer_to_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    o = s['object'][P['G']]\n    if o['at'] is None:\n        return 'na'\n    d0 = abs(o['at'][0] - s['agent'][0]) + abs(o['at'][1] - s['agent'][1])\n    d1 = abs(o['at'][0] - a['to'][0]) + abs(o['at'][1] - a['to'][1])\n    return (d1 < d0) - (d1 > d0)"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'na'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_dir",
+     "code": "def f(s, P):\n    o = s['object'][P['G']]\n    if o['at'] is None:\n        return 'held'\n    dr = o['at'][0] - s['agent'][0]\n    dc = o['at'][1] - s['agent'][1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "gold_aligned",
+     "code": "def f(s, P):\n    o = s['object'][P['G']]\n    if o['at'] is None:\n        return 'held'\n    dr = o['at'][0] - s['agent'][0]\n    dc = o['at'][1] - s['agent'][1]\n    d = abs(dr) + abs(dc)\n    if d == 1:\n        return 'adjacent'\n    if dr == 0 or dc == 0:\n        return 'aligned'\n    return 'offset'"
+    },
+    {
+     "name": "route_rock",
+     "code": "def f(s, P):\n    o = s['object'][P['G']]\n    if o['at'] is None:\n        return 'held'\n    dr = o['at'][0] - s['agent'][0]\n    dc = o['at'][1] - s['agent'][1]\n    sr = (dr > 0) - (dr < 0)\n    sc = (dc > 0) - (dc < 0)\n    cells = [(0, sc), (0, 2 * sc), (sr, 0), (2 * sr, 0)]\n    return tuple(s['rock'].get(x, 'far') for x in cells)"
+    },
+    {
+     "name": "laser_dir",
+     "code": "def f(s, P):\n    for k in s['object']:\n        L = s['object'][k]\n        if L['kind'] == 'laser':\n            if L['at'] is None:\n                return 'held'\n            dr = L['at'][0] - s['agent'][0]\n            dc = L['at'][1] - s['agent'][1]\n            return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))\n    return 'none'"
+    },
+    {
+     "name": "supply_dir",
+     "code": "def f(s, P):\n    for k in s['object']:\n        b = s['object'][k]\n        if b['kind'] == 'bomb' and b['at'] is not None:\n            if b['at'] == s['agent']:\n                return 'here'\n            dr = b['at'][0] - s['agent'][0]\n            dc = b['at'][1] - s['agent'][1]\n            return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_G",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return a['object'] == P['G']\n    return False"
+    },
+    {
+     "name": "step_sign",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    dr = a['to'][0] - s['agent'][0]\n    dc = a['to'][1] - s['agent'][1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    return s['rock'].get((a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1]), 'outside')"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return False\n    o = s['object'][P['G']]\n    return o['at'] is not None and tuple(a['to']) == tuple(o['at'])"
+    },
+    {
+     "name": "closer_to_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    o = s['object'][P['G']]\n    if o['at'] is None:\n        return 'na'\n    d0 = abs(o['at'][0] - s['agent'][0]) + abs(o['at'][1] - s['agent'][1])\n    d1 = abs(o['at'][0] - a['to'][0]) + abs(o['at'][1] - a['to'][1])\n    return (d1 < d0) - (d1 > d0)"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'na'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_side",
+     "code": "def f(s, P):\n    o = s['object'][P['G']]\n    if o['at'] is None:\n        return 'held'\n    dc = o['at'][1] - s['agent'][1]\n    return (dc > 0) - (dc < 0)"
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    o = s['object'][P['G']]\n    if o['at'] is None:\n        return 0\n    d = abs(o['at'][0] - s['agent'][0]) + abs(o['at'][1] - s['agent'][1])\n    return min(d, 3)"
+    },
+    {
+     "name": "gold_cell_rock",
+     "code": "def f(s, P):\n    o = s['object'][P['G']]\n    if o['at'] is None:\n        return 'held'\n    dr = o['at'][0] - s['agent'][0]\n    dc = o['at'][1] - s['agent'][1]\n    return s['rock'].get((dr, dc), 'far')"
+    },
+    {
+     "name": "near_rock",
+     "code": "def f(s, P):\n    n = 0\n    for d in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        if s['rock'][d] in ('soft', 'hard'):\n            n += 1\n    return n"
+    },
+    {
+     "name": "laser_near",
+     "code": "def f(s, P):\n    for k in s['object']:\n        L = s['object'][k]\n        if L['kind'] == 'laser':\n            if L['at'] is None:\n                return 'held'\n            if L['at'] == s['agent']:\n                return 'here'\n            if abs(L['at'][0] - s['agent'][0]) + abs(L['at'][1] - s['agent'][1]) == 1:\n                return 'adjacent'\n            return 'far'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_G",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return a['object'] == P['G']\n    return False"
+    },
+    {
+     "name": "step_dir",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    return (a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1])"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    return s['rock'].get((a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1]), 'outside')"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return False\n    o = s['object'][P['G']]\n    return o['at'] is not None and tuple(a['to']) == tuple(o['at'])"
+    },
+    {
+     "name": "closer_to_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    o = s['object'][P['G']]\n    if o['at'] is None:\n        return 'na'\n    d0 = abs(o['at'][0] - s['agent'][0]) + abs(o['at'][1] - s['agent'][1])\n    d1 = abs(o['at'][0] - a['to'][0]) + abs(o['at'][1] - a['to'][1])\n    return (d1 < d0) - (d1 > d0)"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'na'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    o = s['object'][P['G']]\n    if o['at'] is None:\n        return 0\n    d = abs(o['at'][0] - s['agent'][0]) + abs(o['at'][1] - s['agent'][1])\n    return min(d, 3)"
+    },
+    {
+     "name": "soft_count",
+     "code": "def f(s, P):\n    return min(4, sum(1 for v in s['rock'].values() if v == 'soft'))"
+    },
+    {
+     "name": "hard_count",
+     "code": "def f(s, P):\n    return min(4, sum(1 for v in s['rock'].values() if v == 'hard'))"
+    },
+    {
+     "name": "gold_cell_rock",
+     "code": "def f(s, P):\n    o = s['object'][P['G']]\n    if o['at'] is None:\n        return 'held'\n    dr = o['at'][0] - s['agent'][0]\n    dc = o['at'][1] - s['agent'][1]\n    return s['rock'].get((dr, dc), 'far')"
+    },
+    {
+     "name": "laser_dir",
+     "code": "def f(s, P):\n    for k in s['object']:\n        L = s['object'][k]\n        if L['kind'] == 'laser':\n            if L['at'] is None:\n                return 'held'\n            dr = L['at'][0] - s['agent'][0]\n            dc = L['at'][1] - s['agent'][1]\n            return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_G",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return a['object'] == P['G']\n    return False"
+    },
+    {
+     "name": "step_sign",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    dr = a['to'][0] - s['agent'][0]\n    dc = a['to'][1] - s['agent'][1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    return s['rock'].get((a['to'][0] - s['agent'][0], a['to'][1] - s['agent'][1]), 'outside')"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return False\n    o = s['object'][P['G']]\n    return o['at'] is not None and tuple(a['to']) == tuple(o['at'])"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'na'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  }
+ ]
+}

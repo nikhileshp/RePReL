@@ -19,7 +19,7 @@ observed in it. One node is made per combination of choices.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from itertools import product
 
@@ -177,6 +177,7 @@ def _slot_choices(
     spec: OperatorSpec,
     by_type: Mapping[str, list[str]],
     slot_types: SlotTypes | None,
+    constant_types: Collection[str] | None = None,
 ) -> list[_Choice]:
     """All ways of filling argument ``index`` of ``pred``, by the three rules of the module.
 
@@ -211,7 +212,7 @@ def _slot_choices(
             while base in spec.roles:
                 base += "_"
             choices.append(_Choice(base, "other", t))
-        elif len(by_type.get(t, ())) == 1:
+        elif len(by_type.get(t, ())) == 1 and (constant_types is None or t in constant_types):
             # Rule 2: a type with a single object (e.g. the taxi) is written as that constant.
             choices.append(_Choice(by_type[t][0], "const", t))
         else:
@@ -272,6 +273,7 @@ def generate_nodes(
     *,
     static: frozenset[str] = frozenset(),
     slot_types: SlotTypes | None = None,
+    constant_types: Collection[str] | None = None,
 ) -> NodeSet:
     """Build the node set of ``spec``.
 
@@ -282,6 +284,8 @@ def generate_nodes(
         static: Predicates that never change.
         slot_types: Concrete types observed per slot (see :func:`observed_slot_types`);
             needed only for slots typed more broadly than any single object.
+        constant_types: The types whose one object may be written as a constant (default: every
+            type with a single object).
 
     Returns:
         Nodes ordered global, role, other, then static, each in predicate declaration order,
@@ -298,7 +302,7 @@ def generate_nodes(
     for pred, slots in predicates.items():
         # The possible fillings of every argument slot of this predicate.
         choices = [
-            _slot_choices(pred, i, declared, spec, by_type, slot_types)
+            _slot_choices(pred, i, declared, spec, by_type, slot_types, constant_types)
             for i, declared in enumerate(slots)
         ]
         # One node per combination of fillings (the cross product over the slots).
@@ -341,6 +345,7 @@ def build_node_sets(
     *,
     states: Iterable[State] | None = None,
     seed: int = 0,
+    constant_types: Collection[str] | None = None,
 ) -> dict[str, NodeSet]:
     """Node set of every operator for ``domain``, with broad slots resolved from play.
 
@@ -349,6 +354,7 @@ def build_node_sets(
         operators: The planner's lifted operators.
         states: States to read the observed slot types from; sampled when omitted.
         seed: Seed of the private generator used for sampling.
+        constant_types: See :func:`generate_nodes`.
     """
     # A private generator: building node sets must not consume the caller's random stream.
     rng = np.random.default_rng(seed)
@@ -366,6 +372,7 @@ def build_node_sets(
             objects,
             static=domain.static_predicates,
             slot_types=slot_types,
+            constant_types=constant_types,
         )
         for spec in operators
     }

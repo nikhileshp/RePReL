@@ -1,0 +1,108 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'done'\n    if k['held']:\n        return 'held'\n    if k['at'] is not None:\n        return 'floor'\n    return 'alive'"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    adj = tuple(s['next'].get(s['agent'], {}).values())\n    for e in s['enemy']:\n        v = s['enemy'][e]\n        if not v['dead'] and v['agitated'] and v['at'] is not None and v['at'] in adj:\n            return 1\n    return 0"
+    },
+    {
+     "name": "ready",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    ahead = s['next'].get(s['agent'], {}).get(s['facing'])\n    if ahead is None:\n        return 0\n    if k['held']:\n        goal = s['door']\n    elif k['at'] is not None:\n        goal = k['at']\n    else:\n        goal = s['enemy'][k['enemy']]['at']\n    return 1 if (goal is not None and ahead == goal) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    if k['held']:\n        goal = s['door']\n    elif k['at'] is not None:\n        goal = k['at']\n    else:\n        goal = s['enemy'][k['enemy']]['at']\n    n = a['name']\n    if n == 'defend':\n        return 'defend'\n    if n == 'move':\n        if a['to'] == goal:\n            return 'turn'\n        if a['to'] in s['free']:\n            return 'free'\n        return 'blocked'\n    if n == 'attack':\n        return 'target' if a['object'] == k['enemy'] else 'other'\n    if n == 'pickup':\n        return 'target' if a['object'] == P['K'] else 'other'\n    return 'target' if a['object'] == s['door'] else 'other'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    if k['held']:\n        goal = s['door']\n    elif k['at'] is not None:\n        goal = k['at']\n    else:\n        goal = s['enemy'][k['enemy']]['at']\n    X = tuple(s['next'].get(goal, {}).values()) if goal is not None else ()\n    return change(lambda t: dist(t, t['agent'], X), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'done'\n    if k['held']:\n        return 'held'\n    if k['at'] is not None:\n        return 'floor'\n    return 'alive'"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    adj = tuple(s['next'].get(s['agent'], {}).values())\n    for e in s['enemy']:\n        v = s['enemy'][e]\n        if not v['dead'] and v['agitated'] and v['at'] is not None and v['at'] in adj:\n            return 1\n    return 0"
+    },
+    {
+     "name": "ready",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    ahead = s['next'].get(s['agent'], {}).get(s['facing'])\n    if ahead is None:\n        return 0\n    if k['held']:\n        goal = s['door']\n    elif k['at'] is not None:\n        goal = k['at']\n    else:\n        goal = s['enemy'][k['enemy']]['at']\n    return 1 if (goal is not None and ahead == goal) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    if k['held']:\n        goal = s['door']\n    elif k['at'] is not None:\n        goal = k['at']\n    else:\n        goal = s['enemy'][k['enemy']]['at']\n    n = a['name']\n    if n == 'defend':\n        return 'defend'\n    if n == 'move':\n        if a['to'] == goal:\n            return 'turn'\n        if a['to'] in s['free']:\n            return 'free'\n        return 'blocked'\n    if n == 'attack':\n        return 'target' if a['object'] == k['enemy'] else 'other'\n    if n == 'pickup':\n        return 'target' if a['object'] == P['K'] else 'other'\n    return 'target' if a['object'] == s['door'] else 'other'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    if k['held']:\n        goal = s['door']\n    elif k['at'] is not None:\n        goal = k['at']\n    else:\n        goal = s['enemy'][k['enemy']]['at']\n    if goal is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'done'\n    if k['held']:\n        return 'held'\n    if k['at'] is not None:\n        return 'floor'\n    return 'alive'"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    adj = tuple(s['next'].get(s['agent'], {}).values())\n    for e in s['enemy']:\n        v = s['enemy'][e]\n        if not v['dead'] and v['agitated'] and v['at'] is not None and v['at'] in adj:\n            return 1\n    return 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    if k['held']:\n        goal = s['door']\n    elif k['at'] is not None:\n        goal = k['at']\n    else:\n        goal = s['enemy'][k['enemy']]['at']\n    n = a['name']\n    if n == 'defend':\n        return 'defend'\n    if n == 'move':\n        if a['to'] == goal:\n            return 'turn'\n        if a['to'] in s['free']:\n            return 'free'\n        return 'blocked'\n    if n == 'attack':\n        return 'target' if a['object'] == k['enemy'] else 'other'\n    if n == 'pickup':\n        return 'target' if a['object'] == P['K'] else 'other'\n    return 'target' if a['object'] == s['door'] else 'other'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    if k['held']:\n        goal = s['door']\n    elif k['at'] is not None:\n        goal = k['at']\n    else:\n        goal = s['enemy'][k['enemy']]['at']\n    X = tuple(s['next'].get(goal, {}).values()) if goal is not None else ()\n    return change(lambda t: dist(t, t['agent'], X), s, a)"
+    },
+    {
+     "name": "ready_now",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    if k['held']:\n        goal = s['door']\n    elif k['at'] is not None:\n        goal = k['at']\n    else:\n        goal = s['enemy'][k['enemy']]['at']\n    ahead = s['next'].get(s['agent'], {}).get(s['facing'])\n    return 1 if (goal is not None and ahead == goal) else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'done'\n    if k['held']:\n        return 'held'\n    if k['at'] is not None:\n        return 'floor'\n    return 'alive'"
+    },
+    {
+     "name": "ready",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    ahead = s['next'].get(s['agent'], {}).get(s['facing'])\n    if ahead is None:\n        return 0\n    if k['held']:\n        goal = s['door']\n    elif k['at'] is not None:\n        goal = k['at']\n    else:\n        goal = s['enemy'][k['enemy']]['at']\n    return 1 if (goal is not None and ahead == goal) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    if k['held']:\n        goal = s['door']\n    elif k['at'] is not None:\n        goal = k['at']\n    else:\n        goal = s['enemy'][k['enemy']]['at']\n    n = a['name']\n    if n == 'defend':\n        return 'defend'\n    if n == 'move':\n        if a['to'] == goal:\n            return 'turn'\n        if a['to'] in s['free']:\n            return 'free'\n        return 'blocked'\n    if n == 'attack':\n        return 'target' if a['object'] == k['enemy'] else 'other'\n    if n == 'pickup':\n        return 'target' if a['object'] == P['K'] else 'other'\n    return 'target' if a['object'] == s['door'] else 'other'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    if k['held']:\n        goal = s['door']\n    elif k['at'] is not None:\n        goal = k['at']\n    else:\n        goal = s['enemy'][k['enemy']]['at']\n    X = tuple(s['next'].get(goal, {}).values()) if goal is not None else ()\n    return change(lambda t: dist(t, t['agent'], X), s, a)"
+    },
+    {
+     "name": "threat_now",
+     "code": "def g(s, P, a):\n    adj = tuple(s['next'].get(s['agent'], {}).values())\n    for e in s['enemy']:\n        v = s['enemy'][e]\n        if not v['dead'] and v['agitated'] and v['at'] is not None and v['at'] in adj:\n            return 1\n    return 0"
+    }
+   ]
+  }
+ ]
+}

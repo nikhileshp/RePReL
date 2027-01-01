@@ -58,7 +58,7 @@ def columns(dom, op_name: str, insts: list[str]):  # noqa: ANN001, ANN201
             return None if len(a.args) <= i else \
                 next((r for r, o in b.items() if o == a.args[i]), "other")
 
-        def obj(s, b, a, i=i):  # noqa: ANN001, ANN202
+        def obj(s, b, a, i=i):  # noqa: ANN001, ANN202 - names the object: only old results use it
             return None if len(a.args) <= i else \
                 next((r for r, o in b.items() if o == a.args[i]), a.args[i])
 
@@ -109,7 +109,7 @@ def ab_rows(dom, op_name: str, insts: list[str], cols, keep=lambda op: True):  #
     return ab.build_rows(op_name, groups, model, outcome, reward, clean), qs
 
 
-def refine(rows, cols, phi, psi, log):  # noqa: ANN001, ANN201
+def refine(rows, cols, phi, psi, log, fixed=("name",)):  # noqa: ANN001, ANN201
     """``ab.refine``, then state columns until the states of an abstract state offer the same
     abstract actions, repeated until neither changes. ``ab.refine`` compares rows with the same
     abstract action, so it cannot separate states that share none (e.g. truck docked or not)."""
@@ -123,7 +123,7 @@ def refine(rows, cols, phi, psi, log):  # noqa: ANN001, ANN201
         return sum(sum(v.values()) - max(v.values()) for v in seen.values())
 
     for _ in range(4):
-        phi, psi, steps = ab.refine(rows, cols, phi, psi, log=log, max_steps=12)
+        phi, psi, steps = ab.refine(rows, cols, phi, psi, log=log, max_steps=12, fixed=fixed)
         changed = False
         while (now := mixed(phi, psi)) > 0:
             best = min((mixed([*phi, n], psi), len(set(rows.values[n])), n)
@@ -135,6 +135,28 @@ def refine(rows, cols, phi, psi, log):  # noqa: ANN001, ANN201
         if not changed or ab.n_conflicting(rows, phi, psi) == 0:
             break
     return phi, psi, steps
+
+
+def refined_table(dom, op_name: str, log=print, prune: bool = True) -> tuple:  # noqa: ANN001
+    """Refine, then Prune, as ``grid_methods.refine_and_prune`` returns it. The action predicates
+    (name and role of each argument) are never merged, and no predicate names an object."""
+    insts = dom.sets["train"]
+    keep = FIRST.get(dom.name, lambda op: True)
+    cols, phi0, psi0 = columns(dom, op_name, insts)
+    cols = [c for c in cols if not c.name.startswith("object(")]
+    rows, qs = ab_rows(dom, op_name, insts, cols, keep)
+
+    def key(b: dict) -> str:
+        return f"{b['_inst']}:{op_name}(" + ",".join(
+            v for r, v in b.items() if r != "_inst") + ")"
+
+    phi, psi, _ = refine(rows, cols, phi0, psi0, log, fixed=psi0)
+    pruned = ab.never_optimal(rows, qs, psi, key) if prune else {}
+    if pruned:
+        bs = ab.keys(rows, psi)
+        rows = ab.restrict(rows, [k for k in range(len(rows)) if bs[k] not in pruned])
+        phi, psi, _ = refine(rows, cols, phi0, psi, log, fixed=psi)  # psi names the removed
+    return rows, qs, key, phi, psi, list(pruned), ab.n_conflicting(rows, phi, psi), phi0
 
 
 def _strip(c: ab.Col):  # noqa: ANN202
@@ -205,17 +227,8 @@ def run(dom_name: str, op_name: str,
 
     add("initial", phi0, psi0, {"conflicts": ab.n_conflicting(rows, phi0, psi0)})
     quiet = lambda s: print("   ", s.strip(), flush=True)  # noqa: E731
-    phi1, psi1, _ = refine(rows, cols, phi0, psi0, log=quiet)
-    key = {}
-    for b in rows.bindings:
-        key.setdefault(tuple(b.values()), f"{b['_inst']}:{op_name}("
-                       + ",".join(v for r, v in b.items() if r != "_inst") + ")")
-    op_key = lambda b: key[tuple(b.values())]  # noqa: E731
-    pruned = ab.never_optimal(rows, qs, psi1, op_key)
-    bs = ab.keys(rows, psi1)
-    sub = ab.restrict(rows, [k for k in range(len(rows)) if bs[k] not in pruned])
-    phi2, psi2, _ = refine(sub, cols, phi0, psi1, log=quiet)
-    add("refined", phi2, psi2, {"conflicts": ab.n_conflicting(sub, phi2, psi2),
+    _, _, _, phi2, psi2, pruned, conflicts, _ = refined_table(dom, op_name, quiet)
+    add("refined", phi2, psi2, {"conflicts": conflicts,
                                 "pruned": [str(b) for b in pruned]})
 
     train = full

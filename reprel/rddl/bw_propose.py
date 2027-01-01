@@ -32,9 +32,9 @@ from . import taxi_propose as new
 from . import taxi_v1_propose as tp
 from .boxworld import INSTANCE_DIR
 from .bw_exact import OUT
-from .taxi_exact import TERMINAL_REWARD
+from .taxi_exact import SUFFIX, TERMINAL_REWARD
 
-SET = "train"
+SET = "train" + SUFFIX
 # Nick, Dec 22: "features should not solve problem"
 RULE = ("Features must not compute the optimal move or plan: no search, no repeating a route check "
         "from neighbouring cells, no loops that simulate moves. One fixed check from the agent's "

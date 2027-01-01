@@ -1,0 +1,60 @@
+You write the policy for one subtask of a grid Taxi domain: pickup(P), pick up passenger P (it boards the taxi).
+Precondition: at(taxi,L0), at(P,L), not in(Q,taxi), not delivered(P). Termination: in(P,taxi).
+Reward per step -0.1; +11 when the subtask terminates; discount 0.99.
+Actions available to the learner in every state: move(to an adjacent free cell), pickup(p) and drop(p) of any passenger p. A pickup or drop that is not possible changes nothing and costs 1 extra. The subtask fails, with -11, if its precondition stops holding before it ends.
+
+Training data: 4 maps of 4x4 with 0 or 2 wall cells, 2 passengers. Test: larger maps, other walls, more passengers. So the policy must NOT name cells, passengers or maps.
+Cells have names without a meaning, such as 'c7'. Directions: north, south, west, east. What changes in the test. There are more cells and more passengers. These do not change: directions, whether a passenger is in the taxi or delivered.
+
+State view given to your code:
+s = {"taxi": cell,
+     "passengers": {p: {"at": cell or None,   # None while in the taxi
+                        "dest": cell, "in_taxi": bool, "delivered": bool}},
+     "next": {cell: {direction: cell}},   # the neighboring cells; no entry where a wall is}
+a = {"name": "move", "to": cell}           # an adjacent free cell
+  | {"name": "pickup", "passenger": p} | {"name": "drop", "passenger": p}
+
+Write the policy: a function policy(s, P, actions) that returns the list of the actions to take in the state s. 'actions' is the list of the applicable actions; return only members of it. If you return more than one, one of them is drawn at random, so all of them must be good. An empty list means that the agent gives up. Rules: only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports, no while loops and no classes. The policy must not compute a plan: no search and no loops over cells to find routes. Two functions are given. dist(s, X, Y) is the fewest steps from X to Y, each a cell or a collection of cells. Steps go from a cell to a neighboring cell and never through a wall. Other obstacles are ignored. Of a distance you can read only .zero and .infinite, not the number, and two distances cannot be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps it the 'same', where f is a function of the state that returns a dist(...) or a count, for example change(lambda t: dist(t, t['taxi'], goal_cell), s, a). change works only with a member of 'actions', and neither function accepts a state or an action that you build yourself.
+Goal: from every state the agent must reach the end of the subtask, without a loop and without failing it, in as few steps as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"idea": one sentence, "code": "def policy(s, P, actions):\n    ..."}.
+
+Earlier policies, best first, on the training maps:
+- r1c2: Give up when P's cell is unreachable, otherwise pick P when co-located and move only along distance-decreasing steps, never drop or pick other passengers. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.56.
+- r2c0: Give up if P's cell is unreachable, pick up P only when the taxi shares its cell, and otherwise return every move that strictly lowers the taxi-to-P distance so any draw is a shortest-path step. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.56.
+- r2c1: Same logic as the first candidate, but when several distance-decreasing moves exist it returns only the one with the smallest destination name, making the choice deterministic. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.56.
+- r2c2: Test co-location by reading the zero flag of the taxi-to-P distance instead of comparing cells, and give up when P is unreachable or no distance-decreasing move exists. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.56.
+- r2c3: Filter the actions by name first so that only pickup of P and distance-decreasing moves can ever be returned, with no other passenger's pickup or any drop included. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.56.
+- r1c0: Pick up P as soon as the taxi shares its cell, otherwise take the first move that strictly lowers the distance from the taxi to P's cell. From 93.1% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode -28.09.
+- r1c1: Pick up P when co-located, otherwise return every move that strictly lowers the distance to P's cell so the random draw picks among equally good steps. From 93.1% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode -28.09.
+- r1c3: Pick up P when co-located, otherwise move along distance-decreasing steps and fall back to distance-preserving steps only if no decreasing step exists. From 93.1% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode -28.09.
+
+The code of r1c2:
+def policy(s, P, actions):
+    goal = s['passengers'][P]['at']
+    if dist(s, s['taxi'], goal).infinite:
+        return []
+    if s['taxi'] == goal:
+        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]
+    f = lambda t: dist(t, t['taxi'], goal)
+    return [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']
+
+The code of r1c0:
+def policy(s, P, actions):
+    goal = s['passengers'][P]['at']
+    for a in actions:
+        if a['name'] == 'pickup' and a['passenger'] == P:
+            return [a]
+    f = lambda t: dist(t, t['taxi'], goal)
+    for a in actions:
+        if a['name'] == 'move' and change(f, s, a) == 'down':
+            return [a]
+    return []
+
+Loops and failures of r1c0 (for each state: the action that the agent takes):
+Loop: after 1 step the agent is back in the first state. Its states, in order:
+{"P": "p1", "s": {"taxi": "c14", "passengers": {"p1": {"at": "c10", "dest": "c8", "in_taxi": false, "delivered": false}, "p2": {"at": "c10", "dest": "c7", "in_taxi": false, "delivered": false}}, "next": {"c0": {"north": "c11", "south": "c13", "west": "c6", "east": "c15"}, "c10": {"south": "c14", "west": "c4"}, "c11": {"north": "c4", "south": "c0", "west": "c5", "east": "c14"}, "c14": {"north": "c10", "south": "c15", "west": "c11"}, "c15": {"north": "c14", "south": "c7", "west": "c0"}, "c4": {"south": "c11", "west": "c3", "east": "c10"}, "c5": {"north": "c3", "south": "c6", "west": "c12", "east": "c11"}, "c7": {"north": "c15", "west": "c13"}, "...": "cells further away"}}, "action taken": "pickup(p1)"}
+Loop: after 1 step the agent is back in the first state. Its states, in order:
+{"P": "p1", "s": {"taxi": "c15", "passengers": {"p1": {"at": "c2", "dest": "c7", "in_taxi": false, "delivered": false}, "p2": {"at": "c7", "dest": "c10", "in_taxi": false, "delivered": false}}, "next": {"c0": {"north": "c11", "south": "c13", "west": "c6", "east": "c15"}, "c10": {"south": "c14", "west": "c4"}, "c11": {"north": "c4", "south": "c0", "west": "c5", "east": "c14"}, "c13": {"north": "c0", "west": "c9", "east": "c7"}, "c14": {"north": "c10", "south": "c15", "west": "c11"}, "c15": {"north": "c14", "south": "c7", "west": "c0"}, "c6": {"north": "c5", "south": "c9", "west": "c1", "east": "c0"}, "c7": {"north": "c15", "west": "c13"}, "...": "cells further away"}}, "action taken": "pickup(p1)"}
+Loop: after 1 step the agent is back in the first state. Its states, in order:
+{"P": "p1", "s": {"taxi": "c1", "passengers": {"p1": {"at": "c7", "dest": "c2", "in_taxi": false, "delivered": false}, "p2": {"at": "c2", "dest": "c2", "in_taxi": false, "delivered": true}}, "next": {"c0": {"north": "c11", "south": "c13", "west": "c6", "east": "c15"}, "c1": {"north": "c12", "south": "c2", "east": "c6"}, "c12": {"north": "c8", "south": "c1", "east": "c5"}, "c2": {"north": "c1", "east": "c9"}, "c5": {"north": "c3", "south": "c6", "west": "c12", "east": "c11"}, "c6": {"north": "c5", "south": "c9", "west": "c1", "east": "c0"}, "c8": {"south": "c12", "east": "c3"}, "c9": {"north": "c6", "west": "c2", "east": "c13"}, "...": "cells further away"}}, "action taken": "pickup(p1)"}

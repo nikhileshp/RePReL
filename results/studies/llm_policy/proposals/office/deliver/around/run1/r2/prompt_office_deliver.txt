@@ -1,0 +1,33 @@
+You write the policy for one subtask, deliver(X): bring the held item X to the office.
+Office World: a map with rooms separated by thin walls between cells, with doors in them, and plants in the middle of some rooms. Cells have names without a meaning, such as 'c7'. Directions: up, down, left, right. move(c) enters the adjacent cell c; no move crosses a wall. The agent cannot enter the cell of a plant: a move onto it leaves the agent where it is and costs 1.1 instead of 0.1. Entering the cell of an item takes it; entering the office delivers the held mail and coffee. Coffee can be on two cells.
+The subtask ends when delivered(X); it fails if its precondition (at(agent,L0), with(X), office(L)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: 12 maps of 4 or 6 rooms with 3 items and the office. Test: larger maps with other walls, doors and plants, also with more items. So the policy must NOT name cells or objects, except through P.
+What changes in the test. There are more cells. Items lie on other cells, and there can be more of them. These do not change: directions, what is held or delivered.
+
+State and applicable action given to your code (P is a dict from the subtask's parameters ['X'] to objects):
+s = {"agent": cell, "item": {i: [cells where item i is]},
+     "with": [items], "delivered": [items], "office": cell,
+     "next": {cell: {direction: cell}},   # the neighboring cells; no entry where a wall is
+     "free": {cells that the agent can enter now}}   # every cell without a plant
+a = {"name": "move", "to": cell}   # an adjacent cell with no wall in between, free or not
+
+Write the policy: a function policy(s, P, actions) that returns the list of the actions to take in the state s. 'actions' is the list of the applicable actions; return only members of it. If you return more than one, one of them is drawn at random, so all of them must be good. An empty list means that the agent gives up. Rules: The policy must not compute a plan: no search and no loops over cells to find routes. Two functions are given. dist(s, X, Y) is the fewest steps from X to Y, each a cell or a collection of cells. Steps go from a cell to a neighboring cell, never through a wall and never through a cell that is not in s['free']; only the first and the last cell need not be free. Of a distance you can read only .zero and .infinite, not the number, and two distances cannot be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps it the 'same', where f is a function of the state that returns a dist(...) or a count, for example change(lambda t: dist(t, t['agent'], goal_cell), s, a). change works only with a member of 'actions', and neither function accepts a state or an action that you build yourself. Only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports, no while loops and no classes.
+Goal: from every state the agent must reach the end of the subtask, without a loop and without failing it, in as few steps as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"idea": one sentence, "code": "def policy(s, P, actions):\n    ..."}.
+
+Earlier policies, best first, on the training maps:
+- r1c0: Descend the shortest-path distance to the current goal (the item cells before pickup, the office after), keeping only free moves whose change is 'down'. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.33.
+- r1c1: Grab an adjacent item cell for X immediately when possible, and otherwise descend the distance to the current goal. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.33.
+- r1c2: Once X is held, step straight into the office when it is adjacent, and otherwise descend the distance to the goal. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.33.
+- r1c3: Descend the distance to the goal, and if no free move is strictly closer (for example a dead end where only a plant-blocked move reduces distance), fall back to free moves that keep the distance the same. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.33.
+
+The code of r1c0:
+def policy(s, P, actions):
+    X = P['X']
+    if X in s['with']:
+        target = s['office']
+    else:
+        target = s['item'][X]
+    return [a for a in actions if a['to'] in s['free'] and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']

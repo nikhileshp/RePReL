@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Alternate attack and defend: attack a calm adjacent enemy (no strike, it becomes agitated), defend when it is agitated (blocks the strike and calms it), and otherwise walk toward a free cell next to the enemy.",
+   "code": "def policy(s, P, actions):\n    E = P['E']\n    en = s['enemy'][E]\n    a = s['agent']\n    at = en['at']\n    nb = s['next'][a]\n    att = {'name': 'attack', 'object': E}\n    dfd = {'name': 'defend', 'object': None}\n    if at in nb.values():\n        if en['agitated']:\n            return [dfd]\n        if nb.get(s['facing']) == at:\n            return [att]\n        return [{'name': 'move', 'to': at}]\n    T = set(s['next'][at].values()) & set(s['free'])\n    return [m for m in actions if m['name'] == 'move' and change(lambda t: dist(t, t['agent'], T), s, m) == 'down']"
+  },
+  {
+   "idea": "Attack every turn while facing the enemy as long as one strike cannot kill the agent (hp greater than the kind's strike damage), otherwise defend, and approach a free neighbor of the enemy otherwise.",
+   "code": "def policy(s, P, actions):\n    E = P['E']\n    en = s['enemy'][E]\n    a = s['agent']\n    at = en['at']\n    nb = s['next'][a]\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(en['kind'], 3)\n    att = {'name': 'attack', 'object': E}\n    dfd = {'name': 'defend', 'object': None}\n    if at in nb.values():\n        safe_to_hit = (not en['agitated']) or s['hp'] > dmg or en['hp'] <= 1\n        if nb.get(s['facing']) == at:\n            return [att] if safe_to_hit else [dfd]\n        if en['agitated'] and s['hp'] <= dmg:\n            return [dfd]\n        return [{'name': 'move', 'to': at}]\n    T = set(s['next'][at].values()) & set(s['free'])\n    return [m for m in actions if m['name'] == 'move' and change(lambda t: dist(t, t['agent'], T), s, m) == 'down']"
+  },
+  {
+   "idea": "Use the safe attack/defend alternation, and if no free neighbor of the enemy is reachable, pick up an available key to clear a dead enemy's blocked cell on the route.",
+   "code": "def policy(s, P, actions):\n    E = P['E']\n    en = s['enemy'][E]\n    a = s['agent']\n    at = en['at']\n    nb = s['next'][a]\n    att = {'name': 'attack', 'object': E}\n    dfd = {'name': 'defend', 'object': None}\n    if at in nb.values():\n        if en['agitated']:\n            return [dfd]\n        if nb.get(s['facing']) == at:\n            return [att]\n        return [{'name': 'move', 'to': at}]\n    T = set(s['next'][at].values()) & set(s['free'])\n    moves = [m for m in actions if m['name'] == 'move' and change(lambda t: dist(t, t['agent'], T), s, m) == 'down']\n    if moves:\n        return moves\n    if dist(s, a, T).infinite:\n        pk = [x for x in actions if x['name'] == 'pickup']\n        if pk:\n            return pk[:1]\n    return []"
+  },
+  {
+   "idea": "Approach the enemy's own cell (dist allows the last cell to be blocked) so each step moves the agent one closer, and use the safe attack/defend alternation once adjacent.",
+   "code": "def policy(s, P, actions):\n    E = P['E']\n    en = s['enemy'][E]\n    a = s['agent']\n    at = en['at']\n    nb = s['next'][a]\n    att = {'name': 'attack', 'object': E}\n    dfd = {'name': 'defend', 'object': None}\n    if at in nb.values():\n        if en['agitated']:\n            return [dfd]\n        if nb.get(s['facing']) == at:\n            return [att]\n        return [{'name': 'move', 'to': at}]\n    return [m for m in actions if m['name'] == 'move' and change(lambda t: dist(t, t['agent'], at), s, m) == 'down']"
+  }
+ ]
+}

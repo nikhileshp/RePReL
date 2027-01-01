@@ -1,0 +1,72 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "facing_door",
+     "code": "def f(s, P):\n    return s['ahead'] == P['D']"
+    },
+    {
+     "name": "adjacent_door",
+     "code": "def f(s, P):\n    return s['at'][P['D']] in s['next'][s['agent']].values()"
+    },
+    {
+     "name": "facing_closer",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    cell = s['next'][s['agent']].get(s['facing'])\n    if cell is None or cell not in s['free']:\n        return False\n    return change(lambda t: dist(t, t['agent'], door), s, {'name': 'move', 'to': cell}) == 'down'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_kind",
+     "code": "def g(s, P, a):\n    door = s['at'][P['D']]\n    n = a['name']\n    if n == 'toggle':\n        return ('param' if a['object'] == P['D'] else 'other',)\n    if n == 'turn':\n        cell = s['next'][s['agent']].get(a['to'])\n        if cell == door:\n            return ('door',)\n        if cell is not None and cell in s['free'] and change(lambda t: dist(t, t['agent'], door), s, {'name': 'move', 'to': cell}) == 'down':\n            return ('closer',)\n        return ('other',)\n    if n == 'move' and change(lambda t: dist(t, t['agent'], door), s, a) == 'down':\n        return ('closer',)\n    return ('other',)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "approach_stage",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    if s['ahead'] == P['D']:\n        return 0\n    if door in s['next'][s['agent']].values():\n        return 1\n    cell = s['next'][s['agent']].get(s['facing'])\n    if cell is not None and cell in s['free'] and change(lambda t: dist(t, t['agent'], door), s, {'name': 'move', 'to': cell}) == 'down':\n        return 2\n    return 3"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_kind",
+     "code": "def g(s, P, a):\n    door = s['at'][P['D']]\n    n = a['name']\n    if n == 'toggle':\n        return ('param' if a['object'] == P['D'] else 'other',)\n    if n == 'turn':\n        cell = s['next'][s['agent']].get(a['to'])\n        if cell == door:\n            return ('door',)\n        if cell is not None and cell in s['free'] and change(lambda t: dist(t, t['agent'], door), s, {'name': 'move', 'to': cell}) == 'down':\n            return ('closer',)\n        return ('other',)\n    if n == 'move' and change(lambda t: dist(t, t['agent'], door), s, a) == 'down':\n        return ('closer',)\n    return ('other',)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "facing_door",
+     "code": "def f(s, P):\n    return s['ahead'] == P['D']"
+    },
+    {
+     "name": "approach",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    if door in s['next'][s['agent']].values():\n        return 0\n    cell = s['next'][s['agent']].get(s['facing'])\n    if cell is not None and cell in s['free'] and change(lambda t: dist(t, t['agent'], door), s, {'name': 'move', 'to': cell}) == 'down':\n        return 1\n    return 2"
+    }
+   ],
+   "psi": [
+    {
+     "name": "action_kind",
+     "code": "def g(s, P, a):\n    door = s['at'][P['D']]\n    n = a['name']\n    if n == 'toggle':\n        return ('param' if a['object'] == P['D'] else 'other',)\n    if n == 'turn':\n        cell = s['next'][s['agent']].get(a['to'])\n        if cell == door:\n            return ('door',)\n        if cell is not None and cell in s['free'] and change(lambda t: dist(t, t['agent'], door), s, {'name': 'move', 'to': cell}) == 'down':\n            return ('closer',)\n        return ('other',)\n    if n == 'move' and change(lambda t: dist(t, t['agent'], door), s, a) == 'down':\n        return ('closer',)\n    return ('other',)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "approach_stage",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    if s['ahead'] == P['D']:\n        return 0\n    if door in s['next'][s['agent']].values():\n        return 1\n    cell = s['next'][s['agent']].get(s['facing'])\n    if cell is not None and cell in s['free'] and change(lambda t: dist(t, t['agent'], door), s, {'name': 'move', 'to': cell}) == 'down':\n        return 2\n    return 3"
+    }
+   ],
+   "psi": [
+    {
+     "name": "coarse_kind",
+     "code": "def g(s, P, a):\n    n = a['name']\n    if n == 'toggle':\n        return ('param' if a['object'] == P['D'] else 'other',)\n    if n == 'turn':\n        return ('any',)\n    if n == 'move':\n        door = s['at'][P['D']]\n        return ('closer' if change(lambda t: dist(t, t['agent'], door), s, a) == 'down' else 'other',)\n    return ('other',)"
+    }
+   ]
+  }
+ ]
+}

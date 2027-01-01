@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Fire at rocks that block the gold's neighbours first, then walk down the free path, then fire rocks whose clearing opens a route, and fall back to any fire or move.",
+   "code": "def policy(s, P, actions):\n    G = P['G']\n    C = s['object'][G]['at']\n    def goal(t):\n        return set(t['next'].get(C, {}).values())\n    moves = [a for a in actions if a['name'] == 'move']\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]\n    block = [a for a in fires if a['to'] in goal(s)]\n    if block:\n        return block\n    walk = [a for a in moves if change(lambda t: dist(t, t['agent'], goal(t)), s, a) == 'down']\n    if walk:\n        return walk\n    opens = [a for a in fires if not dist(s, a['to'], goal(s)).infinite]\n    if opens:\n        return opens\n    return fires if fires else moves"
+  },
+  {
+   "idea": "Walk down the free path when possible, otherwise fire a rock whose clearing opens a route, otherwise fire any non-gold rock, and move only when no fire is applicable.",
+   "code": "def policy(s, P, actions):\n    G = P['G']\n    C = s['object'][G]['at']\n    def goal(t):\n        return set(t['next'].get(C, {}).values())\n    moves = [a for a in actions if a['name'] == 'move']\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]\n    walk = [a for a in moves if change(lambda t: dist(t, t['agent'], goal(t)), s, a) == 'down']\n    if walk:\n        return walk\n    opens = [a for a in fires if not dist(s, a['to'], goal(s)).infinite]\n    if opens:\n        return opens\n    if fires:\n        return fires\n    return moves"
+  },
+  {
+   "idea": "Pool the down-steps along the free path together with the route-opening fires and let the random choice pick among them, falling back to any non-gold fire and then to moves.",
+   "code": "def policy(s, P, actions):\n    G = P['G']\n    C = s['object'][G]['at']\n    def goal(t):\n        return set(t['next'].get(C, {}).values())\n    moves = [a for a in actions if a['name'] == 'move']\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]\n    walk = [a for a in moves if change(lambda t: dist(t, t['agent'], goal(t)), s, a) == 'down']\n    opens = [a for a in fires if not dist(s, a['to'], goal(s)).infinite]\n    pool = walk + opens\n    if pool:\n        return pool\n    if fires:\n        return fires\n    return moves"
+  },
+  {
+   "idea": "Walk down when possible; otherwise clear a rock next to the gold first, then any route-opening rock, then any non-gold rock, and move only as a last resort.",
+   "code": "def policy(s, P, actions):\n    G = P['G']\n    C = s['object'][G]['at']\n    def goal(t):\n        return set(t['next'].get(C, {}).values())\n    moves = [a for a in actions if a['name'] == 'move']\n    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]\n    walk = [a for a in moves if change(lambda t: dist(t, t['agent'], goal(t)), s, a) == 'down']\n    if walk:\n        return walk\n    block = [a for a in fires if a['to'] in goal(s)]\n    if block:\n        return block\n    opens = [a for a in fires if not dist(s, a['to'], goal(s)).infinite]\n    if opens:\n        return opens\n    if fires:\n        return fires\n    return moves"
+  }
+ ]
+}

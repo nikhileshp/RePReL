@@ -1,0 +1,140 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "stance",
+     "code": "def f(s, P):\n    E = P['E']\n    ag = s['agent']\n    et = s['enemy'][E]['at']\n    nb = s['next'].get(ag, {})\n    if et is not None and nb.get(s['facing']) == et:\n        return 'attack_ready'\n    if et is not None and any(nb[d] == et for d in nb):\n        return 'adjacent'\n    goal = set()\n    ne = s['next'].get(et, {}) if et is not None else {}\n    for d in ne:\n        x = ne[d]\n        y = s['next'].get(x, {}).get(d)\n        goal.add(y if y is not None else x)\n    if dist(s, ag, goal).zero:\n        return 'entry'\n    return 'far'"
+    },
+    {
+     "name": "agitated",
+     "code": "def f(s, P):\n    return bool(s['enemy'][P['E']]['agitated'])"
+    },
+    {
+     "name": "finisher",
+     "code": "def f(s, P):\n    return s['enemy'][P['E']]['hp'] <= 1"
+    },
+    {
+     "name": "lethal",
+     "code": "def f(s, P):\n    kind = s['enemy'][P['E']]['kind']\n    strike = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(kind, 3)\n    return s['hp'] <= strike"
+    },
+    {
+     "name": "others_threat",
+     "code": "def f(s, P):\n    E = P['E']\n    near = list(s['next'].get(s['agent'], {}).values())\n    for q in s['enemy']:\n        v = s['enemy'][q]\n        if q != E and not v['dead'] and v['agitated'] and v['at'] in near:\n            return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_target",
+     "code": "def g(s, P, a):\n    E = P['E']\n    if a['name'] == 'move':\n        return a.get('to') == s['enemy'][E]['at']\n    return a.get('object') == E"
+    },
+    {
+     "name": "approach_entry",
+     "code": "def g(s, P, a):\n    E = P['E']\n    if a['name'] != 'move':\n        return 'same'\n    def goal(t):\n        et = t['enemy'][E]['at']\n        ne = t['next'].get(et, {}) if et is not None else {}\n        out = set()\n        for d in ne:\n            x = ne[d]\n            y = t['next'].get(x, {}).get(d)\n            out.add(y if y is not None else x)\n        return out\n    return change(lambda t: dist(t, t['agent'], goal(t)), s, a)"
+    },
+    {
+     "name": "approach_adj",
+     "code": "def g(s, P, a):\n    E = P['E']\n    if a['name'] != 'move':\n        return 'same'\n    def goal(t):\n        et = t['enemy'][E]['at']\n        ne = t['next'].get(et, {}) if et is not None else {}\n        return set(ne[d] for d in ne)\n    return change(lambda t: dist(t, t['agent'], goal(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stance",
+     "code": "def f(s, P):\n    E = P['E']\n    ag = s['agent']\n    et = s['enemy'][E]['at']\n    nb = s['next'].get(ag, {})\n    if et is not None and nb.get(s['facing']) == et:\n        return 'attack_ready'\n    if et is not None and any(nb[d] == et for d in nb):\n        return 'adjacent'\n    goal = set()\n    ne = s['next'].get(et, {}) if et is not None else {}\n    for d in ne:\n        x = ne[d]\n        y = s['next'].get(x, {}).get(d)\n        goal.add(y if y is not None else x)\n    if dist(s, ag, goal).zero:\n        return 'entry'\n    return 'far'"
+    },
+    {
+     "name": "agitated",
+     "code": "def f(s, P):\n    return bool(s['enemy'][P['E']]['agitated'])"
+    },
+    {
+     "name": "finisher",
+     "code": "def f(s, P):\n    return s['enemy'][P['E']]['hp'] <= 1"
+    },
+    {
+     "name": "lethal",
+     "code": "def f(s, P):\n    kind = s['enemy'][P['E']]['kind']\n    strike = {'dragon': 2, 'skeleton': 1, 'wraith': 3}.get(kind, 3)\n    return s['hp'] <= strike"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_target",
+     "code": "def g(s, P, a):\n    E = P['E']\n    if a['name'] == 'move':\n        return a.get('to') == s['enemy'][E]['at']\n    return a.get('object') == E"
+    },
+    {
+     "name": "approach_entry",
+     "code": "def g(s, P, a):\n    E = P['E']\n    if a['name'] != 'move':\n        return 'same'\n    def goal(t):\n        et = t['enemy'][E]['at']\n        ne = t['next'].get(et, {}) if et is not None else {}\n        out = set()\n        for d in ne:\n            x = ne[d]\n            y = t['next'].get(x, {}).get(d)\n            out.add(y if y is not None else x)\n        return out\n    return change(lambda t: dist(t, t['agent'], goal(t)), s, a)"
+    },
+    {
+     "name": "approach_adj",
+     "code": "def g(s, P, a):\n    E = P['E']\n    if a['name'] != 'move':\n        return 'same'\n    def goal(t):\n        et = t['enemy'][E]['at']\n        ne = t['next'].get(et, {}) if et is not None else {}\n        return set(ne[d] for d in ne)\n    return change(lambda t: dist(t, t['agent'], goal(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stance",
+     "code": "def f(s, P):\n    E = P['E']\n    ag = s['agent']\n    et = s['enemy'][E]['at']\n    nb = s['next'].get(ag, {})\n    if et is not None and nb.get(s['facing']) == et:\n        return 'attack_ready'\n    if et is not None and any(nb[d] == et for d in nb):\n        return 'adjacent'\n    goal = set()\n    ne = s['next'].get(et, {}) if et is not None else {}\n    for d in ne:\n        x = ne[d]\n        y = s['next'].get(x, {}).get(d)\n        goal.add(y if y is not None else x)\n    if dist(s, ag, goal).zero:\n        return 'entry'\n    return 'far'"
+    },
+    {
+     "name": "agitated",
+     "code": "def f(s, P):\n    return bool(s['enemy'][P['E']]['agitated'])"
+    },
+    {
+     "name": "finisher",
+     "code": "def f(s, P):\n    return s['enemy'][P['E']]['hp'] <= 1"
+    },
+    {
+     "name": "others_threat",
+     "code": "def f(s, P):\n    E = P['E']\n    near = list(s['next'].get(s['agent'], {}).values())\n    for q in s['enemy']:\n        v = s['enemy'][q]\n        if q != E and not v['dead'] and v['agitated'] and v['at'] in near:\n            return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_target",
+     "code": "def g(s, P, a):\n    E = P['E']\n    if a['name'] == 'move':\n        return a.get('to') == s['enemy'][E]['at']\n    return a.get('object') == E"
+    },
+    {
+     "name": "approach_entry",
+     "code": "def g(s, P, a):\n    E = P['E']\n    if a['name'] != 'move':\n        return 'same'\n    def goal(t):\n        et = t['enemy'][E]['at']\n        ne = t['next'].get(et, {}) if et is not None else {}\n        out = set()\n        for d in ne:\n            x = ne[d]\n            y = t['next'].get(x, {}).get(d)\n            out.add(y if y is not None else x)\n        return out\n    return change(lambda t: dist(t, t['agent'], goal(t)), s, a)"
+    },
+    {
+     "name": "approach_adj",
+     "code": "def g(s, P, a):\n    E = P['E']\n    if a['name'] != 'move':\n        return 'same'\n    def goal(t):\n        et = t['enemy'][E]['at']\n        ne = t['next'].get(et, {}) if et is not None else {}\n        return set(ne[d] for d in ne)\n    return change(lambda t: dist(t, t['agent'], goal(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stance",
+     "code": "def f(s, P):\n    E = P['E']\n    ag = s['agent']\n    et = s['enemy'][E]['at']\n    nb = s['next'].get(ag, {})\n    if et is not None and nb.get(s['facing']) == et:\n        return 'attack_ready'\n    if et is not None and any(nb[d] == et for d in nb):\n        return 'adjacent'\n    goal = set()\n    ne = s['next'].get(et, {}) if et is not None else {}\n    for d in ne:\n        x = ne[d]\n        y = s['next'].get(x, {}).get(d)\n        goal.add(y if y is not None else x)\n    if dist(s, ag, goal).zero:\n        return 'entry'\n    return 'far'"
+    },
+    {
+     "name": "agitated",
+     "code": "def f(s, P):\n    return bool(s['enemy'][P['E']]['agitated'])"
+    },
+    {
+     "name": "finisher",
+     "code": "def f(s, P):\n    return s['enemy'][P['E']]['hp'] <= 1"
+    }
+   ],
+   "psi": [
+    {
+     "name": "is_target",
+     "code": "def g(s, P, a):\n    E = P['E']\n    if a['name'] == 'move':\n        return a.get('to') == s['enemy'][E]['at']\n    return a.get('object') == E"
+    },
+    {
+     "name": "approach_entry",
+     "code": "def g(s, P, a):\n    E = P['E']\n    if a['name'] != 'move':\n        return 'same'\n    def goal(t):\n        et = t['enemy'][E]['at']\n        ne = t['next'].get(et, {}) if et is not None else {}\n        out = set()\n        for d in ne:\n            x = ne[d]\n            y = t['next'].get(x, {}).get(d)\n            out.add(y if y is not None else x)\n        return out\n    return change(lambda t: dist(t, t['agent'], goal(t)), s, a)"
+    },
+    {
+     "name": "approach_adj",
+     "code": "def g(s, P, a):\n    E = P['E']\n    if a['name'] != 'move':\n        return 'same'\n    def goal(t):\n        et = t['enemy'][E]['at']\n        ne = t['next'].get(et, {}) if et is not None else {}\n        return set(ne[d] for d in ne)\n    return change(lambda t: dist(t, t['agent'], goal(t)), s, a)"
+    }
+   ]
+  }
+ ]
+}

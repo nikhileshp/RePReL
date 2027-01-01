@@ -1,0 +1,100 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "dir_status",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    goal = set(s['next'].get(C, {}).values())\n    out = []\n    for d in ['north', 'south', 'east', 'west']:\n        nb = s['next'][s['agent']].get(d)\n        if nb is None:\n            out.append('wall')\n        elif change(lambda t: dist(t, t['agent'], goal), s, {'name': 'move', 'to': nb}) != 'down':\n            out.append('away')\n        elif nb in s['free']:\n            out.append('toward_free')\n        else:\n            out.append('toward_rock')\n    return tuple(out)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('move', 'fire'):\n        C = s['object'][P['G']]['at']\n        return 'gold' if a['to'] == C else 'cell'\n    if a['object'] == P['G']:\n        return 'gold'\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "toward_goal",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 'na'\n    C = s['object'][P['G']]['at']\n    goal = set(s['next'].get(C, {}).values())\n    r = change(lambda t: dist(t, t['agent'], goal), s, {'name': 'move', 'to': a['to']})\n    return 'toward' if r == 'down' else 'away'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "dir_status5",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    goal = set(s['next'].get(C, {}).values())\n    out = []\n    for d in ['north', 'south', 'east', 'west']:\n        nb = s['next'][s['agent']].get(d)\n        if nb is None:\n            out.append('wall')\n        elif change(lambda t: dist(t, t['agent'], goal), s, {'name': 'move', 'to': nb}) == 'down':\n            out.append('toward_free' if nb in s['free'] else 'toward_rock')\n        else:\n            out.append('away_free' if nb in s['free'] else 'away_rock')\n    return tuple(out)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('move', 'fire'):\n        C = s['object'][P['G']]['at']\n        return 'gold' if a['to'] == C else 'cell'\n    if a['object'] == P['G']:\n        return 'gold'\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "toward_goal",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 'na'\n    C = s['object'][P['G']]['at']\n    goal = set(s['next'].get(C, {}).values())\n    r = change(lambda t: dist(t, t['agent'], goal), s, {'name': 'move', 'to': a['to']})\n    return 'toward' if r == 'down' else 'away'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_class",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'laser' if s['object'][h]['kind'] == 'laser' else 'other'"
+    },
+    {
+     "name": "toward_free_exists",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    goal = set(s['next'].get(C, {}).values())\n    for nb in s['next'][s['agent']].values():\n        if nb in s['free'] and change(lambda t: dist(t, t['agent'], goal), s, {'name': 'move', 'to': nb}) == 'down':\n            return True\n    return False"
+    },
+    {
+     "name": "toward_rock_exists",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    goal = set(s['next'].get(C, {}).values())\n    for nb in s['next'][s['agent']].values():\n        if nb not in s['free'] and change(lambda t: dist(t, t['agent'], goal), s, {'name': 'move', 'to': nb}) == 'down':\n            return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('move', 'fire'):\n        C = s['object'][P['G']]['at']\n        return 'gold' if a['to'] == C else 'cell'\n    if a['object'] == P['G']:\n        return 'gold'\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "toward_goal",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 'na'\n    C = s['object'][P['G']]['at']\n    goal = set(s['next'].get(C, {}).values())\n    r = change(lambda t: dist(t, t['agent'], goal), s, {'name': 'move', 'to': a['to']})\n    return 'toward' if r == 'down' else 'away'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "toward_mask",
+     "code": "def f(s, P):\n    C = s['object'][P['G']]['at']\n    goal = set(s['next'].get(C, {}).values())\n    out = []\n    for d in ['north', 'south', 'east', 'west']:\n        nb = s['next'][s['agent']].get(d)\n        out.append(nb is not None and change(lambda t: dist(t, t['agent'], goal), s, {'name': 'move', 'to': nb}) == 'down')\n    return tuple(out)"
+    },
+    {
+     "name": "rock_mask",
+     "code": "def f(s, P):\n    out = []\n    for d in ['north', 'south', 'east', 'west']:\n        nb = s['next'][s['agent']].get(d)\n        out.append(nb is not None and nb not in s['free'])\n    return tuple(out)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('move', 'fire'):\n        C = s['object'][P['G']]['at']\n        return 'gold' if a['to'] == C else 'cell'\n    if a['object'] == P['G']:\n        return 'gold'\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "toward_goal",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 'na'\n    C = s['object'][P['G']]['at']\n    goal = set(s['next'].get(C, {}).values())\n    r = change(lambda t: dist(t, t['agent'], goal), s, {'name': 'move', 'to': a['to']})\n    return 'toward' if r == 'down' else 'away'"
+    }
+   ]
+  }
+ ]
+}

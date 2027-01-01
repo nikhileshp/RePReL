@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Forbid stepping onto any non-owned key cell (collecting one would replace the owned key and lose the precondition), give up if the lock is unreachable, and otherwise take the safe moves that decrease the distance to the lock cell.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and not k['own'])\n    safe = [a for a in actions if a['to'] not in bad]\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    return [a for a in safe if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n"
+  },
+  {
+   "idea": "Step directly onto the lock cell when it is a safe move, since that terminates the subtask, and otherwise take the safe moves that decrease the distance to the lock.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and not k['own'])\n    safe = [a for a in actions if a['to'] not in bad]\n    for a in safe:\n        if a['to'] == goal:\n            return [a]\n    return [a for a in safe if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n"
+  },
+  {
+   "idea": "Return a single safe descent move toward the lock cell, and give up when the lock is unreachable through free cells, so the choice is deterministic.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None or dist(s, s['agent'], goal).infinite:\n        return []\n    bad = {k['at'] for k in s['keys'].values() if k['at'] is not None and not k['own']}\n    moves = [a for a in actions if a['to'] not in bad]\n    downs = [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    return downs[:1]\n"
+  },
+  {
+   "idea": "Among the safe moves that decrease the distance to the lock, prefer those whose cell is not next to any non-owned key cell, falling back to all such moves otherwise.",
+   "code": "def policy(s, P, actions):\n    goal = s['locks'][P]['at']\n    if goal is None:\n        return []\n    bad = set(k['at'] for k in s['keys'].values() if k['at'] is not None and not k['own'])\n    safe = [a for a in actions if a['to'] not in bad]\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    downs = [a for a in safe if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    away = [a for a in downs if not any(c in bad for c in s['next'][a['to']].values())]\n    return away if away else downs\n"
+  }
+ ]
+}

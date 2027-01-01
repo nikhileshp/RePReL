@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Pick up X when it is ahead; otherwise take any move that strictly reduces the agent's distance to the key cell, and if none exists, take any turn that strictly reduces the distance from the faced cell to the key.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    L = s['at'][X]\n    def ahead_cell(t):\n        return t['next'][t['agent']].get(t['facing'], t['agent'])\n    moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], L), s, a) == 'down']\n    if moves:\n        return moves\n    return [a for a in actions if a['name'] == 'turn' and change(lambda t: dist(t, ahead_cell(t), L), s, a) == 'down']"
+  },
+  {
+   "idea": "Walk to any free neighbor of the key cell, and once there, turn toward the key using the quarter-turn gap between the facing and the key's direction, which is measured with a count.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    L = s['at'][X]\n    A = set(s['next'][L].values())\n    idx = {'north': 0, 'east': 1, 'south': 2, 'west': 3}\n    def target_dir(t):\n        nb = t['next'][t['agent']]\n        return [d for d in nb if nb[d] == L][0]\n    def gap(t):\n        k = abs(idx[t['facing']] - idx[target_dir(t)])\n        return min(k, 4 - k)\n    if s['agent'] in A:\n        return [a for a in actions if a['name'] == 'turn' and change(gap, s, a) == 'down']\n    moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], A), s, a) == 'down']\n    if moves:\n        return moves\n    def ahead_cell(t):\n        return t['next'][t['agent']].get(t['facing'], t['agent'])\n    return [a for a in actions if a['name'] == 'turn' and change(lambda t: dist(t, ahead_cell(t), A), s, a) == 'down']"
+  },
+  {
+   "idea": "Handle the adjacent case first by turning toward the key with the quarter-turn gap count, and otherwise move toward the key, falling back to turns that bring a closer cell ahead.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    L = s['at'][X]\n    idx = {'north': 0, 'east': 1, 'south': 2, 'west': 3}\n    def target_dir(t):\n        nb = t['next'][t['agent']]\n        return [d for d in nb if nb[d] == L][0]\n    def gap(t):\n        k = abs(idx[t['facing']] - idx[target_dir(t)])\n        return min(k, 4 - k)\n    if L in s['next'][s['agent']].values():\n        return [a for a in actions if a['name'] == 'turn' and change(gap, s, a) == 'down']\n    moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], L), s, a) == 'down']\n    if moves:\n        return moves\n    def ahead_cell(t):\n        return t['next'][t['agent']].get(t['facing'], t['agent'])\n    return [a for a in actions if a['name'] == 'turn' and change(lambda t: dist(t, ahead_cell(t), L), s, a) == 'down']"
+  },
+  {
+   "idea": "Prefer turns that bring a cell closer to the key ahead, and take a distance-reducing move only when no such turn exists; since agent-distance never increases and turns only strictly decrease the faced distance, this cannot cycle.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    L = s['at'][X]\n    def ahead_cell(t):\n        return t['next'][t['agent']].get(t['facing'], t['agent'])\n    turns = [a for a in actions if a['name'] == 'turn' and change(lambda t: dist(t, ahead_cell(t), L), s, a) == 'down']\n    if turns:\n        return turns\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], L), s, a) == 'down']"
+  }
+ ]
+}

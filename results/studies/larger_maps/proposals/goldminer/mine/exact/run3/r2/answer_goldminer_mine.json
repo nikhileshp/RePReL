@@ -1,0 +1,220 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_offset",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'held'\n    return (max(-2, min(2, g[0] - a[0])), max(-2, min(2, g[1] - a[1])))"
+    },
+    {
+     "name": "rock_neighbours",
+     "code": "def f(s, P):\n    return (s['rock'][(-1, 0)], s['rock'][(1, 0)], s['rock'][(0, -1)], s['rock'][(0, 1)])"
+    },
+    {
+     "name": "laser_offset",
+     "code": "def f(s, P):\n    a = s['agent']\n    for k in s['object']:\n        v = s['object'][k]\n        if v['kind'] == 'laser':\n            p = v['at']\n            if p is None:\n                return 'held'\n            return (max(-2, min(2, p[0] - a[0])), max(-2, min(2, p[1] - a[1])))\n    return 'none'"
+    },
+    {
+     "name": "bomb_offset",
+     "code": "def f(s, P):\n    a = s['agent']\n    for k in s['object']:\n        v = s['object'][k]\n        if v['kind'] == 'bomb' and v['at'] is not None:\n            p = v['at']\n            return (max(-2, min(2, p[0] - a[0])), max(-2, min(2, p[1] - a[1])))\n    return 'none'"
+    },
+    {
+     "name": "hard_in_patch",
+     "code": "def f(s, P):\n    return any(v == 'hard' for v in s['rock'].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'free'\n    if a['name'] in ('fire', 'detonate'):\n        t = a['to']\n        return s['rock'][(t[0] - s['agent'][0], t[1] - s['agent'][1])]\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if 'to' in a:\n        t = a['to']\n        return (t[0] - s['agent'][0], t[1] - s['agent'][1])\n    return (0, 0)"
+    },
+    {
+     "name": "to_gold",
+     "code": "def g(s, P, a):\n    if 'to' in a:\n        G = s['object'][P['G']]['at']\n        return G is not None and tuple(a['to']) == tuple(G)\n    return a['object'] == P['G']"
+    },
+    {
+     "name": "gold_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    G = s['object'][P['G']]['at']\n    if G is None:\n        return False\n    ag = s['agent']\n    t = a['to']\n    return abs(t[0] - G[0]) + abs(t[1] - G[1]) < abs(ag[0] - G[0]) + abs(ag[1] - G[1])"
+    },
+    {
+     "name": "laser_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    ag = s['agent']\n    t = a['to']\n    for k in s['object']:\n        v = s['object'][k]\n        if v['kind'] == 'laser':\n            L = v['at']\n            if L is None:\n                return False\n            return abs(t[0] - L[0]) + abs(t[1] - L[1]) < abs(ag[0] - L[0]) + abs(ag[1] - L[1])\n    return False"
+    },
+    {
+     "name": "bomb_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    ag = s['agent']\n    t = a['to']\n    for k in s['object']:\n        v = s['object'][k]\n        if v['kind'] == 'bomb' and v['at'] is not None:\n            B = v['at']\n            return abs(t[0] - B[0]) + abs(t[1] - B[1]) < abs(ag[0] - B[0]) + abs(ag[1] - B[1])\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'held'\n    dr = g[0] - a[0]\n    dc = g[1] - a[1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return -1\n    return min(3, abs(g[0] - a[0]) + abs(g[1] - a[1]))"
+    },
+    {
+     "name": "rock_neighbours",
+     "code": "def f(s, P):\n    return (s['rock'][(-1, 0)], s['rock'][(1, 0)], s['rock'][(0, -1)], s['rock'][(0, 1)])"
+    },
+    {
+     "name": "laser_sign",
+     "code": "def f(s, P):\n    a = s['agent']\n    for k in s['object']:\n        v = s['object'][k]\n        if v['kind'] == 'laser':\n            p = v['at']\n            if p is None:\n                return 'held'\n            dr = p[0] - a[0]\n            dc = p[1] - a[1]\n            return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))\n    return 'none'"
+    },
+    {
+     "name": "bomb_sign",
+     "code": "def f(s, P):\n    a = s['agent']\n    for k in s['object']:\n        v = s['object'][k]\n        if v['kind'] == 'bomb' and v['at'] is not None:\n            p = v['at']\n            dr = p[0] - a[0]\n            dc = p[1] - a[1]\n            return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'free'\n    if a['name'] in ('fire', 'detonate'):\n        t = a['to']\n        return s['rock'][(t[0] - s['agent'][0], t[1] - s['agent'][1])]\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if 'to' in a:\n        t = a['to']\n        return (t[0] - s['agent'][0], t[1] - s['agent'][1])\n    return (0, 0)"
+    },
+    {
+     "name": "to_gold",
+     "code": "def g(s, P, a):\n    if 'to' in a:\n        G = s['object'][P['G']]['at']\n        return G is not None and tuple(a['to']) == tuple(G)\n    return a['object'] == P['G']"
+    },
+    {
+     "name": "gold_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    G = s['object'][P['G']]['at']\n    if G is None:\n        return False\n    ag = s['agent']\n    t = a['to']\n    return abs(t[0] - G[0]) + abs(t[1] - G[1]) < abs(ag[0] - G[0]) + abs(ag[1] - G[1])"
+    },
+    {
+     "name": "laser_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    ag = s['agent']\n    t = a['to']\n    for k in s['object']:\n        v = s['object'][k]\n        if v['kind'] == 'laser':\n            L = v['at']\n            if L is None:\n                return False\n            return abs(t[0] - L[0]) + abs(t[1] - L[1]) < abs(ag[0] - L[0]) + abs(ag[1] - L[1])\n    return False"
+    },
+    {
+     "name": "bomb_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    ag = s['agent']\n    t = a['to']\n    for k in s['object']:\n        v = s['object'][k]\n        if v['kind'] == 'bomb' and v['at'] is not None:\n            B = v['at']\n            return abs(t[0] - B[0]) + abs(t[1] - B[1]) < abs(ag[0] - B[0]) + abs(ag[1] - B[1])\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_offset",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'held'\n    return (max(-2, min(2, g[0] - a[0])), max(-2, min(2, g[1] - a[1])))"
+    },
+    {
+     "name": "rock_neighbours",
+     "code": "def f(s, P):\n    return (s['rock'][(-1, 0)], s['rock'][(1, 0)], s['rock'][(0, -1)], s['rock'][(0, 1)])"
+    },
+    {
+     "name": "laser_offset",
+     "code": "def f(s, P):\n    a = s['agent']\n    for k in s['object']:\n        v = s['object'][k]\n        if v['kind'] == 'laser':\n            p = v['at']\n            if p is None:\n                return 'held'\n            return (max(-2, min(2, p[0] - a[0])), max(-2, min(2, p[1] - a[1])))\n    return 'none'"
+    },
+    {
+     "name": "bomb_offset",
+     "code": "def f(s, P):\n    a = s['agent']\n    for k in s['object']:\n        v = s['object'][k]\n        if v['kind'] == 'bomb' and v['at'] is not None:\n            p = v['at']\n            return (max(-2, min(2, p[0] - a[0])), max(-2, min(2, p[1] - a[1])))\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'free'\n    if a['name'] in ('fire', 'detonate'):\n        t = a['to']\n        return s['rock'][(t[0] - s['agent'][0], t[1] - s['agent'][1])]\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if 'to' in a:\n        t = a['to']\n        return (t[0] - s['agent'][0], t[1] - s['agent'][1])\n    return (0, 0)"
+    },
+    {
+     "name": "to_gold",
+     "code": "def g(s, P, a):\n    if 'to' in a:\n        G = s['object'][P['G']]['at']\n        return G is not None and tuple(a['to']) == tuple(G)\n    return a['object'] == P['G']"
+    },
+    {
+     "name": "gold_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    G = s['object'][P['G']]['at']\n    if G is None:\n        return False\n    ag = s['agent']\n    t = a['to']\n    return abs(t[0] - G[0]) + abs(t[1] - G[1]) < abs(ag[0] - G[0]) + abs(ag[1] - G[1])"
+    },
+    {
+     "name": "laser_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    ag = s['agent']\n    t = a['to']\n    for k in s['object']:\n        v = s['object'][k]\n        if v['kind'] == 'laser':\n            L = v['at']\n            if L is None:\n                return False\n            return abs(t[0] - L[0]) + abs(t[1] - L[1]) < abs(ag[0] - L[0]) + abs(ag[1] - L[1])\n    return False"
+    },
+    {
+     "name": "bomb_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    ag = s['agent']\n    t = a['to']\n    for k in s['object']:\n        v = s['object'][k]\n        if v['kind'] == 'bomb' and v['at'] is not None:\n            B = v['at']\n            return abs(t[0] - B[0]) + abs(t[1] - B[1]) < abs(ag[0] - B[0]) + abs(ag[1] - B[1])\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'held'\n    dr = g[0] - a[0]\n    dc = g[1] - a[1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    a = s['agent']\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return -1\n    return min(3, abs(g[0] - a[0]) + abs(g[1] - a[1]))"
+    },
+    {
+     "name": "rock_neighbours",
+     "code": "def f(s, P):\n    return (s['rock'][(-1, 0)], s['rock'][(1, 0)], s['rock'][(0, -1)], s['rock'][(0, 1)])"
+    },
+    {
+     "name": "laser_sign",
+     "code": "def f(s, P):\n    a = s['agent']\n    for k in s['object']:\n        v = s['object'][k]\n        if v['kind'] == 'laser':\n            p = v['at']\n            if p is None:\n                return 'held'\n            dr = p[0] - a[0]\n            dc = p[1] - a[1]\n            return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))\n    return 'none'"
+    },
+    {
+     "name": "bomb_sign",
+     "code": "def f(s, P):\n    a = s['agent']\n    for k in s['object']:\n        v = s['object'][k]\n        if v['kind'] == 'bomb' and v['at'] is not None:\n            p = v['at']\n            dr = p[0] - a[0]\n            dc = p[1] - a[1]\n            return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))\n    return 'none'"
+    },
+    {
+     "name": "hard_in_patch",
+     "code": "def f(s, P):\n    return any(v == 'hard' for v in s['rock'].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'free'\n    if a['name'] in ('fire', 'detonate'):\n        t = a['to']\n        return s['rock'][(t[0] - s['agent'][0], t[1] - s['agent'][1])]\n    return s['object'][a['object']]['kind']"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if 'to' in a:\n        t = a['to']\n        return (t[0] - s['agent'][0], t[1] - s['agent'][1])\n    return (0, 0)"
+    },
+    {
+     "name": "to_gold",
+     "code": "def g(s, P, a):\n    if 'to' in a:\n        G = s['object'][P['G']]['at']\n        return G is not None and tuple(a['to']) == tuple(G)\n    return a['object'] == P['G']"
+    },
+    {
+     "name": "gold_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    G = s['object'][P['G']]['at']\n    if G is None:\n        return False\n    ag = s['agent']\n    t = a['to']\n    return abs(t[0] - G[0]) + abs(t[1] - G[1]) < abs(ag[0] - G[0]) + abs(ag[1] - G[1])"
+    },
+    {
+     "name": "laser_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    ag = s['agent']\n    t = a['to']\n    for k in s['object']:\n        v = s['object'][k]\n        if v['kind'] == 'laser':\n            L = v['at']\n            if L is None:\n                return False\n            return abs(t[0] - L[0]) + abs(t[1] - L[1]) < abs(ag[0] - L[0]) + abs(ag[1] - L[1])\n    return False"
+    },
+    {
+     "name": "bomb_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    ag = s['agent']\n    t = a['to']\n    for k in s['object']:\n        v = s['object'][k]\n        if v['kind'] == 'bomb' and v['at'] is not None:\n            B = v['at']\n            return abs(t[0] - B[0]) + abs(t[1] - B[1]) < abs(ag[0] - B[0]) + abs(ag[1] - B[1])\n    return False"
+    }
+   ]
+  }
+ ]
+}

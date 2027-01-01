@@ -1,0 +1,84 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hammer_stage",
+     "code": "def f(s, P):\n    obj = s['object']\n    target = obj[P['P']]['at']\n    near = s['next'].get(s['agent'], {}).values()\n    if s['holding'] is not None:\n        if obj[s['holding']]['kind'] != 'hammer' or target is None:\n            return 'other'\n        return 'hold_adjacent' if (s['agent'] == target or target in near) else 'hold_far'\n    hammers = [obj[o]['at'] for o in obj if obj[o]['kind'] == 'hammer']\n    if not hammers or hammers[0] is None:\n        return 'other'\n    if hammers[0] == s['agent']:\n        return 'hammer_here'\n    return 'hammer_adjacent' if hammers[0] in near else 'hammer_far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    obj = s['object']\n    if s['holding'] is not None and obj[s['holding']]['kind'] == 'hammer':\n        goal = obj[P['P']]['at']\n    else:\n        hammers = [obj[o]['at'] for o in obj if obj[o]['kind'] == 'hammer']\n        goal = hammers[0] if hammers else None\n    if goal is None:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    },
+    {
+     "name": "object_role",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'cell'\n    if a['object'] == P['P']:\n        return 'param'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    if s['holding'] is None:\n        return 'empty'\n    return 'hammer' if s['object'][s['holding']]['kind'] == 'hammer' else 'other'"
+    },
+    {
+     "name": "target_adjacent",
+     "code": "def f(s, P):\n    target = s['object'][P['P']]['at']\n    return target is not None and target in s['next'].get(s['agent'], {}).values()"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    obj = s['object']\n    if s['holding'] is not None and obj[s['holding']]['kind'] == 'hammer':\n        goal = obj[P['P']]['at']\n    else:\n        hammers = [obj[o]['at'] for o in obj if obj[o]['kind'] == 'hammer']\n        goal = hammers[0] if hammers else None\n    if goal is None:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    },
+    {
+     "name": "object_role",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'cell'\n    if a['object'] == P['P']:\n        return 'param'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    if s['holding'] is None:\n        return 'empty'\n    return 'hammer' if s['object'][s['holding']]['kind'] == 'hammer' else 'other'"
+    },
+    {
+     "name": "goal_stage",
+     "code": "def f(s, P):\n    obj = s['object']\n    if s['holding'] is not None and obj[s['holding']]['kind'] == 'hammer':\n        goal = obj[P['P']]['at']\n    else:\n        hammers = [obj[o]['at'] for o in obj if obj[o]['kind'] == 'hammer']\n        goal = hammers[0] if hammers else None\n    if goal is None:\n        return 'far'\n    if goal == s['agent']:\n        return 'on'\n    return 'adjacent' if goal in s['next'].get(s['agent'], {}).values() else 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    obj = s['object']\n    if s['holding'] is not None and obj[s['holding']]['kind'] == 'hammer':\n        goal = obj[P['P']]['at']\n    else:\n        hammers = [obj[o]['at'] for o in obj if obj[o]['kind'] == 'hammer']\n        goal = hammers[0] if hammers else None\n    if goal is None:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    },
+    {
+     "name": "object_role",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'cell'\n    if a['object'] == P['P']:\n        return 'param'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    if s['holding'] is None:\n        return 'empty'\n    return 'hammer' if s['object'][s['holding']]['kind'] == 'hammer' else 'other'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    obj = s['object']\n    if s['holding'] is not None and obj[s['holding']]['kind'] == 'hammer':\n        goal = obj[P['P']]['at']\n    else:\n        hammers = [obj[o]['at'] for o in obj if obj[o]['kind'] == 'hammer']\n        goal = hammers[0] if hammers else None\n    if goal is None:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    },
+    {
+     "name": "object_role",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'cell'\n    if a['object'] == P['P']:\n        return 'param'\n    return s['object'][a['object']]['kind']"
+    }
+   ]
+  }
+ ]
+}

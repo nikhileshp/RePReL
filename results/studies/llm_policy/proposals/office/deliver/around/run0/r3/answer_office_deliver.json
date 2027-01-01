@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take or deliver immediately when an applicable move enters a goal cell, otherwise return every move that lowers the distance to the current goal.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    held = X in s['with']\n    goal = s['office'] if held else s['item'][X]\n    targets = [s['office']] if held else s['item'][X]\n    now = [a for a in actions if a['to'] in targets]\n    if now:\n        return now[:1]\n    f = lambda t: dist(t, t['agent'], goal)\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Give up if the current goal is unreachable from the agent's cell, otherwise return a single deterministic descending move chosen by the smallest target cell name.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    f = lambda t: dist(t, t['agent'], goal)\n    down = [a for a in actions if change(f, s, a) == 'down']\n    return sorted(down, key=lambda a: a['to'])[:1]"
+  },
+  {
+   "idea": "Combine the reachability check, the immediate take-or-deliver move, and the descent on the goal distance, keeping all descending moves so the random draw stays among good choices.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    held = X in s['with']\n    goal = s['office'] if held else s['item'][X]\n    targets = [s['office']] if held else s['item'][X]\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    now = [a for a in actions if a['to'] in targets]\n    if now:\n        return now[:1]\n    f = lambda t: dist(t, t['agent'], goal)\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Take or deliver immediately when possible, otherwise descend on the distance to the goal and return one deterministic move, giving up only when no move lowers the distance.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    held = X in s['with']\n    goal = s['office'] if held else s['item'][X]\n    targets = [s['office']] if held else s['item'][X]\n    now = sorted([a for a in actions if a['to'] in targets], key=lambda a: a['to'])\n    if now:\n        return now[:1]\n    f = lambda t: dist(t, t['agent'], goal)\n    down = [a for a in actions if change(f, s, a) == 'down']\n    if not down:\n        return []\n    return sorted(down, key=lambda a: a['to'])[:1]"
+  }
+ ]
+}

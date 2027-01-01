@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Guard first: give up unless P is in the taxi and not yet delivered, then descend the taxi-to-destination distance and drop only at the destination.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if not p['in_taxi'] or p['delivered']:\n        return []\n    dest = p['dest']\n    d = dist(s, s['taxi'], dest)\n    if d.infinite:\n        return []\n    if d.zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']"
+  },
+  {
+   "idea": "Measure the distance to the destination as a one-cell set, drop when the taxi is in it, and otherwise offer every distance-decreasing move.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if not p['in_taxi'] or p['delivered']:\n        return []\n    goal = {p['dest']}\n    d = dist(s, s['taxi'], goal)\n    if d.infinite:\n        return []\n    if d.zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], goal), s, a) == 'down']"
+  },
+  {
+   "idea": "Descend greedily with a fixed tie-break, and if no move reduces the distance, give up instead of wandering so the agent cannot loop.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if not p['in_taxi'] or p['delivered']:\n        return []\n    dest = p['dest']\n    d = dist(s, s['taxi'], dest)\n    if d.infinite:\n        return []\n    if d.zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    downs = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']\n    if not downs:\n        return []\n    first = sorted(downs, key=lambda a: a['to'])[0]\n    return [first]"
+  },
+  {
+   "idea": "Check the drop condition first so the agent drops as soon as the taxi reaches the destination, then descend, returning every distance-decreasing move since all of them are equally short.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if not p['in_taxi'] or p['delivered']:\n        return []\n    dest = p['dest']\n    if s['taxi'] == dest:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    d = dist(s, s['taxi'], dest)\n    if d.infinite:\n        return []\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']"
+  }
+ ]
+}

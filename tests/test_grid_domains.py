@@ -8,8 +8,8 @@ from reprel.rddl import grid_methods as gm
 from reprel.rddl import grid_propose as gp
 from reprel.rddl.taxi_exact import GAMMA, TERMINAL_REWARD
 
-SMALL = {"minigrid": "6x6", "dungeon": "small_010", "office": "3i_s0", "craftworld": "4x4_0",
-         "goldminer": "3x3_s0"}
+SMALL = {"minigrid": "6x6", "dungeon": "small_010", "office": "6x6_s0", "craftworld": "4x4_0",
+         "goldminer": "3x3_s0", "taxifuel": "4x4_4_2_s0"}
 
 
 def small_env(name: str, op: str) -> gd.Env:
@@ -38,7 +38,7 @@ def test_value_agrees_with_fewest_steps(name: str, op: str) -> None:
 
 
 def test_test_instances_are_new_layouts() -> None:
-    for name in ("dungeon", "office", "craftworld", "goldminer"):
+    for name in ("dungeon", "office", "craftworld", "goldminer", "taxifuel"):
         g = gd.grid(name)
         for op in g.operators:
             seen = {s for i in g.instances(op, "train") for s in i.starts}
@@ -67,7 +67,7 @@ def test_nodes_cover_the_objects_of_every_board() -> None:
     env.explore()
     ns, _ = gm.lifted_nodes(env, [s for _, s in env.members])
     names = [n.name for n in ns.now]
-    assert "at(Tree,Location)" in names and "holding(sticks_1)" in names
+    assert "at(Tree,Location)" in names and "holding(Sticks)" in names
     assert not [n for n in names if "tree_" in n]
 
 
@@ -114,3 +114,16 @@ def test_goldminer_plan_gets_the_gold() -> None:
     assert [str(o) for o in task.plan(s)] == [
         "get(laser_0)", "reach(gold_0)", "get(bomb_0)", "mine(gold_0)"]
     assert task.plan_steps(task.enter(0, s)) > 20
+
+
+def test_refine_keeps_the_action_predicates_and_names_no_object():
+    env = gd.Env(gd.CRAFTWORLD, "go_to", gd.CRAFTWORLD.instances("go_to", "train")[:2])
+    t = gm.lifted_table(gm.Train(env))
+    _, _, _, phi, psi, pruned, _, start = gm.refine_and_prune(t, lambda s: None)
+    assert set(gm.ACTION_PREDICATE) <= set(psi)  # pickup(P) and pickup(Q) stay apart
+    assert "holding(P)" not in start and "holding(Hammer)" in start
+    names = {o.name for i in env.instances for o in i.starts[0].objects
+             if o.type in gd.CRAFTWORLD.things}
+    values = {x for c in t.cols if c.kind == "state" for v in t.rows.values[c.name]
+              for part in v for x in part}
+    assert not names & (values | {p for c in phi for p in c.replace(")", "(").split("(")})

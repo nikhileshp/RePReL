@@ -1,0 +1,44 @@
+You write the policy for one subtask, go_to(P): build a house on the sticks P (hammer in hand).
+CraftWorld: a square grid with rocks, trees, a hammer, an axe, sticks, wheat and bread. Cells have names without a meaning, such as 'c7'. Directions: north, south, west, east. move(c) enters the adjacent cell c; pickup(o) takes the hammer, the axe or the sticks o on the agent's cell (empty hand); drop(o) puts the held object down on an otherwise empty cell. A tree blocks unless the agent holds the axe (then moving onto it chops it and it no longer blocks); a rock blocks unless it holds the hammer (then moving onto it removes it). Moving onto sticks with the hammer builds a house there.
+The subtask ends when built(P); it fails if its precondition (at(P,C), holding(T), not built(P)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: boards from 4x4 to 6x6 with 6 to 12 objects. Test: boards larger than every training board, with more objects. So the policy must NOT name cells or objects, except through P.
+What changes in the test. There are more cells. There are more objects. These do not change: the kinds of objects, what is held and "used".
+
+State and applicable action given to your code (P is a dict from the subtask's parameters ['P'] to objects):
+s = {"agent": cell, "holding": object or None,
+     "object": {o: {"kind": "hammer" | "axe" | "rock" | "tree" | "sticks" | "wheat" | "bread",
+                   "at": cell or None, "used": bool}},   # used: chopped tree, built sticks
+     "next": {cell: {direction: cell}},   # the neighboring cells; no entry where a wall is
+     "free": {cells that the agent can enter now}}
+a = {"name": "move", "to": cell} | {"name": "pickup" | "drop", "object": object}
+
+Write the policy: a function policy(s, P, actions) that returns the list of the actions to take in the state s. 'actions' is the list of the applicable actions; return only members of it. If you return more than one, one of them is drawn at random, so all of them must be good. An empty list means that the agent gives up. Rules: The policy must not compute a plan: no search and no loops over cells to find routes. Two functions are given. dist(s, X, Y) is the fewest steps from X to Y, each a cell or a collection of cells. Steps go from a cell to a neighboring cell, never through a wall and never through a cell that is not in s['free']; only the first and the last cell need not be free. Of a distance you can read only .zero and .infinite, not the number, and two distances cannot be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps it the 'same', where f is a function of the state that returns a dist(...) or a count, for example change(lambda t: dist(t, t['agent'], goal_cell), s, a). change works only with a member of 'actions', and neither function accepts a state or an action that you build yourself. Only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports, no while loops and no classes.
+Goal: from every state the agent must reach the end of the subtask, without a loop and without failing it, in as few steps as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"idea": one sentence, "code": "def policy(s, P, actions):\n    ..."}.
+
+Earlier policies, best first, on the training maps:
+- r1c0: Hold the hammer and move along down-steps of the distance to the sticks cell; otherwise pick up the hammer when standing on it, drop any other held object, and move along down-steps of the distance to the hammer. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.65.
+- r1c1: If the hammer is unreachable from the agent's current free cells, fetch the axe to chop through trees; drop the axe next to the hammer so the hand is empty for pickup, then carry the hammer to the sticks. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.65.
+- r1c2: Check reachability of the current goal first and give up immediately with an empty list when it is unreachable, otherwise take only the down-steps toward the goal (hammer or sticks), and drop any wrongly held object. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.65.
+- r1c3: While holding the hammer, step directly onto the sticks when they are a neighbour of the agent; otherwise move along down-steps of the distance to the sticks, and when empty-handed pick up the hammer on arrival or move toward it. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.65.
+- r2c0: Hold the hammer and step onto the sticks when adjacent, otherwise follow down-steps to the sticks; when empty-handed, go for the hammer if it is reachable, else fetch the axe, and drop the axe once the hammer is reachable. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.65.
+- r2c1: Go only for the hammer and sticks, give up when the hammer is walled off, and put any wrongly held object down on an empty cell (stepping to an unoccupied neighbour first if the current cell is occupied). From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.65.
+- r2c2: Before taking the hammer, check that the sticks are reachable from the hammer's cell; if not, fetch and use the axe to clear trees toward the sticks, and drop it only once the hammer is reachable and the route is clear. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.65.
+- r2c3: Combine the safe hygiene of dropping wrong objects on an empty cell with an axe fallback: when the hammer is walled off, fetch and chop toward it with the axe, otherwise head for the hammer and then the sticks. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.65.
+
+The code of r1c0:
+def policy(s, P, actions):
+    sticks = P['P']
+    hammer = [o for o in s['object'] if s['object'][o]['kind'] == 'hammer'][0]
+    if s['holding'] == hammer:
+        f = lambda t: dist(t, t['agent'], t['object'][sticks]['at'])
+    elif s['holding'] is None:
+        for a in actions:
+            if a['name'] == 'pickup' and a['object'] == hammer:
+                return [a]
+        f = lambda t: dist(t, t['agent'], t['object'][hammer]['at'])
+    else:
+        return [a for a in actions if a['name'] == 'drop']
+    return [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']

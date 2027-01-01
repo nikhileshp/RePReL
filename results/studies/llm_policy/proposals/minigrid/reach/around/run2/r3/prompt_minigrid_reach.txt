@@ -1,0 +1,78 @@
+You write the policy for one subtask, reach(G): step onto the goal G (the door is open).
+MiniGrid DoorKey: a wall splits a grid into a left and a right room; the wall has one locked door, and the goal cell is in a corner of the right room. Cells have names without a meaning, such as 'c7'. The agent faces one direction. Actions: turn(d) faces d, a quarter turn from the current direction; move(c) enters the cell c ahead if it is free, the goal or an open door; pickup(k) takes the key k on the cell ahead (only with an empty hand); drop(k) puts the held key on the cell ahead if it is empty; toggle(door) opens or closes the door ahead, a locked door only while holding the key of its color.
+The subtask ends when at(G,L) and at(agent,L); it fails if its precondition (at(G,L)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: layouts from 6x6 to 8x8, with one or two keys. Test: larger grids, and grids with more keys. So the policy must NOT name cells or objects, except through P.
+What changes in the test. There are more cells. There are more objects. These do not change: directions, colors, what is ahead, held, open or locked.
+
+State and applicable action given to your code (P is a dict from the subtask's parameters ['G'] to objects):
+s = {"agent": cell, "facing": "east" | "south" | "west" | "north",
+     "ahead": "wall" | "empty" | object,       # what is on the cell ahead
+     "at": {object: cell or None},             # keys, "door", "goal"; None while held
+     "color": {object: str}, "holding": key or None,
+     "open": bool, "locked": bool,             # the door
+     "next": {cell: {direction: cell}},   # the neighboring cells; no entry where a wall is
+     "free": {cells that the agent can enter now}}
+a = {"name": "turn", "to": direction} | {"name": "move", "to": cell}
+  | {"name": "pickup" | "drop" | "toggle", "object": object}
+
+Write the policy: a function policy(s, P, actions) that returns the list of the actions to take in the state s. 'actions' is the list of the applicable actions; return only members of it. If you return more than one, one of them is drawn at random, so all of them must be good. An empty list means that the agent gives up. Rules: The policy must not compute a plan: no search and no loops over cells to find routes. Two functions are given. dist(s, X, Y) is the fewest steps from X to Y, each a cell or a collection of cells. Steps go from a cell to a neighboring cell, never through a wall and never through a cell that is not in s['free']; only the first and the last cell need not be free. Of a distance you can read only .zero and .infinite, not the number, and two distances cannot be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps it the 'same', where f is a function of the state that returns a dist(...) or a count, for example change(lambda t: dist(t, t['agent'], goal_cell), s, a). change works only with a member of 'actions', and neither function accepts a state or an action that you build yourself. Only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports, no while loops and no classes.
+Goal: from every state the agent must reach the end of the subtask, without a loop and without failing it, in as few steps as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"idea": one sentence, "code": "def policy(s, P, actions):\n    ..."}.
+
+Earlier policies, best first, on the training maps:
+- r2c0: If the goal is reachable, step toward it along distance-decreasing moves and turn toward the closer neighbor; otherwise, pick up the matching key or toggle the door when holding the matching key, drop a wrong key, and head toward the current target (the matching key, then the door, then the goal). From 42.7% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.42.
+- r2c1: Use one progress target that switches from the goal to the matching key to the door as the state changes, and take the direct pickup, toggle, or drop actions first whenever the goal is unreachable, then any distance-decreasing move, then any distance-decreasing turn. From 42.7% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.42.
+- r2c2: Behave as the phased policy, but when the goal is unreachable turn toward a closer cell before moving, so the agent first faces its target (the key or the door) and then approaches it. From 42.7% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.42.
+- r2c3: Take every progress action at once when the goal is unreachable (pickup or toggle of the matching key or door, drop of a wrong key, and distance-decreasing moves and turns together), and random tie-breaking among them; when the goal is reachable, use only distance-decreasing moves and turns. From 42.7% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.42.
+- r1c0: Take a forward move if it decreases the agent's distance to the goal; otherwise turn toward the direction whose cell ahead is closer to the goal; otherwise toggle the door if that opens a route. From 54.2% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.42.
+- r1c1: Return every action that decreases progress, pooling forward moves, door toggles, and turns that bring a closer cell ahead, and pick among them at random since each one is good. From 54.2% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.42.
+- r1c2: Open the door first when a toggle reduces the distance to the goal, since unlocking the route dominates other progress, then move forward, then turn. From 54.2% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.42.
+- r1c3: If the goal is directly ahead, step onto it at once; otherwise return all actions that decrease the distance to the goal, whether a move, a door toggle, or a turn toward a closer neighbor. From 54.2% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.42.
+
+The code of r2c0:
+def policy(s, P, actions):
+    G = P['G']
+    dc = s['color']['door']
+    def tgt(t):
+        if not dist(t, t['agent'], t['at'][G]).infinite:
+            return t['at'][G]
+        h = t['holding']
+        if h is not None:
+            return t['at']['door'] if t['color'][h] == dc else []
+        return [t['at'][k] for k in t['at'] if k != 'door' and k != G and t['at'][k] is not None and t['color'][k] == dc]
+    def ahead(t):
+        c = t['next'][t['agent']]
+        return c[t['facing']] if t['facing'] in c else t['agent']
+    def here(t):
+        return dist(t, t['agent'], tgt(t))
+    def front(t):
+        return dist(t, ahead(t), tgt(t))
+    if not dist(s, s['agent'], s['at'][G]).infinite:
+        moves = [a for a in actions if a['name'] == 'move' and change(here, s, a) == 'down']
+        if moves:
+            return moves
+        return [a for a in actions if a['name'] == 'turn' and change(front, s, a) == 'down']
+    pk = [a for a in actions if a['name'] == 'pickup' and s['holding'] is None and s['color'][a['object']] == dc]
+    if pk:
+        return pk
+    tg = [a for a in actions if a['name'] == 'toggle' and s['holding'] is not None and s['color'][s['holding']] == dc]
+    if tg:
+        return tg
+    if s['holding'] is not None and s['color'][s['holding']] != dc:
+        dr = [a for a in actions if a['name'] == 'drop']
+        if dr:
+            return dr
+    moves = [a for a in actions if a['name'] == 'move' and change(here, s, a) == 'down']
+    if moves:
+        return moves
+    return [a for a in actions if a['name'] == 'turn' and change(front, s, a) == 'down']
+
+Loops and failures of r2c0 (for each state: the action that the agent takes):
+No action: the policy returns an empty list:
+{"P": {"G": "goal"}, "s": {"agent": "c19", "facing": "north", "ahead": "wall", "at": {"door": "c11", "goal": "c23", "key_blue": null}, "color": {"door": "blue", "key_blue": "blue"}, "holding": "key_blue", "open": true, "locked": false, "next": {"c13": {"south": "c23", "west": "c35", "north": "c4"}, "c19": {"south": "c4", "west": "c3"}, "c28": {"east": "c4", "south": "c35", "west": "c11", "north": "c3"}, "c3": {"east": "c19", "south": "c28"}, "c4": {"south": "c13", "west": "c28", "north": "c19"}, "...": "cells further away"}, "free": ["c1", "c11", "c13", "c16", "c19", "c23", "c25", "c26", "c28", "c3", "c35", "c4", "c5"]}, "action taken": "none"}
+No action: the policy returns an empty list:
+{"P": {"G": "goal"}, "s": {"agent": "c47", "facing": "north", "ahead": "wall", "at": {"door": "c3", "goal": "c21", "key_yellow": "c52"}, "color": {"door": "yellow", "key_yellow": "yellow"}, "holding": null, "open": false, "locked": false, "next": {"c18": {"east": "c47", "south": "c58"}, "c29": {"south": "c52", "west": "c31", "north": "c42"}, "c31": {"east": "c29", "south": "c57", "west": "c58", "north": "c47"}, "c42": {"south": "c29", "west": "c47"}, "c47": {"east": "c42", "south": "c31", "west": "c18"}, "c57": {"east": "c52", "south": "c48", "west": "c24", "north": "c31"}, "c58": {"east": "c31", "south": "c24", "north": "c18"}, "...": "cells further away"}, "free": ["c0", "c1", "c16", "c18", "c19", "c2", "c21", "c22", "c23", "c24", "c28", "c29", "c31", "c32", "c36", "c40", "c42", "c46", "c47", "c48", "c49", "c5", "c53", "c54", "c55", "c57", "c58", "c7", "c8"]}, "action taken": "none"}
+No action: the policy returns an empty list:
+{"P": {"G": "goal"}, "s": {"agent": "c8", "facing": "west", "ahead": "empty", "at": {"door": "c3", "goal": "c21", "key_yellow": "c58"}, "color": {"door": "yellow", "key_yellow": "yellow"}, "holding": null, "open": false, "locked": false, "next": {"c0": {"south": "c2", "west": "c55", "north": "c8"}, "c16": {"east": "c3", "south": "c8", "west": "c36", "north": "c5"}, "c2": {"west": "c32", "north": "c0"}, "c3": {"east": "c24", "west": "c16"}, "c36": {"east": "c16", "south": "c49", "north": "c7"}, "c49": {"east": "c8", "south": "c55", "north": "c36"}, "c5": {"south": "c16", "west": "c7", "north": "c54"}, "c55": {"east": "c0", "south": "c32", "north": "c49"}, "c8": {"south": "c0", "west": "c49", "north": "c16"}, "...": "cells further away"}, "free": ["c0", "c1", "c16", "c18", "c19", "c2", "c21", "c22", "c23", "c24", "c28", "c29", "c31", "c32", "c36", "c40", "c42", "c46", "c47", "c48", "c49", "c5", "c52", "c53", "c54", "c55", "c57", "c7", "c8"]}, "action taken": "none"}

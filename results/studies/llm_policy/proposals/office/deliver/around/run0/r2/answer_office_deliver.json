@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Give up immediately if the current goal is unreachable, otherwise return every move that lowers the distance to the goal.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    f = lambda t: dist(t, t['agent'], goal)\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Take the item or deliver the mail as soon as an applicable move enters the goal cell, otherwise return every move that lowers the distance to the goal.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    held = X in s['with']\n    goal = s['office'] if held else s['item'][X]\n    goals = [s['office']] if held else list(s['item'][X])\n    direct = [a for a in actions if a['to'] in goals]\n    if direct:\n        return direct\n    f = lambda t: dist(t, t['agent'], goal)\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Combine the reachability check, the immediate take-or-deliver move, and a deterministic choice of one descending move by target name.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    held = X in s['with']\n    goal = s['office'] if held else s['item'][X]\n    goals = [s['office']] if held else list(s['item'][X])\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    direct = [a for a in actions if a['to'] in goals]\n    if direct:\n        return direct[:1]\n    f = lambda t: dist(t, t['agent'], goal)\n    down = [a for a in actions if change(f, s, a) == 'down']\n    return sorted(down, key=lambda a: a['to'])[:1]"
+  },
+  {
+   "idea": "Check reachability and take or deliver immediately when possible, otherwise return every move that lowers the distance to the goal, with all such moves kept so the random draw stays among good choices.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    held = X in s['with']\n    goal = s['office'] if held else s['item'][X]\n    goals = [s['office']] if held else list(s['item'][X])\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    direct = [a for a in actions if a['to'] in goals]\n    if direct:\n        return direct\n    f = lambda t: dist(t, t['agent'], goal)\n    return [a for a in actions if change(f, s, a) == 'down']"
+  }
+ ]
+}

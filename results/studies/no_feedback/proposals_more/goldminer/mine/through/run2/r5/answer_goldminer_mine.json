@@ -1,0 +1,104 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_state",
+     "code": "def f(s, P):\n    at = s['object'][P['G']]['at']\n    if at is None:\n        return 'held'\n    return 'soft' if at in s['soft'] else 'open'"
+    },
+    {
+     "name": "near_gold",
+     "code": "def f(s, P):\n    at = s['object'][P['G']]['at']\n    if at is None:\n        return False\n    return s['agent'] in set(s['next'].get(at, {}).values())"
+    },
+    {
+     "name": "supply_here",
+     "code": "def f(s, P):\n    if s['holding'] is not None:\n        return 'none'\n    for o in s['object']:\n        if s['object'][o]['at'] == s['agent']:\n            return s['object'][o]['kind']\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if 'object' in a:\n        return s['object'][a['object']]['kind']\n    at = s['object'][P['G']]['at']\n    return 'gold_cell' if a['to'] == at else 'cell'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def tgt(t):\n        gc = t['object'][P['G']]['at']\n        if gc is not None and gc not in t['soft']:\n            return set([gc])\n        h = t['holding']\n        if h is not None and t['object'][h]['kind'] == 'bomb':\n            return set(t['next'].get(gc, {}).values())\n        return set([t['object'][o]['at'] for o in t['object'] if t['object'][o]['kind'] == 'bomb'])\n    return change(lambda t: dist(t, t['agent'], tgt(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_state",
+     "code": "def f(s, P):\n    at = s['object'][P['G']]['at']\n    if at is None:\n        return 'held'\n    return 'soft' if at in s['soft'] else 'open'"
+    },
+    {
+     "name": "near_gold",
+     "code": "def f(s, P):\n    at = s['object'][P['G']]['at']\n    if at is None:\n        return False\n    return s['agent'] in set(s['next'].get(at, {}).values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if 'object' in a:\n        return s['object'][a['object']]['kind']\n    at = s['object'][P['G']]['at']\n    return 'gold_cell' if a['to'] == at else 'cell'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def tgt(t):\n        gc = t['object'][P['G']]['at']\n        if gc is not None and gc not in t['soft']:\n            return set([gc])\n        h = t['holding']\n        if h is not None and t['object'][h]['kind'] == 'bomb':\n            return set(t['next'].get(gc, {}).values())\n        return set([t['object'][o]['at'] for o in t['object'] if t['object'][o]['kind'] == 'bomb'])\n    return change(lambda t: dist(t, t['agent'], tgt(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    h = s['holding']\n    at = s['object'][P['G']]['at']\n    if h is not None and s['object'][h]['kind'] == 'gold':\n        return 'done'\n    if at is None:\n        return 'done'\n    if at not in s['soft']:\n        return 'take'\n    if h is not None and s['object'][h]['kind'] == 'bomb':\n        if s['agent'] in set(s['next'].get(at, {}).values()):\n            return 'strike'\n        return 'carry'\n    return 'fetch'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if 'object' in a:\n        return s['object'][a['object']]['kind']\n    at = s['object'][P['G']]['at']\n    return 'gold_cell' if a['to'] == at else 'cell'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def tgt(t):\n        gc = t['object'][P['G']]['at']\n        if gc is not None and gc not in t['soft']:\n            return set([gc])\n        h = t['holding']\n        if h is not None and t['object'][h]['kind'] == 'bomb':\n            return set(t['next'].get(gc, {}).values())\n        return set([t['object'][o]['at'] for o in t['object'] if t['object'][o]['kind'] == 'bomb'])\n    return change(lambda t: dist(t, t['agent'], tgt(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_state",
+     "code": "def f(s, P):\n    at = s['object'][P['G']]['at']\n    if at is None:\n        return 'held'\n    return 'soft' if at in s['soft'] else 'open'"
+    },
+    {
+     "name": "supply_here",
+     "code": "def f(s, P):\n    if s['holding'] is not None:\n        return 'none'\n    for o in s['object']:\n        if s['object'][o]['at'] == s['agent']:\n            return s['object'][o]['kind']\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if 'object' in a:\n        return s['object'][a['object']]['kind']\n    at = s['object'][P['G']]['at']\n    return 'gold_cell' if a['to'] == at else 'cell'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    def tgt(t):\n        gc = t['object'][P['G']]['at']\n        if gc is not None and gc not in t['soft']:\n            return set([gc])\n        h = t['holding']\n        if h is not None and t['object'][h]['kind'] == 'bomb':\n            return set(t['next'].get(gc, {}).values())\n        return set([t['object'][o]['at'] for o in t['object'] if t['object'][o]['kind'] == 'bomb'])\n    return change(lambda t: dist(t, t['agent'], tgt(t)), s, a)"
+    }
+   ]
+  }
+ ]
+}

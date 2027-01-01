@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Descend on the distance to the current goal, which is the office once X is held and the cells holding X otherwise, and return every move that lowers it.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    f = lambda t: dist(t, t['agent'], goal)\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Take X immediately when an applicable move enters one of its cells, otherwise descend toward the office when holding X or toward the nearest X cell when not.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X not in s['with']:\n        goal = s['item'][X]\n        take = [a for a in actions if a['to'] in goal]\n        if take:\n            return take[:1]\n    else:\n        goal = s['office']\n    f = lambda t: dist(t, t['agent'], goal)\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Check that the current goal is reachable from the agent's cell and give up with an empty list if it is not, otherwise descend on the distance to that goal.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    f = lambda t: dist(t, t['agent'], goal)\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Descend on the distance to the current goal and return a single deterministic move, the descending one with the smallest target cell name, so the choice does not depend on random selection.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    f = lambda t: dist(t, t['agent'], goal)\n    moves = [a for a in actions if change(f, s, a) == 'down']\n    return sorted(moves, key=lambda a: a['to'])[:1]"
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Return every applicable move whose change lowers the distance from the agent to the office, and give up only if the office is unreachable.",
+   "code": "def policy(s, P, actions):\n    if dist(s, s['agent'], s['office']).infinite:\n        return []\n    return [a for a in actions if change(lambda t: dist(t, t['agent'], t['office']), s, a) == 'down']"
+  },
+  {
+   "idea": "Compute all distance-decreasing moves toward the office and return just one of them, so the choice is deterministic.",
+   "code": "def policy(s, P, actions):\n    good = [a for a in actions if change(lambda t: dist(t, t['agent'], t['office']), s, a) == 'down']\n    return good[:1]"
+  },
+  {
+   "idea": "If the item X is not yet held, step onto an adjacent X cell or move down the distance to the nearest X cell; once X is held, move down the distance to the office.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['with']:\n        return [a for a in actions if change(lambda t: dist(t, t['agent'], t['office']), s, a) == 'down']\n    cells = s['item'][X]\n    for a in actions:\n        if a['to'] in cells:\n            return [a]\n    return [a for a in actions if change(lambda t: dist(t, t['agent'], s['item'][X]), s, a) == 'down']"
+  },
+  {
+   "idea": "Restrict the candidates to moves into free cells or the office so plant moves are excluded explicitly, then keep those that decrease the office distance.",
+   "code": "def policy(s, P, actions):\n    safe = [a for a in actions if a['to'] in s['free'] or a['to'] == s['office']]\n    return [a for a in safe if change(lambda t: dist(t, t['agent'], t['office']), s, a) == 'down']"
+  }
+ ]
+}

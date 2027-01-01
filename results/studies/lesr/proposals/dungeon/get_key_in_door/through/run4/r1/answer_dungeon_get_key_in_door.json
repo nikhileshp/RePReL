@@ -1,0 +1,120 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    kk = s['key'][P['K']]\n    nb = s['next'][s['agent']]\n    tgt = s['door'] if kk['held'] else kk['at']\n    side = 'held' if kk['held'] else 'key'\n    if nb.get(s['facing']) == tgt:\n        r = 'facing'\n    elif tgt in nb.values():\n        r = 'adjacent'\n    else:\n        r = 'far'\n    return side + '_' + r"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    nb = s['next'][s['agent']]\n    return min(2, sum(1 for e in s['enemy'].values() if e['agitated'] and not e['dead'] and e['at'] in nb.values()))"
+    },
+    {
+     "name": "hp",
+     "code": "def f(s, P):\n    return min(3, s['hp'])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    k = P['K']\n    if s['key'][k]['held']:\n        res = change(lambda t: dist(t, t['agent'], t['door']), s, a)\n    else:\n        res = change(lambda t: dist(t, t['agent'], t['key'][k]['at']), s, a)\n    return {'down': 'closer', 'up': 'farther', 'same': 'same'}[res]"
+    },
+    {
+     "name": "param",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return 'key' if a['object'] == P['K'] else 'other'\n    if a['name'] == 'unlock':\n        return 'door'\n    if a['name'] == 'attack':\n        return 'threat' if s['enemy'][a['object']]['agitated'] else 'calm'\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    kk = s['key'][P['K']]\n    nb = s['next'][s['agent']]\n    tgt = s['door'] if kk['held'] else kk['at']\n    side = 'held' if kk['held'] else 'key'\n    if nb.get(s['facing']) == tgt:\n        r = 'facing'\n    elif tgt in nb.values():\n        r = 'adjacent'\n    else:\n        r = 'far'\n    return side + '_' + r"
+    },
+    {
+     "name": "adjacent_living",
+     "code": "def f(s, P):\n    nb = s['next'][s['agent']]\n    return min(2, sum(1 for e in s['enemy'].values() if not e['dead'] and e['at'] in nb.values()))"
+    },
+    {
+     "name": "hp",
+     "code": "def f(s, P):\n    return min(3, s['hp'])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    k = P['K']\n    if s['key'][k]['held']:\n        res = change(lambda t: dist(t, t['agent'], t['door']), s, a)\n    else:\n        res = change(lambda t: dist(t, t['agent'], t['key'][k]['at']), s, a)\n    return {'down': 'closer', 'up': 'farther', 'same': 'same'}[res]"
+    },
+    {
+     "name": "param",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return 'key' if a['object'] == P['K'] else 'other'\n    if a['name'] == 'unlock':\n        return 'door'\n    if a['name'] == 'attack':\n        return 'threat' if s['enemy'][a['object']]['agitated'] else 'calm'\n    return 'none'"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    for d, c in s['next'][s['agent']].items():\n        if c == a['to']:\n            return d\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    kk = s['key'][P['K']]\n    nb = s['next'][s['agent']]\n    tgt = s['door'] if kk['held'] else kk['at']\n    side = 'held' if kk['held'] else 'key'\n    if nb.get(s['facing']) == tgt:\n        r = 'facing'\n    elif tgt in nb.values():\n        r = 'adjacent'\n    else:\n        r = 'far'\n    return side + '_' + r"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    nb = s['next'][s['agent']]\n    return min(2, sum(1 for e in s['enemy'].values() if e['agitated'] and not e['dead'] and e['at'] in nb.values()))"
+    },
+    {
+     "name": "facing_enemy",
+     "code": "def f(s, P):\n    c = s['next'][s['agent']].get(s['facing'])\n    return any(not e['dead'] and e['at'] == c for e in s['enemy'].values())"
+    },
+    {
+     "name": "hp",
+     "code": "def f(s, P):\n    return min(3, s['hp'])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    k = P['K']\n    if s['key'][k]['held']:\n        res = change(lambda t: dist(t, t['agent'], t['door']), s, a)\n    else:\n        res = change(lambda t: dist(t, t['agent'], t['key'][k]['at']), s, a)\n    return {'down': 'closer', 'up': 'farther', 'same': 'same'}[res]"
+    },
+    {
+     "name": "param",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return 'key' if a['object'] == P['K'] else 'other'\n    if a['name'] == 'unlock':\n        return 'door'\n    if a['name'] == 'attack':\n        return 'threat' if s['enemy'][a['object']]['agitated'] else 'calm'\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "stage",
+     "code": "def f(s, P):\n    kk = s['key'][P['K']]\n    nb = s['next'][s['agent']]\n    tgt = s['door'] if kk['held'] else kk['at']\n    side = 'held' if kk['held'] else 'key'\n    if nb.get(s['facing']) == tgt:\n        r = 'facing'\n    elif tgt in nb.values():\n        r = 'adjacent'\n    else:\n        r = 'far'\n    return side + '_' + r"
+    },
+    {
+     "name": "threat_any",
+     "code": "def f(s, P):\n    nb = s['next'][s['agent']]\n    return min(1, sum(1 for e in s['enemy'].values() if e['agitated'] and not e['dead'] and e['at'] in nb.values()))"
+    },
+    {
+     "name": "hp",
+     "code": "def f(s, P):\n    return min(3, s['hp'])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    k = P['K']\n    if s['key'][k]['held']:\n        res = change(lambda t: dist(t, t['agent'], t['door']), s, a)\n    else:\n        res = change(lambda t: dist(t, t['agent'], t['key'][k]['at']), s, a)\n    return {'down': 'closer', 'up': 'farther', 'same': 'same'}[res]"
+    },
+    {
+     "name": "param",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return 'key' if a['object'] == P['K'] else 'other'\n    if a['name'] == 'unlock':\n        return 'door'\n    if a['name'] == 'attack':\n        return 'threat' if s['enemy'][a['object']]['agitated'] else 'calm'\n    return 'none'"
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    for d, c in s['next'][s['agent']].items():\n        if c == a['to']:\n            return d\n    return 'none'"
+    }
+   ]
+  }
+ ]
+}

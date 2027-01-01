@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Return every free move that decreases the distance to the current goal (office if held, else the item's cells), as in r1c0, but first return nothing if the goal is unreachable.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['delivered']:\n        return []\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    return [a for a in actions if a['to'] in s['free'] and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']"
+  },
+  {
+   "idea": "Prefer any free move that lands directly on the goal, since that completes the step at once; otherwise return all free moves that decrease the distance to the goal.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['delivered']:\n        return []\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    free_moves = [a for a in actions if a['to'] in s['free']]\n    direct = [a for a in free_moves if dist(s, a['to'], goal).zero]\n    if direct:\n        return direct\n    return [a for a in free_moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']"
+  },
+  {
+   "idea": "Give up if the goal is unreachable, otherwise return only the first distance-decreasing free move in sorted order so the choice is deterministic and needs no random tie-break.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['delivered']:\n        return []\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    for a in sorted(actions, key=lambda a: a['to']):\n        if a['to'] in s['free'] and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down':\n            return [a]\n    return []"
+  },
+  {
+   "idea": "Combine the direct-landing preference with a deterministic choice: if a free move reaches the goal now take it, otherwise take the first distance-decreasing free move in sorted order, and give up if the goal is unreachable.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['delivered']:\n        return []\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    free_moves = sorted([a for a in actions if a['to'] in s['free']], key=lambda a: a['to'])\n    for a in free_moves:\n        if dist(s, a['to'], goal).zero:\n            return [a]\n    for a in free_moves:\n        if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down':\n            return [a]\n    return []"
+  }
+ ]
+}

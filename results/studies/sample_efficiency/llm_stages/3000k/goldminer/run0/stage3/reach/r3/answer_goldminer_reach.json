@@ -1,0 +1,120 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "neighbor_kinds",
+     "code": "def f(s, P):\n    ag = s['agent']\n    out = []\n    for d in ['north', 'south', 'east', 'west']:\n        n = s['next'].get(ag, {}).get(d)\n        if n is None:\n            out.append('wall')\n        elif n in s['soft'] or n in s['hard']:\n            out.append('rock')\n        else:\n            out.append('free')\n    return tuple(out)"
+    },
+    {
+     "name": "goal_side_neighbor",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    gs = set(s['next'].get(gc, {}).values())\n    return any(n in gs for n in s['next'].get(s['agent'], {}).values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    for d, n in s['next'].get(s['agent'], {}).items():\n        if n == a.get('to'):\n            return d\n    return 'none'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 'na'\n    gc = s['object'][P['G']]['at']\n    gs = set(s['next'].get(gc, {}).values())\n    return change(lambda t: dist(t, t['agent'], gs), s, a)"
+    },
+    {
+     "name": "target_goal_side",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    gs = set(s['next'].get(gc, {}).values())\n    return a.get('to') in gs"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "goal_side_free",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    gs = set(s['next'].get(gc, {}).values())\n    return len([c for c in gs if c in s['free']])"
+    },
+    {
+     "name": "goal_side_rock",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    gs = set(s['next'].get(gc, {}).values())\n    return len([c for c in gs if c in s['soft'] or c in s['hard']])"
+    },
+    {
+     "name": "neighbor_rock_count",
+     "code": "def f(s, P):\n    return len([n for n in s['next'].get(s['agent'], {}).values() if n in s['soft'] or n in s['hard']])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    n = a.get('to')\n    if n is None:\n        return 'none'\n    if n in s['soft'] or n in s['hard']:\n        return 'rock'\n    return 'free'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 'na'\n    gc = s['object'][P['G']]['at']\n    gs = set(s['next'].get(gc, {}).values())\n    return change(lambda t: dist(t, t['agent'], gs), s, a)"
+    },
+    {
+     "name": "opens_goal_side",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire':\n        return 'na'\n    gc = s['object'][P['G']]['at']\n    gs = set(s['next'].get(gc, {}).values())\n    return change(lambda t: len([c for c in gs if c in t['free']]), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "goal_side_neighbor",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    gs = set(s['next'].get(gc, {}).values())\n    return any(n in gs for n in s['next'].get(s['agent'], {}).values())"
+    },
+    {
+     "name": "neighbor_free_count",
+     "code": "def f(s, P):\n    return len([n for n in s['next'].get(s['agent'], {}).values() if n in s['free']])"
+    },
+    {
+     "name": "neighbor_rock_count",
+     "code": "def f(s, P):\n    return len([n for n in s['next'].get(s['agent'], {}).values() if n in s['soft'] or n in s['hard']])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    n = a.get('to')\n    if n is None:\n        return 'none'\n    if n in s['soft'] or n in s['hard']:\n        return 'rock'\n    return 'free'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 'na'\n    gc = s['object'][P['G']]['at']\n    gs = set(s['next'].get(gc, {}).values())\n    return change(lambda t: dist(t, t['agent'], gs), s, a)"
+    },
+    {
+     "name": "target_goal_side",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    gs = set(s['next'].get(gc, {}).values())\n    return a.get('to') in gs"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "goal_side_neighbor",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    gs = set(s['next'].get(gc, {}).values())\n    return any(n in gs for n in s['next'].get(s['agent'], {}).values())"
+    },
+    {
+     "name": "goal_side_rock",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    gs = set(s['next'].get(gc, {}).values())\n    return len([c for c in gs if c in s['soft'] or c in s['hard']])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    n = a.get('to')\n    if n is None:\n        return 'none'\n    if n in s['soft'] or n in s['hard']:\n        return 'rock'\n    return 'free'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 'na'\n    gc = s['object'][P['G']]['at']\n    gs = set(s['next'].get(gc, {}).values())\n    return change(lambda t: dist(t, t['agent'], gs), s, a)"
+    },
+    {
+     "name": "opens_goal_side",
+     "code": "def g(s, P, a):\n    if a['name'] != 'fire':\n        return 'na'\n    gc = s['object'][P['G']]['at']\n    gs = set(s['next'].get(gc, {}).values())\n    return change(lambda t: len([c for c in gs if c in t['free']]), s, a)"
+    },
+    {
+     "name": "target_goal_side",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    gs = set(s['next'].get(gc, {}).values())\n    return a.get('to') in gs"
+    }
+   ]
+  }
+ ]
+}

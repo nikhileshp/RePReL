@@ -1,0 +1,116 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_phase",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    return 'soft' if gc in s['soft'] else 'open'"
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc in s['soft']:\n        tgt = set(s['next'].get(gc, {}).values())\n    else:\n        tgt = gc\n    d = dist(s, s['agent'], tgt)\n    if d.zero:\n        return 'zero'\n    if d.infinite:\n        return 'inf'\n    return 'near'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    gc = s['object'][P['G']]['at']\n    def target(t):\n        if gc in t['soft']:\n            return set(t['next'].get(gc, {}).values())\n        return gc\n    return change(lambda t: dist(t, t['agent'], target(t)), s, a)"
+    },
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if a['name'] in ('detonate', 'fire'):\n        return 'gold' if a['to'] == gc else 'other'\n    if a['name'] in ('pickup', 'putdown'):\n        return 'G' if a['object'] == P['G'] else 'other'\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_phase",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    return 'soft' if gc in s['soft'] else 'open'"
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc in s['soft']:\n        tgt = set(s['next'].get(gc, {}).values())\n    else:\n        tgt = gc\n    d = dist(s, s['agent'], tgt)\n    if d.zero:\n        return 'zero'\n    if d.infinite:\n        return 'inf'\n    return 'near'"
+    },
+    {
+     "name": "gold_block",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc in s['soft']:\n        tgt = set(s['next'].get(gc, {}).values())\n    else:\n        tgt = gc\n    d = dist(s, s['agent'], tgt)\n    if d.zero or not d.infinite:\n        return 'na'\n    t = dict(s)\n    t['free'] = (set(s['free']) | set(s['soft'])) - {gc}\n    d2 = dist(t, s['agent'], tgt)\n    if d2.infinite:\n        return 'hard'\n    return 'soft'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    gc = s['object'][P['G']]['at']\n    def target(t):\n        if gc in t['soft']:\n            return set(t['next'].get(gc, {}).values())\n        return gc\n    return change(lambda t: dist(t, t['agent'], target(t)), s, a)"
+    },
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if a['name'] in ('detonate', 'fire'):\n        return 'gold' if a['to'] == gc else 'other'\n    if a['name'] in ('pickup', 'putdown'):\n        return 'G' if a['object'] == P['G'] else 'other'\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_phase",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    return 'soft' if gc in s['soft'] else 'open'"
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc in s['soft']:\n        tgt = set(s['next'].get(gc, {}).values())\n    else:\n        tgt = gc\n    d = dist(s, s['agent'], tgt)\n    if d.zero:\n        return 'zero'\n    if d.infinite:\n        return 'inf'\n    return 'near'"
+    },
+    {
+     "name": "laser_dist",
+     "code": "def f(s, P):\n    lasers = [o for o in s['object'] if s['object'][o]['kind'] == 'laser']\n    if not lasers:\n        return 'none'\n    L = lasers[0]\n    if s['holding'] == L:\n        return 'held'\n    d = dist(s, s['agent'], s['object'][L]['at'])\n    if d.zero:\n        return 'zero'\n    if d.infinite:\n        return 'inf'\n    return 'near'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    gc = s['object'][P['G']]['at']\n    def target(t):\n        if gc in t['soft']:\n            return set(t['next'].get(gc, {}).values())\n        return gc\n    return change(lambda t: dist(t, t['agent'], target(t)), s, a)"
+    },
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if a['name'] in ('detonate', 'fire'):\n        return 'gold' if a['to'] == gc else 'other'\n    if a['name'] in ('pickup', 'putdown'):\n        return 'G' if a['object'] == P['G'] else 'other'\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "bomb_in_hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'bomb':\n        return 'bomb'\n    return 'no'"
+    },
+    {
+     "name": "gold_phase",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    return 'soft' if gc in s['soft'] else 'open'"
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    gc = s['object'][P['G']]['at']\n    if gc in s['soft']:\n        tgt = set(s['next'].get(gc, {}).values())\n    else:\n        tgt = gc\n    d = dist(s, s['agent'], tgt)\n    if d.zero:\n        return 'zero'\n    if d.infinite:\n        return 'inf'\n    return 'near'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    gc = s['object'][P['G']]['at']\n    def target(t):\n        if gc in t['soft']:\n            return set(t['next'].get(gc, {}).values())\n        return gc\n    return change(lambda t: dist(t, t['agent'], target(t)), s, a)"
+    },
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    if a['name'] in ('detonate', 'fire'):\n        return 'gold' if a['to'] == gc else 'other'\n    if a['name'] in ('pickup', 'putdown'):\n        return 'G' if a['object'] == P['G'] else 'other'\n    return 'na'"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,156 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "laser_status",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None:\n        return 'held' if s['object'][h]['kind'] == 'laser' else 'other'\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'laser':\n            at = s['object'][o]['at']\n            return 'here' if at is not None and tuple(at) == tuple(s['agent']) else 'away'\n    return 'away'"
+    },
+    {
+     "name": "gap",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 3\n    a = s['agent']\n    return min(abs(gp[0] - a[0]) + abs(gp[1] - a[1]), 3)"
+    },
+    {
+     "name": "step_row",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    a = s['agent']\n    if gp is None or gp[0] == a[0]:\n        return 'na'\n    st = s['rock'].get((1 if gp[0] > a[0] else -1, 0), 'outside')\n    if st == 'none':\n        return 'clear'\n    return 'rock' if st in ('soft', 'hard') else 'outside'"
+    },
+    {
+     "name": "step_col",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    a = s['agent']\n    if gp is None or gp[1] == a[1]:\n        return 'na'\n    st = s['rock'].get((0, 1 if gp[1] > a[1] else -1), 'outside')\n    if st == 'none':\n        return 'clear'\n    return 'rock' if st in ('soft', 'hard') else 'outside'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 'none'\n    ag = s['agent']\n    t = a['to']\n    return {(-1, 0): 'N', (1, 0): 'S', (0, 1): 'E', (0, -1): 'W'}.get((t[0] - ag[0], t[1] - ag[1]), 'none')"
+    },
+    {
+     "name": "closer_to_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return False\n    gp = s['object'][P['G']]['at']\n    ag = s['agent']\n    t = a['to']\n    if gp is None:\n        return False\n    return abs(gp[0] - t[0]) + abs(gp[1] - t[1]) < abs(gp[0] - ag[0]) + abs(gp[1] - ag[1])"
+    },
+    {
+     "name": "hits_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return False\n    gp = s['object'][P['G']]['at']\n    return gp is not None and tuple(a['to']) == tuple(gp)"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 'na'\n    ag = s['agent']\n    t = a['to']\n    st = s['rock'].get((t[0] - ag[0], t[1] - ag[1]), 'outside')\n    if st == 'none':\n        return 'clear'\n    return 'rock' if st in ('soft', 'hard') else 'outside'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "laser_status",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None:\n        return 'held' if s['object'][h]['kind'] == 'laser' else 'other'\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'laser':\n            at = s['object'][o]['at']\n            return 'here' if at is not None and tuple(at) == tuple(s['agent']) else 'away'\n    return 'away'"
+    },
+    {
+     "name": "gap_cap2",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 2\n    a = s['agent']\n    return min(abs(gp[0] - a[0]) + abs(gp[1] - a[1]), 2)"
+    },
+    {
+     "name": "step_row",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    a = s['agent']\n    if gp is None or gp[0] == a[0]:\n        return 'na'\n    st = s['rock'].get((1 if gp[0] > a[0] else -1, 0), 'outside')\n    if st == 'none':\n        return 'clear'\n    return 'rock' if st in ('soft', 'hard') else 'outside'"
+    },
+    {
+     "name": "step_col",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    a = s['agent']\n    if gp is None or gp[1] == a[1]:\n        return 'na'\n    st = s['rock'].get((0, 1 if gp[1] > a[1] else -1), 'outside')\n    if st == 'none':\n        return 'clear'\n    return 'rock' if st in ('soft', 'hard') else 'outside'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 'none'\n    ag = s['agent']\n    t = a['to']\n    return {(-1, 0): 'N', (1, 0): 'S', (0, 1): 'E', (0, -1): 'W'}.get((t[0] - ag[0], t[1] - ag[1]), 'none')"
+    },
+    {
+     "name": "closer_to_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return False\n    gp = s['object'][P['G']]['at']\n    ag = s['agent']\n    t = a['to']\n    if gp is None:\n        return False\n    return abs(gp[0] - t[0]) + abs(gp[1] - t[1]) < abs(gp[0] - ag[0]) + abs(gp[1] - ag[1])"
+    },
+    {
+     "name": "hits_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return False\n    gp = s['object'][P['G']]['at']\n    return gp is not None and tuple(a['to']) == tuple(gp)"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 'na'\n    ag = s['agent']\n    t = a['to']\n    st = s['rock'].get((t[0] - ag[0], t[1] - ag[1]), 'outside')\n    if st == 'none':\n        return 'clear'\n    return 'rock' if st in ('soft', 'hard') else 'outside'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "laser_status",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None:\n        return 'held' if s['object'][h]['kind'] == 'laser' else 'other'\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'laser':\n            at = s['object'][o]['at']\n            return 'here' if at is not None and tuple(at) == tuple(s['agent']) else 'away'\n    return 'away'"
+    },
+    {
+     "name": "step_row",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    a = s['agent']\n    if gp is None or gp[0] == a[0]:\n        return 'na'\n    st = s['rock'].get((1 if gp[0] > a[0] else -1, 0), 'outside')\n    if st == 'none':\n        return 'clear'\n    return 'rock' if st in ('soft', 'hard') else 'outside'"
+    },
+    {
+     "name": "step_col",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    a = s['agent']\n    if gp is None or gp[1] == a[1]:\n        return 'na'\n    st = s['rock'].get((0, 1 if gp[1] > a[1] else -1), 'outside')\n    if st == 'none':\n        return 'clear'\n    return 'rock' if st in ('soft', 'hard') else 'outside'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 'none'\n    ag = s['agent']\n    t = a['to']\n    return {(-1, 0): 'N', (1, 0): 'S', (0, 1): 'E', (0, -1): 'W'}.get((t[0] - ag[0], t[1] - ag[1]), 'none')"
+    },
+    {
+     "name": "closer_to_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return False\n    gp = s['object'][P['G']]['at']\n    ag = s['agent']\n    t = a['to']\n    if gp is None:\n        return False\n    return abs(gp[0] - t[0]) + abs(gp[1] - t[1]) < abs(gp[0] - ag[0]) + abs(gp[1] - ag[1])"
+    },
+    {
+     "name": "hits_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return False\n    gp = s['object'][P['G']]['at']\n    return gp is not None and tuple(a['to']) == tuple(gp)"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 'na'\n    ag = s['agent']\n    t = a['to']\n    st = s['rock'].get((t[0] - ag[0], t[1] - ag[1]), 'outside')\n    if st == 'none':\n        return 'clear'\n    return 'rock' if st in ('soft', 'hard') else 'outside'"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'na'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "laser_status",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None:\n        return 'held' if s['object'][h]['kind'] == 'laser' else 'other'\n    for o in s['object']:\n        if s['object'][o]['kind'] == 'laser':\n            at = s['object'][o]['at']\n            return 'here' if at is not None and tuple(at) == tuple(s['agent']) else 'away'\n    return 'away'"
+    },
+    {
+     "name": "gap_cap2",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 2\n    a = s['agent']\n    return min(abs(gp[0] - a[0]) + abs(gp[1] - a[1]), 2)"
+    },
+    {
+     "name": "step_row",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    a = s['agent']\n    if gp is None or gp[0] == a[0]:\n        return 'na'\n    st = s['rock'].get((1 if gp[0] > a[0] else -1, 0), 'outside')\n    if st == 'none':\n        return 'clear'\n    return 'rock' if st in ('soft', 'hard') else 'outside'"
+    },
+    {
+     "name": "step_col",
+     "code": "def f(s, P):\n    gp = s['object'][P['G']]['at']\n    a = s['agent']\n    if gp is None or gp[1] == a[1]:\n        return 'na'\n    st = s['rock'].get((0, 1 if gp[1] > a[1] else -1), 'outside')\n    if st == 'none':\n        return 'clear'\n    return 'rock' if st in ('soft', 'hard') else 'outside'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 'none'\n    ag = s['agent']\n    t = a['to']\n    return {(-1, 0): 'N', (1, 0): 'S', (0, 1): 'E', (0, -1): 'W'}.get((t[0] - ag[0], t[1] - ag[1]), 'none')"
+    },
+    {
+     "name": "hits_gold",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return False\n    gp = s['object'][P['G']]['at']\n    return gp is not None and tuple(a['to']) == tuple(gp)"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if a['name'] not in ('move', 'fire'):\n        return 'na'\n    ag = s['agent']\n    t = a['to']\n    st = s['rock'].get((t[0] - ag[0], t[1] - ag[1]), 'outside')\n    if st == 'none':\n        return 'clear'\n    return 'rock' if st in ('soft', 'hard') else 'outside'"
+    },
+    {
+     "name": "obj_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'][a['object']]['kind']\n    return 'na'"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Greedy on the distance to the door: take any forward move that the change function reports as 'down', otherwise turn to the neighbor whose distance to the door goes down, and toggle the door when it is ahead.",
+   "code": "def policy(s, P, actions):\n    door = s['at'][P['D']]\n    if s['ahead'] == P['D']:\n        return [a for a in actions if a['name'] == 'toggle' and a['object'] == P['D']]\n    down_moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], door), s, a) == 'down']\n    if down_moves:\n        return down_moves\n    return [a for a in actions if a['name'] == 'turn' and change(lambda t: dist(t, t['next'][t['agent']][t['facing']] if t['facing'] in t['next'][t['agent']] else t['agent'], door), s, a) == 'down']"
+  },
+  {
+   "idea": "If the door is a neighbor of the agent, turn directly to face it by looking up the direction in 'next', and otherwise fall back to the greedy distance descent.",
+   "code": "def policy(s, P, actions):\n    door = s['at'][P['D']]\n    if s['ahead'] == P['D']:\n        return [a for a in actions if a['name'] == 'toggle' and a['object'] == P['D']]\n    nb = s['next'][s['agent']]\n    face = [d for d in nb if nb[d] == door]\n    if face:\n        turns = [a for a in actions if a['name'] == 'turn' and a['to'] == face[0]]\n        if turns:\n            return turns\n    down_moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], door), s, a) == 'down']\n    if down_moves:\n        return down_moves\n    return [a for a in actions if a['name'] == 'turn' and change(lambda t: dist(t, t['next'][t['agent']][t['facing']] if t['facing'] in t['next'][t['agent']] else t['agent'], door), s, a) == 'down']"
+  },
+  {
+   "idea": "Target the approach cell, the neighbor of the door reachable from the agent (the one not cut off by the locked door), walk to it greedily, then turn to the door and toggle.",
+   "code": "def policy(s, P, actions):\n    door = s['at'][P['D']]\n    if s['ahead'] == P['D']:\n        return [a for a in actions if a['name'] == 'toggle' and a['object'] == P['D']]\n    side = [c for c in s['next'][door].values() if not dist(s, s['agent'], c).infinite]\n    if not side:\n        return []\n    A = side[0]\n    if s['agent'] == A:\n        dirs = [d for d in s['next'][A] if s['next'][A][d] == door]\n        return [a for a in actions if a['name'] == 'turn' and a['to'] in dirs]\n    down_moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], A), s, a) == 'down']\n    if down_moves:\n        return down_moves\n    return [a for a in actions if a['name'] == 'turn' and change(lambda t: dist(t, t['next'][t['agent']][t['facing']] if t['facing'] in t['next'][t['agent']] else t['agent'], A), s, a) == 'down']"
+  },
+  {
+   "idea": "Same approach-cell target as the previous candidate, but detect arrival with the zero test on the distance instead of comparing cells, and turn to the door from the approach cell.",
+   "code": "def policy(s, P, actions):\n    door = s['at'][P['D']]\n    if s['ahead'] == P['D']:\n        return [a for a in actions if a['name'] == 'toggle' and a['object'] == P['D']]\n    side = [c for c in s['next'][door].values() if not dist(s, s['agent'], c).infinite]\n    if not side:\n        return []\n    A = side[0]\n    if dist(s, s['agent'], A).zero:\n        dirs = [d for d in s['next'][A] if s['next'][A][d] == door]\n        return [a for a in actions if a['name'] == 'turn' and a['to'] in dirs]\n    down_moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], A), s, a) == 'down']\n    if down_moves:\n        return down_moves\n    return [a for a in actions if a['name'] == 'turn' and change(lambda t: dist(t, t['next'][t['agent']][t['facing']] if t['facing'] in t['next'][t['agent']] else t['agent'], A), s, a) == 'down']"
+  }
+ ]
+}

@@ -1,0 +1,84 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "down_north",
+     "code": "def f(s, P):\n    target = s['object'][P['P']]['at']\n    n = s['next'][s['agent']].get('north')\n    if n is None or (n not in s['free'] and n != target):\n        return False\n    return change(lambda t: dist(t, t['agent'], target), s, {'name': 'move', 'to': n}) == 'down'"
+    },
+    {
+     "name": "down_south",
+     "code": "def f(s, P):\n    target = s['object'][P['P']]['at']\n    n = s['next'][s['agent']].get('south')\n    if n is None or (n not in s['free'] and n != target):\n        return False\n    return change(lambda t: dist(t, t['agent'], target), s, {'name': 'move', 'to': n}) == 'down'"
+    },
+    {
+     "name": "down_east",
+     "code": "def f(s, P):\n    target = s['object'][P['P']]['at']\n    n = s['next'][s['agent']].get('east')\n    if n is None or (n not in s['free'] and n != target):\n        return False\n    return change(lambda t: dist(t, t['agent'], target), s, {'name': 'move', 'to': n}) == 'down'"
+    },
+    {
+     "name": "down_west",
+     "code": "def f(s, P):\n    target = s['object'][P['P']]['at']\n    n = s['next'][s['agent']].get('west')\n    if n is None or (n not in s['free'] and n != target):\n        return False\n    return change(lambda t: dist(t, t['agent'], target), s, {'name': 'move', 'to': n}) == 'down'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return None\n    for d, n in s['next'][s['agent']].items():\n        if n == a['to']:\n            return d\n    return None"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    target = s['object'][P['P']]['at']\n    return change(lambda t: dist(t, t['agent'], target), s, a) == 'down'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "down_dirs",
+     "code": "def f(s, P):\n    target = s['object'][P['P']]['at']\n    out = []\n    for d in ('north', 'south', 'east', 'west'):\n        n = s['next'][s['agent']].get(d)\n        ok = n is not None and (n in s['free'] or n == target)\n        out.append(ok and change(lambda t: dist(t, t['agent'], target), s, {'name': 'move', 'to': n}) == 'down')\n    return tuple(out)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return None\n    for d, n in s['next'][s['agent']].items():\n        if n == a['to']:\n            return d\n    return None"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    target = s['object'][P['P']]['at']\n    return change(lambda t: dist(t, t['agent'], target), s, a) == 'down'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "reachable",
+     "code": "def f(s, P):\n    target = s['object'][P['P']]['at']\n    return not dist(s, s['agent'], target).infinite"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    target = s['object'][P['P']]['at']\n    return change(lambda t: dist(t, t['agent'], target), s, a) == 'down'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "down_dirs_clean",
+     "code": "def f(s, P):\n    target = s['object'][P['P']]['at']\n    out = []\n    for d in ('north', 'south', 'east', 'west'):\n        n = s['next'][s['agent']].get(d)\n        ok = n is not None and (n in s['free'] or n == target)\n        ok = ok and not any(s['object'][o]['kind'] == 'sticks' and s['object'][o]['at'] == n and o != P['P'] for o in s['object'])\n        out.append(ok and change(lambda t: dist(t, t['agent'], target), s, {'name': 'move', 'to': n}) == 'down')\n    return tuple(out)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return None\n    for d, n in s['next'][s['agent']].items():\n        if n == a['to']:\n            return d\n    return None"
+    },
+    {
+     "name": "toward_clean",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    target = s['object'][P['P']]['at']\n    if any(s['object'][o]['kind'] == 'sticks' and s['object'][o]['at'] == a['to'] and o != P['P'] for o in s['object']):\n        return False\n    return change(lambda t: dist(t, t['agent'], target), s, a) == 'down'"
+    }
+   ]
+  }
+ ]
+}

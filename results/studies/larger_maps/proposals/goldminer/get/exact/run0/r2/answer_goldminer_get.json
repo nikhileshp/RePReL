@@ -1,0 +1,156 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if h == P['X'] else 2"
+    },
+    {
+     "name": "X_dir",
+     "code": "def f(s, P):\n    X = P['X']\n    o = s['object'][X]\n    if s['holding'] == X or o['at'] is None:\n        return (0, 0)\n    r, c = s['agent']\n    R, C = o['at']\n    return ((R > r) - (R < r), (C > c) - (C < c))"
+    },
+    {
+     "name": "X_dist",
+     "code": "def f(s, P):\n    X = P['X']\n    o = s['object'][X]\n    if s['holding'] == X or o['at'] is None:\n        return 0\n    r, c = s['agent']\n    R, C = o['at']\n    return min(abs(R - r) + abs(C - c), 3)"
+    },
+    {
+     "name": "soft_nbr",
+     "code": "def f(s, P):\n    return min(sum(1 for d in ((-1, 0), (1, 0), (0, -1), (0, 1)) if s['rock'][d] == 'soft'), 1)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_X",
+     "code": "def g(s, P, a):\n    return 1 if a.get('object') == P['X'] else 0"
+    },
+    {
+     "name": "step",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return (0, 0)\n    r, c = s['agent']\n    tr, tc = a['to']\n    return ((tr > r) - (tr < r), (tc > c) - (tc < c))"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    X = P['X']\n    o = s['object'][X]\n    if s['holding'] == X or o['at'] is None:\n        return 0\n    r, c = s['agent']\n    tr, tc = a['to']\n    R, C = o['at']\n    before = abs(R - r) + abs(C - c)\n    after = abs(R - tr) + abs(C - tc)\n    return max(-1, min(1, before - after))"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    r, c = s['agent']\n    tr, tc = a['to']\n    return s['rock'][(tr - r, tc - c)]"
+    },
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    tgt = tuple(a['to'])\n    return 1 if any(v['kind'] == 'gold' and v['at'] is not None and tuple(v['at']) == tgt for v in s['object'].values()) else 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if h == P['X'] else 2"
+    },
+    {
+     "name": "X_dir",
+     "code": "def f(s, P):\n    X = P['X']\n    o = s['object'][X]\n    if s['holding'] == X or o['at'] is None:\n        return (0, 0)\n    r, c = s['agent']\n    R, C = o['at']\n    return ((R > r) - (R < r), (C > c) - (C < c))"
+    },
+    {
+     "name": "soft_nbr",
+     "code": "def f(s, P):\n    return min(sum(1 for d in ((-1, 0), (1, 0), (0, -1), (0, 1)) if s['rock'][d] == 'soft'), 1)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_X",
+     "code": "def g(s, P, a):\n    return 1 if a.get('object') == P['X'] else 0"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    X = P['X']\n    o = s['object'][X]\n    if s['holding'] == X or o['at'] is None:\n        return 0\n    r, c = s['agent']\n    tr, tc = a['to']\n    R, C = o['at']\n    before = abs(R - r) + abs(C - c)\n    after = abs(R - tr) + abs(C - tc)\n    return max(-1, min(1, before - after))"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    r, c = s['agent']\n    tr, tc = a['to']\n    return s['rock'][(tr - r, tc - c)]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if h == P['X'] else 2"
+    },
+    {
+     "name": "X_dir",
+     "code": "def f(s, P):\n    X = P['X']\n    o = s['object'][X]\n    if s['holding'] == X or o['at'] is None:\n        return (0, 0)\n    r, c = s['agent']\n    R, C = o['at']\n    return ((R > r) - (R < r), (C > c) - (C < c))"
+    },
+    {
+     "name": "X_dist",
+     "code": "def f(s, P):\n    X = P['X']\n    o = s['object'][X]\n    if s['holding'] == X or o['at'] is None:\n        return 0\n    r, c = s['agent']\n    R, C = o['at']\n    return min(abs(R - r) + abs(C - c), 3)"
+    },
+    {
+     "name": "nbr_rock",
+     "code": "def f(s, P):\n    return tuple(s['rock'][d] for d in ((-1, 0), (1, 0), (0, -1), (0, 1)))"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_X",
+     "code": "def g(s, P, a):\n    return 1 if a.get('object') == P['X'] else 0"
+    },
+    {
+     "name": "step",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return (0, 0)\n    r, c = s['agent']\n    tr, tc = a['to']\n    return ((tr > r) - (tr < r), (tc > c) - (tc < c))"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    X = P['X']\n    o = s['object'][X]\n    if s['holding'] == X or o['at'] is None:\n        return 0\n    r, c = s['agent']\n    tr, tc = a['to']\n    R, C = o['at']\n    before = abs(R - r) + abs(C - c)\n    after = abs(R - tr) + abs(C - tc)\n    return max(-1, min(1, before - after))"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    r, c = s['agent']\n    tr, tc = a['to']\n    return s['rock'][(tr - r, tc - c)]"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 0\n    return 1 if h == P['X'] else 2"
+    },
+    {
+     "name": "X_dir",
+     "code": "def f(s, P):\n    X = P['X']\n    o = s['object'][X]\n    if s['holding'] == X or o['at'] is None:\n        return (0, 0)\n    r, c = s['agent']\n    R, C = o['at']\n    return ((R > r) - (R < r), (C > c) - (C < c))"
+    },
+    {
+     "name": "X_dist",
+     "code": "def f(s, P):\n    X = P['X']\n    o = s['object'][X]\n    if s['holding'] == X or o['at'] is None:\n        return 0\n    r, c = s['agent']\n    R, C = o['at']\n    return min(abs(R - r) + abs(C - c), 3)"
+    },
+    {
+     "name": "soft_nbr",
+     "code": "def f(s, P):\n    return min(sum(1 for d in ((-1, 0), (1, 0), (0, -1), (0, 1)) if s['rock'][d] == 'soft'), 1)"
+    },
+    {
+     "name": "gold_adjacent",
+     "code": "def f(s, P):\n    r, c = s['agent']\n    cells = ((r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1))\n    return 1 if any(v['kind'] == 'gold' and v['at'] is not None and tuple(v['at']) in cells for v in s['object'].values()) else 0"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_X",
+     "code": "def g(s, P, a):\n    return 1 if a.get('object') == P['X'] else 0"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 0\n    X = P['X']\n    o = s['object'][X]\n    if s['holding'] == X or o['at'] is None:\n        return 0\n    r, c = s['agent']\n    tr, tc = a['to']\n    R, C = o['at']\n    before = abs(R - r) + abs(C - c)\n    after = abs(R - tr) + abs(C - tc)\n    return max(-1, min(1, before - after))"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'na'\n    r, c = s['agent']\n    tr, tc = a['to']\n    return s['rock'][(tr - r, tc - c)]"
+    },
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    tgt = tuple(a['to'])\n    return 1 if any(v['kind'] == 'gold' and v['at'] is not None and tuple(v['at']) == tgt for v in s['object'].values()) else 0"
+    }
+   ]
+  }
+ ]
+}

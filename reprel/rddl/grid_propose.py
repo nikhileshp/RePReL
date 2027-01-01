@@ -28,6 +28,7 @@ from reprel.core.state import State
 from . import grid_domains as gd
 from . import grid_methods as gm
 from . import planning_features as pf
+from . import taxifuel_model as tf
 from .grid_sim import python_step
 from .taxi_exact import TERMINAL_REWARD
 from .taxi_v1_propose import compile_fn
@@ -92,8 +93,8 @@ a = {{"name": "move", "to": (r, c)}}   # an adjacent cell, free or not
      "blocked": {(d1, d2): [directions]}}   # 5x5 patch: the blocked directions of cell
                                             # agent + (d1, d2); (0, 0) is the agent's own cell
 a = {"name": "move", "to": (x, y)}   # an adjacent cell with no wall in between''',
-        "4 placements of 3 items and the office on the same map",
-        "new placements, with 3 and with 6 items",
+        "12 maps of 4 or 6 rooms with 3 items and the office",
+        "larger maps, with 6 items",
         {"pickup": "take item X", "deliver": "bring the held item X to the office"}),
     "craftworld": (
         "CraftWorld: a square grid with rocks, trees, a hammer, an axe, sticks, wheat and bread. A "
@@ -112,6 +113,23 @@ a = {{"name": "move", "to": (r, c)}} | {{"name": "pickup" | "drop", "object": ob
         "boards from 4x4 to 6x6 with 6 to 12 objects", "boards of 8x8 (15 to 21 objects) and 10x10 "
         "(22 to 32 objects)",
         {"pick": "hold the hammer P", "go_to": "build a house on the sticks P (hammer in hand)"}),
+    "taxifuel": (
+        "Taxi with fuel: a taxi on a grid with walls brings passengers to their destinations, one "
+        "at a time. A cell is (row, col); north = (-1, 0), south = (1, 0), west = (0, -1), "
+        "east = (0, 1). move(c) enters the adjacent cell c and uses one unit of fuel. refuel, on "
+        "the station's cell, fills the tank. pickup(p) takes the passenger p on the taxi's cell "
+        "(empty taxi); drop(p) works only on the destination of p. The task is lost as soon as "
+        "the fuel is not enough to drive to the station.",
+        f'''s = {{"agent": (r, c),                          # the taxi
+     "passengers": {{p: {{"at": (r, c) or None,   # None while in the taxi
+                        "dest": (r, c), "in_taxi": bool, "delivered": bool}}}},
+     "station": (r, c), "fuel": int, "tank": int,   # units now, and of a full tank
+     {_WINDOW}}}
+a = {{"name": "move", "to": (r, c)}} | {{"name": "pickup" | "drop", "object": passenger}}
+  | {{"name": "refuel", "object": None}}''',
+        "maps from 4x4 to 6x6, two passengers, a tank of 12 units", "larger maps with other tanks",
+        {"pickup": "have the passenger P in the taxi",
+         "drop": "bring the passenger P, who is in the taxi, to the destination"}),
     "goldminer": (
         "Gold Miner: a grid whose first column is clear and holds a laser and an endless supply of "
         "bombs; the other cells start as soft or hard rock, and the gold lies in the last column "
@@ -187,6 +205,14 @@ def view(dom: gd.Grid, s: State) -> dict:
                 "blocked": {d: walls.get((me[0] + d[0], me[1] + d[1]), [])
                             if (me[0] + d[0], me[1] + d[1]) in cells
                             else list(dom.moves) for d in patch}}
+    if dom.name == "taxifuel":
+        dest = {a.args[0]: gd.cell(a.args[1]) for a in s.atoms_with("dest")}
+        taken, done = names("carried"), names("delivered")
+        return {"agent": me, "passengers": {p: {
+            "at": at.get(p), "dest": dest[p], "in_taxi": p in taken, "delivered": p in done}
+            for p in sorted(dest)},
+            "station": gd.cell(one("station")), "fuel": tf.level(s, "fuel"),
+            "tank": tf.level(s, "tank"), "window": window(set())}
     held = one("holding")
     if dom.name == "goldminer":
         rock = {gd.cell(x): k for k in ("soft", "hard") for x in names(f"{k}_rock")}

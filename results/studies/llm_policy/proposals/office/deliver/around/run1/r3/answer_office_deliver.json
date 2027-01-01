@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Descend the shortest-path distance to the current goal (the office once X is held, otherwise the cells of X), keeping only free moves whose change is 'down'.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['with']:\n        target = s['office']\n    else:\n        target = s['item'][X]\n    return [a for a in actions if a['to'] in s['free'] and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  },
+  {
+   "idea": "If a free move enters the current goal cell directly, take that move; otherwise descend the distance to the goal.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['with']:\n        goals = [s['office']]\n    else:\n        goals = s['item'][X]\n    direct = [a for a in actions if a['to'] in goals and a['to'] in s['free']]\n    if direct:\n        return direct\n    return [a for a in actions if a['to'] in s['free'] and change(lambda t: dist(t, t['agent'], goals), s, a) == 'down']"
+  },
+  {
+   "idea": "Descend the goal distance with free moves only, and give up explicitly when no move decreases it, since that means the goal is unreachable and a same-distance wander would only loop.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['with']:\n        target = s['office']\n    else:\n        target = s['item'][X]\n    down = [a for a in actions if a['to'] in s['free'] and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n    return down"
+  },
+  {
+   "idea": "Prefer free moves onto any goal cell for the current stage, and otherwise descend the goal distance, giving up rather than wandering when no move decreases it.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['with']:\n        goals = [s['office']]\n    else:\n        goals = s['item'][X]\n    free_moves = [a for a in actions if a['to'] in s['free']]\n    hits = [a for a in free_moves if a['to'] in goals]\n    if hits:\n        return hits\n    return [a for a in free_moves if change(lambda t: dist(t, t['agent'], goals), s, a) == 'down']"
+  }
+ ]
+}

@@ -1,0 +1,92 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    return s['ahead'] == P['D']"
+    },
+    {
+     "name": "closer_ahead",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    n = s['next'].get(s['agent'], {}).get(s['facing'])\n    if n is None or n not in s['free']:\n        return False\n    return change(lambda t: dist(t, t['agent'], door), s, {'name': 'move', 'to': n}) == 'down'"
+    },
+    {
+     "name": "closer_side",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    for d, n in s['next'].get(s['agent'], {}).items():\n        if d == s['facing']:\n            continue\n        if n == door:\n            return True\n        if n in s['free'] and change(lambda t: dist(t, t['agent'], door), s, {'name': 'move', 'to': n}) == 'down':\n            return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    door = s['at'][P['D']]\n    return change(lambda t: dist(t, t['agent'], door), s, a)"
+    },
+    {
+     "name": "turn_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'none'\n    door = s['at'][P['D']]\n    n = s['next'].get(s['agent'], {}).get(a['to'])\n    if n is None:\n        return 'wall'\n    if n == door:\n        return 'door'\n    if n in s['free'] and change(lambda t: dist(t, t['agent'], door), s, {'name': 'move', 'to': n}) == 'down':\n        return 'closer'\n    return 'other'"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    if a['name'] != 'toggle':\n        return 'none'\n    return 'door' if a['object'] == P['D'] else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "best_kind",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    if s['ahead'] == P['D']:\n        return 'toggle'\n    n = s['next'].get(s['agent'], {}).get(s['facing'])\n    if n is not None and n in s['free'] and change(lambda t: dist(t, t['agent'], door), s, {'name': 'move', 'to': n}) == 'down':\n        return 'move'\n    for d, m in s['next'].get(s['agent'], {}).items():\n        if d == s['facing']:\n            continue\n        if m == door:\n            return 'turn'\n        if m in s['free'] and change(lambda t: dist(t, t['agent'], door), s, {'name': 'move', 'to': m}) == 'down':\n            return 'turn'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_dir",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    door = s['at'][P['D']]\n    return change(lambda t: dist(t, t['agent'], door), s, a)"
+    },
+    {
+     "name": "turn_closer",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'none'\n    door = s['at'][P['D']]\n    n = s['next'].get(s['agent'], {}).get(a['to'])\n    if n is None:\n        return 'wall'\n    if n == door:\n        return 'door'\n    if n in s['free'] and change(lambda t: dist(t, t['agent'], door), s, {'name': 'move', 'to': n}) == 'down':\n        return 'closer'\n    return 'other'"
+    },
+    {
+     "name": "toggle_door",
+     "code": "def g(s, P, a):\n    if a['name'] != 'toggle':\n        return 'none'\n    return 'door' if a['object'] == P['D'] else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "door_ahead",
+     "code": "def f(s, P):\n    return s['ahead'] == P['D']"
+    },
+    {
+     "name": "closer_ahead",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    n = s['next'].get(s['agent'], {}).get(s['facing'])\n    if n is None or n not in s['free']:\n        return False\n    return change(lambda t: dist(t, t['agent'], door), s, {'name': 'move', 'to': n}) == 'down'"
+    },
+    {
+     "name": "closer_side",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    for d, n in s['next'].get(s['agent'], {}).items():\n        if d == s['facing']:\n            continue\n        if n == door:\n            return True\n        if n in s['free'] and change(lambda t: dist(t, t['agent'], door), s, {'name': 'move', 'to': n}) == 'down':\n            return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "effect",
+     "code": "def g(s, P, a):\n    door = s['at'][P['D']]\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], door), s, a)\n    if a['name'] == 'turn':\n        n = s['next'].get(s['agent'], {}).get(a['to'])\n        if n is None:\n            return 'none'\n        if n == door:\n            return 'toward'\n        if n in s['free'] and change(lambda t: dist(t, t['agent'], door), s, {'name': 'move', 'to': n}) == 'down':\n            return 'toward'\n        return 'away'\n    if a['name'] == 'toggle' and a['object'] == P['D']:\n        return 'open'\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "best_kind",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    if s['ahead'] == P['D']:\n        return 'toggle'\n    n = s['next'].get(s['agent'], {}).get(s['facing'])\n    if n is not None and n in s['free'] and change(lambda t: dist(t, t['agent'], door), s, {'name': 'move', 'to': n}) == 'down':\n        return 'move'\n    for d, m in s['next'].get(s['agent'], {}).items():\n        if d == s['facing']:\n            continue\n        if m == door:\n            return 'turn'\n        if m in s['free'] and change(lambda t: dist(t, t['agent'], door), s, {'name': 'move', 'to': m}) == 'down':\n            return 'turn'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "effect",
+     "code": "def g(s, P, a):\n    door = s['at'][P['D']]\n    if a['name'] == 'move':\n        return change(lambda t: dist(t, t['agent'], door), s, a)\n    if a['name'] == 'turn':\n        n = s['next'].get(s['agent'], {}).get(a['to'])\n        if n is None:\n            return 'none'\n        if n == door:\n            return 'toward'\n        if n in s['free'] and change(lambda t: dist(t, t['agent'], door), s, {'name': 'move', 'to': n}) == 'down':\n            return 'toward'\n        return 'away'\n    if a['name'] == 'toggle' and a['object'] == P['D']:\n        return 'open'\n    return 'none'"
+    }
+   ]
+  }
+ ]
+}

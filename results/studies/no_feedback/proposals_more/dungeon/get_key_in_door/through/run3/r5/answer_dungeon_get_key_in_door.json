@@ -1,0 +1,116 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'done'\n    if k['held']:\n        return 'deliver'\n    return 'fetch'"
+    },
+    {
+     "name": "aim",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    T = s['door'] if k['held'] else k['at']\n    if T is None:\n        return 0\n    nb = s['next'].get(s['agent'], {})\n    if nb.get(s['facing']) == T:\n        return 2\n    if T in nb.values():\n        return 1\n    return 0"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    nbv = list(s['next'].get(s['agent'], {}).values())\n    level = 0\n    for e in s['enemy'].values():\n        if e['dead'] or e['at'] is None or not e['agitated']:\n            continue\n        if e['at'] in nbv:\n            if dmg.get(e['kind'], 1) >= s['hp']:\n                return 2\n            level = 1\n    return level"
+    }
+   ],
+   "psi": [
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'turn' if a['to'] not in s['free'] else 'step'\n    return 'none'"
+    },
+    {
+     "name": "entry",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move' or a['to'] not in s['free']:\n        return 'none'\n    k = s['key'][P['K']]\n    T = s['door'] if k['held'] else k['at']\n    nb = s['next']\n    X = set()\n    if T is not None:\n        for d, L in nb.get(T, {}).items():\n            P2 = nb.get(L, {}).get(d)\n            if P2 is not None:\n                X.add(P2)\n    dest = a['to']\n    d = None\n    for dd, c in nb.get(s['agent'], {}).items():\n        if c == dest:\n            d = dd\n    if T is not None and d is not None and nb.get(dest, {}).get(d) == T:\n        return 'aligned'\n    if dest in X:\n        return 'pre'\n    return 'other'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    def X(t):\n        k = t['key'][P['K']]\n        T = t['door'] if k['held'] else k['at']\n        out = set()\n        if T is not None:\n            for d, L in t['next'].get(T, {}).items():\n                P2 = t['next'].get(L, {}).get(d)\n                if P2 is not None:\n                    out.add(P2)\n        return out\n    return change(lambda t: dist(t, t['agent'], X(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'done'\n    if k['held']:\n        return 'deliver'\n    return 'fetch'"
+    },
+    {
+     "name": "aim",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    T = s['door'] if k['held'] else k['at']\n    if T is None:\n        return 0\n    nb = s['next'].get(s['agent'], {})\n    if nb.get(s['facing']) == T:\n        return 2\n    if T in nb.values():\n        return 1\n    return 0"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    nbv = list(s['next'].get(s['agent'], {}).values())\n    level = 0\n    for e in s['enemy'].values():\n        if e['dead'] or e['at'] is None or not e['agitated']:\n            continue\n        if e['at'] in nbv:\n            if dmg.get(e['kind'], 1) >= s['hp']:\n                return 2\n            level = 1\n    return level"
+    }
+   ],
+   "psi": [
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'turn' if a['to'] not in s['free'] else 'step'\n    return 'none'"
+    },
+    {
+     "name": "entry",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move' or a['to'] not in s['free']:\n        return 'none'\n    k = s['key'][P['K']]\n    T = s['door'] if k['held'] else k['at']\n    nb = s['next']\n    X = set()\n    if T is not None:\n        for d, L in nb.get(T, {}).items():\n            P2 = nb.get(L, {}).get(d)\n            if P2 is not None:\n                X.add(P2)\n    dest = a['to']\n    d = None\n    for dd, c in nb.get(s['agent'], {}).items():\n        if c == dest:\n            d = dd\n    if T is not None and d is not None and nb.get(dest, {}).get(d) == T:\n        return 'aligned'\n    if dest in X:\n        return 'pre'\n    return 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'done'\n    if k['held']:\n        return 'deliver'\n    return 'fetch'"
+    },
+    {
+     "name": "adj",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    T = s['door'] if k['held'] else k['at']\n    return T is not None and T in s['next'].get(s['agent'], {}).values()"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    nbv = list(s['next'].get(s['agent'], {}).values())\n    level = 0\n    for e in s['enemy'].values():\n        if e['dead'] or e['at'] is None or not e['agitated']:\n            continue\n        if e['at'] in nbv:\n            if dmg.get(e['kind'], 1) >= s['hp']:\n                return 2\n            level = 1\n    return level"
+    }
+   ],
+   "psi": [
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'turn' if a['to'] not in s['free'] else 'step'\n    return 'none'"
+    },
+    {
+     "name": "entry",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move' or a['to'] not in s['free']:\n        return 'none'\n    k = s['key'][P['K']]\n    T = s['door'] if k['held'] else k['at']\n    nb = s['next']\n    X = set()\n    if T is not None:\n        for d, L in nb.get(T, {}).items():\n            P2 = nb.get(L, {}).get(d)\n            if P2 is not None:\n                X.add(P2)\n    dest = a['to']\n    d = None\n    for dd, c in nb.get(s['agent'], {}).items():\n        if c == dest:\n            d = dd\n    if T is not None and d is not None and nb.get(dest, {}).get(d) == T:\n        return 'aligned'\n    if dest in X:\n        return 'pre'\n    return 'other'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    def X(t):\n        k = t['key'][P['K']]\n        T = t['door'] if k['held'] else k['at']\n        out = set()\n        if T is not None:\n            for d, L in t['next'].get(T, {}).items():\n                P2 = t['next'].get(L, {}).get(d)\n                if P2 is not None:\n                    out.add(P2)\n        return out\n    return change(lambda t: dist(t, t['agent'], X(t)), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'done'\n    if k['held']:\n        return 'deliver'\n    return 'fetch'"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    nbv = list(s['next'].get(s['agent'], {}).values())\n    level = 0\n    for e in s['enemy'].values():\n        if e['dead'] or e['at'] is None or not e['agitated']:\n            continue\n        if e['at'] in nbv:\n            if dmg.get(e['kind'], 1) >= s['hp']:\n                return 2\n            level = 1\n    return level"
+    }
+   ],
+   "psi": [
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'turn' if a['to'] not in s['free'] else 'step'\n    return 'none'"
+    },
+    {
+     "name": "entry",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move' or a['to'] not in s['free']:\n        return 'none'\n    k = s['key'][P['K']]\n    T = s['door'] if k['held'] else k['at']\n    nb = s['next']\n    X = set()\n    if T is not None:\n        for d, L in nb.get(T, {}).items():\n            P2 = nb.get(L, {}).get(d)\n            if P2 is not None:\n                X.add(P2)\n    dest = a['to']\n    d = None\n    for dd, c in nb.get(s['agent'], {}).items():\n        if c == dest:\n            d = dd\n    if T is not None and d is not None and nb.get(dest, {}).get(d) == T:\n        return 'aligned'\n    if dest in X:\n        return 'pre'\n    return 'other'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    def X(t):\n        k = t['key'][P['K']]\n        T = t['door'] if k['held'] else k['at']\n        out = set()\n        if T is not None:\n            for d, L in t['next'].get(T, {}).items():\n                P2 = t['next'].get(L, {}).get(d)\n                if P2 is not None:\n                    out.add(P2)\n        return out\n    return change(lambda t: dist(t, t['agent'], X(t)), s, a)"
+    }
+   ]
+  }
+ ]
+}

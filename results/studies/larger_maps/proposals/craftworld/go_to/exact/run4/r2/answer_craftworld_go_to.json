@@ -1,0 +1,96 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "toward",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = tuple(s['object'][P['P']]['at'])\n    return (int(tr > ar) - int(tr < ar), int(tc > ac) - int(tc < ac))"
+    },
+    {
+     "name": "near",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = tuple(s['object'][P['P']]['at'])\n    return min(abs(tr - ar) + abs(tc - ac), 2)"
+    },
+    {
+     "name": "forward_open",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = tuple(s['object'][P['P']]['at'])\n    sr = int(tr > ar) - int(tr < ar)\n    sc = int(tc > ac) - int(tc < ac)\n    cells = [(a, b) for a in (-1, 0, 1) for b in (-1, 0, 1) if (a, b) != (0, 0) and a * sr + b * sc > 0]\n    return tuple(int(bool(s['window'].get(c, False))) for c in cells)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0, 0)\n    ar, ac = s['agent']\n    tr, tc = tuple(s['object'][P['P']]['at'])\n    nr, nc = tuple(a['to'])\n    is_target = int((nr, nc) == (tr, tc))\n    closer = int(abs(tr - nr) + abs(tc - nc) < abs(tr - ar) + abs(tc - ac))\n    other_sticks = 0\n    for o in s['object'].values():\n        if not is_target and o['kind'] == 'sticks' and o['at'] is not None and tuple(o['at']) == (nr, nc):\n            other_sticks = 1\n    return (is_target, closer, other_sticks)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "toward",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = tuple(s['object'][P['P']]['at'])\n    return (int(tr > ar) - int(tr < ar), int(tc > ac) - int(tc < ac))"
+    },
+    {
+     "name": "near",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = tuple(s['object'][P['P']]['at'])\n    return min(abs(tr - ar) + abs(tc - ac), 2)"
+    },
+    {
+     "name": "forward_open",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = tuple(s['object'][P['P']]['at'])\n    sr = int(tr > ar) - int(tr < ar)\n    sc = int(tc > ac) - int(tc < ac)\n    cells = [(a, b) for a in (-1, 0, 1) for b in (-1, 0, 1) if (a, b) != (0, 0) and a * sr + b * sc > 0]\n    return tuple(int(bool(s['window'].get(c, False))) for c in cells)"
+    },
+    {
+     "name": "ring2_open",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = tuple(s['object'][P['P']]['at'])\n    sr = int(tr > ar) - int(tr < ar)\n    sc = int(tc > ac) - int(tc < ac)\n    w = s['window']\n    return tuple(int(bool(w.get(c, False))) for c in [(2 * sr, 0), (0, 2 * sc), (2 * sr, 2 * sc), (2 * sr, sc), (sr, 2 * sc)])"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0, 0)\n    ar, ac = s['agent']\n    tr, tc = tuple(s['object'][P['P']]['at'])\n    nr, nc = tuple(a['to'])\n    is_target = int((nr, nc) == (tr, tc))\n    closer = int(abs(tr - nr) + abs(tc - nc) < abs(tr - ar) + abs(tc - ac))\n    other_sticks = 0\n    for o in s['object'].values():\n        if not is_target and o['kind'] == 'sticks' and o['at'] is not None and tuple(o['at']) == (nr, nc):\n            other_sticks = 1\n    return (is_target, closer, other_sticks)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "toward",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = tuple(s['object'][P['P']]['at'])\n    return (int(tr > ar) - int(tr < ar), int(tc > ac) - int(tc < ac))"
+    },
+    {
+     "name": "near",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = tuple(s['object'][P['P']]['at'])\n    return min(abs(tr - ar) + abs(tc - ac), 2)"
+    },
+    {
+     "name": "straight_and_side_open",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = tuple(s['object'][P['P']]['at'])\n    sr = int(tr > ar) - int(tr < ar)\n    sc = int(tc > ac) - int(tc < ac)\n    w = s['window']\n    straight = (sr, 0) if sr != 0 else (0, sc)\n    cells = [(a, b) for a in (-1, 0, 1) for b in (-1, 0, 1) if (a, b) != (0, 0) and a * sr + b * sc > 0]\n    side = sum(1 for c in cells if c != straight and bool(w.get(c, False)))\n    return (int(bool(w.get(straight, False))), side)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0, 0)\n    ar, ac = s['agent']\n    tr, tc = tuple(s['object'][P['P']]['at'])\n    nr, nc = tuple(a['to'])\n    is_target = int((nr, nc) == (tr, tc))\n    closer = int(abs(tr - nr) + abs(tc - nc) < abs(tr - ar) + abs(tc - ac))\n    other_sticks = 0\n    for o in s['object'].values():\n        if not is_target and o['kind'] == 'sticks' and o['at'] is not None and tuple(o['at']) == (nr, nc):\n            other_sticks = 1\n    return (is_target, closer, other_sticks)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "toward",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = tuple(s['object'][P['P']]['at'])\n    return (int(tr > ar) - int(tr < ar), int(tc > ac) - int(tc < ac))"
+    },
+    {
+     "name": "axis_distance_capped",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = tuple(s['object'][P['P']]['at'])\n    return (min(abs(tr - ar), 2), min(abs(tc - ac), 2))"
+    },
+    {
+     "name": "forward_open",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    tr, tc = tuple(s['object'][P['P']]['at'])\n    sr = int(tr > ar) - int(tr < ar)\n    sc = int(tc > ac) - int(tc < ac)\n    cells = [(a, b) for a in (-1, 0, 1) for b in (-1, 0, 1) if (a, b) != (0, 0) and a * sr + b * sc > 0]\n    return tuple(int(bool(s['window'].get(c, False))) for c in cells)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return (0, 0, 0)\n    ar, ac = s['agent']\n    tr, tc = tuple(s['object'][P['P']]['at'])\n    nr, nc = tuple(a['to'])\n    is_target = int((nr, nc) == (tr, tc))\n    closer = int(abs(tr - nr) + abs(tc - nc) < abs(tr - ar) + abs(tc - ac))\n    other_sticks = 0\n    for o in s['object'].values():\n        if not is_target and o['kind'] == 'sticks' and o['at'] is not None and tuple(o['at']) == (nr, nc):\n            other_sticks = 1\n    return (is_target, closer, other_sticks)"
+    }
+   ]
+  }
+ ]
+}

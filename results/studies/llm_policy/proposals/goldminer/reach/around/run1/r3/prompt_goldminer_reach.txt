@@ -1,0 +1,56 @@
+You write the policy for one subtask, reach(G): with the laser in hand, stand on a cell next to the gold G.
+Gold Miner: a grid whose first column is clear and holds a laser and an endless supply of bombs; the other cells start as soft or hard rock, and the gold lies in the last column inside soft rock. Cells have names without a meaning, such as 'c7'. Directions: north, south, west, east. move(c) enters the adjacent cell c, which must have no rock. fire(c), with the laser in hand, removes any rock from the adjacent cell c, and destroys gold that is there. detonate(c), with a bomb in hand, removes soft rock from the adjacent cell c, leaves gold there and uses up the bomb. pickup(o) takes the laser, a bomb or the gold o on the agent's cell (empty hand); putdown(o) leaves the laser on the agent's cell. A bomb leaves the hand only by detonate. If the gold is destroyed, the subtask fails. connected(L,C) means that the cells L and C are next to each other.
+The subtask ends when at(agent,L) and at(G,C) and connected(L,C); it fails if its precondition (at(G,C), holding(T), laser(T), connected(L,C)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: maps from 3x3 to 4x4. Test: maps larger than every training map. So the policy must NOT name cells or objects, except through P.
+What changes in the test. There are more cells. These do not change: the kinds of objects, the kinds of rock and what is held.
+
+State and applicable action given to your code (P is a dict from the subtask's parameters ['G'] to objects):
+s = {"agent": cell, "holding": object or None,
+     "object": {o: {"kind": "laser" | "bomb" | "gold", "at": cell or None}},  # None while held;
+                                            # "bomb": the supply, which stays where it is
+     "soft": {cells with soft rock}, "hard": {cells with hard rock},
+     "next": {cell: {direction: cell}},   # the neighboring cells; no entry where a wall is
+     "free": {cells that the agent can enter now}}
+a = {"name": "move" | "fire" | "detonate", "to": cell}   # an adjacent cell
+  | {"name": "pickup" | "putdown", "object": object}
+
+Write the policy: a function policy(s, P, actions) that returns the list of the actions to take in the state s. 'actions' is the list of the applicable actions; return only members of it. If you return more than one, one of them is drawn at random, so all of them must be good. An empty list means that the agent gives up. Rules: The policy must not compute a plan: no search and no loops over cells to find routes. Two functions are given. dist(s, X, Y) is the fewest steps from X to Y, each a cell or a collection of cells. Steps go from a cell to a neighboring cell, never through a wall and never through a cell that is not in s['free']; only the first and the last cell need not be free. Of a distance you can read only .zero and .infinite, not the number, and two distances cannot be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps it the 'same', where f is a function of the state that returns a dist(...) or a count, for example change(lambda t: dist(t, t['agent'], goal_cell), s, a). change works only with a member of 'actions', and neither function accepts a state or an action that you build yourself. Only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports, no while loops and no classes.
+Goal: from every state the agent must reach the end of the subtask, without a loop and without failing it, in as few steps as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"idea": one sentence, "code": "def policy(s, P, actions):\n    ..."}.
+
+Earlier policies, best first, on the training maps:
+- r1c1: Walk down the free-path distance when possible, otherwise fire a rock whose clearing opens a route (checked by a finite distance from that rock), and otherwise bias toward the east, the direction of the last column. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.39.
+- r2c1: Walk down the free path when possible, otherwise fire a rock whose clearing opens a route, otherwise fire any non-gold rock, and move only when no fire is applicable. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.27.
+- r2c3: Walk down when possible; otherwise clear a rock next to the gold first, then any route-opening rock, then any non-gold rock, and move only as a last resort. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.27.
+- r1c2: Pool every progress action, both down-steps and route-opening fires, and let the random choice pick among them, falling back to all fires and then moves when no progress is possible. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.26.
+- r2c2: Pool the down-steps along the free path together with the route-opening fires and let the random choice pick among them, falling back to any non-gold fire and then to moves. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.26.
+- r1c0: Take a down-step along the free path to the gold's neighbours if one exists, otherwise fire the goal-adjacent rock or any rock whose clearing opens a route, and fall back to all non-gold fires. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.24.
+- r1c3: Fire first: clear a goal-adjacent rock, then any rock whose firing opens a route, and only walk down the free path once no rock needs clearing toward the gold. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.24.
+- r2c0: Fire at rocks that block the gold's neighbours first, then walk down the free path, then fire rocks whose clearing opens a route, and fall back to any fire or move. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.24.
+
+The code of r1c1:
+def policy(s, P, actions):
+    G = P['G']
+    C = s['object'][G]['at']
+    here = s['next'][s['agent']]
+    def goal(t):
+        return set(t['next'].get(C, {}).values())
+    def dgoal(t):
+        return dist(t, t['agent'], goal(t))
+    moves = [a for a in actions if a['name'] == 'move']
+    fires = [a for a in actions if a['name'] == 'fire' and a['to'] != C]
+    walk = [a for a in moves if change(dgoal, s, a) == 'down']
+    if walk:
+        return walk
+    opens = [a for a in fires if not dist(s, a['to'], goal(s)).infinite]
+    if opens:
+        return opens
+    east_moves = [a for a in moves if here.get('east') == a['to']]
+    if east_moves:
+        return east_moves
+    east_fires = [a for a in fires if here.get('east') == a['to']]
+    if east_fires:
+        return east_fires
+    return fires if fires else moves

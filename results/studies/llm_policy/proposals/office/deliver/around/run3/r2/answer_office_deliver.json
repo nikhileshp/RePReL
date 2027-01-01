@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Grab X first by stepping onto an adjacent X cell when one exists, otherwise return every move that lowers the distance to the nearest X cell, and once X is held, every move that lowers the distance to the office.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['with']:\n        if dist(s, s['agent'], s['office']).infinite:\n            return []\n        return [a for a in actions if change(lambda t: dist(t, t['agent'], t['office']), s, a) == 'down']\n    cells = s['item'][X]\n    if dist(s, s['agent'], cells).infinite:\n        return []\n    grab = [a for a in actions if a['to'] in cells and a['to'] in s['free']]\n    if grab:\n        return grab\n    return [a for a in actions if change(lambda t: dist(t, t['agent'], t['item'][X]), s, a) == 'down']"
+  },
+  {
+   "idea": "Use the same two-phase rule as the first candidate but return only one move, chosen by sorting the candidate destinations, so the choice is deterministic.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['with']:\n        if dist(s, s['agent'], s['office']).infinite:\n            return []\n        cands = [a for a in actions if change(lambda t: dist(t, t['agent'], t['office']), s, a) == 'down']\n    else:\n        cells = s['item'][X]\n        if dist(s, s['agent'], cells).infinite:\n            return []\n        cands = [a for a in actions if a['to'] in cells and a['to'] in s['free']]\n        if not cands:\n            cands = [a for a in actions if change(lambda t: dist(t, t['agent'], t['item'][X]), s, a) == 'down']\n    return sorted(cands, key=lambda a: a['to'])[:1]"
+  },
+  {
+   "idea": "Use one goal function that is the nearest X cell while X is not held and the office once it is, restrict moves to free cells or the office so plants are never chosen, and grab X explicitly when it is adjacent.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if dist(s, s['agent'], s['office'] if X in s['with'] else s['item'][X]).infinite:\n        return []\n    grab = [a for a in actions if X not in s['with'] and a['to'] in s['item'][X] and a['to'] in s['free']]\n    if grab:\n        return grab\n    ok = [a for a in actions if a['to'] in s['free'] or a['to'] == s['office']]\n    return [a for a in ok if change(lambda t: dist(t, t['agent'], t['office'] if X in t['with'] else t['item'][X]), s, a) == 'down']"
+  },
+  {
+   "idea": "Gate on reachability of the current goal, take an adjacent X cell if one is available, and otherwise prefer down-moves into free cells, falling back to the office-directed down-moves only when no free move lowers the distance.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    held = X in s['with']\n    goal = s['office'] if held else s['item'][X]\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    if not held:\n        adj = [a for a in actions if a['to'] in s['item'][X] and a['to'] in s['free']]\n        if adj:\n            return adj\n    f = lambda t: dist(t, t['agent'], t['office'] if X in t['with'] else t['item'][X])\n    free_down = [a for a in actions if a['to'] in s['free'] and change(f, s, a) == 'down']\n    if free_down:\n        return free_down\n    return [a for a in actions if a['to'] == s['office'] and change(f, s, a) == 'down']"
+  }
+ ]
+}

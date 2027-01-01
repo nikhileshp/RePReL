@@ -1,0 +1,68 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "on_status",
+     "code": "def f(s, P):\n    at = s['passengers'][P]['at']\n    if at is None:\n        return 'in'\n    if dist(s, s['taxi'], at).zero:\n        return 'on'\n    return 'off'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_change_or_passenger",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        at = s['passengers'][P]['at']\n        tgt = at if at is not None else s['taxi']\n        return change(lambda t: dist(t, t['taxi'], tgt), s, a)\n    return 'P' if a['passenger'] == P else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "on_near_far",
+     "code": "def f(s, P):\n    at = s['passengers'][P]['at']\n    if at is None:\n        return 'in'\n    if dist(s, s['taxi'], at).zero:\n        return 'on'\n    nbrs = set(s['next'].get(at, {}).values())\n    if nbrs and dist(s, s['taxi'], nbrs).zero:\n        return 'near'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_change_or_passenger",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        at = s['passengers'][P]['at']\n        tgt = at if at is not None else s['taxi']\n        return change(lambda t: dist(t, t['taxi'], tgt), s, a)\n    return 'P' if a['passenger'] == P else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "on_status",
+     "code": "def f(s, P):\n    at = s['passengers'][P]['at']\n    if at is None:\n        return 'in'\n    if dist(s, s['taxi'], at).zero:\n        return 'on'\n    return 'off'"
+    },
+    {
+     "name": "other_in_taxi",
+     "code": "def f(s, P):\n    return any(v['in_taxi'] for q, v in s['passengers'].items() if q != P)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_change_or_passenger",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        at = s['passengers'][P]['at']\n        tgt = at if at is not None else s['taxi']\n        return change(lambda t: dist(t, t['taxi'], tgt), s, a)\n    return 'P' if a['passenger'] == P else 'other'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "on_binary",
+     "code": "def f(s, P):\n    at = s['passengers'][P]['at']\n    if at is not None and dist(s, s['taxi'], at).zero:\n        return 'on'\n    return 'off'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    at = s['passengers'][P]['at']\n    tgt = at if at is not None else s['taxi']\n    return change(lambda t: dist(t, t['taxi'], tgt), s, a)"
+    },
+    {
+     "name": "passenger_is_P",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'na'\n    return 'P' if a['passenger'] == P else 'other'"
+    }
+   ]
+  }
+ ]
+}

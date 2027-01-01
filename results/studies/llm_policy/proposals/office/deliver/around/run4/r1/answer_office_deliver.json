@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Choose the goal by whether the item is held (office if held, otherwise the item's cells), and return every applicable action that the distance to that goal decreases.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    def goal_dist(t):\n        if X in t['with']:\n            return dist(t, t['agent'], t['office'])\n        return dist(t, t['agent'], t['item'][X])\n    return [a for a in actions if change(goal_dist, s, a) == 'down']"
+  },
+  {
+   "idea": "Use the same goal-distance test, but first give up if the goal is unreachable (checked via .infinite), so the agent never wanders without a path.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    def goal_dist(t):\n        if X in t['with']:\n            return dist(t, t['agent'], t['office'])\n        return dist(t, t['agent'], t['item'][X])\n    if goal_dist(s).infinite:\n        return []\n    return [a for a in actions if change(goal_dist, s, a) == 'down']"
+  },
+  {
+   "idea": "Split into two explicit branches, one measuring distance to the office when X is held and one measuring distance to the item cells otherwise, and return the approaching actions from the chosen branch.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['with']:\n        def f(t):\n            return dist(t, t['agent'], t['office'])\n    else:\n        def f(t):\n            return dist(t, t['agent'], t['item'][X])\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Compute the approaching actions as in the other candidates, then return only one of them, chosen deterministically by the smallest target cell name, so the policy is stable and never mixes choices.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    def f(t):\n        if X in t['with']:\n            return dist(t, t['agent'], t['office'])\n        return dist(t, t['agent'], t['item'][X])\n    down = [a for a in actions if change(f, s, a) == 'down']\n    return sorted(down, key=lambda a: a['to'])[:1]"
+  }
+ ]
+}

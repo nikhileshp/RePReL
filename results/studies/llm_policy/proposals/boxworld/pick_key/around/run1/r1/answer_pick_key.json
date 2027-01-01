@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Descend the distance to the target key's cell: return only the actions that make the agent's distance to that cell go down, and give up if the cell is unreachable.",
+   "code": "def policy(s, P, actions):\n    goal = s['keys'][P]['at']\n    if goal is None:\n        return []\n    f = lambda t: dist(t, t['agent'], goal)\n    if f(s).infinite:\n        return []\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Descend toward the target key, but prefer down-moves that do not step onto another key's cell, since collecting an unintended key would replace the owned key and could cut off a needed lock.",
+   "code": "def policy(s, P, actions):\n    goal = s['keys'][P]['at']\n    if goal is None:\n        return []\n    f = lambda t: dist(t, t['agent'], goal)\n    if f(s).infinite:\n        return []\n    down = [a for a in actions if change(f, s, a) == 'down']\n    if not down:\n        return []\n    others = {s['keys'][j]['at'] for j in s['keys'] if j != P and s['keys'][j]['at'] is not None}\n    safe = [a for a in down if a['to'] not in others]\n    return safe if safe else down"
+  },
+  {
+   "idea": "If the target key is unreachable through the free cells, descend toward the nearest other unlocked, unowned key, since collecting it may change the owned key enough to open the blocking lock; otherwise descend toward the target directly.",
+   "code": "def policy(s, P, actions):\n    goal = s['keys'][P]['at']\n    if goal is None:\n        return []\n    f = lambda t: dist(t, t['agent'], goal)\n    if not f(s).infinite:\n        return [a for a in actions if change(f, s, a) == 'down']\n    cands = {s['keys'][j]['at'] for j in s['keys'] if j != P and s['keys'][j]['at'] is not None and not s['keys'][j]['locked'] and not s['keys'][j]['own']}\n    if not cands:\n        return []\n    g = lambda t: dist(t, t['agent'], cands)\n    if g(s).infinite:\n        return []\n    return [a for a in actions if change(g, s, a) == 'down']"
+  },
+  {
+   "idea": "Combine both refinements: descend toward the target while avoiding other key cells when possible, and when the target is unreachable, descend toward the nearest available other key instead.",
+   "code": "def policy(s, P, actions):\n    goal = s['keys'][P]['at']\n    if goal is None:\n        return []\n    f = lambda t: dist(t, t['agent'], goal)\n    if not f(s).infinite:\n        down = [a for a in actions if change(f, s, a) == 'down']\n        others = {s['keys'][j]['at'] for j in s['keys'] if j != P and s['keys'][j]['at'] is not None}\n        safe = [a for a in down if a['to'] not in others]\n        return safe if safe else down\n    cands = {s['keys'][j]['at'] for j in s['keys'] if j != P and s['keys'][j]['at'] is not None and not s['keys'][j]['locked'] and not s['keys'][j]['own']}\n    if not cands:\n        return []\n    g = lambda t: dist(t, t['agent'], cands)\n    if g(s).infinite:\n        return []\n    return [a for a in actions if change(g, s, a) == 'down']"
+  }
+ ]
+}

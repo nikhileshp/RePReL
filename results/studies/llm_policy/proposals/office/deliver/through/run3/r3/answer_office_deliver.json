@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take free moves that decrease the distance to the current goal; if none exists, take free sideways moves, and only then any free move, so the agent never gives up while a free cell exists.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    free = s['free']\n    fr = [a for a in actions if a['to'] in free]\n    down = [a for a in fr if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in fr if change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']\n    if same:\n        return same\n    return fr"
+  },
+  {
+   "idea": "Return all free descending moves when they exist, otherwise return every free move so the random draw can sidestep a plant that blocks the route.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    free = s['free']\n    fr = [a for a in actions if a['to'] in free]\n    down = [a for a in fr if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    return fr"
+  },
+  {
+   "idea": "Head for the nearest copy of X or the office, using free descending moves first, then free sideways moves, then free upward moves, so the agent climbs out of a plant pocket when it must.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    free = s['free']\n    fr = [a for a in actions if a['to'] in free]\n    down = [a for a in fr if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in fr if change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']\n    if same:\n        return same\n    up = [a for a in fr if change(lambda t: dist(t, t['agent'], goal), s, a) == 'up']\n    return up if up else fr"
+  },
+  {
+   "idea": "When no free move decreases the goal distance, prefer free sideways moves that do not increase the distance to the office, so a sidestep around a plant tends to keep progress toward delivery.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    free = s['free']\n    fr = [a for a in actions if a['to'] in free]\n    down = [a for a in fr if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in fr if change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']\n    if same:\n        side = [a for a in same if change(lambda t: dist(t, t['agent'], s['office']), s, a) != 'up']\n        return side if side else same\n    return fr"
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Drop the held item at once, then step down toward the hammer's cell, falling back to sideways moves when every descent is blocked, and never returning an empty list.",
+   "code": "def policy(s, P, actions):\n    h = P['P']\n    c = s['object'][h]['at']\n    pick = [a for a in actions if a['name'] == 'pickup' and a['object'] == h]\n    if pick:\n        return pick\n    drops = [a for a in actions if a['name'] == 'drop']\n    if s['holding'] is not None and drops:\n        return drops\n    moves = [a for a in actions if a['name'] == 'move']\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], c), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in moves if change(lambda t: dist(t, t['agent'], c), s, a) == 'same']\n    return same or moves"
+  },
+  {
+   "idea": "Carry the held item while approaching, drop it only when the hammer's cell is adjacent, then step onto that cell and pick up the hammer, with the same sideways fallback.",
+   "code": "def policy(s, P, actions):\n    h = P['P']\n    c = s['object'][h]['at']\n    pick = [a for a in actions if a['name'] == 'pickup' and a['object'] == h]\n    if pick:\n        return pick\n    drops = [a for a in actions if a['name'] == 'drop']\n    near = c in s['next'].get(s['agent'], {}).values()\n    if s['holding'] is not None and near and drops:\n        return drops\n    moves = [a for a in actions if a['name'] == 'move']\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], c), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in moves if change(lambda t: dist(t, t['agent'], c), s, a) == 'same']\n    return same or moves"
+  },
+  {
+   "idea": "Drop the held item when the hammer's cell is adjacent or when no descending move is available, otherwise descend, and step sideways only as a last resort before any move.",
+   "code": "def policy(s, P, actions):\n    h = P['P']\n    c = s['object'][h]['at']\n    pick = [a for a in actions if a['name'] == 'pickup' and a['object'] == h]\n    if pick:\n        return pick\n    drops = [a for a in actions if a['name'] == 'drop']\n    near = c in s['next'].get(s['agent'], {}).values()\n    moves = [a for a in actions if a['name'] == 'move']\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], c), s, a) == 'down']\n    if s['holding'] is not None and drops and (near or not down):\n        return drops\n    if down:\n        return down\n    same = [a for a in moves if change(lambda t: dist(t, t['agent'], c), s, a) == 'same']\n    return same or moves"
+  },
+  {
+   "idea": "Drop first, then prefer descending moves; when the descent is blocked, drop again if possible (the hand is full) before taking any sideways step, so the agent does not wander with an item in hand.",
+   "code": "def policy(s, P, actions):\n    h = P['P']\n    c = s['object'][h]['at']\n    pick = [a for a in actions if a['name'] == 'pickup' and a['object'] == h]\n    if pick:\n        return pick\n    drops = [a for a in actions if a['name'] == 'drop']\n    if s['holding'] is not None and drops:\n        return drops\n    moves = [a for a in actions if a['name'] == 'move']\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], c), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in moves if change(lambda t: dist(t, t['agent'], c), s, a) == 'same']\n    return same or moves"
+  }
+ ]
+}

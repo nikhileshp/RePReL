@@ -1,0 +1,112 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "goal_state",
+     "code": "def f(s, P):\n    goal = s['at'][P['G']]\n    if dist(s, s['agent'], goal).zero:\n        return 'at_goal'\n    if not dist(s, s['agent'], goal).infinite:\n        return 'reachable'\n    return 'blocked_locked' if s['locked'] else 'blocked_closed'\n"
+    },
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    return 'locked' if s['locked'] else 'closed'\n"
+    },
+    {
+     "name": "hold_state",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'match' if s['color'][h] == s['color']['door'] else 'other'\n"
+    },
+    {
+     "name": "forward_progress",
+     "code": "def f(s, P):\n    def tgt(t):\n        goal = t['at'][P['G']]\n        if not dist(t, t['agent'], goal).infinite:\n            return (goal,)\n        door = t['at']['door']\n        if not t['locked']:\n            return (door,)\n        h = t['holding']\n        if h is not None and t['color'][h] == t['color']['door']:\n            return (door,)\n        return tuple(t['at'][k] for k in t['at'] if k not in ('door', P['G']) and t['at'][k] is not None and t['color'][k] == t['color']['door'])\n    n = s['next'][s['agent']].get(s['facing'])\n    if n is None:\n        return 'other'\n    if n in tgt(s):\n        return 'progress'\n    if n in s['free'] and change(lambda t: dist(t, t['agent'], tgt(t)), s, {'name': 'move', 'to': n}) == 'down':\n        return 'progress'\n    return 'other'\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress_class",
+     "code": "def g(s, P, a):\n    def tgt(t):\n        goal = t['at'][P['G']]\n        if not dist(t, t['agent'], goal).infinite:\n            return (goal,)\n        door = t['at']['door']\n        if not t['locked']:\n            return (door,)\n        h = t['holding']\n        if h is not None and t['color'][h] == t['color']['door']:\n            return (door,)\n        return tuple(t['at'][k] for k in t['at'] if k not in ('door', P['G']) and t['at'][k] is not None and t['color'][k] == t['color']['door'])\n    if a['name'] == 'move':\n        c = change(lambda t: dist(t, t['agent'], tgt(t)), s, a)\n        if c == 'down':\n            return 'progress'\n        if c == 'up':\n            return 'regress'\n        return 'neutral'\n    if a['name'] == 'turn':\n        n = s['next'][s['agent']].get(a['to'])\n        if n is None:\n            return 'wall'\n        if n in tgt(s):\n            return 'progress'\n        if n in s['free'] and change(lambda t: dist(t, t['agent'], tgt(t)), s, {'name': 'move', 'to': n}) == 'down':\n            return 'progress'\n        return 'other'\n    if a['name'] == 'toggle':\n        h = s['holding']\n        matches = h is not None and s['color'][h] == s['color']['door']\n        if not s['open'] and (not s['locked'] or matches):\n            return 'progress'\n        return 'other'\n    if a['name'] == 'pickup':\n        if s['color'][a['object']] == s['color']['door']:\n            return 'progress'\n        return 'other'\n    return 'other'\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "goal_state",
+     "code": "def f(s, P):\n    goal = s['at'][P['G']]\n    if dist(s, s['agent'], goal).zero:\n        return 'at_goal'\n    if not dist(s, s['agent'], goal).infinite:\n        return 'reachable'\n    return 'blocked_locked' if s['locked'] else 'blocked_closed'\n"
+    },
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    return 'locked' if s['locked'] else 'closed'\n"
+    },
+    {
+     "name": "hold_state",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'match' if s['color'][h] == s['color']['door'] else 'other'\n"
+    },
+    {
+     "name": "forward_progress",
+     "code": "def f(s, P):\n    def tgt(t):\n        goal = t['at'][P['G']]\n        if not dist(t, t['agent'], goal).infinite:\n            return (goal,)\n        door = t['at']['door']\n        if not t['locked']:\n            return (door,)\n        h = t['holding']\n        if h is not None and t['color'][h] == t['color']['door']:\n            return (door,)\n        return tuple(t['at'][k] for k in t['at'] if k not in ('door', P['G']) and t['at'][k] is not None and t['color'][k] == t['color']['door'])\n    n = s['next'][s['agent']].get(s['facing'])\n    if n is None:\n        return 'other'\n    if n in tgt(s):\n        return 'progress'\n    if n in s['free'] and change(lambda t: dist(t, t['agent'], tgt(t)), s, {'name': 'move', 'to': n}) == 'down':\n        return 'progress'\n    return 'other'\n"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a == 'wall' or a == 'empty':\n        return a\n    if a == 'door':\n        return 'door'\n    if a == P['G']:\n        return 'goal'\n    return 'key'\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress_class",
+     "code": "def g(s, P, a):\n    def tgt(t):\n        goal = t['at'][P['G']]\n        if not dist(t, t['agent'], goal).infinite:\n            return (goal,)\n        door = t['at']['door']\n        if not t['locked']:\n            return (door,)\n        h = t['holding']\n        if h is not None and t['color'][h] == t['color']['door']:\n            return (door,)\n        return tuple(t['at'][k] for k in t['at'] if k not in ('door', P['G']) and t['at'][k] is not None and t['color'][k] == t['color']['door'])\n    if a['name'] == 'move':\n        c = change(lambda t: dist(t, t['agent'], tgt(t)), s, a)\n        if c == 'down':\n            return 'progress'\n        if c == 'up':\n            return 'regress'\n        return 'neutral'\n    if a['name'] == 'turn':\n        n = s['next'][s['agent']].get(a['to'])\n        if n is None:\n            return 'wall'\n        if n in tgt(s):\n            return 'progress'\n        if n in s['free'] and change(lambda t: dist(t, t['agent'], tgt(t)), s, {'name': 'move', 'to': n}) == 'down':\n            return 'progress'\n        return 'other'\n    if a['name'] == 'toggle':\n        h = s['holding']\n        matches = h is not None and s['color'][h] == s['color']['door']\n        if not s['open'] and (not s['locked'] or matches):\n            return 'progress'\n        return 'other'\n    if a['name'] == 'pickup':\n        if s['color'][a['object']] == s['color']['door']:\n            return 'progress'\n        return 'other'\n    return 'other'\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "goal_state",
+     "code": "def f(s, P):\n    goal = s['at'][P['G']]\n    if dist(s, s['agent'], goal).zero:\n        return 'at_goal'\n    if not dist(s, s['agent'], goal).infinite:\n        return 'reachable'\n    return 'blocked_locked' if s['locked'] else 'blocked_closed'\n"
+    },
+    {
+     "name": "hold_state",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'match' if s['color'][h] == s['color']['door'] else 'other'\n"
+    },
+    {
+     "name": "forward_progress",
+     "code": "def f(s, P):\n    def tgt(t):\n        goal = t['at'][P['G']]\n        if not dist(t, t['agent'], goal).infinite:\n            return (goal,)\n        door = t['at']['door']\n        if not t['locked']:\n            return (door,)\n        h = t['holding']\n        if h is not None and t['color'][h] == t['color']['door']:\n            return (door,)\n        return tuple(t['at'][k] for k in t['at'] if k not in ('door', P['G']) and t['at'][k] is not None and t['color'][k] == t['color']['door'])\n    n = s['next'][s['agent']].get(s['facing'])\n    if n is None:\n        return 'other'\n    if n in tgt(s):\n        return 'progress'\n    if n in s['free'] and change(lambda t: dist(t, t['agent'], tgt(t)), s, {'name': 'move', 'to': n}) == 'down':\n        return 'progress'\n    return 'other'\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress_class",
+     "code": "def g(s, P, a):\n    def tgt(t):\n        goal = t['at'][P['G']]\n        if not dist(t, t['agent'], goal).infinite:\n            return (goal,)\n        door = t['at']['door']\n        if not t['locked']:\n            return (door,)\n        h = t['holding']\n        if h is not None and t['color'][h] == t['color']['door']:\n            return (door,)\n        return tuple(t['at'][k] for k in t['at'] if k not in ('door', P['G']) and t['at'][k] is not None and t['color'][k] == t['color']['door'])\n    if a['name'] == 'move':\n        c = change(lambda t: dist(t, t['agent'], tgt(t)), s, a)\n        if c == 'down':\n            return 'progress'\n        if c == 'up':\n            return 'regress'\n        return 'neutral'\n    if a['name'] == 'turn':\n        n = s['next'][s['agent']].get(a['to'])\n        if n is None:\n            return 'wall'\n        if n in tgt(s):\n            return 'progress'\n        if n in s['free'] and change(lambda t: dist(t, t['agent'], tgt(t)), s, {'name': 'move', 'to': n}) == 'down':\n            return 'progress'\n        return 'other'\n    if a['name'] == 'toggle':\n        h = s['holding']\n        matches = h is not None and s['color'][h] == s['color']['door']\n        if not s['open'] and (not s['locked'] or matches):\n            return 'progress'\n        return 'other'\n    if a['name'] == 'pickup':\n        if s['color'][a['object']] == s['color']['door']:\n            return 'progress'\n        return 'other'\n    return 'other'\n"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "goal_state",
+     "code": "def f(s, P):\n    goal = s['at'][P['G']]\n    if dist(s, s['agent'], goal).zero:\n        return 'at_goal'\n    if not dist(s, s['agent'], goal).infinite:\n        return 'reachable'\n    return 'blocked_locked' if s['locked'] else 'blocked_closed'\n"
+    },
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    return 'locked' if s['locked'] else 'closed'\n"
+    },
+    {
+     "name": "hold_state",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'match' if s['color'][h] == s['color']['door'] else 'other'\n"
+    },
+    {
+     "name": "forward_progress",
+     "code": "def f(s, P):\n    def tgt(t):\n        goal = t['at'][P['G']]\n        if not dist(t, t['agent'], goal).infinite:\n            return (goal,)\n        door = t['at']['door']\n        if not t['locked']:\n            return (door,)\n        h = t['holding']\n        if h is not None and t['color'][h] == t['color']['door']:\n            return (door,)\n        return tuple(t['at'][k] for k in t['at'] if k not in ('door', P['G']) and t['at'][k] is not None and t['color'][k] == t['color']['door'])\n    n = s['next'][s['agent']].get(s['facing'])\n    if n is None:\n        return 'other'\n    if n in tgt(s):\n        return 'progress'\n    if n in s['free'] and change(lambda t: dist(t, t['agent'], tgt(t)), s, {'name': 'move', 'to': n}) == 'down':\n        return 'progress'\n    return 'other'\n"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress_class",
+     "code": "def g(s, P, a):\n    def tgt(t):\n        goal = t['at'][P['G']]\n        if not dist(t, t['agent'], goal).infinite:\n            return (goal,)\n        door = t['at']['door']\n        if not t['locked']:\n            return (door,)\n        h = t['holding']\n        if h is not None and t['color'][h] == t['color']['door']:\n            return (door,)\n        return tuple(t['at'][k] for k in t['at'] if k not in ('door', P['G']) and t['at'][k] is not None and t['color'][k] == t['color']['door'])\n    if a['name'] == 'move':\n        c = change(lambda t: dist(t, t['agent'], tgt(t)), s, a)\n        if c == 'down':\n            return 'progress'\n        if c == 'up':\n            return 'regress'\n        return 'neutral'\n    if a['name'] == 'turn':\n        n = s['next'][s['agent']].get(a['to'])\n        if n is None:\n            return 'wall'\n        if n in tgt(s):\n            return 'progress'\n        if n in s['free'] and change(lambda t: dist(t, t['agent'], tgt(t)), s, {'name': 'move', 'to': n}) == 'down':\n            return 'progress'\n        return 'other'\n    if a['name'] == 'toggle':\n        h = s['holding']\n        matches = h is not None and s['color'][h] == s['color']['door']\n        if not s['open'] and (not s['locked'] or matches):\n            return 'progress'\n        return 'other'\n    if a['name'] == 'pickup':\n        if s['color'][a['object']] == s['color']['door']:\n            return 'progress'\n        return 'other'\n    return 'other'\n"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if 'object' not in a:\n        return 'none'\n    return 'door' if a['object'] == 'door' else 'key'\n"
+    }
+   ]
+  }
+ ]
+}

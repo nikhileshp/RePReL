@@ -1,0 +1,136 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "held",
+     "code": "def f(s, P):\n    return bool(s['key'][P['K']]['held'])"
+    },
+    {
+     "name": "adjacent_target",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    tgt = s['door'] if k['held'] else k['at']\n    return tgt is not None and tgt in list(s['next'][s['agent']].values())"
+    },
+    {
+     "name": "aimed_target",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    tgt = s['door'] if k['held'] else k['at']\n    return tgt is not None and s['next'][s['agent']].get(s['facing']) == tgt"
+    },
+    {
+     "name": "threatened",
+     "code": "def f(s, P):\n    nb = list(s['next'][s['agent']].values())\n    return any(e['at'] in nb and e['agitated'] and not e['dead'] for e in s['enemy'].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_target",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    tgt = s['door'] if k['held'] else k['at']\n    if tgt is None:\n        return False\n    return change(lambda t: dist(t, t['agent'], tgt), s, a) == 'down'"
+    },
+    {
+     "name": "on_target",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return a.get('object') == P['K']\n    if a['name'] == 'unlock':\n        return a.get('object') == s['door']\n    return False"
+    },
+    {
+     "name": "threat_down",
+     "code": "def g(s, P, a):\n    return change(lambda t: sum(1 for e in t['enemy'].values() if e['at'] in list(t['next'][t['agent']].values()) and e['agitated'] and not e['dead']), s, a) == 'down'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "held",
+     "code": "def f(s, P):\n    return bool(s['key'][P['K']]['held'])"
+    },
+    {
+     "name": "adjacent_target",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    tgt = s['door'] if k['held'] else k['at']\n    return tgt is not None and tgt in list(s['next'][s['agent']].values())"
+    },
+    {
+     "name": "aimed_target",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    tgt = s['door'] if k['held'] else k['at']\n    return tgt is not None and s['next'][s['agent']].get(s['facing']) == tgt"
+    },
+    {
+     "name": "lethal_threat",
+     "code": "def f(s, P):\n    nb = list(s['next'][s['agent']].values())\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    return any(e['at'] in nb and e['agitated'] and not e['dead'] and dmg.get(e['kind'], 3) >= s['hp'] for e in s['enemy'].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_target",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    tgt = s['door'] if k['held'] else k['at']\n    if tgt is None:\n        return False\n    return change(lambda t: dist(t, t['agent'], tgt), s, a) == 'down'"
+    },
+    {
+     "name": "on_target",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return a.get('object') == P['K']\n    if a['name'] == 'unlock':\n        return a.get('object') == s['door']\n    return False"
+    },
+    {
+     "name": "turns_to_target",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    tgt = s['door'] if k['held'] else k['at']\n    return a['name'] == 'move' and tgt is not None and a.get('to') == tgt"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "held",
+     "code": "def f(s, P):\n    return bool(s['key'][P['K']]['held'])"
+    },
+    {
+     "name": "adjacent_target",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    tgt = s['door'] if k['held'] else k['at']\n    return tgt is not None and tgt in list(s['next'][s['agent']].values())"
+    },
+    {
+     "name": "threatened",
+     "code": "def f(s, P):\n    nb = list(s['next'][s['agent']].values())\n    return any(e['at'] in nb and e['agitated'] and not e['dead'] for e in s['enemy'].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_target",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    tgt = s['door'] if k['held'] else k['at']\n    if tgt is None:\n        return False\n    return change(lambda t: dist(t, t['agent'], tgt), s, a) == 'down'"
+    },
+    {
+     "name": "on_target",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return a.get('object') == P['K']\n    if a['name'] == 'unlock':\n        return a.get('object') == s['door']\n    return False"
+    },
+    {
+     "name": "threat_down",
+     "code": "def g(s, P, a):\n    return change(lambda t: sum(1 for e in t['enemy'].values() if e['at'] in list(t['next'][t['agent']].values()) and e['agitated'] and not e['dead']), s, a) == 'down'"
+    },
+    {
+     "name": "enters_free",
+     "code": "def g(s, P, a):\n    return a['name'] == 'move' and a.get('to') in s['free']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "held",
+     "code": "def f(s, P):\n    return bool(s['key'][P['K']]['held'])"
+    },
+    {
+     "name": "adjacent_target",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    tgt = s['door'] if k['held'] else k['at']\n    return tgt is not None and tgt in list(s['next'][s['agent']].values())"
+    },
+    {
+     "name": "lethal_threat",
+     "code": "def f(s, P):\n    nb = list(s['next'][s['agent']].values())\n    dmg = {'dragon': 2, 'skeleton': 1, 'wraith': 3}\n    return any(e['at'] in nb and e['agitated'] and not e['dead'] and dmg.get(e['kind'], 3) >= s['hp'] for e in s['enemy'].values())"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_target",
+     "code": "def g(s, P, a):\n    k = s['key'][P['K']]\n    tgt = s['door'] if k['held'] else k['at']\n    if tgt is None:\n        return False\n    return change(lambda t: dist(t, t['agent'], tgt), s, a) == 'down'"
+    },
+    {
+     "name": "on_target",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return a.get('object') == P['K']\n    if a['name'] == 'unlock':\n        return a.get('object') == s['door']\n    return False"
+    },
+    {
+     "name": "threat_down",
+     "code": "def g(s, P, a):\n    return change(lambda t: sum(1 for e in t['enemy'].values() if e['at'] in list(t['next'][t['agent']].values()) and e['agitated'] and not e['dead']), s, a) == 'down'"
+    }
+   ]
+  }
+ ]
+}

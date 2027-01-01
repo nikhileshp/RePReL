@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Pick up the target when standing on its cell, otherwise take every move that the distance-to-target function reduces.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    target = s['object'][X]['at']\n    grab = [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    if grab:\n        return grab\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  },
+  {
+   "idea": "Detect arrival with the zero flag of the distance to the target, then pick up; otherwise step along any move that shortens the distance.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    target = s['object'][X]['at']\n    if dist(s, s['agent'], target).zero:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  },
+  {
+   "idea": "Move only into cells the agent can enter now, and if no such step shortens the distance, clear rock with fire or detonate when one of them opens more free cells.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    target = s['object'][X]['at']\n    if dist(s, s['agent'], target).zero:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    down = [a for a in actions if a['name'] == 'move' and a['to'] in s['free'] and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n    if down:\n        return down\n    return [a for a in actions if a['name'] in ('fire', 'detonate') and change(lambda t: len(t['free']), s, a) == 'up']"
+  },
+  {
+   "idea": "Give up at once if the target is unreachable through the walls, otherwise pick up on arrival and otherwise step along shortening moves.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    target = s['object'][X]['at']\n    if dist(s, s['agent'], target).infinite:\n        return []\n    grab = [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    if grab:\n        return grab\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  }
+ ]
+}

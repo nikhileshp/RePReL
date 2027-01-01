@@ -1,0 +1,92 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    x = P['X']\n    h = s['holding']\n    if h is None:\n        if s['object'][x]['at'] == s['agent']:\n            return 'pick'\n        return 'walk'\n    if h == x:\n        return 'got'\n    if s['object'][h]['kind'] == 'laser':\n        return 'put'\n    if set(s['next'][s['agent']].values()) & set(s['soft']):\n        return 'det'\n    return 'walk_soft'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup' or a['name'] == 'putdown':\n        if a['object'] == P['X']:\n            return 'x'\n        return 'other'\n    return 'na'"
+    },
+    {
+     "name": "move_edge",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    x = P['X']\n    h = s['holding']\n    to = a['to']\n    nb = set(s['next'].get(to, {}).values())\n    if h is not None and s['object'][h]['kind'] == 'bomb':\n        T = set(s['soft'])\n        goal = len(nb & set(s['soft'])) > 0\n    else:\n        T = {s['object'][x]['at']}\n        goal = to == s['object'][x]['at']\n    prog = change(lambda t: dist(t, t['agent'], T), s, a)\n    exits = nb - {s['agent']} - set(s['soft']) - set(s['hard'])\n    if goal:\n        edge = 'goal'\n    elif len(exits) > 0:\n        edge = 'open'\n    else:\n        edge = 'trap'\n    return prog + '_' + edge"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if h == P['X']:\n        return 'got'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "x_here",
+     "code": "def f(s, P):\n    x = P['X']\n    if s['holding'] == x:\n        return 'na'\n    if s['object'][x]['at'] == s['agent']:\n        return 'here'\n    return 'away'"
+    },
+    {
+     "name": "adj_soft",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None or s['object'][h]['kind'] != 'bomb':\n        return 'na'\n    if set(s['next'][s['agent']].values()) & set(s['soft']):\n        return 'yes'\n    return 'no'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup' or a['name'] == 'putdown':\n        if a['object'] == P['X']:\n            return 'x'\n        return 'other'\n    return 'na'"
+    },
+    {
+     "name": "move_edge",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    x = P['X']\n    h = s['holding']\n    to = a['to']\n    nb = set(s['next'].get(to, {}).values())\n    if h is not None and s['object'][h]['kind'] == 'bomb':\n        T = set(s['soft'])\n        goal = len(nb & set(s['soft'])) > 0\n    else:\n        T = {s['object'][x]['at']}\n        goal = to == s['object'][x]['at']\n    prog = change(lambda t: dist(t, t['agent'], T), s, a)\n    exits = nb - {s['agent']} - set(s['soft']) - set(s['hard'])\n    if goal:\n        edge = 'goal'\n    elif len(exits) > 0:\n        edge = 'open'\n    else:\n        edge = 'trap'\n    return prog + '_' + edge"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    x = P['X']\n    h = s['holding']\n    if h is None:\n        if s['object'][x]['at'] == s['agent']:\n            return 'pick'\n        return 'walk'\n    if h == x:\n        return 'got'\n    if s['object'][h]['kind'] == 'laser':\n        return 'put'\n    if set(s['next'][s['agent']].values()) & set(s['soft']):\n        return 'det'\n    return 'walk_soft'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup' or a['name'] == 'putdown':\n        if a['object'] == P['X']:\n            return 'x'\n        return 'other'\n    return 'na'"
+    },
+    {
+     "name": "move_prog",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    x = P['X']\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'bomb':\n        T = set(s['soft'])\n    else:\n        T = {s['object'][x]['at']}\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'empty'\n    if h == P['X']:\n        return 'got'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "x_here",
+     "code": "def f(s, P):\n    x = P['X']\n    if s['holding'] == x:\n        return 'na'\n    if s['object'][x]['at'] == s['agent']:\n        return 'here'\n    return 'away'"
+    },
+    {
+     "name": "adj_soft",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None or s['object'][h]['kind'] != 'bomb':\n        return 'na'\n    if set(s['next'][s['agent']].values()) & set(s['soft']):\n        return 'yes'\n    return 'no'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup' or a['name'] == 'putdown':\n        if a['object'] == P['X']:\n            return 'x'\n        return 'other'\n    return 'na'"
+    },
+    {
+     "name": "move_prog",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    x = P['X']\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'bomb':\n        T = set(s['soft'])\n    else:\n        T = {s['object'][x]['at']}\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    }
+   ]
+  }
+ ]
+}

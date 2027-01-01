@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Toggle the door when it is directly ahead, otherwise turn to face it once adjacent, otherwise move along any action that decreases the distance to the set of the door's neighbors.",
+   "code": "def policy(s, P, actions):\n    D = P['D']\n    if s['open']:\n        return []\n    dc = s['at'][D]\n    if s['ahead'] == D:\n        tg = {'name': 'toggle', 'object': D}\n        return [tg] if tg in actions else []\n    nb = s['next'][s['agent']]\n    faces = [d for d in nb if nb[d] == dc]\n    if faces:\n        turns = [a for a in actions if a['name'] == 'turn' and a['to'] in faces]\n        return turns if turns else [a for a in actions if a['name'] == 'turn']\n    adj = set(s['next'][dc].values())\n    return [a for a in actions if change(lambda tt: dist(tt, tt['agent'], adj), s, a) == 'down']"
+  },
+  {
+   "idea": "Navigate toward the door cell itself as the distance target (its last cell need not be free), then toggle when facing it or turn toward it when adjacent.",
+   "code": "def policy(s, P, actions):\n    D = P['D']\n    if s['open']:\n        return []\n    dc = s['at'][D]\n    if s['ahead'] == D:\n        tg = {'name': 'toggle', 'object': D}\n        return [tg] if tg in actions else []\n    nb = s['next'][s['agent']]\n    faces = [d for d in nb if nb[d] == dc]\n    if faces:\n        turns = [a for a in actions if a['name'] == 'turn' and a['to'] in faces]\n        return turns if turns else [a for a in actions if a['name'] == 'turn']\n    return [a for a in actions if change(lambda tt: dist(tt, tt['agent'], dc), s, a) == 'down']"
+  },
+  {
+   "idea": "Same approach as the first candidate, but first check whether the door's neighbors are reachable at all and give up if not, so the agent never wanders in a dead end.",
+   "code": "def policy(s, P, actions):\n    D = P['D']\n    if s['open']:\n        return []\n    dc = s['at'][D]\n    if s['ahead'] == D:\n        tg = {'name': 'toggle', 'object': D}\n        return [tg] if tg in actions else []\n    nb = s['next'][s['agent']]\n    faces = [d for d in nb if nb[d] == dc]\n    if faces:\n        turns = [a for a in actions if a['name'] == 'turn' and a['to'] in faces]\n        return turns if turns else [a for a in actions if a['name'] == 'turn']\n    adj = set(s['next'][dc].values())\n    if dist(s, s['agent'], adj).infinite:\n        return []\n    return [a for a in actions if change(lambda tt: dist(tt, tt['agent'], adj), s, a) == 'down']"
+  },
+  {
+   "idea": "Decide whether to toggle from the agent's facing direction rather than the object ahead, and otherwise approach the door's neighbors by distance descent.",
+   "code": "def policy(s, P, actions):\n    D = P['D']\n    if s['open']:\n        return []\n    dc = s['at'][D]\n    nb = s['next'][s['agent']]\n    faces = [d for d in nb if nb[d] == dc]\n    if faces and s['facing'] == faces[0]:\n        tg = {'name': 'toggle', 'object': D}\n        return [tg] if tg in actions else []\n    if faces:\n        turns = [a for a in actions if a['name'] == 'turn' and a['to'] in faces]\n        return turns if turns else [a for a in actions if a['name'] == 'turn']\n    adj = set(s['next'][dc].values())\n    return [a for a in actions if change(lambda tt: dist(tt, tt['agent'], adj), s, a) == 'down']"
+  }
+ ]
+}

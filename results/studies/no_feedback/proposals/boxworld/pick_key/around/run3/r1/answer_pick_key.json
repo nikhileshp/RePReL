@@ -1,0 +1,68 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    c = s['keys'][P]['at']\n    if c is None:\n        return 'none'\n    d = dist(s, s['agent'], c)\n    if d.zero:\n        return 'zero'\n    if d.infinite:\n        return 'infinite'\n    return 'finite'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    c = s['keys'][P]['at']\n    if c is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], c), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "done",
+     "code": "def f(s, P):\n    return bool(s['keys'][P]['own'])"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    c = s['keys'][P]['at']\n    if c is None:\n        return 'none'\n    d = dist(s, s['agent'], c)\n    if d.zero:\n        return 'zero'\n    if d.infinite:\n        return 'infinite'\n    return 'finite'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    c = s['keys'][P]['at']\n    if c is None:\n        return 'same'\n    return change(lambda t: dist(t, t['agent'], c), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "reach_mode",
+     "code": "def f(s, P):\n    c = s['keys'][P]['at']\n    if c is None:\n        return 'done'\n    if not dist(s, s['agent'], c).infinite:\n        return 'target'\n    others = [v['at'] for k, v in s['keys'].items() if k != P and v['at'] is not None and not v['locked'] and not v['own']]\n    if others and not dist(s, s['agent'], set(others)).infinite:\n        return 'other'\n    return 'stuck'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_mode",
+     "code": "def g(s, P, a):\n    c = s['keys'][P]['at']\n    if c is None:\n        return 'same'\n    if not dist(s, s['agent'], c).infinite:\n        return change(lambda t: dist(t, t['agent'], c), s, a)\n    others = [v['at'] for k, v in s['keys'].items() if k != P and v['at'] is not None and not v['locked'] and not v['own']]\n    if not others:\n        return 'same'\n    cells = set(others)\n    return change(lambda t: dist(t, t['agent'], cells), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    c = s['keys'][P]['at']\n    if c is None:\n        return 'none'\n    d = dist(s, s['agent'], c)\n    if d.zero:\n        return 'zero'\n    if d.infinite:\n        return 'infinite'\n    return 'finite'"
+    },
+    {
+     "name": "others",
+     "code": "def f(s, P):\n    cells = [v['at'] for k, v in s['keys'].items() if k != P and v['at'] is not None and not v['locked'] and not v['own']]\n    if not cells:\n        return 'none'\n    return 'infinite' if dist(s, s['agent'], set(cells)).infinite else 'finite'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "toward_mode",
+     "code": "def g(s, P, a):\n    c = s['keys'][P]['at']\n    if c is None:\n        return 'same'\n    if not dist(s, s['agent'], c).infinite:\n        return change(lambda t: dist(t, t['agent'], c), s, a)\n    others = [v['at'] for k, v in s['keys'].items() if k != P and v['at'] is not None and not v['locked'] and not v['own']]\n    if not others:\n        return 'same'\n    cells = set(others)\n    return change(lambda t: dist(t, t['agent'], cells), s, a)"
+    }
+   ]
+  }
+ ]
+}

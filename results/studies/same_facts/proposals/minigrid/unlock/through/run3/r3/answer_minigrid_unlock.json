@@ -1,0 +1,100 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "path_dir",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    approach = set(s['next'].get(door, {}).values())\n    order = ['north', 'east', 'south', 'west']\n    nb = s['next'].get(s['agent'], {})\n    def rel(d):\n        return (order.index(d) - order.index(s['facing'])) % 4\n    if s['agent'] in approach:\n        dd = [d for d, c in nb.items() if c == door]\n        if not dd:\n            return 'none'\n        return ['toggle', 'right', 'back', 'left'][rel(dd[0])]\n    def closer(c):\n        return change(lambda t: dist(t, t['agent'], approach), s, {'name': 'move', 'to': c}) == 'down'\n    fwd = nb.get(s['facing'])\n    if fwd is not None and closer(fwd):\n        return 'fwd' if fwd in s['free'] else 'blocked'\n    sides = set(rel(d) for d, c in nb.items() if rel(d) != 0 and closer(c))\n    if 1 in sides and 3 in sides:\n        return 'both'\n    if 1 in sides:\n        return 'right'\n    if 3 in sides:\n        return 'left'\n    if 2 in sides:\n        return 'back'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    door = s['at'][P['D']]\n    approach = set(s['next'].get(door, {}).values())\n    return change(lambda t: dist(t, t['agent'], approach), s, a)"
+    },
+    {
+     "name": "turn_side",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'none'\n    order = ['north', 'east', 'south', 'west']\n    return ['fwd', 'right', 'back', 'left'][(order.index(a['to']) - order.index(s['facing'])) % 4]"
+    },
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if a['name'] == 'toggle':\n        return 'door' if a['object'] == P['D'] else 'other'\n    if a['name'] in ('pickup', 'drop'):\n        return 'other'\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "at_approach",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    return s['agent'] in set(s['next'].get(door, {}).values())"
+    },
+    {
+     "name": "facing_door",
+     "code": "def f(s, P):\n    return s['ahead'] == P['D']"
+    },
+    {
+     "name": "side",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    approach = set(s['next'].get(door, {}).values())\n    order = ['north', 'east', 'south', 'west']\n    nb = s['next'].get(s['agent'], {})\n    def rel(d):\n        return (order.index(d) - order.index(s['facing'])) % 4\n    if s['agent'] in approach:\n        dd = [d for d, c in nb.items() if c == door]\n        return ['none', 'right', 'back', 'left'][rel(dd[0])] if dd else 'none'\n    def closer(c):\n        return change(lambda t: dist(t, t['agent'], approach), s, {'name': 'move', 'to': c}) == 'down'\n    fwd = nb.get(s['facing'])\n    if fwd is not None and closer(fwd):\n        return 'fwd' if fwd in s['free'] else 'blocked'\n    sides = set(rel(d) for d, c in nb.items() if rel(d) != 0 and closer(c))\n    if 1 in sides and 3 in sides:\n        return 'both'\n    if 1 in sides:\n        return 'right'\n    if 3 in sides:\n        return 'left'\n    if 2 in sides:\n        return 'back'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    door = s['at'][P['D']]\n    approach = set(s['next'].get(door, {}).values())\n    return change(lambda t: dist(t, t['agent'], approach), s, a)"
+    },
+    {
+     "name": "turn_side",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'none'\n    order = ['north', 'east', 'south', 'west']\n    return ['fwd', 'right', 'back', 'left'][(order.index(a['to']) - order.index(s['facing'])) % 4]"
+    },
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if a['name'] == 'toggle':\n        return 'door' if a['object'] == P['D'] else 'other'\n    if a['name'] in ('pickup', 'drop'):\n        return 'other'\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "path_dir_coarse",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    approach = set(s['next'].get(door, {}).values())\n    order = ['north', 'east', 'south', 'west']\n    nb = s['next'].get(s['agent'], {})\n    def rel(d):\n        return (order.index(d) - order.index(s['facing'])) % 4\n    if s['agent'] in approach:\n        dd = [d for d, c in nb.items() if c == door]\n        if not dd:\n            return 'none'\n        return ['toggle', 'right', 'back', 'left'][rel(dd[0])]\n    def closer(c):\n        return change(lambda t: dist(t, t['agent'], approach), s, {'name': 'move', 'to': c}) == 'down'\n    fwd = nb.get(s['facing'])\n    if fwd is not None and closer(fwd):\n        return 'fwd'\n    sides = set(rel(d) for d, c in nb.items() if rel(d) != 0 and closer(c))\n    if 1 in sides and 3 in sides:\n        return 'both'\n    if 1 in sides:\n        return 'right'\n    if 3 in sides:\n        return 'left'\n    if 2 in sides:\n        return 'back'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "move_turn_target",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        door = s['at'][P['D']]\n        approach = set(s['next'].get(door, {}).values())\n        return 'move_' + change(lambda t: dist(t, t['agent'], approach), s, a)\n    if a['name'] == 'turn':\n        order = ['north', 'east', 'south', 'west']\n        return 'turn_' + ['fwd', 'right', 'back', 'left'][(order.index(a['to']) - order.index(s['facing'])) % 4]\n    if a['name'] == 'toggle':\n        return 'toggle_D' if a['object'] == P['D'] else 'toggle_other'\n    return a['name']"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "at_approach",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    return s['agent'] in set(s['next'].get(door, {}).values())"
+    },
+    {
+     "name": "facing_door",
+     "code": "def f(s, P):\n    return s['ahead'] == P['D']"
+    },
+    {
+     "name": "fwd_on_path",
+     "code": "def f(s, P):\n    door = s['at'][P['D']]\n    approach = set(s['next'].get(door, {}).values())\n    fwd = s['next'].get(s['agent'], {}).get(s['facing'])\n    if fwd is None or fwd not in s['free']:\n        return False\n    return change(lambda t: dist(t, t['agent'], approach), s, {'name': 'move', 'to': fwd}) == 'down'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    door = s['at'][P['D']]\n    approach = set(s['next'].get(door, {}).values())\n    return change(lambda t: dist(t, t['agent'], approach), s, a)"
+    },
+    {
+     "name": "turn_side",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'none'\n    order = ['north', 'east', 'south', 'west']\n    return ['fwd', 'right', 'back', 'left'][(order.index(a['to']) - order.index(s['facing'])) % 4]"
+    },
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if a['name'] == 'toggle':\n        return 'door' if a['object'] == P['D'] else 'other'\n    if a['name'] in ('pickup', 'drop'):\n        return 'other'\n    return 'none'"
+    }
+   ]
+  }
+ ]
+}

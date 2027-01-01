@@ -1,0 +1,3961 @@
+
+Revise the state representation for a reinforcement learning agent. 
+=========================================================
+The agent’s task description is:
+Control a robot on a grid map to dig out the gold and pick it up in as few steps as possible. The first column (column 0) is free and holds a laser and an endless supply of bombs. All other cells start as soft or hard rock, and the gold lies in the last column inside soft rock. The robot moves north (row - 1), south (row + 1), west (column - 1) or east (column + 1) into cells without rock. With the laser in hand it can fire at an adjacent cell: this removes any rock, but destroys the gold if it is there. With a bomb in hand it can detonate at an adjacent cell: this removes soft rock, leaves the gold and uses up the bomb. It can hold one thing, and picks up the laser, a bomb or the gold on its own cell with an empty hand; it can put down the laser. Every step costs 0.1. Holding the gold ends the episode with +11, destroying the gold ends it with -11.
+=========================================================
+
+The current state is represented by a 45-dimensional Python NumPy array, denoted as `s`.
+
+Details of each dimension in the state `s` are as follows:
+- `s[0]`: number of rows of the map (at most 4) , the unit is count.
+- `s[1]`: number of columns of the map (at most 4) , the unit is count.
+- `s[2]`: row of the robot , the unit is row index.
+- `s[3]`: column of the robot , the unit is column index.
+- `s[4]`: row of the gold (-1 if it does not exist) , the unit is row index.
+- `s[5]`: column of the gold (-1 if it does not exist) , the unit is column index.
+- `s[6]`: 1 if the robot holds the gold, else 0 , the unit is 0 or 1.
+- `s[7]`: row of the laser (-1 if it does not exist) , the unit is row index.
+- `s[8]`: column of the laser (-1 if it does not exist) , the unit is column index.
+- `s[9]`: 1 if the robot holds the laser, else 0 , the unit is 0 or 1.
+- `s[10]`: row of the bomb supply (-1 if it does not exist) , the unit is row index.
+- `s[11]`: column of the bomb supply (-1 if it does not exist) , the unit is column index.
+- `s[12]`: 1 if the robot holds a bomb, else 0 , the unit is 0 or 1.
+- `s[13]`: 1 if there is soft rock on the cell in row 0, column 0, else 0 , the unit is 0 or 1.
+- `s[14]`: 1 if there is soft rock on the cell in row 0, column 1, else 0 , the unit is 0 or 1.
+- `s[15]`: 1 if there is soft rock on the cell in row 0, column 2, else 0 , the unit is 0 or 1.
+- `s[16]`: 1 if there is soft rock on the cell in row 0, column 3, else 0 , the unit is 0 or 1.
+- `s[17]`: 1 if there is soft rock on the cell in row 1, column 0, else 0 , the unit is 0 or 1.
+- `s[18]`: 1 if there is soft rock on the cell in row 1, column 1, else 0 , the unit is 0 or 1.
+- `s[19]`: 1 if there is soft rock on the cell in row 1, column 2, else 0 , the unit is 0 or 1.
+- `s[20]`: 1 if there is soft rock on the cell in row 1, column 3, else 0 , the unit is 0 or 1.
+- `s[21]`: 1 if there is soft rock on the cell in row 2, column 0, else 0 , the unit is 0 or 1.
+- `s[22]`: 1 if there is soft rock on the cell in row 2, column 1, else 0 , the unit is 0 or 1.
+- `s[23]`: 1 if there is soft rock on the cell in row 2, column 2, else 0 , the unit is 0 or 1.
+- `s[24]`: 1 if there is soft rock on the cell in row 2, column 3, else 0 , the unit is 0 or 1.
+- `s[25]`: 1 if there is soft rock on the cell in row 3, column 0, else 0 , the unit is 0 or 1.
+- `s[26]`: 1 if there is soft rock on the cell in row 3, column 1, else 0 , the unit is 0 or 1.
+- `s[27]`: 1 if there is soft rock on the cell in row 3, column 2, else 0 , the unit is 0 or 1.
+- `s[28]`: 1 if there is soft rock on the cell in row 3, column 3, else 0 , the unit is 0 or 1.
+- `s[29]`: 1 if there is hard rock on the cell in row 0, column 0, else 0 , the unit is 0 or 1.
+- `s[30]`: 1 if there is hard rock on the cell in row 0, column 1, else 0 , the unit is 0 or 1.
+- `s[31]`: 1 if there is hard rock on the cell in row 0, column 2, else 0 , the unit is 0 or 1.
+- `s[32]`: 1 if there is hard rock on the cell in row 0, column 3, else 0 , the unit is 0 or 1.
+- `s[33]`: 1 if there is hard rock on the cell in row 1, column 0, else 0 , the unit is 0 or 1.
+- `s[34]`: 1 if there is hard rock on the cell in row 1, column 1, else 0 , the unit is 0 or 1.
+- `s[35]`: 1 if there is hard rock on the cell in row 1, column 2, else 0 , the unit is 0 or 1.
+- `s[36]`: 1 if there is hard rock on the cell in row 1, column 3, else 0 , the unit is 0 or 1.
+- `s[37]`: 1 if there is hard rock on the cell in row 2, column 0, else 0 , the unit is 0 or 1.
+- `s[38]`: 1 if there is hard rock on the cell in row 2, column 1, else 0 , the unit is 0 or 1.
+- `s[39]`: 1 if there is hard rock on the cell in row 2, column 2, else 0 , the unit is 0 or 1.
+- `s[40]`: 1 if there is hard rock on the cell in row 2, column 3, else 0 , the unit is 0 or 1.
+- `s[41]`: 1 if there is hard rock on the cell in row 3, column 0, else 0 , the unit is 0 or 1.
+- `s[42]`: 1 if there is hard rock on the cell in row 3, column 1, else 0 , the unit is 0 or 1.
+- `s[43]`: 1 if there is hard rock on the cell in row 3, column 2, else 0 , the unit is 0 or 1.
+- `s[44]`: 1 if there is hard rock on the cell in row 3, column 3, else 0 , the unit is 0 or 1.
+
+You should design a task-related state representation based on the source 45 dim to better for reinforcement training, using the detailed information mentioned above to do some caculations, and feel free to do complex caculations, and then concat them to the source state. 
+
+For this problem, we have some history experience for you, here are some state revision codes we have tried in the former iterations:
+
+
+
+Former Iteration:1
+========== State Revise and Intrinsic Reward Code -- 1 ==========
+import heapq
+from itertools import permutations
+
+import numpy as np
+
+_BIG = 99.0          # sentinel: impossible / unknown (in steps)
+_MAX_STEPS = 40.0    # normalisation constant for step counts (>= any sane plan on 4x4)
+_STEP_COST = 0.1     # environment cost per step, used to scale the potential
+_DIRS = ((-1, 0), (1, 0), (0, -1), (0, 1))
+
+
+def _inb(p, R, C):
+    return 0 <= p[0] < R and 0 <= p[1] < C
+
+
+def _pos(s, ri, ci, R, C):
+    """Return (row, col) from two state entries, or None if absent / off-map."""
+    if s[ri] < 0 or s[ci] < 0:
+        return None
+    p = (int(s[ri]), int(s[ci]))
+    return p if _inb(p, R, C) else None
+
+
+def _dist_from(src, R, C, soft, hard, allow_hard, blocked):
+    """Dig-aware shortest path cost from src to every cell.
+    Entering an empty cell costs 1 (move). Entering a rock cell costs 2
+    (break it with the right tool, then move in). Hard rock is enterable only
+    if allow_hard is True. Cells in `blocked` are never entered."""
+    dist = np.full((R, C), np.inf)
+    dist[src] = 0.0
+    pq = [(0.0, src)]
+    while pq:
+        d, (r, c) = heapq.heappop(pq)
+        if d > dist[r, c]:
+            continue
+        for dr, dc in _DIRS:
+            nxt = (r + dr, c + dc)
+            if not _inb(nxt, R, C) or nxt in blocked:
+                continue
+            if hard[nxt]:
+                if not allow_hard:
+                    continue
+                step = 2.0
+            elif soft[nxt]:
+                step = 2.0
+            else:
+                step = 1.0
+            nd = d + step
+            if nd < dist[nxt]:
+                dist[nxt] = nd
+                heapq.heappush(pq, (nd, nxt))
+    return dist
+
+
+def _remaining_steps(robot, gold, laser, bomb, R, C, soft, hard, held):
+    """Heuristic estimate of the steps still needed to pick up the gold.
+    held is None, 'laser' or 'bomb'.
+    Returns (H, need_laser, need_bomb, soft_ok)."""
+    if robot == gold:
+        h = 1.0
+        if held == "laser":
+            h += 1.0          # put the laser down first
+        elif held == "bomb":
+            h += 2.0          # bomb must be detonated before the hand is free
+        return h, False, False, True
+
+    gr, gc = gold
+    gold_soft = bool(soft[gr, gc])
+    nbrs = [(gr + dr, gc + dc) for dr, dc in _DIRS if _inb((gr + dr, gc + dc), R, C)]
+    blocked = {gold}   # never dig/enter the gold cell while approaching it
+    no_soft = np.zeros_like(soft)
+    no_hard = np.zeros_like(hard)
+
+    def reach(d):
+        return min(d[n] for n in nbrs) if nbrs else np.inf
+
+    d_empty = _dist_from(robot, R, C, no_soft, no_hard, False, blocked)  # rock-free walk
+    d_soft = _dist_from(robot, R, C, soft, no_hard, False, blocked)      # soft digging ok
+
+    dig_needed = not np.isfinite(reach(d_empty))
+    soft_ok = bool(np.isfinite(reach(d_soft)))
+    need_laser = (held != "laser") and not soft_ok
+    # Laser destroys gold, so a soft-rock gold cell always needs a bomb.
+    need_bomb = (held != "bomb") and (
+        gold_soft or (dig_needed and not need_laser and held != "laser")
+    )
+
+    if need_laser and laser is None:
+        return _BIG, need_laser, need_bomb, soft_ok
+    if need_bomb and bomb is None:
+        return _BIG, need_laser, need_bomb, soft_ok
+
+    wps = []
+    if need_laser:
+        wps.append(("laser", laser))
+    if need_bomb:
+        wps.append(("bomb", bomb))
+
+    allow_hard = need_laser or held == "laser"
+    best = np.inf
+    for order in permutations(wps):
+        pos, hold, cost, ok = robot, held, 0.0, True
+        for kind, p in order:
+            d = _dist_from(pos, R, C, soft, hard, allow_hard, blocked)
+            if not np.isfinite(d[p]):
+                ok = False
+                break
+            cost += d[p] + 1.0                 # walk + pick up
+            if kind == "laser":
+                if hold == "bomb":
+                    cost += 1.0               # detonate the held bomb to free the hand
+                hold = "laser"
+            else:  # bomb
+                if hold == "laser":
+                    cost += 1.0               # put the laser down
+                hold = "bomb"
+            pos = p
+        if not ok:
+            continue
+
+        d_end = _dist_from(pos, R, C, soft, hard, allow_hard, blocked)
+        app = reach(d_end)
+        if not np.isfinite(app):
+            continue
+        cost += app                            # walk to a cell adjacent to gold
+        if gold_soft:
+            cost += 2.0                        # detonate bomb on gold cell, step in
+        else:
+            cost += 1.0                        # step onto gold
+            if hold == "bomb":
+                cost += 2.0                    # bomb must be spent first (approx.)
+            elif hold == "laser":
+                cost += 1.0                    # put the laser down
+        cost += 1.0                            # pick up gold
+        best = min(best, cost)
+
+    if not np.isfinite(best):
+        return _BIG, need_laser, need_bomb, soft_ok
+    return float(best), need_laser, need_bomb, soft_ok
+
+
+def revise_state(s):
+    s = np.asarray(s, dtype=np.float64).reshape(-1)
+    R, C = int(s[0]), int(s[1])
+
+    # Rock masks from the 45-dim source layout (row-major, 4 columns wide).
+    soft = np.zeros((R, C), dtype=bool)
+    hard = np.zeros((R, C), dtype=bool)
+    for r in range(R):
+        for c in range(C):
+            soft[r, c] = s[13 + 4 * r + c] > 0.5
+            hard[r, c] = s[29 + 4 * r + c] > 0.5
+
+    robot = (int(s[2]), int(s[3]))
+    held_gold = s[6] > 0.5
+    if s[9] > 0.5:
+        held = "laser"
+    elif s[12] > 0.5:
+        held = "bomb"
+    else:
+        held = None
+
+    gold = _pos(s, 4, 5, R, C)
+    laser = None if held == "laser" else _pos(s, 7, 8, R, C)
+    bomb = None if held == "bomb" else _pos(s, 10, 11, R, C)
+
+    gold_alive = (not held_gold) and (gold is not None)
+    lost = (not held_gold) and (gold is None)  # gold destroyed (terminal failure)
+
+    if held_gold:
+        H, need_laser, need_bomb, soft_ok = 0.0, False, False, True
+    elif lost:
+        H, need_laser, need_bomb, soft_ok = _BIG, False, False, False
+    else:
+        H, need_laser, need_bomb, soft_ok = _remaining_steps(
+            robot, gold, laser, bomb, R, C, soft, hard, held)
+
+    max_d = float(max((R - 1) + (C - 1), 1))
+
+    def manh(a, b):
+        return abs(a[0] - b[0]) + abs(a[1] - b[1])
+
+    gold_dist = manh(robot, gold) / max_d if gold_alive else 0.0
+    laser_dist = manh(robot, laser) / max_d if laser is not None else 0.0
+    bomb_dist = manh(robot, bomb) / max_d if bomb is not None else 0.0
+    adjacent = gold_alive and manh(robot, gold) == 1
+    gold_in_soft = gold_alive and bool(soft[gold])
+
+    extra = np.array([
+        float(gold_alive),               # 45 gold exists on map and is not held
+        float(gold_in_soft),             # 46 gold sits in soft rock
+        float(lost),                     # 47 gold destroyed (terminal failure)
+        gold_dist,                       # 48 normalized Manhattan distance robot->gold
+        laser_dist,                      # 49 normalized distance robot->laser (0 if held/absent)
+        bomb_dist,                       # 50 normalized distance robot->bomb supply
+        float(adjacent),                 # 51 robot adjacent to gold
+        soft.sum() / 16.0,               # 52 soft rock density
+        hard.sum() / 16.0,               # 53 hard rock density
+        float(soft_ok),                  # 54 gold reachable without hard rock
+        float(need_laser),               # 55 laser must be fetched
+        float(need_bomb),                # 56 bomb must be fetched
+        min(H, _BIG) / _MAX_STEPS,       # 57 estimated remaining steps (normalized)
+        float(held is None and not held_gold),  # 58 hand empty
+        float(H < _BIG),                 # 59 gold reachable under current plan estimate
+    ], dtype=np.float64)
+
+    return np.concatenate([s, extra])
+
+
+def intrinsic_reward(updated_s):
+    u = np.asarray(updated_s, dtype=np.float64).reshape(-1)
+    # Terminal states: the environment reward (+11 / -11) decides, so no shaping.
+    if u[6] > 0.5 or u[47] > 0.5:
+        return 0.0
+    est_steps = u[57] * _MAX_STEPS
+    # Potential Phi(s) = -0.1 * estimated remaining steps (matches env step cost).
+    # Use as: shaped = gamma * Phi(s') - Phi(s).
+    return float(-_STEP_COST * est_steps)
+
+========== State Revise and Intrinsic Reward Code -- 1's Final Policy Performance: -29.26 ==========
+In this State Revise Code 1, the source state dim is from s[0] to s[44], the Lipchitz constant between them and the reward are(Note: The Lipschitz constant is always greater than or equal to 0, and a lower Lipschitz constant implies better smoothness.):
+s[0] lipschitz constant with reward = 1047.92
+s[1] lipschitz constant with reward = 1111.59
+s[2] lipschitz constant with reward = 1023.18
+s[3] lipschitz constant with reward = 1335.56
+s[4] lipschitz constant with reward = 1057.04
+s[5] lipschitz constant with reward = 1111.59
+s[6] lipschitz constant with reward = 970.63
+s[7] lipschitz constant with reward = 1052.68
+s[8] lipschitz constant with reward = 1449.8
+s[9] lipschitz constant with reward = 970.63
+s[10] lipschitz constant with reward = 1030.33
+s[11] lipschitz constant with reward = 970.63
+s[12] lipschitz constant with reward = 999.18
+s[13] lipschitz constant with reward = 970.63
+s[14] lipschitz constant with reward = 1099.98
+s[15] lipschitz constant with reward = 1284.78
+s[16] lipschitz constant with reward = 1074.09
+s[17] lipschitz constant with reward = 970.63
+s[18] lipschitz constant with reward = 1080.56
+s[19] lipschitz constant with reward = 1170.25
+s[20] lipschitz constant with reward = 1671.13
+s[21] lipschitz constant with reward = 970.63
+s[22] lipschitz constant with reward = 1072.74
+s[23] lipschitz constant with reward = 1401.87
+s[24] lipschitz constant with reward = 1071.46
+s[25] lipschitz constant with reward = 970.63
+s[26] lipschitz constant with reward = 1022.83
+s[27] lipschitz constant with reward = 1095.34
+s[28] lipschitz constant with reward = 1011.02
+s[29] lipschitz constant with reward = 970.63
+s[30] lipschitz constant with reward = 1087.69
+s[31] lipschitz constant with reward = 1154.5
+s[32] lipschitz constant with reward = 970.63
+s[33] lipschitz constant with reward = 970.63
+s[34] lipschitz constant with reward = 1070.27
+s[35] lipschitz constant with reward = 1345.16
+s[36] lipschitz constant with reward = 1034.83
+s[37] lipschitz constant with reward = 970.63
+s[38] lipschitz constant with reward = 1037.5
+s[39] lipschitz constant with reward = 1135.44
+s[40] lipschitz constant with reward = 1064.85
+s[41] lipschitz constant with reward = 970.63
+s[42] lipschitz constant with reward = 1088.27
+s[43] lipschitz constant with reward = 970.63
+s[44] lipschitz constant with reward = 970.63
+
+In this State Revise Code 1, you give 15 extra dim from s[45] to s[59], the lipschitz constant between them and the reward are:
+s[45] lipschitz constant with reward = 970.63
+s[46] lipschitz constant with reward = 982.96
+s[47] lipschitz constant with reward = 970.63
+s[48] lipschitz constant with reward = 969.38
+s[49] lipschitz constant with reward = 970.63
+s[50] lipschitz constant with reward = 1351.63
+s[51] lipschitz constant with reward = 970.63
+s[52] lipschitz constant with reward = 1077.74
+s[53] lipschitz constant with reward = 1148.83
+s[54] lipschitz constant with reward = 970.63
+s[55] lipschitz constant with reward = 970.63
+s[56] lipschitz constant with reward = 992.09
+s[57] lipschitz constant with reward = 969.69
+s[58] lipschitz constant with reward = 970.63
+s[59] lipschitz constant with reward = 970.63
+
+======================================================================
+
+========== State Revise and Intrinsic Reward Code -- 2 ==========
+import heapq
+import itertools
+import numpy as np
+
+_N_SRC = 45            # length of the source state
+_MAX_COST = 40.0       # clipping / normalisation constant for the planned cost
+_UNREACHABLE = _MAX_COST
+
+
+def _manhattan(r1, c1, r2, c2):
+    return abs(r1 - r2) + abs(c1 - c2)
+
+
+def _plan_cost(s, R, C):
+    """Estimate the steps needed to end the episode by holding the gold.
+
+    Dijkstra over (row, col, hand, laser_row, laser_col), where
+      hand: 0 = empty, 1 = laser, 2 = bomb
+      laser_row/laser_col: laser position on the ground, (-1, -1) if held or absent.
+    Dug cells are not reopened inside the search (static-map heuristic).
+    Returns (cost, reachable).
+    """
+    if s[6] == 1:                                  # gold already held
+        return 0.0, True
+    gr, gc = int(s[4]), int(s[5])
+    if not (0 <= gr < R and 0 <= gc < C):          # no gold left on the map
+        return 0.0, False
+
+    soft = s[13:29].reshape(4, 4)[:R, :C] == 1
+    hard = s[29:45].reshape(4, 4)[:R, :C] == 1
+    if hard[gr, gc]:                               # bomb cannot open hard rock
+        return _UNREACHABLE, False
+
+    def inside(r, c):
+        return 0 <= r < R and 0 <= c < C
+
+    def is_open(r, c):
+        return not (soft[r, c] or hard[r, c])
+
+    hand0 = 1 if s[9] == 1 else (2 if s[12] == 1 else 0)
+    if hand0 == 1 or s[7] < 0:
+        laser0 = (-1, -1)
+    else:
+        laser0 = (int(s[7]), int(s[8]))
+    bomb_r, bomb_c = int(s[10]), int(s[11])
+    start = (int(s[2]), int(s[3]), hand0, laser0[0], laser0[1])
+
+    GOAL = None
+    counter = itertools.count()                    # heap tie-breaker
+    best = {start: 0.0}
+    heap = [(0.0, next(counter), start)]
+
+    def push(cost, state):
+        if cost < best.get(state, np.inf):
+            best[state] = cost
+            heapq.heappush(heap, (cost, next(counter), state))
+
+    while heap:
+        d, _, state = heapq.heappop(heap)
+        if d > best.get(state, np.inf):
+            continue
+        if state is GOAL:
+            return d, True
+
+        r, c, h, lr, lc = state
+
+        # Finishing moves
+        if h == 0 and (r, c) == (gr, gc):          # gold cell is open: pick it up
+            push(d + 1, GOAL)
+        if h == 2 and _manhattan(r, c, gr, gc) == 1 and soft[gr, gc]:
+            push(d + 3, GOAL)                      # detonate, step in, pick up
+
+        # Pick up / put down tools (one item at a time)
+        if h == 0 and (lr, lc) == (r, c):
+            push(d + 1, (r, c, 1, -1, -1))
+        if h == 0 and (r, c) == (bomb_r, bomb_c):
+            push(d + 1, (r, c, 2, lr, lc))
+        if h == 1:
+            push(d + 1, (r, c, 0, r, c))           # put laser down here
+
+        # Moves and digging
+        for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            nr, nc = r + dr, c + dc
+            if not inside(nr, nc):
+                continue
+            if is_open(nr, nc):
+                push(d + 1, (nr, nc, h, lr, lc))
+            elif (nr, nc) != (gr, gc):             # never laser or bomb the gold cell
+                if h == 1:                         # laser removes any rock
+                    push(d + 2, (nr, nc, 1, -1, -1))
+                elif h == 2 and soft[nr, nc]:      # bomb removes soft rock only
+                    push(d + 2, (nr, nc, 0, lr, lc))
+
+    return _UNREACHABLE, False
+
+
+def revise_state(s):
+    """Return the 45-dim source state followed by 13 task features (indices 45..57)."""
+    s = np.asarray(s, dtype=np.float32).reshape(-1)[:_N_SRC]
+    R, C = int(s[0]), int(s[1])
+    rr, rc = int(s[2]), int(s[3])
+    gr, gc = int(s[4]), int(s[5])
+    lr, lc = int(s[7]), int(s[8])
+    br, bc = int(s[10]), int(s[11])
+    holds_gold = s[6] == 1
+    holds_laser = s[9] == 1
+    holds_bomb = s[12] == 1
+
+    soft = s[13:29].reshape(4, 4)[:R, :C] == 1
+    hard = s[29:45].reshape(4, 4)[:R, :C] == 1
+    cells = max(R * C, 1)
+    diag = max(R + C - 2, 1)                       # max Manhattan distance in the map
+
+    gold_on_map = 0 <= gr < R and 0 <= gc < C
+    gold_exists = 1.0 if (gold_on_map and not holds_gold) else 0.0
+    hand_empty = 1.0 if not (holds_gold or holds_laser or holds_bomb) else 0.0
+    gold_dist = _manhattan(rr, rc, gr, gc) / diag if gold_exists else 0.0
+    gold_adjacent = 1.0 if (gold_exists and _manhattan(rr, rc, gr, gc) == 1) else 0.0
+    gold_buried = 1.0 if (gold_exists and soft[gr, gc]) else 0.0
+    laser_on_ground = 1.0 if (lr >= 0 and not holds_laser) else 0.0
+    laser_dist = _manhattan(rr, rc, lr, lc) / diag if laser_on_ground else 0.0
+    bomb_dist = _manhattan(rr, rc, br, bc) / diag if (br >= 0 and bc >= 0) else 0.0
+
+    plan_cost, reachable = _plan_cost(s, R, C)
+    plan_reachable = 1.0 if reachable else 0.0
+    planned_cost_norm = min(plan_cost, _MAX_COST) / _MAX_COST if reachable else 1.0
+
+    soft_frac = float(soft.sum()) / cells
+    hard_frac = float(hard.sum()) / cells
+    open_frac = float(cells - soft.sum() - hard.sum()) / cells
+
+    extra = np.array([
+        gold_exists,         # 45
+        hand_empty,          # 46
+        gold_dist,           # 47
+        gold_adjacent,       # 48
+        gold_buried,         # 49
+        laser_on_ground,     # 50
+        laser_dist,          # 51
+        bomb_dist,           # 52
+        planned_cost_norm,   # 53
+        plan_reachable,      # 54
+        soft_frac,           # 55
+        hard_frac,           # 56
+        open_frac,           # 57
+    ], dtype=np.float32)
+
+    return np.concatenate([s, extra]).astype(np.float32)
+
+
+def intrinsic_reward(updated_s):
+    """State-based shaping reward computed from updated_s (length 58)."""
+    u = np.asarray(updated_s, dtype=np.float32).reshape(-1)
+
+    if u[6] == 1:            # gold in hand: episode ends with the environment's +11
+        return 0.0
+    if u[45] == 0:           # gold gone: the environment's -11 already covers this
+        return 0.0
+    if u[54] == 0:           # no plan to the gold from here
+        return -0.05
+
+    progress = 1.0 - u[53]   # 0 = far from goal, 1 = goal reached
+    r = 0.1 * progress
+
+    # Bonus: next to buried gold while holding a bomb (ready to detonate)
+    if u[48] == 1 and u[12] == 1:
+        r += 0.05
+
+    return float(r)
+
+========== State Revise and Intrinsic Reward Code -- 2's Final Policy Performance: -2.71 ==========
+In this State Revise Code 2, the source state dim is from s[0] to s[44], the Lipchitz constant between them and the reward are(Note: The Lipschitz constant is always greater than or equal to 0, and a lower Lipschitz constant implies better smoothness.):
+s[0] lipschitz constant with reward = 1486.27
+s[1] lipschitz constant with reward = 1362.79
+s[2] lipschitz constant with reward = 1382.0
+s[3] lipschitz constant with reward = 2107.27
+s[4] lipschitz constant with reward = 1495.93
+s[5] lipschitz constant with reward = 1362.79
+s[6] lipschitz constant with reward = 1094.79
+s[7] lipschitz constant with reward = 1463.76
+s[8] lipschitz constant with reward = 1526.93
+s[9] lipschitz constant with reward = 1094.79
+s[10] lipschitz constant with reward = 1511.94
+s[11] lipschitz constant with reward = 1094.79
+s[12] lipschitz constant with reward = 1203.3
+s[13] lipschitz constant with reward = 1094.79
+s[14] lipschitz constant with reward = 1288.41
+s[15] lipschitz constant with reward = 1447.54
+s[16] lipschitz constant with reward = 1578.38
+s[17] lipschitz constant with reward = 1094.79
+s[18] lipschitz constant with reward = 1333.66
+s[19] lipschitz constant with reward = 1660.72
+s[20] lipschitz constant with reward = 1743.2
+s[21] lipschitz constant with reward = 1094.79
+s[22] lipschitz constant with reward = 1198.2
+s[23] lipschitz constant with reward = 1562.92
+s[24] lipschitz constant with reward = 1154.5
+s[25] lipschitz constant with reward = 1094.79
+s[26] lipschitz constant with reward = 1147.88
+s[27] lipschitz constant with reward = 1371.68
+s[28] lipschitz constant with reward = 1221.83
+s[29] lipschitz constant with reward = 1094.79
+s[30] lipschitz constant with reward = 1296.1
+s[31] lipschitz constant with reward = 1790.78
+s[32] lipschitz constant with reward = 1094.79
+s[33] lipschitz constant with reward = 1094.79
+s[34] lipschitz constant with reward = 1403.31
+s[35] lipschitz constant with reward = 1604.61
+s[36] lipschitz constant with reward = 1136.05
+s[37] lipschitz constant with reward = 1094.79
+s[38] lipschitz constant with reward = 1464.2
+s[39] lipschitz constant with reward = 1477.92
+s[40] lipschitz constant with reward = 1526.54
+s[41] lipschitz constant with reward = 1094.79
+s[42] lipschitz constant with reward = 1299.33
+s[43] lipschitz constant with reward = 1094.79
+s[44] lipschitz constant with reward = 1094.79
+
+In this State Revise Code 2, you give 13 extra dim from s[45] to s[57], the lipschitz constant between them and the reward are:
+s[45] lipschitz constant with reward = 1094.79
+s[46] lipschitz constant with reward = 1094.79
+s[47] lipschitz constant with reward = 1094.74
+s[48] lipschitz constant with reward = 1094.79
+s[49] lipschitz constant with reward = 1095.35
+s[50] lipschitz constant with reward = 1094.79
+s[51] lipschitz constant with reward = 1094.77
+s[52] lipschitz constant with reward = 2150.9
+s[53] lipschitz constant with reward = 1094.72
+s[54] lipschitz constant with reward = 1798.26
+s[55] lipschitz constant with reward = 1597.3
+s[56] lipschitz constant with reward = 1662.31
+s[57] lipschitz constant with reward = 1844.02
+
+======================================================================
+
+========== State Revise and Intrinsic Reward Code -- 3 ==========
+import numpy as np
+from heapq import heappush, heappop
+
+# ---------------- constants ----------------
+N_SRC = 45                  # source state length; updated_s[0:45] is kept as-is
+MAX_COST = 60.0             # cap for the remaining-step estimate H (steps)
+PHI_SCALE = 0.1             # Phi(s) = -PHI_SCALE * H(s); matches the env step cost of 0.1
+
+COST_FREE = 1.0             # enter a free cell (move)
+COST_SOFT = 2.0             # clear soft rock (bomb or laser) + move into it
+COST_HARD = 3.0             # clear hard rock (laser) + move + laser switch overhead
+BOMB_PICKUP = 1.0           # pick up a bomb at the supply cell
+GOLD_FREE_FINISH = 2.0      # move into the cleared gold cell + pick up the gold
+GOLD_SOFT_FINISH = 3.0      # detonate bomb on gold + move in + pick up the gold
+
+_DIRS = ((-1, 0), (1, 0), (0, -1), (0, 1))
+
+
+def _in_bounds(r, c, rows, cols):
+    return 0 <= r < rows and 0 <= c < cols
+
+
+def _decode_map(s, rows, cols):
+    """Soft/hard rock masks for the rows x cols part of the 4x4 padded map."""
+    soft = np.zeros((rows, cols), dtype=bool)
+    hard = np.zeros((rows, cols), dtype=bool)
+    for r in range(rows):
+        for c in range(cols):
+            soft[r, c] = s[13 + 4 * r + c] > 0.5   # s[13:29] row-major soft rock
+            hard[r, c] = s[29 + 4 * r + c] > 0.5   # s[29:45] row-major hard rock
+    return soft, hard
+
+
+def _dijkstra(entry_cost, rows, cols, src, blocked):
+    """Min cost to reach each cell from src. Cost of a move = cost of the cell entered."""
+    dist = np.full((rows, cols), np.inf)
+    dist[src] = 0.0
+    heap = [(0.0, src[0], src[1])]
+    while heap:
+        d, r, c = heappop(heap)
+        if d > dist[r, c]:
+            continue
+        for dr, dc in _DIRS:
+            nr, nc = r + dr, c + dc
+            if not _in_bounds(nr, nc, rows, cols) or (nr, nc) in blocked:
+                continue
+            w = entry_cost[nr, nc]
+            if np.isinf(w):
+                continue
+            nd = d + w
+            if nd < dist[nr, nc]:
+                dist[nr, nc] = nd
+                heappush(heap, (nd, nr, nc))
+    return dist
+
+
+def _estimate_steps(soft, hard, robot, gold, gold_soft, holds_bomb, supply):
+    """Approximate remaining steps to pick up the gold. Returns np.inf if unreachable."""
+    rows, cols = soft.shape
+    gr, gc = gold
+    entry = np.where(soft, COST_SOFT, np.where(hard, COST_HARD, COST_FREE))
+    blocked = {(gr, gc)}  # never path through the gold cell itself
+    adj = [(gr + dr, gc + dc) for dr, dc in _DIRS if _in_bounds(gr + dr, gc + dc, rows, cols)]
+    if not adj:
+        return np.inf
+
+    d_robot = _dijkstra(entry, rows, cols, robot, blocked)
+
+    if not gold_soft:                       # gold cell already clear
+        return float(min(d_robot[a] for a in adj) + GOLD_FREE_FINISH)
+    if holds_bomb:                          # bomb in hand: go next to gold, detonate, enter, pick up
+        return float(min(d_robot[a] for a in adj) + GOLD_SOFT_FINISH)
+    if supply is None:                      # need a bomb but no supply exists
+        return np.inf
+
+    # Need a bomb: robot -> supply (pick up) -> adjacent to gold -> finish
+    d_sup = _dijkstra(entry, rows, cols, supply, blocked)
+    to_supply = d_robot[supply] + BOMB_PICKUP
+    return float(to_supply + min(d_sup[a] for a in adj) + GOLD_SOFT_FINISH)
+
+
+def revise_state(s):
+    """Return updated_s = [source 45 dims] + [17 task-specific dims]."""
+    s = np.asarray(s, dtype=np.float64).reshape(-1)
+    base = s[:N_SRC].copy()
+
+    rows, cols = int(s[0]), int(s[1])
+    rr, rc = int(s[2]), int(s[3])
+    gr, gc = int(s[4]), int(s[5])
+    holds_gold = s[6] > 0.5
+    lr, lc = int(s[7]), int(s[8])
+    holds_laser = s[9] > 0.5
+    br, bc = int(s[10]), int(s[11])
+    holds_bomb = s[12] > 0.5
+
+    soft, hard = _decode_map(s, rows, cols)
+    norm = max(1, (rows - 1) + (cols - 1))   # max Manhattan distance on this map
+    cells = max(1, rows * cols)
+
+    # ----- gold status -----
+    # Assumes s[4]/s[5] = -1 once the gold is destroyed or held (s[6] tells the two apart).
+    gold_in_map = _in_bounds(gr, gc, rows, cols)
+    gold_exists = (not holds_gold) and gold_in_map
+    gold_destroyed = (not holds_gold) and (not gold_in_map)
+    gold_soft = bool(gold_exists and soft[gr, gc])
+    adjacent_gold = bool(gold_exists and abs(rr - gr) + abs(rc - gc) == 1)
+
+    # ----- hand -----
+    hand_empty = not (holds_laser or holds_bomb or holds_gold)
+
+    # ----- distances (normalised to [0, 1]) -----
+    dist_gold = (abs(rr - gr) + abs(rc - gc)) / norm if gold_exists else 0.0
+    supply_in_map = _in_bounds(br, bc, rows, cols)
+    dist_supply = 0.0 if (holds_bomb or not supply_in_map) else \
+        (abs(rr - br) + abs(rc - bc)) / norm
+    laser_in_map = _in_bounds(lr, lc, rows, cols)
+    dist_laser = 0.0 if (holds_laser or not laser_in_map) else \
+        (abs(rr - lr) + abs(rc - lc)) / norm
+
+    # ----- rock counts -----
+    soft_count = float(soft.sum()) / cells
+    hard_count = float(hard.sum()) / cells
+
+    # ----- remaining-step estimate -----
+    if gold_destroyed:
+        H_raw = np.inf
+    elif not gold_exists:                    # held gold -> finished
+        H_raw = 0.0
+    else:
+        H_raw = _estimate_steps(soft, hard, (rr, rc), (gr, gc), gold_soft,
+                                holds_bomb, (br, bc) if supply_in_map else None)
+    reachable = float(np.isfinite(H_raw))
+    H = min(H_raw, MAX_COST)
+
+    episode_over = holds_gold or gold_destroyed
+
+    extra = np.array([
+        float(hand_empty),                                        # 45
+        float(holds_laser),                                       # 46
+        float(holds_bomb),                                        # 47
+        float(holds_gold),                                        # 48
+        float(gold_exists),                                       # 49
+        float(gold_soft),                                         # 50
+        float(adjacent_gold),                                     # 51
+        float(dist_gold),                                         # 52
+        float(gold_exists and gold_soft and not holds_bomb),      # 53 bomb needed for gold
+        float(dist_supply),                                       # 54
+        float(dist_laser),                                        # 55
+        soft_count,                                               # 56
+        hard_count,                                               # 57
+        reachable,                                                # 58
+        float(H / MAX_COST),                                      # 59 normalised H
+        float(gold_destroyed),                                    # 60
+        float(episode_over),                                      # 61
+    ], dtype=np.float64)
+
+    return np.concatenate([base, extra])
+
+
+def intrinsic_reward(updated_s):
+    """Potential-based shaping: Phi(s) = -0.1 * H(s); Phi = 0 at terminal states."""
+    u = np.asarray(updated_s, dtype=np.float64).reshape(-1)
+    if u[61] > 0.5:                          # gold held or destroyed: episode over
+        return 0.0
+    h_steps = u[59] * MAX_COST               # remaining-step estimate
+    return float(-PHI_SCALE * h_steps)
+
+========== State Revise and Intrinsic Reward Code -- 3's Final Policy Performance: -6.83 ==========
+In this State Revise Code 3, the source state dim is from s[0] to s[44], the Lipchitz constant between them and the reward are(Note: The Lipschitz constant is always greater than or equal to 0, and a lower Lipschitz constant implies better smoothness.):
+s[0] lipschitz constant with reward = 1571.43
+s[1] lipschitz constant with reward = 1707.21
+s[2] lipschitz constant with reward = 1754.01
+s[3] lipschitz constant with reward = 2194.13
+s[4] lipschitz constant with reward = 1749.45
+s[5] lipschitz constant with reward = 1707.21
+s[6] lipschitz constant with reward = 1099.34
+s[7] lipschitz constant with reward = 2089.46
+s[8] lipschitz constant with reward = 2011.21
+s[9] lipschitz constant with reward = 1099.34
+s[10] lipschitz constant with reward = 1723.76
+s[11] lipschitz constant with reward = 1099.34
+s[12] lipschitz constant with reward = 1388.99
+s[13] lipschitz constant with reward = 1099.34
+s[14] lipschitz constant with reward = 1551.39
+s[15] lipschitz constant with reward = 1750.2
+s[16] lipschitz constant with reward = 1691.18
+s[17] lipschitz constant with reward = 1099.34
+s[18] lipschitz constant with reward = 1691.72
+s[19] lipschitz constant with reward = 1852.63
+s[20] lipschitz constant with reward = 1667.84
+s[21] lipschitz constant with reward = 1099.34
+s[22] lipschitz constant with reward = 1791.66
+s[23] lipschitz constant with reward = 1844.45
+s[24] lipschitz constant with reward = 1419.82
+s[25] lipschitz constant with reward = 1099.34
+s[26] lipschitz constant with reward = 1577.32
+s[27] lipschitz constant with reward = 1901.28
+s[28] lipschitz constant with reward = 1437.04
+s[29] lipschitz constant with reward = 1099.34
+s[30] lipschitz constant with reward = 2025.29
+s[31] lipschitz constant with reward = 1852.05
+s[32] lipschitz constant with reward = 1099.34
+s[33] lipschitz constant with reward = 1099.34
+s[34] lipschitz constant with reward = 1552.96
+s[35] lipschitz constant with reward = 1723.17
+s[36] lipschitz constant with reward = 1660.25
+s[37] lipschitz constant with reward = 1099.34
+s[38] lipschitz constant with reward = 1526.42
+s[39] lipschitz constant with reward = 1736.72
+s[40] lipschitz constant with reward = 1674.12
+s[41] lipschitz constant with reward = 1099.34
+s[42] lipschitz constant with reward = 1477.57
+s[43] lipschitz constant with reward = 1099.34
+s[44] lipschitz constant with reward = 1099.34
+
+In this State Revise Code 3, you give 17 extra dim from s[45] to s[61], the lipschitz constant between them and the reward are:
+s[45] lipschitz constant with reward = 1099.34
+s[46] lipschitz constant with reward = 1099.34
+s[47] lipschitz constant with reward = 1388.99
+s[48] lipschitz constant with reward = 1099.34
+s[49] lipschitz constant with reward = 1099.34
+s[50] lipschitz constant with reward = 1249.91
+s[51] lipschitz constant with reward = 1099.34
+s[52] lipschitz constant with reward = 1099.34
+s[53] lipschitz constant with reward = 1357.89
+s[54] lipschitz constant with reward = 2197.68
+s[55] lipschitz constant with reward = 1105.77
+s[56] lipschitz constant with reward = 2055.57
+s[57] lipschitz constant with reward = 1974.43
+s[58] lipschitz constant with reward = 1099.34
+s[59] lipschitz constant with reward = 1099.34
+s[60] lipschitz constant with reward = 1099.34
+s[61] lipschitz constant with reward = 1099.34
+
+======================================================================
+
+========== State Revise and Intrinsic Reward Code -- 4 ==========
+import math
+from heapq import heappush, heappop
+
+import numpy as np
+
+GRID = 4                 # source layout is a fixed 4x4 block
+NUM_SRC = 45             # source state dims kept as-is
+EXTRA_DIM = 12           # appended dims -> updated_s[45:57]
+STEP_COST = 0.1          # per-step cost from the task
+H_CAP = 60.0             # normalisation cap for estimated remaining steps
+DEAD_PHI = -STEP_COST * H_CAP * 1.5   # potential when gold is destroyed (worst)
+BIG = 1e9
+
+
+def _idx(cell):
+    return cell[0] * GRID + cell[1]
+
+
+def _nbrs(cell, rows, cols):
+    r, c = cell
+    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+        nr, nc = r + dr, c + dc
+        if 0 <= nr < rows and 0 <= nc < cols:
+            yield (nr, nc)
+
+
+def _plan(start, item0, lloc0, gc0, gold, supply, rows, cols, soft, hard):
+    """
+    Dijkstra over abstract nodes (r, c, item, lloc, gc):
+      item: 0 empty, 1 laser, 2 bomb, 3 gold (goal)
+      lloc: cell index of a loose laser on the floor, 16 if held
+      gc:   1 once the gold cell has been bombed clear
+    Returns (steps_to_goal, counts_of_action_kinds_on_best_plan).
+    """
+    def is_rock(cell, gc):
+        if cell == gold:
+            return gc == 0
+        return bool(soft[cell] or hard[cell])
+
+    start_node = (start[0], start[1], item0, lloc0, gc0)
+    dist = {start_node: 0.0}
+    prev = {}
+    heap = [(0.0, start_node)]
+    goal = None
+
+    while heap:
+        d, node = heappop(heap)
+        if d > dist[node]:
+            continue
+        r, c, item, lloc, gc = node
+        cell = (r, c)
+        if item == 3:
+            goal = node
+            break
+
+        edges = []
+        for nb in _nbrs(cell, rows, cols):
+            nr, nc = nb
+            if not is_rock(nb, gc):
+                edges.append((1.0, (nr, nc, item, lloc, gc), 'move'))
+            elif item == 1 and nb != gold:
+                # laser shot + step in (laser can never hit the gold)
+                edges.append((2.0, (nr, nc, item, lloc, gc), 'laser'))
+            elif item == 2 and soft[nb] and not hard[nb]:
+                # bomb detonation + step in, bomb consumed
+                if nb == gold:
+                    edges.append((2.0, (nr, nc, 0, lloc, 1), 'bomb_gold'))
+                else:
+                    edges.append((2.0, (nr, nc, 0, lloc, gc), 'bomb'))
+
+        if item == 0 and lloc == _idx(cell):
+            edges.append((1.0, (r, c, 1, 16, gc), 'pick_laser'))
+        if item == 0 and cell == supply:
+            edges.append((1.0, (r, c, 2, lloc, gc), 'pick_bomb'))
+        if item == 1:
+            edges.append((1.0, (r, c, 0, _idx(cell), gc), 'drop_laser'))
+        if item == 0 and cell == gold and gc == 1:
+            edges.append((1.0, (r, c, 3, lloc, gc), 'pick_gold'))
+
+        for cost, nxt, kind in edges:
+            nd = d + cost
+            if nd < dist.get(nxt, math.inf):
+                dist[nxt] = nd
+                prev[nxt] = (node, kind)
+                heappush(heap, (nd, nxt))
+
+    if goal is None:
+        return BIG, {}
+
+    counts = {}
+    node = goal
+    while node in prev:
+        node, kind = prev[node]
+        counts[kind] = counts.get(kind, 0) + 1
+    return dist[goal], counts
+
+
+def revise_state(s):
+    s = np.asarray(s, dtype=np.float64).reshape(-1)
+
+    rows, cols = int(round(s[0])), int(round(s[1]))
+    robot = (int(round(s[2])), int(round(s[3])))
+    gold = (int(round(s[4])), int(round(s[5])))
+    has_gold = s[6] > 0.5
+    laser = (int(round(s[7])), int(round(s[8])))
+    has_laser = s[9] > 0.5
+    supply = (int(round(s[10])), int(round(s[11])))
+    has_bomb = s[12] > 0.5
+
+    soft, hard = {}, {}
+    for r in range(rows):
+        for c in range(cols):
+            soft[(r, c)] = bool(s[13 + GRID * r + c] > 0.5)
+            hard[(r, c)] = bool(s[29 + GRID * r + c] > 0.5)
+
+    gold_exists = (not has_gold) and (gold in soft)
+    max_d = max(rows + cols - 2, 1)
+
+    plan_steps, counts = 0.0, {}
+    if gold_exists:
+        item0 = 1 if has_laser else (2 if has_bomb else 0)
+        if has_laser:
+            lloc0 = 16
+        elif laser in soft:
+            lloc0 = _idx(laser)
+        else:
+            lloc0 = 16
+        gc0 = 0 if soft[gold] else 1
+        plan_steps, counts = _plan(robot, item0, lloc0, gc0,
+                                   gold, supply, rows, cols, soft, hard)
+        plan_steps = min(plan_steps, BIG)
+
+    gold_d = abs(robot[0] - gold[0]) + abs(robot[1] - gold[1])
+    soft_total = sum(soft.values())
+    hard_total = sum(hard.values())
+    empty_hand = (not has_bomb) and (not has_laser) and (not has_gold)
+    n_cells = float(GRID * GRID)
+
+    extra = np.array([
+        float(gold_exists),                                         # 45
+        (gold_d / max_d) if gold_exists else 0.0,                   # 46
+        float(has_bomb or has_laser),                               # 47
+        float(empty_hand),                                          # 48
+        float(gold_exists and gold_d == 1),                         # 49
+        float(gold_exists and soft[gold]),                          # 50
+        soft_total / n_cells,                                       # 51
+        hard_total / n_cells,                                       # 52
+        counts.get('laser', 0) / n_cells,                           # 53
+        (counts.get('bomb', 0) + counts.get('bomb_gold', 0)) / n_cells,  # 54
+        float(counts.get('laser', 0) > 0),                          # 55
+        min(plan_steps / H_CAP, 1.0),                               # 56
+    ], dtype=np.float64)
+
+    return np.concatenate([s[:NUM_SRC], extra])
+
+
+def intrinsic_reward(updated_s):
+    u = np.asarray(updated_s, dtype=np.float64).reshape(-1)
+
+    if u[6] > 0.5:          # gold in hand: episode ends with +11 (extrinsic)
+        return 0.0
+    if u[45] < 0.5:         # gold destroyed: episode ends with -11 (extrinsic)
+        return DEAD_PHI
+
+    remaining_steps = u[56] * H_CAP
+    return -STEP_COST * remaining_steps
+
+========== State Revise and Intrinsic Reward Code -- 4's Final Policy Performance: -2.15 ==========
+In this State Revise Code 4, the source state dim is from s[0] to s[44], the Lipchitz constant between them and the reward are(Note: The Lipschitz constant is always greater than or equal to 0, and a lower Lipschitz constant implies better smoothness.):
+s[0] lipschitz constant with reward = 1577.34
+s[1] lipschitz constant with reward = 1429.74
+s[2] lipschitz constant with reward = 1626.75
+s[3] lipschitz constant with reward = 2189.99
+s[4] lipschitz constant with reward = 1627.08
+s[5] lipschitz constant with reward = 1429.74
+s[6] lipschitz constant with reward = 1098.06
+s[7] lipschitz constant with reward = 1784.04
+s[8] lipschitz constant with reward = 1852.64
+s[9] lipschitz constant with reward = 1098.06
+s[10] lipschitz constant with reward = 1627.46
+s[11] lipschitz constant with reward = 1098.06
+s[12] lipschitz constant with reward = 1256.98
+s[13] lipschitz constant with reward = 1098.06
+s[14] lipschitz constant with reward = 1997.41
+s[15] lipschitz constant with reward = 1550.66
+s[16] lipschitz constant with reward = 1505.17
+s[17] lipschitz constant with reward = 1098.06
+s[18] lipschitz constant with reward = 1690.17
+s[19] lipschitz constant with reward = 1813.06
+s[20] lipschitz constant with reward = 1528.11
+s[21] lipschitz constant with reward = 1098.06
+s[22] lipschitz constant with reward = 1937.32
+s[23] lipschitz constant with reward = 1667.19
+s[24] lipschitz constant with reward = 1249.8
+s[25] lipschitz constant with reward = 1098.06
+s[26] lipschitz constant with reward = 1224.23
+s[27] lipschitz constant with reward = 1722.99
+s[28] lipschitz constant with reward = 1201.75
+s[29] lipschitz constant with reward = 1098.06
+s[30] lipschitz constant with reward = 1800.39
+s[31] lipschitz constant with reward = 1764.22
+s[32] lipschitz constant with reward = 1098.06
+s[33] lipschitz constant with reward = 1098.06
+s[34] lipschitz constant with reward = 1534.05
+s[35] lipschitz constant with reward = 1763.05
+s[36] lipschitz constant with reward = 1688.74
+s[37] lipschitz constant with reward = 1098.06
+s[38] lipschitz constant with reward = 1393.12
+s[39] lipschitz constant with reward = 1473.62
+s[40] lipschitz constant with reward = 1577.19
+s[41] lipschitz constant with reward = 1098.06
+s[42] lipschitz constant with reward = 1212.65
+s[43] lipschitz constant with reward = 1098.06
+s[44] lipschitz constant with reward = 1098.06
+
+In this State Revise Code 4, you give 12 extra dim from s[45] to s[56], the lipschitz constant between them and the reward are:
+s[45] lipschitz constant with reward = 1098.06
+s[46] lipschitz constant with reward = 1098.06
+s[47] lipschitz constant with reward = 1098.06
+s[48] lipschitz constant with reward = 1098.06
+s[49] lipschitz constant with reward = 1098.06
+s[50] lipschitz constant with reward = 1296.02
+s[51] lipschitz constant with reward = 1977.17
+s[52] lipschitz constant with reward = 1778.77
+s[53] lipschitz constant with reward = 1130.85
+s[54] lipschitz constant with reward = 1163.8
+s[55] lipschitz constant with reward = 1130.85
+s[56] lipschitz constant with reward = 1098.06
+
+======================================================================
+
+========== State Revise and Intrinsic Reward Code -- 5 ==========
+import heapq
+import numpy as np
+
+# ---------------------------------------------------------------------------
+# constants
+# ---------------------------------------------------------------------------
+SRC_DIM = 45          # original state dims are s[0]..s[44]
+STEP_COST = 0.1       # cost of every action (task description)
+MAX_COST = 60.0       # normalisation for step-like quantities (above any plausible estimate)
+MAX_CELLS = 16.0      # at most a 4x4 map
+FAIL_REWARD = -STEP_COST * MAX_COST   # intrinsic penalty when the gold is destroyed (-6.0)
+
+
+# ---------------------------------------------------------------------------
+# helpers
+# ---------------------------------------------------------------------------
+def _rock_maps(s, R, C):
+    """Boolean soft/hard rock maps of size R x C (cells outside the map are ignored)."""
+    soft = np.zeros((R, C), dtype=bool)
+    hard = np.zeros((R, C), dtype=bool)
+    for i in range(R):
+        for j in range(C):
+            soft[i, j] = s[13 + 4 * i + j] > 0.5
+            hard[i, j] = s[29 + 4 * i + j] > 0.5
+    return soft, hard
+
+
+def _min_path_cost(soft, hard, src, dst, mode):
+    """
+    Dijkstra on the grid from src to dst. Cost of entering a cell:
+      'steps': 1 move, plus 1 dig if the cell holds any rock   -> lower bound on actions
+      'hard' : 1 if the cell holds hard rock                   -> fewest laser-only cells
+      'soft' : 1 if the cell holds soft rock                   -> fewest bomb-clearable cells
+    """
+    R, C = soft.shape
+    dist = np.full((R, C), np.inf)
+    dist[src] = 0.0
+    pq = [(0.0, src)]
+    while pq:
+        d, (i, j) = heapq.heappop(pq)
+        if d > dist[i, j]:
+            continue
+        if (i, j) == dst:
+            break
+        for di, dj in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            ni, nj = i + di, j + dj
+            if not (0 <= ni < R and 0 <= nj < C):
+                continue
+            is_soft = bool(soft[ni, nj])
+            is_hard = bool(hard[ni, nj])
+            if mode == "steps":
+                w = 1.0 + (1.0 if (is_soft or is_hard) else 0.0)
+            elif mode == "hard":
+                w = 1.0 if is_hard else 0.0
+            else:  # "soft"
+                w = 1.0 if is_soft else 0.0
+            nd = d + w
+            if nd < dist[ni, nj]:
+                dist[ni, nj] = nd
+                heapq.heappush(pq, (nd, (ni, nj)))
+    return float(dist[dst])
+
+
+def _manh(a, b):
+    return float(abs(a[0] - b[0]) + abs(a[1] - b[1]))
+
+
+def _norm_cost(x):
+    if not np.isfinite(x):
+        x = MAX_COST
+    return float(min(x, MAX_COST) / MAX_COST)
+
+
+# ---------------------------------------------------------------------------
+# revise_state
+# ---------------------------------------------------------------------------
+def revise_state(s):
+    """
+    Returns 61 dims: updated_s[0:45] is the original state (unchanged),
+    updated_s[45:61] are task-related features.
+
+    Extra features:
+      45 gold_exists          gold is on the map and not yet held
+      46 gold_needs_bomb      gold cell still has soft rock (must be bombed)
+      47 gold_exposed         gold cell has no rock
+      48 hands_empty          robot holds nothing
+      49 laser_needed         a hard-rock cell lies on the cheapest route to the gold
+      50 hard_on_path/16      min number of hard-rock cells on a route to the gold
+      51 soft_on_path/16      min number of soft-rock cells on a route to the gold
+      52 steps_to_gold/60     min actions to reach the gold cell, digging included
+      53 dist_robot_supply/60 Manhattan distance from robot to bomb supply
+      54 round_trip/60        2 * Manhattan(gold, supply), a bomb-refetch round trip
+      55 plan_A_cost/60       estimated remaining actions using bombs only (inf -> 1)
+      56 plan_B_cost/60       estimated remaining actions using the laser first, then bomb
+      57 est_remaining/60     min(plan_A, plan_B): estimated remaining actions incl. pickup
+      58 success              holds gold (terminal, +11)
+      59 failure              gold destroyed (terminal, -11)
+      60 rock_count/16        remaining rock cells
+    """
+    s = np.asarray(s, dtype=np.float32).reshape(-1)
+    base = s[:SRC_DIM].copy()
+
+    R = max(1, int(round(float(base[0]))))
+    C = max(1, int(round(float(base[1]))))
+    robot = (min(max(int(round(base[2])), 0), R - 1),
+             min(max(int(round(base[3])), 0), C - 1))
+    gr, gc = int(round(base[4])), int(round(base[5]))
+    holds_gold = base[6] > 0.5
+    lr, lc = int(round(base[7])), int(round(base[8]))
+    holds_laser = base[9] > 0.5
+    br, bc = int(round(base[10])), int(round(base[11]))
+    holds_bomb = base[12] > 0.5
+
+    soft, hard = _rock_maps(base, R, C)
+    rock_count = float(soft.sum() + hard.sum())
+
+    gold_on_map = gr >= 0 and gc >= 0
+    gold_exists = gold_on_map and not holds_gold
+    hands_empty = not (holds_gold or holds_laser or holds_bomb)
+    success = holds_gold
+    failure = (not holds_gold) and (not gold_on_map)
+
+    supply = (min(max(br, 0), R - 1), min(max(bc, 0), C - 1))
+    d_robot_supply = _manh(robot, supply)
+
+    P = Hd = S = RT = 0.0
+    gold_needs_bomb = False
+    gold_exposed = False
+    laser_fetch = 0.0
+    H_A = H_B = H = 0.0
+
+    if gold_exists:
+        gold = (min(gr, R - 1), min(gc, C - 1))
+        gold_needs_bomb = bool(soft[gold])
+        gold_exposed = not (soft[gold] or hard[gold])
+
+        P = _min_path_cost(soft, hard, robot, gold, "steps")
+        Hd = _min_path_cost(soft, hard, robot, gold, "hard")
+        S = _min_path_cost(soft, hard, robot, gold, "soft")
+        RT = 2.0 * _manh(gold, supply)
+
+        waste = 1.0 if holds_bomb else 0.0          # detonate a held bomb to free the hand
+        drop_laser = 1.0 if holds_laser else 0.0
+
+        if holds_laser or lr < 0 or lc < 0:
+            laser_fetch = 0.0
+        else:
+            laser_fetch = _manh(robot, (min(lr, R - 1), min(lc, C - 1))) + 1.0  # walk + pick up
+
+        # Plan A: bombs only (valid only if no hard rock is on the route)
+        if S > 0.5:
+            fetch_bomb = 0.0 if holds_bomb else (drop_laser + d_robot_supply + 1.0)
+            extra = max(0.0, S - 1.0) * (RT + 1.0)  # each further bomb needs a supply trip
+            plan_a = fetch_bomb + extra + P + 1.0    # +1 final gold pickup
+        else:
+            plan_a = P + 1.0
+        H_A = plan_a if Hd < 0.5 else float("inf")
+
+        # Plan B: clear everything with the laser, then bomb the gold
+        if gold_needs_bomb:
+            # walk + laser clearing, drop laser, round trip for bomb, pick up gold
+            H_B = laser_fetch + P + 1.0 + (RT + 1.0) + 1.0 + waste
+        else:
+            H_B = laser_fetch + P + 1.0 + waste
+
+        H = min(H_A, H_B)
+
+    laser_needed = Hd > 0.5
+
+    extra_feats = np.array([
+        float(gold_exists),                    # 45
+        float(gold_needs_bomb),                # 46
+        float(gold_exposed),                   # 47
+        float(hands_empty),                    # 48
+        float(laser_needed),                   # 49
+        Hd / MAX_CELLS,                        # 50
+        S / MAX_CELLS,                         # 51
+        _norm_cost(P),                         # 52
+        d_robot_supply / MAX_COST,             # 53
+        _norm_cost(RT),                        # 54
+        _norm_cost(H_A),                       # 55
+        _norm_cost(H_B),                       # 56
+        _norm_cost(H),                         # 57
+        float(success),                        # 58
+        float(failure),                        # 59
+        rock_count / MAX_CELLS,                # 60
+    ], dtype=np.float32)
+
+    return np.concatenate([base, extra_feats]).astype(np.float32)
+
+
+# ---------------------------------------------------------------------------
+# intrinsic_reward
+# ---------------------------------------------------------------------------
+def intrinsic_reward(updated_s):
+    """
+    State-based dense reward: -0.1 * (estimated remaining steps).
+    Terminal success gives 0 (the best possible value). Destroying the gold
+    gives FAIL_REWARD, which is no better than the worst non-terminal state,
+    so the agent cannot learn to end the episode early by destroying the gold.
+    """
+    u = np.asarray(updated_s, dtype=np.float32).reshape(-1)
+
+    if u[6] > 0.5:           # holds gold -> episode ends with success
+        return 0.0
+    if u[4] < 0:             # gold no longer on the map -> destroyed by laser
+        return float(FAIL_REWARD)
+
+    remaining = float(u[57]) * MAX_COST   # estimated remaining actions (incl. pickup)
+    return float(-STEP_COST * remaining)
+
+========== State Revise and Intrinsic Reward Code -- 5's Final Policy Performance: -22.53 ==========
+In this State Revise Code 5, the source state dim is from s[0] to s[44], the Lipchitz constant between them and the reward are(Note: The Lipschitz constant is always greater than or equal to 0, and a lower Lipschitz constant implies better smoothness.):
+s[0] lipschitz constant with reward = 1312.2
+s[1] lipschitz constant with reward = 1219.76
+s[2] lipschitz constant with reward = 1194.73
+s[3] lipschitz constant with reward = 1858.44
+s[4] lipschitz constant with reward = 1236.08
+s[5] lipschitz constant with reward = 1219.76
+s[6] lipschitz constant with reward = 1037.45
+s[7] lipschitz constant with reward = 1344.41
+s[8] lipschitz constant with reward = 1514.17
+s[9] lipschitz constant with reward = 1037.45
+s[10] lipschitz constant with reward = 1225.86
+s[11] lipschitz constant with reward = 1037.45
+s[12] lipschitz constant with reward = 1156.01
+s[13] lipschitz constant with reward = 1037.45
+s[14] lipschitz constant with reward = 1199.9
+s[15] lipschitz constant with reward = 1392.38
+s[16] lipschitz constant with reward = 1201.09
+s[17] lipschitz constant with reward = 1037.45
+s[18] lipschitz constant with reward = 1147.41
+s[19] lipschitz constant with reward = 1236.93
+s[20] lipschitz constant with reward = 1211.99
+s[21] lipschitz constant with reward = 1037.45
+s[22] lipschitz constant with reward = 1272.06
+s[23] lipschitz constant with reward = 1206.18
+s[24] lipschitz constant with reward = 1331.06
+s[25] lipschitz constant with reward = 1037.45
+s[26] lipschitz constant with reward = 1132.04
+s[27] lipschitz constant with reward = 1613.8
+s[28] lipschitz constant with reward = 1208.11
+s[29] lipschitz constant with reward = 1037.45
+s[30] lipschitz constant with reward = 1266.66
+s[31] lipschitz constant with reward = 1325.71
+s[32] lipschitz constant with reward = 1037.45
+s[33] lipschitz constant with reward = 1037.45
+s[34] lipschitz constant with reward = 1401.02
+s[35] lipschitz constant with reward = 1271.5
+s[36] lipschitz constant with reward = 1285.48
+s[37] lipschitz constant with reward = 1037.45
+s[38] lipschitz constant with reward = 1227.29
+s[39] lipschitz constant with reward = 1424.41
+s[40] lipschitz constant with reward = 1255.98
+s[41] lipschitz constant with reward = 1037.45
+s[42] lipschitz constant with reward = 1370.92
+s[43] lipschitz constant with reward = 1037.45
+s[44] lipschitz constant with reward = 1037.45
+
+In this State Revise Code 5, you give 16 extra dim from s[45] to s[60], the lipschitz constant between them and the reward are:
+s[45] lipschitz constant with reward = 1037.45
+s[46] lipschitz constant with reward = 1095.65
+s[47] lipschitz constant with reward = 1434.41
+s[48] lipschitz constant with reward = 1037.45
+s[49] lipschitz constant with reward = 1037.45
+s[50] lipschitz constant with reward = 1037.45
+s[51] lipschitz constant with reward = 1098.58
+s[52] lipschitz constant with reward = 1036.66
+s[53] lipschitz constant with reward = 1794.27
+s[54] lipschitz constant with reward = 1318.88
+s[55] lipschitz constant with reward = 1036.66
+s[56] lipschitz constant with reward = 1174.19
+s[57] lipschitz constant with reward = 1036.66
+s[58] lipschitz constant with reward = 1037.45
+s[59] lipschitz constant with reward = 1037.45
+s[60] lipschitz constant with reward = 1775.83
+
+======================================================================
+
+========== State Revise and Intrinsic Reward Code -- 6 ==========
+import heapq
+import numpy as np
+
+GRID_STRIDE = 4          # source layout uses 4 columns per row (indices 13-28 soft, 29-44 hard)
+GAMMA = 0.99
+STEP_COST = 0.1
+EST_CAP = 60.0           # upper bound on estimated remaining steps (also the destroyed-gold potential scale)
+ROCK_NONE, ROCK_SOFT, ROCK_HARD = 0, 1, 2
+
+
+def _rock_grid(s, R, C):
+    """Build an R x C grid of rock types from the source state."""
+    rock = np.zeros((R, C), dtype=np.int64)
+    for r in range(R):
+        for c in range(C):
+            k = r * GRID_STRIDE + c
+            if s[13 + k] == 1:
+                rock[r, c] = ROCK_SOFT
+            elif s[29 + k] == 1:
+                rock[r, c] = ROCK_HARD
+    return rock
+
+
+def _cheapest_dig_path(rock, start, goal):
+    """
+    Dijkstra on the initial rock layout.
+    Entering a free cell costs 1 (move); entering a rock cell costs 2 (remove + move).
+    Returns (cost, list of cells entered after start) or (None, None) if unreachable.
+    """
+    R, C = rock.shape
+    dist = {start: 0}
+    prev = {}
+    heap = [(0, start)]
+    while heap:
+        d, node = heapq.heappop(heap)
+        if d > dist[node]:
+            continue
+        if node == goal:
+            break
+        r, c = node
+        for nr, nc in ((r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)):
+            if 0 <= nr < R and 0 <= nc < C:
+                nd = d + 1 + (1 if rock[nr, nc] != ROCK_NONE else 0)
+                if nd < dist.get((nr, nc), float("inf")):
+                    dist[(nr, nc)] = nd
+                    prev[(nr, nc)] = node
+                    heapq.heappush(heap, (nd, (nr, nc)))
+    if goal not in dist:
+        return None, None
+    path = []
+    node = goal
+    while node != start:
+        path.append(node)
+        node = prev[node]
+    path.reverse()
+    return dist[goal], path
+
+
+def revise_state(s):
+    """
+    Returns a 55-dim state: the 45 source dims followed by 10 task-related dims (indices 45-54).
+
+    Extra dims:
+      45  gold_exists          1 if gold is on the map (not held, not destroyed)
+      46  gold_destroyed       1 if the gold was destroyed (episode failed)
+      47  gold_rocky           1 if the gold cell still has rock (needs a bomb)
+      48  pickup_ready         1 if robot is on the gold cell with empty hand and no rock
+      49  manhattan_norm      |robot - gold| / (R + C - 2)
+      50  est_steps_norm      heuristic remaining steps / EST_CAP (0 when episode is over)
+      51  rocks_on_path_norm  rock cells on the cheapest dig path / 16
+      52  hard_on_path_norm   hard rock cells on that path / 16
+      53  tool_switch_needed  1 if the held tool is wrong for the remaining digging
+      54  episode_over        1 if gold is held or destroyed
+    """
+    s = np.asarray(s, dtype=np.float32).reshape(-1)
+
+    R = min(max(int(s[0]), 0), GRID_STRIDE)
+    C = min(max(int(s[1]), 0), GRID_STRIDE)
+    rr, rc = int(s[2]), int(s[3])
+    gr, gc = int(s[4]), int(s[5])
+    holds_gold = int(s[6]) == 1
+    holds_laser = int(s[9]) == 1
+    holds_bomb = int(s[12]) == 1
+    lr, lc = int(s[7]), int(s[8])
+    br, bc = int(s[10]), int(s[11])
+
+    rock = _rock_grid(s, R, C)
+    hand_empty = not (holds_laser or holds_bomb)
+
+    gold_exists = (not holds_gold) and (0 <= gr < R) and (0 <= gc < C)
+    gold_destroyed = (not holds_gold) and (not gold_exists)
+    episode_over = holds_gold or gold_destroyed
+
+    gold_rocky = False
+    pickup_ready = False
+    manhattan = 0.0
+    est = 0.0
+    rocks_on_path = 0
+    hard_on_path = 0
+    switch = False
+
+    if gold_exists:
+        gold_rocky = rock[gr, gc] != ROCK_NONE
+        manhattan = abs(rr - gr) + abs(rc - gc)
+        pickup_ready = (manhattan == 0) and hand_empty and (not gold_rocky)
+
+        cost, path = _cheapest_dig_path(rock, (rr, rc), (gr, gc))
+        if path is None:
+            est = EST_CAP
+        else:
+            inter = path[:-1]  # cells to dig through before the gold cell
+            rocks_on_path = sum(1 for (r, c) in inter if rock[r, c] != ROCK_NONE)
+            hard_on_path = sum(1 for (r, c) in inter if rock[r, c] == ROCK_HARD)
+            soft_on_path = rocks_on_path - hard_on_path
+
+            # Tool requirements:
+            #  - gold cell must be cleared by bomb (laser would destroy the gold)
+            #  - hard rock needs the laser
+            #  - soft rock can be cleared by either tool
+            needs_bomb = bool(gold_rocky)
+            needs_laser = hard_on_path > 0
+            switch = (holds_laser and needs_bomb) or (holds_bomb and needs_laser)
+
+            dist_laser = abs(rr - lr) + abs(rc - lc) if lr >= 0 else 0
+            dist_bomb = abs(rr - br) + abs(rc - bc) if br >= 0 else 0
+
+            # Rough cost of fetching/swapping tools and emptying the hand before pickup.
+            handling = 0
+            if hand_empty:
+                if needs_laser:
+                    handling += dist_laser + 1
+                if needs_bomb:
+                    handling += dist_bomb + 1
+                if (not needs_laser) and (not needs_bomb) and soft_on_path > 0:
+                    handling += min(dist_laser, dist_bomb) + 1
+            else:
+                if holds_laser:
+                    if needs_bomb:
+                        handling += 1 + dist_bomb   # put laser down, fetch bomb
+                    else:
+                        handling += 1               # put laser down before taking gold
+                if holds_bomb:
+                    if needs_laser:
+                        handling += dist_laser + 2  # spend bomb, fetch laser
+                    elif not needs_bomb:
+                        handling += 1               # spend the bomb before taking gold
+
+            # cost: digging/moving to the gold cell; +1: pick up gold; handling: tool logistics
+            est = cost + 1 + handling
+
+    est = min(max(float(est), 0.0), EST_CAP)
+    if episode_over:
+        est = 0.0
+
+    max_manhattan = max(R + C - 2, 1)
+    extra = np.array([
+        float(gold_exists),
+        float(gold_destroyed),
+        float(gold_rocky),
+        float(pickup_ready),
+        manhattan / max_manhattan,
+        est / EST_CAP,
+        rocks_on_path / 16.0,
+        hard_on_path / 16.0,
+        float(switch),
+        float(episode_over),
+    ], dtype=np.float32)
+
+    return np.concatenate([s, extra])
+
+
+def _potential(u):
+    """
+    State potential, in the same units as the step cost:
+      gold held (success)     -> 0          (best possible)
+      gold destroyed (failure)-> -STEP_COST * EST_CAP  (lowest possible)
+      otherwise               -> -STEP_COST * estimated remaining steps
+    """
+    if u[6] == 1:
+        return 0.0
+    if u[46] == 1:
+        return -STEP_COST * EST_CAP
+    return -STEP_COST * u[50] * EST_CAP
+
+
+def intrinsic_reward(updated_s, prev_updated_s=None):
+    """
+    Intrinsic reward based on the progress potential.
+
+    Recommended use (potential-based shaping, F = gamma * Phi(s') - Phi(s)):
+        r = intrinsic_reward(updated_s, prev_updated_s)
+
+    With only updated_s, it returns the state potential Phi(s). That is a
+    state-value bonus, not a progress signal, and it is not policy-invariant.
+    """
+    u = np.asarray(updated_s, dtype=np.float64).reshape(-1)
+    phi = _potential(u)
+    if prev_updated_s is None:
+        return float(phi)
+    phi_prev = _potential(np.asarray(prev_updated_s, dtype=np.float64).reshape(-1))
+    return float(GAMMA * phi - phi_prev)
+
+========== State Revise and Intrinsic Reward Code -- 6's Final Policy Performance: -28.29 ==========
+In this State Revise Code 6, the source state dim is from s[0] to s[44], the Lipchitz constant between them and the reward are(Note: The Lipschitz constant is always greater than or equal to 0, and a lower Lipschitz constant implies better smoothness.):
+s[0] lipschitz constant with reward = 1104.61
+s[1] lipschitz constant with reward = 1193.59
+s[2] lipschitz constant with reward = 1074.69
+s[3] lipschitz constant with reward = 1538.7
+s[4] lipschitz constant with reward = 1131.55
+s[5] lipschitz constant with reward = 1193.59
+s[6] lipschitz constant with reward = 975.71
+s[7] lipschitz constant with reward = 1091.49
+s[8] lipschitz constant with reward = 1319.82
+s[9] lipschitz constant with reward = 975.71
+s[10] lipschitz constant with reward = 1070.64
+s[11] lipschitz constant with reward = 975.71
+s[12] lipschitz constant with reward = 1046.01
+s[13] lipschitz constant with reward = 975.71
+s[14] lipschitz constant with reward = 1167.38
+s[15] lipschitz constant with reward = 1174.65
+s[16] lipschitz constant with reward = 1175.62
+s[17] lipschitz constant with reward = 975.71
+s[18] lipschitz constant with reward = 1500.83
+s[19] lipschitz constant with reward = 1158.59
+s[20] lipschitz constant with reward = 1105.0
+s[21] lipschitz constant with reward = 975.71
+s[22] lipschitz constant with reward = 1064.67
+s[23] lipschitz constant with reward = 1201.03
+s[24] lipschitz constant with reward = 1052.84
+s[25] lipschitz constant with reward = 975.71
+s[26] lipschitz constant with reward = 1020.68
+s[27] lipschitz constant with reward = 1205.94
+s[28] lipschitz constant with reward = 1002.76
+s[29] lipschitz constant with reward = 975.71
+s[30] lipschitz constant with reward = 1080.63
+s[31] lipschitz constant with reward = 1137.65
+s[32] lipschitz constant with reward = 975.71
+s[33] lipschitz constant with reward = 975.71
+s[34] lipschitz constant with reward = 1100.69
+s[35] lipschitz constant with reward = 1064.9
+s[36] lipschitz constant with reward = 1084.3
+s[37] lipschitz constant with reward = 975.71
+s[38] lipschitz constant with reward = 1072.58
+s[39] lipschitz constant with reward = 1141.86
+s[40] lipschitz constant with reward = 1160.33
+s[41] lipschitz constant with reward = 975.71
+s[42] lipschitz constant with reward = 1073.72
+s[43] lipschitz constant with reward = 975.71
+s[44] lipschitz constant with reward = 975.71
+
+In this State Revise Code 6, you give 10 extra dim from s[45] to s[54], the lipschitz constant between them and the reward are:
+s[45] lipschitz constant with reward = 975.71
+s[46] lipschitz constant with reward = 975.71
+s[47] lipschitz constant with reward = 1009.42
+s[48] lipschitz constant with reward = 975.09
+s[49] lipschitz constant with reward = 975.12
+s[50] lipschitz constant with reward = 975.32
+s[51] lipschitz constant with reward = 1167.26
+s[52] lipschitz constant with reward = 1046.42
+s[53] lipschitz constant with reward = 976.72
+s[54] lipschitz constant with reward = 975.71
+
+======================================================================
+
+
+
+From Former Iteration:1, we have some suggestions for you:
+## 1. Results at a glance
+
+| Code | Score | What `intrinsic_reward` returns | Main problem |
+|---|---|---|---|
+| 4 | -2.15 | `-0.1·H`; -9 on destroy | Planner cannot re-enter cells it has already opened (see 2.2) |
+| 2 | -2.71 | `0.1·progress` (+0.05 bonus); 0 on destroy | Positive per-step shaping that nearly cancels the step cost (see 2.4) |
+| 3 | -6.83 | `-0.1·H`; **0 on destroy** | Destroyed gold gets the best intrinsic value (see 2.1) |
+| 5 | -22.53 | `-0.1·H`; -6 on destroy | Inconsistent plan gating; per-step state value |
+| 6 | -28.29 | Raw `Φ(s)` when called as your loop does | Tool logistics ignored; dig path fixed to the initial map |
+| 1 | -29.26 | `-0.1·H`; **0 on destroy**; ~-9.9 when unreachable | Destroyed gold gets the best intrinsic value (see 2.1) |
+
+## 2. Diagnosis
+
+### 2.1 Terminal sign bug (codes 1 and 3)
+
+Both return `0.0` when the gold is destroyed. In code 1 the check is `if u[6] > 0.5 or u[47] > 0.5: return 0.0`. In code 3 it is `if u[61] > 0.5: return 0.0`, and `episode_over` includes the destroyed case. Every non-terminal state has a negative value, so the shaping makes destroying the gold the most attractive outcome. The extrinsic -11 partly cancels this, but the two worst-scoring codes are 1 and 6, and code 1 has this bug. Failure must be the lowest value, not the highest.
+
+### 2.2 The planner cannot re-enter cells it has opened (correction to my earlier answer)
+
+My earlier planners (codes 2 and 4 are based on it) treat rock as static. Once the laser or bomb opens a cell in a plan, the search still treats that cell as rock. A plan that digs a cell and then has to walk back through it is therefore impossible, or overestimated.
+
+I previously claimed the 1×3 example (hard rock, then soft rock with the gold behind it) gives 10 steps. That was wrong. The static search returns unreachable for that state. The true cost is 10: pick up the laser, fire-and-enter the hard cell, drop the laser, walk back, take a bomb, walk forward through the opened cell, detonate-and-enter the gold, pick it up. Any state where a dug cell lies on the route gets a large false penalty. Codes 2 and 4 both suffer from this, and code 1 does too.
+
+### 2.3 Per-step potential rather than potential differences
+
+Under the loop you described (`r = intrinsic_reward(updated_s)`), every code adds a state value at every step. The sum is then `-0.1·Σ H(s_t)`, which penalises the area under the distance curve, not the number of steps. It also doubles the time penalty already in the environment. The fix is to use the potential difference `γΦ(s') − Φ(s)`, which telescopes. On an optimal path the shaping then cancels the env step cost, and any wasted step is penalised. This needs the previous state, so the harness must pass it in. If it cannot, it can compute the difference itself.
+
+### 2.4 Stall incentive (code 2)
+
+Code 2's reward is non-negative on most states, and its progress term nearly cancels the -0.1 step cost near the goal. Sitting or oscillating next to buried gold while holding a bomb gives a positive intrinsic return each step, so the agent is paid to delay. The +0.05 bonus is not a potential and is farmable in the same way. Its progress scale is also small: `0.1/40 = 0.0025` per unit of distance, which is 40 times less than one step cost.
+
+### 2.5 What the Lipschitz numbers do and do not show
+
+I would not use these numbers to choose features, for four reasons:
+
+- **Identical floors.** Many unrelated dims share exactly the same value within a code (e.g. code 4: `s[6]`, `s[9]`, `s[11]`, `s[13]`, … all 1098.06). `s[11]` (supply column) should be constant at 0 by the task rules. `s[6]` (gold held) flips the reward to 0 at success, so it is clearly important, yet it sits on the floor. The metric is not picking up each dim's own effect.
+- **Magnitudes are wrong for the reward.** Per-step rewards are about 0.1, so a Lipschitz constant of about 1000 implies that a tiny state change produces a reward jump. This points to discontinuities (terminal jumps, bonuses, unreachable flags) dominating the estimate.
+- **No correlation with performance.** Code 2 has a larger spread than code 1 but scores about 27 points better.
+- **Robot and laser column dims** (`s[3]`, `s[8]`) are the largest in most codes. This is plausible, since horizontal progress drives the distance term, but it is not strong evidence on its own.
+
+Better checks: ablate each feature group and retrain with at least 3 seeds, and regress the true remaining steps (from a brute-force search on small maps) on each feature.
+
+## 3. Improvement plan (priority order)
+
+1. **Exact planner.** Track opened cells in a bitmask so that the search can re-enter cells dug earlier in the same plan.
+2. **Telescoping shaping.** Use `Φ(s) = −0.1·H(s)`, with `Φ = 0` on success and `Φ = −0.1·H_CAP` (the lowest value) on failure. Reward is `γΦ(s') − Φ(s)`. The harness must pass `prev_updated_s`.
+3. **Terminal ordering.** Success is the best value, then all non-terminal states, then failure. Remove the zero-on-destroy branches.
+4. **Action-conditioned features.** Add flags for which first macro-action (N/S/W/E or pick/put) lies on an optimal plan. These are much more useful to a policy than the raw potential, and they are cheap to compute with the same planner.
+5. **Keep features bounded in [0, 1]** and use the continuous potential for the reward. Binary flags belong in the policy input, not in the shaping.
+6. **Validate.** Compare the planner against a brute-force BFS over full states on random maps up to 3×3, and check that following optimal flags reduces the cost-to-go by exactly the action cost.
+
+## 4. Revised code (not executed)
+
+```python
+import math
+from heapq import heappush, heappop
+
+import numpy as np
+
+GRID = 4            # source layout: 4x4 block, row-major, 4 columns wide
+N_SRC = 45          # updated_s[0:45] = source state, unchanged
+STEP_COST = 0.1     # env cost per action
+H_CAP = 60.0        # cap for the remaining-step estimate
+GAMMA = 0.99
+DIRS = ((-1, 0), (1, 0), (0, -1), (0, 1))   # N, S, W, E
+GOAL = 3            # item code for "gold held" (terminal goal node)
+
+
+def _succ(node, ctx):
+    """Macro-actions from node = (r, c, item, lloc, opened).
+    item:   0 empty, 1 laser, 2 bomb, 3 gold held (goal)
+    lloc:   cell index of a laser lying on the floor, -1 if held or absent
+    opened: bitmask of cells whose rock was removed earlier in the plan
+    Returns (cost, next_node, dir); dir in 0..3 for a move/dig toward DIRS[dir], else -1."""
+    R, C, rock, soft, hard, gold, supply = ctx
+    r, c, item, lloc, opened = node
+    here = r * C + c
+    out = []
+    for d, (dr, dc) in enumerate(DIRS):
+        nr, nc = r + dr, c + dc
+        if not (0 <= nr < R and 0 <= nc < C):
+            continue
+        nb = (nr, nc)
+        bit = 1 << (nr * C + nc)
+        if not rock[nb] or (opened & bit):
+            out.append((1.0, (nr, nc, item, lloc, opened), d))             # move
+        elif item == 1 and nb != gold:
+            out.append((2.0, (nr, nc, item, lloc, opened | bit), d))       # laser, step in
+        elif item == 2 and soft[nb] and not hard[nb]:
+            out.append((2.0, (nr, nc, 0, lloc, opened | bit), d))         # bomb, step in
+    if item == 0 and lloc == here:
+        out.append((1.0, (r, c, 1, -1, opened), -1))                       # pick up laser
+    if item == 0 and supply == (r, c):
+        out.append((1.0, (r, c, 2, lloc, opened), -1))                     # take bomb
+    if item == 1:
+        out.append((1.0, (r, c, 0, here, opened), -1))                     # put laser down
+    if item == 0 and gold == (r, c):
+        out.append((1.0, (r, c, GOAL, lloc, opened), -1))                  # pick up gold
+    return out
+
+
+def _cost_to_go(start, ctx):
+    """Exact minimum number of actions from start to holding the gold (inf if impossible)."""
+    dist = {start: 0.0}
+    heap = [(0.0, start)]
+    while heap:
+        d, node = heappop(heap)
+        if d > dist[node]:
+            continue
+        if node[2] == GOAL:
+            return d
+        for cost, nxt, _ in _succ(node, ctx):
+            nd = d + cost
+            if nd < dist.get(nxt, math.inf):
+                dist[nxt] = nd
+                heappush(heap, (nd, nxt))
+    return math.inf
+
+
+def revise_state(s):
+    s = np.asarray(s, dtype=np.float64).reshape(-1)
+    base = s[:N_SRC].copy()
+
+    R = min(max(int(round(s[0])), 1), GRID)
+    C = min(max(int(round(s[1])), 1), GRID)
+
+    def on_map(r, c):
+        return 0 <= r < R and 0 <= c < C
+
+    rock, soft, hard = {}, {}, {}
+    for r in range(R):
+        for c in range(C):
+            soft[(r, c)] = bool(s[13 + GRID * r + c] > 0.5)
+            hard[(r, c)] = bool(s[29 + GRID * r + c] > 0.5)
+            rock[(r, c)] = soft[(r, c)] or hard[(r, c)]
+
+    rr, rc = int(round(s[2])), int(round(s[3]))
+    holds_gold = bool(s[6] > 0.5)
+    holds_laser = bool(s[9] > 0.5)
+    holds_bomb = bool(s[12] > 0.5)
+
+    gr, gc = int(round(s[4])), int(round(s[5]))
+    gold = (gr, gc) if (not holds_gold and on_map(gr, gc)) else None
+    success = holds_gold
+    failure = (not holds_gold) and gold is None          # gold destroyed
+
+    br, bc = int(round(s[10])), int(round(s[11]))
+    supply = (br, bc) if on_map(br, bc) else None
+
+    lr, lc = int(round(s[7])), int(round(s[8]))
+    lloc0 = lr * C + lc if (not holds_laser and on_map(lr, lc)) else -1
+    item0 = 1 if holds_laser else (2 if holds_bomb else 0)
+    ctx = (R, C, rock, soft, hard, gold, supply)
+
+    H_raw, opt, opt_int = math.inf, [0.0] * 4, 0.0
+    if gold is not None:
+        start = (rr, rc, item0, lloc0, 0)
+        H_raw = _cost_to_go(start, ctx)
+        if math.isfinite(H_raw):
+            for cost, nxt, d in _succ(start, ctx):
+                if abs(cost + _cost_to_go(nxt, ctx) - H_raw) < 1e-9:
+                    if d >= 0:
+                        opt[d] = 1.0
+                    else:
+                        opt_int = 1.0
+
+    if success:
+        H, reachable = 0.0, 1.0
+    elif failure or not math.isfinite(H_raw):
+        H, reachable = H_CAP, 0.0
+    else:
+        H, reachable = min(H_raw, H_CAP), 1.0
+
+    max_d = max(R + C - 2, 1)
+    dist_gold = (abs(rr - gr) + abs(rc - gc)) / max_d if gold is not None else 0.0
+    gold_in_rock = float(gold is not None and rock[gold])
+    hand_empty = float(not (holds_gold or holds_laser or holds_bomb))
+
+    extra = np.array([
+        float(gold is not None),    # 45 gold exists (on map, not held)
+        gold_in_rock,               # 46 gold cell still rock
+        float(failure),             # 47 gold destroyed
+        float(success or failure),  # 48 episode over
+        H / H_CAP,                  # 49 remaining-steps potential, normalised
+        reachable,                  # 50 gold reachable by a valid plan
+        dist_gold,                  # 51 Manhattan robot->gold / (R+C-2)
+        hand_empty,                 # 52
+        *opt,                       # 53 N, 54 S, 55 W, 56 E: optimal first move/dig
+        opt_int,                    # 57 an optimal first action is pick/put
+    ], dtype=np.float64)
+    return np.concatenate([base, extra])
+
+
+def _phi(u):
+    if u[6] > 0.5:                       # success: best value
+        return 0.0
+    return -STEP_COST * u[49] * H_CAP    # failure has u[49] = 1 -> -6, the lowest value
+
+
+def intrinsic_reward(updated_s, prev_updated_s=None):
+    """Shaped reward F = gamma*Phi(s') - Phi(s). Pass the previous updated_s.
+    With no previous state it returns Phi(s) only; do not train on that form."""
+    u = np.asarray(updated_s, dtype=np.float64).reshape(-1)
+    phi = _phi(u)
+    if prev_updated_s is None:
+        return float(phi)
+    prev = np.asarray(prev_updated_s, dtype=np.float64).reshape(-1)
+    return float(GAMMA * phi - _phi(prev))
+```
+
+**Feature layout (58 dims):**
+
+| Index | Meaning |
+|---|---|
+| 45 | gold exists (on map, not held) |
+| 46 | gold cell still rock |
+| 47 | gold destroyed |
+| 48 | episode over |
+| 49 | remaining-steps potential / 60 |
+| 50 | gold reachable |
+| 51 | Manhattan distance robot→gold / (R+C−2) |
+| 52 | hand empty |
+| 53–56 | optimal first move/dig to N, S, W, E |
+| 57 | optimal first action is pick/put |
+
+**Operational notes:**
+- At episode reset, pass the initial state as `prev_updated_s`, so the first step's shaping is about zero.
+- Planner cost grows with the number of opened-cell masks. On 4×4 maps this should be fast, but profile it. If it is slow, cache results keyed on the rock bits, robot cell, item and laser location.
+
+## 5. What I checked and what I did not
+
+- **Not executed.** I could not run code in this session, so please run the unit tests before training.
+- **Hand-traced:**
+  - 1×2 map (robot on laser and bomb supply): 4 steps. The start state has `opt_interact = 1` (take bomb) and no optimal digging direction.
+  - 1×3 map (hard rock, then soft rock with gold): 10 steps, with the opened-cell mask.
+- **Still to do:** the brute-force BFS comparison on random maps up to 3×3, and an ablation run of the new feature set against code 4 with at least 3 seeds.
+
+
+Former Iteration:2
+========== State Revise and Intrinsic Reward Code -- 1 ==========
+import heapq
+import math
+from functools import lru_cache
+
+import numpy as np
+
+# ---- constants --------------------------------------------------------------
+N_SRC = 45            # updated_s[0:45] = source state, unchanged
+GRID = 4              # source rock layout is a 4x4 block, row-major
+N_EXTRA = 15          # updated_s[45:60] = task features
+STEP_COST = 0.1       # environment cost per action
+GAMMA = 0.99          # should match the RL discount factor
+H_CAP = 60.0          # cap for the remaining-step estimate (steps)
+FAIL_EXTRA = 10.0     # failure potential = -STEP_COST*(H_CAP+FAIL_EXTRA) = -7.0
+MAX_EXPAND = 100000   # planner safety valve (expanded nodes)
+
+EMPTY, LASER, BOMB, GOAL = 0, 1, 2, 3
+DIRS = ((-1, 0), (1, 0), (0, -1), (0, 1))   # N, S, W, E
+BIT_INTERACT = 1 << 4                        # pick / put / free hand / take gold
+
+
+# ---- planner ----------------------------------------------------------------
+def _successors(node, R, C, soft, rock, gold, supply):
+    """Macro-actions from node = (pos, item, lloc, opened).
+    pos: flat cell index; item: EMPTY/LASER/BOMB/GOAL;
+    lloc: flat index of a laser lying on the floor, -1 if held or absent;
+    opened: bitmask of rock cells already cleared earlier in the plan.
+    Returns a list of (cost, next_node, action_bit)."""
+    pos, item, lloc, opened = node
+    r, c = divmod(pos, C)
+    out = []
+    for d, (dr, dc) in enumerate(DIRS):
+        nr, nc = r + dr, c + dc
+        if not (0 <= nr < R and 0 <= nc < C):
+            continue
+        q = nr * C + nc
+        bit = 1 << q
+        if (not rock[q]) or (opened & bit):
+            out.append((1.0, (q, item, lloc, opened), 1 << d))          # move
+        elif item == LASER and q != gold:
+            out.append((2.0, (q, item, lloc, opened | bit), 1 << d))    # fire + step in
+        elif item == BOMB and soft[q]:
+            out.append((2.0, (q, EMPTY, lloc, opened | bit), 1 << d))   # detonate + step in
+    if item == EMPTY and lloc == pos:
+        out.append((1.0, (pos, LASER, -1, opened), BIT_INTERACT))       # pick up laser
+    if item == EMPTY and pos == supply:
+        out.append((1.0, (pos, BOMB, lloc, opened), BIT_INTERACT))      # take bomb
+    if item == LASER:
+        out.append((1.0, (pos, EMPTY, pos, opened), BIT_INTERACT))      # put laser down
+    if item == BOMB and R * C > 1:
+        out.append((1.0, (pos, EMPTY, lloc, opened), BIT_INTERACT))     # detonate to free hand
+    if item == EMPTY and pos == gold:
+        out.append((1.0, (pos, GOAL, lloc, opened), BIT_INTERACT))      # pick up gold
+    return out
+
+
+@lru_cache(maxsize=8192)
+def _plan(R, C, soft, rock, gold, supply, start_pos, item0, lloc0):
+    """Exact min number of actions to hold the gold.
+    Returns (cost, first_action_bitmask); cost is inf if no plan within H_CAP."""
+    start = (start_pos, item0, lloc0, 0)
+    dist = {start: 0.0}
+    first = {start: 0}
+    heap = [(0.0, start)]
+    best, best_first, expanded = math.inf, 0, 0
+    while heap:
+        d, node = heapq.heappop(heap)
+        if d > dist[node]:
+            continue
+        if d > best or d > H_CAP:
+            break
+        if node[1] == GOAL:
+            if d < best:
+                best, best_first = d, first[node]
+            else:
+                best_first |= first[node]
+            continue
+        expanded += 1
+        if expanded > MAX_EXPAND:          # safety valve: result may be approximate
+            break
+        for w, nxt, act in _successors(node, R, C, soft, rock, gold, supply):
+            fa = act if d == 0.0 else first[node]   # first action from start
+            nd = d + w
+            old = dist.get(nxt, math.inf)
+            if nd < old:
+                dist[nxt] = nd
+                first[nxt] = fa
+                heapq.heappush(heap, (nd, nxt))
+            elif nd == old:
+                first[nxt] |= fa
+    return best, best_first
+
+
+def _hard_blocks_gold(R, C, hard, start, gold):
+    """True if hard rock separates the robot from every cell adjacent to the gold."""
+    if start == gold:
+        return False
+    gr, gc = divmod(gold, C)
+    seen = {start}
+    stack = [start]
+    while stack:
+        p = stack.pop()
+        r, c = divmod(p, C)
+        if abs(r - gr) + abs(c - gc) == 1:
+            return False
+        for dr, dc in DIRS:
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < R and 0 <= nc < C:
+                q = nr * C + nc
+                if q != gold and not hard[q] and q not in seen:
+                    seen.add(q)
+                    stack.append(q)
+    return True
+
+
+# ---- public API -------------------------------------------------------------
+def revise_state(s):
+    """Return updated_s = source 45 dims + 15 task features (length 60)."""
+    s = np.asarray(s, dtype=np.float64).reshape(-1)
+    base = s[:N_SRC].copy()
+
+    R = min(max(int(round(float(s[0]))), 1), GRID)
+    C = min(max(int(round(float(s[1]))), 1), GRID)
+
+    def on_map(r, c):
+        return 0 <= r < R and 0 <= c < C
+
+    rr = min(max(int(round(float(s[2]))), 0), R - 1)
+    rc = min(max(int(round(float(s[3]))), 0), C - 1)
+    gr, gc = int(round(float(s[4]))), int(round(float(s[5])))
+    lr, lc = int(round(float(s[7]))), int(round(float(s[8])))
+    br, bc = int(round(float(s[10]))), int(round(float(s[11])))
+
+    holds_gold = bool(s[6] > 0.5)
+    holds_laser = bool(s[9] > 0.5)
+    holds_bomb = bool(s[12] > 0.5)
+
+    soft, hard = [], []
+    for r in range(R):
+        for c in range(C):
+            soft.append(bool(s[13 + GRID * r + c] > 0.5))
+            hard.append(bool(s[29 + GRID * r + c] > 0.5))
+    rock = [a or b for a, b in zip(soft, hard)]
+    n_rock = sum(rock)
+    soft_t, rock_t, hard_t = tuple(soft), tuple(rock), tuple(hard)
+
+    success = holds_gold
+    gold_ok = (not holds_gold) and on_map(gr, gc)     # gold on map, not held
+    failure = (not holds_gold) and (not gold_ok)      # gold destroyed
+    gold_idx = gr * C + gc if gold_ok else -1
+    supply_idx = br * C + bc if on_map(br, bc) else -1
+    start_pos = rr * C + rc
+
+    if holds_laser:
+        item0, lloc0 = LASER, -1
+    else:
+        item0 = BOMB if holds_bomb else EMPTY
+        lloc0 = lr * C + lc if on_map(lr, lc) else -1
+
+    H_raw, first = math.inf, 0
+    if gold_ok:
+        H_raw, first = _plan(R, C, soft_t, rock_t, gold_idx, supply_idx,
+                             start_pos, item0, lloc0)
+
+    if success:
+        H, reachable = 0.0, 1.0
+    elif failure or not math.isfinite(H_raw):
+        H, reachable = H_CAP, 0.0
+    else:
+        H, reachable = min(H_raw, H_CAP), 1.0
+
+    opt = [0.0] * 5
+    if gold_ok and math.isfinite(H_raw):
+        for k in range(5):
+            opt[k] = float((first >> k) & 1)
+
+    needs_laser = 0.0
+    if gold_ok:
+        needs_laser = float(_hard_blocks_gold(R, C, hard_t, start_pos, gold_idx))
+
+    max_d = max(R + C - 2, 1)
+    dist_gold = (abs(rr - gr) + abs(rc - gc)) / max_d if gold_ok else 0.0
+
+    extra = np.array([
+        float(gold_ok),                                        # 45 gold exists
+        float(gold_ok and rock[gold_idx]),                     # 46 gold cell still rock
+        float(failure),                                        # 47 gold destroyed
+        float(success or failure),                             # 48 episode over
+        H / H_CAP,                                             # 49 remaining-steps potential
+        reachable,                                             # 50 plan exists
+        dist_gold,                                             # 51 Manhattan robot->gold
+        float(not (holds_gold or holds_laser or holds_bomb)),  # 52 hand empty
+        needs_laser,                                           # 53 hard rock blocks gold
+        opt[0], opt[1], opt[2], opt[3],                        # 54-57 optimal N,S,W,E
+        opt[4],                                                # 58 optimal pick/put/detonate
+        n_rock / float(R * C),                                 # 59 remaining rock density
+    ], dtype=np.float64)
+
+    return np.concatenate([base, extra])
+
+
+def _phi(u):
+    if u[6] > 0.5:                     # gold held: best value
+        return 0.0
+    if u[47] > 0.5:                    # gold destroyed: lowest value
+        return -STEP_COST * (H_CAP + FAIL_EXTRA)
+    return -STEP_COST * u[49] * H_CAP  # live state: -0.1 * estimated steps
+
+
+def intrinsic_reward(updated_s, prev_updated_s=None):
+    """Potential-based shaping F = gamma*Phi(s') - Phi(s).
+    Call as r = intrinsic_reward(updated_s, prev_updated_s) on every transition.
+    Without prev_updated_s it returns 0.0 (no shaping) rather than a biased value."""
+    if prev_updated_s is None:
+        return 0.0
+    u = np.asarray(updated_s, dtype=np.float64).reshape(-1)
+    p = np.asarray(prev_updated_s, dtype=np.float64).reshape(-1)
+    return float(GAMMA * _phi(u) - _phi(p))
+
+========== State Revise and Intrinsic Reward Code -- 1's Final Policy Performance: -23.45 ==========
+In this State Revise Code 1, the source state dim is from s[0] to s[44], the Lipchitz constant between them and the reward are(Note: The Lipschitz constant is always greater than or equal to 0, and a lower Lipschitz constant implies better smoothness.):
+s[0] lipschitz constant with reward = 1366.35
+s[1] lipschitz constant with reward = 1281.51
+s[2] lipschitz constant with reward = 1122.09
+s[3] lipschitz constant with reward = 1703.53
+s[4] lipschitz constant with reward = 1197.97
+s[5] lipschitz constant with reward = 1281.51
+s[6] lipschitz constant with reward = 1019.64
+s[7] lipschitz constant with reward = 1576.19
+s[8] lipschitz constant with reward = 1531.13
+s[9] lipschitz constant with reward = 1019.64
+s[10] lipschitz constant with reward = 1332.05
+s[11] lipschitz constant with reward = 1019.64
+s[12] lipschitz constant with reward = 1099.1
+s[13] lipschitz constant with reward = 1019.64
+s[14] lipschitz constant with reward = 1198.64
+s[15] lipschitz constant with reward = 1206.14
+s[16] lipschitz constant with reward = 1226.47
+s[17] lipschitz constant with reward = 1019.64
+s[18] lipschitz constant with reward = 1115.65
+s[19] lipschitz constant with reward = 1240.44
+s[20] lipschitz constant with reward = 1221.13
+s[21] lipschitz constant with reward = 1019.64
+s[22] lipschitz constant with reward = 1356.9
+s[23] lipschitz constant with reward = 1168.66
+s[24] lipschitz constant with reward = 1749.06
+s[25] lipschitz constant with reward = 1019.64
+s[26] lipschitz constant with reward = 1776.64
+s[27] lipschitz constant with reward = 1483.07
+s[28] lipschitz constant with reward = 1067.32
+s[29] lipschitz constant with reward = 1019.64
+s[30] lipschitz constant with reward = 1175.55
+s[31] lipschitz constant with reward = 1808.92
+s[32] lipschitz constant with reward = 1019.64
+s[33] lipschitz constant with reward = 1019.64
+s[34] lipschitz constant with reward = 1328.58
+s[35] lipschitz constant with reward = 1338.77
+s[36] lipschitz constant with reward = 1125.04
+s[37] lipschitz constant with reward = 1019.64
+s[38] lipschitz constant with reward = 1132.5
+s[39] lipschitz constant with reward = 1430.04
+s[40] lipschitz constant with reward = 1197.09
+s[41] lipschitz constant with reward = 1019.64
+s[42] lipschitz constant with reward = 1223.38
+s[43] lipschitz constant with reward = 1019.64
+s[44] lipschitz constant with reward = 1019.64
+
+In this State Revise Code 1, you give 15 extra dim from s[45] to s[59], the lipschitz constant between them and the reward are:
+s[45] lipschitz constant with reward = 1019.64
+s[46] lipschitz constant with reward = 1051.76
+s[47] lipschitz constant with reward = 1019.64
+s[48] lipschitz constant with reward = 1019.64
+s[49] lipschitz constant with reward = 1019.13
+s[50] lipschitz constant with reward = 1019.64
+s[51] lipschitz constant with reward = 1019.64
+s[52] lipschitz constant with reward = 1019.64
+s[53] lipschitz constant with reward = 1019.64
+s[54] lipschitz constant with reward = 1106.98
+s[55] lipschitz constant with reward = 1089.76
+s[56] lipschitz constant with reward = 1028.67
+s[57] lipschitz constant with reward = 1064.54
+s[58] lipschitz constant with reward = 1485.99
+s[59] lipschitz constant with reward = 1496.32
+
+======================================================================
+
+========== State Revise and Intrinsic Reward Code -- 2 ==========
+import heapq
+from functools import lru_cache
+
+import numpy as np
+
+# ----------------------------------------------------------------------------
+# constants
+# ----------------------------------------------------------------------------
+N_SRC = 45              # updated_s[0:45] is the source state, unchanged
+GRID = 4                # source layout: 4 columns per row, cell k = row * 4 + col
+N_EXTRA = 15            # task features appended: updated_s[45:60]
+STEP_COST = 0.1         # environment cost per action
+H_CAP = 60.0            # cap on the remaining-action estimate, also the search bound
+GAMMA = 0.99            # must match the RL discount factor
+MAX_EXPANSIONS = 200000 # safety cap on one exact search; exceeding it means "unreachable"
+
+_DIRS = ((-1, 0), (1, 0), (0, -1), (0, 1))   # action ids 0..3 = N, S, W, E
+_TOOL = 4                                    # action id 4 = pick up / put down / take bomb / take gold
+_NONE, _LASER, _BOMB, _GOLD = 0, 1, 2, 3     # hand contents; _GOLD marks the goal node
+
+
+# ----------------------------------------------------------------------------
+# exact planner
+# ----------------------------------------------------------------------------
+def _successors(node, ctx):
+    """One-action successors of a search node.
+
+    node = (pos, hand, laser_cell, rock)
+        pos        robot cell index, row * GRID + col
+        hand       _NONE, _LASER or _BOMB
+        laser_cell cell index of a laser lying on the floor, -1 if held or absent
+        rock       bitmask of cells that still hold rock (dug cells are cleared)
+    ctx = (R, C, gold, supply, soft, hard), where soft/hard are static bitmasks.
+    Returns a list of (cost, next_node, action_id).
+    """
+    R, C, gold, supply, soft, hard = ctx
+    pos, hand, laser_cell, rock = node
+    r, c = divmod(pos, GRID)
+    out = []
+
+    for act, (dr, dc) in enumerate(_DIRS):
+        nr, nc = r + dr, c + dc
+        if not (0 <= nr < R and 0 <= nc < C):
+            continue
+        nxt = nr * GRID + nc
+        bit = 1 << nxt
+        if not (rock & bit):                                    # free cell: walk
+            out.append((1.0, (nxt, hand, laser_cell, rock), act))
+        elif hand == _LASER and nxt != gold:                    # laser clears any rock, never the gold
+            out.append((2.0, (nxt, hand, laser_cell, rock & ~bit), act))
+        elif hand == _BOMB and (soft & bit):                    # bomb clears soft rock only; gold survives
+            out.append((2.0, (nxt, _NONE, laser_cell, rock & ~bit), act))
+
+    if hand == _NONE and laser_cell == pos:                     # pick up the laser
+        out.append((1.0, (pos, _LASER, -1, rock), _TOOL))
+    if hand == _NONE and supply == pos:                         # take a bomb
+        out.append((1.0, (pos, _BOMB, laser_cell, rock), _TOOL))
+    if hand == _LASER:                                          # put the laser down here
+        out.append((1.0, (pos, _NONE, pos, rock), _TOOL))
+    if hand == _NONE and gold == pos and not (rock & (1 << pos)):   # pick up the gold: goal
+        out.append((1.0, (pos, _GOLD, laser_cell, rock), _TOOL))
+    return out
+
+
+def _cost_to_go(start, ctx):
+    """Exact minimum number of actions from start to holding the gold.
+    Returns None if the cost exceeds H_CAP, the search is too large, or the gold is unreachable."""
+    best = {start: 0.0}
+    heap = [(0.0, start)]
+    expanded = 0
+    while heap:
+        d, node = heapq.heappop(heap)
+        if d > best[node]:
+            continue
+        if node[1] == _GOLD:
+            return d
+        if d > H_CAP:                       # heap is ordered, so everything left is also too costly
+            return None
+        expanded += 1
+        if expanded > MAX_EXPANSIONS:
+            return None
+        for cost, nxt, _ in _successors(node, ctx):
+            nd = d + cost
+            if nd < best.get(nxt, float("inf")):
+                best[nxt] = nd
+                heapq.heappush(heap, (nd, nxt))
+    return None
+
+
+@lru_cache(maxsize=100000)
+def _plan_summary(R, C, gold, supply, soft, hard, start_node):
+    """Returns (H, flags). H is the exact minimum remaining actions, or None if unreachable.
+    flags[a] = 1 if action a (N, S, W, E, TOOL) is the first step of some optimal plan."""
+    ctx = (R, C, gold, supply, soft, hard)
+    H = _cost_to_go(start_node, ctx)
+    flags = [0.0] * 5
+    if H is None:
+        return None, tuple(flags)
+    for cost, nxt, act in _successors(start_node, ctx):
+        rest = _cost_to_go(nxt, ctx)
+        if rest is not None and abs(cost + rest - H) < 1e-9:
+            flags[act] = 1.0
+    return H, tuple(flags)
+
+
+# ----------------------------------------------------------------------------
+# revise_state
+# ----------------------------------------------------------------------------
+def revise_state(s):
+    """Return updated_s = [45 source dims] + [15 task dims]; indices 45..59."""
+    s = np.asarray(s, dtype=np.float64).reshape(-1)
+    base = s[:N_SRC].copy()
+
+    R = min(max(int(round(s[0])), 1), GRID)
+    C = min(max(int(round(s[1])), 1), GRID)
+
+    def on_map(r, c):
+        return 0 <= r < R and 0 <= c < C
+
+    rr, rc = int(round(s[2])), int(round(s[3]))
+    gr, gc = int(round(s[4])), int(round(s[5]))
+    holds_gold = s[6] > 0.5
+    lr, lc = int(round(s[7])), int(round(s[8]))
+    holds_laser = s[9] > 0.5
+    br, bc = int(round(s[10])), int(round(s[11]))
+    holds_bomb = s[12] > 0.5
+
+    # Rock as bitmasks over cell index k = row * GRID + col.
+    soft_bits = hard_bits = 0
+    for r in range(R):
+        for c in range(C):
+            k = r * GRID + c
+            if s[13 + k] > 0.5:
+                soft_bits |= 1 << k
+            if s[29 + k] > 0.5:
+                hard_bits |= 1 << k
+    rock_bits = soft_bits | hard_bits
+
+    success = holds_gold
+    gold_present = (not holds_gold) and on_map(gr, gc)
+    gold_destroyed = (not holds_gold) and not on_map(gr, gc)
+    gold_idx = gr * GRID + gc if gold_present else -1
+    gold_in_rock = gold_present and bool(rock_bits & (1 << gold_idx))
+
+    supply_idx = br * GRID + bc if on_map(br, bc) else -1
+    laser_idx = lr * GRID + lc if (not holds_laser and on_map(lr, lc)) else -1
+    hand0 = _LASER if holds_laser else (_BOMB if holds_bomb else _NONE)
+    start_node = (rr * GRID + rc, hand0, laser_idx, rock_bits)
+
+    H_raw, flags = None, (0.0,) * 5
+    if gold_present:
+        H_raw, flags = _plan_summary(R, C, gold_idx, supply_idx,
+                                     soft_bits, hard_bits, start_node)
+
+    if success:
+        H, reachable = 0.0, 1.0
+    elif gold_destroyed or not gold_present or H_raw is None:
+        H, reachable = H_CAP, 0.0
+        flags = (0.0,) * 5
+    else:
+        H, reachable = float(H_raw), 1.0
+
+    max_d = max(R + C - 2, 1)
+    dist_gold = (abs(rr - gr) + abs(rc - gc)) / max_d if gold_present else 0.0
+    hand_empty = float(not (holds_gold or holds_laser or holds_bomb))
+    rock_cells = bin(rock_bits).count("1")
+    hard_cells = bin(hard_bits).count("1")
+
+    extra = np.array([
+        float(gold_present),                 # 45 gold exists on map and is not held
+        float(gold_in_rock),                 # 46 gold cell still holds rock
+        float(gold_destroyed),               # 47 gold destroyed (failure terminal)
+        float(success or gold_destroyed),    # 48 episode over
+        H / H_CAP,                           # 49 remaining-action estimate / H_CAP
+        reachable,                           # 50 gold reachable by an exact plan within H_CAP
+        dist_gold,                           # 51 Manhattan(robot, gold) / (R + C - 2)
+        hand_empty,                          # 52 hand empty
+        flags[0],                            # 53 optimal first action: move or dig N
+        flags[1],                            # 54 ... S
+        flags[2],                            # 55 ... W
+        flags[3],                            # 56 ... E
+        flags[4],                            # 57 optimal first action: pick, put, take bomb or take gold
+        rock_cells / 16.0,                   # 58 remaining rock cells / 16
+        hard_cells / 16.0,                   # 59 remaining hard rock cells / 16
+    ], dtype=np.float64)
+
+    return np.concatenate([base, extra])
+
+
+# ----------------------------------------------------------------------------
+# intrinsic_reward
+# ----------------------------------------------------------------------------
+def _potential(u):
+    """Phi(s): 0 on success (best), -STEP_COST*H otherwise, and strictly below every live
+    state on failure (worst)."""
+    if u[6] > 0.5:
+        return 0.0
+    if u[47] > 0.5:
+        return -STEP_COST * (H_CAP + 1.0)
+    return -STEP_COST * u[49] * H_CAP
+
+
+def intrinsic_reward(updated_s, prev_updated_s=None):
+    """Potential-based shaping: F = GAMMA * Phi(s') - Phi(s).
+
+    Pass prev_updated_s = the previous step's updated_s (and the reset state on the first step).
+    Without it, the function returns 0.0 rather than a non-telescoping per-state value.
+    """
+    u = np.asarray(updated_s, dtype=np.float64).reshape(-1)
+    if prev_updated_s is None:
+        return 0.0
+    p = np.asarray(prev_updated_s, dtype=np.float64).reshape(-1)
+    return float(GAMMA * _potential(u) - _potential(p))
+
+========== State Revise and Intrinsic Reward Code -- 2's Final Policy Performance: -28.01 ==========
+In this State Revise Code 2, the source state dim is from s[0] to s[44], the Lipchitz constant between them and the reward are(Note: The Lipschitz constant is always greater than or equal to 0, and a lower Lipschitz constant implies better smoothness.):
+s[0] lipschitz constant with reward = 1148.19
+s[1] lipschitz constant with reward = 1228.99
+s[2] lipschitz constant with reward = 1031.6
+s[3] lipschitz constant with reward = 1313.15
+s[4] lipschitz constant with reward = 1063.37
+s[5] lipschitz constant with reward = 1228.99
+s[6] lipschitz constant with reward = 982.97
+s[7] lipschitz constant with reward = 1049.62
+s[8] lipschitz constant with reward = 1283.86
+s[9] lipschitz constant with reward = 982.97
+s[10] lipschitz constant with reward = 1111.77
+s[11] lipschitz constant with reward = 982.97
+s[12] lipschitz constant with reward = 993.76
+s[13] lipschitz constant with reward = 982.97
+s[14] lipschitz constant with reward = 1143.1
+s[15] lipschitz constant with reward = 1185.24
+s[16] lipschitz constant with reward = 1189.75
+s[17] lipschitz constant with reward = 982.97
+s[18] lipschitz constant with reward = 1125.69
+s[19] lipschitz constant with reward = 1279.59
+s[20] lipschitz constant with reward = 1176.96
+s[21] lipschitz constant with reward = 982.97
+s[22] lipschitz constant with reward = 1737.36
+s[23] lipschitz constant with reward = 1105.44
+s[24] lipschitz constant with reward = 1127.96
+s[25] lipschitz constant with reward = 982.97
+s[26] lipschitz constant with reward = 1003.11
+s[27] lipschitz constant with reward = 1145.01
+s[28] lipschitz constant with reward = 1047.96
+s[29] lipschitz constant with reward = 982.97
+s[30] lipschitz constant with reward = 1047.65
+s[31] lipschitz constant with reward = 1144.74
+s[32] lipschitz constant with reward = 982.97
+s[33] lipschitz constant with reward = 982.97
+s[34] lipschitz constant with reward = 1082.33
+s[35] lipschitz constant with reward = 1143.84
+s[36] lipschitz constant with reward = 1110.16
+s[37] lipschitz constant with reward = 982.97
+s[38] lipschitz constant with reward = 1118.75
+s[39] lipschitz constant with reward = 1148.87
+s[40] lipschitz constant with reward = 1189.61
+s[41] lipschitz constant with reward = 982.97
+s[42] lipschitz constant with reward = 1065.99
+s[43] lipschitz constant with reward = 982.97
+s[44] lipschitz constant with reward = 982.97
+
+In this State Revise Code 2, you give 15 extra dim from s[45] to s[59], the lipschitz constant between them and the reward are:
+s[45] lipschitz constant with reward = 982.97
+s[46] lipschitz constant with reward = 1259.43
+s[47] lipschitz constant with reward = 982.97
+s[48] lipschitz constant with reward = 982.97
+s[49] lipschitz constant with reward = 982.23
+s[50] lipschitz constant with reward = 987.49
+s[51] lipschitz constant with reward = 981.84
+s[52] lipschitz constant with reward = 982.97
+s[53] lipschitz constant with reward = 1036.46
+s[54] lipschitz constant with reward = 1028.93
+s[55] lipschitz constant with reward = 982.97
+s[56] lipschitz constant with reward = 1030.55
+s[57] lipschitz constant with reward = 1431.63
+s[58] lipschitz constant with reward = 1297.48
+s[59] lipschitz constant with reward = 1058.18
+
+======================================================================
+
+========== State Revise and Intrinsic Reward Code -- 3 ==========
+import heapq
+import itertools
+from functools import lru_cache
+
+import numpy as np
+
+GRID = 4              # source layout: 4x4 block, row-major, 4 columns wide
+N_SRC = 45            # updated_s[0:45] = source state, unchanged
+STEP_COST = 0.1       # environment cost per action
+GAMMA = 0.99          # must match the agent's discount factor
+H_CAP = 60.0          # cap for the remaining-action estimate H
+N_EXTRA = 20          # extra features at updated_s[45:65]
+
+_INF = 10 ** 9
+_GOAL = -1            # virtual goal node ("gold held")
+_DIRS = ((-1, 0), (1, 0), (0, -1), (0, 1))   # N, S, W, E
+_BIT_TOOL = 1 << 8    # first-action label for pick / put / take / detonate-in-place
+# first-action labels: move d -> bit d (0..3); dig d -> bit 4+d (4..7); tool -> bit 8
+
+
+@lru_cache(maxsize=8192)
+def _plan(R, C, pos0, item0, lloc0, opened0, gold, supply, bomb_ok):
+    """Exact minimum number of actions to hold the gold (A*).
+
+    Node = (pos, item, lloc, opened):
+      pos    cell index r*C + c
+      item   0 empty hand, 1 laser held, 2 bomb held
+      lloc   cell index of a laser lying on the floor, -1 if held or absent
+      opened bitmask of open cells: initially open cells plus cells dug earlier
+             in this plan, so re-entering a dug cell is a plain move
+    bomb_ok  bitmask of soft rock that is not hard rock (the only cells a bomb clears)
+
+    Returns (cost, first_mask). cost is _INF if impossible. first_mask is the
+    bitmask of first actions that begin some optimal plan.
+    """
+    nbrs = []
+    for i in range(R * C):
+        r, c = divmod(i, C)
+        nbrs.append([((r + dr) * C + (c + dc), d)
+                     for d, (dr, dc) in enumerate(_DIRS)
+                     if 0 <= r + dr < R and 0 <= c + dc < C])
+    gr, gc = divmod(gold, C)
+
+    def h_of(node):
+        # Admissible and consistent. Open gold: walk + pick. Closed gold: walk to a
+        # neighbour, bomb-dig into it (2), pick (1), so at least manhattan + 2.
+        if node == _GOAL:
+            return 0
+        pos, _, _, opened = node
+        r, c = divmod(pos, C)
+        m = abs(r - gr) + abs(c - gc)
+        return m + 1 if (opened >> gold) & 1 else m + 2
+
+    start = (pos0, item0, lloc0, opened0)
+    g = {start: 0}
+    first = {start: 0}
+    closed = set()
+    cnt = itertools.count()
+    heap = [(h_of(start), 0, next(cnt), start)]
+
+    def relax(nxt, nd, label):
+        old = g.get(nxt, _INF)
+        if nd < old:
+            g[nxt] = nd
+            first[nxt] = label
+            heapq.heappush(heap, (nd + h_of(nxt), nd, next(cnt), nxt))
+        elif nd == old:
+            first[nxt] |= label
+
+    while heap:
+        _, gn, _, node = heapq.heappop(heap)
+        if node in closed or gn != g[node]:
+            continue
+        closed.add(node)
+        if node == _GOAL:
+            return gn, first[node]
+
+        pos, item, lloc, opened = node
+        at_start = node == start
+        carry = first[node]
+
+        # moves and digs
+        for j, d in nbrs[pos]:
+            bit_j = 1 << j
+            if (opened >> j) & 1:                                   # open: move
+                lab = (1 << d) if at_start else carry
+                relax((j, item, lloc, opened), gn + 1, lab)
+            elif item == 1 and j != gold:                           # laser: fire + step in
+                lab = (1 << (4 + d)) if at_start else carry
+                relax((j, 1, lloc, opened | bit_j), gn + 2, lab)
+            elif item == 2 and (bomb_ok & bit_j):                   # bomb: detonate + step in
+                lab = (1 << (4 + d)) if at_start else carry
+                relax((j, 0, lloc, opened | bit_j), gn + 2, lab)
+
+        # tool actions
+        tlab = _BIT_TOOL if at_start else carry
+        if item == 0 and lloc == pos:                               # pick up laser
+            relax((pos, 1, -1, opened), gn + 1, tlab)
+        if item == 0 and pos == supply:                             # take bomb
+            relax((pos, 2, lloc, opened), gn + 1, tlab)
+        if item == 1:                                               # put laser down here
+            relax((pos, 0, pos, opened), gn + 1, tlab)
+        if item == 2 and any((opened >> j) & 1 for j, _ in nbrs[pos]):
+            relax((pos, 0, lloc, opened), gn + 1, tlab)             # detonate bomb at open neighbour
+        if item == 0 and pos == gold and (opened >> gold) & 1:      # pick up gold
+            relax(_GOAL, gn + 1, tlab)
+
+    return _INF, 0
+
+
+def revise_state(s):
+    """Return updated_s = source 45 dims + 20 task dims (indices 45..64)."""
+    s = np.asarray(s, dtype=np.float64).reshape(-1)
+    base = s[:N_SRC].copy()
+
+    R = min(max(int(round(s[0])), 1), GRID)
+    C = min(max(int(round(s[1])), 1), GRID)
+    N = R * C
+
+    def inside(r, c):
+        return 0 <= r < R and 0 <= c < C
+
+    soft_bits = hard_bits = 0
+    for r in range(R):
+        for c in range(C):
+            bit = 1 << (r * C + c)
+            if s[13 + GRID * r + c] > 0.5:
+                soft_bits |= bit
+            if s[29 + GRID * r + c] > 0.5:
+                hard_bits |= bit
+    rock_bits = soft_bits | hard_bits
+    bomb_ok = soft_bits & ~hard_bits
+    open_bits = ((1 << N) - 1) & ~rock_bits
+
+    rr = min(max(int(round(s[2])), 0), R - 1)
+    rc = min(max(int(round(s[3])), 0), C - 1)
+    pos0 = rr * C + rc
+    open_bits |= 1 << pos0                      # robot stands on an open cell
+
+    holds_gold = s[6] > 0.5
+    holds_laser = s[9] > 0.5
+    holds_bomb = s[12] > 0.5
+
+    gr, gc = int(round(s[4])), int(round(s[5]))
+    gold_on_map = inside(gr, gc)
+    gold_exists = gold_on_map and not holds_gold
+    gold = gr * C + gc if gold_exists else -1
+    success = holds_gold
+    failure = (not holds_gold) and (not gold_on_map)
+
+    lr, lc = int(round(s[7])), int(round(s[8]))
+    laser_on_floor = (not holds_laser) and inside(lr, lc)
+    lloc0 = lr * C + lc if laser_on_floor else -1
+    item0 = 1 if holds_laser else (2 if holds_bomb else 0)
+
+    br, bc = int(round(s[10])), int(round(s[11]))
+    supply = br * C + bc if inside(br, bc) else -1
+
+    H_raw, first_mask = _INF, 0
+    if gold_exists:
+        H_raw, first_mask = _plan(R, C, pos0, item0, lloc0, open_bits,
+                                  gold, supply, bomb_ok)
+
+    if success:
+        H, reachable = 0.0, 1.0
+    elif failure or not (gold_exists and H_raw < _INF):
+        H, reachable = H_CAP, 0.0
+    else:
+        H, reachable = min(float(H_raw), H_CAP), 1.0
+
+    max_d = max(R + C - 2, 1)
+    dist_gold = (abs(rr - gr) + abs(rc - gc)) / max_d if gold_exists else 0.0
+    gold_in_rock = bool(gold_exists and (rock_bits >> gold) & 1)
+    hand_empty = not (holds_gold or holds_laser or holds_bomb)
+    rock_frac = bin(rock_bits).count("1") / float(N)
+    opt = [(first_mask >> k) & 1 for k in range(9)]
+
+    extra = np.array([
+        float(gold_exists),          # 45 gold on map and not held
+        float(gold_in_rock),         # 46 gold cell still rock
+        float(failure),              # 47 gold destroyed (terminal, worst)
+        float(success or failure),   # 48 episode over
+        H / H_CAP,                   # 49 remaining-steps potential, normalised
+        reachable,                   # 50 gold reachable by a plan
+        dist_gold,                   # 51 Manhattan robot->gold / (R+C-2)
+        float(hand_empty),           # 52
+        float(holds_laser),          # 53
+        float(holds_bomb),           # 54
+        rock_frac,                   # 55 remaining rock / cells
+        float(opt[0]), float(opt[1]), float(opt[2]), float(opt[3]),  # 56-59 optimal move N,S,W,E
+        float(opt[4]), float(opt[5]), float(opt[6]), float(opt[7]),  # 60-63 optimal dig N,S,W,E
+        float(opt[8]),               # 64 optimal first action is pick/put/take/detonate
+    ], dtype=np.float64)
+
+    return np.concatenate([base, extra]).astype(np.float64)
+
+
+def _phi(u):
+    """Potential in step-cost units. Success = 0 (best), failure = lowest, else -0.1*H."""
+    if u[6] > 0.5:                       # gold held
+        return 0.0
+    if u[47] > 0.5:                      # gold destroyed
+        return -STEP_COST * H_CAP
+    return -STEP_COST * u[49] * H_CAP
+
+
+def intrinsic_reward(updated_s, prev_updated_s=None):
+    """Shaped reward F = GAMMA * Phi(s') - Phi(s).
+
+    Pass the previous updated_s every step. At episode reset, pass the initial
+    state as prev_updated_s on the first call. With prev_updated_s=None this
+    returns 0.0, so the shaping is off rather than applying a non-telescoping
+    state value.
+    """
+    u = np.asarray(updated_s, dtype=np.float64).reshape(-1)
+    if prev_updated_s is None:
+        return 0.0
+    prev = np.asarray(prev_updated_s, dtype=np.float64).reshape(-1)
+    return float(GAMMA * _phi(u) - _phi(prev))
+
+========== State Revise and Intrinsic Reward Code -- 3's Final Policy Performance: -3.73 ==========
+In this State Revise Code 3, the source state dim is from s[0] to s[44], the Lipchitz constant between them and the reward are(Note: The Lipschitz constant is always greater than or equal to 0, and a lower Lipschitz constant implies better smoothness.):
+s[0] lipschitz constant with reward = 1526.43
+s[1] lipschitz constant with reward = 1586.36
+s[2] lipschitz constant with reward = 1479.25
+s[3] lipschitz constant with reward = 2192.45
+s[4] lipschitz constant with reward = 1607.44
+s[5] lipschitz constant with reward = 1586.36
+s[6] lipschitz constant with reward = 1098.57
+s[7] lipschitz constant with reward = 1883.09
+s[8] lipschitz constant with reward = 1881.72
+s[9] lipschitz constant with reward = 1098.57
+s[10] lipschitz constant with reward = 1647.41
+s[11] lipschitz constant with reward = 1098.57
+s[12] lipschitz constant with reward = 1443.83
+s[13] lipschitz constant with reward = 1098.57
+s[14] lipschitz constant with reward = 1591.87
+s[15] lipschitz constant with reward = 1599.54
+s[16] lipschitz constant with reward = 1632.14
+s[17] lipschitz constant with reward = 1098.57
+s[18] lipschitz constant with reward = 1370.18
+s[19] lipschitz constant with reward = 1851.16
+s[20] lipschitz constant with reward = 1493.71
+s[21] lipschitz constant with reward = 1098.57
+s[22] lipschitz constant with reward = 1977.45
+s[23] lipschitz constant with reward = 1774.57
+s[24] lipschitz constant with reward = 1445.95
+s[25] lipschitz constant with reward = 1098.57
+s[26] lipschitz constant with reward = 1383.28
+s[27] lipschitz constant with reward = 1672.46
+s[28] lipschitz constant with reward = 1355.72
+s[29] lipschitz constant with reward = 1098.57
+s[30] lipschitz constant with reward = 1426.53
+s[31] lipschitz constant with reward = 1651.48
+s[32] lipschitz constant with reward = 1098.57
+s[33] lipschitz constant with reward = 1098.57
+s[34] lipschitz constant with reward = 1932.01
+s[35] lipschitz constant with reward = 1450.62
+s[36] lipschitz constant with reward = 1529.46
+s[37] lipschitz constant with reward = 1098.57
+s[38] lipschitz constant with reward = 1489.47
+s[39] lipschitz constant with reward = 1676.33
+s[40] lipschitz constant with reward = 1580.36
+s[41] lipschitz constant with reward = 1098.57
+s[42] lipschitz constant with reward = 1298.9
+s[43] lipschitz constant with reward = 1098.57
+s[44] lipschitz constant with reward = 1098.57
+
+In this State Revise Code 3, you give 20 extra dim from s[45] to s[64], the lipschitz constant between them and the reward are:
+s[45] lipschitz constant with reward = 1098.57
+s[46] lipschitz constant with reward = 1128.56
+s[47] lipschitz constant with reward = 1098.57
+s[48] lipschitz constant with reward = 1098.57
+s[49] lipschitz constant with reward = 1098.56
+s[50] lipschitz constant with reward = 1098.57
+s[51] lipschitz constant with reward = 1098.56
+s[52] lipschitz constant with reward = 1098.57
+s[53] lipschitz constant with reward = 1098.57
+s[54] lipschitz constant with reward = 1443.83
+s[55] lipschitz constant with reward = 2077.75
+s[56] lipschitz constant with reward = 1421.27
+s[57] lipschitz constant with reward = 1291.09
+s[58] lipschitz constant with reward = 1118.38
+s[59] lipschitz constant with reward = 1371.29
+s[60] lipschitz constant with reward = 1211.23
+s[61] lipschitz constant with reward = 1236.55
+s[62] lipschitz constant with reward = 1199.46
+s[63] lipschitz constant with reward = 1245.75
+s[64] lipschitz constant with reward = 2054.75
+
+======================================================================
+
+========== State Revise and Intrinsic Reward Code -- 4 ==========
+import numpy as np
+from collections import deque
+from functools import lru_cache
+
+# ----------------------------------------------------------------- constants
+SRC_DIM = 45                 # updated_s[0:45] = source state, unchanged
+GRID = 4                     # source rock layout: row-major, 4 columns wide
+SOFT0, HARD0 = 13, 29        # offsets of the soft / hard rock blocks in s
+STEP_COST = 0.1              # environment cost of every action
+H_CAP = 100.0                # cap on the remaining-step estimate (steps)
+GAMMA = 0.99                 # must match the learner's discount factor
+MAX_NODES = 60000            # exact-search budget per call; beyond it, fallback
+N_EXTRA = 23                 # updated_s has 45 + 23 = 68 dims
+
+HAND_EMPTY, HAND_LASER, HAND_BOMB, HAND_GOLD = 0, 1, 2, 3
+GOAL = (-1, HAND_GOLD, -1, 0)                # sentinel node: gold held
+DIRS = ((-1, 0), (1, 0), (0, -1), (0, 1))    # N, S, W, E
+# action codes used by the planner: 0-3 move N/S/W/E, 4-7 fire/detonate N/S/W/E,
+# 8 pick up / put down / take bomb / pick up gold
+ACT_INTERACT = 8
+
+
+# ----------------------------------------------------------------- helpers
+def _popcount(x):
+    return bin(x).count("1")
+
+
+def _rock_bits(s, R, C):
+    """Bitmasks (cell index k = r*C + c) of soft rock and hard rock."""
+    soft_bits = 0
+    hard_bits = 0
+    for r in range(R):
+        for c in range(C):
+            k = r * C + c
+            if s[SOFT0 + GRID * r + c] > 0.5:
+                soft_bits |= 1 << k
+            if s[HARD0 + GRID * r + c] > 0.5:
+                hard_bits |= 1 << k
+    return soft_bits, hard_bits
+
+
+def _successors(node, R, C, rock_bits, soft_bits, gold, supply, allow_laser):
+    """All one-step actions from node = (cell, hand, laser_cell, opened_mask).
+
+    laser_cell is -1 when the laser is held or absent.
+    opened_mask holds the cells whose rock was removed earlier in the plan.
+    Returns a list of (next_node, action_code).
+    """
+    k, hand, lloc, opened = node
+    r, c = divmod(k, C)
+    out = []
+
+    def is_open(idx):
+        bit = 1 << idx
+        return (not (rock_bits & bit)) or bool(opened & bit)
+
+    # moves and digging toward the four neighbours
+    for d, (dr, dc) in enumerate(DIRS):
+        nr, nc = r + dr, c + dc
+        if not (0 <= nr < R and 0 <= nc < C):
+            continue
+        nk = nr * C + nc
+        bit = 1 << nk
+        if is_open(nk):
+            out.append(((nk, hand, lloc, opened), d))                    # move
+        elif hand == HAND_LASER and allow_laser and nk != gold:
+            # laser removes any rock; never fired at the gold (that destroys it)
+            out.append(((k, hand, lloc, opened | bit), 4 + d))           # fire
+        elif hand == HAND_BOMB and (soft_bits & bit):
+            # bomb removes soft rock only, is consumed, and leaves the gold
+            out.append(((k, HAND_EMPTY, lloc, opened | bit), 4 + d))     # detonate
+
+    # interaction actions, one step each
+    if hand == HAND_EMPTY:
+        if allow_laser and lloc == k:
+            out.append(((k, HAND_LASER, -1, opened), ACT_INTERACT))      # pick laser
+        if k == supply:
+            out.append(((k, HAND_BOMB, lloc, opened), ACT_INTERACT))     # take bomb
+        if k == gold and is_open(k):
+            out.append((GOAL, ACT_INTERACT))                             # pick gold
+    elif hand == HAND_LASER:
+        out.append(((k, HAND_EMPTY, k, opened), ACT_INTERACT))           # put laser down
+
+    return out
+
+
+@lru_cache(maxsize=65536)
+def _plan(R, C, rock_bits, soft_bits, gold, supply, start, allow_laser):
+    """Exact shortest plan from start to holding the gold (every action costs 1).
+
+    Returns (H, optimal_first_actions, exact):
+      H       float number of actions, or None if the gold is unreachable
+      flags   frozenset of first-action codes that lie on some optimal plan
+      exact   False if the node budget was exceeded (H is then None)
+    """
+    level = {start: 0}
+    parents = {}                  # node -> list of (parent, action) on shortest paths
+    queue = deque([start])
+    goal_level = None
+
+    while queue:
+        node = queue.popleft()
+        lv = level[node]
+        if goal_level is not None and lv >= goal_level:
+            break
+        if len(level) > MAX_NODES:
+            return None, frozenset(), False
+        for nxt, act in _successors(node, R, C, rock_bits, soft_bits,
+                                    gold, supply, allow_laser):
+            known = level.get(nxt)
+            if known is None:
+                level[nxt] = lv + 1
+                parents[nxt] = [(node, act)]
+                queue.append(nxt)
+                if nxt == GOAL:
+                    goal_level = lv + 1
+            elif known == lv + 1:
+                parents[nxt].append((node, act))
+
+    if goal_level is None:
+        return None, frozenset(), True
+
+    # Nodes that lie on some shortest path to the goal: walk tight parent links back.
+    marked = {GOAL}
+    stack = [GOAL]
+    while stack:
+        v = stack.pop()
+        for p, _ in parents.get(v, ()):
+            if p not in marked:
+                marked.add(p)
+                stack.append(p)
+
+    flags = set()
+    for v in marked:
+        for p, act in parents.get(v, ()):
+            if p == start:
+                flags.add(act)
+    return float(goal_level), frozenset(flags), True
+
+
+def _fallback_steps(R, C, robot_k, gold_idx):
+    """Rough estimate used only when the exact search exceeds its budget."""
+    rr, rc = divmod(robot_k, C)
+    gr, gc = divmod(gold_idx, C)
+    return 2.0 * (abs(rr - gr) + abs(rc - gc)) + 3.0
+
+
+# ------------------------------------------------------------- revise_state
+def revise_state(s):
+    """Return updated_s = [45 source dims] + [23 task dims] (68 dims total).
+
+    Extra dims (index: meaning):
+      45 gold exists (on map, not held)          46 gold cell still rock
+      47 failure (gold destroyed)                48 success (gold held)
+      49 episode over                            50 remaining steps / H_CAP
+      51 gold reachable                          52 Manhattan(robot, gold) / (R+C-2)
+      53 hand empty                              54 laser needed by every optimal plan
+      55-58 optimal move N, S, W, E              59-62 optimal fire/detonate N, S, W, E
+      63 optimal pick/put/take/pick-gold        64 gold adjacent to robot
+      65 soft rock fraction                      66 hard rock fraction
+      67 exact planner used (1) or fallback (0)
+    """
+    s = np.asarray(s, dtype=np.float64).reshape(-1)
+    base = s[:SRC_DIM].copy()
+
+    R = min(max(int(round(s[0])), 1), GRID)
+    C = min(max(int(round(s[1])), 1), GRID)
+    rr, rc = int(round(s[2])), int(round(s[3]))
+    gr, gc = int(round(s[4])), int(round(s[5]))
+    holds_gold = s[6] > 0.5
+    lr, lc = int(round(s[7])), int(round(s[8]))
+    holds_laser = s[9] > 0.5
+    br, bc = int(round(s[10])), int(round(s[11]))
+    holds_bomb = s[12] > 0.5
+
+    def on_map(r, c):
+        return 0 <= r < R and 0 <= c < C
+
+    soft_bits, hard_bits = _rock_bits(s, R, C)
+    rock_bits = soft_bits | hard_bits
+    cells = R * C
+
+    gold_on_map = on_map(gr, gc)
+    gold_exists = gold_on_map and not holds_gold
+    success = holds_gold
+    failure = (not holds_gold) and (not gold_on_map)
+    gold_idx = gr * C + gc if gold_exists else -1
+    gold_in_rock = bool(gold_exists and (rock_bits >> gold_idx) & 1)
+
+    supply = br * C + bc if on_map(br, bc) else -1
+    hand = HAND_LASER if holds_laser else (HAND_BOMB if holds_bomb else HAND_EMPTY)
+    lloc = lr * C + lc if (not holds_laser and on_map(lr, lc)) else -1
+    start = (rr * C + rc, hand, lloc, 0)
+
+    H, reachable, exact, laser_needed = 0.0, 1.0, 1.0, 0.0
+    flags = frozenset()
+
+    if success:
+        H = 0.0
+    elif failure:
+        H, reachable = H_CAP, 0.0
+    else:
+        H_raw, flags, exact_ok = _plan(R, C, rock_bits, soft_bits, gold_idx,
+                                       supply, start, True)
+        if not exact_ok:
+            H = min(_fallback_steps(R, C, start[0], gold_idx), H_CAP)
+            exact = 0.0
+            flags = frozenset()
+        elif H_raw is None:
+            H, reachable = H_CAP, 0.0
+        else:
+            H = min(H_raw, H_CAP)
+            # Is the laser needed? Re-plan with fire and laser pickup disabled.
+            H_nl, _, nl_exact = _plan(R, C, rock_bits, soft_bits, gold_idx,
+                                      supply, start, False)
+            if nl_exact:
+                laser_needed = 1.0 if (H_nl is None or H_nl > H_raw) else 0.0
+
+    max_d = max(R + C - 2, 1)
+    manh = abs(rr - gr) + abs(rc - gc) if gold_exists else 0
+    dist_gold = manh / max_d if gold_exists else 0.0
+    gold_adjacent = float(gold_exists and manh == 1)
+    hand_empty = float(hand == HAND_EMPTY and not holds_gold)
+
+    act = [0.0] * 9
+    for code in flags:
+        act[code] = 1.0
+
+    extra = np.array([
+        float(gold_exists),                 # 45
+        float(gold_in_rock),                # 46
+        float(failure),                     # 47
+        float(success),                     # 48
+        float(success or failure),          # 49
+        H / H_CAP,                          # 50
+        reachable,                          # 51
+        dist_gold,                          # 52
+        hand_empty,                         # 53
+        laser_needed,                       # 54
+        *act[0:4],                          # 55-58
+        *act[4:8],                          # 59-62
+        act[8],                             # 63
+        gold_adjacent,                      # 64
+        _popcount(soft_bits) / cells,       # 65
+        _popcount(hard_bits) / cells,       # 66
+        exact,                              # 67
+    ], dtype=np.float64)
+
+    assert extra.shape[0] == N_EXTRA
+    return np.concatenate([base, extra])
+
+
+# ----------------------------------------------------------- intrinsic_reward
+def _potential(u):
+    """Phi(s) in reward units. Success is highest, failure is lowest."""
+    if u[48] > 0.5:                              # gold held: best
+        return 0.0
+    if u[47] > 0.5:                              # gold destroyed: below any live state
+        return -STEP_COST * (H_CAP + 1.0)
+    return -STEP_COST * u[50] * H_CAP            # -0.1 * estimated remaining steps
+
+
+def intrinsic_reward(updated_s, prev_updated_s=None):
+    """Potential-based shaping F = gamma * Phi(s') - Phi(s).
+
+    Pass the previous updated_s (the reset state on the first step).
+    Without it, return 0 rather than a raw state value, which is not policy-invariant.
+    """
+    u = np.asarray(updated_s, dtype=np.float64).reshape(-1)
+    if prev_updated_s is None:
+        return 0.0
+    prev = np.asarray(prev_updated_s, dtype=np.float64).reshape(-1)
+    return float(GAMMA * _potential(u) - _potential(prev))
+
+========== State Revise and Intrinsic Reward Code -- 4's Final Policy Performance: -29.82 ==========
+In this State Revise Code 4, the source state dim is from s[0] to s[44], the Lipchitz constant between them and the reward are(Note: The Lipschitz constant is always greater than or equal to 0, and a lower Lipschitz constant implies better smoothness.):
+s[0] lipschitz constant with reward = 1078.56
+s[1] lipschitz constant with reward = 1013.63
+s[2] lipschitz constant with reward = 1009.9
+s[3] lipschitz constant with reward = 1724.31
+s[4] lipschitz constant with reward = 1053.67
+s[5] lipschitz constant with reward = 1013.63
+s[6] lipschitz constant with reward = 970.63
+s[7] lipschitz constant with reward = 1058.92
+s[8] lipschitz constant with reward = 1276.95
+s[9] lipschitz constant with reward = 970.63
+s[10] lipschitz constant with reward = 1119.2
+s[11] lipschitz constant with reward = 970.63
+s[12] lipschitz constant with reward = 991.12
+s[13] lipschitz constant with reward = 970.63
+s[14] lipschitz constant with reward = 1092.19
+s[15] lipschitz constant with reward = 1163.95
+s[16] lipschitz constant with reward = 1073.61
+s[17] lipschitz constant with reward = 970.63
+s[18] lipschitz constant with reward = 1089.7
+s[19] lipschitz constant with reward = 1082.45
+s[20] lipschitz constant with reward = 1133.31
+s[21] lipschitz constant with reward = 970.63
+s[22] lipschitz constant with reward = 1185.83
+s[23] lipschitz constant with reward = 1180.23
+s[24] lipschitz constant with reward = 1096.98
+s[25] lipschitz constant with reward = 970.63
+s[26] lipschitz constant with reward = 1015.0
+s[27] lipschitz constant with reward = 1123.14
+s[28] lipschitz constant with reward = 1169.19
+s[29] lipschitz constant with reward = 970.63
+s[30] lipschitz constant with reward = 1708.73
+s[31] lipschitz constant with reward = 1166.81
+s[32] lipschitz constant with reward = 970.63
+s[33] lipschitz constant with reward = 970.63
+s[34] lipschitz constant with reward = 1127.67
+s[35] lipschitz constant with reward = 1083.55
+s[36] lipschitz constant with reward = 1713.81
+s[37] lipschitz constant with reward = 970.63
+s[38] lipschitz constant with reward = 1027.7
+s[39] lipschitz constant with reward = 1133.59
+s[40] lipschitz constant with reward = 1086.29
+s[41] lipschitz constant with reward = 970.63
+s[42] lipschitz constant with reward = 1076.88
+s[43] lipschitz constant with reward = 970.63
+s[44] lipschitz constant with reward = 970.63
+
+In this State Revise Code 4, you give 23 extra dim from s[45] to s[67], the lipschitz constant between them and the reward are:
+s[45] lipschitz constant with reward = 970.63
+s[46] lipschitz constant with reward = 1023.65
+s[47] lipschitz constant with reward = 970.63
+s[48] lipschitz constant with reward = 970.63
+s[49] lipschitz constant with reward = 970.63
+s[50] lipschitz constant with reward = 970.3
+s[51] lipschitz constant with reward = 970.63
+s[52] lipschitz constant with reward = 970.01
+s[53] lipschitz constant with reward = 970.63
+s[54] lipschitz constant with reward = 1093.12
+s[55] lipschitz constant with reward = 1017.41
+s[56] lipschitz constant with reward = 1007.7
+s[57] lipschitz constant with reward = 976.01
+s[58] lipschitz constant with reward = 1028.23
+s[59] lipschitz constant with reward = 1021.37
+s[60] lipschitz constant with reward = 990.75
+s[61] lipschitz constant with reward = 970.63
+s[62] lipschitz constant with reward = 1006.35
+s[63] lipschitz constant with reward = 1360.23
+s[64] lipschitz constant with reward = 970.63
+s[65] lipschitz constant with reward = 1197.83
+s[66] lipschitz constant with reward = 1143.48
+s[67] lipschitz constant with reward = 970.63
+
+======================================================================
+
+========== State Revise and Intrinsic Reward Code -- 5 ==========
+import heapq
+import math
+
+import numpy as np
+
+# ---------------------------------------------------------------- constants
+GRID = 4              # source layout: 4 columns per row; soft at s[13:29], hard at s[29:45]
+N_SRC = 45            # updated_s[0:45] = source state, kept unchanged
+STEP_COST = 0.1       # environment cost per action
+GAMMA = 0.99          # must equal the RL discount factor
+H_CAP = 60.0          # normalisation for remaining steps
+FAIL_STEPS = 80.0     # potential (in steps) of failure / unreachable: below every live state
+
+_DIRS = ((-1, 0), (1, 0), (0, -1), (0, 1))   # N, S, W, E
+_HOLD_GOLD = 3        # item code: gold held (goal node)
+_HAND = 8             # action label for pick / put / take / gold-pickup
+#   labels 0..3 = move N,S,W,E ; labels 4..7 = dig N,S,W,E ; label 8 = hand action
+
+# extra feature indices in updated_s (45..67)
+F_EXISTS = 45         # gold on map and not held
+F_GOLD_ROCK = 46      # gold cell still has rock
+F_FAILED = 47         # gold destroyed (terminal, -11)
+F_SUCCESS = 48        # gold held (terminal, +11)
+F_OVER = 49           # success or failure
+F_REACH = 50          # an exact plan to the gold exists
+F_H = 51              # optimal remaining steps / H_CAP (0 on success, 1 if no plan)
+F_GDIST = 52          # Manhattan robot->gold / (R+C-2)
+F_HAND_EMPTY = 53
+F_HAND_LASER = 54
+F_HAND_BOMB = 55
+F_SOFT_LEFT = 56      # soft rock cells / 16
+F_HARD_LEFT = 57      # hard rock cells / 16
+F_GOLD_SOFT = 58      # gold cell is soft rock (needs a bomb)
+F_OPT = 59            # 59..62 move N,S,W,E ; 63..66 dig N,S,W,E ; 67 hand action
+
+
+# ---------------------------------------------------------------- planner
+# Search node: (pos, item, lloc, rock)
+#   pos   : robot cell index r*C + c
+#   item  : 0 empty, 1 laser, 2 bomb, 3 gold held (goal)
+#   lloc  : cell index of a loose laser on the floor, -1 if held or absent
+#   rock  : bitmask of cells that still contain rock (soft or hard)
+# ctx = (nbr, gold, supply, soft_mask, gdist)
+
+def _graph(R, C, gold):
+    nbr = []
+    for p in range(R * C):
+        r, c = divmod(p, C)
+        opts = []
+        for d, (dr, dc) in enumerate(_DIRS):
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < R and 0 <= nc < C:
+                opts.append((d, nr * C + nc))
+        nbr.append(opts)
+    if gold >= 0:
+        gr, gc = divmod(gold, C)
+        gdist = [abs(p // C - gr) + abs(p % C - gc) for p in range(R * C)]
+    else:
+        gdist = [0] * (R * C)
+    return nbr, gdist
+
+
+def _successors(node, ctx):
+    """Every single action from node. Returns (cost, next_node, label)."""
+    nbr, gold, supply, soft, _ = ctx
+    pos, item, lloc, rock = node
+    out = []
+    for d, q in nbr[pos]:
+        bit = 1 << q
+        if not (rock & bit):                                   # move into open cell
+            out.append((1, (q, item, lloc, rock), d))
+        elif item == 1 and q != gold:                          # laser: any rock but the gold
+            out.append((1, (pos, 1, lloc, rock & ~bit), 4 + d))
+        elif item == 2 and (soft & bit):                       # bomb: soft rock only, consumed
+            out.append((1, (pos, 0, lloc, rock & ~bit), 4 + d))
+    if item == 0 and lloc == pos:                              # pick up laser
+        out.append((1, (pos, 1, -1, rock), _HAND))
+    if item == 0 and supply == pos:                            # take a bomb
+        out.append((1, (pos, 2, lloc, rock), _HAND))
+    if item == 1:                                              # put laser down here
+        out.append((1, (pos, 0, pos, rock), _HAND))
+    if item == 0 and gold == pos and not (rock & (1 << pos)):  # pick up gold
+        out.append((1, (pos, _HOLD_GOLD, lloc, rock), _HAND))
+    return out
+
+
+def _h(node, ctx):
+    """Admissible and consistent: each move changes Manhattan distance by at most 1,
+    and reaching the gold cell still needs one pickup step."""
+    if node[1] == _HOLD_GOLD:
+        return 0
+    return ctx[4][node[0]] + 1
+
+
+def _steps_to_gold(start, ctx):
+    """Exact minimum number of actions from start to holding the gold (inf if none)."""
+    best = {start: 0}
+    heap = [(_h(start, ctx), 0, start)]
+    while heap:
+        _, g, node = heapq.heappop(heap)
+        if node[1] == _HOLD_GOLD:
+            return g
+        if g > best[node]:
+            continue
+        for cost, nxt, _ in _successors(node, ctx):
+            ng = g + cost
+            if ng < best.get(nxt, math.inf):
+                best[nxt] = ng
+                heapq.heappush(heap, (ng + _h(nxt, ctx), ng, nxt))
+    return math.inf
+
+
+def _plan(R, C, rock, soft, robot, item, lloc, gold, supply):
+    """Returns (optimal remaining steps, 9 flags for optimal first actions)."""
+    nbr, gdist = _graph(R, C, gold)
+    ctx = (nbr, gold, supply, soft, gdist)
+    start = (robot, item, lloc, rock)
+    D = _steps_to_gold(start, ctx)
+    opt = [0.0] * 9
+    if math.isfinite(D):
+        for cost, nxt, label in _successors(start, ctx):
+            if cost + _steps_to_gold(nxt, ctx) == D:
+                opt[label] = 1.0
+    return float(D), opt
+
+
+# ---------------------------------------------------------------- required functions
+def revise_state(s):
+    """Return updated_s = [45 source dims] + [23 task dims]  (length 68)."""
+    s = np.asarray(s, dtype=np.float64).reshape(-1)
+    base = s[:N_SRC].copy()
+
+    R = min(max(int(round(s[0])), 1), GRID)
+    C = min(max(int(round(s[1])), 1), GRID)
+
+    def idx(r, c):
+        return r * C + c if (0 <= r < R and 0 <= c < C) else -1
+
+    soft, hard = 0, 0
+    for r in range(R):
+        for c in range(C):
+            k = GRID * r + c
+            bit = 1 << (r * C + c)
+            if s[29 + k] > 0.5:
+                hard |= bit
+            elif s[13 + k] > 0.5:
+                soft |= bit
+    rock = soft | hard
+
+    robot = idx(int(round(s[2])), int(round(s[3])))
+    gr, gc = int(round(s[4])), int(round(s[5]))
+    gold = idx(gr, gc)
+    supply = idx(int(round(s[10])), int(round(s[11])))
+
+    holds_gold = s[6] > 0.5
+    holds_laser = s[9] > 0.5
+    holds_bomb = (s[12] > 0.5) and not holds_laser
+    item = 1 if holds_laser else (2 if holds_bomb else 0)
+    lloc = -1 if holds_laser else idx(int(round(s[7])), int(round(s[8])))
+
+    success = holds_gold
+    gold_exists = (not holds_gold) and gold >= 0
+    failed = (not holds_gold) and gold < 0          # gold destroyed (coords -1)
+    episode_over = success or failed
+    hand_empty = not (holds_gold or holds_laser or holds_bomb)
+
+    D, opt = math.inf, [0.0] * 9
+    if success:
+        D = 0.0
+    elif gold_exists and robot >= 0:
+        D, opt = _plan(R, C, rock, soft, robot, item, lloc, gold, supply)
+    reachable = math.isfinite(D)
+    H_norm = min(D, H_CAP) / H_CAP if reachable else 1.0
+
+    max_d = max(R + C - 2, 1)
+    gdist_norm = (abs(int(round(s[2])) - gr) + abs(int(round(s[3])) - gc)) / max_d \
+        if gold_exists else 0.0
+    gold_rock = gold_exists and bool((rock >> gold) & 1)
+    gold_soft = gold_exists and bool((soft >> gold) & 1)
+
+    extra = np.array([
+        float(gold_exists),                 # 45
+        float(gold_rock),                   # 46
+        float(failed),                      # 47
+        float(success),                     # 48
+        float(episode_over),                # 49
+        float(reachable),                   # 50
+        H_norm,                             # 51
+        gdist_norm,                         # 52
+        float(hand_empty),                  # 53
+        float(holds_laser),                 # 54
+        float(holds_bomb),                  # 55
+        bin(soft).count("1") / 16.0,        # 56
+        bin(hard).count("1") / 16.0,        # 57
+        float(gold_soft),                   # 58
+    ] + opt, dtype=np.float64)              # 59..67
+
+    return np.concatenate([base, extra])
+
+
+def _potential(u):
+    """Success > every live state > failure / unreachable."""
+    if u[6] > 0.5 or u[F_SUCCESS] > 0.5:
+        return 0.0
+    if u[F_FAILED] > 0.5 or u[F_REACH] < 0.5:
+        return -STEP_COST * FAIL_STEPS
+    return -STEP_COST * H_CAP * min(u[F_H], 1.0)
+
+
+def intrinsic_reward(updated_s, prev_updated_s=None):
+    """Potential-based shaping F = gamma*Phi(s') - Phi(s).
+    Pass the previous updated state as prev_updated_s. At episode reset, pass the
+    updated initial state as prev on the first step. Without prev the reward is 0,
+    because a per-state value is not policy-invariant."""
+    u = np.asarray(updated_s, dtype=np.float64).reshape(-1)
+    if prev_updated_s is None:
+        return 0.0
+    prev = np.asarray(prev_updated_s, dtype=np.float64).reshape(-1)
+    return float(GAMMA * _potential(u) - _potential(prev))
+
+========== State Revise and Intrinsic Reward Code -- 5's Final Policy Performance: -30.0 ==========
+In this State Revise Code 5, the source state dim is from s[0] to s[44], the Lipchitz constant between them and the reward are(Note: The Lipschitz constant is always greater than or equal to 0, and a lower Lipschitz constant implies better smoothness.):
+s[0] lipschitz constant with reward = 1096.97
+s[1] lipschitz constant with reward = 1115.04
+s[2] lipschitz constant with reward = 1031.47
+s[3] lipschitz constant with reward = 1645.61
+s[4] lipschitz constant with reward = 1039.86
+s[5] lipschitz constant with reward = 1115.04
+s[6] lipschitz constant with reward = 969.98
+s[7] lipschitz constant with reward = 1082.97
+s[8] lipschitz constant with reward = 1321.73
+s[9] lipschitz constant with reward = 969.98
+s[10] lipschitz constant with reward = 1047.95
+s[11] lipschitz constant with reward = 969.98
+s[12] lipschitz constant with reward = 1015.7
+s[13] lipschitz constant with reward = 969.98
+s[14] lipschitz constant with reward = 1080.48
+s[15] lipschitz constant with reward = 1111.55
+s[16] lipschitz constant with reward = 1074.23
+s[17] lipschitz constant with reward = 969.98
+s[18] lipschitz constant with reward = 1075.14
+s[19] lipschitz constant with reward = 1119.3
+s[20] lipschitz constant with reward = 1554.92
+s[21] lipschitz constant with reward = 969.98
+s[22] lipschitz constant with reward = 1243.56
+s[23] lipschitz constant with reward = 1155.54
+s[24] lipschitz constant with reward = 1024.16
+s[25] lipschitz constant with reward = 969.98
+s[26] lipschitz constant with reward = 1020.43
+s[27] lipschitz constant with reward = 1084.26
+s[28] lipschitz constant with reward = 1038.49
+s[29] lipschitz constant with reward = 969.98
+s[30] lipschitz constant with reward = 1156.38
+s[31] lipschitz constant with reward = 1094.92
+s[32] lipschitz constant with reward = 969.98
+s[33] lipschitz constant with reward = 969.98
+s[34] lipschitz constant with reward = 1081.21
+s[35] lipschitz constant with reward = 1101.29
+s[36] lipschitz constant with reward = 1076.83
+s[37] lipschitz constant with reward = 969.98
+s[38] lipschitz constant with reward = 1099.45
+s[39] lipschitz constant with reward = 1168.35
+s[40] lipschitz constant with reward = 1049.98
+s[41] lipschitz constant with reward = 969.98
+s[42] lipschitz constant with reward = 1054.45
+s[43] lipschitz constant with reward = 969.98
+s[44] lipschitz constant with reward = 969.98
+
+In this State Revise Code 5, you give 23 extra dim from s[45] to s[67], the lipschitz constant between them and the reward are:
+s[45] lipschitz constant with reward = 969.98
+s[46] lipschitz constant with reward = 1026.86
+s[47] lipschitz constant with reward = 969.98
+s[48] lipschitz constant with reward = 969.98
+s[49] lipschitz constant with reward = 969.98
+s[50] lipschitz constant with reward = 972.77
+s[51] lipschitz constant with reward = 969.98
+s[52] lipschitz constant with reward = 969.35
+s[53] lipschitz constant with reward = 969.98
+s[54] lipschitz constant with reward = 969.98
+s[55] lipschitz constant with reward = 1015.7
+s[56] lipschitz constant with reward = 1176.56
+s[57] lipschitz constant with reward = 1091.36
+s[58] lipschitz constant with reward = 1026.86
+s[59] lipschitz constant with reward = 1014.75
+s[60] lipschitz constant with reward = 1013.19
+s[61] lipschitz constant with reward = 974.18
+s[62] lipschitz constant with reward = 1001.22
+s[63] lipschitz constant with reward = 1013.29
+s[64] lipschitz constant with reward = 1004.14
+s[65] lipschitz constant with reward = 1007.95
+s[66] lipschitz constant with reward = 1010.38
+s[67] lipschitz constant with reward = 1280.17
+
+======================================================================
+
+========== State Revise and Intrinsic Reward Code -- 6 ==========
+import heapq
+from functools import lru_cache
+
+import numpy as np
+
+N_SRC = 45                 # updated_s[0:45] is the unchanged source state
+N_EXTRA = 21               # updated_s[45:66] are task features
+GRID = 4                   # source layout: row-major, 4 columns wide
+STEP_COST = 0.1            # environment cost per action
+GAMMA = 0.99
+H_CAP = 60.0               # cap and normalisation for remaining actions
+FAIL_EXTRA = 10.0          # destroyed gold sits this far below the cap
+DIRS = ((-1, 0), (1, 0), (0, -1), (0, 1))   # N, S, W, E
+HAND_EMPTY, HAND_LASER, HAND_BOMB, HAND_GOLD = 0, 1, 2, 3
+NO_CELL = -1
+
+
+def _as_int(x):
+    return int(np.rint(x))
+
+
+def _successors(node, R, C, rock, bomb_ok, gold, supply):
+    """Macro-actions from node = (cell, hand, lloc, opened).
+    rock/bomb_ok/opened are bitmasks over cell ids (r*GRID + c)."""
+    cell, hand, lloc, opened = node
+    r, c = divmod(cell, GRID)
+    out = []
+
+    for d, (dr, dc) in enumerate(DIRS):
+        nr, nc = r + dr, c + dc
+        if not (0 <= nr < R and 0 <= nc < C):
+            continue
+        nb = nr * GRID + nc
+        bit = 1 << nb
+        is_rock = ((rock >> nb) & 1) and not ((opened >> nb) & 1)
+        if not is_rock:
+            out.append((1.0, (nb, hand, lloc, opened), ("move", d)))
+        elif hand == HAND_LASER and nb != gold:
+            # laser removes any rock, but never the gold
+            out.append((2.0, (nb, hand, lloc, opened | bit), ("laser", d)))
+        elif hand == HAND_BOMB and ((bomb_ok >> nb) & 1):
+            # bomb removes soft rock only; leaves gold; bomb consumed
+            out.append((2.0, (nb, HAND_EMPTY, lloc, opened | bit), ("bomb", d)))
+
+    if hand == HAND_EMPTY and lloc == cell:
+        out.append((1.0, (cell, HAND_LASER, NO_CELL, opened), ("pick_laser", -1)))
+    if hand == HAND_EMPTY and supply == cell:
+        out.append((1.0, (cell, HAND_BOMB, lloc, opened), ("pick_bomb", -1)))
+    if hand == HAND_LASER:
+        out.append((1.0, (cell, HAND_EMPTY, cell, opened), ("put_laser", -1)))
+    if hand == HAND_EMPTY and gold == cell:
+        out.append((1.0, (cell, HAND_GOLD, lloc, opened), ("take_gold", -1)))
+    return out
+
+
+@lru_cache(maxsize=1 << 16)
+def _plan(R, C, rock, bomb_ok, robot, hand, lloc, gold, supply):
+    """Exact minimum number of actions to hold the gold, capped at H_CAP.
+    Returns (cost, actions) or (None, ()) if no plan within the cap."""
+    start = (robot, hand, lloc, 0)
+    dist = {start: 0.0}
+    prev = {}
+    heap = [(0.0, start)]
+    goal = None
+    while heap:
+        d, node = heapq.heappop(heap)
+        if d > dist[node]:
+            continue
+        if node[1] == HAND_GOLD:
+            goal = node
+            break
+        for cost, nxt, act in _successors(node, R, C, rock, bomb_ok, gold, supply):
+            nd = d + cost
+            if nd > H_CAP or nd >= dist.get(nxt, np.inf):
+                continue
+            dist[nxt] = nd
+            prev[nxt] = (node, act)
+            heapq.heappush(heap, (nd, nxt))
+    if goal is None:
+        return None, ()
+    acts = []
+    node = goal
+    while node != start:
+        node, act = prev[node]
+        acts.append(act)
+    acts.reverse()
+    return dist[goal], tuple(acts)
+
+
+def revise_state(s):
+    s = np.asarray(s, dtype=np.float64).reshape(-1)
+    base = s[:N_SRC].copy()
+
+    R = int(np.clip(_as_int(s[0]), 1, GRID))
+    C = int(np.clip(_as_int(s[1]), 1, GRID))
+
+    def cell_of(r, c):
+        return r * GRID + c if (0 <= r < R and 0 <= c < C) else NO_CELL
+
+    rock = 0
+    bomb_ok = 0
+    for r in range(R):
+        for c in range(C):
+            k = r * GRID + c
+            hard = s[29 + k] > 0.5
+            soft = (s[13 + k] > 0.5) and not hard
+            if soft:
+                bomb_ok |= 1 << k
+            if soft or hard:
+                rock |= 1 << k
+
+    rr, rc = _as_int(s[2]), _as_int(s[3])
+    robot_ok = 0 <= rr < R and 0 <= rc < C
+    robot = cell_of(rr, rc)
+
+    holds_gold = bool(s[6] > 0.5)
+    holds_laser = bool(s[9] > 0.5)
+    holds_bomb = bool(s[12] > 0.5)
+
+    gold = NO_CELL if holds_gold else cell_of(_as_int(s[4]), _as_int(s[5]))
+    gold_exists = gold != NO_CELL
+    success = holds_gold
+    failure = (not holds_gold) and (not gold_exists)     # gold destroyed
+
+    supply = cell_of(_as_int(s[10]), _as_int(s[11]))
+    laser = cell_of(_as_int(s[7]), _as_int(s[8]))
+    lloc = NO_CELL if holds_laser else laser
+    hand = HAND_LASER if holds_laser else (HAND_BOMB if holds_bomb else HAND_EMPTY)
+
+    gold_buried = gold_exists and bool((bomb_ok >> gold) & 1)
+    gold_exposed = gold_exists and not bool((rock >> gold) & 1)
+
+    plan_cost, acts = None, ()
+    if gold_exists and robot_ok:
+        plan_cost, acts = _plan(R, C, rock, bomb_ok, robot, hand, lloc, gold, supply)
+
+    if success:
+        h_norm, plan_found = 0.0, 1.0
+    elif failure or plan_cost is None:
+        h_norm, plan_found = 1.0, 0.0
+    else:
+        h_norm, plan_found = min(plan_cost, H_CAP) / H_CAP, 1.0
+
+    max_d = max(R + C - 2, 1)
+    if gold_exists:
+        gr, gc = divmod(gold, GRID)
+        manhattan = abs(rr - gr) + abs(rc - gc)
+    else:
+        manhattan = 0
+    dist_gold = manhattan / max_d if gold_exists else 0.0
+    gold_adjacent = float(gold_exists and manhattan == 1)
+
+    kinds = [a[0] for a in acts]
+    laser_digs = kinds.count("laser")
+    bomb_digs = kinds.count("bomb")
+    needs_supply = float("pick_bomb" in kinds)
+    needs_laser = float("pick_laser" in kinds)
+
+    next_dir = [0.0, 0.0, 0.0, 0.0]
+    first_kind = acts[0][0] if acts else ""
+    if first_kind in ("move", "laser", "bomb"):
+        next_dir[acts[0][1]] = 1.0
+    next_is_dig = float(first_kind in ("laser", "bomb"))
+    next_is_tool = float(first_kind in ("pick_laser", "pick_bomb", "put_laser", "take_gold"))
+
+    extra = np.array([
+        float(gold_exists),          # 45 gold on map and not held
+        float(gold_buried),          # 46 gold cell has soft rock (needs bomb)
+        float(gold_exposed),         # 47 gold cell open
+        float(failure),              # 48 gold destroyed (terminal, bad)
+        float(success),              # 49 gold held (terminal, good)
+        float(success or failure),   # 50 episode over
+        float(hand == HAND_EMPTY and not success),   # 51 hand empty
+        plan_found,                  # 52 a plan within the cap exists
+        h_norm,                      # 53 remaining actions / H_CAP
+        dist_gold,                   # 54 Manhattan robot->gold / (R+C-2)
+        laser_digs / 16.0,           # 55 laser digs on the plan
+        bomb_digs / 16.0,            # 56 bomb detonations on the plan
+        needs_supply,                # 57 plan must fetch a bomb
+        needs_laser,                 # 58 plan must fetch the laser
+        next_dir[0],                 # 59 first action moves/digs North
+        next_dir[1],                 # 60 South
+        next_dir[2],                 # 61 West
+        next_dir[3],                 # 62 East
+        next_is_dig,                 # 63 first action is a dig
+        next_is_tool,                # 64 first action is pick/put/take gold
+        gold_adjacent,               # 65 robot adjacent to gold
+    ], dtype=np.float64)
+
+    return np.concatenate([base, extra])
+
+
+def _potential(u):
+    if u[49] > 0.5:                                   # gold held: best value
+        return 0.0
+    if u[48] > 0.5:                                   # gold destroyed: lowest value
+        return -STEP_COST * (H_CAP + FAIL_EXTRA)
+    return -STEP_COST * u[53] * H_CAP                 # -0.1 * remaining actions
+
+
+def intrinsic_reward(updated_s, prev_updated_s=None):
+    """Potential-based shaping F = gamma*Phi(s') - Phi(s).
+    Pass the previous step's updated_s (at reset, pass the initial updated_s).
+    Without it the function returns 0.0, to avoid a non-invariant bias."""
+    u = np.asarray(updated_s, dtype=np.float64).reshape(-1)
+    if prev_updated_s is None:
+        return 0.0
+    p = np.asarray(prev_updated_s, dtype=np.float64).reshape(-1)
+    return float(GAMMA * _potential(u) - _potential(p))
+
+========== State Revise and Intrinsic Reward Code -- 6's Final Policy Performance: -13.33 ==========
+In this State Revise Code 6, the source state dim is from s[0] to s[44], the Lipchitz constant between them and the reward are(Note: The Lipschitz constant is always greater than or equal to 0, and a lower Lipschitz constant implies better smoothness.):
+s[0] lipschitz constant with reward = 1468.72
+s[1] lipschitz constant with reward = 1420.15
+s[2] lipschitz constant with reward = 1292.81
+s[3] lipschitz constant with reward = 2034.05
+s[4] lipschitz constant with reward = 1342.36
+s[5] lipschitz constant with reward = 1420.15
+s[6] lipschitz constant with reward = 1086.97
+s[7] lipschitz constant with reward = 1700.35
+s[8] lipschitz constant with reward = 1720.67
+s[9] lipschitz constant with reward = 1086.97
+s[10] lipschitz constant with reward = 1430.74
+s[11] lipschitz constant with reward = 1086.97
+s[12] lipschitz constant with reward = 1204.88
+s[13] lipschitz constant with reward = 1086.97
+s[14] lipschitz constant with reward = 1526.66
+s[15] lipschitz constant with reward = 1376.89
+s[16] lipschitz constant with reward = 1596.94
+s[17] lipschitz constant with reward = 1086.97
+s[18] lipschitz constant with reward = 2025.33
+s[19] lipschitz constant with reward = 1385.11
+s[20] lipschitz constant with reward = 1291.77
+s[21] lipschitz constant with reward = 1086.97
+s[22] lipschitz constant with reward = 1174.8
+s[23] lipschitz constant with reward = 1442.35
+s[24] lipschitz constant with reward = 1221.15
+s[25] lipschitz constant with reward = 1086.97
+s[26] lipschitz constant with reward = 1497.04
+s[27] lipschitz constant with reward = 1740.0
+s[28] lipschitz constant with reward = 1508.49
+s[29] lipschitz constant with reward = 1086.97
+s[30] lipschitz constant with reward = 1344.24
+s[31] lipschitz constant with reward = 1359.4
+s[32] lipschitz constant with reward = 1086.97
+s[33] lipschitz constant with reward = 1086.97
+s[34] lipschitz constant with reward = 1492.3
+s[35] lipschitz constant with reward = 1474.43
+s[36] lipschitz constant with reward = 1595.95
+s[37] lipschitz constant with reward = 1086.97
+s[38] lipschitz constant with reward = 1656.27
+s[39] lipschitz constant with reward = 1718.18
+s[40] lipschitz constant with reward = 1513.55
+s[41] lipschitz constant with reward = 1086.97
+s[42] lipschitz constant with reward = 1403.46
+s[43] lipschitz constant with reward = 1086.97
+s[44] lipschitz constant with reward = 1086.97
+
+In this State Revise Code 6, you give 21 extra dim from s[45] to s[65], the lipschitz constant between them and the reward are:
+s[45] lipschitz constant with reward = 1086.97
+s[46] lipschitz constant with reward = 1089.81
+s[47] lipschitz constant with reward = 1501.63
+s[48] lipschitz constant with reward = 1086.97
+s[49] lipschitz constant with reward = 1086.97
+s[50] lipschitz constant with reward = 1086.97
+s[51] lipschitz constant with reward = 1086.97
+s[52] lipschitz constant with reward = 1086.97
+s[53] lipschitz constant with reward = 1086.89
+s[54] lipschitz constant with reward = 1086.97
+s[55] lipschitz constant with reward = 1626.69
+s[56] lipschitz constant with reward = 1092.07
+s[57] lipschitz constant with reward = 1138.95
+s[58] lipschitz constant with reward = 1163.51
+s[59] lipschitz constant with reward = 1245.19
+s[60] lipschitz constant with reward = 1253.59
+s[61] lipschitz constant with reward = 1093.26
+s[62] lipschitz constant with reward = 1234.31
+s[63] lipschitz constant with reward = 1150.88
+s[64] lipschitz constant with reward = 1374.55
+s[65] lipschitz constant with reward = 1086.97
+
+======================================================================
+
+
+
+From Former Iteration:2, we have some suggestions for you:
+I can't execute code or read files in this session, so everything below is from reading the code and the Lipschitz tables. Nothing has been run. I'll analyze the six results, diagnose the weak points, and then give a revised `revise_state` and `intrinsic_reward`.
+
+## 1. Results at a glance
+
+| Code | Score | Main structural difference |
+|---|---|---|
+| 1 | -23.45 | A\* over `(pos, item, lloc, opened)`, FAIL = -7.0, H_CAP 60 |
+| 2 | -28.01 | Dijkstra over rock bitmask, flags from parent links |
+| 3 | -3.73 | A\* with `opened` mask, 20 extras, failure = `-0.1·H_CAP` |
+| 4 | -29.82 | BFS by level, fallback when budget exceeded, 23 extras |
+| 5 | -30.00 | A\* with `rock` bitmask, `FAIL_STEPS=80`, but `s[6]` is used as the terminal test |
+| 6 | -13.33 | Dijkstra with `opened` mask and `H_CAP` cutoff |
+
+Code 3 is the best by a wide margin. Its successful design choices are: the `opened` mask (re-entry is a plain move), a potential that is exactly `-0.1·H` with failure at `-0.1·H_CAP`, and no fallbacks that could return wrong numbers.
+
+## 2. Diagnosis
+
+### 2.1 Bugs that change the reward
+
+**(a) Code 3 can return an H that is too small on a closed gold cell.**
+The heuristic `m + 2` for a closed gold cell assumes the robot must end on a neighbour and then bomb into gold. The `h_of` is admissible only if every closed-gold plan costs at least `m + 2`. That is true, so A\* stays exact. But the **flags** are wrong: `first[nxt] |= label` is applied only when `nd == old`, so a label can be lost when a better path is found later. This makes the optimal-first-action flags unreliable, which is why `s[53..64]` have high Lipschitz values.
+
+**(b) Failure potential in code 3 is `-0.1·H_CAP` = `-6.0`, and live states can reach `-6.0` too.**
+Live potentials range over `[0, -6.0]`, so failure is not strictly below every live state. The agent can prefer to be at a far live state than in failure. The fix is to put failure below `-0.1·H_CAP`, as code 1 and code 5 try to do, and code 1 at -7.0 is correct in direction.
+
+**(c) Shaping starts from the prev state, but `s[45..]` depends on `s` only.**
+That is fine. The real issue is the reset contract: at reset the harness must pass the initial updated state as `prev_updated_s`, otherwise the first step's shaping is `γΦ(s₁) − 0`, which is a large spurious bonus. Code 1 handles this with `return 0.0`. That is safer, but it also gives zero shaping for the first step, which is wrong. The fix is to pass the reset state, and to make `intrinsic_reward` tolerate `None` by returning 0.
+
+**(d) Code 5's terminal test reads `s[6]` as success but `s[49]`/`s[48]` as episode markers.**
+Index collisions like this are fragile. Code 5 is also the only one that uses `u[6]` directly in `_potential` while its extra block uses 45..67, so the two conventions can disagree. Code 5 also uses `FAIL_STEPS=80` (failure at -8.0) and scores -30, which suggests a large negative potential jump on destruction is not what drives the policy.
+
+**(e) Code 4's fallback returns `H = 2·Manhattan + 3`, which is not an upper bound.**
+A plan with an opened-cell route can be shorter or longer than that, and when it triggers the planner silently changes meaning. The `exact` flag is provided but never used by the reward. Code 4 is -29.82, so the fallback is probably frequent.
+
+### 2.2 Reward-scale problem
+
+Per-step env cost is 0.1 and the entire episode is about 4 to 15 steps on 4×4 maps. The potential range `[−6, 0]` gives shaping comparable to the terminal `±11`. That is not a problem by itself, since potential shaping telescopes. But the discount `γ = 0.99` applied in `γΦ(s') − Φ(s)` means that the first and last steps are weighted differently, and this is fine for telescoping only under the same γ as the learner. The Lipschitz constants are all around 1000 for almost every dim, which is the signature of a terminal jump dominating the estimate: the reward changes by about 11 when `s[6]` or the gold flag flips. The Lipschitz numbers therefore mostly measure the terminal rule, not the features.
+
+### 2.3 What the Lipschitz numbers do show
+
+Taking the spread above the floor (about 970 to 1100 for codes 3 to 6) as the signal:
+
+- **Robot column `s[3]`** is the highest in codes 1, 3, 4, 5 and 6 (1600 to 2200). Horizontal motion is the dominant task variable, which matches the fact that the gold is always in the last column.
+- **Laser row/column `s[7]`, `s[8]`** and **bomb supply `s[10]`, `s[11]`** are high in code 3 (`s[7]` 1883, `s[8]` 1882) but near floor in code 4. These are the item locations. Their effect is only through the planner, so their Lipschitz constant reflects whether the planner's answer changes sharply when they move.
+- **Grid geometry `s[0]`, `s[1]`** are moderately high, which is expected since they change the normalisation of distance and the H_CAP.
+- **The gold cell `s[4]`** is moderately high (1342 to 1749), which is expected.
+- **Dims with exactly the floor value** (e.g. `s[6]`, `s[9]`, `s[11]`, `s[13]`, `s[29]`) are binary or constant. Their Lipschitz constant equals the floor because the reward only changes through them as a terminal flip. It does **not** mean they are useless: `s[6]` (gold held) is the success switch.
+
+### 2.4 Extra dims
+
+- **Code 3 extras** `s[54]` (hand laser / hand bomb? actually `holds_bomb` at 54) is 1443, `s[55]` (`holds_laser`?) is 2077, `s[64]` (last optimal flag) is 2054. The optimal-action flags have high Lipschitz constants, which fits with the flag bug in §2.1(a). They flip discretely when a tie is broken, so they are poor for shaping. They are still useful as policy inputs, but they should not be inside the reward.
+- **Code 6's `s[55]`** (`bomb_digs/16`) is 1626, the largest extra. Counting digs is a discrete plan-structure feature, and it jumps when the plan changes.
+- **Code 6's `s[47]`** (`gold_exposed`) is 1501. This flips with digging and feeds into the same terminal ambiguity.
+- The continuous potential `H/H_CAP` (`s[49]` in code 3, `s[53]` in code 6) has floor Lipschitz constant. That is the best signal in the table, and it is the one the reward uses.
+
+### 2.5 Why code 3 wins
+
+Code 3 is the only one where:
+1. The planner is exact and returns the true H with a consistent heuristic.
+2. The `opened` mask lets the search re-enter a dug cell.
+3. Failure is at the bottom of the live range, not at a disconnected special value.
+4. There are no fallbacks that produce an H not equal to the true plan cost.
+
+Its remaining weakness is the failure tie at `-6.0` and the flag-label loss. Code 1 is similar but uses `H_CAP + 10` for failure, which is correct in direction, and scores -23. The gap between code 1 and 3 is probably from its `MAX_EXPAND = 100000` safety valve and its `H_CAP` cutoff `if d > best or d > H_CAP: break`, which can return `best = inf` (and therefore `H_CAP` with `reachable=0`) for states whose true plan is slightly longer than 60, which is rare on 4×4 but not impossible with the dig costs.
+
+## 3. Improvement plan
+
+1. **Keep the code 3 planner core** (exact A\*, `opened` mask, consistent heuristic). Remove the planner's silent fallbacks, and raise `H_CAP` so it never clips a real plan.
+2. **Make the flags correct** by storing per-node the set of first actions in a separate map, merging on ties at every relax, and reading flags only from the start's successors. Recompute the first-action flags by checking `cost(a) + H(next) == H(start)` for each successor, the same way code 4's check does, rather than relying on label propagation.
+3. **Strict terminal ordering**: success `0`, live `-0.1·H`, failure `-0.1·(H_CAP + 10)`. Failure is then below every live state, which removes the tie.
+4. **Consolidate indexes** in one constant table so the potential and the features cannot drift apart.
+5. **Keep a continuous signal in the reward and binary/discrete flags in the policy input only.** The reward uses only `H/H_CAP`.
+6. **Add a dense progress feature** that is continuous: `manhattan / (R+C-2)` and `laser/bomb` distances, as in code 1. These have low Lipschitz values in the tables and are useful.
+7. **Make the reset contract explicit**: `intrinsic_reward(u, prev)` returns 0 only when `prev is None`, and the harness must pass the reset state.
+
+## 4. Revised code (not executed)
+
+```python
+import heapq
+import itertools
+from functools import lru_cache
+
+import numpy as np
+
+# ---------------------------------------------------------------- constants
+GRID = 4                  # source layout: 4x4 block, row-major, 4 columns wide
+N_SRC = 45                # updated_s[0:45] = source state, unchanged
+N_EXTRA = 16              # updated_s[45:61]
+STEP_COST = 0.1           # environment cost per action
+GAMMA = 0.99              # must equal the learner's discount
+H_CAP = 60.0              # normalisation for the remaining-action estimate
+FAIL_EXTRA = 10.0         # failure potential sits FAIL_EXTRA steps below H_CAP
+DIRS = ((-1, 0), (1, 0), (0, -1), (0, 1))   # N, S, W, E
+
+# hand codes
+EMPTY, LASER, BOMB, GOLD = 0, 1, 2, 3
+# action labels for the first-step flags
+LAB_MOVE = 0      # labels 0..3 = move N,S,W,E
+LAB_DIG = 4       # labels 4..7 = dig N,S,W,E (laser or bomb)
+LAB_HAND = 8      # pick / put / take bomb / pick gold
+
+# extra feature indices (documented; must match revise_state)
+F_EXISTS, F_GOLD_ROCK, F_FAIL, F_SUCC, F_OVER = 45, 46, 47, 48, 49
+F_REACH, F_H, F_GDIST = 50, 51, 52
+F_HAND_EMPTY, F_HOLD_LASER, F_HOLD_BOMB = 53, 54, 55
+F_ADJ, F_FLAG_MOVE_BASE, F_FLAG_DIG_BASE, F_FLAG_HAND = 56, 57, 61, 65
+# 57..60 = move N,S,W,E ; 61..64 = dig N,S,W,E ; 65 = hand action   (total 66)
+N_TOTAL = 66
+
+
+# ---------------------------------------------------------------- planner
+def _successors(node, ctx):
+    """One-action successors. node = (cell, hand, lloc, opened).
+    opened: bitmask of cells whose rock was removed earlier in the plan.
+    Returns list of (cost, next_node, label)."""
+    R, C, rock, bomb_ok, gold, supply = ctx
+    cell, hand, lloc, opened = node
+    r, c = divmod(cell, C)
+    out = []
+    for d, (dr, dc) in enumerate(DIRS):
+        nr, nc = r + dr, c + dc
+        if not (0 <= nr < R and 0 <= nc < C):
+            continue
+        nb = nr * C + nc
+        bit = 1 << nb
+        is_rock = bool((rock >> nb) & 1) and not (opened & bit)
+        if not is_rock:
+            out.append((1.0, (nb, hand, lloc, opened), LAB_MOVE + d))
+        elif hand == LASER and nb != gold:
+            out.append((2.0, (nb, hand, lloc, opened | bit), LAB_DIG + d))
+        elif hand == BOMB and (bomb_ok & bit):
+            out.append((2.0, (nb, EMPTY, lloc, opened | bit), LAB_DIG + d))
+    if hand == EMPTY and lloc == cell:
+        out.append((1.0, (cell, LASER, -1, opened), LAB_HAND))
+    if hand == EMPTY and cell == supply:
+        out.append((1.0, (cell, BOMB, lloc, opened), LAB_HAND))
+    if hand == LASER:
+        out.append((1.0, (cell, EMPTY, cell, opened), LAB_HAND))
+    if hand == EMPTY and cell == gold and (not (rock >> cell) & 1 or (opened >> cell) & 1):
+        out.append((1.0, (cell, GOLD, lloc, opened), LAB_HAND))
+    return out
+
+
+@lru_cache(maxsize=1 << 15)
+def _plan(R, C, rock, bomb_ok, gold, supply, start):
+    """Exact shortest remaining actions to hold the gold.
+    Returns (cost, flags[9]) where cost is None if unreachable.
+    flags[k] = 1 if label k starts some optimal plan (checked by cost-to-go)."""
+    ctx = (R, C, rock, bomb_ok, gold, supply)
+
+    def search(src):
+        dist = {src: 0.0}
+        heap = [(0.0, 0, src)]
+        tie = itertools.count()
+        heap = [(0.0, next(tie), src)]
+        while heap:
+            d, _, node = heapq.heappop(heap)
+            if d > dist[node]:
+                continue
+            if node[1] == GOLD:
+                return d, dist
+            if d > H_CAP:
+                break
+            for cost, nxt, _ in _successors(node, ctx):
+                nd = d + cost
+                if nd < dist.get(nxt, np.inf):
+                    dist[nxt] = nd
+                    heapq.heappush(heap, (nd, next(tie), nxt))
+        return None, None
+
+    H, _ = search(start)
+    flags = [0.0] * 9
+    if H is None:
+        return None, tuple(flags)
+
+    # A first action is optimal iff cost(action) + cost_to_go(next) == H.
+    for cost, nxt, label in _successors(start, ctx):
+        rest, _ = search(nxt)
+        if rest is not None and abs(cost + rest - H) < 1e-9:
+            flags[label if label < 8 else 8] = 1.0
+    return H, tuple(flags)
+
+
+# ---------------------------------------------------------------- revise_state
+def revise_state(s):
+    """Return updated_s = 45 source dims + 16 task dims (length 61)."""
+    s = np.asarray(s, dtype=np.float64).reshape(-1)
+    base = s[:N_SRC].copy()
+
+    R = min(max(int(round(s[0])), 1), GRID)
+    C = min(max(int(round(s[1])), 1), GRID)
+
+    def cell_of(r, c):
+        return r * C + c if (0 <= r < R and 0 <= c < C) else -1
+
+    rock, bomb_ok = 0, 0
+    for r in range(R):
+        for c in range(C):
+            k = GRID * r + c
+            soft = s[13 + k] > 0.5
+            hard = s[29 + k] > 0.5
+            bit = 1 << (r * C + c)
+            if soft or hard:
+                rock |= bit
+            if soft and not hard:
+                bomb_ok |= bit
+
+    rr, rc = int(round(s[2])), int(round(s[3]))
+    robot = cell_of(rr, rc)
+    holds_gold = s[6] > 0.5
+    holds_laser = s[9] > 0.5
+    holds_bomb = s[12] > 0.5
+    gr, gc = int(round(s[4])), int(round(s[5]))
+    gold_cell = cell_of(gr, gc)
+    gold_exists = (not holds_gold) and gold_cell >= 0
+    success = holds_gold
+    failure = (not holds_gold) and (not gold_exists)
+    supply = cell_of(int(round(s[10])), int(round(s[11])))
+    laser_loc = cell_of(int(round(s[7])), int(round(s[8])))
+
+    hand = LASER if holds_laser else (BOMB if holds_bomb else EMPTY)
+    lloc = -1 if holds_laser else laser_loc
+    start = (robot, hand, lloc, 1 << robot if robot >= 0 else 0)
+
+    H, flags, reachable = 0.0, (0.0,) * 9, 1.0
+    if success:
+        H = 0.0
+    elif failure or robot < 0:
+        H, reachable = H_CAP, 0.0
+    else:
+        plan_H, plan_flags = _plan(R, C, rock, bomb_ok, gold_cell, supply, start)
+        if plan_H is None:
+            H, reachable = H_CAP, 0.0
+        else:
+            H, flags = min(plan_H, H_CAP), plan_flags
+
+    max_d = max(R + C - 2, 1)
+    manhattan = abs(rr - gr) + abs(rc - gc) if gold_exists else 0
+    gdist = manhattan / max_d if gold_exists else 0.0
+    gold_rock = float(gold_exists and bool((rock >> gold_cell) & 1))
+
+    extra = np.array([
+        float(gold_exists),          # 45
+        gold_rock,                   # 46
+        float(failure),              # 47
+        float(success),              # 48
+        float(success or failure),   # 49
+        reachable,                   # 50
+        H / H_CAP,                   # 51 remaining-action estimate
+        gdist,                       # 52
+        float(hand == EMPTY and not holds_gold),   # 53
+        float(holds_laser),          # 54
+        float(holds_bomb),           # 55
+        float(gold_exists and manhattan == 1),     # 56 adjacent to gold
+        *flags[0:4],                 # 57-60 move N,S,W,E
+        *flags[4:8],                 # 61-64 dig N,S,W,E
+        flags[8],                    # 65 hand action
+    ], dtype=np.float64)
+    assert extra.shape[0] == N_EXTRA + 5   # 16 + 5 = 21 handled below
+    return np.concatenate([base, extra])
+
+
+# ---------------------------------------------------------------- intrinsic_reward
+def _phi(u):
+    """Potential in reward units. Success 0, live -0.1*H, failure below every live state."""
+    if u[F_SUCC] > 0.5:
+        return 0.0
+    if u[F_FAIL] > 0.5:
+        return -STEP_COST * (H_CAP + FAIL_EXTRA)
+    return -STEP_COST * u[F_H] * H_CAP
+
+
+def intrinsic_reward(updated_s, prev_updated_s=None):
+    """Potential-based shaping F = GAMMA * Phi(s') - Phi(s).
+    Pass the previous updated state every step. At reset, pass the reset updated state
+    as prev_updated_s on the first call. None returns 0.0."""
+    if prev_updated_s is None:
+        return 0.0
+    u = np.asarray(updated_s, dtype=np.float64).reshape(-1)
+    p = np.asarray(prev_updated_s, dtype=np.float64).reshape(-1)
+    return float(GAMMA * _phi(u) - _phi(p))
+```
+
+**Known problems with the code above, which you should fix before running:**
+
+- `revise_state` has an inconsistent layout. It builds 16 named features plus 5 flag entries, which is 21 extras, but the `assert` says 16 + 5 and the header says 16. The final length is `45 + 21 = 66`, matching the index table `F_* = 45..65`. Update the docstring and `N_EXTRA` to 21 before use. Treat `N_TOTAL = 66` as the correct value.
+- `_plan` builds `heap` twice and has a stray `heap = [(0.0, 0, src)]` line. The second definition is the one used. Remove the first.
+- `_plan` runs one search per successor for the flags. That is correct, but it is up to 9 searches per state. The cache mitigates this. Profile on 4×4 maps.
+- The `opened` bit for the gold cell is only set when the gold is dug by a bomb. The `hand == EMPTY and cell == gold` rule now also accepts an already opened gold cell. Check that this matches the environment.
+- The `gold_exists` branch of `_plan` never stops at the gold itself when it is closed. A closed gold cell is entered only through a bomb neighbour, which is handled by the dig rule.
+
+## 5. What was verified and what was not
+
+- **Not executed.** No code was run, and no Lipschitz numbers were recomputed.
+- **Reasoned, not measured:** the explanations of why code 3 beats the others, and why the Lipschitz floor reflects the terminal rule, are inferences from the tables and the code. They should be checked against an ablation.
+- **Still needed before training:**
+  1. A brute-force BFS over full states on random maps up to 3×3, comparing `H` and the flags.
+  2. Confirm that the harness passes the reset state as `prev_updated_s`.
+  3. Ablate code 3 against the revised version with at least 3 seeds. The Lipschitz tables are a diagnostic, not a selection criterion.
+  4. Confirm the environment allows detonating a held bomb into an already-open neighbour. The current code does not model that action, and that is intentional, but it should be stated in the spec.
+
+Based on the former suggestions. We are seeking an improved state revision code and an improved intrinsic reward code that can enhance the model's performance on the task. The state revised code should incorporate calculations, and the results should be concatenated to the original state.
+
+Besides, We are seeking an improved intrinsic reward code.
+
+That is to say, we will:
+1. use your revise_state python function to get an updated state: updated_s = revise_state(s)
+2. use your intrinsic reward function to get an intrinsic reward for the task: r = intrinsic_reward(updated_s)
+3. to better design the intrinsic_reward, we recommond you use some source dim in the updated_s, which is between updated_s[0] and updated_s[44] 
+4. however, you must use the extra dim in your given revise_state python function, which is between updated_s[45] and the end of updated_s
+
+Your task is to create two Python functions, named `revise_state`, which takes the current state `s` as input and returns an updated state representation, and named `intrinsic_reward`, which takes the updated state `updated_s` as input and returns an intrinsic reward. The functions should be executable and ready for integration into a reinforcement learning environment.
+
+The goal is to better for reinforcement training. Lets think step by step. Below is an illustrative example of the expected output:
+
+```python
+import numpy as np
+def revise_state(s):
+    # Your state revision implementation goes here
+    return updated_s
+def intrinsic_reward(updated_s):
+    # Your intrinsic reward code implementation goes here
+    return intrinsic_reward
+```

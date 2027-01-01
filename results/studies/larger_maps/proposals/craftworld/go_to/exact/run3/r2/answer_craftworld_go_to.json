@@ -1,0 +1,132 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "holding",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'hammer' if s['object'][h]['kind'] == 'hammer' else 'other'"
+    },
+    {
+     "name": "prog_free",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    pr, pc = tuple(s['object'][P['P']]['at'])\n    sv = (pr > ar) - (pr < ar)\n    sh = (pc > ac) - (pc < ac)\n    W = s['window']\n    fv = None if sv == 0 else W.get((sv, 0), False)\n    fh = None if sh == 0 else W.get((0, sh), False)\n    fd = None if (sv == 0 or sh == 0) else W.get((sv, sh), False)\n    return (fv, fh, fd)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_P",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return tuple(a['to']) == tuple(s['object'][P['P']]['at'])\n    return a['object'] == P['P']"
+    },
+    {
+     "name": "move_axis",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return None\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return 'v' if tr != ar else 'h'"
+    },
+    {
+     "name": "move_rel",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return None\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    pr, pc = tuple(s['object'][P['P']]['at'])\n    before = abs(pr - ar) + abs(pc - ac)\n    after = abs(pr - tr) + abs(pc - tc)\n    return 'toward' if after < before else 'away'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'hammer' if s['object'][h]['kind'] == 'hammer' else 'other'"
+    },
+    {
+     "name": "prog_free",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    pr, pc = tuple(s['object'][P['P']]['at'])\n    sv = (pr > ar) - (pr < ar)\n    sh = (pc > ac) - (pc < ac)\n    W = s['window']\n    fv = None if sv == 0 else W.get((sv, 0), False)\n    fh = None if sh == 0 else W.get((0, sh), False)\n    fd = None if (sv == 0 or sh == 0) else W.get((sv, sh), False)\n    return (fv, fh, fd)"
+    },
+    {
+     "name": "dist_cap",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    pr, pc = tuple(s['object'][P['P']]['at'])\n    return min(abs(pr - ar) + abs(pc - ac), 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_P",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return tuple(a['to']) == tuple(s['object'][P['P']]['at'])\n    return a['object'] == P['P']"
+    },
+    {
+     "name": "move_axis",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return None\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return 'v' if tr != ar else 'h'"
+    },
+    {
+     "name": "move_rel",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return None\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    pr, pc = tuple(s['object'][P['P']]['at'])\n    before = abs(pr - ar) + abs(pc - ac)\n    after = abs(pr - tr) + abs(pc - tc)\n    return 'toward' if after < before else 'away'"
+    },
+    {
+     "name": "builds_other",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    tr, tc = a['to']\n    for name, o in s['object'].items():\n        if name != P['P'] and o['kind'] == 'sticks' and o['at'] is not None and tuple(o['at']) == (tr, tc):\n            return True\n    return False"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'hammer' if s['object'][h]['kind'] == 'hammer' else 'other'"
+    },
+    {
+     "name": "prog_free",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    pr, pc = tuple(s['object'][P['P']]['at'])\n    sv = (pr > ar) - (pr < ar)\n    sh = (pc > ac) - (pc < ac)\n    W = s['window']\n    fv = None if sv == 0 else W.get((sv, 0), False)\n    fh = None if sh == 0 else W.get((0, sh), False)\n    fd = None if (sv == 0 or sh == 0) else W.get((sv, sh), False)\n    return (fv, fh, fd)"
+    },
+    {
+     "name": "second_step",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    pr, pc = tuple(s['object'][P['P']]['at'])\n    sv = (pr > ar) - (pr < ar)\n    sh = (pc > ac) - (pc < ac)\n    W = s['window']\n    v2 = None if sv == 0 else W.get((2 * sv, 0), False)\n    h2 = None if sh == 0 else W.get((0, 2 * sh), False)\n    return (v2, h2)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_P",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return tuple(a['to']) == tuple(s['object'][P['P']]['at'])\n    return a['object'] == P['P']"
+    },
+    {
+     "name": "move_axis",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return None\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return 'v' if tr != ar else 'h'"
+    },
+    {
+     "name": "move_rel",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return None\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    pr, pc = tuple(s['object'][P['P']]['at'])\n    before = abs(pr - ar) + abs(pc - ac)\n    after = abs(pr - tr) + abs(pc - tc)\n    return 'toward' if after < before else 'away'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'hammer' if s['object'][h]['kind'] == 'hammer' else 'other'"
+    },
+    {
+     "name": "prog_free",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    pr, pc = tuple(s['object'][P['P']]['at'])\n    sv = (pr > ar) - (pr < ar)\n    sh = (pc > ac) - (pc < ac)\n    W = s['window']\n    fv = None if sv == 0 else W.get((sv, 0), False)\n    fh = None if sh == 0 else W.get((0, sh), False)\n    fd = None if (sv == 0 or sh == 0) else W.get((sv, sh), False)\n    return (fv, fh, fd)"
+    },
+    {
+     "name": "second_step",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    pr, pc = tuple(s['object'][P['P']]['at'])\n    sv = (pr > ar) - (pr < ar)\n    sh = (pc > ac) - (pc < ac)\n    W = s['window']\n    v2 = None if sv == 0 else W.get((2 * sv, 0), False)\n    h2 = None if sh == 0 else W.get((0, 2 * sh), False)\n    return (v2, h2)"
+    },
+    {
+     "name": "dist_cap",
+     "code": "def f(s, P):\n    ar, ac = s['agent']\n    pr, pc = tuple(s['object'][P['P']]['at'])\n    return min(abs(pr - ar) + abs(pc - ac), 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "obj_is_P",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return tuple(a['to']) == tuple(s['object'][P['P']]['at'])\n    return a['object'] == P['P']"
+    },
+    {
+     "name": "move_axis",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return None\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    return 'v' if tr != ar else 'h'"
+    },
+    {
+     "name": "move_rel",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return None\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    pr, pc = tuple(s['object'][P['P']]['at'])\n    before = abs(pr - ar) + abs(pc - ac)\n    after = abs(pr - tr) + abs(pc - tc)\n    return 'toward' if after < before else 'away'"
+    },
+    {
+     "name": "builds_other",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return False\n    tr, tc = a['to']\n    for name, o in s['object'].items():\n        if name != P['P'] and o['kind'] == 'sticks' and o['at'] is not None and tuple(o['at']) == (tr, tc):\n            return True\n    return False"
+    }
+   ]
+  }
+ ]
+}

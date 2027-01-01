@@ -1,0 +1,116 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    return 'carry' if s['key'][P['K']]['held'] else 'fetch'"
+    },
+    {
+     "name": "goal",
+     "code": "def f(s, P):\n    K = P['K']\n    k = s['key'][K]\n    tgt = s['door'] if k['held'] else k['at']\n    if tgt is None:\n        return 'none'\n    stand = set(s['next'].get(tgt, {}).values())\n    d = dist(s, s['agent'], stand)\n    if d.infinite:\n        return 'stuck'\n    if not d.zero:\n        return 'away'\n    fc = s['next'].get(s['agent'], {}).get(s['facing'])\n    return 'act' if fc == tgt else 'stand'"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    adj = set(s['next'].get(s['agent'], {}).values())\n    near = [e for e in s['enemy'].values() if not e['dead'] and e['at'] in adj]\n    if any(e['agitated'] for e in near):\n        return 'strike'\n    if near:\n        return 'adjacent'\n    return 'none'"
+    },
+    {
+     "name": "hp_low",
+     "code": "def f(s, P):\n    return 'low' if s['hp'] <= 1 else 'ok'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    K = P['K']\n    c = change(lambda t: dist(t, t['agent'], set(t['next'].get(t['door'] if t['key'][K]['held'] else t['key'][K]['at'], {}).values())), s, a)\n    return 'closer' if c == 'down' else ('farther' if c == 'up' else 'same')"
+    },
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return 'param' if a['object'] == P['K'] else 'other'\n    if a['name'] == 'unlock':\n        return 'door'\n    if a['name'] == 'attack':\n        return 'enemy'\n    return 'none'"
+    },
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'attack':\n        return s['enemy'].get(a['object'], {}).get('kind', 'none')\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    return 'carry' if s['key'][P['K']]['held'] else 'fetch'"
+    },
+    {
+     "name": "goal",
+     "code": "def f(s, P):\n    K = P['K']\n    k = s['key'][K]\n    tgt = s['door'] if k['held'] else k['at']\n    if tgt is None:\n        return 'none'\n    stand = set(s['next'].get(tgt, {}).values())\n    d = dist(s, s['agent'], stand)\n    if d.infinite:\n        return 'stuck'\n    if not d.zero:\n        return 'away'\n    fc = s['next'].get(s['agent'], {}).get(s['facing'])\n    return 'act' if fc == tgt else 'stand'"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    adj = set(s['next'].get(s['agent'], {}).values())\n    near = [e for e in s['enemy'].values() if not e['dead'] and e['at'] in adj]\n    if any(e['agitated'] for e in near):\n        return 'strike'\n    if near:\n        return 'adjacent'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    K = P['K']\n    c = change(lambda t: dist(t, t['agent'], set(t['next'].get(t['door'] if t['key'][K]['held'] else t['key'][K]['at'], {}).values())), s, a)\n    return 'closer' if c == 'down' else ('farther' if c == 'up' else 'same')"
+    },
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    if a['name'] == 'pickup':\n        return 'param' if a['object'] == P['K'] else 'other'\n    if a['name'] == 'unlock':\n        return 'door'\n    if a['name'] == 'attack':\n        return 'enemy'\n    return 'none'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    return 'carry' if s['key'][P['K']]['held'] else 'fetch'"
+    },
+    {
+     "name": "reach",
+     "code": "def f(s, P):\n    K = P['K']\n    k = s['key'][K]\n    tgt = s['door'] if k['held'] else k['at']\n    if tgt is None:\n        return 'none'\n    stand = set(s['next'].get(tgt, {}).values())\n    d = dist(s, s['agent'], stand)\n    if d.infinite:\n        return 'stuck'\n    return 'at' if d.zero else 'away'"
+    },
+    {
+     "name": "threat_any",
+     "code": "def f(s, P):\n    adj = set(s['next'].get(s['agent'], {}).values())\n    near = [e for e in s['enemy'].values() if not e['dead'] and e['at'] in adj]\n    return 'threat' if near else 'none'"
+    },
+    {
+     "name": "hp_low",
+     "code": "def f(s, P):\n    return 'low' if s['hp'] <= 1 else 'ok'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    K = P['K']\n    c = change(lambda t: dist(t, t['agent'], set(t['next'].get(t['door'] if t['key'][K]['held'] else t['key'][K]['at'], {}).values())), s, a)\n    return 'closer' if c == 'down' else ('farther' if c == 'up' else 'same')"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase",
+     "code": "def f(s, P):\n    return 'carry' if s['key'][P['K']]['held'] else 'fetch'"
+    },
+    {
+     "name": "facing_target",
+     "code": "def f(s, P):\n    K = P['K']\n    k = s['key'][K]\n    tgt = s['door'] if k['held'] else k['at']\n    if tgt is None:\n        return 'none'\n    fc = s['next'].get(s['agent'], {}).get(s['facing'])\n    return 'act' if fc == tgt else 'no'"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    adj = set(s['next'].get(s['agent'], {}).values())\n    near = [e for e in s['enemy'].values() if not e['dead'] and e['at'] in adj]\n    if any(e['agitated'] for e in near):\n        return 'strike'\n    if near:\n        return 'adjacent'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "approach",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    K = P['K']\n    c = change(lambda t: dist(t, t['agent'], set(t['next'].get(t['door'] if t['key'][K]['held'] else t['key'][K]['at'], {}).values())), s, a)\n    return 'closer' if c == 'down' else ('farther' if c == 'up' else 'same')"
+    },
+    {
+     "name": "kind",
+     "code": "def g(s, P, a):\n    if a['name'] == 'attack':\n        return s['enemy'].get(a['object'], {}).get('kind', 'none')\n    return 'none'"
+    }
+   ]
+  }
+ ]
+}

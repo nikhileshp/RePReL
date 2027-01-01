@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Exclude bumps and free keys whose colour differs from the lock's, then randomly choose among the remaining moves that strictly reduce the distance to the lock, giving up if none do.",
+   "code": "def policy(s, P, actions):\n    lock = s['locks'][P]\n    goal = lock['at']\n    col = lock['colour']\n    bad = set()\n    for k in s['keys']:\n        kk = s['keys'][k]\n        if kk['at'] is not None and not kk['locked'] and kk['colour'] != col:\n            bad.add(kk['at'])\n    moves = [a for a in actions if a['to'] in s['free'] and a['to'] not in bad]\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    return down"
+  },
+  {
+   "idea": "Use the same safety filter and take the first distance-decreasing move in the given action order, so the choice is deterministic and needs no randomness.",
+   "code": "def policy(s, P, actions):\n    lock = s['locks'][P]\n    goal = lock['at']\n    col = lock['colour']\n    bad = set()\n    for k in s['keys']:\n        kk = s['keys'][k]\n        if kk['at'] is not None and not kk['locked'] and kk['colour'] != col:\n            bad.add(kk['at'])\n    moves = [a for a in actions if a['to'] in s['free'] and a['to'] not in bad]\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return [down[0]]\n    return []"
+  },
+  {
+   "idea": "Prefer distance-decreasing moves that avoid every free key cell, and fall back to those that only avoid wrong-colour keys so the agent keeps progress when a same-colour key lies on the only route.",
+   "code": "def policy(s, P, actions):\n    lock = s['locks'][P]\n    goal = lock['at']\n    col = lock['colour']\n    wrong = set()\n    anykey = set()\n    for k in s['keys']:\n        kk = s['keys'][k]\n        if kk['at'] is not None and not kk['locked']:\n            anykey.add(kk['at'])\n            if kk['colour'] != col:\n                wrong.add(kk['at'])\n    moves = [a for a in actions if a['to'] in s['free'] and a['to'] not in wrong]\n    strict = [a for a in moves if a['to'] not in anykey]\n    d_strict = [a for a in strict if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if d_strict:\n        return d_strict\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']"
+  },
+  {
+   "idea": "Filter bumps and wrong-colour keys, prefer distance-decreasing moves, then distance-neutral moves, and only then any remaining safe move, so the agent gives up only when no safe move exists.",
+   "code": "def policy(s, P, actions):\n    lock = s['locks'][P]\n    goal = lock['at']\n    col = lock['colour']\n    bad = set()\n    for k in s['keys']:\n        kk = s['keys'][k]\n        if kk['at'] is not None and not kk['locked'] and kk['colour'] != col:\n            bad.add(kk['at'])\n    moves = [a for a in actions if a['to'] in s['free'] and a['to'] not in bad]\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    if down:\n        return down\n    same = [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'same']\n    if same:\n        return same\n    return moves"
+  }
+ ]
+}

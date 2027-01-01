@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Greedy: pick up when the key is ahead, otherwise take any move that brings the agent closer to the key, and only if no move helps, take turns after which the cell ahead is closer to the key.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    K = s['at'][X]\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], K), s, a) == 'down']\n    if moves:\n        return moves\n    return [a for a in actions if a['name'] == 'turn' and change(lambda t: dist(t, t['next'][t['agent']].get(t['facing'], set()), K), s, a) == 'down']"
+  },
+  {
+   "idea": "Approach-set: aim for the cells adjacent to the key; once the agent is next to the key, turn to face it exactly (no distance comparison needed), otherwise move or turn toward the approach set.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    K = s['at'][X]\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    nb = s['next'][s['agent']]\n    face = [d for d, c in nb.items() if c == K]\n    if face:\n        turn = [a for a in actions if a['name'] == 'turn' and a['to'] == face[0]]\n        if turn:\n            return turn\n    ap = set(s['next'].get(K, {}).values())\n    moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], ap), s, a) == 'down']\n    if moves:\n        return moves\n    return [a for a in actions if a['name'] == 'turn' and change(lambda t: dist(t, t['next'][t['agent']].get(t['facing'], set()), ap), s, a) == 'down']"
+  },
+  {
+   "idea": "Mixed greedy: pick up when possible, otherwise return every action (moves and turns) that the change function reports as going down toward the key, letting the random draw break ties.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    K = s['at'][X]\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    acts = []\n    for a in actions:\n        if a['name'] == 'move':\n            f = lambda t: dist(t, t['agent'], K)\n        elif a['name'] == 'turn':\n            f = lambda t: dist(t, t['next'][t['agent']].get(t['facing'], set()), K)\n        else:\n            continue\n        if change(f, s, a) == 'down':\n            acts.append(a)\n    return acts"
+  },
+  {
+   "idea": "Approach-set with membership tests: when adjacent to the key, face it; otherwise move down toward the approach set, or turn toward a neighbor that is in the approach set, or failing that toward a free neighbor.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    K = s['at'][X]\n    if s['ahead'] == X:\n        return [a for a in actions if a['name'] == 'pickup' and a['object'] == X]\n    ap = set(s['next'].get(K, {}).values())\n    nb = s['next'][s['agent']]\n    if s['agent'] in ap:\n        face = [d for d, c in nb.items() if c == K]\n        return [a for a in actions if a['name'] == 'turn' and a['to'] == face[0]]\n    moves = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['agent'], ap), s, a) == 'down']\n    if moves:\n        return moves\n    good = [d for d, c in nb.items() if c in ap]\n    if not good:\n        good = [d for d, c in nb.items() if c in s['free']]\n    return [a for a in actions if a['name'] == 'turn' and a['to'] in good]"
+  }
+ ]
+}

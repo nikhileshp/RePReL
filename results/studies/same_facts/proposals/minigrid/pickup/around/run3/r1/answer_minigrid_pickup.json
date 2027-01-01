@@ -1,0 +1,128 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "holding_rel",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'X' if h == P['X'] else 'other'"
+    },
+    {
+     "name": "key_rel",
+     "code": "def f(s, P):\n    c = s['at'].get(P['X'])\n    if c is None:\n        return 'held' if s['holding'] == P['X'] else 'gone'\n    if s['ahead'] == P['X']:\n        return 'ahead'\n    if c in s['next'][s['agent']].values():\n        return 'adjacent'\n    if dist(s, s['agent'], c).infinite:\n        return 'blocked'\n    return 'reachable'"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a in ('wall', 'empty'):\n        return a\n    return 'X' if a == P['X'] else 'object'"
+    },
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    return 'locked' if s['locked'] else 'closed'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "act_obj",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    if o is None:\n        return 'none'\n    if o == P['X']:\n        return 'X'\n    return 'door' if o == 'door' else 'other'"
+    },
+    {
+     "name": "turn_rel",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'na'\n    D = ['east', 'south', 'west', 'north']\n    k = (D.index(a['to']) - D.index(s['facing'])) % 4\n    return 'back' if k == 2 else ('right' if k == 1 else 'left')"
+    },
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    c = s['at'].get(P['X'])\n    if a['name'] != 'move' or c is None:\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], c), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_rel",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'X' if h == P['X'] else 'other'"
+    },
+    {
+     "name": "key_rel",
+     "code": "def f(s, P):\n    c = s['at'].get(P['X'])\n    if c is None:\n        return 'held' if s['holding'] == P['X'] else 'gone'\n    if s['ahead'] == P['X']:\n        return 'ahead'\n    if c in s['next'][s['agent']].values():\n        return 'adjacent'\n    if dist(s, s['agent'], c).infinite:\n        return 'blocked'\n    return 'reachable'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "act_obj",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    if o is None:\n        return 'none'\n    if o == P['X']:\n        return 'X'\n    return 'door' if o == 'door' else 'other'"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'na'\n    c = s['at'].get(P['X'])\n    n = s['next'][s['agent']]\n    if c is not None:\n        for d in n:\n            if n[d] == c:\n                return 'toward' if a['to'] == d else 'away'\n    nb = n.get(a['to'])\n    if nb is None:\n        return 'wall'\n    return 'free' if nb in s['free'] else 'blocked'"
+    },
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    c = s['at'].get(P['X'])\n    if a['name'] != 'move' or c is None:\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], c), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_rel",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'X' if h == P['X'] else 'other'"
+    },
+    {
+     "name": "key_rel",
+     "code": "def f(s, P):\n    c = s['at'].get(P['X'])\n    if c is None:\n        return 'held' if s['holding'] == P['X'] else 'gone'\n    if s['ahead'] == P['X']:\n        return 'ahead'\n    if c in s['next'][s['agent']].values():\n        return 'adjacent'\n    if dist(s, s['agent'], c).infinite:\n        return 'blocked'\n    return 'reachable'"
+    },
+    {
+     "name": "ahead_empty",
+     "code": "def f(s, P):\n    return s['ahead'] == 'empty'"
+    },
+    {
+     "name": "door_state",
+     "code": "def f(s, P):\n    if s['open']:\n        return 'open'\n    return 'locked' if s['locked'] else 'closed'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "act_obj",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    if o is None:\n        return 'none'\n    if o == P['X']:\n        return 'X'\n    return 'door' if o == 'door' else 'other'"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'na'\n    c = s['at'].get(P['X'])\n    n = s['next'][s['agent']]\n    if c is not None:\n        for d in n:\n            if n[d] == c:\n                return 'toward' if a['to'] == d else 'away'\n    nb = n.get(a['to'])\n    if nb is None:\n        return 'wall'\n    return 'free' if nb in s['free'] else 'blocked'"
+    },
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    c = s['at'].get(P['X'])\n    if a['name'] != 'move' or c is None:\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], c), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_rel",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return 'X' if h == P['X'] else 'other'"
+    },
+    {
+     "name": "key_coarse",
+     "code": "def f(s, P):\n    c = s['at'].get(P['X'])\n    if c is None:\n        return 'held' if s['holding'] == P['X'] else 'gone'\n    if s['ahead'] == P['X']:\n        return 'ahead'\n    if dist(s, s['agent'], c).infinite:\n        return 'blocked'\n    return 'reachable'"
+    },
+    {
+     "name": "ahead_kind",
+     "code": "def f(s, P):\n    a = s['ahead']\n    if a in ('wall', 'empty'):\n        return a\n    return 'X' if a == P['X'] else 'object'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "act_obj",
+     "code": "def g(s, P, a):\n    o = a.get('object')\n    if o is None:\n        return 'none'\n    if o == P['X']:\n        return 'X'\n    return 'door' if o == 'door' else 'other'"
+    },
+    {
+     "name": "turn_toward",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'na'\n    c = s['at'].get(P['X'])\n    n = s['next'][s['agent']]\n    if c is not None:\n        for d in n:\n            if n[d] == c:\n                return 'toward' if a['to'] == d else 'away'\n    nb = n.get(a['to'])\n    if nb is None:\n        return 'wall'\n    return 'free' if nb in s['free'] else 'blocked'"
+    },
+    {
+     "name": "move_progress",
+     "code": "def g(s, P, a):\n    c = s['at'].get(P['X'])\n    if a['name'] != 'move' or c is None:\n        return 'na'\n    return change(lambda t: dist(t, t['agent'], c), s, a)"
+    }
+   ]
+  }
+ ]
+}

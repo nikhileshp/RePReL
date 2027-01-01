@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Greedily return every free move that the change function reports as decreasing the distance to the current goal, which is the office if X is held and the item's cells otherwise.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['delivered']:\n        return []\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    best = []\n    for a in actions:\n        if a['to'] in s['free'] and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down':\n            best.append(a)\n    return best"
+  },
+  {
+   "idea": "Use the same distance-decreasing choice but return a single deterministic action, the first in sorted order, so no random tie-break is needed.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['delivered']:\n        return []\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    for a in sorted(actions, key=lambda a: a['to']):\n        if a['to'] in s['free'] and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down':\n            return [a]\n    return []"
+  },
+  {
+   "idea": "Check first that the goal is reachable from the agent with dist(...).infinite, give up if it is not, and otherwise return the distance-decreasing free moves.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['delivered']:\n        return []\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    if dist(s, s['agent'], goal).infinite:\n        return []\n    best = []\n    for a in actions:\n        if a['to'] in s['free'] and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down':\n            best.append(a)\n    return best"
+  },
+  {
+   "idea": "Prefer any distance-decreasing move that lands directly on the goal (dist(...).zero from the target cell), since that finishes the step immediately, and otherwise return all distance-decreasing free moves.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    if X in s['delivered']:\n        return []\n    goal = s['office'] if X in s['with'] else s['item'][X]\n    arrive = []\n    best = []\n    for a in actions:\n        if a['to'] in s['free'] and change(lambda t: dist(t, t['agent'], goal), s, a) == 'down':\n            if dist(s, a['to'], goal).zero:\n                arrive.append(a)\n            best.append(a)\n    return arrive if arrive else best"
+  }
+ ]
+}

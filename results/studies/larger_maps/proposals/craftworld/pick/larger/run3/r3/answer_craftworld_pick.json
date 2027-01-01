@@ -1,0 +1,92 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold_status",
+     "code": "def f(s, P):\n    h = s[\"holding\"]\n    if h == P[\"P\"]:\n        return 0\n    if h is not None:\n        return 1\n    return 2"
+    },
+    {
+     "name": "dir_sign",
+     "code": "def f(s, P):\n    if s[\"holding\"] == P[\"P\"]:\n        return (0, 0)\n    t = s[\"object\"][P[\"P\"]][\"at\"]\n    if t is None:\n        return (0, 0)\n    dr = t[0] - s[\"agent\"][0]\n    dc = t[1] - s[\"agent\"][1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "toward_ok",
+     "code": "def f(s, P):\n    if s[\"holding\"] == P[\"P\"]:\n        return (0, 0)\n    t = s[\"object\"][P[\"P\"]][\"at\"]\n    if t is None:\n        return (0, 0)\n    dr = t[0] - s[\"agent\"][0]\n    dc = t[1] - s[\"agent\"][1]\n    dirs = []\n    if dr != 0:\n        dirs.append(((dr > 0) - (dr < 0), 0))\n    if dc != 0:\n        dirs.append((0, (dc > 0) - (dc < 0)))\n    ok = 0\n    for d in dirs:\n        if s[\"window\"].get(d, False):\n            ok += 1\n    return (len(dirs), ok)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_and_step",
+     "code": "def g(s, P, a):\n    flag = 1 if a.get(\"object\") == P[\"P\"] else 0\n    if a[\"name\"] == \"move\":\n        r, c = s[\"agent\"]\n        tr, tc = a[\"to\"]\n        return (0, (tr > r) - (tr < r), (tc > c) - (tc < c))\n    return (flag, 0, 0)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_status",
+     "code": "def f(s, P):\n    h = s[\"holding\"]\n    if h == P[\"P\"]:\n        return 0\n    if h is not None:\n        return 1\n    return 2"
+    },
+    {
+     "name": "dir_sign",
+     "code": "def f(s, P):\n    if s[\"holding\"] == P[\"P\"]:\n        return (0, 0)\n    t = s[\"object\"][P[\"P\"]][\"at\"]\n    if t is None:\n        return (0, 0)\n    dr = t[0] - s[\"agent\"][0]\n    dc = t[1] - s[\"agent\"][1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "detour_count",
+     "code": "def f(s, P):\n    cnt = 0\n    for d in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        if s[\"window\"].get(d, False):\n            cnt += 1\n    return cnt"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_and_toward",
+     "code": "def g(s, P, a):\n    flag = 1 if a.get(\"object\") == P[\"P\"] else 0\n    if a[\"name\"] != \"move\":\n        return (flag, 0)\n    t = s[\"object\"][P[\"P\"]][\"at\"]\n    if t is None:\n        return (0, 0)\n    r, c = s[\"agent\"]\n    tr, tc = a[\"to\"]\n    before = abs(r - t[0]) + abs(c - t[1])\n    after = abs(tr - t[0]) + abs(tc - t[1])\n    if after < before:\n        return (0, 1)\n    if after == before:\n        return (0, 0)\n    return (0, -1)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_status",
+     "code": "def f(s, P):\n    h = s[\"holding\"]\n    if h == P[\"P\"]:\n        return 0\n    if h is not None:\n        return 1\n    return 2"
+    },
+    {
+     "name": "dist_capped",
+     "code": "def f(s, P):\n    if s[\"holding\"] == P[\"P\"]:\n        return 0\n    t = s[\"object\"][P[\"P\"]][\"at\"]\n    if t is None:\n        return 0\n    d = abs(t[0] - s[\"agent\"][0]) + abs(t[1] - s[\"agent\"][1])\n    return min(d, 3)"
+    },
+    {
+     "name": "toward_ok",
+     "code": "def f(s, P):\n    if s[\"holding\"] == P[\"P\"]:\n        return (0, 0)\n    t = s[\"object\"][P[\"P\"]][\"at\"]\n    if t is None:\n        return (0, 0)\n    dr = t[0] - s[\"agent\"][0]\n    dc = t[1] - s[\"agent\"][1]\n    dirs = []\n    if dr != 0:\n        dirs.append(((dr > 0) - (dr < 0), 0))\n    if dc != 0:\n        dirs.append((0, (dc > 0) - (dc < 0)))\n    ok = 0\n    for d in dirs:\n        if s[\"window\"].get(d, False):\n            ok += 1\n    return (len(dirs), ok)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_and_toward",
+     "code": "def g(s, P, a):\n    flag = 1 if a.get(\"object\") == P[\"P\"] else 0\n    if a[\"name\"] != \"move\":\n        return (flag, 0)\n    t = s[\"object\"][P[\"P\"]][\"at\"]\n    if t is None:\n        return (0, 0)\n    r, c = s[\"agent\"]\n    tr, tc = a[\"to\"]\n    before = abs(r - t[0]) + abs(c - t[1])\n    after = abs(tr - t[0]) + abs(tc - t[1])\n    if after < before:\n        return (0, 1)\n    if after == before:\n        return (0, 0)\n    return (0, -1)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_status",
+     "code": "def f(s, P):\n    h = s[\"holding\"]\n    if h == P[\"P\"]:\n        return 0\n    if h is not None:\n        return 1\n    return 2"
+    },
+    {
+     "name": "dir_sign",
+     "code": "def f(s, P):\n    if s[\"holding\"] == P[\"P\"]:\n        return (0, 0)\n    t = s[\"object\"][P[\"P\"]][\"at\"]\n    if t is None:\n        return (0, 0)\n    dr = t[0] - s[\"agent\"][0]\n    dc = t[1] - s[\"agent\"][1]\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "dist_capped",
+     "code": "def f(s, P):\n    if s[\"holding\"] == P[\"P\"]:\n        return 0\n    t = s[\"object\"][P[\"P\"]][\"at\"]\n    if t is None:\n        return 0\n    d = abs(t[0] - s[\"agent\"][0]) + abs(t[1] - s[\"agent\"][1])\n    return min(d, 3)"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_and_step",
+     "code": "def g(s, P, a):\n    flag = 1 if a.get(\"object\") == P[\"P\"] else 0\n    if a[\"name\"] == \"move\":\n        r, c = s[\"agent\"]\n        tr, tc = a[\"to\"]\n        return (0, (tr > r) - (tr < r), (tc > c) - (tc < c))\n    return (flag, 0, 0)"
+    }
+   ]
+  }
+ ]
+}

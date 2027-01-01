@@ -1,0 +1,120 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_state",
+     "code": "def f(s, P):\n    if s['holding'] == P['G']:\n        return 'held'\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'lost'\n    if c in s['soft']:\n        return 'buried'\n    return 'exposed'"
+    },
+    {
+     "name": "adj_gold",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'none'\n    if c == s['agent']:\n        return 'on'\n    for d in s['next'][s['agent']]:\n        if s['next'][s['agent']][d] == c:\n            return 'adj'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    if 'object' in a:\n        return s['object'][a['object']]['kind']\n    c = a['to']\n    if s['object'][P['G']]['at'] == c:\n        return 'gold'\n    for o in s['object']:\n        if s['object'][o]['kind'] in ('bomb', 'laser') and s['object'][o]['at'] == c:\n            return s['object'][o]['kind']\n    return 'other'"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    h = s['holding']\n    hk = None\n    if h is not None:\n        hk = s['object'][h]['kind']\n    goal = None\n    if gc is not None:\n        goal = gc\n        if gc in s['soft'] and hk != 'bomb':\n            for o in s['object']:\n                if s['object'][o]['kind'] == 'bomb':\n                    goal = s['object'][o]['at']\n    if goal is None:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_state",
+     "code": "def f(s, P):\n    if s['holding'] == P['G']:\n        return 'held'\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'lost'\n    if c in s['soft']:\n        return 'buried'\n    return 'exposed'"
+    },
+    {
+     "name": "adj_gold",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'none'\n    if c == s['agent']:\n        return 'on'\n    for d in s['next'][s['agent']]:\n        if s['next'][s['agent']][d] == c:\n            return 'adj'\n    return 'far'"
+    },
+    {
+     "name": "on_cell",
+     "code": "def f(s, P):\n    for o in s['object']:\n        if s['object'][o]['at'] == s['agent'] and s['holding'] != o:\n            return s['object'][o]['kind']\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    if 'object' in a:\n        return s['object'][a['object']]['kind']\n    c = a['to']\n    if s['object'][P['G']]['at'] == c:\n        return 'gold'\n    for o in s['object']:\n        if s['object'][o]['kind'] in ('bomb', 'laser') and s['object'][o]['at'] == c:\n            return s['object'][o]['kind']\n    return 'other'"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    h = s['holding']\n    hk = None\n    if h is not None:\n        hk = s['object'][h]['kind']\n    goal = None\n    if gc is not None:\n        goal = gc\n        if gc in s['soft'] and hk != 'bomb':\n            for o in s['object']:\n                if s['object'][o]['kind'] == 'bomb':\n                    goal = s['object'][o]['at']\n    if goal is None:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_state",
+     "code": "def f(s, P):\n    if s['holding'] == P['G']:\n        return 'held'\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'lost'\n    if c in s['soft']:\n        return 'buried'\n    return 'exposed'"
+    },
+    {
+     "name": "adj_gold",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'none'\n    if c == s['agent']:\n        return 'on'\n    for d in s['next'][s['agent']]:\n        if s['next'][s['agent']][d] == c:\n            return 'adj'\n    return 'far'"
+    },
+    {
+     "name": "hard_adj",
+     "code": "def f(s, P):\n    for d in s['next'][s['agent']]:\n        if s['next'][s['agent']][d] in s['hard']:\n            return True\n    return False"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    if 'object' in a:\n        return s['object'][a['object']]['kind']\n    c = a['to']\n    if s['object'][P['G']]['at'] == c:\n        return 'gold'\n    for o in s['object']:\n        if s['object'][o]['kind'] in ('bomb', 'laser') and s['object'][o]['at'] == c:\n            return s['object'][o]['kind']\n    return 'other'"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    h = s['holding']\n    hk = None\n    if h is not None:\n        hk = s['object'][h]['kind']\n    goal = None\n    if gc is not None:\n        goal = gc\n        if gc in s['soft'] and hk != 'bomb':\n            for o in s['object']:\n                if s['object'][o]['kind'] == 'bomb':\n                    goal = s['object'][o]['at']\n    if goal is None:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hold_kind",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_state",
+     "code": "def f(s, P):\n    if s['holding'] == P['G']:\n        return 'held'\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'lost'\n    if c in s['soft']:\n        return 'buried'\n    return 'exposed'"
+    },
+    {
+     "name": "adj_gold",
+     "code": "def f(s, P):\n    c = s['object'][P['G']]['at']\n    if c is None:\n        return 'none'\n    if c == s['agent']:\n        return 'on'\n    for d in s['next'][s['agent']]:\n        if s['next'][s['agent']][d] == c:\n            return 'adj'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_kind",
+     "code": "def g(s, P, a):\n    if 'object' in a:\n        return s['object'][a['object']]['kind']\n    c = a['to']\n    if s['object'][P['G']]['at'] == c:\n        return 'gold'\n    for o in s['object']:\n        if s['object'][o]['kind'] in ('bomb', 'laser') and s['object'][o]['at'] == c:\n            return s['object'][o]['kind']\n    return 'other'"
+    },
+    {
+     "name": "toward",
+     "code": "def g(s, P, a):\n    gc = s['object'][P['G']]['at']\n    h = s['holding']\n    hk = None\n    if h is not None:\n        hk = s['object'][h]['kind']\n    goal = None\n    if gc is not None:\n        goal = gc\n        if gc in s['soft'] and hk != 'bomb':\n            for o in s['object']:\n                if s['object'][o]['kind'] == 'bomb':\n                    goal = s['object'][o]['at']\n    if goal is None:\n        return 'none'\n    return change(lambda t: dist(t, t['agent'], goal), s, a)"
+    },
+    {
+     "name": "rock_kind",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    c = a['to']\n    if c in s['hard']:\n        return 'hard'\n    if c in s['soft']:\n        return 'soft'\n    return 'free'"
+    }
+   ]
+  }
+ ]
+}

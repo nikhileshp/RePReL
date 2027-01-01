@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Give up when the hammer's cell is unreachable; pick up the hammer when on its cell; drop the held object as soon as the agent stands on an empty cell off the hammer's cell; step off the hammer's cell to an empty neighbour while holding; otherwise descend.",
+   "code": "def policy(s, P, actions):\n    h = P['P']\n    hc = s['object'][h]['at']\n    f = lambda t: dist(t, t['agent'], hc)\n    if f(s).infinite:\n        return []\n    pick = [a for a in actions if a['name'] == 'pickup' and a['object'] == h]\n    if pick:\n        return pick\n    occ = set(s['object'][o]['at'] for o in s['object'])\n    moves = [a for a in actions if a['name'] == 'move']\n    drops = [a for a in actions if a['name'] == 'drop']\n    if s['agent'] == hc:\n        empty = [a for a in moves if a['to'] not in occ]\n        return empty if empty else moves\n    if drops:\n        return drops\n    down = [a for a in moves if change(f, s, a) == 'down']\n    off = [a for a in down if a['to'] != hc]\n    return off if off else down"
+  },
+  {
+   "idea": "Drop the held object only when adjacent to the hammer's cell, and when standing on the hammer's cell with something held, step to an unoccupied neighbour so the next drop is possible; otherwise descend toward the hammer.",
+   "code": "def policy(s, P, actions):\n    h = P['P']\n    hc = s['object'][h]['at']\n    f = lambda t: dist(t, t['agent'], hc)\n    pick = [a for a in actions if a['name'] == 'pickup' and a['object'] == h]\n    if pick:\n        return pick\n    occ = set(s['object'][o]['at'] for o in s['object'])\n    moves = [a for a in actions if a['name'] == 'move']\n    drops = [a for a in actions if a['name'] == 'drop']\n    if s['agent'] == hc:\n        empty = [a for a in moves if a['to'] not in occ]\n        return empty if empty else moves\n    if drops and any(a['to'] == hc for a in moves):\n        return drops\n    down = [a for a in moves if change(f, s, a) == 'down']\n    if down:\n        return down\n    return drops"
+  },
+  {
+   "idea": "While holding, descend toward the hammer's cell without stepping onto it; drop when adjacent to it or when no descending move avoids it; if standing on the hammer's cell with something held, leave it toward an unoccupied neighbour.",
+   "code": "def policy(s, P, actions):\n    h = P['P']\n    hc = s['object'][h]['at']\n    f = lambda t: dist(t, t['agent'], hc)\n    pick = [a for a in actions if a['name'] == 'pickup' and a['object'] == h]\n    if pick:\n        return pick\n    occ = set(s['object'][o]['at'] for o in s['object'])\n    moves = [a for a in actions if a['name'] == 'move']\n    drops = [a for a in actions if a['name'] == 'drop']\n    if s['agent'] == hc:\n        empty = [a for a in moves if a['to'] not in occ]\n        return empty if empty else moves\n    down = [a for a in moves if change(f, s, a) == 'down']\n    near = any(a['to'] == hc for a in moves)\n    if drops and (near or not down):\n        return drops\n    off = [a for a in down if a['to'] != hc]\n    return off if off else down"
+  },
+  {
+   "idea": "Give up at once if the hammer's cell is unreachable; otherwise drop when adjacent to the hammer or when no move descends, and descend toward the hammer's cell while holding, stepping off it to an empty neighbour when held.",
+   "code": "def policy(s, P, actions):\n    h = P['P']\n    hc = s['object'][h]['at']\n    f = lambda t: dist(t, t['agent'], hc)\n    if f(s).infinite:\n        return []\n    pick = [a for a in actions if a['name'] == 'pickup' and a['object'] == h]\n    if pick:\n        return pick\n    occ = set(s['object'][o]['at'] for o in s['object'])\n    moves = [a for a in actions if a['name'] == 'move']\n    drops = [a for a in actions if a['name'] == 'drop']\n    if s['agent'] == hc:\n        empty = [a for a in moves if a['to'] not in occ]\n        return empty if empty else moves\n    down = [a for a in moves if change(f, s, a) == 'down']\n    adjacent = any(a['to'] == hc for a in moves)\n    if drops and (adjacent or not down):\n        return drops\n    off = [a for a in down if a['to'] != hc]\n    return off if off else down"
+  }
+ ]
+}

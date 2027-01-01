@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Give up if P's cell is unreachable, pick up P only when the taxi's distance to P's cell is zero, and otherwise return every move that strictly lowers that distance.",
+   "code": "def policy(s, P, actions):\n    goal = s['passengers'][P]['at']\n    if goal is None:\n        return []\n    d = dist(s, s['taxi'], goal)\n    if d.infinite:\n        return []\n    if d.zero:\n        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    f = lambda t: dist(t, t['taxi'], goal)\n    return [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Same logic as the first candidate, but when several distance-decreasing moves exist it returns only the one with the smallest destination name, so the choice is deterministic.",
+   "code": "def policy(s, P, actions):\n    goal = s['passengers'][P]['at']\n    if goal is None:\n        return []\n    d = dist(s, s['taxi'], goal)\n    if d.infinite:\n        return []\n    if d.zero:\n        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    f = lambda t: dist(t, t['taxi'], goal)\n    moves = [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']\n    return sorted(moves, key=lambda a: a['to'])[:1]"
+  },
+  {
+   "idea": "Filter the actions by name first so that only pickup of P and distance-decreasing moves can be returned, never another passenger's pickup or any drop.",
+   "code": "def policy(s, P, actions):\n    goal = s['passengers'][P]['at']\n    if goal is None or dist(s, s['taxi'], goal).infinite:\n        return []\n    if dist(s, s['taxi'], goal).zero:\n        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    f = lambda t: dist(t, t['taxi'], goal)\n    moves = [a for a in actions if a['name'] == 'move']\n    return [a for a in moves if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Pick up P when co-located, otherwise prefer any distance-decreasing move that lands directly on P's cell, and fall back to all other distance-decreasing moves.",
+   "code": "def policy(s, P, actions):\n    goal = s['passengers'][P]['at']\n    if goal is None or dist(s, s['taxi'], goal).infinite:\n        return []\n    if dist(s, s['taxi'], goal).zero:\n        return [a for a in actions if a['name'] == 'pickup' and a['passenger'] == P]\n    f = lambda t: dist(t, t['taxi'], goal)\n    moves = [a for a in actions if a['name'] == 'move' and change(f, s, a) == 'down']\n    arrive = [a for a in moves if dist(s, a['to'], goal).zero]\n    return arrive if arrive else moves"
+  }
+ ]
+}

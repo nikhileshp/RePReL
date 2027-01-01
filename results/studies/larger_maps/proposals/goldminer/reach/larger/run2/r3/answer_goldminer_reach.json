@@ -1,0 +1,144 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 4\n    d = abs(g[0] - s['agent'][0]) + abs(g[1] - s['agent'][1])\n    return min(d, 3)"
+    },
+    {
+     "name": "laser_status",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'laser':\n        return 'held'\n    for o in s['object'].values():\n        if o['kind'] == 'laser':\n            if o['at'] is not None and tuple(o['at']) == tuple(s['agent']):\n                return 'here'\n            return 'away'\n    return 'away'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'].get(a['object'], {}).get('kind', 'none')\n    return 'none'"
+    },
+    {
+     "name": "toward_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 0\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    before = abs(gp[0] - ar) + abs(gp[1] - ac)\n    after = abs(gp[0] - tr) + abs(gp[1] - tc)\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    dr = a['to'][0] - s['agent'][0]\n    dc = a['to'][1] - s['agent'][1]\n    return s['rock'].get((dr, dc), 'outside')"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    t = tuple(a['to'])\n    for o in s['object'].values():\n        if o['kind'] == 'gold' and o['at'] is not None and tuple(o['at']) == t:\n            return 1\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_sign_row",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 0\n    return min(max(g[0] - s['agent'][0], -1), 1)"
+    },
+    {
+     "name": "gold_sign_col",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 0\n    return min(max(g[1] - s['agent'][1], -1), 1)"
+    },
+    {
+     "name": "col_step_rock",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'none'\n    d = min(max(g[1] - s['agent'][1], -1), 1)\n    return s['rock'][(0, d)]"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'].get(a['object'], {}).get('kind', 'none')\n    return 'none'"
+    },
+    {
+     "name": "toward_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 0\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    before = abs(gp[0] - ar) + abs(gp[1] - ac)\n    after = abs(gp[0] - tr) + abs(gp[1] - tc)\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    t = tuple(a['to'])\n    for o in s['object'].values():\n        if o['kind'] == 'gold' and o['at'] is not None and tuple(o['at']) == t:\n            return 1\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 4\n    d = abs(g[0] - s['agent'][0]) + abs(g[1] - s['agent'][1])\n    return min(d, 3)"
+    },
+    {
+     "name": "row_step_rock",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'none'\n    d = min(max(g[0] - s['agent'][0], -1), 1)\n    return s['rock'][(d, 0)]"
+    },
+    {
+     "name": "col_step_rock",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'none'\n    d = min(max(g[1] - s['agent'][1], -1), 1)\n    return s['rock'][(0, d)]"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'].get(a['object'], {}).get('kind', 'none')\n    return 'none'"
+    },
+    {
+     "name": "toward_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 0\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    before = abs(gp[0] - ar) + abs(gp[1] - ac)\n    after = abs(gp[0] - tr) + abs(gp[1] - tc)\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "target_rock",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 'none'\n    dr = a['to'][0] - s['agent'][0]\n    dc = a['to'][1] - s['agent'][1]\n    return s['rock'].get((dr, dc), 'outside')"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    t = tuple(a['to'])\n    for o in s['object'].values():\n        if o['kind'] == 'gold' and o['at'] is not None and tuple(o['at']) == t:\n            return 1\n    return 0"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    return 'none' if h is None else s['object'][h]['kind']"
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 4\n    d = abs(g[0] - s['agent'][0]) + abs(g[1] - s['agent'][1])\n    return min(d, 3)"
+    },
+    {
+     "name": "laser_status",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is not None and s['object'][h]['kind'] == 'laser':\n        return 'held'\n    for o in s['object'].values():\n        if o['kind'] == 'laser':\n            if o['at'] is not None and tuple(o['at']) == tuple(s['agent']):\n                return 'here'\n            return 'away'\n    return 'away'"
+    },
+    {
+     "name": "row_step_rock",
+     "code": "def f(s, P):\n    g = s['object'][P['G']]['at']\n    if g is None:\n        return 'none'\n    d = min(max(g[0] - s['agent'][0], -1), 1)\n    return s['rock'][(d, 0)]"
+    }
+   ],
+   "psi": [
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return s['object'].get(a['object'], {}).get('kind', 'none')\n    return 'none'"
+    },
+    {
+     "name": "toward_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    gp = s['object'][P['G']]['at']\n    if gp is None:\n        return 0\n    ar, ac = s['agent']\n    tr, tc = a['to']\n    before = abs(gp[0] - ar) + abs(gp[1] - ac)\n    after = abs(gp[0] - tr) + abs(gp[1] - tc)\n    return 1 if after < before else 0"
+    },
+    {
+     "name": "target_is_gold",
+     "code": "def g(s, P, a):\n    if 'to' not in a:\n        return 0\n    t = tuple(a['to'])\n    for o in s['object'].values():\n        if o['kind'] == 'gold' and o['at'] is not None and tuple(o['at']) == t:\n            return 1\n    return 0"
+    }
+   ]
+  }
+ ]
+}

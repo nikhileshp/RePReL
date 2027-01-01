@@ -1,0 +1,148 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s[\"holding\"]\n    return \"none\" if h is None else s[\"object\"][h][\"kind\"]"
+    },
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    g = s[\"object\"][P[\"G\"]][\"at\"]\n    if g is None:\n        return (0, 0)\n    ar, ac = s[\"agent\"]\n    dr, dc = g[0] - ar, g[1] - ac\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "gold_cell_rock",
+     "code": "def f(s, P):\n    g = s[\"object\"][P[\"G\"]][\"at\"]\n    if g is None:\n        return \"held\"\n    ar, ac = s[\"agent\"]\n    return s[\"rock\"].get((g[0] - ar, g[1] - ac), \"far\")"
+    },
+    {
+     "name": "east_rock",
+     "code": "def f(s, P):\n    return s[\"rock\"].get((0, 1), \"outside\")"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    if a[\"name\"] in (\"pickup\", \"putdown\"):\n        return \"G\" if a[\"object\"] == P[\"G\"] else \"other\"\n    gp = s[\"object\"][P[\"G\"]][\"at\"]\n    return \"gold_cell\" if a[\"to\"] == gp else \"other_cell\""
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a[\"name\"] in (\"pickup\", \"putdown\"):\n        return \"none\"\n    ar, ac = s[\"agent\"]\n    return {(-1, 0): \"N\", (1, 0): \"S\", (0, -1): \"W\", (0, 1): \"E\"}.get((a[\"to\"][0] - ar, a[\"to\"][1] - ac), \"none\")"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s[\"holding\"]\n    return \"none\" if h is None else s[\"object\"][h][\"kind\"]"
+    },
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    g = s[\"object\"][P[\"G\"]][\"at\"]\n    if g is None:\n        return (0, 0)\n    ar, ac = s[\"agent\"]\n    dr, dc = g[0] - ar, g[1] - ac\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "gold_cell_rock",
+     "code": "def f(s, P):\n    g = s[\"object\"][P[\"G\"]][\"at\"]\n    if g is None:\n        return \"held\"\n    ar, ac = s[\"agent\"]\n    return s[\"rock\"].get((g[0] - ar, g[1] - ac), \"far\")"
+    },
+    {
+     "name": "vertical_rock_toward_gold",
+     "code": "def f(s, P):\n    g = s[\"object\"][P[\"G\"]][\"at\"]\n    ar = s[\"agent\"][0]\n    if g is None or g[0] == ar:\n        return \"level\"\n    return s[\"rock\"].get(((g[0] > ar) - (g[0] < ar), 0), \"outside\")"
+    },
+    {
+     "name": "laser_state",
+     "code": "def f(s, P):\n    for o in s[\"object\"]:\n        if s[\"object\"][o][\"kind\"] == \"laser\":\n            if s[\"holding\"] == o:\n                return \"held\"\n            return \"here\" if s[\"object\"][o][\"at\"] == s[\"agent\"] else \"away\"\n    return \"none\""
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    if a[\"name\"] in (\"pickup\", \"putdown\"):\n        return \"G\" if a[\"object\"] == P[\"G\"] else \"other\"\n    gp = s[\"object\"][P[\"G\"]][\"at\"]\n    return \"gold_cell\" if a[\"to\"] == gp else \"other_cell\""
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a[\"name\"] in (\"pickup\", \"putdown\"):\n        return \"none\"\n    ar, ac = s[\"agent\"]\n    return {(-1, 0): \"N\", (1, 0): \"S\", (0, -1): \"W\", (0, 1): \"E\"}.get((a[\"to\"][0] - ar, a[\"to\"][1] - ac), \"none\")"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a[\"name\"] in (\"pickup\", \"putdown\"):\n        return \"none\"\n    gp = s[\"object\"][P[\"G\"]][\"at\"]\n    if gp is None:\n        return \"none\"\n    ar, ac = s[\"agent\"]\n    tr, tc = a[\"to\"]\n    before = abs(gp[0] - ar) + abs(gp[1] - ac)\n    after = abs(gp[0] - tr) + abs(gp[1] - tc)\n    return \"closer\" if after < before else (\"same\" if after == before else \"farther\")"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s[\"holding\"]\n    return \"none\" if h is None else s[\"object\"][h][\"kind\"]"
+    },
+    {
+     "name": "gold_dist",
+     "code": "def f(s, P):\n    g = s[\"object\"][P[\"G\"]][\"at\"]\n    if g is None:\n        return 0\n    ar, ac = s[\"agent\"]\n    return min(abs(g[0] - ar) + abs(g[1] - ac), 3)"
+    },
+    {
+     "name": "gold_cell_rock",
+     "code": "def f(s, P):\n    g = s[\"object\"][P[\"G\"]][\"at\"]\n    if g is None:\n        return \"held\"\n    ar, ac = s[\"agent\"]\n    return s[\"rock\"].get((g[0] - ar, g[1] - ac), \"far\")"
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    if a[\"name\"] in (\"pickup\", \"putdown\"):\n        return \"G\" if a[\"object\"] == P[\"G\"] else \"other\"\n    gp = s[\"object\"][P[\"G\"]][\"at\"]\n    return \"gold_cell\" if a[\"to\"] == gp else \"other_cell\""
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a[\"name\"] in (\"pickup\", \"putdown\"):\n        return \"none\"\n    gp = s[\"object\"][P[\"G\"]][\"at\"]\n    if gp is None:\n        return \"none\"\n    ar, ac = s[\"agent\"]\n    tr, tc = a[\"to\"]\n    before = abs(gp[0] - ar) + abs(gp[1] - ac)\n    after = abs(gp[0] - tr) + abs(gp[1] - tc)\n    return \"closer\" if after < before else (\"same\" if after == before else \"farther\")"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a[\"name\"] in (\"pickup\", \"putdown\"):\n        return s[\"object\"][a[\"object\"]][\"kind\"]\n    return \"none\""
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "holding_kind",
+     "code": "def f(s, P):\n    h = s[\"holding\"]\n    return \"none\" if h is None else s[\"object\"][h][\"kind\"]"
+    },
+    {
+     "name": "gold_sign",
+     "code": "def f(s, P):\n    g = s[\"object\"][P[\"G\"]][\"at\"]\n    if g is None:\n        return (0, 0)\n    ar, ac = s[\"agent\"]\n    dr, dc = g[0] - ar, g[1] - ac\n    return ((dr > 0) - (dr < 0), (dc > 0) - (dc < 0))"
+    },
+    {
+     "name": "gold_cell_rock",
+     "code": "def f(s, P):\n    g = s[\"object\"][P[\"G\"]][\"at\"]\n    if g is None:\n        return \"held\"\n    ar, ac = s[\"agent\"]\n    return s[\"rock\"].get((g[0] - ar, g[1] - ac), \"far\")"
+    },
+    {
+     "name": "east_rock",
+     "code": "def f(s, P):\n    return s[\"rock\"].get((0, 1), \"outside\")"
+    },
+    {
+     "name": "vertical_rock_toward_gold",
+     "code": "def f(s, P):\n    g = s[\"object\"][P[\"G\"]][\"at\"]\n    ar = s[\"agent\"][0]\n    if g is None or g[0] == ar:\n        return \"level\"\n    return s[\"rock\"].get(((g[0] > ar) - (g[0] < ar), 0), \"outside\")"
+    },
+    {
+     "name": "laser_state",
+     "code": "def f(s, P):\n    for o in s[\"object\"]:\n        if s[\"object\"][o][\"kind\"] == \"laser\":\n            if s[\"holding\"] == o:\n                return \"held\"\n            return \"here\" if s[\"object\"][o][\"at\"] == s[\"agent\"] else \"away\"\n    return \"none\""
+    }
+   ],
+   "psi": [
+    {
+     "name": "target_gold",
+     "code": "def g(s, P, a):\n    if a[\"name\"] in (\"pickup\", \"putdown\"):\n        return \"G\" if a[\"object\"] == P[\"G\"] else \"other\"\n    gp = s[\"object\"][P[\"G\"]][\"at\"]\n    return \"gold_cell\" if a[\"to\"] == gp else \"other_cell\""
+    },
+    {
+     "name": "direction",
+     "code": "def g(s, P, a):\n    if a[\"name\"] in (\"pickup\", \"putdown\"):\n        return \"none\"\n    ar, ac = s[\"agent\"]\n    return {(-1, 0): \"N\", (1, 0): \"S\", (0, -1): \"W\", (0, 1): \"E\"}.get((a[\"to\"][0] - ar, a[\"to\"][1] - ac), \"none\")"
+    },
+    {
+     "name": "closer",
+     "code": "def g(s, P, a):\n    if a[\"name\"] in (\"pickup\", \"putdown\"):\n        return \"none\"\n    gp = s[\"object\"][P[\"G\"]][\"at\"]\n    if gp is None:\n        return \"none\"\n    ar, ac = s[\"agent\"]\n    tr, tc = a[\"to\"]\n    before = abs(gp[0] - ar) + abs(gp[1] - ac)\n    after = abs(gp[0] - tr) + abs(gp[1] - tc)\n    return \"closer\" if after < before else (\"same\" if after == before else \"farther\")"
+    },
+    {
+     "name": "object_kind",
+     "code": "def g(s, P, a):\n    if a[\"name\"] in (\"pickup\", \"putdown\"):\n        return s[\"object\"][a[\"object\"]][\"kind\"]\n    return \"none\""
+    }
+   ]
+  }
+ ]
+}

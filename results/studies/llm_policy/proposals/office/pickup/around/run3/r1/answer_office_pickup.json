@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Greedily take any action that strictly decreases the distance from the agent to the cells holding item X, since a shortest-path step always exists and each step makes progress.",
+   "code": "def policy(s, P, actions):\n    targets = s['item'][P['X']]\n    f = lambda t: dist(t, t['agent'], targets)\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "If a move lands directly on an item-X cell, take it immediately; otherwise follow the distance-decreasing moves toward the nearest X cell.",
+   "code": "def policy(s, P, actions):\n    targets = set(s['item'][P['X']])\n    hit = [a for a in actions if a['to'] in targets]\n    if hit:\n        return hit[:1]\n    f = lambda t: dist(t, t['agent'], targets)\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Give up immediately when no X cell is reachable from the agent, otherwise take only distance-decreasing moves toward the X cells.",
+   "code": "def policy(s, P, actions):\n    targets = s['item'][P['X']]\n    f = lambda t: dist(t, t['agent'], targets)\n    if f(s).infinite:\n        return []\n    return [a for a in actions if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Follow distance-decreasing moves toward the X cells, preferring those that do not enter the office so that held mail or coffee is not delivered along the way, and falling back to any decreasing move otherwise.",
+   "code": "def policy(s, P, actions):\n    targets = s['item'][P['X']]\n    f = lambda t: dist(t, t['agent'], targets)\n    down = [a for a in actions if change(f, s, a) == 'down']\n    safe = [a for a in down if a['to'] != s['office']]\n    return safe if safe else down"
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Approach the enemy's cell by distance-decreasing moves, turn to face it with move(enemy cell) when adjacent but not facing it, attack when it is calm, and defend when it is agitated.",
+   "code": "def policy(s, P, actions):\n    E = P['E']\n    ec = s['enemy'][E]['at']\n    if ec is None:\n        return []\n    ag = s['agent']\n    nb = s['next'][ag]\n    if ec in nb.values():\n        if nb.get(s['facing']) != ec:\n            return [a for a in actions if a['name'] == 'move' and a['to'] == ec]\n        if s['enemy'][E]['agitated']:\n            return [a for a in actions if a['name'] == 'defend']\n        return [a for a in actions if a['name'] == 'attack' and a['object'] == E]\n    if dist(s, ag, ec).infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], ec), s, a) == 'down']"
+  },
+  {
+   "idea": "Same attack/defend/turn logic, but while approaching, prefer a distance-decreasing move that arrives already facing the enemy, which saves a turn step.",
+   "code": "def policy(s, P, actions):\n    E = P['E']\n    ec = s['enemy'][E]['at']\n    if ec is None:\n        return []\n    ag = s['agent']\n    nb = s['next'][ag]\n    if ec in nb.values():\n        if nb.get(s['facing']) != ec:\n            return [a for a in actions if a['name'] == 'move' and a['to'] == ec]\n        if s['enemy'][E]['agitated']:\n            return [a for a in actions if a['name'] == 'defend']\n        return [a for a in actions if a['name'] == 'attack' and a['object'] == E]\n    moves = [a for a in actions if a['name'] == 'move' and a['to'] in s['free']]\n    closer = [a for a in moves if change(lambda t: dist(t, t['agent'], ec), s, a) == 'down']\n    faces = [a for a in closer if any(nb[D] == a['to'] and s['next'][a['to']].get(D) == ec for D in nb)]\n    return faces if faces else closer"
+  },
+  {
+   "idea": "Approach a free cell adjacent to the enemy (a goal set) by distance-decreasing moves, then run the same turn, attack-when-calm, defend-when-agitated cycle.",
+   "code": "def policy(s, P, actions):\n    E = P['E']\n    ec = s['enemy'][E]['at']\n    if ec is None:\n        return []\n    ag = s['agent']\n    nb = s['next'][ag]\n    if ec in nb.values():\n        if nb.get(s['facing']) != ec:\n            return [a for a in actions if a['name'] == 'move' and a['to'] == ec]\n        if s['enemy'][E]['agitated']:\n            return [a for a in actions if a['name'] == 'defend']\n        return [a for a in actions if a['name'] == 'attack' and a['object'] == E]\n    goal = {c for c in s['next'].get(ec, {}).values() if c in s['free']}\n    if not goal or dist(s, ag, goal).infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']"
+  },
+  {
+   "idea": "Combine the free-neighbor goal set with facing-aware arrival: among the moves that reduce the distance to the goal, prefer one that ends facing the enemy, then use the same attack/defend/turn cycle.",
+   "code": "def policy(s, P, actions):\n    E = P['E']\n    ec = s['enemy'][E]['at']\n    if ec is None:\n        return []\n    ag = s['agent']\n    nb = s['next'][ag]\n    if ec in nb.values():\n        if nb.get(s['facing']) != ec:\n            return [a for a in actions if a['name'] == 'move' and a['to'] == ec]\n        if s['enemy'][E]['agitated']:\n            return [a for a in actions if a['name'] == 'defend']\n        return [a for a in actions if a['name'] == 'attack' and a['object'] == E]\n    goal = {c for c in s['next'].get(ec, {}).values() if c in s['free']}\n    if not goal or dist(s, ag, goal).infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move' and a['to'] in s['free']]\n    closer = [a for a in moves if change(lambda t: dist(t, t['agent'], goal), s, a) == 'down']\n    faces = [a for a in closer if any(nb[D] == a['to'] and s['next'][a['to']].get(D) == ec for D in nb)]\n    return faces if faces else closer"
+  }
+ ]
+}

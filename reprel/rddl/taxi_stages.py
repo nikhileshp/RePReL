@@ -45,8 +45,9 @@ def static_relations(env: RDDLEnv) -> dict[str, set[tuple[str, str, str]]]:
     return rel
 
 
-def run(layout: str, passengers: int, out_root: Path, log=print) -> dict:
-    d = out_root / f"{layout}_{passengers}p"
+def run(layout: str, passengers: int, out_root: Path, log=print, suffix: str = "") -> dict:  # noqa: ANN001
+    """``suffix``: of the folder, "_sampled" for the sampled states and learned Q-values."""
+    d = out_root / f"{layout}_{passengers}p{suffix}"
     with open(d / "model.pkl", "rb") as f:
         saved = pickle.load(f)
     model, qs = saved["model"], saved["q"]
@@ -116,7 +117,7 @@ def run(layout: str, passengers: int, out_root: Path, log=print) -> dict:
                 f"({ev.unsafe_ground_states} ground), max loss {ev.max_loss:.3g}")
 
         record("initial", phi0, psi0)
-        phi1, psi1, steps = ab.refine(rows, cols, phi0, psi0, model=model, log=log)
+        phi1, psi1, steps = ab.refine(rows, cols, phi0, psi0, model=model, log=log, fixed=psi0)
         record("refine", phi1, psi1, steps)
         other = {c.name for c in scols if c.other}
         phi1b = [c for c in phi1 if c not in other]
@@ -128,7 +129,7 @@ def run(layout: str, passengers: int, out_root: Path, log=print) -> dict:
         kept = [k for k in range(len(rows)) if bs[k] not in pruned]
         log(f"  prune: never optimal {[dict(zip(psi1, b)) for b in pruned]}")
         sub = ab.restrict(rows, kept)
-        phi2, psi2, steps2 = ab.refine(sub, cols, phi0, psi1, model=model, log=log)
+        phi2, psi2, steps2 = ab.refine(sub, cols, phi0, psi1, model=model, log=log, fixed=psi1)
         ev = ab.evaluate(sub, qs, phi2, psi2, op_key)
         stages["prune+refine"] = {
             "pruned": [dict(zip(psi1, b)) | {"rows": n} for b, n in pruned.items()],
@@ -142,7 +143,7 @@ def run(layout: str, passengers: int, out_root: Path, log=print) -> dict:
         # Per-instance model-irrelevance (counterexample pairs only within one instance), then
         # pi*-irrelevance across instances (static columns enter only here).
         phi3, psi3, steps3 = ab.refine(sub, cols, phi0, psi1, model=model, log=log,
-                                       by_instance=True)
+                                       by_instance=True, fixed=psi1)
         phi3, steps3b = ab.pi_refine(sub, qs, cols, phi3, psi3, op_key, log=log)
         ev = ab.evaluate(sub, qs, phi3, psi3, op_key)
         stages["prune+refine/instance"] = {

@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Drop the held object only when standing next to the hammer's cell, never step onto the hammer's cell while holding, and otherwise descend the distance to it.",
+   "code": "def policy(s, P, actions):\n    h = P['P']\n    hc = s['object'][h]['at']\n    f = lambda t: dist(t, t['agent'], hc)\n    pick = [a for a in actions if a['name'] == 'pickup' and a['object'] == h]\n    if pick:\n        return pick\n    moves = [a for a in actions if a['name'] == 'move']\n    if s['holding'] is not None:\n        drops = [a for a in actions if a['name'] == 'drop']\n        if drops and any(a['to'] == hc for a in moves):\n            return drops\n        moves = [a for a in moves if a['to'] != hc]\n    return [a for a in moves if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "While holding, descend toward the hammer's cell without stepping onto it, and drop the held object when adjacent or when no move descends, so the agent never gets stuck holding something.",
+   "code": "def policy(s, P, actions):\n    h = P['P']\n    hc = s['object'][h]['at']\n    f = lambda t: dist(t, t['agent'], hc)\n    pick = [a for a in actions if a['name'] == 'pickup' and a['object'] == h]\n    if pick:\n        return pick\n    moves = [a for a in actions if a['name'] == 'move']\n    if s['holding'] is None:\n        return [a for a in moves if change(f, s, a) == 'down']\n    drops = [a for a in actions if a['name'] == 'drop']\n    safe = [a for a in moves if a['to'] != hc]\n    down = [a for a in safe if change(f, s, a) == 'down']\n    if drops and (any(a['to'] == hc for a in moves) or not down):\n        return drops\n    return down"
+  },
+  {
+   "idea": "Give up at once when the hammer's cell is unreachable from the current state; otherwise drop the held object when adjacent to the hammer and descend toward it.",
+   "code": "def policy(s, P, actions):\n    h = P['P']\n    hc = s['object'][h]['at']\n    f = lambda t: dist(t, t['agent'], hc)\n    if f(s).infinite:\n        return []\n    pick = [a for a in actions if a['name'] == 'pickup' and a['object'] == h]\n    if pick:\n        return pick\n    moves = [a for a in actions if a['name'] == 'move']\n    if s['holding'] is not None:\n        drops = [a for a in actions if a['name'] == 'drop']\n        if drops and any(a['to'] == hc for a in moves):\n            return drops\n        moves = [a for a in moves if a['to'] != hc]\n    return [a for a in moves if change(f, s, a) == 'down']"
+  },
+  {
+   "idea": "Drop the held object as soon as possible to free the hand, then pick up the hammer when on its cell and otherwise descend the distance to it (trades a possible route-blocking drop for simplicity).",
+   "code": "def policy(s, P, actions):\n    h = P['P']\n    hc = s['object'][h]['at']\n    f = lambda t: dist(t, t['agent'], hc)\n    pick = [a for a in actions if a['name'] == 'pickup' and a['object'] == h]\n    if pick:\n        return pick\n    drops = [a for a in actions if a['name'] == 'drop']\n    if drops:\n        return drops\n    moves = [a for a in actions if a['name'] == 'move']\n    return [a for a in moves if change(f, s, a) == 'down']"
+  }
+ ]
+}

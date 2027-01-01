@@ -100,7 +100,7 @@ def collect(name: str, op: str, steps: int, seed: int, log: Callable = print
         j, node = task.step(node, r)
         if o == op:
             seen[m, r] = j
-        v[r] = ENDS[j] if j < 0 else gd.STEP_REWARD + GAMMA * max(values(o, j))
+        v[r] = ENDS[j] if j < 0 else task.envs[o].reward(m, r) + GAMMA * max(values(o, j))
         left -= 1
         if j == gd.SUCCESS and node[0] == op:
             starts.append(node[1])
@@ -110,14 +110,17 @@ def collect(name: str, op: str, steps: int, seed: int, log: Callable = print
     return task.envs[op], seen, starts
 
 
-def replay(seen: dict[tuple[int, int], int]) -> dict[tuple[int, int], float]:
-    """Q-learning over the logged transitions until nothing changes."""
+def replay(seen: dict[tuple[int, int], int], reward: Callable[[int, int], float] | None = None
+           ) -> dict[tuple[int, int], float]:
+    """Q-learning over the logged transitions until nothing changes. ``reward``: that of a (member,
+    row), the step's if not given."""
     keys = list(seen)
     ids = {m: i for i, m in enumerate(dict.fromkeys(m for m, _ in keys))}
     src = np.array([ids[m] for m, _ in keys])
     out = np.array([seen[k] for k in keys])
     known = np.array([ids.get(j, -1) if j >= 0 else -1 for j in out.tolist()])
-    r = np.array([ENDS.get(j, gd.STEP_REWARD) for j in out.tolist()])
+    r = np.array([ENDS[j] if j < 0 else reward(*k) if reward else gd.STEP_REWARD
+                  for k, j in zip(keys, out.tolist(), strict=True)])
     v = np.zeros(len(ids))
     while True:
         q = r + GAMMA * np.where(known >= 0, v[known], 0.0)
@@ -128,9 +131,10 @@ def replay(seen: dict[tuple[int, int], int]) -> dict[tuple[int, int], float]:
         v = new
 
 
-def trusted(seen: dict[tuple[int, int], int], actions: Callable[[int], int]) -> list[int]:
-    """The states with no state within NEAR steps that has an untried action or no logged path to
-    the operator's success. ``actions``: how many actions apply in a state."""
+def trusted(seen: dict[tuple[int, int], int], actions: Callable[[int], int], near: int = NEAR
+            ) -> list[int]:
+    """The states with no state within ``near`` steps that has an untried action or no logged path
+    to the operator's success. ``actions``: how many actions apply in a state."""
     visited = dict.fromkeys(m for m, _ in seen)
     reached = visited | dict.fromkeys(j for j in seen.values() if j >= 0)
     before: dict[int, list[int]] = {}
@@ -143,14 +147,14 @@ def trusted(seen: dict[tuple[int, int], int], actions: Callable[[int], int]) -> 
         todo += new
     bad = {m for m in reached
            if m not in good or any((m, r) not in seen for r in range(actions(m)))}
-    for _ in range(NEAR):
+    for _ in range(near):
         bad |= {m for (m, _), j in seen.items() if j in bad}
     return [m for m in visited if m not in bad]
 
 
 def train(env: gd.Env, seen: dict, keep: list[int], starts: list[int]) -> gm.Train:
     """The kept states as training data, with ``train.starts`` the operator's starts among them."""
-    q = replay(seen)
+    q = replay(seen, env.reward)
     small = gd.Env(env.dom, env.op, [])
     small.instances = [replace(i) for i in env.instances]
     new = {m: small._add(*env.members[m]) for m in keep}
@@ -174,18 +178,23 @@ def compare(t: gm.Train) -> dict:
             "q_error_mean": round(float(err.mean()), 5), "q_error_max": round(float(err.max()), 4)}
 
 
-def saved(name: str, op: str, seed: int = 0) -> gm.Train:
-    """The training data that ``main`` collected."""
-    load = lambda f: pickle.loads(place(name, f"{LEARNED_Q}/data", f).read_bytes())  # noqa: E731, S301
-    out = load(f"{name}_{op}_s{seed}.pkl")
-    env, seen, _ = load(f"{name}_{op}_s{seed}_log.pkl")
+def more_predicates(env: gd.Env, seen: dict, out: gm.Train) -> tuple:
+    """Members met while collecting that show predicates which no kept state shows."""
     known = {a.pred for _, s in out.env.members[:out.n] for a in s.atoms}
     more = []
     for m in {m for m, _ in seen}:
         if new := {a.pred for a in env.members[m][1].atoms} - known:
             known |= new
             more.append(env.members[m])
-    out.visited = tuple(more)
+    return tuple(more)
+
+
+def saved(name: str, op: str, seed: int = 0) -> gm.Train:
+    """The training data that ``main`` collected."""
+    load = lambda f: pickle.loads(place(name, f"{LEARNED_Q}/data", f).read_bytes())  # noqa: E731, S301
+    out = load(f"{name}_{op}_s{seed}.pkl")
+    env, seen, _ = load(f"{name}_{op}_s{seed}_log.pkl")
+    out.visited = more_predicates(env, seen, out)
     return out
 
 

@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Compute the distance from the agent to the sticks cell, give up if it is unreachable, and otherwise return only the move actions that the change function reports as decreasing that distance.",
+   "code": "def policy(s, P, actions):\n    target = s['object'][P['P']]['at']\n    if dist(s, s['agent'], target).infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  },
+  {
+   "idea": "If a applicable move enters the sticks cell directly, take it at once to build; otherwise follow the distance-decreasing moves, and give up when the target is unreachable.",
+   "code": "def policy(s, P, actions):\n    target = s['object'][P['P']]['at']\n    if dist(s, s['agent'], target).infinite:\n        return []\n    for a in actions:\n        if a['name'] == 'move' and a['to'] == target:\n            return [a]\n    moves = [a for a in actions if a['name'] == 'move']\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  },
+  {
+   "idea": "Follow the distance-decreasing moves toward the target while preferring to avoid stepping onto any other sticks cell, since building a house there would wrongly consume the route; fall back to the other descending moves only if no clean one exists.",
+   "code": "def policy(s, P, actions):\n    target = s['object'][P['P']]['at']\n    if dist(s, s['agent'], target).infinite:\n        return []\n    other = set(s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'sticks' and s['object'][o]['at'] != target)\n    moves = [a for a in actions if a['name'] == 'move']\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n    clean = [a for a in down if a['to'] not in other]\n    return clean if clean else down"
+  },
+  {
+   "idea": "Combine the direct-entry shortcut with the avoidance of other sticks cells: enter the target when adjacent, otherwise descend along the distance while sidestepping other sticks, and give up when the target is unreachable.",
+   "code": "def policy(s, P, actions):\n    target = s['object'][P['P']]['at']\n    if dist(s, s['agent'], target).infinite:\n        return []\n    for a in actions:\n        if a['name'] == 'move' and a['to'] == target:\n            return [a]\n    other = set(s['object'][o]['at'] for o in s['object'] if s['object'][o]['kind'] == 'sticks' and s['object'][o]['at'] != target)\n    moves = [a for a in actions if a['name'] == 'move']\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n    clean = [a for a in down if a['to'] not in other]\n    return clean if clean else down"
+  }
+ ]
+}

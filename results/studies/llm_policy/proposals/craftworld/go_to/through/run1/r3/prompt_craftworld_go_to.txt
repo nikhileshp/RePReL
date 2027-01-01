@@ -1,0 +1,78 @@
+You write the policy for one subtask, go_to(P): build a house on the sticks P (hammer in hand).
+CraftWorld: a square grid with rocks, trees, a hammer, an axe, sticks, wheat and bread. Cells have names without a meaning, such as 'c7'. Directions: north, south, west, east. move(c) enters the adjacent cell c; pickup(o) takes the hammer, the axe or the sticks o on the agent's cell (empty hand); drop(o) puts the held object down on an otherwise empty cell. A tree blocks unless the agent holds the axe (then moving onto it chops it and it no longer blocks); a rock blocks unless it holds the hammer (then moving onto it removes it). Moving onto sticks with the hammer builds a house there.
+The subtask ends when built(P); it fails if its precondition (at(P,C), holding(T), not built(P)) stops holding before that. Reward -0.1 per step, +11 when it ends, -11 when it fails; discount 0.99.
+
+Training data: boards from 4x4 to 6x6 with 6 to 12 objects. Test: boards larger than every training board, with more objects. So the policy must NOT name cells or objects, except through P.
+What changes in the test. There are more cells. There are more objects. These do not change: the kinds of objects, what is held and "used".
+
+State and applicable action given to your code (P is a dict from the subtask's parameters ['P'] to objects):
+s = {"agent": cell, "holding": object or None,
+     "object": {o: {"kind": "hammer" | "axe" | "rock" | "tree" | "sticks" | "wheat" | "bread",
+                   "at": cell or None, "used": bool}},   # used: chopped tree, built sticks
+     "next": {cell: {direction: cell}},   # the neighboring cells; no entry where a wall is
+     "free": {cells that the agent can enter now}}
+a = {"name": "move", "to": cell} | {"name": "pickup" | "drop", "object": object}
+
+Write the policy: a function policy(s, P, actions) that returns the list of the actions to take in the state s. 'actions' is the list of the applicable actions; return only members of it. If you return more than one, one of them is drawn at random, so all of them must be good. An empty list means that the agent gives up. Rules: The policy must not compute a plan: no search and no loops over cells to find routes. Two functions are given. dist(s, X, Y) is the fewest steps from X to Y, each a cell or a collection of cells. Steps go from a cell to a neighboring cell and never through a wall. Other obstacles are ignored. Of a distance you can read only .zero and .infinite, not the number, and two distances cannot be compared. change(f, s, a) says whether the action a makes f(s) go 'down' or 'up' or keeps it the 'same', where f is a function of the state that returns a dist(...) or a count, for example change(lambda t: dist(t, t['agent'], goal_cell), s, a). change works only with a member of 'actions', and neither function accepts a state or an action that you build yourself. Only the given builtins (abs, min, max, len, sum, sorted, set, tuple, range, any, all, ...); no imports, no while loops and no classes.
+Goal: from every state the agent must reach the end of the subtask, without a loop and without failing it, in as few steps as possible.
+
+Answer with JSON only: {"candidates": [ ... 4 candidates ... ]}, each {"idea": one sentence, "code": "def policy(s, P, actions):\n    ..."}.
+
+Earlier policies, best first, on the training maps:
+- r2c1: Apply the same distance tiers, but filter destinations with a two-step lookahead so the agent avoids pockets that are deeper than one cell. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.64.
+- r2c3: Combine the two-step pocket filter with the distance tiers, and within the best tier prefer moves that increase the number of open neighbors of the agent. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.64.
+- r2c0: Take the goal move if available, otherwise drop any move whose destination has no free exit besides the agent's current cell (a dead-end pocket), then follow the distance tiers down, same, up. From 0.0% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 10.62.
+- r1c0: Take the move onto the sticks when it is available, otherwise step to a neighbor that lowers the distance to the sticks, falling back to sideways and then backward moves, and never drop or pick up so the hammer stays in hand. From 3.1% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 9.72.
+- r1c1: Same tiered approach, but when no move reduces the distance, prefer a sideways move that also increases the number of cells the agent can enter, which helps it escape pockets formed by trees. From 3.1% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 9.72.
+- r1c2: Tiered distance-based progress (down, then same, then up), where within the best tier it prefers destinations with the fewest unchopped trees beside them, since trees are the only obstacles dist ignores. From 3.1% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 9.72.
+- r1c3: Combine the tree-adjacency tie-break with the free-cell count: take the best distance tier, then the fewest adjacent trees, then prefer moves that increase the number of enterable cells. From 3.1% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 9.72.
+- r2c2: Within the best distance tier, prefer the move whose destination has the fewest blocking trees among its neighbors, since dist ignores trees. From 3.4% of the training states the agent can get into a loop forever, fail or give up; mean reward per episode 9.04.
+
+The code of r2c1:
+def policy(s, P, actions):
+    goal = s['object'][P['P']]['at']
+    moves = [a for a in actions if a['name'] == 'move']
+    for a in moves:
+        if a['to'] == goal:
+            return [a]
+    free = s['free']
+    nxt = s['next']
+    me = s['agent']
+    d1 = [a for a in moves if any(n in free and n != me for n in nxt.get(a['to'], {}).values())]
+    d2 = [a for a in d1 if any(n in free and n != me and any(m in free and m != a['to'] and m != me for m in nxt.get(n, {}).values()) for n in nxt.get(a['to'], {}).values())]
+    pool = d2 or d1 or moves
+    f = lambda t: dist(t, t['agent'], goal)
+    down = [a for a in pool if change(f, s, a) == 'down']
+    if down:
+        return down
+    same = [a for a in pool if change(f, s, a) == 'same']
+    if same:
+        return same
+    return pool
+
+The code of r1c0:
+def policy(s, P, actions):
+    goal = s['object'][P['P']]['at']
+    moves = [a for a in actions if a['name'] == 'move']
+    for a in moves:
+        if a['to'] == goal:
+            return [a]
+    f = lambda t: dist(t, t['agent'], goal)
+    down = [a for a in moves if change(f, s, a) == 'down']
+    if down:
+        return down
+    same = [a for a in moves if change(f, s, a) == 'same']
+    if same:
+        return same
+    return moves
+
+Loops and failures of r1c0 (for each state: the action that the agent takes):
+Loop: after 2 steps the agent is back in the first state. Its states, in order:
+{"P": {"P": "sticks_1"}, "s": {"agent": "c14", "holding": "hammer_1", "object": {"axe_1": {"kind": "axe", "at": "c15", "used": false}, "bread_1": {"kind": "bread", "at": "c10", "used": false}, "hammer_1": {"kind": "hammer", "at": "c14", "used": false}, "rock_1": {"kind": "rock", "at": "c1", "used": false}, "rock_2": {"kind": "rock", "at": "c12", "used": false}, "sticks_1": {"kind": "sticks", "at": "c20", "used": false}, "tree_1": {"kind": "tree", "at": "c16", "used": false}, "tree_2": {"kind": "tree", "at": "c0", "used": false}, "wheat_1": {"kind": "wheat", "at": "c22", "used": false}}, "next": {"c0": {"north": "c16", "west": "c13", "east": "c10"}, "c10": {"north": "c14", "west": "c0"}, "c11": {"north": "c21", "south": "c14", "west": "c6"}, "c14": {"north": "c11", "south": "c10", "west": "c16"}, "c16": {"north": "c6", "south": "c0", "west": "c2", "east": "c14"}, "c2": {"north": "c24", "south": "c13", "west": "c12", "east": "c16"}, "c21": {"north": "c4", "south": "c11", "west": "c17"}, "c6": {"north": "c17", "south": "c16", "west": "c24", "east": "c11"}, "...": "cells further away"}, "free": ["c1", "c10", "c11", "c12", "c13", "c14", "c15", "c17", "c18", "c19", "c2", "c20", "c21", "c22", "c23", "c24", "c3", "c4", "c5", "c6", "c7", "c8", "c9"]}, "action taken": "move(c10)"}
+{"P": {"P": "sticks_1"}, "s": {"agent": "c10", "holding": "hammer_1", "object": {"axe_1": {"kind": "axe", "at": "c15", "used": false}, "bread_1": {"kind": "bread", "at": "c10", "used": false}, "hammer_1": {"kind": "hammer", "at": "c10", "used": false}, "rock_1": {"kind": "rock", "at": "c1", "used": false}, "rock_2": {"kind": "rock", "at": "c12", "used": false}, "sticks_1": {"kind": "sticks", "at": "c20", "used": false}, "tree_1": {"kind": "tree", "at": "c16", "used": false}, "tree_2": {"kind": "tree", "at": "c0", "used": false}, "wheat_1": {"kind": "wheat", "at": "c22", "used": false}}, "next": {"c0": {"north": "c16", "west": "c13", "east": "c10"}, "c10": {"north": "c14", "west": "c0"}, "c11": {"north": "c21", "south": "c14", "west": "c6"}, "c13": {"north": "c2", "west": "c15", "east": "c0"}, "c14": {"north": "c11", "south": "c10", "west": "c16"}, "c16": {"north": "c6", "south": "c0", "west": "c2", "east": "c14"}, "...": "cells further away"}, "free": ["c1", "c10", "c11", "c12", "c13", "c14", "c15", "c17", "c18", "c19", "c2", "c20", "c21", "c22", "c23", "c24", "c3", "c4", "c5", "c6", "c7", "c8", "c9"]}, "action taken": "move(c14)"}
+Loop: after 2 steps the agent is back in the first state. Its states, in order:
+{"P": {"P": "sticks_1"}, "s": {"agent": "c14", "holding": "hammer_1", "object": {"axe_1": {"kind": "axe", "at": "c15", "used": false}, "bread_1": {"kind": "bread", "at": "c10", "used": false}, "hammer_1": {"kind": "hammer", "at": "c14", "used": false}, "rock_1": {"kind": "rock", "at": null, "used": false}, "rock_2": {"kind": "rock", "at": "c12", "used": false}, "sticks_1": {"kind": "sticks", "at": "c20", "used": false}, "tree_1": {"kind": "tree", "at": "c16", "used": false}, "tree_2": {"kind": "tree", "at": "c0", "used": false}, "wheat_1": {"kind": "wheat", "at": "c22", "used": false}}, "next": {"c0": {"north": "c16", "west": "c13", "east": "c10"}, "c10": {"north": "c14", "west": "c0"}, "c11": {"north": "c21", "south": "c14", "west": "c6"}, "c14": {"north": "c11", "south": "c10", "west": "c16"}, "c16": {"north": "c6", "south": "c0", "west": "c2", "east": "c14"}, "c2": {"north": "c24", "south": "c13", "west": "c12", "east": "c16"}, "c21": {"north": "c4", "south": "c11", "west": "c17"}, "c6": {"north": "c17", "south": "c16", "west": "c24", "east": "c11"}, "...": "cells further away"}, "free": ["c1", "c10", "c11", "c12", "c13", "c14", "c15", "c17", "c18", "c19", "c2", "c20", "c21", "c22", "c23", "c24", "c3", "c4", "c5", "c6", "c7", "c8", "c9"]}, "action taken": "move(c10)"}
+{"P": {"P": "sticks_1"}, "s": {"agent": "c10", "holding": "hammer_1", "object": {"axe_1": {"kind": "axe", "at": "c15", "used": false}, "bread_1": {"kind": "bread", "at": "c10", "used": false}, "hammer_1": {"kind": "hammer", "at": "c10", "used": false}, "rock_1": {"kind": "rock", "at": null, "used": false}, "rock_2": {"kind": "rock", "at": "c12", "used": false}, "sticks_1": {"kind": "sticks", "at": "c20", "used": false}, "tree_1": {"kind": "tree", "at": "c16", "used": false}, "tree_2": {"kind": "tree", "at": "c0", "used": false}, "wheat_1": {"kind": "wheat", "at": "c22", "used": false}}, "next": {"c0": {"north": "c16", "west": "c13", "east": "c10"}, "c10": {"north": "c14", "west": "c0"}, "c11": {"north": "c21", "south": "c14", "west": "c6"}, "c13": {"north": "c2", "west": "c15", "east": "c0"}, "c14": {"north": "c11", "south": "c10", "west": "c16"}, "c16": {"north": "c6", "south": "c0", "west": "c2", "east": "c14"}, "...": "cells further away"}, "free": ["c1", "c10", "c11", "c12", "c13", "c14", "c15", "c17", "c18", "c19", "c2", "c20", "c21", "c22", "c23", "c24", "c3", "c4", "c5", "c6", "c7", "c8", "c9"]}, "action taken": "move(c14)"}
+Loop: after 2 steps the agent is back in the first state. Its states, in order:
+{"P": {"P": "sticks_1"}, "s": {"agent": "c14", "holding": "hammer_1", "object": {"axe_1": {"kind": "axe", "at": "c15", "used": false}, "bread_1": {"kind": "bread", "at": "c10", "used": false}, "hammer_1": {"kind": "hammer", "at": "c14", "used": false}, "rock_1": {"kind": "rock", "at": null, "used": false}, "rock_2": {"kind": "rock", "at": null, "used": false}, "sticks_1": {"kind": "sticks", "at": "c20", "used": false}, "tree_1": {"kind": "tree", "at": "c16", "used": false}, "tree_2": {"kind": "tree", "at": "c0", "used": false}, "wheat_1": {"kind": "wheat", "at": "c22", "used": false}}, "next": {"c0": {"north": "c16", "west": "c13", "east": "c10"}, "c10": {"north": "c14", "west": "c0"}, "c11": {"north": "c21", "south": "c14", "west": "c6"}, "c14": {"north": "c11", "south": "c10", "west": "c16"}, "c16": {"north": "c6", "south": "c0", "west": "c2", "east": "c14"}, "c2": {"north": "c24", "south": "c13", "west": "c12", "east": "c16"}, "c21": {"north": "c4", "south": "c11", "west": "c17"}, "c6": {"north": "c17", "south": "c16", "west": "c24", "east": "c11"}, "...": "cells further away"}, "free": ["c1", "c10", "c11", "c12", "c13", "c14", "c15", "c17", "c18", "c19", "c2", "c20", "c21", "c22", "c23", "c24", "c3", "c4", "c5", "c6", "c7", "c8", "c9"]}, "action taken": "move(c10)"}
+{"P": {"P": "sticks_1"}, "s": {"agent": "c10", "holding": "hammer_1", "object": {"axe_1": {"kind": "axe", "at": "c15", "used": false}, "bread_1": {"kind": "bread", "at": "c10", "used": false}, "hammer_1": {"kind": "hammer", "at": "c10", "used": false}, "rock_1": {"kind": "rock", "at": null, "used": false}, "rock_2": {"kind": "rock", "at": null, "used": false}, "sticks_1": {"kind": "sticks", "at": "c20", "used": false}, "tree_1": {"kind": "tree", "at": "c16", "used": false}, "tree_2": {"kind": "tree", "at": "c0", "used": false}, "wheat_1": {"kind": "wheat", "at": "c22", "used": false}}, "next": {"c0": {"north": "c16", "west": "c13", "east": "c10"}, "c10": {"north": "c14", "west": "c0"}, "c11": {"north": "c21", "south": "c14", "west": "c6"}, "c13": {"north": "c2", "west": "c15", "east": "c0"}, "c14": {"north": "c11", "south": "c10", "west": "c16"}, "c16": {"north": "c6", "south": "c0", "west": "c2", "east": "c14"}, "...": "cells further away"}, "free": ["c1", "c10", "c11", "c12", "c13", "c14", "c15", "c17", "c18", "c19", "c2", "c20", "c21", "c22", "c23", "c24", "c3", "c4", "c5", "c6", "c7", "c8", "c9"]}, "action taken": "move(c14)"}

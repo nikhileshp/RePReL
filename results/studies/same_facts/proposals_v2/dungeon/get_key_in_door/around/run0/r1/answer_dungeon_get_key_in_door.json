@@ -1,0 +1,116 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "key_state",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'done'\n    if k['held']:\n        return 'held'\n    return 'floor'"
+    },
+    {
+     "name": "access",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'none'\n    t = s['door'] if k['held'] else k['at']\n    nb = s['next'][s['agent']]\n    if nb.get(s['facing']) == t:\n        return 'facing'\n    if t in nb.values():\n        return 'adjacent'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "hit",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'none'\n    return 'hit' if a.get('object') in (P['K'], s['door']) else 'none'"
+    },
+    {
+     "name": "move_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    k = s['key'][P['K']]\n    t = s['door'] if k['held'] else k['at']\n    return 'turn' if a['to'] == t else 'step'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    return change(lambda u: dist(u, u['agent'], (u['door'] if u['key'][P['K']]['held'] else u['key'][P['K']]['at'])), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "key_state",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'done'\n    if k['held']:\n        return 'held'\n    return 'floor'"
+    },
+    {
+     "name": "access_reach",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'none'\n    t = s['door'] if k['held'] else k['at']\n    nb = s['next'][s['agent']]\n    if nb.get(s['facing']) == t:\n        return 'facing'\n    if t in nb.values():\n        return 'adjacent'\n    if dist(s, s['agent'], t).infinite:\n        return 'blocked'\n    return 'far'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "hit",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'none'\n    return 'hit' if a.get('object') in (P['K'], s['door']) else 'none'"
+    },
+    {
+     "name": "move_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    k = s['key'][P['K']]\n    t = s['door'] if k['held'] else k['at']\n    return 'turn' if a['to'] == t else 'step'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    return change(lambda u: dist(u, u['agent'], (u['door'] if u['key'][P['K']]['held'] else u['key'][P['K']]['at'])), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "key_state",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'done'\n    if k['held']:\n        return 'held'\n    return 'floor'"
+    },
+    {
+     "name": "access",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'none'\n    t = s['door'] if k['held'] else k['at']\n    nb = s['next'][s['agent']]\n    if nb.get(s['facing']) == t:\n        return 'facing'\n    if t in nb.values():\n        return 'adjacent'\n    return 'far'"
+    },
+    {
+     "name": "threat",
+     "code": "def f(s, P):\n    nb = s['next'][s['agent']].values()\n    for e in s['enemy'].values():\n        if not e['dead'] and e['agitated'] and e['at'] in nb:\n            return 'threat'\n    return 'calm'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "hit",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'none'\n    return 'hit' if a.get('object') in (P['K'], s['door']) else 'none'"
+    },
+    {
+     "name": "move_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    k = s['key'][P['K']]\n    t = s['door'] if k['held'] else k['at']\n    return 'turn' if a['to'] == t else 'step'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    return change(lambda u: dist(u, u['agent'], (u['door'] if u['key'][P['K']]['held'] else u['key'][P['K']]['at'])), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "key_state",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'done'\n    if k['held']:\n        return 'held'\n    return 'floor'"
+    },
+    {
+     "name": "facing_target",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'none'\n    t = s['door'] if k['held'] else k['at']\n    return s['next'][s['agent']].get(s['facing']) == t"
+    },
+    {
+     "name": "adjacent_target",
+     "code": "def f(s, P):\n    k = s['key'][P['K']]\n    if k['in_door']:\n        return 'none'\n    t = s['door'] if k['held'] else k['at']\n    return t in s['next'][s['agent']].values()"
+    }
+   ],
+   "psi": [
+    {
+     "name": "hit",
+     "code": "def g(s, P, a):\n    if a['name'] == 'move':\n        return 'none'\n    return 'hit' if a.get('object') in (P['K'], s['door']) else 'none'"
+    },
+    {
+     "name": "move_kind",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    k = s['key'][P['K']]\n    t = s['door'] if k['held'] else k['at']\n    return 'turn' if a['to'] == t else 'step'"
+    },
+    {
+     "name": "progress",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'none'\n    return change(lambda u: dist(u, u['agent'], (u['door'] if u['key'][P['K']]['held'] else u['key'][P['K']]['at'])), s, a)"
+    }
+   ]
+  }
+ ]
+}

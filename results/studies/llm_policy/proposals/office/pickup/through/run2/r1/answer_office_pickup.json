@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Greedily take the free moves that strictly decrease the distance to the target item's cells, and fall back to free sideways moves when no such move exists.",
+   "code": "def policy(s, P, actions):\n    tgt = s['item'][P['X']]\n    f = lambda t: dist(t, t['agent'], tgt)\n    free = [a for a in actions if a['to'] in s['free']]\n    down = [a for a in free if change(f, s, a) == 'down']\n    if down:\n        return down\n    return [a for a in free if change(f, s, a) == 'same']"
+  },
+  {
+   "idea": "Descend the distance to the target while preferring moves that do not step onto other items or the office, so the agent does not take or deliver anything else on the way.",
+   "code": "def policy(s, P, actions):\n    X = P['X']\n    tgt = s['item'][X]\n    f = lambda t: dist(t, t['agent'], tgt)\n    free = [a for a in actions if a['to'] in s['free']]\n    down = [a for a in free if change(f, s, a) == 'down']\n    avoid = set(c for i in s['item'] if i != X for c in s['item'][i]) | {s['office']}\n    clean = [a for a in down if a['to'] not in avoid or a['to'] in tgt]\n    if clean:\n        return clean\n    if down:\n        return down\n    return [a for a in free if change(f, s, a) == 'same']"
+  },
+  {
+   "idea": "Step directly onto the target cell when it is adjacent, otherwise descend the distance to it using only free moves, and sideways free moves as a last resort.",
+   "code": "def policy(s, P, actions):\n    tgt = s['item'][P['X']]\n    f = lambda t: dist(t, t['agent'], tgt)\n    direct = [a for a in actions if a['to'] in tgt]\n    if direct:\n        return direct\n    free = [a for a in actions if a['to'] in s['free']]\n    down = [a for a in free if change(f, s, a) == 'down']\n    if down:\n        return down\n    return [a for a in free if change(f, s, a) == 'same']"
+  },
+  {
+   "idea": "Among the free moves that decrease the distance to the target, prefer the cell with the most open neighbours, which keeps the agent away from dead ends in unseen maps.",
+   "code": "def policy(s, P, actions):\n    tgt = s['item'][P['X']]\n    f = lambda t: dist(t, t['agent'], tgt)\n    free = [a for a in actions if a['to'] in s['free']]\n    down = [a for a in free if change(f, s, a) == 'down']\n    if not down:\n        down = [a for a in free if change(f, s, a) == 'same']\n    if not down:\n        return []\n    best = max(len(s['next'].get(a['to'], {})) for a in down)\n    return [a for a in down if len(s['next'].get(a['to'], {})) == best]"
+  }
+ ]
+}

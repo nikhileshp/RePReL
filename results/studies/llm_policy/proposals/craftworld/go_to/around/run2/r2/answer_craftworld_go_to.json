@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Take a move that enters the target directly; otherwise follow the distance-decreasing moves, preferring those that do not step onto other sticks, and fall back to all descending moves only when no clean one exists.",
+   "code": "def policy(s, P, actions):\n    target = s['object'][P['P']]['at']\n    if dist(s, s['agent'], target).infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    direct = [a for a in moves if a['to'] == target]\n    if direct:\n        return direct\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n    others = set(o['at'] for o in s['object'].values() if o['kind'] == 'sticks' and o['at'] != target)\n    clean = [a for a in down if a['to'] not in others]\n    return clean if clean else down"
+  },
+  {
+   "idea": "Give up when the target is unreachable, otherwise return only one distance-decreasing move, chosen deterministically by destination, so the policy never branches randomly.",
+   "code": "def policy(s, P, actions):\n    target = s['object'][P['P']]['at']\n    if dist(s, s['agent'], target).infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n    down = sorted(down, key=lambda a: a['to'])\n    return down[:1]"
+  },
+  {
+   "idea": "Follow only the distance-decreasing moves that do not step onto other sticks, and give up rather than build a house elsewhere along the route.",
+   "code": "def policy(s, P, actions):\n    target = s['object'][P['P']]['at']\n    if dist(s, s['agent'], target).infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    down = [a for a in moves if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']\n    others = set(o['at'] for o in s['object'].values() if o['kind'] == 'sticks' and o['at'] != target)\n    return [a for a in down if a['to'] not in others]"
+  },
+  {
+   "idea": "Enter the target directly when a move reaches it; otherwise return all distance-decreasing moves without any avoidance of other sticks.",
+   "code": "def policy(s, P, actions):\n    target = s['object'][P['P']]['at']\n    if dist(s, s['agent'], target).infinite:\n        return []\n    moves = [a for a in actions if a['name'] == 'move']\n    direct = [a for a in moves if a['to'] == target]\n    if direct:\n        return direct\n    return [a for a in moves if change(lambda t: dist(t, t['agent'], target), s, a) == 'down']"
+  }
+ ]
+}

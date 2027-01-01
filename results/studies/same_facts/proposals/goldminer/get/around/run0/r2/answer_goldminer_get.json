@@ -1,0 +1,132 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "access",
+     "code": "def f(s, P):\n    o = s['object'][P['X']]\n    if o['at'] is None:\n        return 'held'\n    d = dist(s, s['agent'], o['at'])\n    if d.zero:\n        return 'here'\n    if not d.infinite:\n        return 'free'\n    t = dict(s, free=set(s['free']) | set(s['soft']))\n    if not dist(t, s['agent'], o['at']).infinite:\n        return 'soft'\n    t = dict(s, free=set(s['free']) | set(s['soft']) | set(s['hard']))\n    if not dist(t, s['agent'], o['at']).infinite:\n        return 'hard'\n    return 'never'"
+    },
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    }
+   ],
+   "psi": [
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'X' if a['object'] == P['X'] else 'other'\n    return 'none'"
+    },
+    {
+     "name": "eff",
+     "code": "def g(s, P, a):\n    return change(lambda t: dist(t, t['agent'], t['object'][P['X']]['at'] or t['agent']), s, a)"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "access",
+     "code": "def f(s, P):\n    o = s['object'][P['X']]\n    if o['at'] is None:\n        return 'held'\n    d = dist(s, s['agent'], o['at'])\n    if d.zero:\n        return 'here'\n    if not d.infinite:\n        return 'free'\n    t = dict(s, free=set(s['free']) | set(s['soft']))\n    if not dist(t, s['agent'], o['at']).infinite:\n        return 'soft'\n    t = dict(s, free=set(s['free']) | set(s['soft']) | set(s['hard']))\n    if not dist(t, s['agent'], o['at']).infinite:\n        return 'hard'\n    return 'never'"
+    },
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "nbr_rock",
+     "code": "def f(s, P):\n    vals = list(s['next'].get(s['agent'], {}).values())\n    if any(c in s['soft'] for c in vals):\n        return 'soft'\n    if any(c in s['hard'] for c in vals):\n        return 'hard'\n    return 'none'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'X' if a['object'] == P['X'] else 'other'\n    return 'none'"
+    },
+    {
+     "name": "eff",
+     "code": "def g(s, P, a):\n    return change(lambda t: dist(t, t['agent'], t['object'][P['X']]['at'] or t['agent']), s, a)"
+    },
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    c = a.get('to')\n    if c is None:\n        return 'none'\n    if c in s['soft']:\n        return 'soft'\n    if c in s['hard']:\n        return 'hard'\n    return 'free'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "access",
+     "code": "def f(s, P):\n    o = s['object'][P['X']]\n    if o['at'] is None:\n        return 'held'\n    d = dist(s, s['agent'], o['at'])\n    if d.zero:\n        return 'here'\n    if not d.infinite:\n        return 'free'\n    t = dict(s, free=set(s['free']) | set(s['soft']))\n    if not dist(t, s['agent'], o['at']).infinite:\n        return 'soft'\n    t = dict(s, free=set(s['free']) | set(s['soft']) | set(s['hard']))\n    if not dist(t, s['agent'], o['at']).infinite:\n        return 'hard'\n    return 'never'"
+    },
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "spot",
+     "code": "def f(s, P):\n    spots = set(c for c in s['free'] if any(n in s['soft'] for n in s['next'].get(c, {}).values()))\n    d = dist(s, s['agent'], spots)\n    if d.zero:\n        return 'spot'\n    if d.infinite:\n        return 'none'\n    return 'away'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'X' if a['object'] == P['X'] else 'other'\n    return 'none'"
+    },
+    {
+     "name": "eff",
+     "code": "def g(s, P, a):\n    return change(lambda t: dist(t, t['agent'], t['object'][P['X']]['at'] or t['agent']), s, a)"
+    },
+    {
+     "name": "spot_eff",
+     "code": "def g(s, P, a):\n    return change(lambda t: dist(t, t['agent'], set(c for c in t['free'] if any(n in t['soft'] for n in t['next'].get(c, {}).values()))), s, a)"
+    },
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    c = a.get('to')\n    if c is None:\n        return 'none'\n    if c in s['soft']:\n        return 'soft'\n    if c in s['hard']:\n        return 'hard'\n    return 'free'"
+    }
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "access",
+     "code": "def f(s, P):\n    o = s['object'][P['X']]\n    if o['at'] is None:\n        return 'held'\n    d = dist(s, s['agent'], o['at'])\n    if d.zero:\n        return 'here'\n    if not d.infinite:\n        return 'free'\n    t = dict(s, free=set(s['free']) | set(s['soft']))\n    if not dist(t, s['agent'], o['at']).infinite:\n        return 'soft'\n    t = dict(s, free=set(s['free']) | set(s['soft']) | set(s['hard']))\n    if not dist(t, s['agent'], o['at']).infinite:\n        return 'hard'\n    return 'never'"
+    },
+    {
+     "name": "hand",
+     "code": "def f(s, P):\n    h = s['holding']\n    if h is None:\n        return 'none'\n    return s['object'][h]['kind']"
+    },
+    {
+     "name": "nbr_rock",
+     "code": "def f(s, P):\n    vals = list(s['next'].get(s['agent'], {}).values())\n    if any(c in s['soft'] for c in vals):\n        return 'soft'\n    if any(c in s['hard'] for c in vals):\n        return 'hard'\n    return 'none'"
+    },
+    {
+     "name": "spot",
+     "code": "def f(s, P):\n    spots = set(c for c in s['free'] if any(n in s['soft'] for n in s['next'].get(c, {}).values()))\n    d = dist(s, s['agent'], spots)\n    if d.zero:\n        return 'spot'\n    if d.infinite:\n        return 'none'\n    return 'away'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "role",
+     "code": "def g(s, P, a):\n    if a['name'] in ('pickup', 'putdown'):\n        return 'X' if a['object'] == P['X'] else 'other'\n    return 'none'"
+    },
+    {
+     "name": "eff",
+     "code": "def g(s, P, a):\n    return change(lambda t: dist(t, t['agent'], t['object'][P['X']]['at'] or t['agent']), s, a)"
+    },
+    {
+     "name": "target",
+     "code": "def g(s, P, a):\n    c = a.get('to')\n    if c is None:\n        return 'none'\n    if c in s['soft']:\n        return 'soft'\n    if c in s['hard']:\n        return 'hard'\n    return 'free'"
+    },
+    {
+     "name": "gold",
+     "code": "def g(s, P, a):\n    c = a.get('to')\n    if c is not None and any(o['kind'] == 'gold' and o['at'] == c for o in s['object'].values()):\n        return 'gold'\n    return 'no'"
+    },
+    {
+     "name": "dir",
+     "code": "def g(s, P, a):\n    c = a.get('to')\n    for k, v in s['next'].get(s['agent'], {}).items():\n        if v == c:\n            return k\n    return 'none'"
+    }
+   ]
+  }
+ ]
+}

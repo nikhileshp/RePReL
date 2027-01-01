@@ -1,0 +1,20 @@
+{
+ "candidates": [
+  {
+   "idea": "Drop P when the taxi is on its destination; otherwise return every move whose change in distance to the destination is 'down', so any of them is a shortest-path step.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if not p['in_taxi'] or p['delivered']:\n        return []\n    dest = p['dest']\n    if s['taxi'] == dest:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']"
+  },
+  {
+   "idea": "Same delivery rule as the first candidate, but return one distance-reducing move chosen deterministically by sorting destination cell names, so the choice does not vary between runs.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if not p['in_taxi'] or p['delivered']:\n        return []\n    dest = p['dest']\n    if s['taxi'] == dest:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    downs = [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']\n    return sorted(downs, key=lambda a: a['to'])[:1]"
+  },
+  {
+   "idea": "Test arrival with the distance's .zero flag instead of cell equality, drop only when that test holds, and give up if no distance-reducing move exists.",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if not p['in_taxi'] or p['delivered']:\n        return []\n    dest = p['dest']\n    if dist(s, s['taxi'], dest).zero:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    return [a for a in actions if a['name'] == 'move' and change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']"
+  },
+  {
+   "idea": "Drop when at the destination; otherwise take the distance-reducing moves, and fall back to sideways moves only when no reducing move exists, so the agent does not give up in a blocked state (this fallback risks loops).",
+   "code": "def policy(s, P, actions):\n    p = s['passengers'][P]\n    if not p['in_taxi'] or p['delivered']:\n        return []\n    dest = p['dest']\n    if s['taxi'] == dest:\n        return [a for a in actions if a['name'] == 'drop' and a['passenger'] == P]\n    moves = [a for a in actions if a['name'] == 'move']\n    downs = [a for a in moves if change(lambda t: dist(t, t['taxi'], dest), s, a) == 'down']\n    if downs:\n        return downs\n    return [a for a in moves if change(lambda t: dist(t, t['taxi'], dest), s, a) == 'same']"
+  }
+ ]
+}
