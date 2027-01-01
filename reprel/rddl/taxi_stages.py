@@ -45,8 +45,9 @@ def static_relations(env: RDDLEnv) -> dict[str, set[tuple[str, str, str]]]:
     return rel
 
 
-def run(layout: str, passengers: int, out_root: Path, log=print) -> dict:
-    d = out_root / f"{layout}_{passengers}p"
+def run(layout: str, passengers: int, out_root: Path, log=print, suffix: str = "") -> dict:  # noqa: ANN001
+    """``suffix``: of the folder, "_sampled" for the sampled states and learned Q-values."""
+    d = out_root / f"{layout}_{passengers}p{suffix}"
     with open(d / "model.pkl", "rb") as f:
         saved = pickle.load(f)
     model, qs = saved["model"], saved["q"]

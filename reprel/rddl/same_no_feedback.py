@@ -37,6 +37,7 @@ from . import same_prompt as sp
 from . import same_run as sr
 from . import same_validate as sv
 from . import same_validate_exact as sx
+from .taxi_exact import SUFFIX
 from . import taxi_new_maps as tn
 
 HOME = Path("results/studies/no_feedback")
@@ -62,6 +63,8 @@ def home(side: str, dom: str) -> Path:
     if side in ("more", "loops", "lesr", "cause"):
         return {"more": MORE, "loops": LOOPS / "proposals", "lesr": LESR / "proposals",
                 "cause": Path("results/studies/loop_cause/proposals")}[side]
+    if side == "feedback" and dom in se.OPS and SUFFIX:  # the runs on sampled data
+        return Path("results/studies/sampled_two/proposals")
     return OUT if side == "none" else sr.HOME / sv.PROPOSALS.get(dom, "proposals_v2")
 
 
@@ -333,7 +336,7 @@ def test(dom: str, jobs: int, which: str = "") -> None:
     sv.write(f.with_name(f"{dom}_picks.json"), {k: i for k, (i, _) in names.items()})
     once = dict(names.values())  # rounds with the same pick share its scores
     if which == "plans" or which == "main_through":  # picks that were scored before
-        for t in ("test", *(("test_lesr", "test_plans") if which != "plans" else ())):
+        for t in ("test", *(("test_lesr", "test_plans", "test_loops") if which != "plans" else ())):
             res |= {k: r for k, r in sv.read(HOME / f"{t}/{dom}.json").items()
                     if k.split("|")[0] in once}
         sv.write(f, res)

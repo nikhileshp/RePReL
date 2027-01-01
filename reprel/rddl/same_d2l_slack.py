@@ -79,6 +79,7 @@ def model(train: gm.Train, exact: bool) -> tuple[np.ndarray, np.ndarray]:
     to = np.where(nxt == gd.SUCCESS, -1, np.where(nxt < 0, -2, nxt))
     to = np.where(nxt >= train.n, train.n + np.searchsorted(out, nxt), to)
     start = np.full(train.n + len(out), ds.DEAD)
+    exact = exact and not len(out)  # sampled Taxi and Box World also have states beyond the data
     if not exact:  # a state that was seen but not kept: its learned Q-value gives its distance
         d = steps_left(train.row_q)
         far = to >= train.n

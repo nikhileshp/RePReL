@@ -28,8 +28,10 @@ from . import same_prompt as sp
 from . import taxi_propose as tp
 from . import taxi_v1_propose as t1
 from .prompt_larger import swap
+from .taxi_exact import SUFFIX
 
 OPS = [("taxi", "pickup"), ("taxi", "drop"), ("boxworld", "pick_key"), ("boxworld", "unlock")]
+SAMPLED = Path("results/studies/sampled_two/abstractions.json")  # Refine and Prune on the samples
 AGENT = {"taxi": "taxi", "boxworld": "agent"}
 OLD = {"taxi": (tp.view, tp.action_view), "boxworld": (bp.view, bp.action_view)}
 
@@ -171,7 +173,9 @@ FIXED = {"taxi": "directions, whether a passenger is in the taxi or delivered",
 def prompt(dom: str, op: str, version: str, run: Path) -> str:
     """The prompt of ``prompt_ablation`` with the shared facts instead of coordinates."""
     old = tp if dom == "taxi" else bp
-    text = pa.prompt(dom, op, run, "with", sp.ABSTRACTIONS)
+    text = pa.prompt(dom, op, run, "with", SAMPLED if SUFFIX else sp.ABSTRACTIONS)
+    if SUFFIX:  # the words of the grid domains
+        text = swap(text, "(checked against exact Q*)", "(checked against learned Q-values)")
     text = swap(text, old.VIEW, VIEW[dom])
     text = swap(text, old.RULE, sp.RULE.format(counts=sp.COUNTS[version]))
     text = re.sub(r"Rules: no search or path planning \([^)]*\);", "Rules:", text)
