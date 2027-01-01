@@ -32,7 +32,9 @@ write under one.
 The a* set, which is in the prompts = model-irrelevant set, minus the fourth column, plus the fifth. Action
 predicates: both sets have all action names with P or another object Q, and the direction, apart from the
 removed actions. The sets of the seven domains come from the same data as the prompts' sets (Gold Miner sampled,
-the others every transition). The model-irrelevant test compares transitions within one map only.
+the others every transition). The model-irrelevant test compares transitions within one map only in the
+grid domains; in Taxi (4 wall layouts) and Box World (4 layouts) the saved stages already compare across maps, so their sets here are the
+sets from the comparison across maps.
 
 * Removing never-optimal actions drops a state predicate in 2 of 16 operators (Taxi pickup, Dungeon
   attack_enemy). No usable candidate reads any of them.
