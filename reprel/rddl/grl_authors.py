@@ -472,13 +472,15 @@ def bits(c: int) -> list[int]:
     return out
 
 
-KEEP = 30_000  # states whose feature values are kept
+KEEP = 100_000_000  # feature values that all networks of a run keep (16 bytes each)
 SHRINK_EVERY = 10_000  # steps of ``few``
 
 
 class Encoder(A.dl.DescriptionLogicMLP):
     """Their encoding with a faster evaluation of the features (``test_grl_authors`` compares the
     two); each problem's results are kept."""
+
+    share = 1  # networks that learn at the same time
 
     def __init__(self, *a, **k) -> None:  # noqa: ANN002, ANN003
         super().__init__(*a, **k)
@@ -488,12 +490,14 @@ class Encoder(A.dl.DescriptionLogicMLP):
         super().clear()
         self._known: dict[tuple, Universe] = {}
         self._done: dict[S, Values] = {}
+        self._same: dict[int, int] = {}  # equal numbers are kept once
 
     def create_abstract_state(self, problem: Problem, state: S) -> Values:
         if state not in self._done:
-            if len(self._done) >= KEEP:  # long runs: the values are computed again when needed
+            if len(self._done) * len(self._features) * self.share >= KEEP:  # computed again when needed
                 self._done.clear()
                 self._known.clear()
+                self._same.clear()
             key = id(state.env), state.i  # the states kept here keep their environment
             if key not in self._known:
                 self._known[key] = Universe(
@@ -548,7 +552,7 @@ class Encoder(A.dl.DescriptionLogicMLP):
             else:
                 c = value(f.c)
                 vector[k] = c.bit_count() if kind == "ConceptCardinalityFeature" else c > 0
-            concepts.append(c)
+            concepts.append(self._same.setdefault(c, c))
         value = None  # it refers to itself, so that its memory would be freed late
         return Values(vector, concepts, u.index)
 
@@ -1208,6 +1212,7 @@ def few(name: str, version: str, mode: str, seed: int, set_name: str, most: int 
         setups = {o: Setup(name, o, version, Path(d) / o) for o in ops(name, mode)}
         learners = {o: Learner(s, network(s, feature_file(name, o, version), seed), test.envs[o],
                                config) for o, s in setups.items()}
+        Encoder.share = len(learners)
         if not FRESH:
             load(learners, OUT / "nets" / version / f"{name}_{mode}_s{seed}{NET_TAG}.pt")
         if SHIFT:
