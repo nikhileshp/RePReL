@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import multiprocessing as mp
+import os
 import re
 import shutil
 import sys
@@ -47,7 +48,8 @@ from . import same_validate_d2l as vd
 HOME = Path("results/studies/no_loops")
 OUT, MOST = HOME / "proposals", 160 if nf.VERSION == "through" else 140  # "around": no Taxi
 EXAMPLES, SHOWN = 3, 4
-CAUSE = False  # same_cause.py: also show why the agent takes the action that starts the loop
+# also show why the agent takes the action that starts the loop (same_cause.py, PLAN_AROUND.md)
+CAUSE = nf.VERSION == "around" or os.environ.get("LOOP_CAUSE") == "1"
 GOAL = ("Goal: the agent takes in every abstract state the abstract action with the highest mean "
         "Q-value over the training states in it. From every training state this must end the "
         "subtask: the agent must never get into a loop of states that it does not leave, and never "
