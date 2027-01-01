@@ -18,6 +18,7 @@ os.environ.setdefault("GTPYHOP_QUIET", "true")
 os.environ.setdefault("GTPYHOP_WARN_GLOBALS", "false")
 
 import gtpyhop  # noqa: E402
+from gtpyhop.logging_system import get_logger  # noqa: E402
 
 from reprel.core.query import Signature
 from reprel.core.state import State
@@ -87,6 +88,8 @@ class GTPyhopPlanner(Planner):
         # GTPyhop's session prints when it saves/restores the global verbosity level.
         with contextlib.redirect_stdout(io.StringIO()):
             result = self._session.find_plan(_PlanningState(state), list(self._root_task(goal)))
+        # GTPyhop's global logger keeps every line: gigabytes in long collections.
+        get_logger("gtpyhop_global").clear_logs()
         if not result.success or result.plan is None:
             error = result.error or "no plan found"
             if error.startswith("Planning error"):

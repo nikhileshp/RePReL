@@ -9,7 +9,7 @@ from pathlib import Path
 from reprel.rddl import same_no_feedback as nf
 from reprel.rddl import same_validate as sv
 from reprel.rddl import same_validate_d2l as vd
-from reprel.scripts.plot_final import DOMAINS, METHODS
+from reprel.scripts.plot_final import DOMAINS, METHODS, RUNS
 
 
 def main() -> None:
@@ -46,6 +46,12 @@ def main() -> None:
                     fs = sv.read(sv.HOME / folder / "through" / f"{dom}_{op}.json")[
                         name.removesuffix("+q")]["features"]
                 text.append(f"- {label} ({name}): " + ", ".join(f"`{f}`" for f in fs))
+                for r in [x for x in got if x != "pick"]:
+                    m, n = r.split("_run")
+                    name = sv.read(RUNS / f"picks_{dom}.json")[r][op]
+                    fs = sv.read(RUNS / "select" / f"{dom}_{op}_run{n}.json")[m][name]["features"]
+                    text.append(f"- {label}, new run {n} ({name}): "
+                                + ", ".join(f"`{f}`" for f in fs))
             text.append("")
     Path(sys.argv[1]).write_text("\n".join([*text, "# Code of Ours", "", *code]))
 

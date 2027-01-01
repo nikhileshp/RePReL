@@ -99,8 +99,10 @@ def problem(train: gm.Train, p: gm.Pool, exact: bool) -> ds.Problem:
     goal = (p.dst[nxt == gd.SUCCESS] != 0).astype(np.int8)
     goal = d2.unique_rows(goal)[0] if len(goal) else goal  # none in very small data
     live = d2.unique_rows(p.nz)[0]
-    return ds.Problem(train.n, train.row_m, to, dist,
-                      (3 * p.nz[train.row_m] + p.chg).astype(np.int8), train.row_name, goal, live,
+    codes = np.empty(p.chg.shape, np.int8, order="F")  # by column, to save memory
+    for c in range(codes.shape[1]):
+        codes[:, c] = 3 * p.nz[train.row_m, c] + p.chg[:, c]
+    return ds.Problem(train.n, train.row_m, to, dist, codes, train.row_name, goal, live,
                       np.array([f.compute_complexity() for f in p.feats]))
 
 
