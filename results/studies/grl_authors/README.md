@@ -65,3 +65,14 @@ in the grid domains on 4 groups of 8 maps (8 of each of the 3 enemy layouts in t
 with the network of seed g; in Taxi and Box World
 on one map at a time. `DRY=1` lists the jobs. `VERSION=around` before a script:
 the same with distances around obstacles (CHOICE_around.md). Office and Taxi have one version, `through`.
+
+## Few-shot curves to 100k steps (Jan 1, provisional)
+
+`few_100k/` holds one group of maps per size (seed 0; 8 maps, in Dungeon World's large room 24),
+"around" (Office has one version of the facts), with the setting and size from `CHOICE_around.md`.
+GRL goes on with its own Q-learning from its trained network; the success is the share of test starts
+solved within the normal step limit. Two runs (CraftWorld, whole task, 10x10 and 12x12) come from the
+PC, the others from a second machine, where four of the networks were trained again with seed 0.
+Missing: CraftWorld whole task 14x14; Office per operator stops at 50k (out of memory).
+The runs to 1M steps with four groups replace these. Figure:
+`python plot.py figures/few_100k --folder few_100k --most 100000 --groups 1`

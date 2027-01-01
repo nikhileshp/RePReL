@@ -1,9 +1,12 @@
-"""python plot.py FOLDER: GRL's learning curves (few_50k: runs/, few_1m: few/). Without Office,
-whose rules change. The seeds, the measure and the maps belong in the caption."""
+"""python plot.py OUT [--folder few] [--version around] [--most 100000] [--groups 1]: GRL's
+few-shot learning curves on the final maps. --most cuts the curves at that number of steps,
+--groups keeps the first groups of maps. Office has one version of the facts. Lines are means over
+the groups of maps, bands go from the lowest to the highest group.
+The seeds, the measure and the maps belong in the caption."""
 
+import argparse
 import json
 import re
-import sys
 from pathlib import Path
 
 import matplotlib as mpl
@@ -13,13 +16,13 @@ mpl.use("Agg")
 import matplotlib.pyplot as plt
 
 HERE = Path(__file__).parent
-NAMES = {"craftworld": "CraftWorld", "minigrid": "MiniGrid", "boxworld": "Box World",
-         "goldminer": "Gold Miner", "taxi": "Taxi", "dungeon": "Dungeon World"}
-LEARNERS = {"operators": ("Per operator", "#1F5FA8", "-", "o"),
-            "whole": ("Whole task", "#C8511B", "--", "s")}
-SHADES = (("#1F5FA8", "-", "o"), ("#C8511B", "--", "s"), ("#3A7D44", ":", "^"))
+NAMES = {"craftworld": "CraftWorld", "minigrid": "MiniGrid", "goldminer": "Gold Miner",
+         "dungeon": "Dungeon World", "office": "Office", "boxworld": "Box World", "taxi": "Taxi"}
 SIZES = {"craftworld": "10x10 12x12 14x14", "minigrid": "12x12 16x16 20x20",
-         "goldminer": "8x8 10x10 12x12"}
+         "goldminer": "8x8 10x10 12x12", "office": "15x12 18x15 21x18"}
+SETS = {"dungeon": ("large room", "3 enemies"), **{d: tuple(s.split()) for d, s in SIZES.items()}}
+MODES = {"operators": "Per operator", "whole": "Whole task"}
+SHADES = (("#1F5FA8", "-", "o"), ("#C8511B", "--", "s"), ("#3A7D44", ":", "^"))
 mpl.rcParams.update({
     "font.family": "sans-serif", "font.size": 9, "axes.labelsize": 9, "axes.titlesize": 9,
     "legend.fontsize": 8, "xtick.labelsize": 8, "ytick.labelsize": 8, "axes.spines.top": False,
@@ -27,75 +30,60 @@ mpl.rcParams.update({
     "savefig.bbox": "tight"})
 
 
-def few_50k(out: Path) -> None:
-    fig, axes = plt.subplots(2, 3, figsize=(7.0, 4.2), sharex=True, sharey=True,
-                             layout="constrained")
-    for ax, (dom, name) in zip(axes.flat, NAMES.items(), strict=True):
-        for mode, (label, color, line, mark) in LEARNERS.items():
-            fs = sorted((HERE / "runs/through").glob(f"{dom}_{mode}_s?_goal.json"))
-            assert len(fs) == 5, (dom, mode, len(fs))
-            y = np.array([np.mean(list(json.loads(f.read_text())["few"].values()), 0) for f in fs])
-            x = np.arange(y.shape[1]) * 5
-            ax.fill_between(x, y.min(0), y.max(0), color=color, alpha=.18, lw=0)
-            ax.plot(x, y.mean(0), line, marker=mark, ms=3.5, lw=1.5, color=color, label=label,
-                    clip_on=False)
-            print(dom, mode, "50k", y[:, -1].round(2), y[:, -1].mean().round(3))
-        ax.set_title(name, loc="left")
-        ax.set(xlim=(0, 50.5), ylim=(0, 1.02), xticks=range(0, 51, 10))
-    fig.supxlabel("Few-shot steps on the new maps (thousands)", fontsize=9)
-    fig.supylabel("Success rate", fontsize=9)
-    fig.legend(*axes.flat[0].get_legend_handles_labels(), loc="outside upper center", ncols=2)
-    save(fig, out / "grl_few_shot_50k")
-
-
-def few_1m(out: Path) -> None:
-    runs: dict = {}
-    for f in sorted((HERE / "few/through").glob("*_s0_goal_*new.json")):
-        dom, mode = re.match(r"([a-z]+)_([a-z]+)_s0", f.name).groups()
+def load(folder: str, version: str, most: int, groups: int) -> dict:
+    """(domain, learner, set) -> the runs, one per group of maps."""
+    out: dict = {}
+    for f in sorted(HERE.glob(f"{folder}/*/*_fresh.json")):
+        dom, mode, seed = re.match(r"([a-z]+)_([a-z]+)_s(\d+)", f.name).groups()
         r = json.loads(f.read_text())
-        if dom in NAMES:
-            runs.setdefault((dom, mode), {})[r["set"].replace(" new", "")] = r
-    doms = [d for d in NAMES if any(k[0] == d for k in runs)]
-    modes = [m for m in ("whole", "operators") if any(k[1] == m for k in runs)]
-    size = 1.75 * len(doms), 2.1 * len(modes) + .5
-    fig, axes = plt.subplots(len(modes), len(doms), figsize=size, sharex=True,
+        r["steps"] = [x for x in r["steps"] if x <= most]
+        if dom in SETS and int(seed) < groups and f.parent.name == (
+                "through" if dom == "office" else version):
+            out.setdefault((dom, mode, r["set"].replace(" fresh", "")), []).append(r)
+    return out
+
+
+def main(out: Path, folder: str, version: str, most: int, groups: int) -> None:
+    got = load(folder, version, most, groups)
+    doms = [d for d in NAMES if any(k[0] == d for k in got)]
+    top = max(r["steps"][-1] for rs in got.values() for r in rs)
+    unit, word = (1e6, "millions") if top >= 1e6 else (1e3, "thousands")
+    fig, axes = plt.subplots(2, len(doms), figsize=(1.45 * len(doms) + .3, 4.0), sharex=True,
                              sharey=True, squeeze=False, layout="constrained")
-    for row, mode in zip(axes, modes, strict=True):
+    for row, (mode, label) in zip(axes, MODES.items(), strict=True):
         for ax, dom in zip(row, doms, strict=True):
-            sets = runs.get((dom, mode), {})
-            order = [t for t in ("three", "four", "ten", "large room", "3 enemies",
-                                 *SIZES.get(dom, "").split()) if t in sets]
-            for t, (color, line, mark) in zip(order, SHADES, strict=False):
-                r = sets[t]
-                y = [s[0] for s in r["success"]]
-                ax.plot(np.array(r["steps"]) / 1e6, y, line, marker=mark, ms=3.5, lw=1.5,
-                        color=color, label=LABEL.get(t, t), clip_on=False)
-                print(dom, mode, t, r["steps"][-1], y)
-            if order:
-                ax.legend(loc="lower center", bbox_to_anchor=(.5, .98), handlelength=2.2,
-                          labelspacing=.2, borderaxespad=0)
-            else:
-                ax.text(.5, .5, "not run yet", transform=ax.transAxes, ha="center", fontsize=8,
-                        color="#6B6B6B")
-            ax.set(xlim=(0, 1.01), ylim=(0, 1.02), xticks=(0, .5, 1), xticklabels=("0", "0.5", "1"))
-        row[0].set_ylabel(f"{LEARNERS[mode][0]}\n" * (len(modes) > 1) + "Success rate")
+            for t, (color, line, mark) in zip(SETS[dom], SHADES, strict=False):
+                rs = got.get((dom, mode, t), [])
+                # the key shows every size, also one whose runs are not finished
+                ax.plot([], [], line, marker=mark, ms=3.5, lw=1.5, color=color,
+                        label=t.capitalize())
+                if not rs:
+                    print("no runs", dom, mode, t)
+                    continue
+                n = min(len(r["steps"]) for r in rs)
+                x = np.array(rs[0]["steps"][:n]) / unit
+                y = np.array([[s[0] for s in r["success"][:n]] for r in rs])
+                ax.fill_between(x, y.min(0), y.max(0), color=color, alpha=.18, lw=0)
+                ax.plot(x, y.mean(0), line, marker=mark, ms=3.5, lw=1.5, color=color, clip_on=False)
+                print(dom, mode, t, "groups", len(rs), "steps", rs[0]["steps"][n - 1],
+                      y.mean(0).round(2).tolist())
+            ax.set(xlim=(0, top / unit * 1.02), ylim=(0, 1.02))
+        row[0].set_ylabel(f"{label}\nSuccess rate")
     for ax, dom in zip(axes[0], doms, strict=True):
         ax.set_title(NAMES[dom], loc="left", pad=44)
-    fig.supxlabel("Few-shot steps on the new maps (millions)", fontsize=9)
-    save(fig, out / "grl_few_shot_1m")
-
-
-LABEL = {"three": "3 boxes", "four": "4 boxes", "ten": "2 boxes, 10x10", "large room": "Large room"}
-
-
-def save(fig: plt.Figure, f: Path) -> None:
-    f.parent.mkdir(parents=True, exist_ok=True)
-    for kind in ("png", "pdf"):
-        fig.savefig(f.with_suffix(f".{kind}"))
-    plt.close(fig)
+        ax.legend(loc="lower left", bbox_to_anchor=(-.05, .99), handlelength=2.2,
+                  labelspacing=.2, borderaxespad=0)
+    fig.supxlabel(f"Few-shot steps on the new maps ({word})", fontsize=9)
+    out.mkdir(parents=True, exist_ok=True)
+    for ext in ("pdf", "png"):
+        fig.savefig(out / f"grl_few_shot_{version}.{ext}")
 
 
 if __name__ == "__main__":
-    few_50k(Path(sys.argv[1]))
-    if any((HERE / "few/through").glob("*new.json")):
-        few_1m(Path(sys.argv[1]))
+    p = argparse.ArgumentParser()
+    p.add_argument("out", type=Path)
+    p.add_argument("--folder", default="few")
+    p.add_argument("--version", default="around")
+    p.add_argument("--most", type=int, default=1_000_000)
+    p.add_argument("--groups", type=int, default=4)
+    main(**vars(p.parse_args()))
