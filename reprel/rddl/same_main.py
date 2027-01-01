@@ -30,8 +30,9 @@ from . import same_policy as po
 from . import same_prompt as sp
 from . import same_validate as sv
 from . import same_validate_exact as sx
+from .taxi_exact import SUFFIX
 
-HOME = Path("results/studies/main")
+HOME = Path("results/studies/sampled_two/main" if SUFFIX else "results/studies/main")
 # side -> the runs that its candidates come from
 SIDES = {"feedback": "feedback", "first": "feedback", "none": "none", "lesr": "lesr",
          "policy": "policy"}
@@ -124,7 +125,7 @@ def _validate(j: tuple) -> tuple[str, dict]:
 
 def known(dom: str) -> dict:
     """The results of the earlier studies with "through"."""
-    if nf.VERSION != "through":
+    if nf.VERSION != "through" or SUFFIX:
         return {}
     out = {f"{s}|{k}": r for s in ("feedback", "none", "lesr")
            for k, r in nf.shares(s, dom).items()}
@@ -208,10 +209,10 @@ def test(dom: str, jobs: int) -> None:
     if nf.VERSION == "around" and dom == "taxi":
         raise SystemExit("Taxi is the same for both distances")
     sd.setup(dom)
-    nf.test(dom, jobs, f"main_{nf.VERSION}")
+    nf.test(dom, jobs, f"main{SUFFIX}_{nf.VERSION}")
     ps = names(dom, policy=True)
     f = file("policy", dom)
-    if nf.VERSION == "through":
+    if nf.VERSION == "through" and not SUFFIX:
         ids = {i for i, _ in ps.values()}
         sv.write(f, sv.read(f) | {k: r for k, r in sv.read(po.HOME / f"test/{dom}.json").items()
                                   if k.split("|")[0] in ids})
@@ -225,7 +226,7 @@ def test(dom: str, jobs: int) -> None:
 def scores(dom: str, version: str) -> dict[str, list[np.ndarray]] | None:
     """"side:rule" -> success per size [run, map]."""
     v, out = "through" if dom == "taxi" else version, {}
-    some = nf.HOME / f"test_main_{v}"
+    some = nf.HOME / f"test_main{SUFFIX}_{v}"
     if not all(f.with_name(f"{dom}_picks.json").exists() for f in (
             some / f"{dom}.json", file("policy", dom, v))):
         return None  # not scored yet; a scored domain without a complete run has an empty file

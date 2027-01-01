@@ -96,8 +96,9 @@ class Learner:
 
 def collect(model, steps: int, seed: int = 0, eps: float = 0.1, q0: float = TERMINAL_REWARD,  # noqa: ANN001, PLR0913
             per_passenger: int = 100, checkpoints: int = 20, exact=None, log=print,  # noqa: ANN001
-            domain: "Domain | None" = None) -> tuple:
-    """Act and reset only. ``domain`` gives the start states (a normal reset), the planner's next
+            domain: "Domain | None" = None, reset_on_failure: bool = False) -> tuple:
+    """Act and reset only. ``reset_on_failure``: an operator that fails ends the episode, as in
+    ``grid_sampled``; otherwise the planner goes on. ``domain`` gives the start states (a normal reset), the planner's next
     operator grounding, the operator objects, the predicate signature and the horizon."""
     dom = domain or taxi_domain(model, per_passenger)
     rng = np.random.default_rng(seed)
@@ -117,7 +118,7 @@ def collect(model, steps: int, seed: int = 0, eps: float = 0.1, q0: float = TERM
                 break
             o = ops[key]
             Q = L.q[key]
-            done = False
+            done = broken = False
             while left > 0 and t < steps:
                 acts = env.legal()
                 if not acts:
@@ -161,7 +162,7 @@ def collect(model, steps: int, seed: int = 0, eps: float = 0.1, q0: float = TERM
                     log(json.dumps(row))
                 if term:
                     break
-            if done:
+            if done or (broken and reset_on_failure):
                 break
     return L, curve
 

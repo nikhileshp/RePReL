@@ -40,7 +40,7 @@ from reprel.domains.taxi import TAXI
 from reprel.domains.taxi_planning import TAXI_OPERATORS
 
 from .taxi import INSTANCE_DIR
-from .taxi_exact import OUT, TERMINAL_REWARD, task_q
+from .taxi_exact import OUT, SUFFIX, TERMINAL_REWARD, task_q
 from .taxi_exact import four_wall_layouts as _register
 
 DEV_MAX = 0.05
@@ -48,7 +48,7 @@ DEV_MAX = 0.05
 RULE = ("Features must not compute the optimal move or plan: no search, no repeating a route check "
         "from neighbouring cells, no loops that simulate moves. One fixed check from the taxi's "
         "own cell is allowed.")
-SET = "four_walls_2p"
+SET = "four_walls_2p" + SUFFIX
 ACTIONS_KEPT = {  # after pruning never-optimal abstract actions (stages.json, prune+refine)
     "pickup": lambda a, p: a.pred == "move" or (a.pred == "pickup" and a.args[0] == p),
     "drop": lambda a, p: a.pred == "move" or (a.pred == "drop" and a.args[0] == p),

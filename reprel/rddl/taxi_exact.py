@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import os
 import pickle
 import time
 from collections import deque
@@ -39,6 +40,8 @@ from .taxi import INSTANCE_DIR, make_env, write_taxi_instance
 TERMINAL_REWARD = 11.0
 GAMMA = 0.99
 OUT = Path("results/taxi")
+# the training sets of ``same_sampled``: sampled states and learned Q-values, not all and exact ones
+SUFFIX = "_sampled" if os.environ.get("SAME_SAMPLED") else ""
 TASK = "task(all)"
 
 

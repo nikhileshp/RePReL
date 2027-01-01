@@ -104,12 +104,16 @@ class Env(gd.Env):
 
     Facts = Facts
 
-    def __init__(self, dom: str, op: str, model, qs: dict, need: set | None = None) -> None:  # noqa: ANN001
+    def __init__(self, dom: str, op: str, model, qs: dict, need: set | None = None,  # noqa: ANN001
+                 more: bool = False) -> None:
+        """``more``: a next state that is no member although the operator goes on there (it was seen
+        but not kept) gets a number beyond the members and is listed in ``outside``."""
         self.dom, self.op, self.instances = grid(dom), op, []
         self.members, self._rows, self._index = [], [], {}
         self.names: list[tuple[str, int]] = []
         self.act_names: list[list[str]] = []
         self._r: list[list[float]] = []
+        self.outside: list[tuple] = []
         where: dict = {}
         spec = OPS[dom][op]
         for key, oq in qs.items():
@@ -138,6 +142,10 @@ class Env(gd.Env):
                 if (key, j) not in done:
                     done[key, j] = inst.is_terminated(t, signature=sig)
                 nxt = gd.SUCCESS if done[key, j] else self._index.get((key, j), gd.FAILURE)
+                if more and nxt == gd.FAILURE and inst.precondition_holds(t, signature=sig):
+                    nxt = len(self.names) + len(self.outside)
+                    self._index[key, j] = nxt
+                    self.outside.append((self.members[len(self._rows)][0], t, (key, j)))
                 rows.append((act(dom, me, a), nxt, t))
                 names.append(a)
                 rew.append(r)
@@ -162,12 +170,20 @@ def act(dom: str, s: State, a: str) -> gd.Act:
 
 
 def training(dom: str, op: str) -> gm.Train:
-    """The rows and exact Q* on which ``same_planar`` scores the LLM."""
+    """The rows and Q-values on which ``same_planar`` scores the LLM: every state with exact Q*, or
+    with SAME_SAMPLED the kept states with learned ones (``same_sampled``)."""
     _, d = sl.data(dom, op)
-    env = Env(dom, op, d["model"], d["q"])
+    env = Env(dom, op, d["model"], d["q"], more=bool(tx.SUFFIX))
     q = np.array([d["q"][key].q[i][a] for (key, i), names in zip(env.names, env.act_names,
                                                                  strict=True) for a in names])
-    return gm.Train(env, q)
+    train = gm.Train(env, q)
+    for i, s, name in env.outside:  # after the training states, as ``grid_sampled.train`` has them
+        env.members.append((i, s))
+        env.names.append(name)
+        env._rows.append([])  # noqa: SLF001
+        env.act_names.append([])
+        env._r.append([])  # noqa: SLF001
+    return train
 
 
 def use(version: str, kind: type = sf.Feature) -> None:
