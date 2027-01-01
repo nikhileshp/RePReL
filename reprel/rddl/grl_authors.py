@@ -473,6 +473,7 @@ def bits(c: int) -> list[int]:
 
 
 KEEP = 100_000_000  # feature values that all networks of a run keep (16 bytes each)
+LOOKUPS = 1_000_000  # results that all their ``Universe``s keep: 3 GB at 50,000 steps with 3,300 features
 SHRINK_EVERY = 10_000  # steps of ``few``
 
 
@@ -498,6 +499,8 @@ class Encoder(A.dl.DescriptionLogicMLP):
                 self._done.clear()
                 self._known.clear()
                 self._same.clear()
+            if sum(len(u.kept) for u in self._known.values()) * self.share >= LOOKUPS:
+                self._known.clear()
             key = id(state.env), state.i  # the states kept here keep their environment
             if key not in self._known:
                 self._known[key] = Universe(
