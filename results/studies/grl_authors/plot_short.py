@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from plot import HERE, LEARNERS, NAMES, plt, save
+from plot_old import HERE, LEARNERS, NAMES, plt, save
 
 DOMAINS = ("craftworld", "minigrid", "goldminer", "dungeon")
 ROWS = (("zero", "Zero-shot"), ("few", "After 50,000\nfew-shot steps"))
