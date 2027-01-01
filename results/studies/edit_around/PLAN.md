@@ -30,4 +30,8 @@ pick rule that is then the main one. Otherwise the method stays as it is.
 
 **Known before the calls:** MiniGrid is at 1.00 on the final maps and Dungeon World at .90, so nearly all of the possible gain is in Gold Miner (.46).
 
+**Second measure** (added Jan 1, 16:35 UTC, still before any call): the share of usable candidates in rounds 2 and 3, that is, at least .98
+success on the validation maps, before any pick. In the saved "around" runs it is .76 without feedback and .84 with ours (16 operators; "through" .59 and .55), seen
+before this was written. It doesn't decide whether edit replaces our feedback; it says whether the LLM's answers get better.
+
 **Also reported:** candidates without loops, mean validation success of rounds 2 and 3, abstract states and round of the picks, number of changed features.

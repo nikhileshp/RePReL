@@ -260,8 +260,9 @@ def table() -> None:
     if not all((HOME / "validation" / f"{d}.json").exists() for d in OPS):
         return
     print("\n| Operator | side | no loop from the plans' starts, rounds 2 and 3 | mean validation, "
-          "rounds 2 and 3 | pick's validation | pick's abstract states | pick's round |\n"
-          + "|---" * 7 + "|")
+          "rounds 2 and 3 | usable (validation at least .98) | "
+          "pick's validation | pick's abstract states | pick's round |\n"
+          + "|---" * 8 + "|")
     for dom, ops in OPS.items():
         main = mn.picks("feedback", dom, "loops")
         for op in ops:
@@ -275,10 +276,11 @@ def table() -> None:
                 late = [(n, h) for n, h in hs if h["round"] > 1]
                 free = sum(nf.works(h) and get("loops", n, h)["starts"] == 0 for n, h in late)
                 val = sum(get("validation", n, h)["done"] for n, h in late if nf.works(h))
+                good = sum(get("validation", n, h)["done"] >= .98 for n, h in late if nf.works(h))
                 ps = [(n, main[n] and main[n][op] if s == "ours" else pick(dom, op, n))
                       for n in range(5)]
                 ps = [(n, h) for n, h in ps if h]
-                print(f"| {dom} {op} | {s} | {free} of 40 | {val / 40:.3f} | "
+                print(f"| {dom} {op} | {s} | {free} of 40 | {val / 40:.3f} | {good} of 40 | "
                       f"{[round(get('validation', n, h)['done'], 2) for n, h in ps]} | "
                       f"{[get('loops', n, h)['states'] for n, h in ps]} | "
                       f"{[h['round'] for _, h in ps]} |")
