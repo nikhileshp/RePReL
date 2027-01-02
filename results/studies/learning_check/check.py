@@ -155,10 +155,11 @@ def row() -> None:
         cm.OUT = HERE / "final"
         got = cm.success(dom, "around", "final") if new else {}
         w = z | {n: float(got[ls.name(q, int(n))]) for n, q in new.items()}
-        curves = []
+        curves, count = [], []
         for part, runs in (("fresh_llm-around", p), ("fresh_llm-checked", new)):
             r = sv.read(nm.HOME / part / f"{dom}.json") if runs else {}
             by: dict = {}
+            count.append(sum("|low|" in k and k[3] in new for k in r))
             for k, v in r.items():
                 if k != "steps" and k.split("|")[3] == "low":
                     size = k.split("|")[1].split("#")[0].split(" fresh")[0]
@@ -169,7 +170,7 @@ def row() -> None:
                            for n, s in by.items()})
         a, b = curves[0], curves[0] | curves[1]
         say = lambda c: " ".join(f"{x:.2f}" for x in np.mean(list(c.values()), 0))  # noqa: E731
-        done = len(curves[1]) == len(new)
+        done = count[0] == count[1]  # as many curves as "around" has for these runs
         print(f"| {dom} | {', '.join(new) or '-'} | {np.mean(list(z.values())):.2f} | "
               f"{np.mean(list(w.values())):.2f} | {say(a)} | {say(b) if done else 'running'} |")
 
