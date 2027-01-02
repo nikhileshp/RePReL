@@ -69,6 +69,7 @@ def main(out: Path, folder: str, version: str, most: int, groups: int) -> None:
                       y.mean(0).round(2).tolist())
             ax.set(xlim=(0, top / unit * 1.02), ylim=(0, 1.02))
         row[0].set_ylabel(f"{label}\nSuccess rate")
+    axes[0][0].xaxis.set_major_formatter(lambda v, _: f"{v:g}")
     for ax, dom in zip(axes[0], doms, strict=True):
         ax.set_title(NAMES[dom], loc="left", pad=44)
         ax.legend(loc="lower left", bbox_to_anchor=(-.05, .99), handlelength=2.2,

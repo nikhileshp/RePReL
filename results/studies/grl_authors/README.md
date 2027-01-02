@@ -66,7 +66,12 @@ with the network of seed g; in Taxi and Box World
 on one map at a time. `DRY=1` lists the jobs. `VERSION=around` before a script:
 the same with distances around obstacles (CHOICE_around.md). Office and Taxi have one version, `through`.
 
-## Few-shot curves to 100k steps (Jan 1, provisional)
+## Few-shot curves to 1M steps, around (Jan 2, current)
+
+Table: `FEW_around.md`. Figure: `python plot.py figures/few_1m`. Raw runs: `few/` on
+claude/project-thread-87dwf6 at e52c83d1. Four groups of maps per size, network seed = group.
+
+## Few-shot curves to 100k steps (Jan 1, OLD, replaced by the section above)
 
 `few_100k/` holds one group of maps per size (seed 0; 8 maps, in Dungeon World's large room 24),
 "around" (Office has one version of the facts), with the setting and size from `CHOICE_around.md`.
