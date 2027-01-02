@@ -1,0 +1,128 @@
+{
+ "candidates": [
+  {
+   "phi": [
+    {
+     "name": "phase_facing",
+     "code": "def f(s, P):\n    X = P['X']\n    L = s['at'].get(X)\n    if s['holding'] is not None or L is None:\n        return 'done'\n    if s['ahead'] == X:\n        return 'key_ahead'\n    if not dist(s, s['agent'], set(s['next'][L].values())).zero:\n        return 'far'\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    for k, c in s['next'][s['agent']].items():\n        if c == L and s['facing'] == opp[k]:\n            return 'adj_opp'\n    return 'adj_side'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "picks_X",
+     "code": "def g(s, P, a):\n    return a['name'] == 'pickup' and a['object'] == P['X']"
+    },
+    {
+     "name": "move_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    L = s['at'].get(P['X'])\n    if L is None:\n        return 'na'\n    T = set(s['next'][L].values())\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    },
+    {
+     "name": "turn_to",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'na'\n    L = s['at'].get(P['X'])\n    if L is not None:\n        for k, c in s['next'][s['agent']].items():\n            if c == L and k == a['to']:\n                return 'key'\n    return 'other'"
+    }
+   ],
+   "hide": [
+    "color",
+    "open",
+    "locked"
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase_coarse",
+     "code": "def f(s, P):\n    X = P['X']\n    L = s['at'].get(X)\n    if s['holding'] is not None or L is None:\n        return 'done'\n    if s['ahead'] == X:\n        return 'key_ahead'\n    if dist(s, s['agent'], set(s['next'][L].values())).zero:\n        return 'adjacent'\n    return 'far'"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    X = P['X']\n    L = s['at'].get(X)\n    if s['holding'] is not None or L is None or s['ahead'] == X:\n        return 'na'\n    if not dist(s, s['agent'], set(s['next'][L].values())).zero:\n        return 'na'\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    for k, c in s['next'][s['agent']].items():\n        if c == L and s['facing'] == opp[k]:\n            return 'opposite'\n    return 'side'"
+    }
+   ],
+   "psi": [
+    {
+     "name": "picks_X",
+     "code": "def g(s, P, a):\n    return a['name'] == 'pickup' and a['object'] == P['X']"
+    },
+    {
+     "name": "move_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    L = s['at'].get(P['X'])\n    if L is None:\n        return 'na'\n    T = set(s['next'][L].values())\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    },
+    {
+     "name": "turn_to",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'na'\n    L = s['at'].get(P['X'])\n    if L is not None:\n        for k, c in s['next'][s['agent']].items():\n            if c == L and k == a['to']:\n                return 'key'\n    return 'other'"
+    }
+   ],
+   "hide": [
+    "color",
+    "open",
+    "locked"
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase_facing",
+     "code": "def f(s, P):\n    X = P['X']\n    L = s['at'].get(X)\n    if s['holding'] is not None or L is None:\n        return 'done'\n    if s['ahead'] == X:\n        return 'key_ahead'\n    if not dist(s, s['agent'], set(s['next'][L].values())).zero:\n        return 'far'\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    for k, c in s['next'][s['agent']].items():\n        if c == L and s['facing'] == opp[k]:\n            return 'adj_opp'\n    return 'adj_side'"
+    },
+    {
+     "name": "free_ahead",
+     "code": "def f(s, P):\n    c = s['next'][s['agent']].get(s['facing'])\n    return c is not None and c in s['free']"
+    }
+   ],
+   "psi": [
+    {
+     "name": "picks_X",
+     "code": "def g(s, P, a):\n    return a['name'] == 'pickup' and a['object'] == P['X']"
+    },
+    {
+     "name": "move_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    L = s['at'].get(P['X'])\n    if L is None:\n        return 'na'\n    T = set(s['next'][L].values())\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    },
+    {
+     "name": "turn_to_free",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'na'\n    L = s['at'].get(P['X'])\n    if L is not None:\n        for k, c in s['next'][s['agent']].items():\n            if c == L and k == a['to']:\n                return 'key'\n    c = s['next'][s['agent']].get(a['to'])\n    if c is not None and c in s['free']:\n        return 'free'\n    return 'other'"
+    }
+   ],
+   "hide": [
+    "color",
+    "open",
+    "locked"
+   ]
+  },
+  {
+   "phi": [
+    {
+     "name": "phase_coarse",
+     "code": "def f(s, P):\n    X = P['X']\n    L = s['at'].get(X)\n    if s['holding'] is not None or L is None:\n        return 'done'\n    if s['ahead'] == X:\n        return 'key_ahead'\n    if dist(s, s['agent'], set(s['next'][L].values())).zero:\n        return 'adjacent'\n    return 'far'"
+    },
+    {
+     "name": "facing_rel",
+     "code": "def f(s, P):\n    X = P['X']\n    L = s['at'].get(X)\n    if s['holding'] is not None or L is None or s['ahead'] == X:\n        return 'na'\n    if not dist(s, s['agent'], set(s['next'][L].values())).zero:\n        return 'na'\n    opp = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}\n    for k, c in s['next'][s['agent']].items():\n        if c == L and s['facing'] == opp[k]:\n            return 'opposite'\n    return 'side'"
+    },
+    {
+     "name": "free_ahead",
+     "code": "def f(s, P):\n    c = s['next'][s['agent']].get(s['facing'])\n    return c is not None and c in s['free']"
+    }
+   ],
+   "psi": [
+    {
+     "name": "picks_X",
+     "code": "def g(s, P, a):\n    return a['name'] == 'pickup' and a['object'] == P['X']"
+    },
+    {
+     "name": "move_change",
+     "code": "def g(s, P, a):\n    if a['name'] != 'move':\n        return 'na'\n    L = s['at'].get(P['X'])\n    if L is None:\n        return 'na'\n    T = set(s['next'][L].values())\n    return change(lambda t: dist(t, t['agent'], T), s, a)"
+    },
+    {
+     "name": "turn_to_free",
+     "code": "def g(s, P, a):\n    if a['name'] != 'turn':\n        return 'na'\n    L = s['at'].get(P['X'])\n    if L is not None:\n        for k, c in s['next'][s['agent']].items():\n            if c == L and k == a['to']:\n                return 'key'\n    c = s['next'][s['agent']].get(a['to'])\n    if c is not None and c in s['free']:\n        return 'free'\n    return 'other'"
+    }
+   ],
+   "hide": [
+    "color",
+    "open",
+    "locked"
+   ]
+  }
+ ]
+}
