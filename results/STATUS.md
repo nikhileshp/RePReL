@@ -13,13 +13,16 @@ Asked for by Nick on December 30, 2026: "Mark all the old runs as old". Every ol
 | Ours with 100k to 3M steps, one or three stages | `studies/sample_efficiency/TEST_TABLE.md` | Gold Miner, CraftWorld; final |
 | D2L, and greedy D2L with slack, on the new maps | `fresh_<domain>.json` in `studies/validation/d2l/`, `d2l_greedy_slack2_tol/through/` and, solver with slack, `d2l_slack2_k7/through/` (Office: `d2l_slack2/through/`) | all seven domains; distance `through`; the longer solver runs on Gold Miner mine and the new Office (`d2l_slack2_k7_long/TABLE.md`) found nothing better |
 | First 4 candidates, 12 without and 12 with feedback | `studies/no_feedback/TABLE.md` | all seven domains; final |
-| Feedback about loops | `studies/no_loops/TABLE.md` | all seven domains; final |
+| Feedback about loops | `around` (main): `studies/no_loops/TABLE_AROUND.md`; `through`: `studies/no_loops/TABLE.md` | all seven domains; final; in `around` each loop comes with the state that misleads the agent, except in Taxi |
 | Feedback that also shows the cause of a loop | `studies/loop_cause/RESULT.md` | Dungeon World; final, does not help |
 | Rounds 4 to 6 | `studies/no_feedback/ROUNDS.md` | all seven domains; final, three rounds are enough |
 | Only candidates without loops; loops counted from every state, or where training plans begin | `studies/no_loops/STRICT.md`, `PLAN_STARTS.md` | distance `through`, all seven domains; final |
-| Edit the best abstraction | `studies/edit_best/` | Box World's unlock; final, no gain shown by its rule |
+| Edit the best abstraction | `studies/edit_best/` | Box World's unlock, `through`; final, no gain shown by its rule |
+| Edit the best abstraction, distance `around` | `studies/edit_around/TABLE.md` | Gold Miner reach and mine, MiniGrid reach, Dungeon World get_key_in_door; final, worse than our feedback |
 | A rule of the domain changes | `studies/changed_rules/RESULT.md`; `around`: `studies/changed_rules/test_around/` | Dungeon World, MiniGrid, Gold Miner; final |
 | GRL by the authors' code, no learning on the final maps, distance `around` | `studies/grl_authors/zero/around/` on branch `claude/project-thread-87dwf6` (bf30faa2; Office in `zero/through`, files with `_k6_g10`), choice in `CHOICE_around.md`; table in the project files, `grl_authors/grl-zero-shot-around.md` | six domains; Taxi running |
+| GRL by the authors' code, no learning on the final maps, distance `through` | `studies/grl_authors/ZERO.md` on branch `claude/project-thread-87dwf6` (22206253) | seven domains, 5 seeds; Taxi without its last 24 maps (ten8, twenty) |
+| GRL by the authors' code, learning up to 1M steps on the final maps, distance `around` | `studies/grl_authors/FEW_around.md` on branch `claude/project-thread-pp906q` (b82fc1ef); raw runs in `few/` on `claude/project-thread-87dwf6` (e52c83d1) | five grid domains, 4 groups of maps per size; missing: Taxi, Box World, and the distance `through` |
 | The LLM writes the policy | `studies/llm_policy/TABLE.md` | all seven domains; final |
 | Adapted LESR | `studies/lesr/TABLE.md` | all seven domains; final |
 | Original LESR | `studies/lesr/` | Gold Miner and CraftWorld, first run only so far; running |
@@ -44,7 +47,8 @@ Asked for by Nick on December 30, 2026: "Mark all the old runs as old". Every ol
 
 | Runs | Where | Why |
 |---|---|---|
-| GRL, every other number, also `ZERO.md` with the distance `through` until its rerun | `*/runs/*/grl*`, the GRL rows of `studies/same_facts/RESULT*.md`, and `studies/grl_authors/` on branches `claude/project-thread-pp906q` and `-87dwf6` before the new choice of settings | First our own version of GRL, then the authors' code with a cost of 250 for a failure and one fixed feature size. It is retrained with the authors' handling of failures, and settings picked on the validation maps. |
+| GRL, every other number | `*/runs/*/grl*`, the GRL rows of `studies/same_facts/RESULT*.md`, and `studies/grl_authors/` on branches `claude/project-thread-pp906q` and `-87dwf6` before the new choice of settings | First our own version of GRL, then the authors' code with a cost of 250 for a failure and one fixed feature size. It is retrained with the authors' handling of failures, and settings picked on the validation maps. |
+| GRL's learning curves of 100,000 steps on the final maps, one group per size | `few_100k` and its figure (January 1), branches `claude/project-thread-pp906q` and `-87dwf6` | Replaced by the curves of 1M steps with 4 groups per size, `FEW_around.md`. |
 | D2L with slack from the solver, sizes up to 8 | `studies/validation/d2l_slack2/` | The solver finished only 4 of 16 operators in 10 minutes. Replaced by the rerun with sizes up to 7 and 2 hours (`d2l_slack2_k7`), except in the new Office. |
 | D2L's tests on the first larger maps | `test_<domain>.json` in `studies/validation/d2l*/` | First larger maps. D2L's features and picks in these folders are current; its new scores are in `fresh_<domain>.json`. |
 | Tables of the runs with the same facts | `studies/same_facts/RESULT.md`, `RESULT_first_prompt.md`, `RESULT_door_missing.md` | First larger maps, another pick rule, old Office, old GRL. |
