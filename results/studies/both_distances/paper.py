@@ -1,4 +1,4 @@
-"""The two extra rows on the final maps with the code of the main table (``per_map`` and ``whole`` of
+"""The two extra rows on the final maps with the code of the main table (``per_map``, ``whole`` of
 ``same_no_feedback``): these are the numbers for the paper. Zero-shot, seeds 0 to 4. No LLM call.
 
     export GRID_SAMPLED=1 PYTHONHASHSEED=0 PYTHONPATH=. OMP_NUM_THREADS=1 BOXWORLD_NEW=1

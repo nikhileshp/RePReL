@@ -68,3 +68,34 @@ is not scored on the final maps and gets no learning curves. As written in the p
 
 Mean of these five domains: "both" .944, "around" .899 (Box World is still to come). So "both" meets the first half of rule 2 so far (the higher mean) and fails the second (no domain more
 than .05 worse), because of the one run in Dungeon World without a loop-free candidate. The decision above does not change.
+
+**Box World on the third set of validation maps:** both versions 1.00 in all runs. Mean over the six domains: "both" .953, "around" .916. The decision stays: rule 2 fails on Dungeon World (-.155).
+
+# Extra row on the final maps, zero-shot
+
+Scored December 31, 2026 (scores finished 17:23 Central), picks committed before (8cae3842). **Added with Nick's yes after "both" had failed decision rule 2; "around" stays the main method.** This study's scorer; the numbers
+for the paper come from the main table's code (`paper.py`).
+
+| domain, limit | both (complete runs) | complete runs only | around | through, old picks | runs of both |
+|---|---|---|---|---|---|
+| goldminer, normal limit | 0.92 (5) | 0.92 | 0.48 | 0.97 | {'0': 1.0, '1': 1.0, '2': 0.59, '3': 1.0, '4': 1.0} |
+| goldminer, twice the plan | 0.82 (5) | 0.82 | 0.09 | 0.90 | {'0': 1.0, '1': 1.0, '2': 0.09, '3': 1.0, '4': 1.0} |
+| craftworld, normal limit | 1.00 (5) | 1.00 | 1.00 | 0.97 | {'0': 1.0, '1': 1.0, '2': 1.0, '3': 1.0, '4': 1.0} |
+| craftworld, twice the plan | 1.00 (5) | 1.00 | 1.00 | 0.91 | {'0': 1.0, '1': 1.0, '2': 1.0, '3': 1.0, '4': 1.0} |
+| minigrid, normal limit | 1.00 (5) | 1.00 | 1.00 | 0.92 | {'0': 1.0, '1': 1.0, '2': 1.0, '3': 1.0, '4': 1.0} |
+| minigrid, twice the plan | 1.00 (5) | 1.00 | 1.00 | 0.92 | {'0': 1.0, '1': 1.0, '2': 1.0, '3': 1.0, '4': 1.0} |
+| dungeon, normal limit | 0.75 (4) | 0.94 | 0.90 | 0.85 | {'0': 0.96, '1': 0.86, '2': 0.96, '3': 0.96} |
+| dungeon, twice the plan | 0.75 (4) | 0.94 | 0.90 | 0.85 | {'0': 0.96, '1': 0.86, '2': 0.96, '3': 0.96} |
+| boxworld, normal limit | 1.00 (5) | 1.00 | 1.00 | 0.94 | {'0': 1.0, '1': 1.0, '2': 1.0, '3': 1.0, '4': 1.0} |
+| office, normal limit | 1.00 (5) | 1.00 | 1.00 | 0.98 | {'0': 1.0, '1': 1.0, '2': 1.0, '3': 1.0, '4': 1.0} |
+| office, twice the plan | 1.00 (5) | 1.00 | 1.00 | 0.97 | {'0': 1.0, '1': 1.0, '2': 1.0, '3': 1.0, '4': 1.0} |
+mean of six domains, normal limit: both, around, through 0.945 0.897 0.938
+goldminer episodes that fail: {'mine loop': 0.083}
+craftworld episodes that fail: {}
+minigrid episodes that fail: {}
+dungeon episodes that fail: {'get_key_in_door loop': 0.044, 'get_key_in_door unseen': 0.018}
+office episodes that fail: {}
+
+- **Gold Miner .92 instead of .48,** and .82 instead of .09 within twice the plan. What is left fails in `mine` of run 2 (.083 of all episodes).
+- **Dungeon World .75 instead of .90,** because run 4 has no loop-free candidate for `attack_enemy`. Its four complete runs reach .94.
+- The other four domains are at 1.00 for both. Mean over six domains .945, "around" .897, "through" with its old picks (no loop filter) .938.

@@ -27,11 +27,11 @@ main() { cat "$MAIN" 2>/dev/null || echo around; }
 
 each llm-around low
 office low
-each llm-around scratch
-office low scratch
 for d in minigrid goldminer boxworld office; do  # ../learning_check, an extra row
   part $HERE/fresh_long.py run $d llm-checked low
 done
+each llm-around scratch
+office low scratch
 $OFFICE llm scratch
 each ground scratch
 $OFFICE ground scratch
