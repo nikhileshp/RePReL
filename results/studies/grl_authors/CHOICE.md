@@ -35,6 +35,16 @@ Each entry is the success on the validation maps / mean of the curve. **Bold** i
 
 | Domain | Learner | discount 1.0, rate 0.8, size 5 | discount 0.9, rate 0.05, size 5 | discount 1.0, rate 0.8, a failure ends the episode, size 5 | size 4 | size 6 | size 7 | Chosen |
 |---|---|---|---|---|---|---|---|---|
+| boxworld | operators | 0.17 / 0.06 | 0.02 / 0.01 | 0.18 / 0.07 | - | - | - | goal, size - |
+| boxworld | whole | 0.28 / 0.13 | 0.03 / 0.02 | - | - | - | - | g10, size - |
+| craftworld | operators | 0.24 / 0.12 | 0.03 / 0.02 | 0.99 / 0.51 | - | - | - | goal, size - |
+| craftworld | whole | 0.58 / 0.26 | 0.01 / 0.02 | - | - | - | - | g10, size - |
+| dungeon | operators | 0.00 / 0.00 | 0.00 / 0.00 | 0.10 / 0.02 | - | - | - | goal, size - |
+| dungeon | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | - | - | - | g10, size - |
+| goldminer | operators | 0.33 / 0.10 | 0.00 / 0.00 | 0.83 / 0.28 | - | - | - | goal, size - |
+| goldminer | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | - | - | - | g10, size - |
+| minigrid | operators | 0.00 / 0.00 | 0.00 / 0.00 | 0.82 / 0.37 | - | - | - | goal, size - |
+| minigrid | whole | 0.32 / 0.08 | 0.00 / 0.00 | - | - | - | - | g10, size - |
 | office | operators | 0.10 / 0.02 | 0.00 / 0.00 | 0.13 / 0.03 | 0.09 / 0.02 | 0.07 / 0.02 | **0.91 / 0.31** | goal, size 7 |
 | office | whole | 0.00 / 0.00 | 0.00 / 0.00 | - | 0.00 / 0.00 | **0.02 / 0.01** | 0.00 / 0.00 | g10, size 6 |
 | taxi | operators | 0.10 / 0.02 | 0.00 / 0.00 | 0.56 / 0.13 | 0.07 / 0.01 | 0.65 / 0.19 | **0.86 / 0.35** | goal, size 7 |
